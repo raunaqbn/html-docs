@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { FileX2 } from 'lucide-react'
-import { DocumentCard } from '@/components/document-card'
+import { FileX2, FileText, Trash2, ChevronRight } from 'lucide-react'
+import { formatDistanceToNow } from 'date-fns'
+import Link from 'next/link'
 import { ImportDialog } from '@/components/import-dialog'
-import { getDocuments } from '@/lib/actions/documents'
+import { getDocuments, deleteDocument } from '@/lib/actions/documents'
 import type { Document } from '@/lib/types'
 
 export function DocumentList() {
@@ -27,6 +28,15 @@ export function DocumentList() {
     loadDocuments()
   }, [loadDocuments])
 
+  const handleDelete = async (e: React.MouseEvent, docId: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (confirm('Are you sure you want to delete this document?')) {
+      await deleteDocument(docId)
+      loadDocuments()
+    }
+  }
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -43,11 +53,11 @@ export function DocumentList() {
 
       {/* Content */}
       {isLoading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-2">
           {[1, 2, 3].map((i) => (
             <div 
               key={i} 
-              className="h-40 animate-pulse rounded-xl bg-muted" 
+              className="h-16 animate-pulse rounded-lg bg-muted" 
             />
           ))}
         </div>
@@ -63,13 +73,43 @@ export function DocumentList() {
           <ImportDialog onImport={loadDocuments} />
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {documents.map((doc) => (
-            <DocumentCard 
-              key={doc.id} 
-              document={doc} 
-              onDelete={loadDocuments}
-            />
+        <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          {documents.map((doc, index) => (
+            <Link 
+              key={doc.id}
+              href={`/documents/${doc.id}`}
+              className={`group flex items-center gap-4 px-5 py-4 bg-card hover:bg-muted/50 transition-colors ${
+                index !== documents.length - 1 ? 'border-b' : ''
+              }`}
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {/* Icon */}
+              <div className="size-10 shrink-0 rounded-lg bg-accent/10 flex items-center justify-center">
+                <FileText className="size-5 text-accent" />
+              </div>
+              
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <h3 className="font-medium text-foreground group-hover:text-accent transition-colors truncate">
+                  {doc.title}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Updated {formatDistanceToNow(new Date(doc.updated_at), { addSuffix: true })}
+                </p>
+              </div>
+              
+              {/* Actions */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={(e) => handleDelete(e, doc.id)}
+                  className="size-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-destructive/10 transition-all"
+                  title="Delete document"
+                >
+                  <Trash2 className="size-4 text-destructive" />
+                </button>
+                <ChevronRight className="size-4 text-muted-foreground group-hover:text-accent transition-colors" />
+              </div>
+            </Link>
           ))}
         </div>
       )}

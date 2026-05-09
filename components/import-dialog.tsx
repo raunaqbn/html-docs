@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { Upload, FileCode2, Loader2, X } from 'lucide-react'
+import { Upload, FileCode2, Loader2, X, ClipboardPaste } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,14 +12,18 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { importDocument } from '@/lib/actions/documents'
 
 interface ImportDialogProps {
   onImport: () => void
 }
 
+type ImportMode = 'upload' | 'paste'
+
 export function ImportDialog({ onImport }: ImportDialogProps) {
   const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<ImportMode>('upload')
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
   const [isDragging, setIsDragging] = useState(false)
@@ -66,6 +70,7 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
       setTitle('')
       setHtmlContent('')
       setFileName('')
+      setMode('upload')
       onImport()
     } catch (error) {
       console.error('Failed to import document:', error)
@@ -79,8 +84,27 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
     setFileName('')
   }
 
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text) {
+        setHtmlContent(text)
+      }
+    } catch {
+      // Clipboard API not available, user can paste manually
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      setOpen(isOpen)
+      if (!isOpen) {
+        setTitle('')
+        setHtmlContent('')
+        setFileName('')
+        setMode('upload')
+      }
+    }}>
       <DialogTrigger asChild>
         <button className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium">
           <Upload className="size-4" />
@@ -92,11 +116,37 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Upload an HTML file to create a new editable document with collaborative features.
+            Upload an HTML file or paste HTML code directly from Claude or other sources.
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-5 py-2">
+          {/* Mode Toggle */}
+          <div className="flex gap-2 p-1 bg-muted rounded-lg">
+            <button
+              onClick={() => { setMode('upload'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'upload' 
+                  ? 'bg-background shadow-sm text-foreground' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Upload className="size-4" />
+              Upload File
+            </button>
+            <button
+              onClick={() => { setMode('paste'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'paste' 
+                  ? 'bg-background shadow-sm text-foreground' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <ClipboardPaste className="size-4" />
+              Paste HTML
+            </button>
+          </div>
+
           {/* Title input */}
           <div className="space-y-2">
             <label htmlFor="title" className="text-sm font-medium">
@@ -111,58 +161,104 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
             />
           </div>
           
-          {/* File upload */}
-          {!htmlContent ? (
-            <div
-              className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
-                isDragging 
-                  ? 'border-accent bg-accent/5' 
-                  : 'border-muted-foreground/20 hover:border-accent/50 hover:bg-muted/50'
-              }`}
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragging(true)
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              onClick={() => document.getElementById('file-upload')?.click()}
-            >
-              <input
-                id="file-upload"
-                type="file"
-                accept=".html,.htm,text/html"
-                className="hidden"
-                onChange={handleFileInput}
-              />
-              <div className="size-14 rounded-full bg-muted flex items-center justify-center mb-4">
-                <FileCode2 className="size-7 text-muted-foreground" />
-              </div>
-              <p className="text-sm font-medium mb-1">
-                Drop your HTML file here
-              </p>
-              <p className="text-xs text-muted-foreground">
-                or click to browse your files
-              </p>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between rounded-xl bg-muted p-4">
-              <div className="flex items-center gap-4">
-                <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
-                  <FileCode2 className="size-6 text-accent" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">{fileName}</p>
+          {/* Upload Mode */}
+          {mode === 'upload' && (
+            <>
+              {!htmlContent ? (
+                <div
+                  className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
+                    isDragging 
+                      ? 'border-accent bg-accent/5' 
+                      : 'border-muted-foreground/20 hover:border-accent/50 hover:bg-muted/50'
+                  }`}
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    setIsDragging(true)
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  onClick={() => document.getElementById('file-upload')?.click()}
+                >
+                  <input
+                    id="file-upload"
+                    type="file"
+                    accept=".html,.htm,text/html"
+                    className="hidden"
+                    onChange={handleFileInput}
+                  />
+                  <div className="size-14 rounded-full bg-muted flex items-center justify-center mb-4">
+                    <FileCode2 className="size-7 text-muted-foreground" />
+                  </div>
+                  <p className="text-sm font-medium mb-1">
+                    Drop your HTML file here
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    {(htmlContent.length / 1024).toFixed(1)} KB
+                    or click to browse your files
                   </p>
                 </div>
+              ) : (
+                <div className="flex items-center justify-between rounded-xl bg-muted p-4">
+                  <div className="flex items-center gap-4">
+                    <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
+                      <FileCode2 className="size-6 text-accent" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{fileName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(htmlContent.length / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={handleReset}
+                    className="size-8 rounded-lg hover:bg-background flex items-center justify-center transition-colors"
+                  >
+                    <X className="size-4 text-muted-foreground" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Paste Mode */}
+          {mode === 'paste' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label htmlFor="html-paste" className="text-sm font-medium">
+                  HTML Code
+                </label>
+                <button
+                  onClick={handlePaste}
+                  className="flex items-center gap-1.5 text-xs text-accent hover:text-accent/80 transition-colors"
+                >
+                  <ClipboardPaste className="size-3" />
+                  Paste from clipboard
+                </button>
               </div>
-              <button 
-                onClick={handleReset}
-                className="size-8 rounded-lg hover:bg-background flex items-center justify-center transition-colors"
-              >
-                <X className="size-4 text-muted-foreground" />
-              </button>
+              <Textarea
+                id="html-paste"
+                placeholder="Paste your HTML code here...
+
+Example:
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>My Document</title>
+  </head>
+  <body>
+    <h1>Hello World</h1>
+    <p>Your content here...</p>
+  </body>
+</html>"
+                value={htmlContent}
+                onChange={(e) => setHtmlContent(e.target.value)}
+                className="min-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none"
+              />
+              {htmlContent && (
+                <p className="text-xs text-muted-foreground">
+                  {(htmlContent.length / 1024).toFixed(1)} KB of HTML
+                </p>
+              )}
             </div>
           )}
         </div>
