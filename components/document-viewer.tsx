@@ -279,8 +279,8 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden">
         {/* Document preview */}
-        <div className="flex-1 overflow-auto min-w-0">
-          <div className="w-full max-w-5xl mx-auto p-8 overflow-hidden">
+        <div className="flex-1 overflow-auto min-w-0 bg-[#f8f9fa]">
+          <div className="w-full p-6 overflow-hidden">
             <ShadowDomViewer
               documentId={document.id}
               html={document.shell_html}

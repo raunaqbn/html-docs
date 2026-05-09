@@ -151,23 +151,14 @@ export function ShadowDomViewer({
         }
         
         .shadow-content {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          overflow-x: hidden;
+          width: 100%;
           overflow-wrap: break-word;
           word-wrap: break-word;
-          word-break: break-word;
         }
         
         /* Reset box-sizing but preserve other styles */
         .shadow-content * {
-          box-sizing: border-box !important;
-        }
-        
-        /* Only constrain max-width, don't reset width to auto */
-        .shadow-content *:not(img):not(video):not(svg):not(canvas):not(table):not(tr):not(td):not(th) {
-          max-width: 100% !important;
+          box-sizing: border-box;
         }
         
         .shadow-content img,
