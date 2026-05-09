@@ -116,9 +116,18 @@ export function ShadowDomViewer({
     const fontImports = headContent.match(/@import[^;]+;/gi) || []
     const fontFaceRules = headContent.match(/@font-face\s*\{[^}]+\}/gi) || []
     
-    // Extract body content
-    const bodyMatch = fullHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
-    const bodyContent = bodyMatch ? bodyMatch[1] : fullHtml
+    // Extract body content and its styles
+    const bodyMatch = fullHtml.match(/<body([^>]*)>([\s\S]*?)<\/body>/i)
+    const bodyAttributes = bodyMatch ? bodyMatch[1] : ''
+    const bodyContent = bodyMatch ? bodyMatch[2] : fullHtml
+    
+    // Extract inline style from body tag if present
+    const bodyStyleMatch = bodyAttributes.match(/style=["']([^"']*)["']/i)
+    const bodyInlineStyle = bodyStyleMatch ? bodyStyleMatch[1] : ''
+    
+    // Extract class from body tag if present  
+    const bodyClassMatch = bodyAttributes.match(/class=["']([^"']*)["']/i)
+    const bodyClass = bodyClassMatch ? bodyClassMatch[1] : ''
 
     // Build shadow DOM content with inline editing styles
     let shadowContent = `
@@ -139,25 +148,14 @@ export function ShadowDomViewer({
           word-break: break-word;
         }
         
-        /* Aggressively reset any fixed widths from imported HTML */
-        .shadow-content *:not(img):not(video):not(svg):not(canvas) {
-          max-width: 100% !important;
-          min-width: 0 !important;
+        /* Reset box-sizing but preserve other styles */
+        .shadow-content * {
           box-sizing: border-box !important;
         }
         
-        /* Reset any explicit widths on containers */
-        .shadow-content > *,
-        .shadow-content > * > *,
-        .shadow-content > * > * > * {
-          width: auto !important;
+        /* Only constrain max-width, don't reset width to auto */
+        .shadow-content *:not(img):not(video):not(svg):not(canvas):not(table):not(tr):not(td):not(th) {
           max-width: 100% !important;
-        }
-        
-        /* Allow flex containers but constrain them */
-        .shadow-content [style*="display: flex"],
-        .shadow-content [style*="display:flex"] {
-          flex-wrap: wrap !important;
         }
         
         .shadow-content img,
@@ -171,12 +169,7 @@ export function ShadowDomViewer({
         .shadow-content pre,
         .shadow-content code {
           white-space: pre-wrap !important;
-          word-break: break-all !important;
-        }
-        
-        .shadow-content table {
-          width: 100% !important;
-          table-layout: fixed !important;
+          overflow-wrap: break-word !important;
         }
         
         /* Import fonts */
@@ -298,7 +291,7 @@ export function ShadowDomViewer({
       shadowContent += styleMatch.join('\n')
     }
     
-    shadowContent += `<div class="shadow-content">${bodyContent}</div>`
+    shadowContent += `<div class="shadow-content ${bodyClass}" style="${bodyInlineStyle}">${bodyContent}</div>`
     
     shadowRoot.innerHTML = shadowContent
 
