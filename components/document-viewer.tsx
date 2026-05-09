@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { ArrowLeft, Download, Eye, EyeOff, History, Lightbulb, MessageSquare, Users } from 'lucide-react'
+import { Download, Eye, EyeOff, History, MessageSquare, Star, FolderOpen, Clock, FileText, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { ContextMenu } from '@/components/context-menu'
 import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
+import { DocumentToolbar } from '@/components/document-toolbar'
 import { getRenderedHtml } from '@/lib/actions/documents'
 import type { DocumentWithRegions } from '@/lib/types'
 import {
@@ -183,93 +184,96 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         />
       )}
 
-      {/* Header */}
-      <header className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-4">
-          <Link href="/">
-            <button className="flex items-center justify-center size-9 rounded-lg hover:bg-muted transition-colors">
-              <ArrowLeft className="size-4" />
-              <span className="sr-only">Back to documents</span>
+      {/* Google Docs-style Header */}
+      <header className="bg-white" style={{ borderBottom: '1px solid #e0e0e0' }}>
+        {/* Top bar with title and actions */}
+        <div className="flex items-center justify-between px-4 py-2">
+          <div className="flex items-center gap-3">
+            {/* Document icon */}
+            <Link href="/" className="flex items-center justify-center">
+              <div className="size-10 rounded flex items-center justify-center bg-blue-50 hover:bg-blue-100 transition-colors">
+                <FileText className="size-6 text-blue-600" />
+              </div>
+            </Link>
+            
+            {/* Title and menu bar */}
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-normal text-gray-800">{document.title}</h1>
+                <button className="p-1 hover:bg-gray-100 rounded transition-colors" title="Star">
+                  <Star className="size-4 text-gray-500" />
+                </button>
+                <button className="p-1 hover:bg-gray-100 rounded transition-colors" title="Move">
+                  <FolderOpen className="size-4 text-gray-500" />
+                </button>
+              </div>
+              {/* Menu bar */}
+              <div className="flex items-center gap-1 text-sm text-gray-600 -ml-1 mt-0.5">
+                <MenuBarItem>File</MenuBarItem>
+                <MenuBarItem>Edit</MenuBarItem>
+                <MenuBarItem>View</MenuBarItem>
+                <MenuBarItem>Insert</MenuBarItem>
+                <MenuBarItem>Format</MenuBarItem>
+                <MenuBarItem>Tools</MenuBarItem>
+                <MenuBarItem>Help</MenuBarItem>
+              </div>
+            </div>
+          </div>
+
+          {/* Right side actions */}
+          <div className="flex items-center gap-2">
+            {/* History */}
+            <button
+              onClick={() => togglePanel('versions')}
+              className={`p-2 rounded-full transition-colors ${
+                activePanel === 'versions' ? 'bg-blue-100' : 'hover:bg-gray-100'
+              }`}
+              title="Version history"
+            >
+              <Clock className="size-5 text-gray-600" />
             </button>
-          </Link>
-          <div>
-            <h1 className="font-serif text-xl font-semibold tracking-tight">{document.title}</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {document.regions.length} editable regions
-            </p>
+
+            {/* Comments */}
+            <button
+              onClick={() => togglePanel('comments')}
+              className={`p-2 rounded-full transition-colors ${
+                activePanel === 'comments' ? 'bg-blue-100' : 'hover:bg-gray-100'
+              }`}
+              title="Open comment history"
+            >
+              <MessageSquare className="size-5 text-gray-600" />
+            </button>
+
+            {/* Collaborators */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="flex items-center -space-x-2 px-2">
+                  <Avatars />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-64">
+                <CollaboratorsList />
+              </PopoverContent>
+            </Popover>
+
+            {/* Share button */}
+            <button
+              onClick={handleDownload}
+              className="flex items-center gap-2 px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+            >
+              <Download className="size-4" />
+              Export
+            </button>
+
+            {/* Profile avatar placeholder */}
+            <div className="size-8 rounded-full bg-purple-600 flex items-center justify-center text-white text-sm font-medium ml-2">
+              U
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Collaborators */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted transition-colors">
-                <Users className="size-4 text-muted-foreground" />
-                <Avatars />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-64">
-              <CollaboratorsList />
-            </PopoverContent>
-          </Popover>
-
-          <div className="h-6 w-px bg-border mx-1" />
-
-          <button
-            onClick={() => togglePanel('comments')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium ${
-              activePanel === 'comments' 
-                ? 'bg-accent text-accent-foreground' 
-                : 'hover:bg-muted text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <MessageSquare className="size-4" />
-            Comments
-          </button>
-
-          <button
-            onClick={() => togglePanel('suggestions')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium ${
-              activePanel === 'suggestions' 
-                ? 'bg-accent text-accent-foreground' 
-                : 'hover:bg-muted text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Lightbulb className="size-4" />
-            Suggestions
-          </button>
-
-          <button
-            onClick={() => togglePanel('versions')}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium ${
-              activePanel === 'versions' 
-                ? 'bg-accent text-accent-foreground' 
-                : 'hover:bg-muted text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <History className="size-4" />
-            Versions
-          </button>
-
-          <div className="h-6 w-px bg-border mx-1" />
-
-          <button
-            onClick={() => setShowRegionOutlines(!showRegionOutlines)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
-          >
-            {showRegionOutlines ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            {showRegionOutlines ? 'Hide' : 'Show'} Regions
-          </button>
-
-          <button
-            onClick={handleDownload}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium"
-          >
-            <Download className="size-4" />
-            Export
-          </button>
-        </div>
+        {/* Toolbar */}
+        <DocumentToolbar onPrint={handleDownload} />
       </header>
 
       {/* Main content */}
@@ -331,6 +335,14 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         )}
       </div>
     </div>
+  )
+}
+
+function MenuBarItem({ children }: { children: React.ReactNode }) {
+  return (
+    <button className="px-2 py-1 rounded hover:bg-gray-100 transition-colors text-sm">
+      {children}
+    </button>
   )
 }
 
