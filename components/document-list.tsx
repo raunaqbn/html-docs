@@ -6,11 +6,23 @@ import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
 import { ImportDialog } from '@/components/import-dialog'
 import { getDocuments, deleteDocument } from '@/lib/actions/documents'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import type { Document } from '@/lib/types'
 
 export function DocumentList() {
   const [documents, setDocuments] = useState<Document[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   const loadDocuments = useCallback(async () => {
     setIsLoading(true)
@@ -28,12 +40,21 @@ export function DocumentList() {
     loadDocuments()
   }, [loadDocuments])
 
-  const handleDelete = async (e: React.MouseEvent, docId: string) => {
+  const handleDeleteClick = (e: React.MouseEvent, doc: Document) => {
     e.preventDefault()
     e.stopPropagation()
-    if (confirm('Are you sure you want to delete this document?')) {
-      await deleteDocument(docId)
+    setDeleteTarget({ id: doc.id, title: doc.title })
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setIsDeleting(true)
+    try {
+      await deleteDocument(deleteTarget.id)
       loadDocuments()
+    } finally {
+      setIsDeleting(false)
+      setDeleteTarget(null)
     }
   }
 
@@ -101,7 +122,7 @@ export function DocumentList() {
               {/* Actions */}
               <div className="flex items-center gap-2">
                 <button
-                  onClick={(e) => handleDelete(e, doc.id)}
+                  onClick={(e) => handleDeleteClick(e, doc)}
                   className="size-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-destructive/10 transition-all"
                   title="Delete document"
                 >
@@ -113,6 +134,28 @@ export function DocumentList() {
           ))}
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete document?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete <span className="font-medium text-foreground">{deleteTarget?.title}</span> and all its comments, suggestions, and version history. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
