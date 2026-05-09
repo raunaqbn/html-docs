@@ -163,88 +163,20 @@ export function ShadowDomViewer({
           box-sizing: border-box;
         }
         
-        /* Mobile-first responsive styles - make content adapt like a regular website */
+        /* Mobile responsive - minimal interference, just prevent overflow */
         @media (max-width: 768px) {
-          /* Force all containers to be responsive */
-          .shadow-content,
-          .shadow-content > *,
-          .shadow-content div,
-          .shadow-content section,
-          .shadow-content article,
-          .shadow-content main,
-          .shadow-content aside,
-          .shadow-content header,
-          .shadow-content footer,
-          .shadow-content nav {
-            width: 100% !important;
+          /* Only constrain direct children of shadow-content */
+          .shadow-content > * {
             max-width: 100% !important;
-            min-width: 0 !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-            padding-left: 16px !important;
-            padding-right: 16px !important;
           }
           
-          /* Reset any fixed positioning */
+          /* Let flex items shrink */
           .shadow-content * {
-            position: static !important;
-            float: none !important;
-            left: auto !important;
-            right: auto !important;
+            min-width: 0;
+            flex-shrink: 1;
           }
           
-          /* Allow relative positioning for specific cases */
-          .shadow-content [style*="position: relative"],
-          .shadow-content [style*="position:relative"] {
-            position: relative !important;
-          }
-          
-          /* Force flex containers to wrap and stack */
-          .shadow-content [style*="display: flex"],
-          .shadow-content [style*="display:flex"] {
-            flex-direction: column !important;
-            flex-wrap: wrap !important;
-          }
-          
-          /* Force grid to single column */
-          .shadow-content [style*="display: grid"],
-          .shadow-content [style*="display:grid"] {
-            grid-template-columns: 1fr !important;
-          }
-          
-          /* Make text readable */
-          .shadow-content p,
-          .shadow-content li,
-          .shadow-content span,
-          .shadow-content div,
-          .shadow-content td,
-          .shadow-content th {
-            font-size: inherit !important;
-            line-height: 1.5 !important;
-          }
-          
-          /* Headings should scale */
-          .shadow-content h1 {
-            font-size: 1.75rem !important;
-            line-height: 1.2 !important;
-          }
-          .shadow-content h2 {
-            font-size: 1.5rem !important;
-            line-height: 1.25 !important;
-          }
-          .shadow-content h3 {
-            font-size: 1.25rem !important;
-            line-height: 1.3 !important;
-          }
-          
-          /* Tables should scroll horizontally */
-          .shadow-content table {
-            display: block !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-          }
-          
-          /* Images and media */
+          /* Images and media must fit */
           .shadow-content img,
           .shadow-content video,
           .shadow-content iframe,
@@ -254,39 +186,35 @@ export function ShadowDomViewer({
             height: auto !important;
           }
           
-          /* Code blocks */
-          .shadow-content pre {
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-            max-width: 100% !important;
-          }
-          .shadow-content code {
-            word-break: break-all !important;
+          /* Tables scroll horizontally */
+          .shadow-content table {
+            display: block;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            max-width: 100%;
           }
           
-          /* Hide sidebars and navigation on mobile */
-          .shadow-content [class*="sidebar"],
-          .shadow-content [class*="side-bar"],
-          .shadow-content [class*="nav-"] {
-            display: none !important;
+          /* Code blocks scroll */
+          .shadow-content pre {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            max-width: 100%;
           }
         }
         
-        /* Tablet and up - less aggressive */
-        @media (min-width: 769px) {
-          .shadow-content img,
-          .shadow-content video,
-          .shadow-content iframe,
-          .shadow-content svg {
-            max-width: 100%;
-            height: auto;
-          }
-          
-          .shadow-content pre,
-          .shadow-content code {
-            white-space: pre-wrap;
-            overflow-wrap: break-word;
-          }
+        /* All screens - basic responsive rules */
+        .shadow-content img,
+        .shadow-content video,
+        .shadow-content iframe,
+        .shadow-content svg {
+          max-width: 100%;
+          height: auto;
+        }
+        
+        .shadow-content pre,
+        .shadow-content code {
+          white-space: pre-wrap;
+          overflow-wrap: break-word;
         }
         
         /* Import fonts */
