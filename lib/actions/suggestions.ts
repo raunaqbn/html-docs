@@ -39,7 +39,7 @@ export async function getDocumentSuggestions(documentId: string): Promise<Sugges
       s.created_at,
       s.updated_at
     FROM document_suggestions s
-    LEFT JOIN neon_auth."user" u ON s.author_id = u.id
+    LEFT JOIN users u ON s.author_id = u.id
     WHERE s.document_id = ${documentId}::uuid
     ORDER BY s.created_at DESC
   `
@@ -68,7 +68,7 @@ export async function getRegionPendingSuggestions(
       s.created_at,
       s.updated_at
     FROM document_suggestions s
-    LEFT JOIN neon_auth."user" u ON s.author_id = u.id
+    LEFT JOIN users u ON s.author_id = u.id
     WHERE s.document_id = ${documentId}::uuid
       AND s.region_key = ${regionKey}
       AND s.status = 'pending'

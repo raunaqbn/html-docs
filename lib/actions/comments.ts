@@ -41,7 +41,7 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
       c.created_at,
       c.updated_at
     FROM document_comments c
-    LEFT JOIN neon_auth."user" u ON c.author_id = u.id
+    LEFT JOIN users u ON c.author_id = u.id
     WHERE c.document_id = ${documentId}::uuid
     ORDER BY c.created_at ASC
   `

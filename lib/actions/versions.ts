@@ -34,7 +34,7 @@ export async function getDocumentVersions(documentId: string): Promise<DocumentV
       COALESCE(u.name, 'Unknown User') as created_by_name,
       v.created_at
     FROM document_versions v
-    LEFT JOIN neon_auth."user" u ON v.created_by = u.id
+    LEFT JOIN users u ON v.created_by = u.id
     WHERE v.document_id = ${documentId}::uuid
     ORDER BY v.version_number DESC
   `

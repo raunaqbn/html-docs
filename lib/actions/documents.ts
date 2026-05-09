@@ -11,23 +11,18 @@ const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001'
  * Create a test user if it doesn't exist
  */
 async function ensureTestUser() {
-  try {
-    // Check if user exists
-    const existing = await sql`
-      SELECT id FROM neon_auth."user" WHERE id = ${MOCK_USER_ID}::uuid
+  // Check if user exists
+  const existing = await sql`
+    SELECT id FROM users WHERE id = ${MOCK_USER_ID}::uuid
+  `
+  
+  if (existing.length === 0) {
+    // Create test user
+    await sql`
+      INSERT INTO users (id, email, name, created_at, updated_at)
+      VALUES (${MOCK_USER_ID}::uuid, 'test@example.com', 'Test User', NOW(), NOW())
+      ON CONFLICT (id) DO NOTHING
     `
-    
-    if (existing.length === 0) {
-      // Create test user with proper column names (camelCase as per neon_auth schema)
-      await sql`
-        INSERT INTO neon_auth."user" (id, email, name, "emailVerified", "createdAt", "updatedAt")
-        VALUES (${MOCK_USER_ID}::uuid, 'test@example.com', 'Test User', true, NOW(), NOW())
-        ON CONFLICT (id) DO NOTHING
-      `
-    }
-  } catch (error) {
-    // If neon_auth schema doesn't exist or has different structure, we'll handle it
-    console.log('[v0] Note: neon_auth.user table not available:', error)
   }
 }
 
