@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
-import { RegionEditor } from '@/components/region-editor'
 import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
@@ -55,11 +54,11 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     return acc
   }, {} as Record<string, string>)
 
-  const handleRegionClick = useCallback((regionKey: string) => {
+  const handleRegionFocus = useCallback((regionKey: string | null) => {
     setActiveRegion(regionKey)
   }, [])
 
-  const handleRegionSave = useCallback((regionKey: string, newContent: string) => {
+  const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     setDocument((prev) => ({
       ...prev,
       regions: prev.regions.map((r) =>
@@ -88,11 +87,8 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   }
 
   const handleVersionRestore = () => {
-    // Refresh the page to get the restored document
     router.refresh()
   }
-
-  const activeRegionContent = activeRegion ? regionsMap[activeRegion] : null
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col">
@@ -111,7 +107,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
           <div>
             <h1 className="text-lg font-semibold">{document.title}</h1>
             <p className="text-xs text-muted-foreground">
-              {document.regions.length} editable regions
+              Click any text to edit inline - {document.regions.length} editable regions
             </p>
           </div>
         </div>
@@ -184,29 +180,18 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Document preview */}
+        {/* Document preview with inline editing */}
         <div className="flex-1 overflow-auto p-6">
           <ShadowDomViewer
+            documentId={document.id}
             html={document.shell_html}
             regions={regionsMap}
-            onRegionClick={handleRegionClick}
+            onRegionChange={handleRegionChange}
+            onRegionFocus={handleRegionFocus}
             activeRegion={showRegionOutlines ? activeRegion : null}
             regionsWithComments={regionsWithComments}
           />
         </div>
-
-        {/* Editor panel */}
-        {activeRegion && activeRegionContent !== null && activePanel === 'none' && (
-          <div className="w-96 border-l bg-muted/30 p-4">
-            <RegionEditor
-              documentId={document.id}
-              regionKey={activeRegion}
-              initialContent={activeRegionContent}
-              onClose={() => setActiveRegion(null)}
-              onSave={(content) => handleRegionSave(activeRegion, content)}
-            />
-          </div>
-        )}
 
         {/* Comments panel */}
         {activePanel === 'comments' && (

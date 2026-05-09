@@ -1,24 +1,34 @@
 'use client'
 
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
+import { updateRegion } from '@/lib/actions/documents'
 
 interface ShadowDomViewerProps {
+  documentId: string
   html: string
   regions: Record<string, string>
-  onRegionClick?: (regionKey: string, element: HTMLElement) => void
+  onRegionChange?: (regionKey: string, content: string) => void
   activeRegion?: string | null
+  onRegionFocus?: (regionKey: string | null) => void
   regionsWithComments?: Set<string>
+  readOnly?: boolean
 }
 
 export function ShadowDomViewer({ 
+  documentId,
   html, 
   regions, 
-  onRegionClick,
+  onRegionChange,
   activeRegion,
-  regionsWithComments = new Set()
+  onRegionFocus,
+  regionsWithComments = new Set(),
+  readOnly = false
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
+  const [isSaving, setIsSaving] = useState<string | null>(null)
+  const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
+  const lastSavedContentRef = useRef<Record<string, string>>({})
 
   // Reconstruct HTML with region content
   const getFullHtml = useCallback(() => {
@@ -28,6 +38,38 @@ export function ShadowDomViewer({
     }
     return fullHtml
   }, [html, regions])
+
+  // Debounced save function
+  const saveRegion = useCallback(async (regionKey: string, content: string) => {
+    // Skip if content hasn't changed
+    if (lastSavedContentRef.current[regionKey] === content) {
+      return
+    }
+    
+    setIsSaving(regionKey)
+    try {
+      await updateRegion(documentId, regionKey, content)
+      lastSavedContentRef.current[regionKey] = content
+      onRegionChange?.(regionKey, content)
+    } catch (error) {
+      console.error('[v0] Failed to save region:', error)
+    } finally {
+      setIsSaving(null)
+    }
+  }, [documentId, onRegionChange])
+
+  // Schedule a debounced save
+  const scheduleSave = useCallback((regionKey: string, content: string) => {
+    // Clear existing timeout
+    if (saveTimeoutRef.current[regionKey]) {
+      clearTimeout(saveTimeoutRef.current[regionKey])
+    }
+    
+    // Schedule new save
+    saveTimeoutRef.current[regionKey] = setTimeout(() => {
+      saveRegion(regionKey, content)
+    }, 500) // 500ms debounce
+  }, [saveRegion])
 
   // Initialize Shadow DOM
   useEffect(() => {
@@ -41,7 +83,7 @@ export function ShadowDomViewer({
     const shadowRoot = shadowRootRef.current
     const fullHtml = getFullHtml()
 
-    // Extract styles from the HTML to include in shadow DOM
+    // Extract styles from the HTML
     const styleMatch = fullHtml.match(/<style[^>]*>([\s\S]*?)<\/style>/gi)
     const linkMatch = fullHtml.match(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi)
     
@@ -49,7 +91,7 @@ export function ShadowDomViewer({
     const bodyMatch = fullHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
     const bodyContent = bodyMatch ? bodyMatch[1] : fullHtml
 
-    // Build shadow DOM content
+    // Build shadow DOM content with inline editing styles
     let shadowContent = `
       <style>
         :host {
@@ -59,20 +101,42 @@ export function ShadowDomViewer({
         * {
           box-sizing: border-box;
         }
+        
+        /* Editable region base styles */
         [data-editable-region] {
           outline: 2px solid transparent;
           outline-offset: 2px;
-          transition: outline-color 0.15s ease;
-          cursor: pointer;
+          transition: outline-color 0.15s ease, background-color 0.15s ease;
           border-radius: 2px;
+          min-height: 1em;
         }
+        
+        /* Hover state */
         [data-editable-region]:hover {
-          outline-color: hsl(217 91% 60% / 0.5);
+          outline-color: hsl(217 91% 60% / 0.3);
+          background-color: hsl(217 91% 60% / 0.05);
         }
+        
+        /* Focused/editing state */
+        [data-editable-region]:focus {
+          outline-color: hsl(217 91% 60%);
+          background-color: hsl(217 91% 60% / 0.08);
+          outline-style: solid;
+        }
+        
+        /* Active region (clicked but not focused) */
         [data-editable-region].active {
           outline-color: hsl(217 91% 60%);
           background-color: hsl(217 91% 60% / 0.1);
         }
+        
+        /* Saving indicator */
+        [data-editable-region].saving {
+          outline-color: hsl(45 93% 47%);
+          outline-style: dashed;
+        }
+        
+        /* Comment indicator */
         [data-editable-region].has-comments {
           position: relative;
         }
@@ -87,9 +151,26 @@ export function ShadowDomViewer({
           border-radius: 50%;
           border: 2px solid white;
           box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+          pointer-events: none;
         }
-        [data-editable-region].has-comments.active::after {
+        [data-editable-region].has-comments:focus::after {
           background-color: hsl(217 91% 60%);
+        }
+        
+        /* Read-only mode */
+        [data-editable-region][contenteditable="false"] {
+          cursor: default;
+        }
+        [data-editable-region][contenteditable="false"]:hover {
+          outline-color: transparent;
+          background-color: transparent;
+        }
+        
+        /* Placeholder for empty regions */
+        [data-editable-region]:empty::before {
+          content: 'Click to edit...';
+          color: hsl(215 16% 47%);
+          font-style: italic;
         }
       </style>
     `
@@ -98,8 +179,6 @@ export function ShadowDomViewer({
     if (styleMatch) {
       shadowContent += styleMatch.join('\n')
     }
-    
-    // Add link tags (note: external CSS may not load in shadow DOM)
     if (linkMatch) {
       shadowContent += linkMatch.join('\n')
     }
@@ -108,28 +187,70 @@ export function ShadowDomViewer({
     
     shadowRoot.innerHTML = shadowContent
 
-    // Add click handlers to editable regions
-    const editableElements = shadowRoot.querySelectorAll('[data-editable-region]')
-    editableElements.forEach((el) => {
-      const regionKey = el.getAttribute('data-editable-region')
-      if (regionKey) {
-        el.addEventListener('click', (e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          onRegionClick?.(regionKey, el as HTMLElement)
-        })
-      }
+    // Initialize lastSavedContent with current regions
+    Object.entries(regions).forEach(([key, content]) => {
+      lastSavedContentRef.current[key] = content
     })
 
-    // Update active region styling
-    if (activeRegion) {
-      const activeEl = shadowRoot.querySelector(`[data-editable-region="${activeRegion}"]`)
-      if (activeEl) {
-        activeEl.classList.add('active')
-      }
-    }
+    // Set up editable regions
+    const editableElements = shadowRoot.querySelectorAll('[data-editable-region]')
+    editableElements.forEach((el) => {
+      const element = el as HTMLElement
+      const regionKey = element.getAttribute('data-editable-region')
+      if (!regionKey) return
 
-    // Add comment indicators
+      // Make contenteditable
+      element.contentEditable = readOnly ? 'false' : 'true'
+      
+      // Handle focus
+      element.addEventListener('focus', () => {
+        onRegionFocus?.(regionKey)
+      })
+      
+      // Handle blur - save on blur
+      element.addEventListener('blur', () => {
+        const content = element.innerHTML
+        if (lastSavedContentRef.current[regionKey] !== content) {
+          saveRegion(regionKey, content)
+        }
+      })
+      
+      // Handle input - schedule debounced save
+      element.addEventListener('input', () => {
+        const content = element.innerHTML
+        scheduleSave(regionKey, content)
+      })
+      
+      // Handle keyboard shortcuts
+      element.addEventListener('keydown', (e: KeyboardEvent) => {
+        // Cmd/Ctrl + B for bold
+        if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
+          e.preventDefault()
+          document.execCommand('bold', false)
+        }
+        // Cmd/Ctrl + I for italic
+        if ((e.metaKey || e.ctrlKey) && e.key === 'i') {
+          e.preventDefault()
+          document.execCommand('italic', false)
+        }
+        // Cmd/Ctrl + U for underline
+        if ((e.metaKey || e.ctrlKey) && e.key === 'u') {
+          e.preventDefault()
+          document.execCommand('underline', false)
+        }
+        // Escape to blur
+        if (e.key === 'Escape') {
+          element.blur()
+        }
+      })
+
+      // Prevent dragging
+      element.addEventListener('dragstart', (e) => {
+        e.preventDefault()
+      })
+    })
+
+    // Update comment indicators
     regionsWithComments.forEach((regionKey) => {
       const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
       if (el) {
@@ -137,9 +258,9 @@ export function ShadowDomViewer({
       }
     })
 
-  }, [getFullHtml, onRegionClick, activeRegion, regionsWithComments])
+  }, [getFullHtml, readOnly, onRegionFocus, scheduleSave, saveRegion, regionsWithComments, regions])
 
-  // Update active region without full re-render
+  // Update active region styling
   useEffect(() => {
     if (!shadowRootRef.current) return
     
@@ -158,6 +279,33 @@ export function ShadowDomViewer({
       }
     }
   }, [activeRegion])
+
+  // Update saving indicator
+  useEffect(() => {
+    if (!shadowRootRef.current) return
+    
+    const shadowRoot = shadowRootRef.current
+    
+    // Remove saving class from all
+    shadowRoot.querySelectorAll('[data-editable-region].saving').forEach((el) => {
+      el.classList.remove('saving')
+    })
+    
+    // Add saving class to current
+    if (isSaving) {
+      const savingEl = shadowRoot.querySelector(`[data-editable-region="${isSaving}"]`)
+      if (savingEl) {
+        savingEl.classList.add('saving')
+      }
+    }
+  }, [isSaving])
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(saveTimeoutRef.current).forEach(clearTimeout)
+    }
+  }, [])
 
   return (
     <div 

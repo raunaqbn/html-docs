@@ -17,7 +17,7 @@ export type Presence = {
 
 // Storage types for collaborative data
 export type Storage = {
-  // We'll use Yjs for TipTap content, so storage is minimal here
+  // Storage for collaborative editing state
 }
 
 // User metadata
