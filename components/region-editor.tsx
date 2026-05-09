@@ -1,10 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { X, Save, Loader2 } from 'lucide-react'
+import { X, Save, Loader2, Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TipTapEditor } from '@/components/tiptap-editor'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
 import { updateRegion } from '@/lib/actions/documents'
+import { createSuggestion } from '@/lib/actions/suggestions'
 
 interface RegionEditorProps {
   documentId: string
@@ -24,6 +27,7 @@ export function RegionEditor({
   const [content, setContent] = useState(initialContent)
   const [isSaving, setIsSaving] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
+  const [suggestionMode, setSuggestionMode] = useState(false)
 
   useEffect(() => {
     setContent(initialContent)
@@ -38,9 +42,18 @@ export function RegionEditor({
   const handleSave = async () => {
     setIsSaving(true)
     try {
-      await updateRegion(documentId, regionKey, content)
-      onSave(content)
-      setHasChanges(false)
+      if (suggestionMode) {
+        // Create a suggestion instead of directly saving
+        await createSuggestion(documentId, regionKey, initialContent, content)
+        // Reset to original content after suggesting
+        setContent(initialContent)
+        setHasChanges(false)
+      } else {
+        // Direct save
+        await updateRegion(documentId, regionKey, content)
+        onSave(content)
+        setHasChanges(false)
+      }
     } catch (error) {
       console.error('Failed to save region:', error)
     } finally {
@@ -53,7 +66,7 @@ export function RegionEditor({
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div>
           <h3 className="text-sm font-medium">Edit Region</h3>
-          <p className="text-xs text-muted-foreground">{regionKey}</p>
+          <p className="text-xs text-muted-foreground truncate max-w-[200px]">{regionKey}</p>
         </div>
         <Button variant="ghost" size="icon-sm" onClick={onClose}>
           <X className="size-4" />
@@ -70,31 +83,53 @@ export function RegionEditor({
         />
       </div>
       
-      <div className="flex items-center justify-between border-t px-4 py-3">
-        <p className="text-xs text-muted-foreground">
-          {hasChanges ? 'Unsaved changes' : 'No changes'}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button 
-            size="sm" 
-            onClick={handleSave}
-            disabled={!hasChanges || isSaving}
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="size-4" />
-                Save
-              </>
-            )}
-          </Button>
+      <div className="border-t px-4 py-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="suggestion-mode"
+              checked={suggestionMode}
+              onCheckedChange={setSuggestionMode}
+            />
+            <Label htmlFor="suggestion-mode" className="flex items-center gap-1.5 text-sm cursor-pointer">
+              <Lightbulb className="size-4 text-amber-500" />
+              Suggest Changes
+            </Label>
+          </div>
+        </div>
+        
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">
+            {hasChanges ? 'Unsaved changes' : 'No changes'}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button 
+              size="sm" 
+              onClick={handleSave}
+              disabled={!hasChanges || isSaving}
+              variant={suggestionMode ? 'secondary' : 'default'}
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {suggestionMode ? 'Suggesting...' : 'Saving...'}
+                </>
+              ) : suggestionMode ? (
+                <>
+                  <Lightbulb className="size-4" />
+                  Suggest
+                </>
+              ) : (
+                <>
+                  <Save className="size-4" />
+                  Save
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

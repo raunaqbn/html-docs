@@ -1,22 +1,42 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { ArrowLeft, Download, Eye, EyeOff } from 'lucide-react'
+import { useState, useCallback, useRef } from 'react'
+import { ArrowLeft, Download, Eye, EyeOff, History, Lightbulb, MessageSquare, Users } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
 import { RegionEditor } from '@/components/region-editor'
+import { Room } from '@/components/collaboration/room'
+import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
+import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
+import { CommentPanel } from '@/components/comments/comment-panel'
+import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
+import { VersionPanel } from '@/components/versions/version-panel'
 import { getRenderedHtml } from '@/lib/actions/documents'
 import type { DocumentWithRegions } from '@/lib/types'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+
+type PanelType = 'none' | 'comments' | 'suggestions' | 'versions'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
 }
 
-export function DocumentViewer({ document: initialDocument }: DocumentViewerProps) {
+function DocumentViewerContent({ document: initialDocument }: DocumentViewerProps) {
+  const router = useRouter()
   const [document, setDocument] = useState(initialDocument)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
+  const [activePanel, setActivePanel] = useState<PanelType>('none')
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  // Track cursor position for collaboration
+  useCursorTracking(containerRef)
 
   // Convert regions array to record for easier access
   const regionsMap = document.regions.reduce((acc, region) => {
@@ -52,10 +72,22 @@ export function DocumentViewer({ document: initialDocument }: DocumentViewerProp
     URL.revokeObjectURL(url)
   }
 
+  const togglePanel = (panel: PanelType) => {
+    setActivePanel((current) => (current === panel ? 'none' : panel))
+  }
+
+  const handleVersionRestore = () => {
+    // Refresh the page to get the restored document
+    router.refresh()
+  }
+
   const activeRegionContent = activeRegion ? regionsMap[activeRegion] : null
 
   return (
-    <div className="flex h-screen flex-col">
+    <div ref={containerRef} className="flex h-screen flex-col">
+      {/* Collaborative cursors */}
+      <Cursors />
+
       {/* Header */}
       <header className="flex items-center justify-between border-b bg-background px-6 py-3">
         <div className="flex items-center gap-4">
@@ -72,7 +104,49 @@ export function DocumentViewer({ document: initialDocument }: DocumentViewerProp
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {/* Collaborators */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" className="gap-2">
+                <Users className="size-4" />
+                <Avatars />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64">
+              <CollaboratorsList />
+            </PopoverContent>
+          </Popover>
+
+          <div className="h-6 w-px bg-border" />
+
+          <Button
+            variant={activePanel === 'comments' ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => togglePanel('comments')}
+          >
+            <MessageSquare className="size-4" />
+            Comments
+          </Button>
+
+          <Button
+            variant={activePanel === 'suggestions' ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => togglePanel('suggestions')}
+          >
+            <Lightbulb className="size-4" />
+            Suggestions
+          </Button>
+
+          <Button
+            variant={activePanel === 'versions' ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => togglePanel('versions')}
+          >
+            <History className="size-4" />
+            Versions
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -110,7 +184,7 @@ export function DocumentViewer({ document: initialDocument }: DocumentViewerProp
         </div>
 
         {/* Editor panel */}
-        {activeRegion && activeRegionContent !== null && (
+        {activeRegion && activeRegionContent !== null && activePanel === 'none' && (
           <div className="w-96 border-l bg-muted/30 p-4">
             <RegionEditor
               documentId={document.id}
@@ -121,7 +195,48 @@ export function DocumentViewer({ document: initialDocument }: DocumentViewerProp
             />
           </div>
         )}
+
+        {/* Comments panel */}
+        {activePanel === 'comments' && (
+          <div className="w-96 border-l bg-muted/30">
+            <CommentPanel
+              documentId={document.id}
+              activeRegion={activeRegion}
+              onClose={() => setActivePanel('none')}
+            />
+          </div>
+        )}
+
+        {/* Suggestions panel */}
+        {activePanel === 'suggestions' && (
+          <div className="w-96 border-l bg-muted/30">
+            <SuggestionPanel
+              documentId={document.id}
+              activeRegion={activeRegion}
+              onClose={() => setActivePanel('none')}
+            />
+          </div>
+        )}
+
+        {/* Versions panel */}
+        {activePanel === 'versions' && (
+          <div className="w-96 border-l bg-muted/30">
+            <VersionPanel
+              documentId={document.id}
+              onClose={() => setActivePanel('none')}
+              onRestore={handleVersionRestore}
+            />
+          </div>
+        )}
       </div>
     </div>
+  )
+}
+
+export function DocumentViewer({ document }: DocumentViewerProps) {
+  return (
+    <Room roomId={`document-${document.id}`}>
+      <DocumentViewerContent document={document} />
+    </Room>
   )
 }
