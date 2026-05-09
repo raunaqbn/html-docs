@@ -46,6 +46,18 @@ export function ShadowDomViewer({
   const [isSaving, setIsSaving] = useState<string | null>(null)
   const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
   const lastSavedContentRef = useRef<Record<string, string>>({})
+  
+  // Use refs for callbacks so they can be updated without rebuilding Shadow DOM
+  const onRegionFocusRef = useRef(onRegionFocus)
+  const onContextMenuRef = useRef(onContextMenu)
+  const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
+  
+  // Keep refs updated
+  useEffect(() => {
+    onRegionFocusRef.current = onRegionFocus
+    onContextMenuRef.current = onContextMenu
+    onCommentHighlightClickRef.current = onCommentHighlightClick
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick])
 
   // Reconstruct HTML with region content
   const getFullHtml = useCallback(() => {
@@ -312,7 +324,7 @@ export function ShadowDomViewer({
       
       // Handle focus
       element.addEventListener('focus', () => {
-        onRegionFocus?.(regionKey)
+        onRegionFocusRef.current?.(regionKey)
       })
       
       // Handle blur - save on blur
@@ -351,9 +363,9 @@ export function ShadowDomViewer({
           e.preventDefault()
           const selection = shadowRoot.getSelection?.() || window.getSelection()
           const selectedText = selection?.toString() || ''
-          if (selectedText && onContextMenu) {
+          if (selectedText && onContextMenuRef.current) {
             const rect = element.getBoundingClientRect()
-            onContextMenu({
+            onContextMenuRef.current({
               x: rect.right,
               y: rect.top,
               regionKey,
@@ -374,7 +386,7 @@ export function ShadowDomViewer({
 
       // Handle right-click context menu
       element.addEventListener('contextmenu', (e: MouseEvent) => {
-        if (!onContextMenu) return
+        if (!onContextMenuRef.current) return
         
         e.preventDefault()
         
@@ -382,7 +394,7 @@ export function ShadowDomViewer({
         const selection = shadowRoot.getSelection?.() || window.getSelection()
         const selectedText = selection?.toString() || ''
         
-        onContextMenu({
+        onContextMenuRef.current({
           x: e.clientX,
           y: e.clientY,
           regionKey,
@@ -424,7 +436,7 @@ export function ShadowDomViewer({
           // Add click handler
           mark.addEventListener('click', (e) => {
             e.stopPropagation()
-            onCommentHighlightClick?.(commentId)
+            onCommentHighlightClickRef.current?.(commentId)
           })
           
           const parent = node.parentNode
@@ -439,7 +451,29 @@ export function ShadowDomViewer({
       }
     })
 
-  }, [getFullHtml, readOnly, onRegionFocus, scheduleSave, saveRegion, regionsWithComments, regions, onContextMenu, commentHighlights, onCommentHighlightClick])
+  // Only rebuild Shadow DOM when html changes (not on every regions update)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [html, documentId, readOnly])
+
+  // Update comment indicators when they change
+  useEffect(() => {
+    if (!shadowRootRef.current) return
+    
+    const shadowRoot = shadowRootRef.current
+    
+    // Remove has-comments class from all
+    shadowRoot.querySelectorAll('[data-editable-region].has-comments').forEach((el) => {
+      el.classList.remove('has-comments')
+    })
+    
+    // Add has-comments class to regions with comments
+    regionsWithComments.forEach((regionKey) => {
+      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
+      if (el) {
+        el.classList.add('has-comments')
+      }
+    })
+  }, [regionsWithComments])
 
   // Update active region styling
   useEffect(() => {
