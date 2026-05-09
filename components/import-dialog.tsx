@@ -111,7 +111,7 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
           Import HTML
         </button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl border-0 shadow-2xl">
+      <DialogContent className="sm:max-w-xl border-0 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader className="pb-4">
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
@@ -120,7 +120,7 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
           </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-5 py-2">
+        <div className="space-y-5 py-2 flex-1 overflow-y-auto">
           {/* Mode Toggle */}
           <div className="flex gap-2 p-1 bg-muted rounded-lg">
             <button
@@ -252,7 +252,7 @@ Example:
 </html>"
                 value={htmlContent}
                 onChange={(e) => setHtmlContent(e.target.value)}
-                className="min-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none"
+                className="h-[200px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
                 <p className="text-xs text-muted-foreground">
