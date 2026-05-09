@@ -394,15 +394,49 @@ export function ShadowDomViewer({
       })
     })
 
-    // Update comment indicators
+  // Only rebuild Shadow DOM when html changes (not on every regions update)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [html, documentId, readOnly])
+
+  // Update comment indicators when they change
+  useEffect(() => {
+    if (!shadowRootRef.current) return
+    
+    const shadowRoot = shadowRootRef.current
+    
+    // Remove has-comments class from all
+    shadowRoot.querySelectorAll('[data-editable-region].has-comments').forEach((el) => {
+      el.classList.remove('has-comments')
+    })
+    
+    // Add has-comments class to regions with comments
     regionsWithComments.forEach((regionKey) => {
       const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
       if (el) {
         el.classList.add('has-comments')
       }
     })
+  }, [regionsWithComments])
 
-    // Apply comment highlights (wrap selected text in <mark> tags)
+  // Apply comment highlights when they change
+  useEffect(() => {
+    if (!shadowRootRef.current || commentHighlights.length === 0) return
+    
+    const shadowRoot = shadowRootRef.current
+    
+    // Remove existing highlights first
+    shadowRoot.querySelectorAll('mark.comment-highlight').forEach((mark) => {
+      const parent = mark.parentNode
+      if (parent) {
+        // Replace mark with its text content
+        const text = document.createTextNode(mark.textContent || '')
+        parent.replaceChild(text, mark)
+        // Normalize to merge adjacent text nodes
+        parent.normalize()
+      }
+    })
+    
+    // Apply new highlights
     commentHighlights.forEach(({ regionKey, selectedText, commentId }) => {
       if (!selectedText) return
       
@@ -441,30 +475,7 @@ export function ShadowDomViewer({
         }
       }
     })
-
-  // Only rebuild Shadow DOM when html changes (not on every regions update)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html, documentId, readOnly])
-
-  // Update comment indicators when they change
-  useEffect(() => {
-    if (!shadowRootRef.current) return
-    
-    const shadowRoot = shadowRootRef.current
-    
-    // Remove has-comments class from all
-    shadowRoot.querySelectorAll('[data-editable-region].has-comments').forEach((el) => {
-      el.classList.remove('has-comments')
-    })
-    
-    // Add has-comments class to regions with comments
-    regionsWithComments.forEach((regionKey) => {
-      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
-      if (el) {
-        el.classList.add('has-comments')
-      }
-    })
-  }, [regionsWithComments])
+  }, [commentHighlights])
 
   // Update active region styling
   useEffect(() => {
