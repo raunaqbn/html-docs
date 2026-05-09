@@ -126,27 +126,57 @@ export function ShadowDomViewer({
         :host {
           display: block;
           width: 100%;
+          overflow: hidden;
         }
         
         .shadow-content {
-          width: 100%;
-          max-width: 100%;
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 0 !important;
           overflow-x: hidden;
-          word-wrap: break-word;
           overflow-wrap: break-word;
+          word-wrap: break-word;
+          word-break: break-word;
         }
         
-        /* Reset any fixed widths from imported HTML */
-        .shadow-content * {
-          max-width: 100%;
-          box-sizing: border-box;
+        /* Aggressively reset any fixed widths from imported HTML */
+        .shadow-content *:not(img):not(video):not(svg):not(canvas) {
+          max-width: 100% !important;
+          min-width: 0 !important;
+          box-sizing: border-box !important;
+        }
+        
+        /* Reset any explicit widths on containers */
+        .shadow-content > *,
+        .shadow-content > * > *,
+        .shadow-content > * > * > * {
+          width: auto !important;
+          max-width: 100% !important;
+        }
+        
+        /* Allow flex containers but constrain them */
+        .shadow-content [style*="display: flex"],
+        .shadow-content [style*="display:flex"] {
+          flex-wrap: wrap !important;
         }
         
         .shadow-content img,
         .shadow-content video,
-        .shadow-content iframe {
+        .shadow-content iframe,
+        .shadow-content svg {
           max-width: 100%;
           height: auto;
+        }
+        
+        .shadow-content pre,
+        .shadow-content code {
+          white-space: pre-wrap !important;
+          word-break: break-all !important;
+        }
+        
+        .shadow-content table {
+          width: 100% !important;
+          table-layout: fixed !important;
         }
         
         /* Import fonts */
