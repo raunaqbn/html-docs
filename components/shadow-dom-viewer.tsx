@@ -152,40 +152,141 @@ export function ShadowDomViewer({
         
         .shadow-content {
           width: 100%;
-          overflow-x: auto;
           overflow-wrap: break-word;
           word-wrap: break-word;
+          word-break: break-word;
           position: relative;
         }
         
-        /* Reset box-sizing and prevent negative margin overflow */
+        /* Reset box-sizing */
         .shadow-content * {
           box-sizing: border-box;
         }
         
-        /* Ensure content doesn't overflow left on mobile */
-        @media (max-width: 640px) {
-          .shadow-content {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
+        /* Mobile-first responsive styles - make content adapt like a regular website */
+        @media (max-width: 768px) {
+          /* Force all containers to be responsive */
+          .shadow-content,
+          .shadow-content > *,
+          .shadow-content div,
+          .shadow-content section,
+          .shadow-content article,
+          .shadow-content main,
+          .shadow-content aside,
+          .shadow-content header,
+          .shadow-content footer,
+          .shadow-content nav {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding-left: 16px !important;
+            padding-right: 16px !important;
           }
-          .shadow-content > * {
-            min-width: 0;
+          
+          /* Reset any fixed positioning */
+          .shadow-content * {
+            position: static !important;
+            float: none !important;
+            left: auto !important;
+            right: auto !important;
+          }
+          
+          /* Allow relative positioning for specific cases */
+          .shadow-content [style*="position: relative"],
+          .shadow-content [style*="position:relative"] {
+            position: relative !important;
+          }
+          
+          /* Force flex containers to wrap and stack */
+          .shadow-content [style*="display: flex"],
+          .shadow-content [style*="display:flex"] {
+            flex-direction: column !important;
+            flex-wrap: wrap !important;
+          }
+          
+          /* Force grid to single column */
+          .shadow-content [style*="display: grid"],
+          .shadow-content [style*="display:grid"] {
+            grid-template-columns: 1fr !important;
+          }
+          
+          /* Make text readable */
+          .shadow-content p,
+          .shadow-content li,
+          .shadow-content span,
+          .shadow-content div,
+          .shadow-content td,
+          .shadow-content th {
+            font-size: inherit !important;
+            line-height: 1.5 !important;
+          }
+          
+          /* Headings should scale */
+          .shadow-content h1 {
+            font-size: 1.75rem !important;
+            line-height: 1.2 !important;
+          }
+          .shadow-content h2 {
+            font-size: 1.5rem !important;
+            line-height: 1.25 !important;
+          }
+          .shadow-content h3 {
+            font-size: 1.25rem !important;
+            line-height: 1.3 !important;
+          }
+          
+          /* Tables should scroll horizontally */
+          .shadow-content table {
+            display: block !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+          }
+          
+          /* Images and media */
+          .shadow-content img,
+          .shadow-content video,
+          .shadow-content iframe,
+          .shadow-content canvas,
+          .shadow-content svg {
+            max-width: 100% !important;
+            height: auto !important;
+          }
+          
+          /* Code blocks */
+          .shadow-content pre {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            max-width: 100% !important;
+          }
+          .shadow-content code {
+            word-break: break-all !important;
+          }
+          
+          /* Hide sidebars and navigation on mobile */
+          .shadow-content [class*="sidebar"],
+          .shadow-content [class*="side-bar"],
+          .shadow-content [class*="nav-"] {
+            display: none !important;
           }
         }
         
-        .shadow-content img,
-        .shadow-content video,
-        .shadow-content iframe,
-        .shadow-content svg {
-          max-width: 100%;
-          height: auto;
-        }
-        
-        .shadow-content pre,
-        .shadow-content code {
-          white-space: pre-wrap !important;
-          overflow-wrap: break-word !important;
+        /* Tablet and up - less aggressive */
+        @media (min-width: 769px) {
+          .shadow-content img,
+          .shadow-content video,
+          .shadow-content iframe,
+          .shadow-content svg {
+            max-width: 100%;
+            height: auto;
+          }
+          
+          .shadow-content pre,
+          .shadow-content code {
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+          }
         }
         
         /* Import fonts */
