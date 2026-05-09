@@ -7,15 +7,13 @@ interface ShadowDomViewerProps {
   regions: Record<string, string>
   onRegionClick?: (regionKey: string, element: HTMLElement) => void
   activeRegion?: string | null
-  regionEditors?: Record<string, Array<{ name: string; color: string }>>
 }
 
 export function ShadowDomViewer({ 
   html, 
   regions, 
   onRegionClick,
-  activeRegion,
-  regionEditors = {},
+  activeRegion 
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -73,24 +71,6 @@ export function ShadowDomViewer({
           outline-color: hsl(217 91% 60%);
           background-color: hsl(217 91% 60% / 0.1);
         }
-        [data-editable-region].being-edited {
-          position: relative;
-        }
-        .editor-indicator {
-          position: absolute;
-          top: -8px;
-          right: -8px;
-          display: flex;
-          gap: 2px;
-          z-index: 10;
-        }
-        .editor-dot {
-          width: 12px;
-          height: 12px;
-          border-radius: 50%;
-          border: 2px solid white;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-        }
       </style>
     `
     
@@ -128,29 +108,8 @@ export function ShadowDomViewer({
         activeEl.classList.add('active')
       }
     }
-    
-    // Add editor indicators for regions being edited by others
-    Object.entries(regionEditors).forEach(([regionKey, editors]) => {
-      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
-      if (el && editors.length > 0) {
-        el.classList.add('being-edited')
-        // Remove existing indicator
-        el.querySelector('.editor-indicator')?.remove()
-        // Add new indicator
-        const indicator = document.createElement('div')
-        indicator.className = 'editor-indicator'
-        editors.slice(0, 3).forEach((editor) => {
-          const dot = document.createElement('div')
-          dot.className = 'editor-dot'
-          dot.style.backgroundColor = editor.color
-          dot.title = editor.name
-          indicator.appendChild(dot)
-        })
-        el.appendChild(indicator)
-      }
-    })
 
-  }, [getFullHtml, onRegionClick, activeRegion, regionEditors])
+  }, [getFullHtml, onRegionClick, activeRegion])
 
   // Update active region without full re-render
   useEffect(() => {
