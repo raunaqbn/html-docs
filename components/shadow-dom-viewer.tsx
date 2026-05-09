@@ -3,6 +3,12 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { updateRegion } from '@/lib/actions/documents'
 
+interface CommentHighlight {
+  regionKey: string
+  selectedText: string
+  commentId: string
+}
+
 interface ShadowDomViewerProps {
   documentId: string
   html: string
@@ -11,6 +17,7 @@ interface ShadowDomViewerProps {
   activeRegion?: string | null
   onRegionFocus?: (regionKey: string | null) => void
   regionsWithComments?: Set<string>
+  commentHighlights?: CommentHighlight[]
   readOnly?: boolean
   onContextMenu?: (event: {
     x: number
@@ -18,6 +25,7 @@ interface ShadowDomViewerProps {
     regionKey: string
     selectedText: string
   }) => void
+  onCommentHighlightClick?: (commentId: string) => void
 }
 
 export function ShadowDomViewer({ 
@@ -28,8 +36,10 @@ export function ShadowDomViewer({
   activeRegion,
   onRegionFocus,
   regionsWithComments = new Set(),
+  commentHighlights = [],
   readOnly = false,
-  onContextMenu
+  onContextMenu,
+  onCommentHighlightClick
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -115,9 +125,28 @@ export function ShadowDomViewer({
       <style>
         :host {
           display: block;
+          width: 100%;
         }
-        * {
+        
+        .shadow-content {
+          width: 100%;
+          max-width: 100%;
+          overflow-x: hidden;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+        }
+        
+        /* Reset any fixed widths from imported HTML */
+        .shadow-content * {
+          max-width: 100%;
           box-sizing: border-box;
+        }
+        
+        .shadow-content img,
+        .shadow-content video,
+        .shadow-content iframe {
+          max-width: 100%;
+          height: auto;
         }
         
         /* Import fonts */
@@ -131,6 +160,18 @@ export function ShadowDomViewer({
           transition: outline-color 0.15s ease, background-color 0.15s ease;
           border-radius: 2px;
           min-height: 1em;
+        }
+        
+        /* Comment highlight marks */
+        mark.comment-highlight {
+          background-color: #fef08a;
+          border-bottom: 2px solid #eab308;
+          padding: 0 2px;
+          margin: 0 -2px;
+          cursor: pointer;
+        }
+        mark.comment-highlight:hover {
+          background-color: #fde047;
         }
         
         /* Hover state */
@@ -335,7 +376,47 @@ export function ShadowDomViewer({
       }
     })
 
-  }, [getFullHtml, readOnly, onRegionFocus, scheduleSave, saveRegion, regionsWithComments, regions, onContextMenu])
+    // Apply comment highlights (wrap selected text in <mark> tags)
+    commentHighlights.forEach(({ regionKey, selectedText, commentId }) => {
+      if (!selectedText) return
+      
+      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`) as HTMLElement
+      if (!el) return
+      
+      // Find and wrap the selected text with a highlight mark
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null)
+      let node: Text | null
+      
+      while ((node = walker.nextNode() as Text | null)) {
+        const index = node.textContent?.indexOf(selectedText) ?? -1
+        if (index !== -1 && node.textContent) {
+          const before = node.textContent.slice(0, index)
+          const after = node.textContent.slice(index + selectedText.length)
+          
+          const mark = document.createElement('mark')
+          mark.className = 'comment-highlight'
+          mark.setAttribute('data-comment-id', commentId)
+          mark.textContent = selectedText
+          
+          // Add click handler
+          mark.addEventListener('click', (e) => {
+            e.stopPropagation()
+            onCommentHighlightClick?.(commentId)
+          })
+          
+          const parent = node.parentNode
+          if (parent) {
+            if (before) parent.insertBefore(document.createTextNode(before), node)
+            parent.insertBefore(mark, node)
+            if (after) parent.insertBefore(document.createTextNode(after), node)
+            parent.removeChild(node)
+          }
+          break // Only highlight first occurrence
+        }
+      }
+    })
+
+  }, [getFullHtml, readOnly, onRegionFocus, scheduleSave, saveRegion, regionsWithComments, regions, onContextMenu, commentHighlights, onCommentHighlightClick])
 
   // Update active region styling
   useEffect(() => {
@@ -387,7 +468,7 @@ export function ShadowDomViewer({
   return (
     <div 
       ref={containerRef}
-      className="min-h-[400px] w-full rounded-lg border bg-white"
+      className="min-h-[400px] w-full overflow-hidden"
     />
   )
 }

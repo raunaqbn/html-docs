@@ -70,10 +70,13 @@ function CommentItem({ comment, documentId, onUpdate, depth = 0 }: CommentItemPr
   const isRoot = depth === 0
 
   return (
-    <div className={cn('space-y-2', depth > 0 && 'ml-6 border-l-2 border-muted pl-4')}>
+    <div 
+      className={cn('space-y-2', depth > 0 && 'ml-6 border-l-2 border-muted pl-4')}
+      data-comment-id={comment.id}
+    >
       <div
         className={cn(
-          'group rounded-lg border bg-card p-3',
+          'group rounded-lg border bg-card p-3 transition-all',
           comment.resolved && isRoot && 'border-green-500/30 bg-green-500/5'
         )}
       >

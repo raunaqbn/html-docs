@@ -10,7 +10,7 @@ import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
-import { getCommentCountsByRegion, createComment } from '@/lib/actions/comments'
+import { getCommentCountsByRegion, createComment, getDocumentComments } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
 import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
@@ -36,6 +36,12 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
+  const [commentHighlights, setCommentHighlights] = useState<{
+    regionKey: string
+    selectedText: string
+    commentId: string
+  }[]>([])
+  const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<{
     x: number
     y: number
@@ -50,13 +56,27 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    async function fetchCommentCounts() {
-      const counts = await getCommentCountsByRegion(document.id)
-      setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
-    }
-    fetchCommentCounts()
+  const fetchCommentData = useCallback(async () => {
+    const [counts, allComments] = await Promise.all([
+      getCommentCountsByRegion(document.id),
+      getDocumentComments(document.id)
+    ])
+    setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
+    
+    // Extract highlights from comments that have selected text
+    const highlights = allComments
+      .filter(c => c.selected_text && !c.parent_id)
+      .map(c => ({
+        regionKey: c.region_key,
+        selectedText: c.selected_text!,
+        commentId: c.id
+      }))
+    setCommentHighlights(highlights)
   }, [document.id])
+
+  useEffect(() => {
+    fetchCommentData()
+  }, [fetchCommentData])
 
   useCursorTracking(containerRef)
 
@@ -92,8 +112,8 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     setCommentDialog(null)
     setActivePanel('comments')
     
-    const counts = await getCommentCountsByRegion(document.id)
-    setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
+    // Refresh comment data to update highlights
+    await fetchCommentData()
   }, [commentDialog, document.id])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
@@ -265,7 +285,12 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
               regionsWithComments={regionsWithComments}
+              commentHighlights={commentHighlights}
               onContextMenu={handleContextMenu}
+              onCommentHighlightClick={(commentId) => {
+                setActiveCommentId(commentId)
+                setActivePanel('comments')
+              }}
             />
           </div>
         </div>
@@ -276,7 +301,11 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
             <CommentPanel
               documentId={document.id}
               activeRegion={activeRegion}
-              onClose={() => setActivePanel('none')}
+              activeCommentId={activeCommentId}
+              onClose={() => {
+                setActivePanel('none')
+                setActiveCommentId(null)
+              }}
             />
           </aside>
         )}

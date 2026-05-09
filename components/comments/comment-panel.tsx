@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { MessageSquare, X } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { CommentThread } from './comment-thread'
@@ -9,10 +9,11 @@ import { getDocumentComments, type Comment } from '@/lib/actions/comments'
 interface CommentPanelProps {
   documentId: string
   activeRegion: string | null
+  activeCommentId?: string | null
   onClose: () => void
 }
 
-export function CommentPanel({ documentId, activeRegion, onClose }: CommentPanelProps) {
+export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'region' | 'all'>('region')
@@ -27,6 +28,18 @@ export function CommentPanel({ documentId, activeRegion, onClose }: CommentPanel
   useEffect(() => {
     fetchComments()
   }, [fetchComments])
+
+  // Scroll to active comment when it changes
+  useEffect(() => {
+    if (activeCommentId) {
+      setActiveTab('all')
+      // Small delay to let the tab switch and render
+      setTimeout(() => {
+        const element = document.querySelector(`[data-comment-id="${activeCommentId}"]`)
+        element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }, 100)
+    }
+  }, [activeCommentId])
 
   // Group comments by region
   const commentsByRegion = comments.reduce((acc, comment) => {
