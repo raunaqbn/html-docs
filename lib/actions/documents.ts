@@ -30,27 +30,32 @@ async function ensureTestUser() {
  * Import HTML and create a new document
  */
 export async function importDocument(rawHtml: string, customTitle?: string) {
-  await ensureTestUser()
-  
-  const { shellHtml, regions } = parseHtml(rawHtml)
-  const title = customTitle || extractTitle(rawHtml)
-  
-  // Create the document
-  const [document] = await sql`
-    INSERT INTO documents (owner_id, title, shell_html)
-    VALUES (${MOCK_USER_ID}::uuid, ${title}, ${shellHtml})
-    RETURNING *
-  ` as Document[]
-  
-  // Create editable regions
-  for (const [regionKey, content] of Object.entries(regions)) {
-    await sql`
-      INSERT INTO editable_regions (document_id, region_key, content)
-      VALUES (${document.id}::uuid, ${regionKey}, ${content})
-    `
+  try {
+    await ensureTestUser()
+    
+    const { shellHtml, regions } = parseHtml(rawHtml)
+    const title = customTitle || extractTitle(rawHtml)
+    
+    // Create the document
+    const [document] = await sql`
+      INSERT INTO documents (owner_id, title, shell_html)
+      VALUES (${MOCK_USER_ID}::uuid, ${title}, ${shellHtml})
+      RETURNING *
+    ` as Document[]
+    
+    // Create editable regions
+    for (const [regionKey, content] of Object.entries(regions)) {
+      await sql`
+        INSERT INTO editable_regions (document_id, region_key, content)
+        VALUES (${document.id}::uuid, ${regionKey}, ${content})
+      `
+    }
+    
+    return document
+  } catch (error) {
+    console.error('[v0] Import document error:', error)
+    throw error
   }
-  
-  return document
 }
 
 /**

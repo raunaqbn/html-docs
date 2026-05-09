@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 
 export interface ParsedDocument {
   shellHtml: string
@@ -86,7 +86,7 @@ export function parseHtml(rawHtml: string): ParsedDocument {
       }
       
       // Generate a unique key for this region
-      const regionKey = `region-${uuidv4().slice(0, 8)}`
+      const regionKey = `region-${randomUUID().slice(0, 8)}`
       regions[regionKey] = content.trim()
       
       // Return the element with data attribute and placeholder
