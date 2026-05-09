@@ -1,4 +1,3 @@
-import DOMPurify from 'isomorphic-dompurify'
 import { v4 as uuidv4 } from 'uuid'
 
 export interface ParsedDocument {
@@ -9,15 +8,48 @@ export interface ParsedDocument {
 // Selector for elements that should be editable
 const EDITABLE_SELECTORS = [
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'p', 'span', 'div',
+  'p', 'span',
   'li', 'td', 'th',
   'blockquote', 'figcaption',
-  'a', 'strong', 'em', 'u', 's',
-  'label', 'button'
+  'a', 'label', 'button'
 ]
 
-// Elements to skip (scripts, styles, etc.)
-const SKIP_ELEMENTS = ['script', 'style', 'link', 'meta', 'noscript', 'iframe']
+// Dangerous attributes to remove
+const DANGEROUS_ATTRS = [
+  'onerror', 'onload', 'onclick', 'onmouseover', 'onmouseout',
+  'onmousedown', 'onmouseup', 'onkeydown', 'onkeyup', 'onkeypress',
+  'onfocus', 'onblur', 'onchange', 'onsubmit', 'onreset'
+]
+
+/**
+ * Basic HTML sanitization without DOMPurify
+ * Removes script tags, iframes, and dangerous attributes
+ */
+function sanitizeHtml(html: string): string {
+  let cleaned = html
+  
+  // Remove script tags and their contents
+  cleaned = cleaned.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+  
+  // Remove iframe tags
+  cleaned = cleaned.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
+  cleaned = cleaned.replace(/<iframe\b[^>]*\/>/gi, '')
+  
+  // Remove noscript tags
+  cleaned = cleaned.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
+  
+  // Remove dangerous event handler attributes
+  for (const attr of DANGEROUS_ATTRS) {
+    const attrRegex = new RegExp(`\\s${attr}\\s*=\\s*["'][^"']*["']`, 'gi')
+    cleaned = cleaned.replace(attrRegex, '')
+  }
+  
+  // Remove javascript: URLs
+  cleaned = cleaned.replace(/href\s*=\s*["']javascript:[^"']*["']/gi, 'href="#"')
+  cleaned = cleaned.replace(/src\s*=\s*["']javascript:[^"']*["']/gi, '')
+  
+  return cleaned
+}
 
 /**
  * Parses raw HTML and extracts editable regions
@@ -25,18 +57,9 @@ const SKIP_ELEMENTS = ['script', 'style', 'link', 'meta', 'noscript', 'iframe']
  */
 export function parseHtml(rawHtml: string): ParsedDocument {
   // Sanitize the HTML first
-  const cleanHtml = DOMPurify.sanitize(rawHtml, {
-    WHOLE_DOCUMENT: true,
-    ADD_TAGS: ['html', 'head', 'body', 'style', 'link'],
-    ADD_ATTR: ['data-editable-region'],
-    FORBID_TAGS: ['script', 'iframe'],
-    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover']
-  })
+  const cleanHtml = sanitizeHtml(rawHtml)
 
-  // Parse the HTML using DOMParser-like approach
-  // We'll use a simple regex-based approach for server-side
   const regions: Record<string, string> = {}
-  
   let shellHtml = cleanHtml
   
   // Find elements matching our selectors and mark them
