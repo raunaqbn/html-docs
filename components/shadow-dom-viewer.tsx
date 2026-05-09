@@ -12,6 +12,12 @@ interface ShadowDomViewerProps {
   onRegionFocus?: (regionKey: string | null) => void
   regionsWithComments?: Set<string>
   readOnly?: boolean
+  onContextMenu?: (event: {
+    x: number
+    y: number
+    regionKey: string
+    selectedText: string
+  }) => void
 }
 
 export function ShadowDomViewer({ 
@@ -22,7 +28,8 @@ export function ShadowDomViewer({
   activeRegion,
   onRegionFocus,
   regionsWithComments = new Set(),
-  readOnly = false
+  readOnly = false,
+  onContextMenu
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -275,6 +282,21 @@ export function ShadowDomViewer({
           e.preventDefault()
           document.execCommand('underline', false)
         }
+        // Cmd/Ctrl + Alt + M for comment
+        if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === 'm') {
+          e.preventDefault()
+          const selection = shadowRoot.getSelection?.() || window.getSelection()
+          const selectedText = selection?.toString() || ''
+          if (selectedText && onContextMenu) {
+            const rect = element.getBoundingClientRect()
+            onContextMenu({
+              x: rect.right,
+              y: rect.top,
+              regionKey,
+              selectedText,
+            })
+          }
+        }
         // Escape to blur
         if (e.key === 'Escape') {
           element.blur()
@@ -284,6 +306,24 @@ export function ShadowDomViewer({
       // Prevent dragging
       element.addEventListener('dragstart', (e) => {
         e.preventDefault()
+      })
+
+      // Handle right-click context menu
+      element.addEventListener('contextmenu', (e: MouseEvent) => {
+        if (!onContextMenu) return
+        
+        e.preventDefault()
+        
+        // Get selected text from the shadow root
+        const selection = shadowRoot.getSelection?.() || window.getSelection()
+        const selectedText = selection?.toString() || ''
+        
+        onContextMenu({
+          x: e.clientX,
+          y: e.clientY,
+          regionKey,
+          selectedText,
+        })
       })
     })
 
@@ -295,7 +335,7 @@ export function ShadowDomViewer({
       }
     })
 
-  }, [getFullHtml, readOnly, onRegionFocus, scheduleSave, saveRegion, regionsWithComments, regions])
+  }, [getFullHtml, readOnly, onRegionFocus, scheduleSave, saveRegion, regionsWithComments, regions, onContextMenu])
 
   // Update active region styling
   useEffect(() => {

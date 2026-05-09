@@ -135,6 +135,15 @@ function CommentItem({ comment, documentId, onUpdate, depth = 0 }: CommentItemPr
           </div>
         </div>
 
+        {/* Show selected text if available */}
+        {comment.selected_text && !isEditing && (
+          <div className="mt-2 mb-2">
+            <p className="text-xs bg-yellow-100 dark:bg-yellow-900/30 px-2 py-1 rounded border-l-2 border-yellow-400 italic line-clamp-2">
+              &ldquo;{comment.selected_text}&rdquo;
+            </p>
+          </div>
+        )}
+
         {isEditing ? (
           <div className="mt-2 space-y-2">
             <Textarea

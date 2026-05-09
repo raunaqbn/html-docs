@@ -10,7 +10,9 @@ import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
-import { getCommentCountsByRegion } from '@/lib/actions/comments'
+import { getCommentCountsByRegion, createComment } from '@/lib/actions/comments'
+import { ContextMenu } from '@/components/context-menu'
+import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { getRenderedHtml } from '@/lib/actions/documents'
@@ -34,6 +36,18 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
+  const [contextMenu, setContextMenu] = useState<{
+    x: number
+    y: number
+    regionKey: string
+    selectedText: string
+  } | null>(null)
+  const [commentDialog, setCommentDialog] = useState<{
+    x: number
+    y: number
+    regionKey: string
+    selectedText: string
+  } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Fetch regions with comments
@@ -57,6 +71,34 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   const handleRegionFocus = useCallback((regionKey: string | null) => {
     setActiveRegion(regionKey)
   }, [])
+
+  const handleContextMenu = useCallback((e: {
+    x: number
+    y: number
+    regionKey: string
+    selectedText: string
+  }) => {
+    setContextMenu(e)
+  }, [])
+
+  const handleCommentSubmit = useCallback(async (content: string) => {
+    if (!commentDialog) return
+    
+    await createComment(
+      document.id,
+      commentDialog.regionKey,
+      content,
+      undefined,
+      commentDialog.selectedText
+    )
+    
+    setCommentDialog(null)
+    setActivePanel('comments')
+    
+    // Refresh comment counts
+    const counts = await getCommentCountsByRegion(document.id)
+    setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
+  }, [commentDialog, document.id])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     setDocument((prev) => ({
@@ -94,6 +136,39 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     <div ref={containerRef} className="flex h-screen flex-col">
       {/* Collaborative cursors */}
       <Cursors />
+
+      {/* Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          hasSelection={contextMenu.selectedText.length > 0}
+          onClose={() => setContextMenu(null)}
+          onComment={() => {
+            setCommentDialog({
+              x: contextMenu.x,
+              y: contextMenu.y,
+              regionKey: contextMenu.regionKey,
+              selectedText: contextMenu.selectedText,
+            })
+            setContextMenu(null)
+          }}
+          onSuggestEdit={() => {
+            setActivePanel('suggestions')
+            setContextMenu(null)
+          }}
+        />
+      )}
+
+      {/* Comment Input Dialog */}
+      {commentDialog && (
+        <CommentInputDialog
+          selectedText={commentDialog.selectedText}
+          position={{ x: commentDialog.x, y: commentDialog.y }}
+          onSubmit={handleCommentSubmit}
+          onCancel={() => setCommentDialog(null)}
+        />
+      )}
 
       {/* Header */}
       <header className="flex items-center justify-between border-b bg-background px-6 py-3">
@@ -190,6 +265,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
             onRegionFocus={handleRegionFocus}
             activeRegion={showRegionOutlines ? activeRegion : null}
             regionsWithComments={regionsWithComments}
+            onContextMenu={handleContextMenu}
           />
         </div>
 

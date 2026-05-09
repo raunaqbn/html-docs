@@ -19,6 +19,7 @@ export interface Comment {
   resolved: boolean
   created_at: string
   updated_at: string
+  selected_text?: string | null
   replies?: Comment[]
 }
 
@@ -39,7 +40,8 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
       c.content,
       c.resolved,
       c.created_at,
-      c.updated_at
+      c.updated_at,
+      c.selected_text
     FROM document_comments c
     LEFT JOIN users u ON c.author_id = u.id
     WHERE c.document_id = ${documentId}::uuid
@@ -64,6 +66,7 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
       resolved: row.resolved,
       created_at: row.created_at,
       updated_at: row.updated_at,
+      selected_text: row.selected_text,
       replies: []
     }
     commentMap.set(comment.id, comment)
@@ -95,23 +98,25 @@ export async function createComment(
   documentId: string,
   regionKey: string,
   content: string,
-  parentId?: string
+  parentId?: string,
+  selectedText?: string
 ): Promise<Comment | null> {
   const threadId = parentId 
     ? (await sql`SELECT COALESCE(thread_id, id) as tid FROM document_comments WHERE id = ${parentId}::uuid`)[0]?.tid
     : null
   
   const result = await sql`
-    INSERT INTO document_comments (document_id, region_key, thread_id, parent_id, author_id, content)
+    INSERT INTO document_comments (document_id, region_key, thread_id, parent_id, author_id, content, selected_text)
     VALUES (
       ${documentId}::uuid, 
       ${regionKey}, 
       ${threadId ? threadId : null}::uuid,
       ${parentId || null}::uuid, 
       ${MOCK_USER_ID}::uuid, 
-      ${content}
+      ${content},
+      ${selectedText || null}
     )
-    RETURNING id, document_id, region_key, thread_id, parent_id, author_id, content, resolved, created_at, updated_at
+    RETURNING id, document_id, region_key, thread_id, parent_id, author_id, content, resolved, created_at, updated_at, selected_text
   `
   
   if (result.length === 0) return null
