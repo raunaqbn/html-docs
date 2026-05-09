@@ -152,13 +152,26 @@ export function ShadowDomViewer({
         
         .shadow-content {
           width: 100%;
+          overflow-x: auto;
           overflow-wrap: break-word;
           word-wrap: break-word;
+          position: relative;
         }
         
-        /* Reset box-sizing but preserve other styles */
+        /* Reset box-sizing and prevent negative margin overflow */
         .shadow-content * {
           box-sizing: border-box;
+        }
+        
+        /* Ensure content doesn't overflow left on mobile */
+        @media (max-width: 640px) {
+          .shadow-content {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+          }
+          .shadow-content > * {
+            min-width: 0;
+          }
         }
         
         .shadow-content img,

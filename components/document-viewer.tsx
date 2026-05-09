@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Download, Eye, EyeOff, History, MessageSquare, Star, FolderOpen, Clock, FileText, ChevronDown } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -115,7 +115,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     
     // Refresh comment data to update highlights
     await fetchCommentData()
-  }, [commentDialog, document.id])
+  }, [commentDialog, document.id, fetchCommentData])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     setDocument((prev) => ({
@@ -150,7 +150,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   }
 
   return (
-    <div ref={containerRef} className="flex h-screen flex-col bg-background">
+    <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
       <Cursors />
 
       {contextMenu && (
@@ -184,31 +184,31 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         />
       )}
 
-      {/* Google Docs-style Header */}
-      <header className="bg-white" style={{ borderBottom: '1px solid #e0e0e0' }}>
+      {/* Mobile-friendly Header */}
+      <header className="bg-white shrink-0" style={{ borderBottom: '1px solid #e0e0e0' }}>
         {/* Top bar with title and actions */}
-        <div className="flex items-center justify-between px-4 py-2">
-          <div className="flex items-center gap-3">
-            {/* Document icon */}
-            <Link href="/" className="flex items-center justify-center">
-              <div className="size-10 rounded flex items-center justify-center bg-blue-50 hover:bg-blue-100 transition-colors">
-                <FileText className="size-6 text-blue-600" />
+        <div className="flex items-center justify-between px-2 sm:px-4 py-2 gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            {/* Back/Document icon */}
+            <Link href="/" className="flex items-center justify-center shrink-0">
+              <div className="size-9 sm:size-10 rounded flex items-center justify-center bg-blue-50 hover:bg-blue-100 transition-colors">
+                <FileText className="size-5 sm:size-6 text-blue-600" />
               </div>
             </Link>
             
             {/* Title and menu bar */}
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-normal text-gray-800">{document.title}</h1>
-                <button className="p-1 hover:bg-gray-100 rounded transition-colors" title="Star">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 sm:gap-2">
+                <h1 className="text-base sm:text-lg font-normal text-gray-800 truncate">{document.title}</h1>
+                <button className="p-1 hover:bg-gray-100 rounded transition-colors shrink-0 hidden sm:block" title="Star">
                   <Star className="size-4 text-gray-500" />
                 </button>
-                <button className="p-1 hover:bg-gray-100 rounded transition-colors" title="Move">
+                <button className="p-1 hover:bg-gray-100 rounded transition-colors shrink-0 hidden sm:block" title="Move">
                   <FolderOpen className="size-4 text-gray-500" />
                 </button>
               </div>
-              {/* Menu bar */}
-              <div className="flex items-center gap-1 text-sm text-gray-600 -ml-1 mt-0.5">
+              {/* Menu bar - hidden on mobile */}
+              <div className="hidden md:flex items-center gap-1 text-sm text-gray-600 -ml-1 mt-0.5">
                 <MenuBarItem>File</MenuBarItem>
                 <MenuBarItem>Edit</MenuBarItem>
                 <MenuBarItem>View</MenuBarItem>
@@ -221,11 +221,11 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
           </div>
 
           {/* Right side actions */}
-          <div className="flex items-center gap-2">
-            {/* History */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* History - hidden on small mobile */}
             <button
               onClick={() => togglePanel('versions')}
-              className={`p-2 rounded-full transition-colors ${
+              className={`p-2 rounded-full transition-colors hidden sm:block ${
                 activePanel === 'versions' ? 'bg-blue-100' : 'hover:bg-gray-100'
               }`}
               title="Version history"
@@ -244,43 +244,45 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
               <MessageSquare className="size-5 text-gray-600" />
             </button>
 
-            {/* Collaborators */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <button className="flex items-center -space-x-2 px-2">
-                  <Avatars />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-64">
-                <CollaboratorsList />
-              </PopoverContent>
-            </Popover>
+            {/* Collaborators - hidden on mobile */}
+            <div className="hidden sm:block">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="flex items-center -space-x-2 px-2">
+                    <Avatars />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-64">
+                  <CollaboratorsList />
+                </PopoverContent>
+              </Popover>
+            </div>
 
-            {/* Share button */}
+            {/* Export button */}
             <button
               onClick={handleDownload}
-              className="flex items-center gap-2 px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
             >
               <Download className="size-4" />
-              Export
+              <span className="hidden sm:inline">Export</span>
             </button>
 
-            {/* Profile avatar placeholder */}
-            <div className="size-8 rounded-full bg-purple-600 flex items-center justify-center text-white text-sm font-medium ml-2">
+            {/* Profile avatar - hidden on mobile */}
+            <div className="hidden sm:flex size-8 rounded-full bg-purple-600 items-center justify-center text-white text-sm font-medium">
               U
             </div>
           </div>
         </div>
 
-        {/* Toolbar */}
+        {/* Toolbar - scrollable on mobile */}
         <DocumentToolbar onPrint={handleDownload} />
       </header>
 
       {/* Main content */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden min-h-0">
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-[#f8f9fa]">
-          <div className="w-full p-6 overflow-hidden">
+          <div className="w-full min-w-0 p-2 sm:p-6">
             <ShadowDomViewer
               documentId={document.id}
               html={document.shell_html}
@@ -299,9 +301,9 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
           </div>
         </div>
 
-        {/* Side panels */}
+        {/* Side panels - full screen on mobile */}
         {activePanel === 'comments' && (
-          <aside className="w-96 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <CommentPanel
               documentId={document.id}
               activeRegion={activeRegion}
@@ -315,7 +317,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         )}
 
         {activePanel === 'suggestions' && (
-          <aside className="w-96 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <SuggestionPanel
               documentId={document.id}
               activeRegion={activeRegion}
@@ -325,7 +327,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         )}
 
         {activePanel === 'versions' && (
-          <aside className="w-96 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <VersionPanel
               documentId={document.id}
               onClose={() => setActivePanel('none')}
