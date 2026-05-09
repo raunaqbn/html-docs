@@ -566,6 +566,222 @@ export function ShadowDomViewer({
     }
   }, [])
 
+  // Detect and activate countdown timers
+  useEffect(() => {
+    if (!shadowRootRef.current) return
+
+    const shadowRoot = shadowRootRef.current
+    
+    // Look for countdown-related elements
+    // Common patterns: elements with "countdown" in class/id, or elements containing DAYS/HOURS/MIN/SEC
+    const countdownContainers = shadowRoot.querySelectorAll(
+      '[class*="countdown"], [id*="countdown"], [data-countdown]'
+    )
+    
+    // Also look for elements that might be countdown timers by their structure
+    const potentialCountdowns: Element[] = []
+    shadowRoot.querySelectorAll('*').forEach((el) => {
+      const text = el.textContent?.toUpperCase() || ''
+      // Check if element contains typical countdown labels
+      if (
+        (text.includes('DAYS') || text.includes('DAY')) &&
+        (text.includes('HOURS') || text.includes('HRS') || text.includes('HOUR')) &&
+        (text.includes('MIN') || text.includes('MINUTES'))
+      ) {
+        // Find the closest container that might be the countdown wrapper
+        let container = el
+        while (container.parentElement && container.parentElement.tagName !== 'BODY') {
+          const parent = container.parentElement
+          const parentText = parent.textContent?.toUpperCase() || ''
+          // If parent still has the countdown text, move up
+          if (parentText.includes('DAYS') && parentText.includes('HOURS')) {
+            container = parent
+          } else {
+            break
+          }
+        }
+        if (!potentialCountdowns.includes(container)) {
+          potentialCountdowns.push(container)
+        }
+      }
+    })
+    
+    const allCountdowns = [...Array.from(countdownContainers), ...potentialCountdowns]
+    
+    if (allCountdowns.length === 0) return
+    
+    // Try to find target date from the content
+    let targetDate: Date | null = null
+    
+    // Look for date patterns in the countdown area
+    allCountdowns.forEach((container) => {
+      if (targetDate) return
+      
+      const text = container.textContent || ''
+      
+      // Pattern: "Thursday, May 21, 2026 · 12:00pm PT" or similar
+      const datePatterns = [
+        // "May 21, 2026" or "May 21 2026"
+        /(\w+)\s+(\d{1,2}),?\s+(\d{4})/i,
+        // "21 May 2026"
+        /(\d{1,2})\s+(\w+)\s+(\d{4})/i,
+        // "2026-05-21"
+        /(\d{4})-(\d{2})-(\d{2})/,
+      ]
+      
+      // Time patterns
+      const timePatterns = [
+        // "12:00pm" or "12:00 pm"
+        /(\d{1,2}):(\d{2})\s*(am|pm)/i,
+        // "12:00"
+        /(\d{1,2}):(\d{2})/,
+      ]
+      
+      for (const pattern of datePatterns) {
+        const match = text.match(pattern)
+        if (match) {
+          try {
+            // Parse the date
+            let dateStr = match[0]
+            
+            // Try to find time
+            for (const timePattern of timePatterns) {
+              const timeMatch = text.match(timePattern)
+              if (timeMatch) {
+                dateStr += ' ' + timeMatch[0]
+                break
+              }
+            }
+            
+            const parsed = new Date(dateStr)
+            if (!isNaN(parsed.getTime())) {
+              targetDate = parsed
+              break
+            }
+          } catch {
+            // Continue to next pattern
+          }
+        }
+      }
+    })
+    
+    // Also check for data attributes that might contain the target date
+    allCountdowns.forEach((container) => {
+      if (targetDate) return
+      
+      const dataDate = container.getAttribute('data-date') || 
+                       container.getAttribute('data-target') ||
+                       container.getAttribute('data-countdown-date')
+      if (dataDate) {
+        const parsed = new Date(dataDate)
+        if (!isNaN(parsed.getTime())) {
+          targetDate = parsed
+        }
+      }
+    })
+    
+    if (!targetDate) {
+      // Default: look for any future date mentioned in the document
+      const allText = shadowRoot.textContent || ''
+      const futureDateMatch = allText.match(/(\w+day),?\s+(\w+)\s+(\d{1,2}),?\s+(\d{4})/i)
+      if (futureDateMatch) {
+        const parsed = new Date(futureDateMatch[0].replace(',', ''))
+        if (!isNaN(parsed.getTime()) && parsed > new Date()) {
+          targetDate = parsed
+        }
+      }
+    }
+    
+    if (!targetDate) return
+    
+    // Find the number elements in the countdown
+    const updateCountdown = () => {
+      if (!targetDate) return
+      
+      const now = new Date()
+      const diff = targetDate.getTime() - now.getTime()
+      
+      if (diff <= 0) {
+        // Timer expired
+        return
+      }
+      
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000)
+      
+      // Try to find and update countdown number elements
+      allCountdowns.forEach((container) => {
+        // Look for elements that might display the numbers
+        // Common patterns: separate divs/spans for each unit
+        
+        // Method 1: Look for elements with specific class names
+        const daysEl = container.querySelector('[class*="day" i]:not([class*="days-label"]), [data-days]')
+        const hoursEl = container.querySelector('[class*="hour" i]:not([class*="hours-label"]), [data-hours]')
+        const minsEl = container.querySelector('[class*="min" i]:not([class*="mins-label"]), [data-minutes], [data-mins]')
+        const secsEl = container.querySelector('[class*="sec" i]:not([class*="secs-label"]), [data-seconds], [data-secs]')
+        
+        // Method 2: Look for elements containing "--" (placeholder) or just numbers
+        if (!daysEl && !hoursEl) {
+          // Find all elements that might be number displays
+          const numberEls = Array.from(container.querySelectorAll('*')).filter((el) => {
+            const text = el.textContent?.trim() || ''
+            // Check if it's a number or placeholder
+            return /^(--|\d{1,3})$/.test(text) && el.children.length === 0
+          })
+          
+          // If we found 4 number elements, they're likely days/hours/min/sec
+          if (numberEls.length >= 4) {
+            // Update them in order
+            const updateEl = (el: Element, value: number) => {
+              if (el.textContent !== String(value).padStart(2, '0') && 
+                  el.textContent !== String(value)) {
+                el.textContent = String(value).padStart(2, '0')
+              }
+            }
+            updateEl(numberEls[0], days)
+            updateEl(numberEls[1], hours)
+            updateEl(numberEls[2], minutes)
+            if (numberEls[3]) updateEl(numberEls[3], seconds)
+          }
+        } else {
+          // Update specific elements
+          const updateEl = (el: Element | null, value: number) => {
+            if (!el) return
+            // Find the actual number element (might be nested)
+            let target = el
+            if (el.children.length > 0) {
+              // Look for a child that contains just a number or --
+              const numChild = Array.from(el.querySelectorAll('*')).find((child) => {
+                const text = child.textContent?.trim() || ''
+                return /^(--|\d{1,3})$/.test(text) && child.children.length === 0
+              })
+              if (numChild) target = numChild
+            }
+            const newValue = String(value).padStart(2, '0')
+            if (target.textContent !== newValue && target.textContent !== String(value)) {
+              target.textContent = newValue
+            }
+          }
+          
+          updateEl(daysEl, days)
+          updateEl(hoursEl, hours)
+          updateEl(minsEl, minutes)
+          updateEl(secsEl, seconds)
+        }
+      })
+    }
+    
+    // Initial update
+    updateCountdown()
+    
+    // Update every second
+    const interval = setInterval(updateCountdown, 1000)
+    
+    return () => clearInterval(interval)
+  }, [html, documentId])
+
   return (
     <div 
       ref={containerRef}
