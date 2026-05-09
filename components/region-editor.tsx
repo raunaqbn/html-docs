@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { X, Save, Loader2, Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TipTapEditor } from '@/components/tiptap-editor'
@@ -17,6 +17,23 @@ interface RegionEditorProps {
   onSave: (content: string) => void
 }
 
+/**
+ * Strips outer <p> tags added by TipTap if the original content didn't have them
+ */
+function normalizeContent(content: string, originalHadParagraph: boolean): string {
+  if (originalHadParagraph) {
+    return content
+  }
+  
+  // TipTap wraps content in <p> tags - strip them if original didn't have them
+  const match = content.match(/^<p>([\s\S]*?)<\/p>$/)
+  if (match) {
+    return match[1]
+  }
+  
+  return content
+}
+
 export function RegionEditor({
   documentId,
   regionKey,
@@ -24,6 +41,11 @@ export function RegionEditor({
   onClose,
   onSave,
 }: RegionEditorProps) {
+  // Check if original content was wrapped in a paragraph
+  const originalHadParagraph = useMemo(() => {
+    return /^<p[\s>]/i.test(initialContent.trim())
+  }, [initialContent])
+  
   const [content, setContent] = useState(initialContent)
   const [isSaving, setIsSaving] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
@@ -35,9 +57,11 @@ export function RegionEditor({
   }, [initialContent, regionKey])
 
   const handleContentChange = useCallback((html: string) => {
-    setContent(html)
-    setHasChanges(html !== initialContent)
-  }, [initialContent])
+    // Normalize the content to match original format
+    const normalized = normalizeContent(html, originalHadParagraph)
+    setContent(normalized)
+    setHasChanges(normalized !== initialContent)
+  }, [initialContent, originalHadParagraph])
 
   const handleSave = async () => {
     setIsSaving(true)

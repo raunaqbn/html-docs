@@ -5,7 +5,7 @@ import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Link from '@tiptap/extension-link'
 import Placeholder from '@tiptap/extension-placeholder'
-import TextAlign from '@tiptap/extension-text-align'
+
 import Highlight from '@tiptap/extension-highlight'
 import { useCallback, useEffect } from 'react'
 import {
@@ -14,12 +14,7 @@ import {
   Underline as UnderlineIcon,
   Strikethrough,
   Link as LinkIcon,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
   Highlighter,
-  List,
-  ListOrdered,
   Undo,
   Redo,
   Unlink,
@@ -146,53 +141,6 @@ function EditorToolbar({ editor }: { editor: Editor }) {
 
       <div className="mx-1 h-6 w-px bg-border" />
 
-      {/* Alignment */}
-      <div className="flex items-center">
-        <MenuButton
-          onClick={() => editor.chain().focus().setTextAlign('left').run()}
-          isActive={editor.isActive({ textAlign: 'left' })}
-          title="Align Left"
-        >
-          <AlignLeft className="size-4" />
-        </MenuButton>
-        <MenuButton
-          onClick={() => editor.chain().focus().setTextAlign('center').run()}
-          isActive={editor.isActive({ textAlign: 'center' })}
-          title="Align Center"
-        >
-          <AlignCenter className="size-4" />
-        </MenuButton>
-        <MenuButton
-          onClick={() => editor.chain().focus().setTextAlign('right').run()}
-          isActive={editor.isActive({ textAlign: 'right' })}
-          title="Align Right"
-        >
-          <AlignRight className="size-4" />
-        </MenuButton>
-      </div>
-
-      <div className="mx-1 h-6 w-px bg-border" />
-
-      {/* Lists */}
-      <div className="flex items-center">
-        <MenuButton
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          isActive={editor.isActive('bulletList')}
-          title="Bullet List"
-        >
-          <List className="size-4" />
-        </MenuButton>
-        <MenuButton
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          isActive={editor.isActive('orderedList')}
-          title="Numbered List"
-        >
-          <ListOrdered className="size-4" />
-        </MenuButton>
-      </div>
-
-      <div className="mx-1 h-6 w-px bg-border" />
-
       {/* Undo/Redo */}
       <div className="flex items-center">
         <MenuButton
@@ -224,7 +172,19 @@ export function TipTapEditor({
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
+        // Disable block-level elements to preserve original formatting
         heading: false,
+        bulletList: false,
+        orderedList: false,
+        listItem: false,
+        blockquote: false,
+        codeBlock: false,
+        horizontalRule: false,
+        // Keep inline formatting
+        bold: true,
+        italic: true,
+        strike: true,
+        code: true,
       }),
       Underline,
       Link.configure({
@@ -236,9 +196,6 @@ export function TipTapEditor({
       Placeholder.configure({
         placeholder,
       }),
-      TextAlign.configure({
-        types: ['paragraph'],
-      }),
       Highlight.configure({
         HTMLAttributes: {
           class: 'bg-yellow-200 dark:bg-yellow-900/50',
@@ -249,6 +206,7 @@ export function TipTapEditor({
     editable,
     immediatelyRender: false,
     onUpdate: ({ editor }) => {
+      // Get text content only, preserving inline formatting
       onChange(editor.getHTML())
     },
     editorProps: {
@@ -256,6 +214,10 @@ export function TipTapEditor({
         class:
           'prose prose-sm max-w-none focus:outline-none min-h-[120px] px-4 py-3',
       },
+    },
+    // Prevent TipTap from wrapping content in extra tags
+    parseOptions: {
+      preserveWhitespace: 'full',
     },
   })
 
