@@ -142,7 +142,13 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   }
 
   const togglePanel = (panel: PanelType) => {
-    setActivePanel((current) => (current === panel ? 'none' : panel))
+    setActivePanel((current) => {
+      // Clear active comment when closing the comments panel
+      if (current === 'comments' && panel === 'comments') {
+        setActiveCommentId(null)
+      }
+      return current === panel ? 'none' : panel
+    })
   }
 
   const handleVersionRestore = () => {

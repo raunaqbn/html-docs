@@ -1,10 +1,26 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { MessageSquare, X } from 'lucide-react'
+import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send } from 'lucide-react'
+import { formatDistanceToNow } from 'date-fns'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { CommentThread } from './comment-thread'
-import { getDocumentComments, type Comment } from '@/lib/actions/comments'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
+import { 
+  getDocumentComments, 
+  createComment,
+  updateComment,
+  deleteComment,
+  toggleCommentResolved,
+  type Comment 
+} from '@/lib/actions/comments'
 
 interface CommentPanelProps {
   documentId: string
@@ -13,10 +29,354 @@ interface CommentPanelProps {
   onClose: () => void
 }
 
+// Comment Card Component - Google Docs style
+function CommentCard({ 
+  comment, 
+  documentId,
+  isActive,
+  onUpdate,
+}: { 
+  comment: Comment
+  documentId: string
+  isActive: boolean
+  onUpdate: () => void
+}) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState(comment.content)
+  const [replyContent, setReplyContent] = useState('')
+  const [showReplyInput, setShowReplyInput] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  // Scroll into view when active
+  useEffect(() => {
+    if (isActive && cardRef.current) {
+      cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [isActive])
+
+  const handleEdit = async () => {
+    if (!editContent.trim()) return
+    setIsLoading(true)
+    await updateComment(comment.id, editContent)
+    setIsEditing(false)
+    setIsLoading(false)
+    onUpdate()
+  }
+
+  const handleDelete = async () => {
+    setIsLoading(true)
+    await deleteComment(comment.id)
+    setIsLoading(false)
+    onUpdate()
+  }
+
+  const handleReply = async () => {
+    if (!replyContent.trim()) return
+    setIsLoading(true)
+    await createComment(documentId, comment.region_key, replyContent, comment.id)
+    setReplyContent('')
+    setShowReplyInput(false)
+    setIsLoading(false)
+    onUpdate()
+  }
+
+  const handleResolve = async () => {
+    setIsLoading(true)
+    await toggleCommentResolved(comment.id)
+    setIsLoading(false)
+    onUpdate()
+  }
+
+  // Get initials and color for avatar
+  const getAvatarColor = (name: string) => {
+    const colors = [
+      'bg-blue-500', 'bg-green-500', 'bg-purple-500', 
+      'bg-orange-500', 'bg-pink-500', 'bg-teal-500'
+    ]
+    const index = name.charCodeAt(0) % colors.length
+    return colors[index]
+  }
+
+  return (
+    <div
+      ref={cardRef}
+      data-comment-id={comment.id}
+      className={cn(
+        'rounded-lg border bg-card shadow-sm transition-all duration-200',
+        isActive 
+          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md' 
+          : 'border-border hover:shadow-md',
+        comment.resolved && 'opacity-60'
+      )}
+    >
+      {/* Main comment */}
+      <div className="p-4">
+        {/* Header with avatar, name, date, and actions */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className={cn(
+              'flex h-8 w-8 items-center justify-center rounded-full text-white text-sm font-medium shrink-0',
+              getAvatarColor(comment.author_name)
+            )}>
+              {comment.author_name.slice(0, 2).toUpperCase()}
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleResolve}
+              disabled={isLoading}
+              className={cn(
+                'h-8 w-8',
+                comment.resolved ? 'text-green-600' : 'text-muted-foreground hover:text-foreground'
+              )}
+              title={comment.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
+            >
+              <Check className="size-4" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                  <Pencil className="size-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                  <Trash2 className="size-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        {/* Selected text highlight */}
+        {comment.selected_text && !isEditing && (
+          <div className="mt-3 -mx-1">
+            <div className="bg-yellow-100 dark:bg-yellow-900/30 px-3 py-2 rounded border-l-4 border-yellow-400">
+              <p className="text-sm italic text-foreground/80 line-clamp-3">
+                &ldquo;{comment.selected_text}&rdquo;
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Comment content */}
+        {isEditing ? (
+          <div className="mt-3 space-y-2">
+            <Textarea
+              value={editContent}
+              onChange={(e) => setEditContent(e.target.value)}
+              className="min-h-20 text-sm"
+            />
+            <div className="flex gap-2">
+              <Button size="sm" onClick={handleEdit} disabled={isLoading}>
+                Save
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setIsEditing(false)
+                  setEditContent(comment.content)
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-foreground whitespace-pre-wrap">{comment.content}</p>
+        )}
+      </div>
+
+      {/* Replies */}
+      {comment.replies && comment.replies.length > 0 && (
+        <div className="border-t border-border">
+          {comment.replies.map((reply) => (
+            <ReplyItem 
+              key={reply.id} 
+              reply={reply} 
+              onUpdate={onUpdate}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Reply input */}
+      {(showReplyInput || isActive) && (
+        <div className="border-t border-border p-3">
+          <div className="flex items-start gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-gray-600 text-xs font-medium shrink-0">
+              U
+            </div>
+            <div className="flex-1 relative">
+              <input
+                type="text"
+                value={replyContent}
+                onChange={(e) => setReplyContent(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    handleReply()
+                  }
+                }}
+                placeholder="Reply or add others with @"
+                className="w-full text-sm border border-border rounded-full px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              />
+              {replyContent.trim() && (
+                <button
+                  onClick={handleReply}
+                  disabled={isLoading}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-500 hover:text-blue-600 disabled:opacity-50"
+                >
+                  <Send className="size-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Show reply button when not active and no reply input shown */}
+      {!showReplyInput && !isActive && (
+        <div className="border-t border-border px-4 py-2">
+          <button
+            onClick={() => setShowReplyInput(true)}
+            className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+          >
+            <Reply className="size-3" />
+            Reply
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Reply item component
+function ReplyItem({ 
+  reply, 
+  onUpdate 
+}: { 
+  reply: Comment
+  onUpdate: () => void
+}) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [editContent, setEditContent] = useState(reply.content)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const handleEdit = async () => {
+    if (!editContent.trim()) return
+    setIsLoading(true)
+    await updateComment(reply.id, editContent)
+    setIsEditing(false)
+    setIsLoading(false)
+    onUpdate()
+  }
+
+  const handleDelete = async () => {
+    setIsLoading(true)
+    await deleteComment(reply.id)
+    setIsLoading(false)
+    onUpdate()
+  }
+
+  const getAvatarColor = (name: string) => {
+    const colors = [
+      'bg-blue-500', 'bg-green-500', 'bg-purple-500', 
+      'bg-orange-500', 'bg-pink-500', 'bg-teal-500'
+    ]
+    const index = name.charCodeAt(0) % colors.length
+    return colors[index]
+  }
+
+  return (
+    <div className="px-4 py-3 hover:bg-muted/50">
+      <div className="flex items-start gap-3">
+        <div className={cn(
+          'flex h-7 w-7 items-center justify-center rounded-full text-white text-xs font-medium shrink-0',
+          getAvatarColor(reply.author_name)
+        )}>
+          {reply.author_name.slice(0, 2).toUpperCase()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-medium">{reply.author_name}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatDistanceToNow(new Date(reply.created_at), { addSuffix: true })}
+              </p>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:opacity-100">
+                  <MoreHorizontal className="size-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                  <Pencil className="size-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                  <Trash2 className="size-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {isEditing ? (
+            <div className="mt-2 space-y-2">
+              <Textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="min-h-16 text-sm"
+              />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={handleEdit} disabled={isLoading}>
+                  Save
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditing(false)
+                    setEditContent(reply.content)
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-foreground mt-1">{reply.content}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'region' | 'all'>('region')
+  const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
+  const [newComment, setNewComment] = useState('')
+  const [isAddingComment, setIsAddingComment] = useState(false)
 
   const fetchComments = useCallback(async () => {
     setIsLoading(true)
@@ -29,37 +389,51 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     fetchComments()
   }, [fetchComments])
 
-  // Scroll to active comment when it changes
+  // Switch to "all" tab when a comment is clicked from the document
   useEffect(() => {
     if (activeCommentId) {
       setActiveTab('all')
-      // Small delay to let the tab switch and render
-      setTimeout(() => {
-        const element = document.querySelector(`[data-comment-id="${activeCommentId}"]`)
-        element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      }, 100)
     }
   }, [activeCommentId])
 
-  // Group comments by region
-  const commentsByRegion = comments.reduce((acc, comment) => {
-    if (!acc[comment.region_key]) {
-      acc[comment.region_key] = []
-    }
-    acc[comment.region_key].push(comment)
-    return acc
-  }, {} as Record<string, Comment[]>)
+  // Get root comments (no parent)
+  const rootComments = comments.filter(c => !c.parent_id)
+  
+  // Filter by region if needed
+  const displayedComments = activeTab === 'region' && activeRegion
+    ? rootComments.filter(c => c.region_key === activeRegion)
+    : rootComments
 
-  const regionKeys = Object.keys(commentsByRegion)
-  const totalCount = comments.filter(c => !c.parent_id).length
+  // Sort: active comment first, then by date (newest first)
+  const sortedComments = [...displayedComments].sort((a, b) => {
+    if (activeCommentId) {
+      if (a.id === activeCommentId) return -1
+      if (b.id === activeCommentId) return 1
+    }
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  })
+
+  const handleAddComment = async () => {
+    if (!newComment.trim() || !activeRegion) return
+    setIsAddingComment(true)
+    await createComment(documentId, activeRegion, newComment)
+    setNewComment('')
+    setIsAddingComment(false)
+    fetchComments()
+  }
+
+  const totalCount = rootComments.length
+  const regionCount = activeRegion 
+    ? rootComments.filter(c => c.region_key === activeRegion).length 
+    : 0
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-background">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-2.5">
-          <MessageSquare className="size-5 text-accent" />
-          <h2 className="font-serif text-lg font-semibold">Comments</h2>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="size-5 text-muted-foreground" />
+          <h2 className="font-medium">Comments</h2>
         </div>
         <button 
           onClick={onClose}
@@ -70,78 +444,91 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 px-5 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex gap-2 px-4 py-2 border-b border-border shrink-0">
         <button
           onClick={() => setActiveTab('region')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+          className={cn(
+            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
             activeTab === 'region'
-              ? 'bg-accent text-accent-foreground'
+              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-          }`}
+          )}
         >
-          This Region
+          This Region {activeRegion && `(${regionCount})`}
         </button>
         <button
           onClick={() => setActiveTab('all')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+          className={cn(
+            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
             activeTab === 'all'
-              ? 'bg-accent text-accent-foreground'
+              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-          }`}
+          )}
         >
           All ({totalCount})
         </button>
       </div>
 
-      {/* Content */}
+      {/* Comments list */}
       <ScrollArea className="flex-1">
-        <div className="p-5">
-          {activeTab === 'region' ? (
-            activeRegion ? (
-              <CommentThread
-                comments={comments}
+        <div className="p-4 space-y-3">
+          {isLoading ? (
+            <div className="text-center py-12">
+              <p className="text-sm text-muted-foreground">Loading comments...</p>
+            </div>
+          ) : sortedComments.length === 0 ? (
+            <div className="text-center py-12">
+              <MessageSquare className="size-12 text-muted-foreground/30 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground">
+                {activeTab === 'region' && activeRegion
+                  ? 'No comments on this region yet'
+                  : 'No comments on this document yet'}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Select text and right-click to add a comment
+              </p>
+            </div>
+          ) : (
+            sortedComments.map((comment) => (
+              <CommentCard
+                key={comment.id}
+                comment={comment}
                 documentId={documentId}
-                regionKey={activeRegion}
+                isActive={comment.id === activeCommentId}
                 onUpdate={fetchComments}
               />
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-sm text-muted-foreground">
-                  Select a region to view its comments
-                </p>
-              </div>
-            )
-          ) : (
-            <div className="space-y-8">
-              {isLoading ? (
-                <div className="text-center py-12">
-                  <p className="text-sm text-muted-foreground">Loading comments...</p>
-                </div>
-              ) : regionKeys.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-sm text-muted-foreground">
-                    No comments on this document yet
-                  </p>
-                </div>
-              ) : (
-                regionKeys.map((regionKey) => (
-                  <div key={regionKey}>
-                    <p className="eyebrow mb-3">
-                      {regionKey.slice(0, 20)}...
-                    </p>
-                    <CommentThread
-                      comments={comments}
-                      documentId={documentId}
-                      regionKey={regionKey}
-                      onUpdate={fetchComments}
-                    />
-                  </div>
-                ))
-              )}
-            </div>
+            ))
           )}
         </div>
       </ScrollArea>
+
+      {/* Add comment input at bottom (for region tab) */}
+      {activeTab === 'region' && activeRegion && (
+        <div className="border-t border-border p-4 shrink-0">
+          <div className="flex items-start gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-white text-sm font-medium shrink-0">
+              U
+            </div>
+            <div className="flex-1">
+              <Textarea
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Add a comment..."
+                className="min-h-20 text-sm resize-none"
+              />
+              <div className="flex justify-end mt-2">
+                <Button
+                  size="sm"
+                  onClick={handleAddComment}
+                  disabled={isAddingComment || !newComment.trim()}
+                >
+                  Comment
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
