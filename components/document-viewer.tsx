@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { ArrowLeft, Download, Eye, EyeOff, History, Lightbulb, MessageSquare, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -11,6 +11,7 @@ import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
+import { getCommentCountsByRegion } from '@/lib/actions/comments'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { getRenderedHtml } from '@/lib/actions/documents'
@@ -33,7 +34,17 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
   const [activePanel, setActivePanel] = useState<PanelType>('none')
+  const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
   const containerRef = useRef<HTMLDivElement>(null)
+
+  // Fetch regions with comments
+  useEffect(() => {
+    async function fetchCommentCounts() {
+      const counts = await getCommentCountsByRegion(document.id)
+      setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
+    }
+    fetchCommentCounts()
+  }, [document.id])
 
   // Track cursor position for collaboration
   useCursorTracking(containerRef)
@@ -180,6 +191,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
             regions={regionsMap}
             onRegionClick={handleRegionClick}
             activeRegion={showRegionOutlines ? activeRegion : null}
+            regionsWithComments={regionsWithComments}
           />
         </div>
 

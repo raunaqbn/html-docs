@@ -7,13 +7,15 @@ interface ShadowDomViewerProps {
   regions: Record<string, string>
   onRegionClick?: (regionKey: string, element: HTMLElement) => void
   activeRegion?: string | null
+  regionsWithComments?: Set<string>
 }
 
 export function ShadowDomViewer({ 
   html, 
   regions, 
   onRegionClick,
-  activeRegion 
+  activeRegion,
+  regionsWithComments = new Set()
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -71,6 +73,24 @@ export function ShadowDomViewer({
           outline-color: hsl(217 91% 60%);
           background-color: hsl(217 91% 60% / 0.1);
         }
+        [data-editable-region].has-comments {
+          position: relative;
+        }
+        [data-editable-region].has-comments::after {
+          content: '';
+          position: absolute;
+          top: -4px;
+          right: -4px;
+          width: 10px;
+          height: 10px;
+          background-color: hsl(45 93% 47%);
+          border-radius: 50%;
+          border: 2px solid white;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        [data-editable-region].has-comments.active::after {
+          background-color: hsl(217 91% 60%);
+        }
       </style>
     `
     
@@ -109,7 +129,15 @@ export function ShadowDomViewer({
       }
     }
 
-  }, [getFullHtml, onRegionClick, activeRegion])
+    // Add comment indicators
+    regionsWithComments.forEach((regionKey) => {
+      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
+      if (el) {
+        el.classList.add('has-comments')
+      }
+    })
+
+  }, [getFullHtml, onRegionClick, activeRegion, regionsWithComments])
 
   // Update active region without full re-render
   useEffect(() => {
