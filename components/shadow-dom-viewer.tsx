@@ -83,9 +83,21 @@ export function ShadowDomViewer({
     const shadowRoot = shadowRootRef.current
     const fullHtml = getFullHtml()
 
-    // Extract styles from the HTML
-    const styleMatch = fullHtml.match(/<style[^>]*>([\s\S]*?)<\/style>/gi)
-    const linkMatch = fullHtml.match(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi)
+    // Extract styles from the HTML (both in head and body)
+    const styleMatch = fullHtml.match(/<style[^>]*>[\s\S]*?<\/style>/gi)
+    
+    // Extract link tags for external stylesheets
+    const linkMatch = fullHtml.match(/<link[^>]*href=[^>]*>/gi)?.filter(link => 
+      link.includes('stylesheet') || link.includes('.css')
+    )
+    
+    // Extract head content for additional resources (fonts, etc.)
+    const headMatch = fullHtml.match(/<head[^>]*>([\s\S]*?)<\/head>/i)
+    const headContent = headMatch ? headMatch[1] : ''
+    
+    // Extract font-face declarations and @import rules from head
+    const fontImports = headContent.match(/@import[^;]+;/gi) || []
+    const fontFaceRules = headContent.match(/@font-face\s*\{[^}]+\}/gi) || []
     
     // Extract body content
     const bodyMatch = fullHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
@@ -96,11 +108,14 @@ export function ShadowDomViewer({
       <style>
         :host {
           display: block;
-          all: initial;
         }
         * {
           box-sizing: border-box;
         }
+        
+        /* Import fonts */
+        ${fontImports.join('\n')}
+        ${fontFaceRules.join('\n')}
         
         /* Editable region base styles */
         [data-editable-region] {
@@ -195,12 +210,14 @@ export function ShadowDomViewer({
       </style>
     `
     
-    // Add extracted styles
+    // Add external stylesheets (must come before other styles for proper cascade)
+    if (linkMatch) {
+      shadowContent = linkMatch.join('\n') + shadowContent
+    }
+    
+    // Add extracted styles from the document
     if (styleMatch) {
       shadowContent += styleMatch.join('\n')
-    }
-    if (linkMatch) {
-      shadowContent += linkMatch.join('\n')
     }
     
     shadowContent += `<div class="shadow-content">${bodyContent}</div>`
