@@ -2,7 +2,7 @@
 
 import { sql } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
-import { updateRegionContent } from './documents'
+import { updateRegion } from './documents'
 
 // Mock user ID for development
 const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001'
@@ -120,13 +120,11 @@ export async function acceptSuggestion(suggestionId: string): Promise<boolean> {
   const suggestion = suggestions[0]
   
   // Update the region content
-  const updated = await updateRegionContent(
+  await updateRegion(
     suggestion.document_id,
     suggestion.region_key,
     suggestion.suggested_content
   )
-  
-  if (!updated) return false
   
   // Mark suggestion as accepted
   await sql`
