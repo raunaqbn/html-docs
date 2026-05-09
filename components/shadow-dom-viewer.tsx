@@ -172,6 +172,26 @@ export function ShadowDomViewer({
           color: hsl(215 16% 47%);
           font-style: italic;
         }
+        
+        /* Text selection styles - ensure text remains visible when selected */
+        ::selection {
+          background-color: hsl(217 91% 60% / 0.3);
+          color: inherit;
+        }
+        ::-moz-selection {
+          background-color: hsl(217 91% 60% / 0.3);
+          color: inherit;
+        }
+        
+        /* Ensure all text inside editable regions maintains color on selection */
+        [data-editable-region] *::selection {
+          background-color: hsl(217 91% 60% / 0.3);
+          color: inherit;
+        }
+        [data-editable-region] *::-moz-selection {
+          background-color: hsl(217 91% 60% / 0.3);
+          color: inherit;
+        }
       </style>
     `
     
