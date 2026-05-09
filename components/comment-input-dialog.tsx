@@ -23,12 +23,10 @@ export function CommentInputDialog({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Focus textarea on mount
   useEffect(() => {
     textareaRef.current?.focus()
   }, [])
 
-  // Adjust position to stay in viewport
   useEffect(() => {
     if (!containerRef.current) return
     
@@ -51,7 +49,6 @@ export function CommentInputDialog({
     setAdjustedPosition({ x, y })
   }, [position])
 
-  // Close on escape
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -79,48 +76,56 @@ export function CommentInputDialog({
     <>
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 z-[9998]" 
+        className="fixed inset-0 z-[9998] bg-foreground/5" 
         onClick={onCancel}
       />
       
       {/* Dialog */}
       <div
         ref={containerRef}
-        className="fixed z-[9999] w-80 rounded-lg border bg-popover p-4 shadow-xl"
-        style={{ left: adjustedPosition.x, top: adjustedPosition.y }}
+        className="fixed z-[9999] w-80 rounded-xl border bg-card shadow-xl"
+        style={{ 
+          left: adjustedPosition.x, 
+          top: adjustedPosition.y,
+          borderColor: 'var(--border)'
+        }}
       >
-        {/* Header with selected text preview */}
-        <div className="mb-3 flex items-start justify-between">
-          <div className="flex-1 mr-2">
-            <p className="text-xs font-medium text-muted-foreground mb-1">Commenting on:</p>
-            <p className="text-sm bg-yellow-100 dark:bg-yellow-900/30 px-2 py-1 rounded border-l-2 border-yellow-400 line-clamp-2">
-              {selectedText}
+        {/* Header */}
+        <div className="flex items-start justify-between p-4 pb-0">
+          <p className="eyebrow">Add Comment</p>
+          <button
+            onClick={onCancel}
+            className="rounded p-1 hover:bg-muted transition-colors -mt-1 -mr-1"
+          >
+            <X className="size-4 text-muted-foreground" />
+          </button>
+        </div>
+
+        {/* Selected text preview */}
+        <div className="px-4 py-3">
+          <div className="callout callout-purple">
+            <p className="text-sm line-clamp-3 font-serif italic">
+              &ldquo;{selectedText}&rdquo;
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onCancel}
-            className="shrink-0"
-          >
-            <X className="size-4" />
-          </Button>
         </div>
 
         {/* Comment input */}
-        <Textarea
-          ref={textareaRef}
-          placeholder="Add your comment..."
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          onKeyDown={handleKeyDown}
-          className="min-h-[80px] resize-none"
-        />
+        <div className="px-4 pb-4">
+          <Textarea
+            ref={textareaRef}
+            placeholder="Write your comment..."
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className="min-h-[80px] resize-none bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+          />
+        </div>
 
-        {/* Actions */}
-        <div className="mt-3 flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
-            Cmd+Enter to submit
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t px-4 py-3" style={{ borderColor: 'var(--border)' }}>
+          <p className="text-xs text-muted-foreground font-mono">
+            ⌘+Enter to submit
           </p>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={onCancel}>
@@ -130,8 +135,9 @@ export function CommentInputDialog({
               size="sm" 
               onClick={handleSubmit}
               disabled={!comment.trim()}
+              className="bg-accent hover:bg-accent/90 text-accent-foreground"
             >
-              <Send className="size-4" />
+              <Send className="size-3.5 mr-1.5" />
               Comment
             </Button>
           </div>

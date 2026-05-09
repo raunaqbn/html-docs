@@ -23,7 +23,6 @@ export function ContextMenu({
   const menuRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ x, y })
 
-  // Adjust position to keep menu in viewport
   useEffect(() => {
     if (!menuRef.current) return
     
@@ -44,7 +43,6 @@ export function ContextMenu({
     setPosition({ x: adjustedX, y: adjustedY })
   }, [x, y])
 
-  // Close on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -87,67 +85,64 @@ export function ContextMenu({
     onClose()
   }
 
+  const MenuItem = ({ 
+    onClick, 
+    disabled, 
+    icon: Icon, 
+    label, 
+    shortcut 
+  }: { 
+    onClick: () => void
+    disabled?: boolean
+    icon: React.ElementType
+    label: string
+    shortcut?: string
+  }) => (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+    >
+      <Icon className="size-4 text-muted-foreground" />
+      <span className="flex-1 text-left text-foreground">{label}</span>
+      {shortcut && (
+        <span className="text-xs text-muted-foreground font-mono">{shortcut}</span>
+      )}
+    </button>
+  )
+
   return (
     <div
       ref={menuRef}
-      className="fixed z-[9999] min-w-[200px] rounded-lg border bg-popover py-1 shadow-lg"
-      style={{ left: position.x, top: position.y }}
+      className="fixed z-[9999] min-w-[220px] rounded-lg border bg-card p-1.5 shadow-lg"
+      style={{ 
+        left: position.x, 
+        top: position.y,
+        borderColor: 'var(--border)'
+      }}
     >
       {/* Edit actions */}
-      <div className="border-b px-1 py-1">
-        <button
-          onClick={handleCut}
-          disabled={!hasSelection}
-          className="flex w-full items-center gap-3 rounded px-3 py-2 text-sm text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Scissors className="size-4" />
-          <span className="flex-1 text-left">Cut</span>
-          <span className="text-xs text-muted-foreground">Cmd+X</span>
-        </button>
-        <button
-          onClick={handleCopy}
-          disabled={!hasSelection}
-          className="flex w-full items-center gap-3 rounded px-3 py-2 text-sm text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Copy className="size-4" />
-          <span className="flex-1 text-left">Copy</span>
-          <span className="text-xs text-muted-foreground">Cmd+C</span>
-        </button>
-        <button
-          onClick={handlePaste}
-          className="flex w-full items-center gap-3 rounded px-3 py-2 text-sm text-foreground hover:bg-accent"
-        >
-          <ClipboardPaste className="size-4" />
-          <span className="flex-1 text-left">Paste</span>
-          <span className="text-xs text-muted-foreground">Cmd+V</span>
-        </button>
+      <div className="pb-1.5 mb-1.5 border-b" style={{ borderColor: 'var(--border)' }}>
+        <MenuItem onClick={handleCut} disabled={!hasSelection} icon={Scissors} label="Cut" shortcut="⌘X" />
+        <MenuItem onClick={handleCopy} disabled={!hasSelection} icon={Copy} label="Copy" shortcut="⌘C" />
+        <MenuItem onClick={handlePaste} icon={ClipboardPaste} label="Paste" shortcut="⌘V" />
       </div>
 
       {/* Comment and suggest */}
-      <div className="px-1 py-1">
-        <button
-          onClick={() => {
-            onComment()
-            onClose()
-          }}
-          disabled={!hasSelection}
-          className="flex w-full items-center gap-3 rounded px-3 py-2 text-sm text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <MessageSquare className="size-4" />
-          <span className="flex-1 text-left">Comment</span>
-          <span className="text-xs text-muted-foreground">Cmd+Alt+M</span>
-        </button>
-        <button
-          onClick={() => {
-            onSuggestEdit()
-            onClose()
-          }}
-          disabled={!hasSelection}
-          className="flex w-full items-center gap-3 rounded px-3 py-2 text-sm text-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Lightbulb className="size-4" />
-          <span className="flex-1 text-left">Suggest edits</span>
-        </button>
+      <div>
+        <MenuItem 
+          onClick={() => { onComment(); onClose() }} 
+          disabled={!hasSelection} 
+          icon={MessageSquare} 
+          label="Comment" 
+          shortcut="⌘⌥M" 
+        />
+        <MenuItem 
+          onClick={() => { onSuggestEdit(); onClose() }} 
+          disabled={!hasSelection} 
+          icon={Lightbulb} 
+          label="Suggest edits" 
+        />
       </div>
     </div>
   )

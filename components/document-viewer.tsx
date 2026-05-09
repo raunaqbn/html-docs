@@ -50,7 +50,6 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Fetch regions with comments
   useEffect(() => {
     async function fetchCommentCounts() {
       const counts = await getCommentCountsByRegion(document.id)
@@ -59,10 +58,8 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     fetchCommentCounts()
   }, [document.id])
 
-  // Track cursor position for collaboration
   useCursorTracking(containerRef)
 
-  // Convert regions array to record for easier access
   const regionsMap = document.regions.reduce((acc, region) => {
     acc[region.region_key] = region.content
     return acc
@@ -95,7 +92,6 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     setCommentDialog(null)
     setActivePanel('comments')
     
-    // Refresh comment counts
     const counts = await getCommentCountsByRegion(document.id)
     setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
   }, [commentDialog, document.id])
@@ -133,11 +129,9 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   }
 
   return (
-    <div ref={containerRef} className="flex h-screen flex-col">
-      {/* Collaborative cursors */}
+    <div ref={containerRef} className="flex h-screen flex-col bg-background">
       <Cursors />
 
-      {/* Context Menu */}
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
@@ -160,7 +154,6 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         />
       )}
 
-      {/* Comment Input Dialog */}
       {commentDialog && (
         <CommentInputDialog
           selectedText={commentDialog.selectedText}
@@ -171,135 +164,141 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
       )}
 
       {/* Header */}
-      <header className="flex items-center justify-between border-b bg-background px-6 py-3">
+      <header className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-4">
           <Link href="/">
-            <Button variant="ghost" size="icon-sm">
+            <button className="flex items-center justify-center size-9 rounded-lg hover:bg-muted transition-colors">
               <ArrowLeft className="size-4" />
               <span className="sr-only">Back to documents</span>
-            </Button>
+            </button>
           </Link>
           <div>
-            <h1 className="text-lg font-semibold">{document.title}</h1>
-            <p className="text-xs text-muted-foreground">
-              Click any text to edit inline - {document.regions.length} editable regions
+            <h1 className="font-serif text-xl font-semibold tracking-tight">{document.title}</h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {document.regions.length} editable regions
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="flex items-center gap-2">
           {/* Collaborators */}
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
-                <Users className="size-4" />
+              <button className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted transition-colors">
+                <Users className="size-4 text-muted-foreground" />
                 <Avatars />
-              </Button>
+              </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64">
               <CollaboratorsList />
             </PopoverContent>
           </Popover>
 
-          <div className="h-6 w-px bg-border" />
+          <div className="h-6 w-px bg-border mx-1" />
 
-          <Button
-            variant={activePanel === 'comments' ? 'secondary' : 'outline'}
-            size="sm"
+          <button
             onClick={() => togglePanel('comments')}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium ${
+              activePanel === 'comments' 
+                ? 'bg-accent text-accent-foreground' 
+                : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+            }`}
           >
             <MessageSquare className="size-4" />
             Comments
-          </Button>
+          </button>
 
-          <Button
-            variant={activePanel === 'suggestions' ? 'secondary' : 'outline'}
-            size="sm"
+          <button
             onClick={() => togglePanel('suggestions')}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium ${
+              activePanel === 'suggestions' 
+                ? 'bg-accent text-accent-foreground' 
+                : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+            }`}
           >
             <Lightbulb className="size-4" />
             Suggestions
-          </Button>
+          </button>
 
-          <Button
-            variant={activePanel === 'versions' ? 'secondary' : 'outline'}
-            size="sm"
+          <button
             onClick={() => togglePanel('versions')}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium ${
+              activePanel === 'versions' 
+                ? 'bg-accent text-accent-foreground' 
+                : 'hover:bg-muted text-muted-foreground hover:text-foreground'
+            }`}
           >
             <History className="size-4" />
             Versions
-          </Button>
+          </button>
 
-          <Button
-            variant="outline"
-            size="sm"
+          <div className="h-6 w-px bg-border mx-1" />
+
+          <button
             onClick={() => setShowRegionOutlines(!showRegionOutlines)}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
           >
-            {showRegionOutlines ? (
-              <>
-                <EyeOff className="size-4" />
-                Hide Regions
-              </>
-            ) : (
-              <>
-                <Eye className="size-4" />
-                Show Regions
-              </>
-            )}
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleDownload}>
+            {showRegionOutlines ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            {showRegionOutlines ? 'Hide' : 'Show'} Regions
+          </button>
+
+          <button
+            onClick={handleDownload}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium"
+          >
             <Download className="size-4" />
             Export
-          </Button>
+          </button>
         </div>
       </header>
 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Document preview with inline editing */}
-        <div className="flex-1 overflow-auto p-6">
-          <ShadowDomViewer
-            documentId={document.id}
-            html={document.shell_html}
-            regions={regionsMap}
-            onRegionChange={handleRegionChange}
-            onRegionFocus={handleRegionFocus}
-            activeRegion={showRegionOutlines ? activeRegion : null}
-            regionsWithComments={regionsWithComments}
-            onContextMenu={handleContextMenu}
-          />
+        {/* Document preview */}
+        <div className="flex-1 overflow-auto">
+          <div className="max-w-5xl mx-auto p-8">
+            <ShadowDomViewer
+              documentId={document.id}
+              html={document.shell_html}
+              regions={regionsMap}
+              onRegionChange={handleRegionChange}
+              onRegionFocus={handleRegionFocus}
+              activeRegion={showRegionOutlines ? activeRegion : null}
+              regionsWithComments={regionsWithComments}
+              onContextMenu={handleContextMenu}
+            />
+          </div>
         </div>
 
-        {/* Comments panel */}
+        {/* Side panels */}
         {activePanel === 'comments' && (
-          <div className="w-96 border-l bg-muted/30">
+          <aside className="w-96 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <CommentPanel
               documentId={document.id}
               activeRegion={activeRegion}
               onClose={() => setActivePanel('none')}
             />
-          </div>
+          </aside>
         )}
 
-        {/* Suggestions panel */}
         {activePanel === 'suggestions' && (
-          <div className="w-96 border-l bg-muted/30">
+          <aside className="w-96 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <SuggestionPanel
               documentId={document.id}
               activeRegion={activeRegion}
               onClose={() => setActivePanel('none')}
             />
-          </div>
+          </aside>
         )}
 
-        {/* Versions panel */}
         {activePanel === 'versions' && (
-          <div className="w-96 border-l bg-muted/30">
+          <aside className="w-96 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <VersionPanel
               documentId={document.id}
               onClose={() => setActivePanel('none')}
               onRestore={handleVersionRestore}
             />
-          </div>
+          </aside>
         )}
       </div>
     </div>

@@ -1,13 +1,12 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { Upload, FileCode2, Loader2 } from 'lucide-react'
+import { Upload, FileCode2, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -33,7 +32,6 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
       const content = e.target?.result as string
       setHtmlContent(content)
       setFileName(file.name)
-      // Auto-set title from filename if not set
       if (!title) {
         setTitle(file.name.replace(/\.html?$/i, ''))
       }
@@ -84,38 +82,42 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <button className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium">
           <Upload className="size-4" />
           Import HTML
-        </Button>
+        </button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Import HTML Document</DialogTitle>
-          <DialogDescription>
-            Upload an HTML file or paste HTML content to create a new editable document.
+      <DialogContent className="sm:max-w-xl border-0 shadow-2xl">
+        <DialogHeader className="pb-4">
+          <p className="eyebrow mb-1">New Document</p>
+          <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            Upload an HTML file to create a new editable document with collaborative features.
           </DialogDescription>
         </DialogHeader>
         
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
+        <div className="space-y-5 py-2">
+          {/* Title input */}
+          <div className="space-y-2">
             <label htmlFor="title" className="text-sm font-medium">
-              Document Title (optional)
+              Document Title
             </label>
             <Input
               id="title"
-              placeholder="My Document"
+              placeholder="Enter a title for your document"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
             />
           </div>
           
+          {/* File upload */}
           {!htmlContent ? (
             <div
-              className={`relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed transition-colors ${
+              className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
                 isDragging 
-                  ? 'border-primary bg-primary/5' 
-                  : 'border-muted-foreground/25 hover:border-primary/50'
+                  ? 'border-accent bg-accent/5' 
+                  : 'border-muted-foreground/20 hover:border-accent/50 hover:bg-muted/50'
               }`}
               onDragOver={(e) => {
                 e.preventDefault()
@@ -132,18 +134,22 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
                 className="hidden"
                 onChange={handleFileInput}
               />
-              <FileCode2 className="mb-4 size-10 text-muted-foreground" />
-              <p className="mb-1 text-sm font-medium">
+              <div className="size-14 rounded-full bg-muted flex items-center justify-center mb-4">
+                <FileCode2 className="size-7 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-medium mb-1">
                 Drop your HTML file here
               </p>
               <p className="text-xs text-muted-foreground">
-                or click to browse
+                or click to browse your files
               </p>
             </div>
           ) : (
-            <div className="flex items-center justify-between rounded-lg border bg-muted/50 p-4">
-              <div className="flex items-center gap-3">
-                <FileCode2 className="size-8 text-primary" />
+            <div className="flex items-center justify-between rounded-xl bg-muted p-4">
+              <div className="flex items-center gap-4">
+                <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
+                  <FileCode2 className="size-6 text-accent" />
+                </div>
                 <div>
                   <p className="text-sm font-medium">{fileName}</p>
                   <p className="text-xs text-muted-foreground">
@@ -151,20 +157,25 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
                   </p>
                 </div>
               </div>
-              <Button variant="ghost" size="sm" onClick={handleReset}>
-                Remove
-              </Button>
+              <button 
+                onClick={handleReset}
+                className="size-8 rounded-lg hover:bg-background flex items-center justify-center transition-colors"
+              >
+                <X className="size-4 text-muted-foreground" />
+              </button>
             </div>
           )}
         </div>
         
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+          <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button 
+          <button
             onClick={handleSubmit} 
             disabled={!htmlContent || isLoading}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
@@ -174,8 +185,8 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
             ) : (
               'Import Document'
             )}
-          </Button>
-        </DialogFooter>
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   )
