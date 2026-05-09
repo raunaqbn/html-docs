@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { Upload, FileCode2, Loader2, X, ClipboardPaste } from 'lucide-react'
+import { useState, useCallback, useEffect } from 'react'
+import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,18 +17,36 @@ import { importDocument } from '@/lib/actions/documents'
 
 interface ImportDialogProps {
   onImport: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  prefillHtml?: string
 }
 
-type ImportMode = 'upload' | 'paste'
+type ImportMode = 'upload' | 'paste' | 'url'
 
-export function ImportDialog({ onImport }: ImportDialogProps) {
-  const [open, setOpen] = useState(false)
+export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml }: ImportDialogProps) {
+  const [internalOpen, setInternalOpen] = useState(false)
   const [mode, setMode] = useState<ImportMode>('upload')
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
+  const [url, setUrl] = useState('')
   const [isDragging, setIsDragging] = useState(false)
   const [fileName, setFileName] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false)
+  const [urlError, setUrlError] = useState('')
+
+  // Use controlled or internal state
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
+  const setIsOpen = onOpenChange || setInternalOpen
+
+  // Handle prefilled HTML
+  useEffect(() => {
+    if (prefillHtml && isOpen) {
+      setMode('paste')
+      setHtmlContent(prefillHtml)
+    }
+  }, [prefillHtml, isOpen])
 
   const handleFileRead = useCallback((file: File) => {
     const reader = new FileReader()
@@ -60,17 +78,43 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
     }
   }, [handleFileRead])
 
+  const handleFetchUrl = async () => {
+    if (!url) return
+    
+    setIsFetchingUrl(true)
+    setUrlError('')
+    
+    try {
+      // Use a CORS proxy or server-side fetch
+      const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(url)}`)
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch URL')
+      }
+      
+      const data = await response.json()
+      setHtmlContent(data.html)
+      
+      // Try to extract title from URL or HTML
+      if (!title) {
+        const urlTitle = new URL(url).hostname.replace('www.', '')
+        setTitle(urlTitle)
+      }
+    } catch (error) {
+      setUrlError('Unable to fetch this URL. Try copying the HTML directly.')
+      console.error('Failed to fetch URL:', error)
+    } finally {
+      setIsFetchingUrl(false)
+    }
+  }
+
   const handleSubmit = async () => {
     if (!htmlContent) return
     
     setIsLoading(true)
     try {
       await importDocument(htmlContent, title || undefined)
-      setOpen(false)
-      setTitle('')
-      setHtmlContent('')
-      setFileName('')
-      setMode('upload')
+      handleClose()
       onImport()
     } catch (error) {
       console.error('Failed to import document:', error)
@@ -82,6 +126,18 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
   const handleReset = () => {
     setHtmlContent('')
     setFileName('')
+    setUrl('')
+    setUrlError('')
+  }
+
+  const handleClose = () => {
+    setIsOpen(false)
+    setTitle('')
+    setHtmlContent('')
+    setFileName('')
+    setUrl('')
+    setUrlError('')
+    setMode('upload')
   }
 
   const handlePaste = async () => {
@@ -96,13 +152,11 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-      setOpen(isOpen)
-      if (!isOpen) {
-        setTitle('')
-        setHtmlContent('')
-        setFileName('')
-        setMode('upload')
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) {
+        handleClose()
+      } else {
+        setIsOpen(true)
       }
     }}>
       <DialogTrigger asChild>
@@ -116,13 +170,13 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Upload an HTML file or paste HTML code directly from Claude or other sources.
+            Upload an HTML file, paste code, or import from a URL.
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-5 py-2 flex-1 overflow-y-auto">
           {/* Mode Toggle */}
-          <div className="flex gap-2 p-1 bg-muted rounded-lg">
+          <div className="flex gap-1 p-1 bg-muted rounded-lg">
             <button
               onClick={() => { setMode('upload'); handleReset() }}
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
@@ -132,7 +186,7 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
               }`}
             >
               <Upload className="size-4" />
-              Upload File
+              <span className="hidden sm:inline">Upload</span>
             </button>
             <button
               onClick={() => { setMode('paste'); handleReset() }}
@@ -143,7 +197,18 @@ export function ImportDialog({ onImport }: ImportDialogProps) {
               }`}
             >
               <ClipboardPaste className="size-4" />
-              Paste HTML
+              <span className="hidden sm:inline">Paste</span>
+            </button>
+            <button
+              onClick={() => { setMode('url'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'url' 
+                  ? 'bg-background shadow-sm text-foreground' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Globe className="size-4" />
+              <span className="hidden sm:inline">URL</span>
             </button>
           </div>
 
@@ -261,11 +326,80 @@ Example:
               )}
             </div>
           )}
+
+          {/* URL Mode */}
+          {mode === 'url' && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="url-input" className="text-sm font-medium">
+                  Website URL
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <Input
+                      id="url-input"
+                      type="url"
+                      placeholder="https://example.com/page.html"
+                      value={url}
+                      onChange={(e) => {
+                        setUrl(e.target.value)
+                        setUrlError('')
+                      }}
+                      className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    />
+                  </div>
+                  <Button
+                    onClick={handleFetchUrl}
+                    disabled={!url || isFetchingUrl}
+                    className="bg-accent text-accent-foreground hover:bg-accent/90"
+                  >
+                    {isFetchingUrl ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      'Fetch'
+                    )}
+                  </Button>
+                </div>
+                {urlError && (
+                  <p className="text-xs text-destructive">{urlError}</p>
+                )}
+              </div>
+
+              {htmlContent && (
+                <div className="flex items-center justify-between rounded-xl bg-muted p-4">
+                  <div className="flex items-center gap-4">
+                    <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
+                      <Globe className="size-6 text-accent" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium truncate max-w-[200px]">{url}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(htmlContent.length / 1024).toFixed(1)} KB fetched
+                      </p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={handleReset}
+                    className="size-8 rounded-lg hover:bg-background flex items-center justify-center transition-colors"
+                  >
+                    <X className="size-4 text-muted-foreground" />
+                  </button>
+                </div>
+              )}
+
+              {!htmlContent && (
+                <p className="text-xs text-muted-foreground">
+                  Note: Some websites may block fetching due to CORS restrictions. If this happens, try copying the HTML directly.
+                </p>
+              )}
+            </div>
+          )}
         </div>
         
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
+          <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
           <button
