@@ -162,8 +162,13 @@ export async function createComment(
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Email signup stores it under `display_name`; Google OAuth populates
+  // `full_name` (and `name`) from the Google profile. Check both.
+  const meta = user?.user_metadata as Record<string, unknown> | undefined
   const displayName =
-    (user?.user_metadata?.display_name as string | undefined) ||
+    (meta?.display_name as string | undefined) ||
+    (meta?.full_name as string | undefined) ||
+    (meta?.name as string | undefined) ||
     user?.email?.split('@')[0] ||
     null
 
