@@ -352,14 +352,16 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
               </Popover>
             </div>
 
-            {/* Share button */}
-            <button
-              onClick={() => setShowShareDialog(true)}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
-            >
-              <Share2 className="size-4" />
-              <span className="hidden sm:inline">Share</span>
-            </button>
+            {/* Share button - only show for signed-in users */}
+            {user && (
+              <button
+                onClick={() => setShowShareDialog(true)}
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+              >
+                <Share2 className="size-4" />
+                <span className="hidden sm:inline">Share</span>
+              </button>
+            )}
 
             {/* Export button */}
             <button

@@ -334,21 +334,21 @@ export function ShadowDomViewer({
         
         /* Text selection styles - ensure text remains visible when selected */
         ::selection {
-          background-color: hsl(217 91% 60% / 0.3);
+          background-color: rgba(59, 130, 246, 0.4);
           color: inherit;
         }
         ::-moz-selection {
-          background-color: hsl(217 91% 60% / 0.3);
+          background-color: rgba(59, 130, 246, 0.4);
           color: inherit;
         }
         
         /* Ensure all text inside editable regions maintains color on selection */
         [data-editable-region] *::selection {
-          background-color: hsl(217 91% 60% / 0.3);
+          background-color: rgba(59, 130, 246, 0.4);
           color: inherit;
         }
         [data-editable-region] *::-moz-selection {
-          background-color: hsl(217 91% 60% / 0.3);
+          background-color: rgba(59, 130, 246, 0.4);
           color: inherit;
         }
       </style>
