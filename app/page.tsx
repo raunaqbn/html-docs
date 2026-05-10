@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { FileX2, FileText, Trash2, ChevronRight, Upload, Sparkles, MessageSquare, Users, Clock, Eye, Copy, Check, ArrowRight } from 'lucide-react'
+import { FileX2, FileText, Trash2, ChevronRight, Upload, Sparkles, MessageSquare, Users, Clock, Eye, Copy, Check, ArrowRight, LogOut } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
 import { ImportDialog } from '@/components/import-dialog'
 import { getDocuments, deleteDocument } from '@/lib/actions/documents'
+import { useAuth } from '@/lib/auth-context'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +27,7 @@ const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use 
 const SAMPLE_DOCUMENT_ID = 'sample'
 
 export default function HomePage() {
+  const { user, signOut, loading: authLoading } = useAuth()
   const [documents, setDocuments] = useState<Document[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
@@ -35,6 +38,11 @@ export default function HomePage() {
   const [showPasteToast, setShowPasteToast] = useState(false)
 
   const loadDocuments = useCallback(async () => {
+    if (!user) {
+      setDocuments([])
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
     try {
       const docs = await getDocuments()
@@ -44,11 +52,13 @@ export default function HomePage() {
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [user])
 
   useEffect(() => {
-    loadDocuments()
-  }, [loadDocuments])
+    if (!authLoading) {
+      loadDocuments()
+    }
+  }, [loadDocuments, authLoading])
 
   // Paste-to-import detection
   useEffect(() => {
@@ -109,6 +119,58 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <FileText className="size-6 text-accent" />
+            <span className="font-serif font-semibold text-lg">HTML Editor</span>
+          </Link>
+          
+          {/* Auth buttons */}
+          {user ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-muted transition-colors">
+                  <div className="size-8 rounded-full bg-accent flex items-center justify-center text-white text-sm font-medium">
+                    {user.email?.[0].toUpperCase() || 'U'}
+                  </div>
+                  <span className="text-sm font-medium hidden sm:inline max-w-[150px] truncate">{user.email}</span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-56 p-2">
+                <div className="px-2 py-1.5 mb-1">
+                  <p className="text-sm font-medium truncate">{user.email}</p>
+                </div>
+                <hr className="my-1" style={{ borderColor: 'var(--border)' }} />
+                <button
+                  onClick={() => signOut()}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
+                >
+                  <LogOut className="size-4" />
+                  Sign out
+                </button>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <div className="flex items-center gap-3">
+              <Link
+                href="/auth/login"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/auth/sign-up"
+                className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:bg-accent/90 transition-colors"
+              >
+                Create account
+              </Link>
+            </div>
+          )}
+        </div>
+      </header>
+
       {/* Paste Toast */}
       {showPasteToast && (
         <div className="fixed top-4 right-4 z-50 bg-card border border-border shadow-lg rounded-lg px-4 py-3 flex items-center gap-3 animate-in slide-in-from-top-2">
