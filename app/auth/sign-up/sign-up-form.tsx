@@ -21,14 +21,24 @@ export function SignUpForm() {
     setLoading(true)
     setError(null)
 
+    // Carry the original redirect destination through the email-confirmation
+    // round-trip. The callback route reads `next` and pushes the user there
+    // after exchanging the auth code, so anonymous-doc claim flows survive
+    // the verification step.
+    const baseCallback =
+      process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
+      `${window.location.origin}/auth/callback`
+    const callbackUrl =
+      redirectTo !== '/'
+        ? `${baseCallback}?next=${encodeURIComponent(redirectTo)}`
+        : baseCallback
+
     const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo:
-          process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
-          `${window.location.origin}/auth/callback`,
+        emailRedirectTo: callbackUrl,
         data: {
           display_name: displayName || email.split('@')[0],
         },
@@ -38,6 +48,14 @@ export function SignUpForm() {
     if (error) {
       setError(error.message)
       setLoading(false)
+      return
+    }
+
+    // If the project has email confirmation disabled, signUp returns a live
+    // session immediately — skip the "check your email" page and go straight
+    // to where the user actually wanted to be.
+    if (data.session) {
+      router.push(redirectTo)
     } else {
       router.push('/auth/sign-up-success')
     }

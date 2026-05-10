@@ -141,6 +141,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   useCursorTracking(containerRef)
 
+  // Anonymous docs are saved with `owner_id = null`. When the user signs in
+  // from one of the prompts below, we send them back to this URL so the doc
+  // page can call `claimDocument` and transfer ownership before they navigate
+  // away. Without `?claim=true` the doc stays orphaned and disappears from
+  // their dashboard.
+  const claimRedirectPath = `/documents/${document.id}?claim=true`
+
   const regionsMap = document.regions.reduce((acc, region) => {
     acc[region.region_key] = region.content
     return acc
@@ -318,10 +325,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             >
               Leave anyway
             </AlertDialogAction>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={() => {
                 setShowUnsavedWarning(false)
-                router.push('/auth/sign-up?redirect=' + encodeURIComponent('/documents/' + document.id))
+                router.push('/auth/sign-up?redirect=' + encodeURIComponent(claimRedirectPath))
               }}
             >
               Sign up to save
@@ -341,18 +348,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={() => {
                 setShowSignInPrompt(false)
-                router.push('/auth/login?redirect=' + encodeURIComponent('/documents/' + document.id))
+                router.push('/auth/login?redirect=' + encodeURIComponent(claimRedirectPath))
               }}
             >
               Sign in
             </AlertDialogAction>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={() => {
                 setShowSignInPrompt(false)
-                router.push('/auth/sign-up?redirect=' + encodeURIComponent('/documents/' + document.id))
+                router.push('/auth/sign-up?redirect=' + encodeURIComponent(claimRedirectPath))
               }}
             >
               Create account
@@ -506,8 +513,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 </PopoverContent>
               </Popover>
             ) : (
-              <a 
-                href="/auth/login"
+              <a
+                href={`/auth/login?redirect=${encodeURIComponent(claimRedirectPath)}`}
                 className="hidden sm:flex items-center gap-1 px-3 py-1.5 text-sm text-foreground hover:bg-secondary rounded-full transition-colors"
               >
                 Sign in
