@@ -1,14 +1,9 @@
 import { Liveblocks } from "@liveblocks/node"
 import { NextRequest, NextResponse } from "next/server"
 
-// Defer instantiation to request time to avoid build errors
-function getLiveblocks() {
-  const secret = process.env.LIVEBLOCKS_SECRET_KEY
-  if (!secret) {
-    throw new Error("LIVEBLOCKS_SECRET_KEY is not set")
-  }
-  return new Liveblocks({ secret })
-}
+const liveblocks = new Liveblocks({
+  secret: process.env.LIVEBLOCKS_SECRET_KEY!,
+})
 
 // Generate a random color for the user
 const COLORS = [
@@ -31,7 +26,6 @@ export async function POST(request: NextRequest) {
   const { room } = await request.json()
   
   // Create a session for the user
-  const liveblocks = getLiveblocks()
   const session = liveblocks.prepareSession(userId, {
     userInfo: {
       name: `User ${userId.slice(-4)}`,
