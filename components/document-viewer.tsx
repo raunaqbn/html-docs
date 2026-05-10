@@ -40,9 +40,10 @@ type PanelType = 'none' | 'comments' | 'suggestions' | 'versions'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
+  isShared?: boolean
 }
 
-function DocumentViewerContent({ document: initialDocument }: DocumentViewerProps) {
+function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
   const router = useRouter()
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
@@ -166,6 +167,9 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   }, [commentDialog, document.id, fetchCommentData])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
+    // Disable editing for shared documents
+    if (isShared) return
+    
     setHasEdited(true)
     setDocument((prev) => ({
       ...prev,
@@ -173,7 +177,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         r.region_key === regionKey ? { ...r, content: newContent } : r
       ),
     }))
-  }, [])
+  }, [isShared])
 
   const handleDownload = async () => {
     const html = await getRenderedHtml(document.id)
@@ -418,9 +422,10 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
               documentId={document.id}
               html={document.html_content}
               regions={regionsMap}
-              onRegionChange={handleRegionChange}
+              onRegionChange={isShared ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
+              readOnly={isShared}
               regionsWithComments={regionsWithComments}
               commentHighlights={commentHighlights}
               onContextMenu={handleContextMenu}
@@ -479,10 +484,10 @@ function MenuBarItem({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function DocumentViewer({ document }: DocumentViewerProps) {
+export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
   return (
     <Room roomId={`document-${document.id}`}>
-      <DocumentViewerContent document={document} />
+      <DocumentViewerContent document={document} isShared={isShared} />
     </Room>
   )
 }
