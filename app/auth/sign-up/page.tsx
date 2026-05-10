@@ -5,9 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { FileText, Loader2, ArrowLeft } from 'lucide-react'
+import { Suspense } from 'react'
 
 // Force dynamic rendering to prevent prerender errors
 export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('')
