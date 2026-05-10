@@ -33,11 +33,24 @@ export type UserMeta = {
 }
 
 // Room event types
-export type RoomEvent = {
-  type: "CONTENT_UPDATED"
-  regionKey: string
-  userId: string
-}
+export type RoomEvent =
+  | {
+      type: "CONTENT_UPDATED"
+      regionKey: string
+      userId: string
+    }
+  // Fired by any session that creates / edits / deletes / resolves a comment.
+  // Other sessions listen and re-fetch comment data so highlights and the
+  // panel stay in sync without a refresh.
+  | {
+      type: "COMMENTS_CHANGED"
+    }
+  // Fired when a region is added/duplicated/deleted, i.e. the document's
+  // structure (not just region content) changed. Other sessions trigger a
+  // router.refresh() to pick up the new shell HTML.
+  | {
+      type: "REGIONS_CHANGED"
+    }
 
 // Thread metadata for comments
 export type ThreadMetadata = {

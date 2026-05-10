@@ -5,6 +5,12 @@ import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
 import { redirect } from 'next/navigation'
+import * as cheerio from 'cheerio'
+import { randomUUID } from 'crypto'
+
+function newRegionKey(): string {
+  return `region-${randomUUID().slice(0, 8)}`
+}
 
 /**
  * Import HTML and create a new document
@@ -364,4 +370,177 @@ export async function claimDocument(documentId: string): Promise<boolean> {
   }
 
   return true
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Region structure mutations (right-click menu actions)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// All three helpers below mutate the document's shell HTML (the one stored in
+// `documents.html_content`) using cheerio, then keep `editable_regions` in
+// sync. They return the new region's key (or null) so the caller can refresh
+// the page or focus the new region.
+
+export type RegionMutationResult =
+  | { ok: true; newRegionKey?: string }
+  | { ok: false; error: string }
+
+async function loadShell(documentId: string) {
+  const supabase = await createClient()
+  const { data: doc, error } = await supabase
+    .from('documents')
+    .select('html_content')
+    .eq('id', documentId)
+    .single()
+  if (error || !doc) return null
+  return { supabase, html: doc.html_content as string }
+}
+
+async function saveShell(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  documentId: string,
+  html: string,
+) {
+  const { error } = await supabase
+    .from('documents')
+    .update({ html_content: html, updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+  if (error) throw error
+}
+
+/**
+ * Insert a copy of an existing region directly after the original. The new
+ * region gets a fresh key but starts with the same content.
+ */
+export async function duplicateRegion(
+  documentId: string,
+  regionKey: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShell(documentId)
+    if (!loaded) return { ok: false, error: 'Document not found' }
+    const { supabase, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const original = $(`[data-editable-region="${regionKey}"]`).first()
+    if (original.length === 0) {
+      return { ok: false, error: 'Region not found in document' }
+    }
+
+    // Pull the source content from `editable_regions` rather than the shell
+    // (the shell only holds the {{placeholder}}). Fall back to empty.
+    const { data: srcRow } = await supabase
+      .from('editable_regions')
+      .select('content')
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+      .single()
+    const sourceContent: string = srcRow?.content ?? ''
+
+    const newKey = newRegionKey()
+    // Clone the same tag/attributes so styling is preserved. Strip data-editable-region
+    // and replace it with the new key, and replace inner placeholder with new placeholder.
+    const clone = original.clone()
+    clone.attr('data-editable-region', newKey)
+    clone.html(`{{${newKey}}}`)
+    original.after(clone)
+
+    await saveShell(supabase, documentId, $.html())
+
+    const { error: insertError } = await supabase
+      .from('editable_regions')
+      .insert({
+        document_id: documentId,
+        region_key: newKey,
+        content: sourceContent,
+      })
+    if (insertError) throw insertError
+
+    return { ok: true, newRegionKey: newKey }
+  } catch (error) {
+    console.error('[v0] duplicateRegion error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Duplicate failed' }
+  }
+}
+
+/**
+ * Insert an empty <p> region directly after the given region. Default tag
+ * is <p> because that's the most common "add a paragraph" need; callers can
+ * later promote it to a heading via the toolbar.
+ */
+export async function insertEmptyRegion(
+  documentId: string,
+  afterRegionKey: string,
+  tagName: 'p' | 'h2' | 'h3' = 'p',
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShell(documentId)
+    if (!loaded) return { ok: false, error: 'Document not found' }
+    const { supabase, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const anchor = $(`[data-editable-region="${afterRegionKey}"]`).first()
+    if (anchor.length === 0) {
+      return { ok: false, error: 'Anchor region not found' }
+    }
+
+    const newKey = newRegionKey()
+    const newEl = $(
+      `<${tagName} data-editable-region="${newKey}">{{${newKey}}}</${tagName}>`,
+    )
+    anchor.after(newEl)
+
+    await saveShell(supabase, documentId, $.html())
+
+    const { error: insertError } = await supabase
+      .from('editable_regions')
+      .insert({
+        document_id: documentId,
+        region_key: newKey,
+        content: '',
+      })
+    if (insertError) throw insertError
+
+    return { ok: true, newRegionKey: newKey }
+  } catch (error) {
+    console.error('[v0] insertEmptyRegion error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Insert failed' }
+  }
+}
+
+/**
+ * Remove a region from the document — drops the element from the shell and
+ * the row from `editable_regions`. Comments on the region are left in the
+ * DB (orphaned but harmless) so they can be recovered if needed.
+ */
+export async function deleteRegion(
+  documentId: string,
+  regionKey: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShell(documentId)
+    if (!loaded) return { ok: false, error: 'Document not found' }
+    const { supabase, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+    target.remove()
+
+    await saveShell(supabase, documentId, $.html())
+
+    const { error: deleteError } = await supabase
+      .from('editable_regions')
+      .delete()
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (deleteError) throw deleteError
+
+    return { ok: true }
+  } catch (error) {
+    console.error('[v0] deleteRegion error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Delete failed' }
+  }
 }

@@ -31,6 +31,7 @@ import {
   Mail
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getShareBaseUrl } from '@/lib/share-url'
 
 interface ShareDialogProps {
   open: boolean
@@ -83,9 +84,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
       setIsOwner(doc.owner_id === user?.id)
       
       if (doc.share_token) {
-        setShareLink(`${window.location.origin}/d/${documentId}?token=${doc.share_token}`)
+        setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${doc.share_token}`)
       } else {
-        setShareLink(`${window.location.origin}/d/${documentId}`)
+        setShareLink(`${getShareBaseUrl()}/d/${documentId}`)
       }
     }
     
@@ -120,9 +121,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
       .eq('id', documentId)
     
     if (shareToken) {
-      setShareLink(`${window.location.origin}/d/${documentId}?token=${shareToken}`)
+      setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${shareToken}`)
     } else {
-      setShareLink(`${window.location.origin}/d/${documentId}`)
+      setShareLink(`${getShareBaseUrl()}/d/${documentId}`)
     }
   }
 

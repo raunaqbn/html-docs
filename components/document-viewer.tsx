@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
-import { getRenderedHtml, redetectRegions } from '@/lib/actions/documents'
+import { getRenderedHtml, redetectRegions, duplicateRegion, insertEmptyRegion, deleteRegion } from '@/lib/actions/documents'
 import { Sparkles } from 'lucide-react'
 import {
   DropdownMenu,
@@ -28,6 +28,7 @@ import {
 import { ShareDialog } from '@/components/share-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
+import { useBroadcastEvent, useEventListener } from '@/liveblocks.config'
 import type { DocumentWithRegions } from '@/lib/types'
 import {
   Popover,
@@ -107,6 +108,70 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   useEffect(() => {
     fetchCommentData()
   }, [fetchCommentData])
+
+  // Real-time comment sync. Other sessions broadcast COMMENTS_CHANGED
+  // whenever they create/edit/delete/resolve a comment; we re-fetch so the
+  // highlights and the panel stay in sync without a refresh. Liveblocks does
+  // not echo a session's own broadcasts back to it, so this only fires for
+  // remote changes.
+  const broadcast = useBroadcastEvent()
+  useEventListener(({ event }) => {
+    if (event.type === 'COMMENTS_CHANGED') {
+      fetchCommentData()
+    }
+  })
+
+  // Used as the panel's `onCommentsChange`: refresh local highlights AND
+  // notify everyone else. Wrapping it like this means every mutation site
+  // (create from context menu, panel-level add/reply/delete/resolve/edit)
+  // gets cross-session sync for free.
+  const refreshCommentsEverywhere = useCallback(async () => {
+    await fetchCommentData()
+    broadcast({ type: 'COMMENTS_CHANGED' })
+  }, [fetchCommentData, broadcast])
+
+  // Region structure changes (duplicate / insert / delete) modify the shell
+  // HTML stored in the DB, so we have to refresh the page to pick up the new
+  // structure. Other sessions get notified via REGIONS_CHANGED so they
+  // refresh too instead of seeing stale layout.
+  useEventListener(({ event }) => {
+    if (event.type === 'REGIONS_CHANGED') {
+      router.refresh()
+    }
+  })
+
+  const handleDuplicateRegion = useCallback(async (regionKey: string) => {
+    if (isShared) return
+    const result = await duplicateRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't duplicate: ${result.error}`)
+      return
+    }
+    broadcast({ type: 'REGIONS_CHANGED' })
+    router.refresh()
+  }, [document.id, isShared, broadcast, router])
+
+  const handleInsertBelow = useCallback(async (regionKey: string) => {
+    if (isShared) return
+    const result = await insertEmptyRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't insert: ${result.error}`)
+      return
+    }
+    broadcast({ type: 'REGIONS_CHANGED' })
+    router.refresh()
+  }, [document.id, isShared, broadcast, router])
+
+  const handleDeleteRegion = useCallback(async (regionKey: string) => {
+    if (isShared) return
+    const result = await deleteRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't delete: ${result.error}`)
+      return
+    }
+    broadcast({ type: 'REGIONS_CHANGED' })
+    router.refresh()
+  }, [document.id, isShared, broadcast, router])
 
   // Warn anonymous users before leaving with unsaved changes
   useEffect(() => {
@@ -201,9 +266,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setCommentDialog(null)
     setActivePanel('comments')
 
-    // Refresh comment data to update highlights
-    await fetchCommentData()
-  }, [commentDialog, document.id, fetchCommentData])
+    // Refresh local highlights AND broadcast so other sessions update too.
+    await refreshCommentsEverywhere()
+  }, [commentDialog, document.id, refreshCommentsEverywhere])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
@@ -220,6 +285,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     // Broadcast the change to other collaborators
     broadcastChange(regionKey, newContent)
   }, [isShared, broadcastChange])
+
+  const handlePresent = useCallback(() => {
+    // Preserve the share token (if we got here via /d/[id]?token=…) so unlisted
+    // docs stay viewable in the new tab. For owners on /documents/[id] there's
+    // no token in the URL — the route will accept the request based on the
+    // auth cookie instead.
+    let presentUrl = `/p/${document.id}`
+    if (typeof window !== 'undefined') {
+      const token = new URLSearchParams(window.location.search).get('token')
+      if (token) presentUrl += `?token=${encodeURIComponent(token)}`
+    }
+    window.open(presentUrl, '_blank', 'noopener,noreferrer')
+  }, [document.id])
 
   const handleDownload = async () => {
     const html = await getRenderedHtml(document.id)
@@ -275,6 +353,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           x={contextMenu.x}
           y={contextMenu.y}
           hasSelection={contextMenu.selectedText.length > 0}
+          hasRegion={!isShared && contextMenu.regionKey.length > 0}
           onClose={() => setContextMenu(null)}
           onComment={() => {
             setCommentDialog({
@@ -289,6 +368,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             setActivePanel('suggestions')
             setContextMenu(null)
           }}
+          onDuplicateRegion={() => handleDuplicateRegion(contextMenu.regionKey)}
+          onInsertBelow={() => handleInsertBelow(contextMenu.regionKey)}
+          onDeleteRegion={() => handleDeleteRegion(contextMenu.regionKey)}
         />
       )}
 
@@ -481,6 +563,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <span className="hidden sm:inline">Share</span>
             </button>
 
+            {/* Present button — opens the rendered doc in a new tab as plain
+                HTML (no editor chrome, no shadow DOM). Useful for showing the
+                doc the way it'll actually look. */}
+            <button
+              onClick={handlePresent}
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
+              title="Open in presentation view"
+            >
+              <Presentation className="size-4" />
+              <span className="hidden sm:inline">Present</span>
+            </button>
+
             {/* Export button */}
             <button
               onClick={handleDownload}
@@ -562,7 +656,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActivePanel('none')
                 setActiveCommentId(null)
               }}
-              onCommentsChange={fetchCommentData}
+              onCommentsChange={refreshCommentsEverywhere}
             />
           </aside>
         )}

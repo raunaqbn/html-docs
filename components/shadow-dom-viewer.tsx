@@ -128,7 +128,22 @@ export function ShadowDomViewer({
     const fullHtml = getFullHtml()
 
     // Extract styles from the HTML (both in head and body)
-    const styleMatch = fullHtml.match(/<style[^>]*>[\s\S]*?<\/style>/gi)
+    const rawStyleMatch = fullHtml.match(/<style[^>]*>[\s\S]*?<\/style>/gi)
+    // Tailwind v4 (and most modern CSS frameworks) puts colors, fonts, and
+    // every other design-token CSS variable on `:root`. `:root` doesn't match
+    // anything inside a shadow tree, so without this rewrite the variables
+    // stay undefined and every `var(--color-*)` resolves to nothing —
+    // `bg-blue-600` becomes invisible, fonts fall back to Arial, etc. The
+    // download/export view doesn't need this because the CSS lives in a
+    // real document where `:root` = <html>.
+    //
+    // We also map `html` selectors to `:host` because the parser strips the
+    // <html> wrapper before injecting body content.
+    const styleMatch = rawStyleMatch?.map((block) =>
+      block
+        .replace(/:root\b/g, ':host')
+        .replace(/(^|[\s,{}])html\b/g, '$1:host'),
+    )
     
     // Extract link tags for external stylesheets
     const linkMatch = fullHtml.match(/<link[^>]*href=[^>]*>/gi)?.filter(link => 
@@ -718,9 +733,15 @@ export function ShadowDomViewer({
   }, [])
 
   return (
-    <div 
+    // `isolate` (= `isolation: isolate`) forces this host into its own
+    // stacking context. Imported docs frequently include `position: sticky`
+    // / `fixed` elements with high z-index (e.g. Tailwind's `z-50` on a
+    // top nav). Without isolation those elements escape the shadow root
+    // and render *above* dialog overlays / context menus / toasts in the
+    // host page. Isolating here clamps them to the host's z=0 plane.
+    <div
       ref={containerRef}
-      className="min-h-[400px] w-full overflow-hidden"
+      className="min-h-[400px] w-full overflow-hidden isolate"
     />
   )
 }
