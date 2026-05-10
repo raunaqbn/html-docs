@@ -128,21 +128,20 @@ export function ContextMenu({
         <MenuItem onClick={handlePaste} icon={ClipboardPaste} label="Paste" shortcut="⌘V" />
       </div>
 
-      {/* Comment and suggest — enabled regardless of selection so users can
-          comment on a whole paragraph by just right-clicking it (matches
-          Google Docs / Notion UX, and works around browsers where the
-          shadow DOM selection isn't readable). */}
+      {/* Comment and suggest */}
       <div>
         <MenuItem 
           onClick={() => { onComment(); onClose() }} 
+          disabled={!hasSelection} 
           icon={MessageSquare} 
-          label={hasSelection ? "Comment on selection" : "Comment on this block"} 
+          label="Comment" 
           shortcut="⌘⌥M" 
         />
         <MenuItem 
           onClick={() => { onSuggestEdit(); onClose() }} 
+          disabled={!hasSelection} 
           icon={Lightbulb} 
-          label={hasSelection ? "Suggest edits" : "Suggest edits to this block"} 
+          label="Suggest edits" 
         />
       </div>
     </div>
