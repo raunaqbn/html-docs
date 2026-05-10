@@ -160,6 +160,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   }
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={(open) => {
       if (!open) {
         handleClose()
@@ -443,5 +444,6 @@ Example:
         </div>
       </div>
     )}
+    </>
   )
 }
