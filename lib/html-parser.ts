@@ -13,30 +13,43 @@ export interface ParsedDocument {
   regions: Record<string, string>
 }
 
-// Inline / leaf-level text-bearing elements that should be editable
-// when they contain only text (no nested editable elements)
-const INLINE_EDITABLE_TAGS = new Set([
+/**
+ * Tags that should become editable regions when their direct content is
+ * "leaf-like" — i.e. they contain text and possibly inline formatting,
+ * but no other elements that are themselves block-level editable.
+ *
+ * Inline formatting tags like <strong>, <em>, <a>, <span> are intentionally
+ * NOT in this list. They live INSIDE another editable region (e.g. a <p>
+ * or <li>) and the parent owns the whole text-with-formatting blob.
+ *
+ * <div> is included because real-world content (stat cards, ad-hoc
+ * containers) often uses divs as text holders. We only mark a <div> as a
+ * region when it's a leaf — see the container check below.
+ */
+const EDITABLE_TAGS = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'p', 'span',
+  'p',
   'li', 'td', 'th',
   'blockquote', 'figcaption',
-  'a', 'label', 'button',
-  'strong', 'em', 'b', 'i', 'u', 's',
-  'mark', 'small', 'time', 'sub', 'sup',
   'dt', 'dd', 'caption', 'summary',
-  'div', // Important: stat-card numbers, etc. are often in divs
+  'div',
 ])
 
-// Block-level container elements that should be treated as a single
-// editable region even with nested content (preserves syntax highlighting)
+/**
+ * Block-level container elements that should be treated as a single
+ * editable region even with nested content (preserves syntax highlighting
+ * and the structural integrity of code).
+ */
 const BLOCK_EDITABLE_TAGS = new Set([
-  'pre', 'code',
+  'pre',
 ])
 
-// Tags whose content should never be turned into an editable region
-const SKIP_TAGS = new Set([
+/**
+ * Tags whose content should never be turned into an editable region.
+ */
+const SKIP_PARENTS = new Set([
   'script', 'style', 'noscript', 'iframe', 'svg', 'canvas',
-  'video', 'audio', 'object', 'embed', 'head', 'meta', 'link',
+  'video', 'audio', 'object', 'embed', 'head',
 ])
 
 // Dangerous attributes to remove
@@ -72,16 +85,20 @@ function sanitizeHtml(html: string): string {
  * Parses HTML into a DOM tree and marks editable regions.
  *
  * Strategy:
- *  1. First pass — mark <pre> and <code> as block-editable regions
- *     (their inner HTML is preserved so syntax highlighting stays intact).
- *  2. Second pass — mark any element from INLINE_EDITABLE_TAGS that:
- *     - has not already been marked
- *     - is not inside an already-marked region
- *     - contains text content
- *     - has no child elements that are themselves editable candidates
+ *  1. Block pass — mark <pre> blocks as a single region (keeps code
+ *     formatting / syntax highlighting intact).
+ *  2. Element pass — for every element in EDITABLE_TAGS that:
+ *       - is not inside a SKIP_PARENTS ancestor (script/style/etc.)
+ *       - does not contain any descendant that is itself an EDITABLE_TAG
+ *         or BLOCK_EDITABLE_TAG element
+ *       - has non-empty text content
+ *     mark the element as a region whose value is its full innerHTML
+ *     (including inline tags like <strong>, <em>, <a>, <span>).
  *
- * The second pass walks bottom-up so the innermost text-bearing elements
- * win. Wrapper <div>s containing other editable children are skipped.
+ *  This means a paragraph like
+ *      <p>foo <strong>bar</strong> baz</p>
+ *  becomes ONE region containing "foo <strong>bar</strong> baz",
+ *  not three regions.
  */
 export function parseHtml(rawHtml: string): ParsedDocument {
   const cleanHtml = sanitizeHtml(rawHtml)
@@ -89,21 +106,18 @@ export function parseHtml(rawHtml: string): ParsedDocument {
 
   const $ = cheerio.load(cleanHtml, { xml: false })
 
-  // ---- Pass 1: block-level editable regions (pre, code) ----
-  const blockSelector = Array.from(BLOCK_EDITABLE_TAGS).join(',')
-  $(blockSelector).each((_, el) => {
+  const skipParentsSelector = Array.from(SKIP_PARENTS).join(',')
+
+  const isInsideSkipParent = ($el: cheerio.Cheerio<any>): boolean => {
+    return $el.parents(skipParentsSelector).length > 0
+  }
+
+  // ---- Pass 1: <pre> blocks become atomic editable regions ----
+  $('pre').each((_, el) => {
     const $el = $(el)
-    const tagName = (el as unknown as CheerioElement).tagName?.toLowerCase()
-
-    // Skip <code> that lives inside a <pre> — the <pre> wrapper handles it
-    if (tagName === 'code' && $el.parents('pre').length > 0) {
-      return
-    }
-
-    // Skip if already marked
     if ($el.attr('data-editable-region')) return
+    if (isInsideSkipParent($el)) return
 
-    // Skip empty
     const innerHtml = $el.html() ?? ''
     if (!innerHtml.trim()) return
 
@@ -113,19 +127,20 @@ export function parseHtml(rawHtml: string): ParsedDocument {
     $el.html(`{{${regionKey}}}`)
   })
 
-  // ---- Pass 2: inline / leaf text-bearing editable regions ----
-  // Walk bottom-up so innermost elements get marked first; their parents
-  // will then see they have nested editable children and be skipped.
-  const candidateSelector = Array.from(INLINE_EDITABLE_TAGS).join(',')
-  const candidates: CheerioElement[] = []
+  // ---- Pass 2: editable element pass ----
+  // We process candidates depth-first so deeper elements are visited
+  // first; outer wrappers that contain editable children are then
+  // skipped because they would otherwise nest regions.
+  const candidateSelector = Array.from(EDITABLE_TAGS).join(',')
+  const candidates: any[] = []
   $(candidateSelector).each((_, el) => {
-    candidates.push(el as unknown as CheerioElement)
+    candidates.push(el)
   })
 
-  // Sort deepest-first by walking up the parent chain
-  const depthOf = (el: CheerioElement): number => {
+  // Sort by tree depth descending — deepest first.
+  const depthOf = (el: any): number => {
     let d = 0
-    let cur: any = el.parent
+    let cur = el?.parent
     while (cur) {
       d++
       cur = cur.parent
@@ -134,36 +149,40 @@ export function parseHtml(rawHtml: string): ParsedDocument {
   }
   candidates.sort((a, b) => depthOf(b) - depthOf(a))
 
+  // Combined selector for "anything that already is or might be a region"
+  const editableDescendantSelector = [
+    '[data-editable-region]',
+    ...EDITABLE_TAGS,
+    ...BLOCK_EDITABLE_TAGS,
+  ].join(',')
+
   for (const el of candidates) {
-    const $el = $(el as any)
-    const tagName = (el as unknown as CheerioElement).tagName?.toLowerCase()
+    const $el = $(el)
+    const tagName = (el as CheerioElement).tagName?.toLowerCase()
     if (!tagName) continue
 
-    // Skip if already marked
+    // Skip if already a region
     if ($el.attr('data-editable-region')) continue
 
-    // Skip if any ancestor is already an editable region (avoid double-wrapping)
+    // Skip if any ancestor is a skip-parent (script/style/head/etc.)
+    if (isInsideSkipParent($el)) continue
+
+    // Skip if any ancestor is already an editable region
     if ($el.parents('[data-editable-region]').length > 0) continue
 
-    // Skip if any ancestor is a skip tag
-    if ($el.parents(Array.from(SKIP_TAGS).join(',')).length > 0) continue
+    // Skip if descendant contains another editable candidate or an
+    // already-marked region (avoid nesting / double-wrapping)
+    if ($el.find(editableDescendantSelector).length > 0) continue
 
-    // Skip if content is empty/whitespace
+    // Skip empty / whitespace-only
     const innerHtml = $el.html() ?? ''
     if (!innerHtml.trim()) continue
 
-    // Skip if this element has descendant editable regions already marked
-    if ($el.find('[data-editable-region]').length > 0) continue
-
-    // For container-ish tags (div, blockquote, td, th, li), skip if they
-    // contain other element children that are themselves block-level
-    // editable candidates — let the children be the regions instead.
-    if (tagName === 'div' || tagName === 'blockquote' || tagName === 'li' || tagName === 'td' || tagName === 'th') {
-      const hasEditableChildElement = $el.children().toArray().some((child) => {
-        const childTag = (child as unknown as CheerioElement).tagName?.toLowerCase()
-        return childTag && (INLINE_EDITABLE_TAGS.has(childTag) || BLOCK_EDITABLE_TAGS.has(childTag))
-      })
-      if (hasEditableChildElement) continue
+    // Skip <div>s that contain ONLY non-text element children with no
+    // useful text. This keeps pure layout wrappers from being marked.
+    if (tagName === 'div') {
+      const text = $el.text().trim()
+      if (!text) continue
     }
 
     const regionKey = `region-${randomUUID().slice(0, 8)}`
@@ -172,8 +191,8 @@ export function parseHtml(rawHtml: string): ParsedDocument {
     $el.html(`{{${regionKey}}}`)
   }
 
-  // cheerio wraps fragments in <html><head/><body/></html>. Extract body
-  // content if a full doc wasn't passed in; otherwise return the full doc.
+  // cheerio wraps fragments in <html><head/><body/></html>. Return the
+  // full doc when one was passed in; otherwise return the body content.
   const looksLikeFullDoc = /<html[\s>]/i.test(cleanHtml) || /<!doctype/i.test(cleanHtml)
   const shellHtml = looksLikeFullDoc ? $.html() : ($('body').html() ?? $.html())
 
@@ -184,19 +203,19 @@ export function parseHtml(rawHtml: string): ParsedDocument {
 }
 
 /**
- * Reconstructs full HTML from shell and regions
+ * Reconstructs full HTML from shell and regions.
+ *
+ * Uses a single pass with a regex so identical placeholders (shouldn't
+ * happen but defensive) all get replaced and so we don't pay O(n*m) for
+ * documents with hundreds of regions.
  */
 export function reconstructHtml(
   shellHtml: string,
   regions: Record<string, string>,
 ): string {
-  let html = shellHtml
-
-  for (const [key, content] of Object.entries(regions)) {
-    html = html.replace(`{{${key}}}`, content)
-  }
-
-  return html
+  return shellHtml.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
+    return key in regions ? regions[key] : match
+  })
 }
 
 /**

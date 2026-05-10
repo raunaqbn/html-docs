@@ -61,13 +61,15 @@ export function ShadowDomViewer({
     onCommentHighlightClickRef.current = onCommentHighlightClick
   }, [onRegionFocus, onContextMenu, onCommentHighlightClick])
 
-  // Reconstruct HTML with region content
+  // Reconstruct HTML with region content.
+  // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
+  // is the number of regions. With 1000+ regions per document the loop
+  // version was both slow and dropped placeholders that didn't have a
+  // matching key (leaving raw {{region-xxx}} text in the output).
   const getFullHtml = useCallback(() => {
-    let fullHtml = html
-    for (const [key, content] of Object.entries(regions)) {
-      fullHtml = fullHtml.replace(`{{${key}}}`, content)
-    }
-    return fullHtml
+    return html.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
+      return key in regions ? regions[key] : match
+    })
   }, [html, regions])
 
   // Debounced save function
