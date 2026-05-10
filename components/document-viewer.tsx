@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -286,6 +286,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     broadcastChange(regionKey, newContent)
   }, [isShared, broadcastChange])
 
+  const handlePresent = useCallback(() => {
+    // Preserve the share token (if we got here via /d/[id]?token=…) so unlisted
+    // docs stay viewable in the new tab. For owners on /documents/[id] there's
+    // no token in the URL — the route will accept the request based on the
+    // auth cookie instead.
+    let presentUrl = `/p/${document.id}`
+    if (typeof window !== 'undefined') {
+      const token = new URLSearchParams(window.location.search).get('token')
+      if (token) presentUrl += `?token=${encodeURIComponent(token)}`
+    }
+    window.open(presentUrl, '_blank', 'noopener,noreferrer')
+  }, [document.id])
+
   const handleDownload = async () => {
     const html = await getRenderedHtml(document.id)
     if (!html) return
@@ -548,6 +561,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             >
               <Share2 className="size-4" />
               <span className="hidden sm:inline">Share</span>
+            </button>
+
+            {/* Present button — opens the rendered doc in a new tab as plain
+                HTML (no editor chrome, no shadow DOM). Useful for showing the
+                doc the way it'll actually look. */}
+            <button
+              onClick={handlePresent}
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
+              title="Open in presentation view"
+            >
+              <Presentation className="size-4" />
+              <span className="hidden sm:inline">Present</span>
             </button>
 
             {/* Export button */}
