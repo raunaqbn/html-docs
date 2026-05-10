@@ -1,10 +1,6 @@
 import { Liveblocks } from "@liveblocks/node"
 import { NextRequest, NextResponse } from "next/server"
 
-const liveblocks = new Liveblocks({
-  secret: process.env.LIVEBLOCKS_SECRET_KEY!,
-})
-
 // Generate a random color for the user
 const COLORS = [
   "#E57373", "#F06292", "#BA68C8", "#9575CD", 
@@ -17,7 +13,31 @@ function getRandomColor() {
   return COLORS[Math.floor(Math.random() * COLORS.length)]
 }
 
+// Lazily initialize Liveblocks to avoid build-time errors when env var is missing
+let liveblocksInstance: Liveblocks | null = null
+
+function getLiveblocks(): Liveblocks | null {
+  if (!liveblocksInstance) {
+    const secret = process.env.LIVEBLOCKS_SECRET_KEY
+    if (!secret || !secret.startsWith('sk_')) {
+      return null
+    }
+    liveblocksInstance = new Liveblocks({ secret })
+  }
+  return liveblocksInstance
+}
+
 export async function POST(request: NextRequest) {
+  const liveblocks = getLiveblocks()
+  
+  // If Liveblocks is not configured, return a mock response for development
+  if (!liveblocks) {
+    return NextResponse.json(
+      { error: "Liveblocks not configured" },
+      { status: 503 }
+    )
+  }
+
   // For now, we'll use a mock user. In production, this would be replaced with actual auth.
   const userId = `user-${Math.random().toString(36).substring(2, 9)}`
   const userColor = getRandomColor()
