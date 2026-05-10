@@ -3,6 +3,11 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
+/**
+ * Comment shape exposed to the UI. The DB columns are `user_id` / `user_name`
+ * (no `author_id`, no `thread_id`), but we surface them as `author_id` /
+ * `author_name` to match what the rest of the app already uses.
+ */
 export interface Comment {
   id: string
   document_id: string
@@ -20,69 +25,100 @@ export interface Comment {
   replies?: Comment[]
 }
 
+type DbCommentRow = {
+  id: string
+  document_id: string
+  region_key: string | null
+  user_id: string | null
+  user_name: string | null
+  parent_id: string | null
+  content: string
+  selected_text: string | null
+  resolved: boolean | null
+  created_at: string
+  updated_at: string
+}
+
+function rowToComment(
+  row: DbCommentRow,
+  userMap: Record<string, { name: string; email: string }> = {},
+): Comment {
+  const profile = row.user_id ? userMap[row.user_id] : null
+  return {
+    id: row.id,
+    document_id: row.document_id,
+    region_key: row.region_key ?? '',
+    // The schema doesn't store a thread id; treat the root of the reply
+    // chain (the first non-null parent) as the thread id at the UI layer.
+    thread_id: row.parent_id ?? row.id,
+    parent_id: row.parent_id,
+    author_id: row.user_id,
+    author_name:
+      profile?.name ||
+      row.user_name ||
+      profile?.email?.split('@')[0] ||
+      'Anonymous',
+    author_email: profile?.email || '',
+    content: row.content,
+    resolved: row.resolved ?? false,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    selected_text: row.selected_text,
+    replies: [],
+  }
+}
+
 /**
- * Get all comments for a document
+ * Get all comments for a document, structured as a tree.
  */
 export async function getDocumentComments(documentId: string): Promise<Comment[]> {
   const supabase = await createClient()
-  
+
   const { data: comments, error } = await supabase
     .from('document_comments')
     .select('*')
     .eq('document_id', documentId)
     .order('created_at', { ascending: true })
-  
+
   if (error || !comments) {
     console.error('[v0] Get comments error:', error)
     return []
   }
-  
-  // Get user names for authors
-  const userIds = comments.map(c => c.author_id).filter(Boolean)
+
+  // Resolve display names for any logged-in authors.
+  const userIds = Array.from(
+    new Set((comments as DbCommentRow[]).map((c) => c.user_id).filter(Boolean)),
+  ) as string[]
+
   let userMap: Record<string, { name: string; email: string }> = {}
-  
   if (userIds.length > 0) {
     const { data: users } = await supabase
       .from('users')
       .select('id, display_name, email')
       .in('id', userIds)
-    
+
     if (users) {
-      userMap = users.reduce((acc, u) => {
-        acc[u.id] = { 
-          name: u.display_name || u.email?.split('@')[0] || 'Unknown',
-          email: u.email || ''
-        }
-        return acc
-      }, {} as Record<string, { name: string; email: string }>)
+      userMap = users.reduce(
+        (acc, u: { id: string; display_name: string | null; email: string | null }) => {
+          acc[u.id] = {
+            name: u.display_name || u.email?.split('@')[0] || 'Unknown',
+            email: u.email || '',
+          }
+          return acc
+        },
+        {} as Record<string, { name: string; email: string }>,
+      )
     }
   }
-  
+
   // Build comment tree
   const commentMap = new Map<string, Comment>()
   const rootComments: Comment[] = []
-  
-  for (const row of comments) {
-    const userInfo = row.author_id ? userMap[row.author_id] : null
-    const comment: Comment = {
-      id: row.id,
-      document_id: row.document_id,
-      region_key: row.region_key,
-      thread_id: row.thread_id,
-      parent_id: row.parent_id,
-      author_id: row.author_id,
-      author_name: userInfo?.name || 'Anonymous',
-      author_email: userInfo?.email || '',
-      content: row.content,
-      resolved: row.resolved,
-      created_at: row.created_at,
-      updated_at: row.updated_at,
-      selected_text: row.selected_text,
-      replies: []
-    }
-    commentMap.set(comment.id, comment)
+
+  for (const row of comments as DbCommentRow[]) {
+    commentMap.set(row.id, rowToComment(row, userMap))
   }
-  
+
   for (const comment of commentMap.values()) {
     if (comment.parent_id && commentMap.has(comment.parent_id)) {
       commentMap.get(comment.parent_id)!.replies!.push(comment)
@@ -90,107 +126,113 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
       rootComments.push(comment)
     }
   }
-  
+
   return rootComments
 }
 
 /**
  * Get comments for a specific region
  */
-export async function getRegionComments(documentId: string, regionKey: string): Promise<Comment[]> {
+export async function getRegionComments(
+  documentId: string,
+  regionKey: string,
+): Promise<Comment[]> {
   const allComments = await getDocumentComments(documentId)
-  return allComments.filter(c => c.region_key === regionKey)
+  return allComments.filter((c) => c.region_key === regionKey)
 }
 
 /**
- * Create a new comment
+ * Create a new comment.
  */
 export async function createComment(
   documentId: string,
   regionKey: string,
   content: string,
   parentId?: string,
-  selectedText?: string
+  selectedText?: string,
 ): Promise<Comment | null> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  let threadId: string | null = null
-  
-  if (parentId) {
-    const { data: parentComment } = await supabase
-      .from('document_comments')
-      .select('thread_id, id')
-      .eq('id', parentId)
-      .single()
-    
-    threadId = parentComment?.thread_id || parentComment?.id || null
-  }
-  
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const displayName =
+    (user?.user_metadata?.display_name as string | undefined) ||
+    user?.email?.split('@')[0] ||
+    null
+
   const { data: newComment, error } = await supabase
     .from('document_comments')
     .insert({
       document_id: documentId,
       region_key: regionKey,
-      thread_id: threadId,
       parent_id: parentId || null,
-      author_id: user?.id || null,
+      user_id: user?.id ?? null,
+      user_name: displayName,
       content,
       selected_text: selectedText || null,
     })
-    .select()
+    .select('*')
     .single()
-  
+
   if (error || !newComment) {
     console.error('[v0] Create comment error:', error)
     return null
   }
-  
+
   revalidatePath(`/documents/${documentId}`)
-  
-  const displayName = user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Anonymous'
-  
-  return {
-    ...newComment,
-    author_name: displayName,
-    author_email: user?.email || '',
-    replies: []
-  } as Comment
+
+  const userMap: Record<string, { name: string; email: string }> = {}
+  if (user?.id) {
+    userMap[user.id] = {
+      name: displayName || 'Anonymous',
+      email: user.email || '',
+    }
+  }
+
+  return rowToComment(newComment as DbCommentRow, userMap)
 }
 
 /**
- * Update a comment
+ * Update a comment (only the original author can edit).
  */
-export async function updateComment(commentId: string, content: string): Promise<boolean> {
+export async function updateComment(
+  commentId: string,
+  content: string,
+): Promise<boolean> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
   if (!user) return false
-  
+
   const { error } = await supabase
     .from('document_comments')
     .update({ content, updated_at: new Date().toISOString() })
     .eq('id', commentId)
-    .eq('author_id', user.id)
-  
+    .eq('user_id', user.id)
+
   return !error
 }
 
 /**
- * Delete a comment
+ * Delete a comment (only the original author can delete).
  */
 export async function deleteComment(commentId: string): Promise<boolean> {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
   if (!user) return false
-  
+
   const { error } = await supabase
     .from('document_comments')
     .delete()
     .eq('id', commentId)
-    .eq('author_id', user.id)
-  
+    .eq('user_id', user.id)
+
   return !error
 }
 
@@ -199,42 +241,50 @@ export async function deleteComment(commentId: string): Promise<boolean> {
  */
 export async function toggleCommentResolved(commentId: string): Promise<boolean> {
   const supabase = await createClient()
-  
-  // Get current resolved state
+
   const { data: comment } = await supabase
     .from('document_comments')
     .select('resolved')
     .eq('id', commentId)
     .single()
-  
+
   if (!comment) return false
-  
+
   const { error } = await supabase
     .from('document_comments')
-    .update({ resolved: !comment.resolved, updated_at: new Date().toISOString() })
+    .update({
+      resolved: !comment.resolved,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', commentId)
-  
+
   return !error
 }
 
 /**
- * Get comment count by region for a document
+ * Get comment count by region for a document (root comments only).
  */
-export async function getCommentCountsByRegion(documentId: string): Promise<Record<string, number>> {
+export async function getCommentCountsByRegion(
+  documentId: string,
+): Promise<Record<string, number>> {
   const supabase = await createClient()
-  
+
   const { data: comments, error } = await supabase
     .from('document_comments')
     .select('region_key')
     .eq('document_id', documentId)
     .is('parent_id', null)
-  
+
   if (error || !comments) {
     return {}
   }
-  
-  return comments.reduce((acc, row) => {
-    acc[row.region_key] = (acc[row.region_key] || 0) + 1
-    return acc
-  }, {} as Record<string, number>)
+
+  return comments.reduce(
+    (acc, row: { region_key: string | null }) => {
+      if (!row.region_key) return acc
+      acc[row.region_key] = (acc[row.region_key] || 0) + 1
+      return acc
+    },
+    {} as Record<string, number>,
+  )
 }
