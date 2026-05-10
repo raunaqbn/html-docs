@@ -33,11 +33,18 @@ export type UserMeta = {
 }
 
 // Room event types
-export type RoomEvent = {
-  type: "CONTENT_UPDATED"
-  regionKey: string
-  userId: string
-}
+export type RoomEvent =
+  | {
+      type: "CONTENT_UPDATED"
+      regionKey: string
+      userId: string
+    }
+  // Fired by any session that creates / edits / deletes / resolves a comment.
+  // Other sessions listen and re-fetch comment data so highlights and the
+  // panel stay in sync without a refresh.
+  | {
+      type: "COMMENTS_CHANGED"
+    }
 
 // Thread metadata for comments
 export type ThreadMetadata = {

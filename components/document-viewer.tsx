@@ -28,6 +28,7 @@ import {
 import { ShareDialog } from '@/components/share-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
+import { useBroadcastEvent, useEventListener } from '@/liveblocks.config'
 import type { DocumentWithRegions } from '@/lib/types'
 import {
   Popover,
@@ -107,6 +108,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   useEffect(() => {
     fetchCommentData()
   }, [fetchCommentData])
+
+  // Real-time comment sync. Other sessions broadcast COMMENTS_CHANGED
+  // whenever they create/edit/delete/resolve a comment; we re-fetch so the
+  // highlights and the panel stay in sync without a refresh. Liveblocks does
+  // not echo a session's own broadcasts back to it, so this only fires for
+  // remote changes.
+  const broadcast = useBroadcastEvent()
+  useEventListener(({ event }) => {
+    if (event.type === 'COMMENTS_CHANGED') {
+      fetchCommentData()
+    }
+  })
+
+  // Used as the panel's `onCommentsChange`: refresh local highlights AND
+  // notify everyone else. Wrapping it like this means every mutation site
+  // (create from context menu, panel-level add/reply/delete/resolve/edit)
+  // gets cross-session sync for free.
+  const refreshCommentsEverywhere = useCallback(async () => {
+    await fetchCommentData()
+    broadcast({ type: 'COMMENTS_CHANGED' })
+  }, [fetchCommentData, broadcast])
 
   // Warn anonymous users before leaving with unsaved changes
   useEffect(() => {
@@ -201,9 +223,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setCommentDialog(null)
     setActivePanel('comments')
 
-    // Refresh comment data to update highlights
-    await fetchCommentData()
-  }, [commentDialog, document.id, fetchCommentData])
+    // Refresh local highlights AND broadcast so other sessions update too.
+    await refreshCommentsEverywhere()
+  }, [commentDialog, document.id, refreshCommentsEverywhere])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
@@ -562,7 +584,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActivePanel('none')
                 setActiveCommentId(null)
               }}
-              onCommentsChange={fetchCommentData}
+              onCommentsChange={refreshCommentsEverywhere}
             />
           </aside>
         )}
