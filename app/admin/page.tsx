@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
-import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink } from 'lucide-react'
+import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink, Eye, UserCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -44,6 +44,11 @@ interface RecentUser {
   email: string | null
   display_name: string | null
   created_at: string
+}
+
+interface PageViewRow {
+  path: string
+  visitor_id: string
 }
 
 async function loadStats() {
@@ -94,6 +99,42 @@ async function loadStats() {
       .limit(10),
   ])
 
+  // Page-view stats. We pull all rows in the window (path + visitor_id only)
+  // so we can compute unique visitors and top pages in JS without needing a
+  // SQL function. Bounded by `.limit(50_000)` as a safety cap.
+  const [viewsTotalRes, viewsLast7Res, viewsLast30Res, viewsRowsRes] =
+    await Promise.all([
+      admin.from('page_views').select('*', { count: 'exact', head: true }),
+      admin
+        .from('page_views')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', SEVEN_DAYS_AGO()),
+      admin
+        .from('page_views')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', THIRTY_DAYS_AGO()),
+      admin
+        .from('page_views')
+        .select('path, visitor_id')
+        .gte('created_at', SEVEN_DAYS_AGO())
+        .limit(50_000),
+    ])
+
+  const rows7d = (viewsRowsRes.data ?? []) as PageViewRow[]
+
+  // Unique visitors in the last 7 days = distinct visitor_id.
+  const uniqueVisitorsLast7 = new Set(rows7d.map((r) => r.visitor_id)).size
+
+  // Top pages in the last 7 days.
+  const pageCounts = new Map<string, number>()
+  for (const row of rows7d) {
+    pageCounts.set(row.path, (pageCounts.get(row.path) ?? 0) + 1)
+  }
+  const topPages = Array.from(pageCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([path, count]) => ({ path, count }))
+
   return {
     docsTotal: docsTotal.count ?? 0,
     usersTotal: usersTotal.count ?? 0,
@@ -105,6 +146,11 @@ async function loadStats() {
     commentsLast7: commentsLast7.count ?? 0,
     recentDocs: (recentDocsRes.data ?? []) as RecentDoc[],
     recentUsers: (recentUsersRes.data ?? []) as RecentUser[],
+    viewsTotal: viewsTotalRes.count ?? 0,
+    viewsLast7: viewsLast7Res.count ?? 0,
+    viewsLast30: viewsLast30Res.count ?? 0,
+    uniqueVisitorsLast7,
+    topPages,
   }
 }
 
@@ -151,23 +197,37 @@ export default async function AdminPage() {
             Dashboard
           </h1>
           <p className="text-muted-foreground">
-            Snapshot of every document, user, and comment in the system. For
-            page-view / visitor analytics, use the{' '}
+            Snapshot of every document, user, comment, and page view in the
+            system. Self-hosted tracking — no third-party dashboard needed.
+            Cross-check with{' '}
             <a
               href="https://vercel.com/raunaqbns-projects/v0-collaborative-html-editor/analytics"
               target="_blank"
               rel="noopener noreferrer"
               className="text-accent hover:underline inline-flex items-center gap-1"
             >
-              Vercel Analytics dashboard
+              Vercel Analytics
               <ExternalLink className="size-3.5" />
-            </a>
-            .
+            </a>{' '}
+            if you want their bot-filtered numbers.
           </p>
         </div>
 
-        {/* Stat cards */}
+        {/* Audience stat cards — page views first since that's the new
+            information. Visits to /admin itself aren't tracked. */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            icon={Eye}
+            label="Page views"
+            value={stats.viewsTotal}
+            sub={`+${stats.viewsLast7} this week · +${stats.viewsLast30} this month`}
+          />
+          <StatCard
+            icon={UserCheck}
+            label="Unique visitors (7d)"
+            value={stats.uniqueVisitorsLast7}
+            sub={`out of ${stats.viewsLast7} views`}
+          />
           <StatCard
             icon={Users}
             label="Total users"
@@ -180,6 +240,10 @@ export default async function AdminPage() {
             value={stats.docsTotal}
             sub={`+${stats.docsLast7} this week · +${stats.docsLast30} this month`}
           />
+        </section>
+
+        {/* Engagement stat cards */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             icon={MessageSquare}
             label="Comments"
@@ -191,6 +255,45 @@ export default async function AdminPage() {
             label="Suggestions"
             value={stats.suggestionsTotal}
           />
+        </section>
+
+        {/* Top pages (last 7 days) */}
+        <section
+          className="rounded-xl border bg-card overflow-hidden"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div
+            className="px-5 py-4 border-b flex items-center justify-between"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <h2 className="font-serif text-lg font-semibold">Top pages · last 7 days</h2>
+            <Eye className="size-4 text-muted-foreground" />
+          </div>
+          {stats.topPages.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              No page views recorded yet.
+            </p>
+          ) : (
+            <ul>
+              {stats.topPages.map((p, idx) => (
+                <li
+                  key={p.path}
+                  className={
+                    'flex items-center justify-between gap-3 px-5 py-3 ' +
+                    (idx !== stats.topPages.length - 1 ? 'border-b' : '')
+                  }
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <span className="font-mono text-xs text-foreground truncate min-w-0 flex-1">
+                    {p.path}
+                  </span>
+                  <span className="text-sm font-medium text-muted-foreground shrink-0">
+                    {p.count.toLocaleString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {/* Two-column activity */}
