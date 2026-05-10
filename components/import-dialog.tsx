@@ -37,6 +37,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingUrl, setIsFetchingUrl] = useState(false)
   const [urlError, setUrlError] = useState('')
+  const [showLoadingScreen, setShowLoadingScreen] = useState(false)
 
   // Use controlled or internal state
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
@@ -116,13 +117,16 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setIsLoading(true)
     try {
       const document = await importDocument(htmlContent, title || undefined)
+      // Show loading screen before redirect
+      setShowLoadingScreen(true)
       handleClose()
       onImport()
-      // Redirect to the document editor
-      router.push(`/documents/${document.id}`)
+      // Give a moment for the loading screen to be visible before redirect
+      setTimeout(() => {
+        router.push(`/documents/${document.id}`)
+      }, 500)
     } catch (error) {
       console.error('Failed to import document:', error)
-    } finally {
       setIsLoading(false)
     }
   }
@@ -423,5 +427,21 @@ Example:
         </div>
       </DialogContent>
     </Dialog>
+
+    {/* Loading Screen */}
+    {showLoadingScreen && (
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center">
+        <div className="bg-background rounded-2xl shadow-2xl p-8 flex flex-col items-center gap-6 max-w-sm mx-4">
+          <div className="relative size-16">
+            <div className="absolute inset-0 rounded-full border-4 border-border"></div>
+            <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-accent border-r-accent animate-spin"></div>
+          </div>
+          <div className="text-center space-y-2">
+            <h2 className="text-lg font-semibold">Spinning up your HTML Doc</h2>
+            <p className="text-sm text-muted-foreground">Setting everything up for you...</p>
+          </div>
+        </div>
+      </div>
+    )}
   )
 }
