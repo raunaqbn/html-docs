@@ -28,6 +28,10 @@ interface CommentPanelProps {
   activeRegion: string | null
   activeCommentId?: string | null
   onClose: () => void
+  // Called whenever the panel mutates the comment set (create/update/delete/
+  // resolve) so the parent can refresh `commentHighlights` and prevent
+  // orphaned <mark>s from sticking around in the document.
+  onCommentsChange?: () => void
 }
 
 // Comment Card Component - Google Docs style
@@ -376,7 +380,7 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose }: CommentPanelProps) {
+export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
@@ -389,6 +393,13 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     setComments(data)
     setIsLoading(false)
   }, [documentId])
+
+  // Refresh local list AND let the parent re-derive highlights / region badges
+  // from the same fresh data. Used as the `onUpdate` callback for every card.
+  const refreshAfterChange = useCallback(async () => {
+    await fetchComments()
+    onCommentsChange?.()
+  }, [fetchComments, onCommentsChange])
 
   useEffect(() => {
     fetchComments()
@@ -428,7 +439,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
       return
     }
     setNewComment('')
-    fetchComments()
+    refreshAfterChange()
   }
 
   const totalCount = rootComments.length
@@ -504,7 +515,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
                 comment={comment}
                 documentId={documentId}
                 isActive={comment.id === activeCommentId}
-                onUpdate={fetchComments}
+                onUpdate={refreshAfterChange}
               />
             ))
           )}

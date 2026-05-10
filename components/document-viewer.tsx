@@ -555,6 +555,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActivePanel('none')
                 setActiveCommentId(null)
               }}
+              onCommentsChange={fetchCommentData}
             />
           </aside>
         )}

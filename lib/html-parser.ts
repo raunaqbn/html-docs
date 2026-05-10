@@ -60,12 +60,65 @@ const DANGEROUS_ATTRS = [
 ]
 
 /**
- * Basic HTML sanitization - removes scripts, iframes, dangerous attributes
+ * `<script src="…">` URLs that survive sanitization. AI tools (Claude, GPT,
+ * Gemini) all default to importing styling/behavior from these CDNs, and
+ * stripping them produces a visually broken document on import. Inline
+ * `<script>` tags (no `src`) are always removed regardless of this list.
+ *
+ * Matched against the full src URL via case-insensitive substring. To add
+ * support for a new framework, append its canonical CDN URL fragment.
+ *
+ * SECURITY NOTE: shadow DOM isolates *styles* not *JavaScript* — anything we
+ * let through has access to `document`, `window`, cookies, and localStorage.
+ * Only add CDNs you'd embed in your own page.
+ */
+const SCRIPT_SRC_ALLOWLIST = [
+  // Tailwind CSS (the single biggest cause of "imported HTML looks wrong")
+  'cdn.tailwindcss.com',
+  'cdn.jsdelivr.net/npm/tailwindcss',
+  // Alpine.js
+  'cdn.jsdelivr.net/npm/alpinejs',
+  'unpkg.com/alpinejs',
+  // htmx
+  'unpkg.com/htmx.org',
+  'cdn.jsdelivr.net/npm/htmx.org',
+  // Charts
+  'cdn.jsdelivr.net/npm/chart.js',
+  // Icons
+  'unpkg.com/lucide',
+  'cdn.jsdelivr.net/npm/lucide',
+  'kit.fontawesome.com',
+  // Syntax highlighting
+  'cdnjs.cloudflare.com/ajax/libs/highlight.js',
+  'cdnjs.cloudflare.com/ajax/libs/prism',
+]
+
+function isAllowedScriptSrc(src: string): boolean {
+  const lower = src.toLowerCase()
+  return SCRIPT_SRC_ALLOWLIST.some((allowed) => lower.includes(allowed.toLowerCase()))
+}
+
+/**
+ * Basic HTML sanitization - removes scripts (except allowlisted CDN srcs),
+ * iframes, dangerous attributes.
  */
 function sanitizeHtml(html: string): string {
   let cleaned = html
 
-  cleaned = cleaned.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+  // Replace each <script>…</script> with empty string UNLESS it has an
+  // allowlisted `src`. Inline scripts (no src) are always dropped.
+  cleaned = cleaned.replace(
+    /<script\b([^>]*)>[\s\S]*?<\/script>|<script\b([^>]*)\/>/gi,
+    (match, attrs1, attrs2) => {
+      const attrs = attrs1 ?? attrs2 ?? ''
+      const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i)
+      if (srcMatch && isAllowedScriptSrc(srcMatch[1])) {
+        return match
+      }
+      return ''
+    },
+  )
+
   cleaned = cleaned.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
   cleaned = cleaned.replace(/<iframe\b[^>]*\/>/gi, '')
   cleaned = cleaned.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')

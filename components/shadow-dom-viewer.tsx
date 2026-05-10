@@ -381,6 +381,19 @@ export function ShadowDomViewer({
     
     shadowRoot.innerHTML = shadowContent
 
+    // Scripts inserted via `innerHTML` are inert per the HTML spec — they
+    // appear in the DOM but never execute. Re-create each <script> element
+    // so the browser actually runs it. This is what powers things like
+    // Tailwind's Play CDN and Alpine.js for imported documents.
+    shadowRoot.querySelectorAll('script').forEach((oldScript) => {
+      const newScript = document.createElement('script')
+      for (const attr of Array.from(oldScript.attributes)) {
+        newScript.setAttribute(attr.name, attr.value)
+      }
+      if (oldScript.textContent) newScript.textContent = oldScript.textContent
+      oldScript.parentNode?.replaceChild(newScript, oldScript)
+    })
+
     // Initialize lastSavedContent with current regions
     Object.entries(regions).forEach(([key, content]) => {
       lastSavedContentRef.current[key] = content
