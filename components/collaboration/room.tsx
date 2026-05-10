@@ -17,8 +17,8 @@ function LoadingFallback() {
   return (
     <div className="flex h-full w-full items-center justify-center">
       <div className="flex flex-col items-center gap-3">
-        <Spinner className="h-8 w-8" />
-        <p className="text-sm text-muted-foreground">Connecting to room...</p>
+        <Spinner className="h-6 w-6 text-accent" />
+        <p className="text-sm text-muted-foreground">Loading document...</p>
       </div>
     </div>
   )
