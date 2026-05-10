@@ -332,7 +332,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       </AlertDialog>
 
       {/* Mobile-friendly Header */}
-      <header className="bg-white shrink-0" style={{ borderBottom: '1px solid #e0e0e0' }}>
+      <header className="bg-background shrink-0 border-b border-border">
         {/* Top bar with title and actions */}
         <div className="flex items-center justify-between px-2 sm:px-4 py-2 gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
@@ -341,24 +341,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               onClick={() => handleNavigation('/')} 
               className="flex items-center justify-center shrink-0"
             >
-              <div className="size-9 sm:size-10 rounded flex items-center justify-center bg-blue-50 hover:bg-blue-100 transition-colors">
-                <FileText className="size-5 sm:size-6 text-blue-600" />
+              <div className="size-9 sm:size-10 rounded flex items-center justify-center bg-accent-soft hover:bg-[#e8c9ba] transition-colors">
+                <FileText className="size-5 sm:size-6 text-accent" />
               </div>
             </button>
             
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 sm:gap-2">
-                <h1 className="text-base sm:text-lg font-normal text-gray-800 truncate">{document.title}</h1>
-                <button className="p-1 hover:bg-gray-100 rounded transition-colors shrink-0 hidden sm:block" title="Star">
-                  <Star className="size-4 text-gray-500" />
+                <h1 className="text-base sm:text-lg font-medium text-foreground truncate">{document.title}</h1>
+                <button className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block" title="Star">
+                  <Star className="size-4 text-muted-foreground" />
                 </button>
-                <button className="p-1 hover:bg-gray-100 rounded transition-colors shrink-0 hidden sm:block" title="Move">
-                  <FolderOpen className="size-4 text-gray-500" />
+                <button className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block" title="Move">
+                  <FolderOpen className="size-4 text-muted-foreground" />
                 </button>
               </div>
               {/* Menu bar - hidden on mobile */}
-              <div className="hidden md:flex items-center gap-1 text-sm text-gray-600 -ml-1 mt-0.5">
+              <div className="hidden md:flex items-center gap-1 text-sm text-muted-foreground -ml-1 mt-0.5">
                 <MenuBarItem>File</MenuBarItem>
                 <MenuBarItem>Edit</MenuBarItem>
                 <MenuBarItem>View</MenuBarItem>
@@ -376,22 +376,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             <button
               onClick={() => togglePanel('versions')}
               className={`p-2 rounded-full transition-colors hidden sm:block ${
-                activePanel === 'versions' ? 'bg-blue-100' : 'hover:bg-gray-100'
+                activePanel === 'versions' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
               title="Version history"
             >
-              <Clock className="size-5 text-gray-600" />
+              <Clock className="size-5" />
             </button>
 
             {/* Comments */}
             <button
               onClick={() => togglePanel('comments')}
               className={`p-2 rounded-full transition-colors ${
-                activePanel === 'comments' ? 'bg-blue-100' : 'hover:bg-gray-100'
+                activePanel === 'comments' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
               title="Open comment history"
             >
-              <MessageSquare className="size-5 text-gray-600" />
+              <MessageSquare className="size-5" />
             </button>
 
             {/* Collaborators - hidden on mobile */}
@@ -417,7 +417,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   setShowSignInPrompt(true)
                 }
               }}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-medium"
             >
               <Share2 className="size-4" />
               <span className="hidden sm:inline">Share</span>
@@ -426,7 +426,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             {/* Export button */}
             <button
               onClick={handleDownload}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-gray-300 hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
             >
               <Download className="size-4" />
               <span className="hidden sm:inline">Export</span>
@@ -436,7 +436,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             {user ? (
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className="hidden sm:flex size-8 rounded-full bg-purple-600 items-center justify-center text-white text-sm font-medium hover:ring-2 hover:ring-purple-300 transition-all">
+                  <button className="hidden sm:flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-accent/30 transition-all">
                     {user.email?.[0].toUpperCase() || 'U'}
                   </button>
                 </PopoverTrigger>
@@ -444,10 +444,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   <div className="px-2 py-1.5 mb-1">
                     <p className="text-sm font-medium truncate">{user.email}</p>
                   </div>
-                  <hr className="my-1" />
+                  <hr className="my-1 border-border" />
                   <button
                     onClick={() => signOut()}
-                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
                   >
                     <LogOut className="size-4" />
                     Sign out
@@ -457,7 +457,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             ) : (
               <a 
                 href="/auth/login"
-                className="hidden sm:flex items-center gap-1 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
+                className="hidden sm:flex items-center gap-1 px-3 py-1.5 text-sm text-foreground hover:bg-secondary rounded-full transition-colors"
               >
                 Sign in
               </a>
@@ -472,7 +472,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden min-h-0">
         {/* Document preview */}
-        <div className="flex-1 overflow-auto min-w-0 bg-[#f8f9fa]">
+        <div className="flex-1 overflow-auto min-w-0 bg-muted">
           <div className="w-full min-w-0 p-2 sm:p-6">
             <ShadowDomViewer
               documentId={document.id}
@@ -534,9 +534,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
 function MenuBarItem({ children }: { children: React.ReactNode }) {
   return (
-    <button className="px-2 py-1 rounded hover:bg-gray-100 transition-colors text-sm">
-      {children}
-    </button>
+  <button className="px-2 py-1 rounded hover:bg-secondary transition-colors text-sm">
+  {children}
+  </button>
   )
 }
 

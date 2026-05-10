@@ -39,7 +39,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
 
   return (
     <div className="overflow-x-auto scrollbar-hide">
-      <div className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b bg-[#f9fbfd] min-w-max" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b border-border bg-muted min-w-max">
         {/* Undo/Redo */}
         <ToolbarButton onClick={onUndo} title="Undo (Ctrl+Z)">
           <Undo2 className="size-4" />
@@ -57,7 +57,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         <div className="hidden sm:block">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-gray-200 rounded transition-colors">
+              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors text-foreground">
                 100%
                 <ChevronDown className="size-3" />
               </button>
@@ -79,7 +79,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         {/* Heading styles */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-gray-200 rounded transition-colors min-w-[80px] sm:min-w-[100px] justify-between">
+            <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[80px] sm:min-w-[100px] justify-between text-foreground">
               <span className="truncate">Normal text</span>
               <ChevronDown className="size-3 shrink-0" />
             </button>
@@ -106,7 +106,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         <div className="hidden md:block">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-gray-200 rounded transition-colors min-w-[80px] justify-between">
+              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[80px] justify-between text-foreground">
                 Arial
                 <ChevronDown className="size-3" />
               </button>
@@ -134,16 +134,16 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         <div className="flex items-center">
           <button 
             onClick={() => handleFormat('decreaseFontSize')}
-            className="px-1.5 py-1 hover:bg-gray-200 rounded transition-colors text-sm"
+            className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
           >
             −
           </button>
-          <span className="px-2 py-1 text-sm min-w-[32px] text-center border rounded bg-white">
+          <span className="px-2 py-1 text-sm min-w-[32px] text-center border border-border rounded bg-card text-foreground">
             11
           </span>
           <button 
             onClick={() => handleFormat('increaseFontSize')}
-            className="px-1.5 py-1 hover:bg-gray-200 rounded transition-colors text-sm"
+            className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
           >
             +
           </button>
@@ -169,14 +169,14 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         <ToolbarButton title="Text color" className="hidden sm:flex">
           <div className="flex flex-col items-center">
             <span className="text-sm font-bold">A</span>
-            <div className="w-4 h-1 bg-black -mt-0.5" />
+            <div className="w-4 h-1 bg-foreground -mt-0.5" />
           </div>
         </ToolbarButton>
 
         {/* Highlight color */}
-        <ToolbarButton onClick={() => handleFormat('hiliteColor', '#ffff00')} title="Highlight color">
+        <ToolbarButton onClick={() => handleFormat('hiliteColor', '#f4e9d4')} title="Highlight color">
           <div className="flex flex-col items-center">
-            <span className="text-sm font-bold px-0.5 bg-yellow-300">ab</span>
+            <span className="text-sm font-bold px-0.5 bg-[#f4e9d4] text-foreground">ab</span>
           </div>
         </ToolbarButton>
 
@@ -253,7 +253,7 @@ function ToolbarButton({
       onClick={onClick}
       title={title}
       className={`p-1.5 rounded transition-colors flex items-center justify-center ${
-        active ? 'bg-blue-100 text-blue-700' : 'hover:bg-gray-200 text-gray-700'
+        active ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
       } ${className}`}
     >
       {children}
@@ -262,5 +262,5 @@ function ToolbarButton({
 }
 
 function ToolbarDivider({ className = '' }: { className?: string }) {
-  return <div className={`w-px h-5 bg-gray-300 mx-1 shrink-0 ${className}`} />
+  return <div className={`w-px h-5 bg-border mx-1 shrink-0 ${className}`} />
 }
