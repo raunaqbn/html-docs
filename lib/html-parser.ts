@@ -1,192 +1,178 @@
 import { randomUUID } from 'crypto'
+import * as cheerio from 'cheerio'
 
 export interface ParsedDocument {
   shellHtml: string
   regions: Record<string, string>
 }
 
-// Selector for elements that should be editable
-const EDITABLE_SELECTORS = [
+// Inline / leaf-level text-bearing elements that should be editable
+// when they contain only text (no nested editable elements)
+const INLINE_EDITABLE_TAGS = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'p', 'span',
   'li', 'td', 'th',
   'blockquote', 'figcaption',
-  'a', 'label', 'button'
-]
+  'a', 'label', 'button',
+  'strong', 'em', 'b', 'i', 'u', 's',
+  'mark', 'small', 'time', 'sub', 'sup',
+  'dt', 'dd', 'caption', 'summary',
+  'div', // Important: stat-card numbers, etc. are often in divs
+])
 
-// Block-level elements that should be treated as single editable regions
-// even if they contain nested elements (like <pre> with <code> inside)
-const BLOCK_EDITABLE_SELECTORS = [
-  'pre', 'code'
-]
+// Block-level container elements that should be treated as a single
+// editable region even with nested content (preserves syntax highlighting)
+const BLOCK_EDITABLE_TAGS = new Set([
+  'pre', 'code',
+])
+
+// Tags whose content should never be turned into an editable region
+const SKIP_TAGS = new Set([
+  'script', 'style', 'noscript', 'iframe', 'svg', 'canvas',
+  'video', 'audio', 'object', 'embed', 'head', 'meta', 'link',
+])
 
 // Dangerous attributes to remove
 const DANGEROUS_ATTRS = [
   'onerror', 'onload', 'onclick', 'onmouseover', 'onmouseout',
   'onmousedown', 'onmouseup', 'onkeydown', 'onkeyup', 'onkeypress',
-  'onfocus', 'onblur', 'onchange', 'onsubmit', 'onreset'
+  'onfocus', 'onblur', 'onchange', 'onsubmit', 'onreset',
 ]
 
 /**
- * Basic HTML sanitization without DOMPurify
- * Removes script tags, iframes, and dangerous attributes
+ * Basic HTML sanitization - removes scripts, iframes, dangerous attributes
  */
 function sanitizeHtml(html: string): string {
   let cleaned = html
-  
-  // Remove script tags and their contents
+
   cleaned = cleaned.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-  
-  // Remove iframe tags
   cleaned = cleaned.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
   cleaned = cleaned.replace(/<iframe\b[^>]*\/>/gi, '')
-  
-  // Remove noscript tags
   cleaned = cleaned.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
-  
-  // Remove dangerous event handler attributes
+
   for (const attr of DANGEROUS_ATTRS) {
     const attrRegex = new RegExp(`\\s${attr}\\s*=\\s*["'][^"']*["']`, 'gi')
     cleaned = cleaned.replace(attrRegex, '')
   }
-  
-  // Remove javascript: URLs
+
   cleaned = cleaned.replace(/href\s*=\s*["']javascript:[^"']*["']/gi, 'href="#"')
   cleaned = cleaned.replace(/src\s*=\s*["']javascript:[^"']*["']/gi, '')
-  
+
   return cleaned
 }
 
 /**
- * Parses raw HTML and extracts editable regions
- * Returns a shell HTML with placeholders and a map of region contents
+ * Parses HTML into a DOM tree and marks editable regions.
+ *
+ * Strategy:
+ *  1. First pass — mark <pre> and <code> as block-editable regions
+ *     (their inner HTML is preserved so syntax highlighting stays intact).
+ *  2. Second pass — mark any element from INLINE_EDITABLE_TAGS that:
+ *     - has not already been marked
+ *     - is not inside an already-marked region
+ *     - contains text content
+ *     - has no child elements that are themselves editable candidates
+ *
+ * The second pass walks bottom-up so the innermost text-bearing elements
+ * win. Wrapper <div>s containing other editable children are skipped.
  */
 export function parseHtml(rawHtml: string): ParsedDocument {
-  // Sanitize the HTML first
   const cleanHtml = sanitizeHtml(rawHtml)
-
   const regions: Record<string, string> = {}
-  let shellHtml = cleanHtml
-  
-  // Track which parts of the document have been processed
-  // to avoid double-processing nested elements
-  const processedRanges: Array<{ start: number; end: number }> = []
-  
-  // Helper to check if a position is within a processed range
-  const isWithinProcessedRange = (start: number, end: number): boolean => {
-    return processedRanges.some(range => 
-      (start >= range.start && start < range.end) ||
-      (end > range.start && end <= range.end)
-    )
+
+  const $ = cheerio.load(cleanHtml, { xml: false })
+
+  // ---- Pass 1: block-level editable regions (pre, code) ----
+  const blockSelector = Array.from(BLOCK_EDITABLE_TAGS).join(',')
+  $(blockSelector).each((_, el) => {
+    const $el = $(el)
+    const tagName = (el as cheerio.Element).tagName?.toLowerCase()
+
+    // Skip <code> that lives inside a <pre> — the <pre> wrapper handles it
+    if (tagName === 'code' && $el.parents('pre').length > 0) {
+      return
+    }
+
+    // Skip if already marked
+    if ($el.attr('data-editable-region')) return
+
+    // Skip empty
+    const innerHtml = $el.html() ?? ''
+    if (!innerHtml.trim()) return
+
+    const regionKey = `region-${randomUUID().slice(0, 8)}`
+    regions[regionKey] = innerHtml
+    $el.attr('data-editable-region', regionKey)
+    $el.html(`{{${regionKey}}}`)
+  })
+
+  // ---- Pass 2: inline / leaf text-bearing editable regions ----
+  // Walk bottom-up so innermost elements get marked first; their parents
+  // will then see they have nested editable children and be skipped.
+  const candidateSelector = Array.from(INLINE_EDITABLE_TAGS).join(',')
+  const candidates: cheerio.Element[] = []
+  $(candidateSelector).each((_, el) => {
+    candidates.push(el as cheerio.Element)
+  })
+
+  // Sort deepest-first by walking up the parent chain
+  const depthOf = (el: cheerio.Element): number => {
+    let d = 0
+    let cur: any = el.parent
+    while (cur) {
+      d++
+      cur = cur.parent
+    }
+    return d
   }
-  
-  // First pass: Handle block-level elements (like <pre>) that should be 
-  // treated as single editable regions even with nested content
-  for (const selector of BLOCK_EDITABLE_SELECTORS) {
-    // Match opening tags for block editable elements
-    // Use a more robust regex that handles nested tags
-    const tagRegex = new RegExp(
-      `<(${selector})([^>]*)>([\\s\\S]*?)<\\/${selector}>`,
-      'gi'
-    )
-    
-    shellHtml = shellHtml.replace(tagRegex, (match, tag, attrs, content, offset) => {
-      // Skip if already marked
-      if (attrs.includes('data-editable-region')) {
-        return match
-      }
-      
-      // Skip empty content
-      if (!content.trim()) {
-        return match
-      }
-      
-      // Skip if this element is inside a <pre> that's already processed
-      // (handles nested <code> inside <pre>)
-      const lowerTag = tag.toLowerCase()
-      if (lowerTag === 'code') {
-        // Check if we're inside a <pre> tag by looking backwards
-        const beforeMatch = shellHtml.slice(0, offset)
-        const lastPreOpen = beforeMatch.lastIndexOf('<pre')
-        const lastPreClose = beforeMatch.lastIndexOf('</pre')
-        
-        // If there's a <pre> open tag after the last </pre> close,
-        // we're inside a <pre> and should skip this <code>
-        if (lastPreOpen > lastPreClose && lastPreOpen >= 0) {
-          return match
-        }
-      }
-      
-      // Generate a unique key for this region
-      const regionKey = `region-${randomUUID().slice(0, 8)}`
-      regions[regionKey] = content
-      
-      // Track this as processed
-      processedRanges.push({ start: offset, end: offset + match.length })
-      
-      // Return the element with data attribute and placeholder
-      return `<${tag}${attrs} data-editable-region="${regionKey}">{{${regionKey}}}</${tag}>`
-    })
+  candidates.sort((a, b) => depthOf(b) - depthOf(a))
+
+  for (const el of candidates) {
+    const $el = $(el)
+    const tagName = (el as cheerio.Element).tagName?.toLowerCase()
+    if (!tagName) continue
+
+    // Skip if already marked
+    if ($el.attr('data-editable-region')) continue
+
+    // Skip if any ancestor is already an editable region (avoid double-wrapping)
+    if ($el.parents('[data-editable-region]').length > 0) continue
+
+    // Skip if any ancestor is a skip tag
+    if ($el.parents(Array.from(SKIP_TAGS).join(',')).length > 0) continue
+
+    // Skip if content is empty/whitespace
+    const innerHtml = $el.html() ?? ''
+    if (!innerHtml.trim()) continue
+
+    // Skip if this element has descendant editable regions already marked
+    if ($el.find('[data-editable-region]').length > 0) continue
+
+    // For container-ish tags (div, blockquote, td, th, li), skip if they
+    // contain other element children that are themselves block-level
+    // editable candidates — let the children be the regions instead.
+    if (tagName === 'div' || tagName === 'blockquote' || tagName === 'li' || tagName === 'td' || tagName === 'th') {
+      const hasEditableChildElement = $el.children().toArray().some((child) => {
+        const childTag = (child as cheerio.Element).tagName?.toLowerCase()
+        return childTag && (INLINE_EDITABLE_TAGS.has(childTag) || BLOCK_EDITABLE_TAGS.has(childTag))
+      })
+      if (hasEditableChildElement) continue
+    }
+
+    const regionKey = `region-${randomUUID().slice(0, 8)}`
+    regions[regionKey] = innerHtml.trim()
+    $el.attr('data-editable-region', regionKey)
+    $el.html(`{{${regionKey}}}`)
   }
-  
-  // Second pass: Handle inline editable elements
-  for (const selector of EDITABLE_SELECTORS) {
-    // Match opening tags for editable elements
-    const tagRegex = new RegExp(
-      `<(${selector})([^>]*)>([\\s\\S]*?)<\\/${selector}>`,
-      'gi'
-    )
-    
-    shellHtml = shellHtml.replace(tagRegex, (match, tag, attrs, content, offset) => {
-      // Skip if it's already marked or if content is empty/whitespace only
-      if (attrs.includes('data-editable-region') || !content.trim()) {
-        return match
-      }
-      
-      // Skip if this is inside a code block or pre element
-      // by checking if parent contains data-editable-region already
-      const beforeMatch = shellHtml.slice(Math.max(0, offset - 500), offset)
-      const afterMatch = shellHtml.slice(offset + match.length, offset + match.length + 500)
-      
-      // Check if we're inside a <pre> or <code> that's already been processed
-      if (beforeMatch.includes('data-editable-region') && 
-          !afterMatch.includes('</pre>') && 
-          !afterMatch.includes('</code>')) {
-        // Might be inside, but this check is imperfect
-        // Let's do a more thorough check
-        const lastPreOpen = beforeMatch.lastIndexOf('<pre')
-        const lastPreClose = beforeMatch.lastIndexOf('</pre')
-        if (lastPreOpen > lastPreClose) {
-          return match // Inside a pre tag
-        }
-      }
-      
-      // Skip elements that contain other editable elements (like divs containing paragraphs)
-      const hasNestedEditable = EDITABLE_SELECTORS.some(sel => 
-        new RegExp(`<${sel}[\\s>]`, 'i').test(content)
-      )
-      
-      if (hasNestedEditable) {
-        return match
-      }
-      
-      // Skip if content contains already-marked regions (placeholders)
-      if (content.includes('{{region-')) {
-        return match
-      }
-      
-      // Generate a unique key for this region
-      const regionKey = `region-${randomUUID().slice(0, 8)}`
-      regions[regionKey] = content.trim()
-      
-      // Return the element with data attribute and placeholder
-      return `<${tag}${attrs} data-editable-region="${regionKey}">{{${regionKey}}}</${tag}>`
-    })
-  }
-  
+
+  // cheerio wraps fragments in <html><head/><body/></html>. Extract body
+  // content if a full doc wasn't passed in; otherwise return the full doc.
+  const looksLikeFullDoc = /<html[\s>]/i.test(cleanHtml) || /<!doctype/i.test(cleanHtml)
+  const shellHtml = looksLikeFullDoc ? $.html() : ($('body').html() ?? $.html())
+
   return {
     shellHtml,
-    regions
+    regions,
   }
 }
 
@@ -194,15 +180,15 @@ export function parseHtml(rawHtml: string): ParsedDocument {
  * Reconstructs full HTML from shell and regions
  */
 export function reconstructHtml(
-  shellHtml: string, 
-  regions: Record<string, string>
+  shellHtml: string,
+  regions: Record<string, string>,
 ): string {
   let html = shellHtml
-  
+
   for (const [key, content] of Object.entries(regions)) {
     html = html.replace(`{{${key}}}`, content)
   }
-  
+
   return html
 }
 
@@ -210,18 +196,15 @@ export function reconstructHtml(
  * Extracts title from HTML document
  */
 export function extractTitle(html: string): string {
-  // Try to find <title> tag
   const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i)
   if (titleMatch?.[1]) {
     return titleMatch[1].trim()
   }
-  
-  // Try to find first h1
+
   const h1Match = html.match(/<h1[^>]*>([^<]*)<\/h1>/i)
   if (h1Match?.[1]) {
     return h1Match[1].trim()
   }
-  
-  // Default title
+
   return 'Untitled Document'
 }
