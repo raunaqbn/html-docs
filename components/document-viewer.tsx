@@ -299,6 +299,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     window.open(presentUrl, '_blank', 'noopener,noreferrer')
   }, [document.id])
 
+  const handlePrint = useCallback(() => {
+    // Open the present route with ?print=1, which serves the doc with print
+    // CSS and auto-triggers the browser's print dialog. From there the user
+    // picks "Save as PDF" (default on most modern browsers) for a clean PDF
+    // that preserves backgrounds, gradients, and fonts — none of which
+    // Ctrl+P from the editor can give them because of the editor chrome
+    // and shadow-DOM scoping.
+    const params = new URLSearchParams({ print: '1' })
+    if (typeof window !== 'undefined') {
+      const token = new URLSearchParams(window.location.search).get('token')
+      if (token) params.set('token', token)
+    }
+    window.open(`/p/${document.id}?${params.toString()}`, '_blank', 'noopener,noreferrer')
+  }, [document.id])
+
   const handleDownload = async () => {
     const html = await getRenderedHtml(document.id)
     if (!html) return
@@ -618,7 +633,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </div>
 
         {/* Toolbar - scrollable on mobile */}
-        <DocumentToolbar onPrint={handleDownload} />
+        <DocumentToolbar onPrint={handlePrint} />
       </header>
 
       {/* Guest banner — shown only on shared docs viewed without an account.

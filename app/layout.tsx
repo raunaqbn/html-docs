@@ -3,6 +3,7 @@ import { Inter, Source_Serif_4, JetBrains_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
 import { Toaster } from '@/components/ui/sonner'
+import { PageViewTracker } from '@/components/page-view-tracker'
 import './globals.css'
 
 const inter = Inter({ 
@@ -54,6 +55,7 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <Toaster />
+          <PageViewTracker />
         </AuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
