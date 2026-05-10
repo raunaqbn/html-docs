@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { toast } from 'sonner'
 import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -74,10 +75,14 @@ function CommentCard({
   const handleReply = async () => {
     if (!replyContent.trim()) return
     setIsLoading(true)
-    await createComment(documentId, comment.region_key, replyContent, comment.id)
+    const result = await createComment(documentId, comment.region_key, replyContent, comment.id)
+    setIsLoading(false)
+    if (!result.ok) {
+      toast.error(`Couldn't post reply: ${result.error}`)
+      return
+    }
     setReplyContent('')
     setShowReplyInput(false)
-    setIsLoading(false)
     onUpdate()
   }
 
@@ -416,9 +421,13 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
   const handleAddComment = async () => {
     if (!newComment.trim() || !activeRegion) return
     setIsAddingComment(true)
-    await createComment(documentId, activeRegion, newComment)
-    setNewComment('')
+    const result = await createComment(documentId, activeRegion, newComment)
     setIsAddingComment(false)
+    if (!result.ok) {
+      toast.error(`Couldn't add comment: ${result.error}`)
+      return
+    }
+    setNewComment('')
     fetchComments()
   }
 

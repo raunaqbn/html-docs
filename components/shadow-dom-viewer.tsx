@@ -53,6 +53,12 @@ export function ShadowDomViewer({
   // stored content actually changed — preserving comment <mark> wrappers and
   // any other DOM annotations on regions that didn't change.
   const previousRegionsRef = useRef<Record<string, string>>({})
+  // Latest selection text inside the shadow root. `shadowRoot.getSelection()`
+  // is Chrome-only — Firefox/Safari leave selection invisible to JS once it's
+  // inside a shadow tree. We listen to mouseup/keyup/selectionchange and stash
+  // whatever text we can read so the contextmenu handler always has *some*
+  // value to hand back, regardless of browser.
+  const currentSelectionRef = useRef<string>('')
   
   // Use refs for callbacks so they can be updated without rebuilding Shadow DOM
   const onRegionFocusRef = useRef(onRegionFocus)
@@ -429,8 +435,11 @@ export function ShadowDomViewer({
         // Cmd/Ctrl + Alt + M for comment
         if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === 'm') {
           e.preventDefault()
-          const selection = (shadowRoot as any).getSelection?.() || window.getSelection()
-          const selectedText = selection?.toString() || ''
+          const liveSelection =
+            (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+            window.getSelection()
+          const liveText = liveSelection?.toString() || ''
+          const selectedText = liveText || currentSelectionRef.current || ''
           if (selectedText && onContextMenuRef.current) {
             const rect = element.getBoundingClientRect()
             onContextMenuRef.current({
@@ -455,13 +464,17 @@ export function ShadowDomViewer({
       // Handle right-click context menu
       element.addEventListener('contextmenu', (e: MouseEvent) => {
         if (!onContextMenuRef.current) return
-        
+
         e.preventDefault()
-        
-        // Get selected text from the shadow root
-        const selection = (shadowRoot as any).getSelection?.() || window.getSelection()
-        const selectedText = selection?.toString() || ''
-        
+
+        // Prefer the selection captured by the listeners below — by contextmenu
+        // time the live read can come back empty in Firefox/Safari.
+        const liveSelection =
+          (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+          window.getSelection()
+        const liveText = liveSelection?.toString() || ''
+        const selectedText = liveText || currentSelectionRef.current || ''
+
         onContextMenuRef.current({
           x: e.clientX,
           y: e.clientY,
@@ -641,6 +654,47 @@ export function ShadowDomViewer({
       }
     }
   }, [isSaving])
+
+  // Track the latest selection text inside the shadow root.
+  // `shadowRoot.getSelection()` only exists in Chrome; everywhere else the
+  // selection is hidden from `window.getSelection()` once it crosses the shadow
+  // boundary. We capture text on every interaction we *can* observe so the
+  // contextmenu / keyboard-shortcut handlers always have a value to fall back
+  // to, even when the live read returns an empty string.
+  useEffect(() => {
+    const shadowRoot = shadowRootRef.current
+    if (!shadowRoot) return
+
+    const readSelection = (): string => {
+      const sel =
+        (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+        window.getSelection()
+      return sel?.toString() || ''
+    }
+
+    const update = () => {
+      const text = readSelection()
+      // Only overwrite when there's actually a selection — preserve the last
+      // non-empty value across the brief gap between mousedown and the
+      // contextmenu event firing.
+      if (text) currentSelectionRef.current = text
+    }
+
+    const clearOnCollapse = () => {
+      const text = readSelection()
+      if (text) currentSelectionRef.current = text
+    }
+
+    shadowRoot.addEventListener('mouseup', update)
+    shadowRoot.addEventListener('keyup', update)
+    document.addEventListener('selectionchange', clearOnCollapse)
+
+    return () => {
+      shadowRoot.removeEventListener('mouseup', update)
+      shadowRoot.removeEventListener('keyup', update)
+      document.removeEventListener('selectionchange', clearOnCollapse)
+    }
+  }, [html])
 
   // Cleanup timeouts and interactive patterns on unmount
   useEffect(() => {

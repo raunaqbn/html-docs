@@ -141,8 +141,14 @@ export async function getRegionComments(
   return allComments.filter((c) => c.region_key === regionKey)
 }
 
+export type CreateCommentResult =
+  | { ok: true; comment: Comment }
+  | { ok: false; error: string }
+
 /**
- * Create a new comment.
+ * Create a new comment. Returns `{ ok: true, comment }` on success or
+ * `{ ok: false, error }` so the UI can surface the actual reason instead of
+ * silently rendering nothing.
  */
 export async function createComment(
   documentId: string,
@@ -150,7 +156,7 @@ export async function createComment(
   content: string,
   parentId?: string,
   selectedText?: string,
-): Promise<Comment | null> {
+): Promise<CreateCommentResult> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -177,10 +183,16 @@ export async function createComment(
 
   if (error || !newComment) {
     console.error('[v0] Create comment error:', error)
-    return null
+    return {
+      ok: false,
+      error: error?.message || 'Failed to create comment',
+    }
   }
 
+  // Revalidate both routes a document can be viewed at — the authenticated
+  // editor (`/documents/[id]`) and the shared/public viewer (`/d/[id]`).
   revalidatePath(`/documents/${documentId}`)
+  revalidatePath(`/d/${documentId}`)
 
   const userMap: Record<string, { name: string; email: string }> = {}
   if (user?.id) {
@@ -190,7 +202,10 @@ export async function createComment(
     }
   }
 
-  return rowToComment(newComment as DbCommentRow, userMap)
+  return {
+    ok: true,
+    comment: rowToComment(newComment as DbCommentRow, userMap),
+  }
 }
 
 /**

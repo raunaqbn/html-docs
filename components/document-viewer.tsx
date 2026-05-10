@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
+import { toast } from 'sonner'
 import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -176,18 +177,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleCommentSubmit = useCallback(async (content: string) => {
     if (!commentDialog) return
-    
-    await createComment(
+
+    const result = await createComment(
       document.id,
       commentDialog.regionKey,
       content,
       undefined,
       commentDialog.selectedText
     )
-    
+
+    if (!result.ok) {
+      toast.error(`Couldn't add comment: ${result.error}`)
+      return
+    }
+
     setCommentDialog(null)
     setActivePanel('comments')
-    
+
     // Refresh comment data to update highlights
     await fetchCommentData()
   }, [commentDialog, document.id, fetchCommentData])
