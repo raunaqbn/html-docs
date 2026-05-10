@@ -13,6 +13,23 @@ function newRegionKey(): string {
 }
 
 /**
+ * Remove `<mark class="comment-highlight">…</mark>` wrappers, preserving
+ * inner content. Comment highlights are a UI-only annotation painted by
+ * the editor at runtime — they should never be in the persisted region
+ * content. They get there anyway because typing into a highlighted region
+ * means the next innerHTML read includes the mark, which then gets saved.
+ *
+ * Strip on both save (so future writes are clean) and read (so existing
+ * corrupted rows still serve cleanly through Export / Present).
+ */
+function stripCommentHighlights(html: string): string {
+  return html.replace(
+    /<mark\b[^>]*\bclass\s*=\s*["'][^"']*\bcomment-highlight\b[^"']*["'][^>]*>([\s\S]*?)<\/mark>/gi,
+    '$1',
+  )
+}
+
+/**
  * Import HTML and create a new document
  * If user is not logged in, redirects to editor without saving
  */
@@ -132,10 +149,14 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
  */
 export async function updateRegion(documentId: string, regionKey: string, content: string) {
   const supabase = await createClient()
-  
+
+  // Strip comment-highlight marks before persisting — those are UI-only
+  // annotations from the editor and shouldn't end up in the saved HTML.
+  const cleanContent = stripCommentHighlights(content)
+
   const { error } = await supabase
     .from('editable_regions')
-    .update({ content, updated_at: new Date().toISOString() })
+    .update({ content: cleanContent, updated_at: new Date().toISOString() })
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
   
@@ -223,10 +244,12 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
   }
   
   const regionMap = regions.reduce((acc, r) => {
-    acc[r.region_key] = r.content
+    // Strip on read too — older rows may already have comment-highlight
+    // marks baked in from before the save-time strip was added.
+    acc[r.region_key] = stripCommentHighlights(r.content)
     return acc
   }, {} as Record<string, string>)
-  
+
   return reconstructHtml(document.html_content, regionMap)
 }
 
