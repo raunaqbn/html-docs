@@ -733,9 +733,15 @@ export function ShadowDomViewer({
   }, [])
 
   return (
-    <div 
+    // `isolate` (= `isolation: isolate`) forces this host into its own
+    // stacking context. Imported docs frequently include `position: sticky`
+    // / `fixed` elements with high z-index (e.g. Tailwind's `z-50` on a
+    // top nav). Without isolation those elements escape the shadow root
+    // and render *above* dialog overlays / context menus / toasts in the
+    // host page. Isolating here clamps them to the host's z=0 plane.
+    <div
       ref={containerRef}
-      className="min-h-[400px] w-full overflow-hidden"
+      className="min-h-[400px] w-full overflow-hidden isolate"
     />
   )
 }
