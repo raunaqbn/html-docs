@@ -1,16 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { FileText, Loader2, ArrowLeft } from 'lucide-react'
 
-// Force dynamic rendering to prevent prerender errors
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
-
-export default function SignUpPage() {
+function SignUpForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -151,5 +147,17 @@ export default function SignUpPage() {
         </p>
       </main>
     </div>
+  )
+}
+
+export default function SignUpPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-accent" />
+      </div>
+    }>
+      <SignUpForm />
+    </Suspense>
   )
 }
