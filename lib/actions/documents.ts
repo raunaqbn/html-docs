@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
+import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
 import { redirect } from 'next/navigation'
 
@@ -13,8 +14,13 @@ export async function importDocument(rawHtml: string, customTitle?: string) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    
-    const { shellHtml, regions } = parseHtml(rawHtml)
+
+    // Replace Tailwind CDN <script> with a precompiled <style> block before
+    // parsing — shadow DOM is invisible to the CDN's runtime class scanner,
+    // so without this the imported doc loses every Tailwind utility.
+    const preparedHtml = await precompileTailwindForHtml(rawHtml)
+
+    const { shellHtml, regions } = parseHtml(preparedHtml)
     const title = customTitle || extractTitle(rawHtml)
     
     // Create the document (with or without owner)
