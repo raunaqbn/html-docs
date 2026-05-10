@@ -16,7 +16,14 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
-import { getRenderedHtml } from '@/lib/actions/documents'
+import { getRenderedHtml, redetectRegions } from '@/lib/actions/documents'
+import { Sparkles } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
@@ -51,6 +58,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
+  const [isRedetecting, setIsRedetecting] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
@@ -215,6 +223,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     URL.revokeObjectURL(url)
   }
 
+  const handleRedetectRegions = async () => {
+    if (isRedetecting || isShared) return
+    
+    try {
+      setIsRedetecting(true)
+      const result = await redetectRegions(document.id)
+      console.log("[v0] Re-detected regions:", result)
+      // Reload the page to fetch the newly parsed document and regions
+      router.refresh()
+      window.location.reload()
+    } catch (error) {
+      console.error("[v0] Re-detect regions failed:", error)
+      setIsRedetecting(false)
+    }
+  }
+
   const togglePanel = (panel: PanelType) => {
     setActivePanel((current) => {
       // Clear active comment when closing the comments panel
@@ -364,7 +388,28 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 <MenuBarItem>View</MenuBarItem>
                 <MenuBarItem>Insert</MenuBarItem>
                 <MenuBarItem>Format</MenuBarItem>
-                <MenuBarItem>Tools</MenuBarItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="px-2 py-1 rounded hover:bg-secondary transition-colors text-sm">
+                      Tools
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64">
+                    <DropdownMenuItem
+                      onClick={handleRedetectRegions}
+                      disabled={isRedetecting || isShared}
+                      className="gap-2"
+                    >
+                      <Sparkles className="size-4" />
+                      <div className="flex flex-col">
+                        <span>{isRedetecting ? 'Re-detecting…' : 'Re-detect editable regions'}</span>
+                        <span className="text-xs text-muted-foreground">
+                          Find new editable areas in the document
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <MenuBarItem>Help</MenuBarItem>
               </div>
             </div>

@@ -50,14 +50,11 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
     notFound()
   }
 
-  // Transform regions to match expected format
+  // Pass document with regions intact (already includes all fields from select)
   const documentWithRegions = {
     ...document,
-    regions: (document.regions || []).map((r: any) => ({
-      region_key: r.region_key,
-      content: r.content,
-    })),
+    regions: document.regions || [],
   }
 
-  return <DocumentViewer document={documentWithRegions} isShared={true} />
+  return <DocumentViewer document={documentWithRegions as any} isShared={true} />
 }

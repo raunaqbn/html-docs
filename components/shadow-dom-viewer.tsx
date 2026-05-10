@@ -422,7 +422,7 @@ export function ShadowDomViewer({
         // Cmd/Ctrl + Alt + M for comment
         if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === 'm') {
           e.preventDefault()
-          const selection = shadowRoot.getSelection?.() || window.getSelection()
+          const selection = (shadowRoot as any).getSelection?.() || window.getSelection()
           const selectedText = selection?.toString() || ''
           if (selectedText && onContextMenuRef.current) {
             const rect = element.getBoundingClientRect()
@@ -452,7 +452,7 @@ export function ShadowDomViewer({
         e.preventDefault()
         
         // Get selected text from the shadow root
-        const selection = shadowRoot.getSelection?.() || window.getSelection()
+        const selection = (shadowRoot as any).getSelection?.() || window.getSelection()
         const selectedText = selection?.toString() || ''
         
         onContextMenuRef.current({

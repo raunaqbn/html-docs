@@ -1,6 +1,13 @@
 import { randomUUID } from 'crypto'
 import * as cheerio from 'cheerio'
 
+// Cheerio uses domhandler under the hood. We define a minimal Element type
+// that captures the fields we read from cheerio elements.
+type CheerioElement = {
+  tagName?: string
+  parent?: CheerioElement | null
+}
+
 export interface ParsedDocument {
   shellHtml: string
   regions: Record<string, string>
@@ -86,7 +93,7 @@ export function parseHtml(rawHtml: string): ParsedDocument {
   const blockSelector = Array.from(BLOCK_EDITABLE_TAGS).join(',')
   $(blockSelector).each((_, el) => {
     const $el = $(el)
-    const tagName = (el as cheerio.Element).tagName?.toLowerCase()
+    const tagName = (el as unknown as CheerioElement).tagName?.toLowerCase()
 
     // Skip <code> that lives inside a <pre> — the <pre> wrapper handles it
     if (tagName === 'code' && $el.parents('pre').length > 0) {
@@ -110,13 +117,13 @@ export function parseHtml(rawHtml: string): ParsedDocument {
   // Walk bottom-up so innermost elements get marked first; their parents
   // will then see they have nested editable children and be skipped.
   const candidateSelector = Array.from(INLINE_EDITABLE_TAGS).join(',')
-  const candidates: cheerio.Element[] = []
+  const candidates: CheerioElement[] = []
   $(candidateSelector).each((_, el) => {
-    candidates.push(el as cheerio.Element)
+    candidates.push(el as unknown as CheerioElement)
   })
 
   // Sort deepest-first by walking up the parent chain
-  const depthOf = (el: cheerio.Element): number => {
+  const depthOf = (el: CheerioElement): number => {
     let d = 0
     let cur: any = el.parent
     while (cur) {
@@ -128,8 +135,8 @@ export function parseHtml(rawHtml: string): ParsedDocument {
   candidates.sort((a, b) => depthOf(b) - depthOf(a))
 
   for (const el of candidates) {
-    const $el = $(el)
-    const tagName = (el as cheerio.Element).tagName?.toLowerCase()
+    const $el = $(el as any)
+    const tagName = (el as unknown as CheerioElement).tagName?.toLowerCase()
     if (!tagName) continue
 
     // Skip if already marked
@@ -153,7 +160,7 @@ export function parseHtml(rawHtml: string): ParsedDocument {
     // editable candidates — let the children be the regions instead.
     if (tagName === 'div' || tagName === 'blockquote' || tagName === 'li' || tagName === 'td' || tagName === 'th') {
       const hasEditableChildElement = $el.children().toArray().some((child) => {
-        const childTag = (child as cheerio.Element).tagName?.toLowerCase()
+        const childTag = (child as unknown as CheerioElement).tagName?.toLowerCase()
         return childTag && (INLINE_EDITABLE_TAGS.has(childTag) || BLOCK_EDITABLE_TAGS.has(childTag))
       })
       if (hasEditableChildElement) continue

@@ -15,7 +15,7 @@ export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollabor
   // Get the shared storage - useStorage with LiveMap returns an immutable Map snapshot
   // We need to convert it to a plain object
   const sharedRegions = useStorage((root) => {
-    const regionsMap = root.regions
+    const regionsMap = root.regions as any
     if (!regionsMap) return null
     
     // LiveMap in useStorage returns an immutable Map-like object
@@ -23,7 +23,7 @@ export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollabor
     try {
       // Try to convert using entries() if it exists
       if (typeof regionsMap.entries === 'function') {
-        return Object.fromEntries(regionsMap.entries())
+        return Object.fromEntries(regionsMap.entries()) as Record<string, string>
       }
       // Otherwise it might already be a plain object
       if (typeof regionsMap === 'object') {

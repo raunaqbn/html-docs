@@ -244,6 +244,85 @@ export async function updateDocumentVisibility(documentId: string, visibility: '
 }
 
 /**
+ * Re-detect editable regions in an existing document.
+ * Reconstructs the full HTML, runs it through the latest parser, and replaces
+ * the document's regions. Existing edits are preserved by mapping content
+ * from old regions to new ones where keys match.
+ */
+export async function redetectRegions(documentId: string) {
+  const supabase = await createClient()
+  
+  // Fetch current document and its regions
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .select('*')
+    .eq('id', documentId)
+    .single()
+  
+  if (docError || !document) {
+    throw new Error('Document not found')
+  }
+  
+  const { data: oldRegions } = await supabase
+    .from('editable_regions')
+    .select('*')
+    .eq('document_id', documentId)
+  
+  // Reconstruct full HTML from current shell + region content
+  const oldRegionMap = (oldRegions || []).reduce((acc, r) => {
+    acc[r.region_key] = r.content
+    return acc
+  }, {} as Record<string, string>)
+  
+  const fullHtml = reconstructHtml(document.html_content, oldRegionMap)
+  
+  // Re-parse with latest parser
+  const { shellHtml, regions: newRegions } = parseHtml(fullHtml)
+  
+  // Update document's html_content to new shell
+  const { error: updateError } = await supabase
+    .from('documents')
+    .update({ 
+      html_content: shellHtml,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', documentId)
+  
+  if (updateError) {
+    console.error('[v0] Update document HTML error:', updateError)
+    throw updateError
+  }
+  
+  // Delete old regions and insert new ones
+  await supabase
+    .from('editable_regions')
+    .delete()
+    .eq('document_id', documentId)
+  
+  const regionInserts = Object.entries(newRegions).map(([regionKey, content]) => ({
+    document_id: documentId,
+    region_key: regionKey,
+    content,
+  }))
+  
+  if (regionInserts.length > 0) {
+    const { error: insertError } = await supabase
+      .from('editable_regions')
+      .insert(regionInserts)
+    
+    if (insertError) {
+      console.error('[v0] Insert new regions error:', insertError)
+      throw insertError
+    }
+  }
+  
+  return {
+    regionCount: regionInserts.length,
+    previousCount: (oldRegions || []).length,
+  }
+}
+
+/**
  * Claim an anonymous document (transfer ownership)
  */
 export async function claimDocument(documentId: string) {
