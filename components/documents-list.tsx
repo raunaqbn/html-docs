@@ -2,11 +2,22 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { Trash2, FileText, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { ImportDialog } from '@/components/import-dialog'
 import { deleteDocument } from '@/lib/actions/documents'
 import type { Document } from '@/lib/types'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 interface DocumentsListProps {
   initialDocuments: Document[]
@@ -17,6 +28,9 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  // Doc the user clicked the trash icon on; null when no dialog is open.
+  // Stashing both id and title so the dialog can show the doc name.
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
 
   // Filter documents by search query
   const filteredDocuments = documents.filter((doc) =>
@@ -27,16 +41,17 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
     router.refresh()
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this document?')) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    const { id } = deleteTarget
     setDeletingId(id)
+    setDeleteTarget(null)
     try {
       await deleteDocument(id)
       setDocuments((prev) => prev.filter((doc) => doc.id !== id))
     } catch (error) {
       console.error('[v0] Delete document error:', error)
-      alert('Failed to delete document')
+      toast.error('Failed to delete document')
     } finally {
       setDeletingId(null)
     }
@@ -108,7 +123,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
 
               {/* Delete button */}
               <button
-                onClick={() => handleDelete(doc.id)}
+                onClick={() => setDeleteTarget({ id: doc.id, title: doc.title })}
                 disabled={deletingId === doc.id}
                 className="ml-4 p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                 title="Delete document"
@@ -119,6 +134,36 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           ))}
         </div>
       )}
+
+      {/* Delete confirmation — replaces the native browser confirm() that
+          looked completely off-brand and showed the bare hostname. */}
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this document?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete{' '}
+              <span className="font-medium text-foreground">
+                {deleteTarget?.title || 'this document'}
+              </span>{' '}
+              and all of its comments, suggestions, and version history. This
+              action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
