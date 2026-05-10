@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { FileText, Loader2 } from 'lucide-react'
+import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
 
 export function LoginForm() {
   const [email, setEmail] = useState('')
@@ -74,6 +75,15 @@ export function LoginForm() {
             className="bg-card rounded-xl border p-8 shadow-sm"
             style={{ borderColor: 'var(--border)' }}
           >
+            <GoogleSignInButton redirectTo={redirectTo} />
+
+            {/* Divider */}
+            <div className="flex items-center gap-3 my-5">
+              <div className="flex-1 h-px bg-border" />
+              <span className="text-xs uppercase tracking-wide text-muted-foreground">or</span>
+              <div className="flex-1 h-px bg-border" />
+            </div>
+
             <form onSubmit={handleLogin} className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="email" className="text-sm font-medium text-foreground">
