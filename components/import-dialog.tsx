@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,6 +26,7 @@ interface ImportDialogProps {
 type ImportMode = 'upload' | 'paste' | 'url'
 
 export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml }: ImportDialogProps) {
+  const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
   const [mode, setMode] = useState<ImportMode>('upload')
   const [title, setTitle] = useState('')
@@ -113,9 +115,11 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     
     setIsLoading(true)
     try {
-      await importDocument(htmlContent, title || undefined)
+      const document = await importDocument(htmlContent, title || undefined)
       handleClose()
       onImport()
+      // Redirect to the document editor
+      router.push(`/documents/${document.id}`)
     } catch (error) {
       console.error('Failed to import document:', error)
     } finally {
