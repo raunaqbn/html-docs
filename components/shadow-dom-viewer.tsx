@@ -244,37 +244,21 @@ export function ShadowDomViewer({
           background-color: #fde047;
         }
         
-        /* Hover state */
+        /* Hover state - outline only, no background change to preserve original styling */
         [data-editable-region]:hover {
-          outline-color: hsl(217 91% 60% / 0.3);
-          background-color: hsl(217 91% 60% / 0.05);
+          outline-color: hsl(217 91% 60% / 0.4);
         }
         
-        /* Focused/editing state */
+        /* Focused/editing state - outline only, no background change */
         [data-editable-region]:focus {
           outline-color: hsl(217 91% 60%);
-          background-color: hsl(217 91% 60% / 0.08);
           outline-style: solid;
         }
         
-        /* Preserve code block backgrounds when focused - don't override with light color */
-        pre[data-editable-region]:focus,
-        pre[data-editable-region]:hover,
-        pre [data-editable-region]:focus,
-        pre [data-editable-region]:hover {
-          background-color: inherit !important;
-        }
-        
-        /* Active region (clicked but not focused) */
+        /* Active region (clicked but not focused) - outline only */
         [data-editable-region].active {
           outline-color: hsl(217 91% 60%);
-          background-color: hsl(217 91% 60% / 0.1);
-        }
-        
-        /* Preserve code block backgrounds when active too */
-        pre[data-editable-region].active,
-        pre [data-editable-region].active {
-          background-color: inherit !important;
+          outline-style: solid;
         }
         
         /* Saving indicator */
@@ -342,23 +326,10 @@ export function ShadowDomViewer({
           min-height: 2em;
         }
         
-        /* Ensure code blocks have proper cursor and full clickable area */
-        pre[data-editable-region]:hover {
-          cursor: text;
-        }
-        
-        /* Inline code should also be editable */
+        /* Ensure code blocks have proper cursor */
+        pre[data-editable-region]:hover,
         code[data-editable-region]:hover {
           cursor: text;
-        }
-        
-        /* Make the entire code block area clickable/selectable */
-        pre[data-editable-region] * {
-          pointer-events: none;
-        }
-        
-        pre[data-editable-region]:focus * {
-          pointer-events: auto;
         }
         
         /* Text selection styles - ensure text remains visible when selected */
