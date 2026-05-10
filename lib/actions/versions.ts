@@ -1,10 +1,7 @@
 'use server'
 
-import { sql } from '@/lib/db'
+import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-
-// Mock user ID for development
-const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001'
 
 export interface DocumentVersion {
   id: string
@@ -15,7 +12,7 @@ export interface DocumentVersion {
     shell_html: string
     regions: Array<{ region_key: string; content: string }>
   }
-  created_by: string
+  created_by: string | null
   created_by_name: string
   created_at: string
 }
@@ -24,78 +21,118 @@ export interface DocumentVersion {
  * Get all versions for a document
  */
 export async function getDocumentVersions(documentId: string): Promise<DocumentVersion[]> {
-  const versions = await sql`
-    SELECT 
-      v.id,
-      v.document_id,
-      v.version_number,
-      v.snapshot,
-      v.created_by,
-      COALESCE(u.name, 'Unknown User') as created_by_name,
-      v.created_at
-    FROM document_versions v
-    LEFT JOIN users u ON v.created_by = u.id
-    WHERE v.document_id = ${documentId}::uuid
-    ORDER BY v.version_number DESC
-  `
+  const supabase = await createClient()
   
-  return versions as DocumentVersion[]
+  const { data: versions, error } = await supabase
+    .from('document_versions')
+    .select(`
+      id,
+      document_id,
+      version_number,
+      snapshot,
+      created_by,
+      created_at
+    `)
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+  
+  if (error || !versions) {
+    console.error('[v0] Get versions error:', error)
+    return []
+  }
+  
+  // Get user names for creators
+  const userIds = versions.map(v => v.created_by).filter(Boolean)
+  let userMap: Record<string, string> = {}
+  
+  if (userIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, display_name, email')
+      .in('id', userIds)
+    
+    if (users) {
+      userMap = users.reduce((acc, u) => {
+        acc[u.id] = u.display_name || u.email?.split('@')[0] || 'Unknown'
+        return acc
+      }, {} as Record<string, string>)
+    }
+  }
+  
+  return versions.map(v => ({
+    ...v,
+    created_by_name: v.created_by ? (userMap[v.created_by] || 'Unknown User') : 'Anonymous',
+  })) as DocumentVersion[]
 }
 
 /**
  * Create a new version snapshot of the document
  */
 export async function createVersion(documentId: string): Promise<DocumentVersion | null> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  
   // Get the current document state
-  const documents = await sql`
-    SELECT id, title, shell_html
-    FROM documents
-    WHERE id = ${documentId}::uuid
-  `
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .select('id, title, shell_html')
+    .eq('id', documentId)
+    .single()
   
-  if (documents.length === 0) return null
-  
-  const document = documents[0]
+  if (docError || !document) {
+    console.error('[v0] Get document for version error:', docError)
+    return null
+  }
   
   // Get all regions
-  const regions = await sql`
-    SELECT region_key, content
-    FROM editable_regions
-    WHERE document_id = ${documentId}::uuid
-  `
+  const { data: regions } = await supabase
+    .from('editable_regions')
+    .select('region_key, content')
+    .eq('document_id', documentId)
   
   // Get the next version number
-  const versionResult = await sql`
-    SELECT COALESCE(MAX(version_number), 0) + 1 as next_version
-    FROM document_versions
-    WHERE document_id = ${documentId}::uuid
-  `
+  const { data: versionData } = await supabase
+    .from('document_versions')
+    .select('version_number')
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+    .limit(1)
   
-  const nextVersion = versionResult[0].next_version
+  const nextVersion = (versionData?.[0]?.version_number || 0) + 1
   
   // Create the snapshot
   const snapshot = {
     title: document.title,
     shell_html: document.shell_html,
-    regions: regions.map((r: { region_key: string; content: string }) => ({
+    regions: (regions || []).map(r => ({
       region_key: r.region_key,
       content: r.content,
     })),
   }
   
-  const result = await sql`
-    INSERT INTO document_versions (document_id, version_number, snapshot, created_by)
-    VALUES (${documentId}::uuid, ${nextVersion}, ${JSON.stringify(snapshot)}::jsonb, ${MOCK_USER_ID}::uuid)
-    RETURNING id, document_id, version_number, snapshot, created_by, created_at
-  `
+  const { data: newVersion, error: insertError } = await supabase
+    .from('document_versions')
+    .insert({
+      document_id: documentId,
+      version_number: nextVersion,
+      snapshot,
+      created_by: user?.id || null,
+    })
+    .select()
+    .single()
   
-  if (result.length === 0) return null
+  if (insertError || !newVersion) {
+    console.error('[v0] Create version error:', insertError)
+    return null
+  }
   
   revalidatePath(`/documents/${documentId}`)
   
+  const displayName = user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Anonymous'
+  
   return {
-    ...result[0],
-    created_by_name: 'Test User',
+    ...newVersion,
+    created_by_name: displayName,
   } as DocumentVersion
 }
 
@@ -103,36 +140,55 @@ export async function createVersion(documentId: string): Promise<DocumentVersion
  * Restore a document to a specific version
  */
 export async function restoreVersion(documentId: string, versionId: string): Promise<boolean> {
+  const supabase = await createClient()
+  
   // Get the version snapshot
-  const versions = await sql`
-    SELECT snapshot
-    FROM document_versions
-    WHERE id = ${versionId}::uuid AND document_id = ${documentId}::uuid
-  `
+  const { data: version, error: versionError } = await supabase
+    .from('document_versions')
+    .select('snapshot')
+    .eq('id', versionId)
+    .eq('document_id', documentId)
+    .single()
   
-  if (versions.length === 0) return false
+  if (versionError || !version) {
+    console.error('[v0] Get version for restore error:', versionError)
+    return false
+  }
   
-  const snapshot = versions[0].snapshot as DocumentVersion['snapshot']
+  const snapshot = version.snapshot as DocumentVersion['snapshot']
   
   // Update the document
-  await sql`
-    UPDATE documents
-    SET title = ${snapshot.title}, shell_html = ${snapshot.shell_html}, updated_at = NOW()
-    WHERE id = ${documentId}::uuid
-  `
+  const { error: updateError } = await supabase
+    .from('documents')
+    .update({ 
+      title: snapshot.title, 
+      shell_html: snapshot.shell_html, 
+      updated_at: new Date().toISOString() 
+    })
+    .eq('id', documentId)
+  
+  if (updateError) {
+    console.error('[v0] Update document for restore error:', updateError)
+    return false
+  }
   
   // Delete existing regions
-  await sql`
-    DELETE FROM editable_regions
-    WHERE document_id = ${documentId}::uuid
-  `
+  await supabase
+    .from('editable_regions')
+    .delete()
+    .eq('document_id', documentId)
   
   // Insert regions from snapshot
-  for (const region of snapshot.regions) {
-    await sql`
-      INSERT INTO editable_regions (document_id, region_key, content)
-      VALUES (${documentId}::uuid, ${region.region_key}, ${region.content})
-    `
+  if (snapshot.regions.length > 0) {
+    const regionInserts = snapshot.regions.map(r => ({
+      document_id: documentId,
+      region_key: r.region_key,
+      content: r.content,
+    }))
+    
+    await supabase
+      .from('editable_regions')
+      .insert(regionInserts)
   }
   
   // Create a new version to record the restore
@@ -147,26 +203,32 @@ export async function restoreVersion(documentId: string, versionId: string): Pro
  * Delete a version (cannot delete the latest version)
  */
 export async function deleteVersion(documentId: string, versionId: string): Promise<boolean> {
-  // Check if this is the latest version
-  const latest = await sql`
-    SELECT id
-    FROM document_versions
-    WHERE document_id = ${documentId}::uuid
-    ORDER BY version_number DESC
-    LIMIT 1
-  `
+  const supabase = await createClient()
   
-  if (latest.length > 0 && latest[0].id === versionId) {
+  // Check if this is the latest version
+  const { data: latest } = await supabase
+    .from('document_versions')
+    .select('id')
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+    .limit(1)
+  
+  if (latest && latest.length > 0 && latest[0].id === versionId) {
     return false // Cannot delete the latest version
   }
   
-  const result = await sql`
-    DELETE FROM document_versions
-    WHERE id = ${versionId}::uuid AND document_id = ${documentId}::uuid
-    RETURNING id
-  `
+  const { error } = await supabase
+    .from('document_versions')
+    .delete()
+    .eq('id', versionId)
+    .eq('document_id', documentId)
+  
+  if (error) {
+    console.error('[v0] Delete version error:', error)
+    return false
+  }
   
   revalidatePath(`/documents/${documentId}`)
   
-  return result.length > 0
+  return true
 }

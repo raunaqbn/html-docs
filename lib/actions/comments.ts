@@ -1,10 +1,7 @@
 'use server'
 
-import { sql } from '@/lib/db'
+import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-
-// Mock user ID for development
-const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001'
 
 export interface Comment {
   id: string
@@ -12,7 +9,7 @@ export interface Comment {
   region_key: string
   thread_id: string | null
   parent_id: string | null
-  author_id: string
+  author_id: string | null
   author_name: string
   author_email: string
   content: string
@@ -27,32 +24,46 @@ export interface Comment {
  * Get all comments for a document
  */
 export async function getDocumentComments(documentId: string): Promise<Comment[]> {
-  const comments = await sql`
-    SELECT 
-      c.id,
-      c.document_id,
-      c.region_key,
-      c.thread_id,
-      c.parent_id,
-      c.author_id,
-      COALESCE(u.name, 'Unknown User') as author_name,
-      COALESCE(u.email, '') as author_email,
-      c.content,
-      c.resolved,
-      c.created_at,
-      c.updated_at,
-      c.selected_text
-    FROM document_comments c
-    LEFT JOIN users u ON c.author_id = u.id
-    WHERE c.document_id = ${documentId}::uuid
-    ORDER BY c.created_at ASC
-  `
+  const supabase = await createClient()
+  
+  const { data: comments, error } = await supabase
+    .from('document_comments')
+    .select('*')
+    .eq('document_id', documentId)
+    .order('created_at', { ascending: true })
+  
+  if (error || !comments) {
+    console.error('[v0] Get comments error:', error)
+    return []
+  }
+  
+  // Get user names for authors
+  const userIds = comments.map(c => c.author_id).filter(Boolean)
+  let userMap: Record<string, { name: string; email: string }> = {}
+  
+  if (userIds.length > 0) {
+    const { data: users } = await supabase
+      .from('users')
+      .select('id, display_name, email')
+      .in('id', userIds)
+    
+    if (users) {
+      userMap = users.reduce((acc, u) => {
+        acc[u.id] = { 
+          name: u.display_name || u.email?.split('@')[0] || 'Unknown',
+          email: u.email || ''
+        }
+        return acc
+      }, {} as Record<string, { name: string; email: string }>)
+    }
+  }
   
   // Build comment tree
   const commentMap = new Map<string, Comment>()
   const rootComments: Comment[] = []
   
   for (const row of comments) {
+    const userInfo = row.author_id ? userMap[row.author_id] : null
     const comment: Comment = {
       id: row.id,
       document_id: row.document_id,
@@ -60,8 +71,8 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
       thread_id: row.thread_id,
       parent_id: row.parent_id,
       author_id: row.author_id,
-      author_name: row.author_name,
-      author_email: row.author_email,
+      author_name: userInfo?.name || 'Anonymous',
+      author_email: userInfo?.email || '',
       content: row.content,
       resolved: row.resolved,
       created_at: row.created_at,
@@ -101,32 +112,48 @@ export async function createComment(
   parentId?: string,
   selectedText?: string
 ): Promise<Comment | null> {
-  const threadId = parentId 
-    ? (await sql`SELECT COALESCE(thread_id, id) as tid FROM document_comments WHERE id = ${parentId}::uuid`)[0]?.tid
-    : null
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   
-  const result = await sql`
-    INSERT INTO document_comments (document_id, region_key, thread_id, parent_id, author_id, content, selected_text)
-    VALUES (
-      ${documentId}::uuid, 
-      ${regionKey}, 
-      ${threadId ? threadId : null}::uuid,
-      ${parentId || null}::uuid, 
-      ${MOCK_USER_ID}::uuid, 
-      ${content},
-      ${selectedText || null}
-    )
-    RETURNING id, document_id, region_key, thread_id, parent_id, author_id, content, resolved, created_at, updated_at, selected_text
-  `
+  let threadId: string | null = null
   
-  if (result.length === 0) return null
+  if (parentId) {
+    const { data: parentComment } = await supabase
+      .from('document_comments')
+      .select('thread_id, id')
+      .eq('id', parentId)
+      .single()
+    
+    threadId = parentComment?.thread_id || parentComment?.id || null
+  }
+  
+  const { data: newComment, error } = await supabase
+    .from('document_comments')
+    .insert({
+      document_id: documentId,
+      region_key: regionKey,
+      thread_id: threadId,
+      parent_id: parentId || null,
+      author_id: user?.id || null,
+      content,
+      selected_text: selectedText || null,
+    })
+    .select()
+    .single()
+  
+  if (error || !newComment) {
+    console.error('[v0] Create comment error:', error)
+    return null
+  }
   
   revalidatePath(`/documents/${documentId}`)
   
+  const displayName = user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Anonymous'
+  
   return {
-    ...result[0],
-    author_name: 'Test User',
-    author_email: 'test@example.com',
+    ...newComment,
+    author_name: displayName,
+    author_email: user?.email || '',
     replies: []
   } as Comment
 }
@@ -135,56 +162,79 @@ export async function createComment(
  * Update a comment
  */
 export async function updateComment(commentId: string, content: string): Promise<boolean> {
-  const result = await sql`
-    UPDATE document_comments 
-    SET content = ${content}, updated_at = NOW()
-    WHERE id = ${commentId}::uuid AND author_id = ${MOCK_USER_ID}::uuid
-    RETURNING id
-  `
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   
-  return result.length > 0
+  if (!user) return false
+  
+  const { error } = await supabase
+    .from('document_comments')
+    .update({ content, updated_at: new Date().toISOString() })
+    .eq('id', commentId)
+    .eq('author_id', user.id)
+  
+  return !error
 }
 
 /**
  * Delete a comment
  */
 export async function deleteComment(commentId: string): Promise<boolean> {
-  const result = await sql`
-    DELETE FROM document_comments 
-    WHERE id = ${commentId}::uuid AND author_id = ${MOCK_USER_ID}::uuid
-    RETURNING id
-  `
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   
-  return result.length > 0
+  if (!user) return false
+  
+  const { error } = await supabase
+    .from('document_comments')
+    .delete()
+    .eq('id', commentId)
+    .eq('author_id', user.id)
+  
+  return !error
 }
 
 /**
  * Resolve or unresolve a comment thread
  */
 export async function toggleCommentResolved(commentId: string): Promise<boolean> {
-  const result = await sql`
-    UPDATE document_comments 
-    SET resolved = NOT resolved, updated_at = NOW()
-    WHERE id = ${commentId}::uuid
-    RETURNING resolved
-  `
+  const supabase = await createClient()
   
-  return result.length > 0
+  // Get current resolved state
+  const { data: comment } = await supabase
+    .from('document_comments')
+    .select('resolved')
+    .eq('id', commentId)
+    .single()
+  
+  if (!comment) return false
+  
+  const { error } = await supabase
+    .from('document_comments')
+    .update({ resolved: !comment.resolved, updated_at: new Date().toISOString() })
+    .eq('id', commentId)
+  
+  return !error
 }
 
 /**
  * Get comment count by region for a document
  */
 export async function getCommentCountsByRegion(documentId: string): Promise<Record<string, number>> {
-  const counts = await sql`
-    SELECT region_key, COUNT(*) as count
-    FROM document_comments
-    WHERE document_id = ${documentId}::uuid AND parent_id IS NULL
-    GROUP BY region_key
-  `
+  const supabase = await createClient()
   
-  return counts.reduce((acc, row) => {
-    acc[row.region_key] = parseInt(row.count)
+  const { data: comments, error } = await supabase
+    .from('document_comments')
+    .select('region_key')
+    .eq('document_id', documentId)
+    .is('parent_id', null)
+  
+  if (error || !comments) {
+    return {}
+  }
+  
+  return comments.reduce((acc, row) => {
+    acc[row.region_key] = (acc[row.region_key] || 0) + 1
     return acc
   }, {} as Record<string, number>)
 }

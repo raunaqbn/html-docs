@@ -1,28 +1,47 @@
 import Link from 'next/link'
-import { FileText, Mail } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { FileText, Mail, ArrowLeft } from 'lucide-react'
 
 export default function SignUpSuccessPage() {
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6 text-center">
-        <Link href="/" className="inline-flex items-center gap-2 text-foreground">
-          <FileText className="h-8 w-8" />
-          <span className="text-xl font-semibold">HTML Editor</span>
-        </Link>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <FileText className="size-5 text-accent" />
+            <span className="font-semibold">HTML Editor</span>
+          </Link>
+        </div>
+      </header>
 
-        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-          <Mail className="h-12 w-12 text-green-600 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold text-green-900">Check your email</h1>
-          <p className="text-sm text-green-700 mt-2">
+      {/* Content */}
+      <main className="mx-auto max-w-md px-8 py-16">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center size-16 rounded-full mb-6" style={{ background: 'var(--callout-green-bg)' }}>
+            <Mail className="size-8" style={{ color: 'var(--callout-green)' }} />
+          </div>
+          <p className="eyebrow mb-3">ALMOST THERE</p>
+          <h1 className="font-serif text-3xl font-semibold tracking-tight mb-2">
+            Check your email
+          </h1>
+          <p className="text-muted-foreground">
             We&apos;ve sent you a confirmation link. Please check your email to verify your account.
           </p>
         </div>
 
-        <Button asChild variant="outline" className="w-full">
-          <Link href="/auth/login">Back to sign in</Link>
-        </Button>
-      </div>
+        <div className="card-editorial text-center">
+          <p className="text-sm text-muted-foreground mb-4">
+            Didn&apos;t receive the email? Check your spam folder or try signing up again.
+          </p>
+          <Link
+            href="/auth/login"
+            className="inline-flex items-center gap-2 text-accent hover:underline font-medium text-sm"
+          >
+            <ArrowLeft className="size-4" />
+            Back to sign in
+          </Link>
+        </div>
+      </main>
     </div>
   )
 }

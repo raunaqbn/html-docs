@@ -1,54 +1,54 @@
 'use server'
 
-import { sql } from '@/lib/db'
+import { createClient } from '@/lib/supabase/server'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
-
-// For now, we'll use a mock user ID. In production, this would come from auth.
-const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001'
-
-/**
- * Create a test user if it doesn't exist
- */
-async function ensureTestUser() {
-  // Check if user exists
-  const existing = await sql`
-    SELECT id FROM users WHERE id = ${MOCK_USER_ID}::uuid
-  `
-  
-  if (existing.length === 0) {
-    // Create test user
-    await sql`
-      INSERT INTO users (id, email, name, created_at, updated_at)
-      VALUES (${MOCK_USER_ID}::uuid, 'test@example.com', 'Test User', NOW(), NOW())
-      ON CONFLICT (id) DO NOTHING
-    `
-  }
-}
+import { redirect } from 'next/navigation'
 
 /**
  * Import HTML and create a new document
+ * If user is not logged in, redirects to editor without saving
  */
 export async function importDocument(rawHtml: string, customTitle?: string) {
   try {
-    await ensureTestUser()
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
     
     const { shellHtml, regions } = parseHtml(rawHtml)
     const title = customTitle || extractTitle(rawHtml)
     
-    // Create the document
-    const [document] = await sql`
-      INSERT INTO documents (owner_id, title, shell_html)
-      VALUES (${MOCK_USER_ID}::uuid, ${title}, ${shellHtml})
-      RETURNING *
-    ` as Document[]
+    // Create the document (with or without owner)
+    const { data: document, error: docError } = await supabase
+      .from('documents')
+      .insert({
+        owner_id: user?.id || null,
+        title,
+        shell_html: shellHtml,
+        visibility: user ? 'private' : 'unlisted', // Anonymous docs are unlisted by default
+      })
+      .select()
+      .single()
+    
+    if (docError) {
+      console.error('[v0] Document insert error:', docError)
+      throw docError
+    }
     
     // Create editable regions
-    for (const [regionKey, content] of Object.entries(regions)) {
-      await sql`
-        INSERT INTO editable_regions (document_id, region_key, content)
-        VALUES (${document.id}::uuid, ${regionKey}, ${content})
-      `
+    const regionInserts = Object.entries(regions).map(([regionKey, content]) => ({
+      document_id: document.id,
+      region_key: regionKey,
+      content,
+    }))
+    
+    if (regionInserts.length > 0) {
+      const { error: regionsError } = await supabase
+        .from('editable_regions')
+        .insert(regionInserts)
+      
+      if (regionsError) {
+        console.error('[v0] Regions insert error:', regionsError)
+      }
     }
     
     return document
@@ -62,88 +62,223 @@ export async function importDocument(rawHtml: string, customTitle?: string) {
  * Get all documents for the current user
  */
 export async function getDocuments() {
-  await ensureTestUser()
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   
-  const documents = await sql`
-    SELECT * FROM documents
-    WHERE owner_id = ${MOCK_USER_ID}::uuid
-    ORDER BY updated_at DESC
-  ` as Document[]
+  if (!user) {
+    return []
+  }
   
-  return documents
+  const { data: documents, error } = await supabase
+    .from('documents')
+    .select('*')
+    .eq('owner_id', user.id)
+    .order('updated_at', { ascending: false })
+  
+  if (error) {
+    console.error('[v0] Get documents error:', error)
+    return []
+  }
+  
+  return documents as Document[]
 }
 
 /**
  * Get a single document with its regions
  */
 export async function getDocument(id: string): Promise<DocumentWithRegions | null> {
-  const [document] = await sql`
-    SELECT * FROM documents WHERE id = ${id}::uuid
-  ` as Document[]
+  const supabase = await createClient()
   
-  if (!document) {
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .select('*')
+    .eq('id', id)
+    .single()
+  
+  if (docError || !document) {
+    console.error('[v0] Get document error:', docError)
     return null
   }
   
-  const regions = await sql`
-    SELECT * FROM editable_regions
-    WHERE document_id = ${id}::uuid
-  ` as EditableRegion[]
+  const { data: regions, error: regionsError } = await supabase
+    .from('editable_regions')
+    .select('*')
+    .eq('document_id', id)
+  
+  if (regionsError) {
+    console.error('[v0] Get regions error:', regionsError)
+  }
   
   return {
     ...document,
-    regions
-  }
+    regions: regions || [],
+  } as DocumentWithRegions
 }
 
 /**
  * Update a region's content
  */
-export async function updateRegion(
-  documentId: string, 
-  regionKey: string, 
-  content: string
-) {
-  await sql`
-    UPDATE editable_regions
-    SET content = ${content}, updated_at = NOW()
-    WHERE document_id = ${documentId}::uuid AND region_key = ${regionKey}
-  `
+export async function updateRegion(documentId: string, regionKey: string, content: string) {
+  const supabase = await createClient()
   
-  await sql`
-    UPDATE documents
-    SET updated_at = NOW()
-    WHERE id = ${documentId}::uuid
-  `
+  const { error } = await supabase
+    .from('editable_regions')
+    .update({ content, updated_at: new Date().toISOString() })
+    .eq('document_id', documentId)
+    .eq('region_key', regionKey)
   
-  return { success: true }
+  if (error) {
+    console.error('[v0] Update region error:', error)
+    throw error
+  }
+  
+  // Update document's updated_at
+  await supabase
+    .from('documents')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+  
+  return true
 }
 
 /**
- * Get reconstructed HTML for a document
+ * Update document title
  */
-export async function getRenderedHtml(id: string): Promise<string | null> {
-  const doc = await getDocument(id)
+export async function updateDocumentTitle(id: string, title: string) {
+  const supabase = await createClient()
   
-  if (!doc) {
-    return null
+  const { error } = await supabase
+    .from('documents')
+    .update({ title, updated_at: new Date().toISOString() })
+    .eq('id', id)
+  
+  if (error) {
+    console.error('[v0] Update title error:', error)
+    throw error
   }
   
-  const regionsMap = doc.regions.reduce((acc, region) => {
-    acc[region.region_key] = region.content
-    return acc
-  }, {} as Record<string, string>)
-  
-  return reconstructHtml(doc.shell_html, regionsMap)
+  return true
 }
 
 /**
  * Delete a document
  */
 export async function deleteDocument(id: string) {
-  await sql`
-    DELETE FROM documents WHERE id = ${id}::uuid AND owner_id = ${MOCK_USER_ID}::uuid
-  `
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   
-  return { success: true }
+  if (!user) {
+    throw new Error('Must be logged in to delete documents')
+  }
+  
+  const { error } = await supabase
+    .from('documents')
+    .delete()
+    .eq('id', id)
+    .eq('owner_id', user.id)
+  
+  if (error) {
+    console.error('[v0] Delete document error:', error)
+    throw error
+  }
+  
+  return true
+}
+
+/**
+ * Get rendered HTML for a document
+ */
+export async function getRenderedHtml(documentId: string): Promise<string> {
+  const supabase = await createClient()
+  
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .select('shell_html')
+    .eq('id', documentId)
+    .single()
+  
+  if (docError || !document) {
+    return ''
+  }
+  
+  const { data: regions, error: regionsError } = await supabase
+    .from('editable_regions')
+    .select('region_key, content')
+    .eq('document_id', documentId)
+  
+  if (regionsError || !regions) {
+    return document.shell_html
+  }
+  
+  const regionMap = regions.reduce((acc, r) => {
+    acc[r.region_key] = r.content
+    return acc
+  }, {} as Record<string, string>)
+  
+  return reconstructHtml(document.shell_html, regionMap)
+}
+
+/**
+ * Update document visibility
+ */
+export async function updateDocumentVisibility(documentId: string, visibility: 'private' | 'unlisted' | 'public') {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) {
+    throw new Error('Must be logged in to change visibility')
+  }
+  
+  const { error } = await supabase
+    .from('documents')
+    .update({ visibility, updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+    .eq('owner_id', user.id)
+  
+  if (error) {
+    console.error('[v0] Update visibility error:', error)
+    throw error
+  }
+  
+  return true
+}
+
+/**
+ * Claim an anonymous document (transfer ownership)
+ */
+export async function claimDocument(documentId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) {
+    throw new Error('Must be logged in to claim document')
+  }
+  
+  // Only claim documents without an owner
+  const { data: doc } = await supabase
+    .from('documents')
+    .select('owner_id')
+    .eq('id', documentId)
+    .single()
+  
+  if (doc?.owner_id) {
+    throw new Error('Document already has an owner')
+  }
+  
+  const { error } = await supabase
+    .from('documents')
+    .update({ 
+      owner_id: user.id,
+      visibility: 'private',
+      updated_at: new Date().toISOString() 
+    })
+    .eq('id', documentId)
+    .is('owner_id', null)
+  
+  if (error) {
+    console.error('[v0] Claim document error:', error)
+    throw error
+  }
+  
+  return true
 }

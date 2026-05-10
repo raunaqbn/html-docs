@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,21 +24,27 @@ export function UserMenu() {
 
   if (loading) {
     return (
-      <Button variant="ghost" size="icon" disabled>
-        <Loader2 className="h-4 w-4 animate-spin" />
-      </Button>
+      <div className="h-8 w-8 flex items-center justify-center">
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+      </div>
     )
   }
 
   if (!user) {
     return (
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/auth/login">Sign in</Link>
-        </Button>
-        <Button size="sm" asChild>
-          <Link href="/auth/sign-up">Sign up</Link>
-        </Button>
+      <div className="flex items-center gap-3">
+        <Link 
+          href="/auth/login" 
+          className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Sign in
+        </Link>
+        <Link 
+          href="/auth/sign-up" 
+          className="text-sm font-medium px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors"
+        >
+          Sign up
+        </Link>
       </div>
     )
   }
@@ -50,15 +55,16 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative h-8 w-8 rounded-full">
-          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
+        <button className="flex items-center gap-2 h-8 px-2 rounded-lg hover:bg-muted transition-colors">
+          <div className="h-7 w-7 rounded-full bg-accent/10 flex items-center justify-center text-xs font-medium text-accent">
             {initials}
           </div>
-        </Button>
+          <span className="text-sm font-medium hidden sm:inline">{displayName}</span>
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <div className="flex items-center gap-2 p-2">
-          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
+          <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center text-xs font-medium text-accent">
             {initials}
           </div>
           <div className="flex flex-col space-y-0.5">
@@ -74,7 +80,7 @@ export function UserMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-red-600">
+        <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-destructive focus:text-destructive">
           <LogOut className="mr-2 h-4 w-4" />
           Sign out
         </DropdownMenuItem>

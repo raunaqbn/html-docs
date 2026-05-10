@@ -1,13 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { FileText, Loader2 } from 'lucide-react'
+import { FileText, Loader2, ArrowLeft } from 'lucide-react'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -15,6 +12,8 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get('redirect') || '/'
   const supabase = createClient()
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -31,71 +30,96 @@ export default function LoginPage() {
       setError(error.message)
       setLoading(false)
     } else {
-      router.push('/')
+      router.push(redirectTo)
       router.refresh()
     }
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2 text-foreground">
-            <FileText className="h-8 w-8" />
-            <span className="text-xl font-semibold">HTML Editor</span>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 group">
+            <ArrowLeft className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+            <FileText className="size-5 text-accent" />
+            <span className="font-semibold">HTML Editor</span>
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-          <p className="text-sm text-muted-foreground">
-            Sign in to your account to continue
+        </div>
+      </header>
+
+      {/* Content */}
+      <main className="mx-auto max-w-md px-8 py-16">
+        <div className="text-center mb-8">
+          <p className="eyebrow mb-3">WELCOME BACK</p>
+          <h1 className="font-serif text-3xl font-semibold tracking-tight mb-2">
+            Sign in to your account
+          </h1>
+          <p className="text-muted-foreground">
+            Continue editing and collaborating on your documents
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          {error && (
-            <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-              {error}
+        <div className="card-editorial">
+          <form onSubmit={handleLogin} className="space-y-5">
+            {error && (
+              <div className="callout callout-error">
+                <p className="text-sm">{error}</p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <label htmlFor="email" className="text-sm font-medium">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className="w-full px-4 py-2.5 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+                style={{ borderColor: 'var(--border)' }}
+              />
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-          </div>
+            <div className="space-y-2">
+              <label htmlFor="password" className="text-sm font-medium">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                placeholder="Your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                className="w-full px-4 py-2.5 rounded-lg border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+                style={{ borderColor: 'var(--border)' }}
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="Your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-            />
-          </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent/90 disabled:opacity-50 transition-colors"
+            >
+              {loading && <Loader2 className="size-4 animate-spin" />}
+              Sign in
+            </button>
+          </form>
+        </div>
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign in
-          </Button>
-        </form>
-
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-sm text-muted-foreground mt-6">
           Don&apos;t have an account?{' '}
-          <Link href="/auth/sign-up" className="text-primary hover:underline">
-            Sign up
+          <Link href="/auth/sign-up" className="text-accent hover:underline font-medium">
+            Create one
           </Link>
         </p>
-      </div>
+      </main>
     </div>
   )
 }
