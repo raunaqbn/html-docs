@@ -1,11 +1,9 @@
 'use server'
 
-import { sql } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
-import { updateRegion } from './documents'
 
-// Mock user ID for development
-const MOCK_USER_ID = '00000000-0000-0000-0000-000000000001'
+// Note: Suggestions feature requires document_suggestions table to be created
+// For now, this returns empty results until the table is added
 
 export interface Suggestion {
   id: string
@@ -25,26 +23,9 @@ export interface Suggestion {
  * Get all suggestions for a document
  */
 export async function getDocumentSuggestions(documentId: string): Promise<Suggestion[]> {
-  const suggestions = await sql`
-    SELECT 
-      s.id,
-      s.document_id,
-      s.region_key,
-      s.author_id,
-      COALESCE(u.name, 'Unknown User') as author_name,
-      COALESCE(u.email, '') as author_email,
-      s.original_content,
-      s.suggested_content,
-      s.status,
-      s.created_at,
-      s.updated_at
-    FROM document_suggestions s
-    LEFT JOIN users u ON s.author_id = u.id
-    WHERE s.document_id = ${documentId}::uuid
-    ORDER BY s.created_at DESC
-  `
-  
-  return suggestions as Suggestion[]
+  // TODO: Implement when document_suggestions table is created
+  console.log('[v0] Suggestions feature not yet implemented for document:', documentId)
+  return []
 }
 
 /**
@@ -54,28 +35,8 @@ export async function getRegionPendingSuggestions(
   documentId: string,
   regionKey: string
 ): Promise<Suggestion[]> {
-  const suggestions = await sql`
-    SELECT 
-      s.id,
-      s.document_id,
-      s.region_key,
-      s.author_id,
-      COALESCE(u.name, 'Unknown User') as author_name,
-      COALESCE(u.email, '') as author_email,
-      s.original_content,
-      s.suggested_content,
-      s.status,
-      s.created_at,
-      s.updated_at
-    FROM document_suggestions s
-    LEFT JOIN users u ON s.author_id = u.id
-    WHERE s.document_id = ${documentId}::uuid
-      AND s.region_key = ${regionKey}
-      AND s.status = 'pending'
-    ORDER BY s.created_at DESC
-  `
-  
-  return suggestions as Suggestion[]
+  console.log('[v0] Suggestions feature not yet implemented for region:', documentId, regionKey)
+  return []
 }
 
 /**
@@ -87,73 +48,24 @@ export async function createSuggestion(
   originalContent: string,
   suggestedContent: string
 ): Promise<Suggestion | null> {
-  const result = await sql`
-    INSERT INTO document_suggestions (document_id, region_key, author_id, original_content, suggested_content)
-    VALUES (${documentId}::uuid, ${regionKey}, ${MOCK_USER_ID}::uuid, ${originalContent}, ${suggestedContent})
-    RETURNING id, document_id, region_key, author_id, original_content, suggested_content, status, created_at, updated_at
-  `
-  
-  if (result.length === 0) return null
-  
+  console.log('[v0] Suggestions feature not yet implemented')
   revalidatePath(`/documents/${documentId}`)
-  
-  return {
-    ...result[0],
-    author_name: 'Test User',
-    author_email: 'test@example.com',
-  } as Suggestion
+  return null
 }
 
 /**
  * Accept a suggestion and apply it to the document
  */
 export async function acceptSuggestion(suggestionId: string): Promise<boolean> {
-  // Get the suggestion
-  const suggestions = await sql`
-    SELECT document_id, region_key, suggested_content
-    FROM document_suggestions
-    WHERE id = ${suggestionId}::uuid AND status = 'pending'
-  `
-  
-  if (suggestions.length === 0) return false
-  
-  const suggestion = suggestions[0]
-  
-  // Update the region content
-  await updateRegion(
-    suggestion.document_id,
-    suggestion.region_key,
-    suggestion.suggested_content
-  )
-  
-  // Mark suggestion as accepted
-  await sql`
-    UPDATE document_suggestions
-    SET status = 'accepted', updated_at = NOW()
-    WHERE id = ${suggestionId}::uuid
-  `
-  
-  revalidatePath(`/documents/${suggestion.document_id}`)
-  
-  return true
+  console.log('[v0] Suggestions feature not yet implemented for:', suggestionId)
+  return false
 }
 
 /**
  * Reject a suggestion
  */
 export async function rejectSuggestion(suggestionId: string): Promise<boolean> {
-  const result = await sql`
-    UPDATE document_suggestions
-    SET status = 'rejected', updated_at = NOW()
-    WHERE id = ${suggestionId}::uuid AND status = 'pending'
-    RETURNING document_id
-  `
-  
-  if (result.length > 0) {
-    revalidatePath(`/documents/${result[0].document_id}`)
-    return true
-  }
-  
+  console.log('[v0] Suggestions feature not yet implemented for:', suggestionId)
   return false
 }
 
@@ -165,17 +77,6 @@ export async function getSuggestionCounts(documentId: string): Promise<{
   accepted: number
   rejected: number
 }> {
-  const counts = await sql`
-    SELECT status, COUNT(*) as count
-    FROM document_suggestions
-    WHERE document_id = ${documentId}::uuid
-    GROUP BY status
-  `
-  
-  const result = { pending: 0, accepted: 0, rejected: 0 }
-  for (const row of counts) {
-    result[row.status as keyof typeof result] = parseInt(row.count)
-  }
-  
-  return result
+  console.log('[v0] Suggestions feature not yet implemented for document:', documentId)
+  return { pending: 0, accepted: 0, rejected: 0 }
 }
