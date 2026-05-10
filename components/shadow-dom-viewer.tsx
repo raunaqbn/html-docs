@@ -257,10 +257,24 @@ export function ShadowDomViewer({
           outline-style: solid;
         }
         
+        /* Preserve code block backgrounds when focused - don't override with light color */
+        pre[data-editable-region]:focus,
+        pre[data-editable-region]:hover,
+        pre [data-editable-region]:focus,
+        pre [data-editable-region]:hover {
+          background-color: inherit !important;
+        }
+        
         /* Active region (clicked but not focused) */
         [data-editable-region].active {
           outline-color: hsl(217 91% 60%);
           background-color: hsl(217 91% 60% / 0.1);
+        }
+        
+        /* Preserve code block backgrounds when active too */
+        pre[data-editable-region].active,
+        pre [data-editable-region].active {
+          background-color: inherit !important;
         }
         
         /* Saving indicator */
