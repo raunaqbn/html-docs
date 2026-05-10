@@ -99,12 +99,13 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           {filteredDocuments.map((doc) => (
             <div
               key={doc.id}
-              className="flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group"
+              className="flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group cursor-pointer"
+              onClick={() => router.push(`/documents/${doc.id}`)}
             >
               {/* Document info */}
               <button
                 onClick={() => router.push(`/documents/${doc.id}`)}
-                className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-70 transition-opacity"
+                className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-70 transition-opacity cursor-pointer"
               >
                 <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
                   <FileText className="size-6 text-accent" />
@@ -121,11 +122,15 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
                 </div>
               </button>
 
-              {/* Delete button */}
+              {/* Delete button — stop propagation so it doesn't also fire the
+                  row's navigate handler. */}
               <button
-                onClick={() => setDeleteTarget({ id: doc.id, title: doc.title })}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setDeleteTarget({ id: doc.id, title: doc.title })
+                }}
                 disabled={deletingId === doc.id}
-                className="ml-4 p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                className="ml-4 p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
                 title="Delete document"
               >
                 <Trash2 className="size-5" />
