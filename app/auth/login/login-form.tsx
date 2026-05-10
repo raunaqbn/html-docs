@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { FileText, Loader2, ArrowLeft } from 'lucide-react'
+import { FileText, Loader2 } from 'lucide-react'
 
 export function LoginForm() {
   const [email, setEmail] = useState('')
@@ -35,42 +35,46 @@ export function LoginForm() {
     }
   }
 
+  const signUpHref = `/auth/sign-up${
+    redirectTo !== '/' ? `?redirect=${encodeURIComponent(redirectTo)}` : ''
+  }`
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="p-4 sm:p-6">
-        <Link 
-          href="/" 
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="size-4" />
-          Back to home
-        </Link>
+    <main className="min-h-screen bg-background flex flex-col">
+      {/* Header — matches the landing page chrome */}
+      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <FileText className="size-5 text-accent" />
+            <span className="font-semibold">HTML Docs</span>
+          </Link>
+          <Link
+            href={signUpHref}
+            className="px-4 py-2 rounded-full bg-accent text-accent-foreground text-sm font-medium hover:bg-accent-deep transition-colors"
+          >
+            Sign up
+          </Link>
+        </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center p-4">
+      {/* Form */}
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
-          {/* Logo */}
-          <div className="flex items-center justify-center gap-2 mb-8">
-            <div className="size-10 rounded-lg bg-foreground flex items-center justify-center">
-              <FileText className="size-5 text-background" />
-            </div>
-            <span className="font-semibold">HTML Docs</span>
+          <div className="text-center mb-8">
+            <p className="eyebrow mb-3">Welcome back</p>
+            <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1] mb-3">
+              Sign in to your account
+            </h1>
+            <p className="text-muted-foreground">
+              Pick up where you left off — your documents are waiting.
+            </p>
           </div>
 
-          {/* Card */}
-          <div className="bg-card rounded-xl border border-border p-8 shadow-sm">
-            <div className="text-center mb-6">
-              <h1 className="text-2xl font-serif font-semibold text-foreground mb-2">
-                Welcome back
-              </h1>
-              <p className="text-muted-foreground">
-                Sign in to access your documents
-              </p>
-            </div>
-
-            <form onSubmit={handleLogin} className="space-y-4">
+          <div
+            className="bg-card rounded-xl border p-8 shadow-sm"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <form onSubmit={handleLogin} className="space-y-5">
               <div className="space-y-2">
                 <label htmlFor="email" className="text-sm font-medium text-foreground">
                   Email
@@ -82,7 +86,8 @@ export function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all"
+                  autoComplete="email"
+                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
                 />
               </div>
 
@@ -97,7 +102,8 @@ export function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Your password"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all"
+                  autoComplete="current-password"
+                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
                 />
               </div>
 
@@ -110,7 +116,7 @@ export function LoginForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 rounded-lg bg-foreground text-background font-medium hover:bg-foreground/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent-deep focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
@@ -124,18 +130,14 @@ export function LoginForm() {
             </form>
           </div>
 
-          {/* Footer */}
           <p className="text-center mt-6 text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
-            <Link 
-              href={`/auth/sign-up${redirectTo !== '/' ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`}
-              className="text-foreground font-medium hover:underline"
-            >
+            <Link href={signUpHref} className="text-accent font-medium hover:underline">
               Sign up
             </Link>
           </p>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }
