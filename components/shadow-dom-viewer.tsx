@@ -452,13 +452,17 @@ export function ShadowDomViewer({
         e.preventDefault()
       })
 
-      // Handle right-click context menu
+      // Handle right-click context menu.
+      // Selection inside shadow DOM is unreliable across browsers
+      // (`shadowRoot.getSelection()` is Chromium-only, Firefox/Safari may
+      // return empty toString from `window.getSelection()`). We do our best
+      // to read it, but if it's empty we still open the menu so the user
+      // can comment on the whole region.
       element.addEventListener('contextmenu', (e: MouseEvent) => {
         if (!onContextMenuRef.current) return
         
         e.preventDefault()
         
-        // Get selected text from the shadow root
         const selection = (shadowRoot as any).getSelection?.() || window.getSelection()
         const selectedText = selection?.toString() || ''
         
