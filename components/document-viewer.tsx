@@ -19,6 +19,7 @@ import { DocumentToolbar } from '@/components/document-toolbar'
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { ShareDialog } from '@/components/share-dialog'
 import { useAuth } from '@/lib/auth-context'
+import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import type { DocumentWithRegions } from '@/lib/types'
 import {
   Popover,
@@ -136,6 +137,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     return acc
   }, {} as Record<string, string>)
 
+  // Handle remote changes from other collaborators
+  const handleRemoteChange = useCallback((regionKey: string, content: string) => {
+    setDocument((prev) => ({
+      ...prev,
+      regions: prev.regions.map((r) =>
+        r.region_key === regionKey ? { ...r, content } : r
+      ),
+    }))
+  }, [])
+
+  // Use collaborative sync for real-time editing
+  const { broadcastChange } = useCollaborativeRegions({
+    regions: regionsMap,
+    onRemoteChange: handleRemoteChange,
+  })
+
   const handleRegionFocus = useCallback((regionKey: string | null) => {
     setActiveRegion(regionKey)
   }, [])
@@ -178,7 +195,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         r.region_key === regionKey ? { ...r, content: newContent } : r
       ),
     }))
-  }, [isShared])
+    
+    // Broadcast the change to other collaborators
+    broadcastChange(regionKey, newContent)
+  }, [isShared, broadcastChange])
 
   const handleDownload = async () => {
     const html = await getRenderedHtml(document.id)
@@ -521,8 +541,14 @@ function MenuBarItem({ children }: { children: React.ReactNode }) {
 }
 
 export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
+  // Create initial regions map for collaborative storage
+  const initialRegions = document.regions.reduce((acc, region) => {
+    acc[region.region_key] = region.content
+    return acc
+  }, {} as Record<string, string>)
+
   return (
-    <Room roomId={`document-${document.id}`}>
+    <Room roomId={`document-${document.id}`} initialRegions={initialRegions}>
       <DocumentViewerContent document={document} isShared={isShared} />
     </Room>
   )

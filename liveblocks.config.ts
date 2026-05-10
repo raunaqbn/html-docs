@@ -1,6 +1,6 @@
 "use client"
 
-import { createClient } from "@liveblocks/client"
+import { createClient, LiveMap } from "@liveblocks/client"
 import { createRoomContext, createLiveblocksContext } from "@liveblocks/react"
 
 const client = createClient({
@@ -17,7 +17,8 @@ export type Presence = {
 
 // Storage types for collaborative data
 export type Storage = {
-  // Storage for collaborative editing state
+  // Regions map stores the content of each editable region
+  regions: LiveMap<string, string>
 }
 
 // User metadata
