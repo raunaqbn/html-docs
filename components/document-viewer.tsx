@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,8 @@ import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import { getRenderedHtml } from '@/lib/actions/documents'
+import { ShareDialog } from '@/components/share-dialog'
+import { useAuth } from '@/lib/auth-context'
 import type { DocumentWithRegions } from '@/lib/types'
 import {
   Popover,
@@ -32,7 +34,9 @@ interface DocumentViewerProps {
 
 function DocumentViewerContent({ document: initialDocument }: DocumentViewerProps) {
   const router = useRouter()
+  const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+  const [showShareDialog, setShowShareDialog] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
   const [activePanel, setActivePanel] = useState<PanelType>('none')
@@ -190,6 +194,13 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         />
       )}
 
+      <ShareDialog
+        open={showShareDialog}
+        onOpenChange={setShowShareDialog}
+        documentId={document.id}
+        documentTitle={document.title}
+      />
+
       {/* Mobile-friendly Header */}
       <header className="bg-white shrink-0" style={{ borderBottom: '1px solid #e0e0e0' }}>
         {/* Top bar with title and actions */}
@@ -264,19 +275,54 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
               </Popover>
             </div>
 
+            {/* Share button */}
+            <button
+              onClick={() => setShowShareDialog(true)}
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+            >
+              <Share2 className="size-4" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
+
             {/* Export button */}
             <button
               onClick={handleDownload}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-gray-300 hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700"
             >
               <Download className="size-4" />
               <span className="hidden sm:inline">Export</span>
             </button>
 
-            {/* Profile avatar - hidden on mobile */}
-            <div className="hidden sm:flex size-8 rounded-full bg-purple-600 items-center justify-center text-white text-sm font-medium">
-              U
-            </div>
+            {/* User menu */}
+            {user ? (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="hidden sm:flex size-8 rounded-full bg-purple-600 items-center justify-center text-white text-sm font-medium hover:ring-2 hover:ring-purple-300 transition-all">
+                    {user.email?.[0].toUpperCase() || 'U'}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-56 p-2">
+                  <div className="px-2 py-1.5 mb-1">
+                    <p className="text-sm font-medium truncate">{user.email}</p>
+                  </div>
+                  <hr className="my-1" />
+                  <button
+                    onClick={() => signOut()}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                  >
+                    <LogOut className="size-4" />
+                    Sign out
+                  </button>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <a 
+                href="/auth/login"
+                className="hidden sm:flex items-center gap-1 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                Sign in
+              </a>
+            )}
           </div>
         </div>
 
