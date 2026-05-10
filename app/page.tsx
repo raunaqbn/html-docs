@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { FileX2, FileText, Trash2, ChevronRight, Sparkles, MessageSquare, Users, Eye, Copy, Check, ArrowRight } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
@@ -19,11 +20,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import type { Document } from '@/lib/types'
+import { useState, useCallback } from 'react'
 
 // Example prompt for users to copy
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
 
 export default function HomePage() {
+  const router = useRouter()
   const { user, loading: authLoading } = useAuth()
   const [documents, setDocuments] = useState<Document[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -33,6 +36,13 @@ export default function HomePage() {
   const [showImportDialog, setShowImportDialog] = useState(false)
   const [prefillHtml, setPrefillHtml] = useState('')
   const [showPasteToast, setShowPasteToast] = useState(false)
+
+  // Redirect to documents if user is authenticated
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.push('/documents')
+    }
+  }, [user, authLoading, router])
 
   const loadDocuments = useCallback(async () => {
     if (!user) {
@@ -112,6 +122,23 @@ export default function HomePage() {
   const handleImportComplete = () => {
     setPrefillHtml('')
     loadDocuments()
+  }
+
+  // Show loading state while auth is being determined
+  if (authLoading) {
+    return (
+      <main className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="size-12 rounded-full border-4 border-border border-t-accent animate-spin mx-auto mb-4"></div>
+          <p className="text-sm text-muted-foreground">Loading...</p>
+        </div>
+      </main>
+    )
+  }
+
+  // Don't show anything for authenticated users - they'll be redirected
+  if (user) {
+    return null
   }
 
   return (

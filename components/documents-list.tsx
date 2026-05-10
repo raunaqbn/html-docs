@@ -1,0 +1,124 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Trash2, FileText, Search } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { ImportDialog } from '@/components/import-dialog'
+import { deleteDocument } from '@/lib/actions/documents'
+import type { Document } from '@/lib/types'
+
+interface DocumentsListProps {
+  initialDocuments: Document[]
+}
+
+export function DocumentsList({ initialDocuments }: DocumentsListProps) {
+  const router = useRouter()
+  const [documents, setDocuments] = useState(initialDocuments)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  // Filter documents by search query
+  const filteredDocuments = documents.filter((doc) =>
+    doc.title.toLowerCase().includes(searchQuery.toLowerCase())
+  )
+
+  const handleImport = () => {
+    router.refresh()
+  }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this document?')) return
+
+    setDeletingId(id)
+    try {
+      await deleteDocument(id)
+      setDocuments((prev) => prev.filter((doc) => doc.id !== id))
+    } catch (error) {
+      console.error('[v0] Delete document error:', error)
+      alert('Failed to delete document')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header with search and import */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        {/* Search */}
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input
+            placeholder="Search documents..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+          />
+        </div>
+
+        {/* Import button */}
+        <ImportDialog onImport={handleImport} />
+      </div>
+
+      {/* Documents list */}
+      {filteredDocuments.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-card p-12 text-center">
+          <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+            <FileText className="size-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium mb-2">
+            {documents.length === 0 ? 'No documents yet' : 'No results found'}
+          </h3>
+          <p className="text-sm text-muted-foreground mb-6">
+            {documents.length === 0
+              ? 'Import your first HTML document to get started'
+              : 'Try a different search query'}
+          </p>
+          {documents.length === 0 && (
+            <ImportDialog onImport={handleImport} />
+          )}
+        </div>
+      ) : (
+        <div className="divide-y divide-border rounded-2xl border border-border overflow-hidden bg-card">
+          {filteredDocuments.map((doc) => (
+            <div
+              key={doc.id}
+              className="flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group"
+            >
+              {/* Document info */}
+              <button
+                onClick={() => router.push(`/documents/${doc.id}`)}
+                className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-70 transition-opacity"
+              >
+                <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
+                  <FileText className="size-6 text-accent" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-medium text-foreground truncate">{doc.title}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(doc.updated_at).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                  </p>
+                </div>
+              </button>
+
+              {/* Delete button */}
+              <button
+                onClick={() => handleDelete(doc.id)}
+                disabled={deletingId === doc.id}
+                className="ml-4 p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+                title="Delete document"
+              >
+                <Trash2 className="size-5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
