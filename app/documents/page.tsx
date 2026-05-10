@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getDocuments } from '@/lib/actions/documents'
 import { DocumentsList } from '@/components/documents-list'
-import { LogOut } from 'lucide-react'
+import { UserMenu } from '@/components/user-menu'
 
 export const metadata = {
   title: 'My Documents',
@@ -21,37 +23,39 @@ export default async function DocumentsPage() {
   const documents = await getDocuments()
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-background sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground">My Documents</h1>
-            <p className="text-sm text-muted-foreground mt-1">{documents.length} document{documents.length !== 1 ? 's' : ''}</p>
-          </div>
-
-          {/* Sign out button */}
-          <div className="flex items-center gap-4">
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-medium text-foreground">{user.email}</p>
-            </div>
-            <form action="/auth/sign-out" method="POST">
-              <button
-                type="submit"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground"
-              >
-                <LogOut className="size-4" />
-                <span className="hidden sm:inline">Sign out</span>
-              </button>
-            </form>
-          </div>
+    <main className="min-h-screen bg-background">
+      {/* Header — same chrome as the landing page so the user feels like
+          they're still in the same product. UserMenu handles the email +
+          sign-out in its dropdown. */}
+      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
+          <Link href="/documents" className="flex items-center gap-2">
+            <FileText className="size-5 text-accent" />
+            <span className="font-semibold">HTML Docs</span>
+          </Link>
+          <UserMenu />
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Page heading */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-10 flex items-end justify-between gap-4 flex-wrap">
+          <div>
+            <p className="eyebrow mb-2">Your library</p>
+            <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1]">
+              My Documents
+            </h1>
+            <p className="text-sm text-muted-foreground mt-2">
+              {documents.length} document{documents.length !== 1 ? 's' : ''}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Documents list */}
+      <section className="mx-auto max-w-6xl px-8 py-8">
         <DocumentsList initialDocuments={documents} />
-      </main>
-    </div>
+      </section>
+    </main>
   )
 }
