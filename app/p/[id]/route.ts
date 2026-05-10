@@ -51,11 +51,52 @@ export async function GET(
     return new Response('Not found', { status: 404 })
   }
 
-  return new Response(html, {
+  // ?print=1 turns this into a print-to-PDF helper page: inject CSS that
+  // forces backgrounds/colors to print (browsers strip them by default) and
+  // tighten the @page margins, then auto-trigger the print dialog. The user
+  // gets the browser's "Save as PDF" destination in one click without having
+  // to remember Cmd/Ctrl+P + check "Background graphics".
+  const isPrint = url.searchParams.get('print') === '1'
+  const responseHtml = isPrint ? withPrintHelpers(html) : html
+
+  return new Response(responseHtml, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       // Don't cache — the doc may have just been edited a moment ago.
       'Cache-Control': 'no-store',
     },
   })
+}
+
+function withPrintHelpers(html: string): string {
+  const printStyle = `
+<style>
+  @media print {
+    @page { size: auto; margin: 0.4in; }
+    html, body {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    /* Avoid splitting common block elements awkwardly across page breaks */
+    h1, h2, h3, table, figure, pre, blockquote {
+      break-inside: avoid;
+    }
+    h1, h2, h3, h4 {
+      break-after: avoid-page;
+    }
+  }
+</style>
+<script>
+  // Wait one tick after load so async CSS / fonts settle before the dialog.
+  window.addEventListener('load', function () {
+    setTimeout(function () { window.print(); }, 200);
+  });
+<\/script>
+`
+  // Inject before </head> if present, otherwise prepend. Both work since the
+  // browser tolerates <style>/<script> almost anywhere.
+  if (/<\/head>/i.test(html)) {
+    return html.replace(/<\/head>/i, `${printStyle}</head>`)
+  }
+  return printStyle + html
 }
