@@ -329,41 +329,39 @@ export async function redetectRegions(documentId: string) {
 }
 
 /**
- * Claim an anonymous document (transfer ownership)
+ * Claim an anonymous document (transfer ownership). Idempotent: if the
+ * caller already owns it, or someone else does, this is a silent no-op so
+ * page reloads with `?claim=true` don't 500.
  */
-export async function claimDocument(documentId: string) {
+export async function claimDocument(documentId: string): Promise<boolean> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    throw new Error('Must be logged in to claim document')
-  }
-  
-  // Only claim documents without an owner
+
+  if (!user) return false
+
   const { data: doc } = await supabase
     .from('documents')
     .select('owner_id')
     .eq('id', documentId)
     .single()
-  
-  if (doc?.owner_id) {
-    throw new Error('Document already has an owner')
-  }
-  
+
+  // Already owned (by anyone) — nothing to do.
+  if (doc?.owner_id) return doc.owner_id === user.id
+
   const { error } = await supabase
     .from('documents')
-    .update({ 
+    .update({
       owner_id: user.id,
       visibility: 'private',
-      updated_at: new Date().toISOString() 
+      updated_at: new Date().toISOString(),
     })
     .eq('id', documentId)
     .is('owner_id', null)
-  
+
   if (error) {
     console.error('[v0] Claim document error:', error)
-    throw error
+    return false
   }
-  
+
   return true
 }
