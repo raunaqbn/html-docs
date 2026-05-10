@@ -1,8 +1,10 @@
 export interface Document {
   id: string
-  owner_id: string
+  owner_id: string | null
   title: string
-  shell_html: string
+  html_content: string
+  visibility: 'private' | 'unlisted' | 'public'
+  share_token: string | null
   created_at: string
   updated_at: string
 }
@@ -28,11 +30,8 @@ export interface DocumentVersion {
   id: string
   document_id: string
   version_number: number
-  snapshot: {
-    shell_html: string
-    regions: Record<string, string>
-  }
-  created_by: string
+  html_content: string
+  created_by: string | null
   created_at: string
 }
 

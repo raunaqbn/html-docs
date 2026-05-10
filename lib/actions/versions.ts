@@ -9,7 +9,7 @@ export interface DocumentVersion {
   version_number: number
   snapshot: {
     title: string
-    shell_html: string
+    html_content: string
     regions: Array<{ region_key: string; content: string }>
   }
   created_by: string | null
@@ -75,7 +75,7 @@ export async function createVersion(documentId: string): Promise<DocumentVersion
   // Get the current document state
   const { data: document, error: docError } = await supabase
     .from('documents')
-    .select('id, title, shell_html')
+    .select('id, title, html_content')
     .eq('id', documentId)
     .single()
   
@@ -103,7 +103,7 @@ export async function createVersion(documentId: string): Promise<DocumentVersion
   // Create the snapshot
   const snapshot = {
     title: document.title,
-    shell_html: document.shell_html,
+    html_content: document.html_content,
     regions: (regions || []).map(r => ({
       region_key: r.region_key,
       content: r.content,
@@ -162,7 +162,7 @@ export async function restoreVersion(documentId: string, versionId: string): Pro
     .from('documents')
     .update({ 
       title: snapshot.title, 
-      shell_html: snapshot.shell_html, 
+      html_content: snapshot.html_content, 
       updated_at: new Date().toISOString() 
     })
     .eq('id', documentId)

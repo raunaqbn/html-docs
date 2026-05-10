@@ -23,7 +23,7 @@ export async function importDocument(rawHtml: string, customTitle?: string) {
       .insert({
         owner_id: user?.id || null,
         title,
-        shell_html: shellHtml,
+        html_content: shellHtml,
         visibility: user ? 'private' : 'unlisted', // Anonymous docs are unlisted by default
       })
       .select()
@@ -193,7 +193,7 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
   
   const { data: document, error: docError } = await supabase
     .from('documents')
-    .select('shell_html')
+    .select('html_content')
     .eq('id', documentId)
     .single()
   
@@ -207,7 +207,7 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
     .eq('document_id', documentId)
   
   if (regionsError || !regions) {
-    return document.shell_html
+    return document.html_content
   }
   
   const regionMap = regions.reduce((acc, r) => {
@@ -215,7 +215,7 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
     return acc
   }, {} as Record<string, string>)
   
-  return reconstructHtml(document.shell_html, regionMap)
+  return reconstructHtml(document.html_content, regionMap)
 }
 
 /**

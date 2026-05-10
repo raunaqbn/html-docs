@@ -337,7 +337,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
           <div className="w-full min-w-0 p-2 sm:p-6">
             <ShadowDomViewer
               documentId={document.id}
-              html={document.shell_html}
+              html={document.html_content}
               regions={regionsMap}
               onRegionChange={handleRegionChange}
               onRegionFocus={handleRegionFocus}
