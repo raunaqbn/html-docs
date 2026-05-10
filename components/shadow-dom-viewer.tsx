@@ -306,29 +306,44 @@ export function ShadowDomViewer({
           font-style: italic;
         }
         
-        /* Code block specific styles for editing */
-        pre[data-editable-region],
-        code[data-editable-region] {
+        /* Code block specific styles for editing - only pre blocks should be block-level */
+        pre[data-editable-region] {
           white-space: pre-wrap;
           word-wrap: break-word;
           display: block;
           min-height: 2em;
         }
         
+        /* Inline code elements should remain inline */
+        code[data-editable-region] {
+          white-space: pre-wrap;
+          word-wrap: break-word;
+          display: inline;
+        }
+        
+        /* Only pre > code should be block for code blocks */
+        pre code[data-editable-region],
+        pre[data-editable-region] code {
+          display: block;
+          min-height: 2em;
+        }
+        
         /* Ensure code blocks have proper cursor and full clickable area */
-        pre[data-editable-region]:hover,
+        pre[data-editable-region]:hover {
+          cursor: text;
+        }
+        
+        /* Inline code should also be editable */
         code[data-editable-region]:hover {
           cursor: text;
         }
         
         /* Make the entire code block area clickable/selectable */
-        pre[data-editable-region] *,
-        code[data-editable-region] * {
+        pre[data-editable-region] * {
           pointer-events: none;
         }
         
-        pre[data-editable-region]:focus *,
-        code[data-editable-region]:focus * {
+        pre[data-editable-region]:focus * {
           pointer-events: auto;
         }
         
