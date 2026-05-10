@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -299,13 +299,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     window.open(presentUrl, '_blank', 'noopener,noreferrer')
   }, [document.id])
 
-  const handlePrint = useCallback(() => {
-    // Open the present route with ?print=1, which serves the doc with print
-    // CSS and auto-triggers the browser's print dialog. From there the user
-    // picks "Save as PDF" (default on most modern browsers) for a clean PDF
-    // that preserves backgrounds, gradients, and fonts — none of which
-    // Ctrl+P from the editor can give them because of the editor chrome
-    // and shadow-DOM scoping.
+  const handleSaveAsPdf = useCallback(() => {
+    // Browsers don't expose a direct "save as PDF" API — the print dialog
+    // is the only path. Open the present route with ?print=1 (which injects
+    // print-color-adjust:exact CSS so backgrounds + gradients render and
+    // auto-fires window.print()), and the user picks "Save as PDF" in the
+    // dialog. That destination is the default on Mac/Chrome.
     const params = new URLSearchParams({ print: '1' })
     if (typeof window !== 'undefined') {
       const token = new URLSearchParams(window.location.search).get('token')
@@ -491,13 +490,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   <FolderOpen className="size-4 text-muted-foreground" />
                 </button>
               </div>
-              {/* Menu bar - hidden on mobile */}
+              {/* Menu bar — Tools is the only entry that does anything;
+                  the dummy File / Edit / View / Insert / Format / Help
+                  items have been removed until they actually have actions. */}
               <div className="hidden md:flex items-center gap-1 text-sm text-muted-foreground -ml-1 mt-0.5">
-                <MenuBarItem>File</MenuBarItem>
-                <MenuBarItem>Edit</MenuBarItem>
-                <MenuBarItem>View</MenuBarItem>
-                <MenuBarItem>Insert</MenuBarItem>
-                <MenuBarItem>Format</MenuBarItem>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="px-2 py-1 rounded hover:bg-secondary transition-colors text-sm">
@@ -520,7 +516,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <MenuBarItem>Help</MenuBarItem>
               </div>
             </div>
           </div>
@@ -590,10 +585,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <span className="hidden sm:inline">Present</span>
             </button>
 
-            {/* Export button */}
+            {/* Save as PDF — opens /p/[id]?print=1 which auto-triggers the
+                browser's print dialog. Default destination is "Save as PDF"
+                on Mac/Chrome, preserves all backgrounds/gradients/fonts. */}
+            <button
+              onClick={handleSaveAsPdf}
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
+              title="Save the document as a PDF"
+            >
+              <FileDown className="size-4" />
+              <span className="hidden sm:inline">Save as PDF</span>
+            </button>
+
+            {/* Export — downloads the raw .html source */}
             <button
               onClick={handleDownload}
               className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
+              title="Download the document as an .html file"
             >
               <Download className="size-4" />
               <span className="hidden sm:inline">Export</span>
@@ -633,7 +641,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </div>
 
         {/* Toolbar - scrollable on mobile */}
-        <DocumentToolbar onPrint={handlePrint} />
+        <DocumentToolbar onPrint={handleSaveAsPdf} />
       </header>
 
       {/* Guest banner — shown only on shared docs viewed without an account.
@@ -726,14 +734,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         )}
       </div>
     </div>
-  )
-}
-
-function MenuBarItem({ children }: { children: React.ReactNode }) {
-  return (
-  <button className="px-2 py-1 rounded hover:bg-secondary transition-colors text-sm">
-  {children}
-  </button>
   )
 }
 
