@@ -28,21 +28,15 @@ export const metadata: Metadata = {
   description: 'Paste HTML from Claude, ChatGPT, or Gemini and edit collaboratively in real-time. No code, no setup — just import and start editing together.',
   generator: 'v0.app',
   icons: {
+    // SVG only — drops the legacy v0-branded PNG variants. The SVG renders
+    // crisp at every size and matches the in-app coral brand mark.
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
       {
         url: '/icon.svg',
         type: 'image/svg+xml',
       },
     ],
-    apple: '/apple-icon.png',
+    apple: '/icon.svg',
   },
 }
 

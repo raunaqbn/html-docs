@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -620,6 +620,35 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Toolbar - scrollable on mobile */}
         <DocumentToolbar onPrint={handleDownload} />
       </header>
+
+      {/* Guest banner — shown only on shared docs viewed without an account.
+          Comments are open to anyone (anon inserts allowed); editing requires
+          signing in (and being a collaborator). */}
+      {isShared && !user && (
+        <div
+          className="border-b bg-accent-soft px-3 sm:px-6 py-2.5 shrink-0"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="mx-auto max-w-6xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm text-foreground min-w-0">
+              <Eye className="size-4 text-accent shrink-0" />
+              <span className="truncate">
+                You&apos;re viewing as a guest. Leave comments anytime — sign in to edit.
+              </span>
+            </div>
+            <a
+              href={`/auth/login?redirect=${encodeURIComponent(
+                typeof window !== 'undefined'
+                  ? window.location.pathname + window.location.search
+                  : `/d/${document.id}`,
+              )}`}
+              className="px-3 py-1.5 rounded-full bg-accent text-accent-foreground text-sm font-medium hover:bg-accent-deep transition-colors shrink-0"
+            >
+              Sign in
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden min-h-0">
