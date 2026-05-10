@@ -8,7 +8,7 @@ export default function AuthErrorPage() {
       <div className="w-full max-w-sm space-y-6 text-center">
         <Link href="/" className="inline-flex items-center gap-2 text-foreground">
           <FileText className="h-8 w-8" />
-          <span className="text-xl font-semibold">HTML Editor</span>
+          <span className="text-xl font-semibold">HTML Docs</span>
         </Link>
 
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg">

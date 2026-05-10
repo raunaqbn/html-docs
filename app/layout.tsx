@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'HTML Editor - Edit AI-Generated HTML Like Google Docs',
+  title: 'HTML Docs - Edit AI-Generated HTML Like Google Docs',
   description: 'Paste HTML from Claude, ChatGPT, or Gemini and edit collaboratively in real-time. No code, no setup — just import and start editing together.',
   generator: 'v0.app',
   icons: {

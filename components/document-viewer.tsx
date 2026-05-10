@@ -25,6 +25,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 type PanelType = 'none' | 'comments' | 'suggestions' | 'versions'
 
@@ -37,6 +47,9 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
   const [showShareDialog, setShowShareDialog] = useState(false)
+  const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
+  const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
   const [activePanel, setActivePanel] = useState<PanelType>('none')
@@ -83,6 +96,37 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
     fetchCommentData()
   }, [fetchCommentData])
 
+  // Warn anonymous users before leaving with unsaved changes
+  useEffect(() => {
+    if (!user && hasEdited) {
+      const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+        e.preventDefault()
+        e.returnValue = ''
+        return ''
+      }
+      window.addEventListener('beforeunload', handleBeforeUnload)
+      return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [user, hasEdited])
+
+  // Handle navigation for anonymous users
+  const handleNavigation = useCallback((href: string) => {
+    if (!user && hasEdited) {
+      setPendingNavigation(href)
+      setShowUnsavedWarning(true)
+    } else {
+      router.push(href)
+    }
+  }, [user, hasEdited, router])
+
+  const confirmNavigation = useCallback(() => {
+    if (pendingNavigation) {
+      router.push(pendingNavigation)
+    }
+    setShowUnsavedWarning(false)
+    setPendingNavigation(null)
+  }, [pendingNavigation, router])
+
   useCursorTracking(containerRef)
 
   const regionsMap = document.regions.reduce((acc, region) => {
@@ -122,6 +166,7 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
   }, [commentDialog, document.id, fetchCommentData])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
+    setHasEdited(true)
     setDocument((prev) => ({
       ...prev,
       regions: prev.regions.map((r) =>
@@ -201,17 +246,49 @@ function DocumentViewerContent({ document: initialDocument }: DocumentViewerProp
         documentTitle={document.title}
       />
 
+      {/* Unsaved changes warning for anonymous users */}
+      <AlertDialog open={showUnsavedWarning} onOpenChange={setShowUnsavedWarning}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Document not saved</AlertDialogTitle>
+            <AlertDialogDescription>
+              You&apos;re not signed in, so this document won&apos;t be saved. Create an account to save your work and access it later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmNavigation}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Leave anyway
+            </AlertDialogAction>
+            <AlertDialogAction 
+              onClick={() => {
+                setShowUnsavedWarning(false)
+                router.push('/auth/sign-up?redirect=' + encodeURIComponent('/documents/' + document.id))
+              }}
+            >
+              Sign up to save
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Mobile-friendly Header */}
       <header className="bg-white shrink-0" style={{ borderBottom: '1px solid #e0e0e0' }}>
         {/* Top bar with title and actions */}
         <div className="flex items-center justify-between px-2 sm:px-4 py-2 gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             {/* Back/Document icon */}
-            <Link href="/" className="flex items-center justify-center shrink-0">
+            <button 
+              onClick={() => handleNavigation('/')} 
+              className="flex items-center justify-center shrink-0"
+            >
               <div className="size-9 sm:size-10 rounded flex items-center justify-center bg-blue-50 hover:bg-blue-100 transition-colors">
                 <FileText className="size-5 sm:size-6 text-blue-600" />
               </div>
-            </Link>
+            </button>
             
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">

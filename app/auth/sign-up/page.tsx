@@ -51,7 +51,7 @@ export default function SignUpPage() {
           <Link href="/" className="flex items-center gap-2 group">
             <ArrowLeft className="size-4 text-muted-foreground group-hover:text-foreground transition-colors" />
             <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Editor</span>
+            <span className="font-semibold">HTML Docs</span>
           </Link>
         </div>
       </header>

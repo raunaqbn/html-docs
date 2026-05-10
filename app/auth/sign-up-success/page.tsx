@@ -9,7 +9,7 @@ export default function SignUpSuccessPage() {
         <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Editor</span>
+            <span className="font-semibold">HTML Docs</span>
           </Link>
         </div>
       </header>
