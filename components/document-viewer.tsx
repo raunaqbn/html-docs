@@ -48,6 +48,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
   const [showShareDialog, setShowShareDialog] = useState(false)
+  const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [hasEdited, setHasEdited] = useState(false)
@@ -279,6 +280,37 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Sign-in prompt for sharing */}
+      <AlertDialog open={showSignInPrompt} onOpenChange={setShowSignInPrompt}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sign in to share</AlertDialogTitle>
+            <AlertDialogDescription>
+              Create an account or sign in to share this document with others. Your document will be saved to your account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                setShowSignInPrompt(false)
+                router.push('/auth/login?redirect=' + encodeURIComponent('/documents/' + document.id))
+              }}
+            >
+              Sign in
+            </AlertDialogAction>
+            <AlertDialogAction 
+              onClick={() => {
+                setShowSignInPrompt(false)
+                router.push('/auth/sign-up?redirect=' + encodeURIComponent('/documents/' + document.id))
+              }}
+            >
+              Create account
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Mobile-friendly Header */}
       <header className="bg-white shrink-0" style={{ borderBottom: '1px solid #e0e0e0' }}>
         {/* Top bar with title and actions */}
@@ -356,16 +388,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               </Popover>
             </div>
 
-            {/* Share button - only show for signed-in users */}
-            {user && (
-              <button
-                onClick={() => setShowShareDialog(true)}
-                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
-              >
-                <Share2 className="size-4" />
-                <span className="hidden sm:inline">Share</span>
-              </button>
-            )}
+            {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
+            <button
+              onClick={() => {
+                if (user) {
+                  setShowShareDialog(true)
+                } else {
+                  setShowSignInPrompt(true)
+                }
+              }}
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-[#c2e7ff] hover:bg-[#a8d4f0] transition-colors text-sm font-medium text-gray-800"
+            >
+              <Share2 className="size-4" />
+              <span className="hidden sm:inline">Share</span>
+            </button>
 
             {/* Export button */}
             <button
