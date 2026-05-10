@@ -48,6 +48,11 @@ export function ShadowDomViewer({
   const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
   const lastSavedContentRef = useRef<Record<string, string>>({})
   const interactivePatternsRef = useRef<PatternCleanup[]>([])
+  // Snapshot of the last `regions` object we synced into the DOM. We use it
+  // to diff against the next `regions` value so we only touch elements whose
+  // stored content actually changed — preserving comment <mark> wrappers and
+  // any other DOM annotations on regions that didn't change.
+  const previousRegionsRef = useRef<Record<string, string>>({})
   
   // Use refs for callbacks so they can be updated without rebuilding Shadow DOM
   const onRegionFocusRef = useRef(onRegionFocus)
@@ -479,16 +484,23 @@ export function ShadowDomViewer({
   // The main effect above only runs on `html` changes so we don't lose focus /
   // cursor position while typing. That means changes coming in from
   // collaborators (via Liveblocks) never reach the DOM unless we patch them
-  // in here. We update each region's innerHTML directly, skipping any region
-  // that is currently focused so we don't disrupt the local user's typing.
+  // in here. We diff against `previousRegionsRef` so unchanged regions are
+  // left completely alone — this is what protects comment <mark> wrappers
+  // and any other DOM annotations from being clobbered.
   useEffect(() => {
     if (!shadowRootRef.current) return
     const shadowRoot = shadowRootRef.current
     const activeElement = (shadowRoot as unknown as { activeElement?: Element | null }).activeElement
     
     Object.entries(regions).forEach(([regionKey, content]) => {
-      // If the content matches what we last saved, the local DOM already
-      // reflects it (this handles the local echo from our own edits).
+      const prev = previousRegionsRef.current[regionKey]
+      
+      // Region content didn't change since last sync — DOM is already correct
+      // and may contain <mark> highlights we must not strip.
+      if (prev === content) return
+      
+      // Local echo: this is content the local user just saved themselves;
+      // the DOM already reflects it.
       if (lastSavedContentRef.current[regionKey] === content) return
       
       const escapedKey = regionKey.replace(/"/g, '\\"')
@@ -500,13 +512,12 @@ export function ShadowDomViewer({
       // Don't overwrite the element the local user is currently editing.
       if (activeElement === element) return
       
-      // Only patch if the rendered content actually differs from the new
-      // remote content — otherwise we'd uselessly thrash the DOM.
-      if (element.innerHTML !== content) {
-        element.innerHTML = content
-      }
+      element.innerHTML = content
       lastSavedContentRef.current[regionKey] = content
     })
+    
+    // Snapshot AFTER processing so the next sync compares against this state.
+    previousRegionsRef.current = { ...regions }
   }, [regions])
 
   // Update comment indicators when they change
@@ -527,11 +538,14 @@ export function ShadowDomViewer({
         el.classList.add('has-comments')
       }
     })
-  }, [regionsWithComments])
+    // Re-run when html rebuilds so indicators are re-applied to the fresh DOM.
+  }, [regionsWithComments, html])
 
-  // Apply comment highlights when they change
+  // Apply comment highlights when they change, when regions update (since
+  // that may have rewritten the innerHTML of a region and stripped marks),
+  // or when the underlying html rebuilds (which fully resets the Shadow DOM).
   useEffect(() => {
-    if (!shadowRootRef.current || commentHighlights.length === 0) return
+    if (!shadowRootRef.current) return
     
     const shadowRoot = shadowRootRef.current
     
@@ -586,7 +600,7 @@ export function ShadowDomViewer({
         }
       }
     })
-  }, [commentHighlights])
+  }, [commentHighlights, regions, html])
 
   // Update active region styling
   useEffect(() => {
