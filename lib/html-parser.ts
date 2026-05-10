@@ -14,6 +14,12 @@ const EDITABLE_SELECTORS = [
   'a', 'label', 'button'
 ]
 
+// Block-level elements that should be treated as single editable regions
+// even if they contain nested elements (like <pre> with <code> inside)
+const BLOCK_EDITABLE_SELECTORS = [
+  'pre', 'code'
+]
+
 // Dangerous attributes to remove
 const DANGEROUS_ATTRS = [
   'onerror', 'onload', 'onclick', 'onmouseover', 'onmouseout',
@@ -62,7 +68,68 @@ export function parseHtml(rawHtml: string): ParsedDocument {
   const regions: Record<string, string> = {}
   let shellHtml = cleanHtml
   
-  // Find elements matching our selectors and mark them
+  // Track which parts of the document have been processed
+  // to avoid double-processing nested elements
+  const processedRanges: Array<{ start: number; end: number }> = []
+  
+  // Helper to check if a position is within a processed range
+  const isWithinProcessedRange = (start: number, end: number): boolean => {
+    return processedRanges.some(range => 
+      (start >= range.start && start < range.end) ||
+      (end > range.start && end <= range.end)
+    )
+  }
+  
+  // First pass: Handle block-level elements (like <pre>) that should be 
+  // treated as single editable regions even with nested content
+  for (const selector of BLOCK_EDITABLE_SELECTORS) {
+    // Match opening tags for block editable elements
+    // Use a more robust regex that handles nested tags
+    const tagRegex = new RegExp(
+      `<(${selector})([^>]*)>([\\s\\S]*?)<\\/${selector}>`,
+      'gi'
+    )
+    
+    shellHtml = shellHtml.replace(tagRegex, (match, tag, attrs, content, offset) => {
+      // Skip if already marked
+      if (attrs.includes('data-editable-region')) {
+        return match
+      }
+      
+      // Skip empty content
+      if (!content.trim()) {
+        return match
+      }
+      
+      // Skip if this element is inside a <pre> that's already processed
+      // (handles nested <code> inside <pre>)
+      const lowerTag = tag.toLowerCase()
+      if (lowerTag === 'code') {
+        // Check if we're inside a <pre> tag by looking backwards
+        const beforeMatch = shellHtml.slice(0, offset)
+        const lastPreOpen = beforeMatch.lastIndexOf('<pre')
+        const lastPreClose = beforeMatch.lastIndexOf('</pre')
+        
+        // If there's a <pre> open tag after the last </pre> close,
+        // we're inside a <pre> and should skip this <code>
+        if (lastPreOpen > lastPreClose && lastPreOpen >= 0) {
+          return match
+        }
+      }
+      
+      // Generate a unique key for this region
+      const regionKey = `region-${randomUUID().slice(0, 8)}`
+      regions[regionKey] = content
+      
+      // Track this as processed
+      processedRanges.push({ start: offset, end: offset + match.length })
+      
+      // Return the element with data attribute and placeholder
+      return `<${tag}${attrs} data-editable-region="${regionKey}">{{${regionKey}}}</${tag}>`
+    })
+  }
+  
+  // Second pass: Handle inline editable elements
   for (const selector of EDITABLE_SELECTORS) {
     // Match opening tags for editable elements
     const tagRegex = new RegExp(
@@ -70,10 +137,28 @@ export function parseHtml(rawHtml: string): ParsedDocument {
       'gi'
     )
     
-    shellHtml = shellHtml.replace(tagRegex, (match, tag, attrs, content) => {
+    shellHtml = shellHtml.replace(tagRegex, (match, tag, attrs, content, offset) => {
       // Skip if it's already marked or if content is empty/whitespace only
       if (attrs.includes('data-editable-region') || !content.trim()) {
         return match
+      }
+      
+      // Skip if this is inside a code block or pre element
+      // by checking if parent contains data-editable-region already
+      const beforeMatch = shellHtml.slice(Math.max(0, offset - 500), offset)
+      const afterMatch = shellHtml.slice(offset + match.length, offset + match.length + 500)
+      
+      // Check if we're inside a <pre> or <code> that's already been processed
+      if (beforeMatch.includes('data-editable-region') && 
+          !afterMatch.includes('</pre>') && 
+          !afterMatch.includes('</code>')) {
+        // Might be inside, but this check is imperfect
+        // Let's do a more thorough check
+        const lastPreOpen = beforeMatch.lastIndexOf('<pre')
+        const lastPreClose = beforeMatch.lastIndexOf('</pre')
+        if (lastPreOpen > lastPreClose) {
+          return match // Inside a pre tag
+        }
       }
       
       // Skip elements that contain other editable elements (like divs containing paragraphs)
@@ -82,6 +167,11 @@ export function parseHtml(rawHtml: string): ParsedDocument {
       )
       
       if (hasNestedEditable) {
+        return match
+      }
+      
+      // Skip if content contains already-marked regions (placeholders)
+      if (content.includes('{{region-')) {
         return match
       }
       
