@@ -45,6 +45,12 @@ export type RoomEvent =
   | {
       type: "COMMENTS_CHANGED"
     }
+  // Fired when a region is added/duplicated/deleted, i.e. the document's
+  // structure (not just region content) changed. Other sessions trigger a
+  // router.refresh() to pick up the new shell HTML.
+  | {
+      type: "REGIONS_CHANGED"
+    }
 
 // Thread metadata for comments
 export type ThreadMetadata = {

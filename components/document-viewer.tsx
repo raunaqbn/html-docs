@@ -17,7 +17,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
-import { getRenderedHtml, redetectRegions } from '@/lib/actions/documents'
+import { getRenderedHtml, redetectRegions, duplicateRegion, insertEmptyRegion, deleteRegion } from '@/lib/actions/documents'
 import { Sparkles } from 'lucide-react'
 import {
   DropdownMenu,
@@ -129,6 +129,49 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     await fetchCommentData()
     broadcast({ type: 'COMMENTS_CHANGED' })
   }, [fetchCommentData, broadcast])
+
+  // Region structure changes (duplicate / insert / delete) modify the shell
+  // HTML stored in the DB, so we have to refresh the page to pick up the new
+  // structure. Other sessions get notified via REGIONS_CHANGED so they
+  // refresh too instead of seeing stale layout.
+  useEventListener(({ event }) => {
+    if (event.type === 'REGIONS_CHANGED') {
+      router.refresh()
+    }
+  })
+
+  const handleDuplicateRegion = useCallback(async (regionKey: string) => {
+    if (isShared) return
+    const result = await duplicateRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't duplicate: ${result.error}`)
+      return
+    }
+    broadcast({ type: 'REGIONS_CHANGED' })
+    router.refresh()
+  }, [document.id, isShared, broadcast, router])
+
+  const handleInsertBelow = useCallback(async (regionKey: string) => {
+    if (isShared) return
+    const result = await insertEmptyRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't insert: ${result.error}`)
+      return
+    }
+    broadcast({ type: 'REGIONS_CHANGED' })
+    router.refresh()
+  }, [document.id, isShared, broadcast, router])
+
+  const handleDeleteRegion = useCallback(async (regionKey: string) => {
+    if (isShared) return
+    const result = await deleteRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't delete: ${result.error}`)
+      return
+    }
+    broadcast({ type: 'REGIONS_CHANGED' })
+    router.refresh()
+  }, [document.id, isShared, broadcast, router])
 
   // Warn anonymous users before leaving with unsaved changes
   useEffect(() => {
@@ -297,6 +340,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           x={contextMenu.x}
           y={contextMenu.y}
           hasSelection={contextMenu.selectedText.length > 0}
+          hasRegion={!isShared && contextMenu.regionKey.length > 0}
           onClose={() => setContextMenu(null)}
           onComment={() => {
             setCommentDialog({
@@ -311,6 +355,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             setActivePanel('suggestions')
             setContextMenu(null)
           }}
+          onDuplicateRegion={() => handleDuplicateRegion(contextMenu.regionKey)}
+          onInsertBelow={() => handleInsertBelow(contextMenu.regionKey)}
+          onDeleteRegion={() => handleDeleteRegion(contextMenu.regionKey)}
         />
       )}
 
