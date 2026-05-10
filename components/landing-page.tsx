@@ -1,0 +1,251 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import {
+  FileText,
+  Sparkles,
+  MessageSquare,
+  Users,
+  Eye,
+  Copy,
+  Check,
+  ArrowRight,
+} from 'lucide-react'
+import Link from 'next/link'
+import { ImportDialog } from '@/components/import-dialog'
+import { UserMenu } from '@/components/user-menu'
+
+// Example prompt for users to copy.
+const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
+
+/**
+ * Marketing landing page shown to anonymous visitors. Authenticated users
+ * are redirected server-side to /documents in app/page.tsx, so this
+ * component never has to handle the signed-in state.
+ */
+export function LandingPage() {
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [showImportDialog, setShowImportDialog] = useState(false)
+  const [prefillHtml, setPrefillHtml] = useState('')
+  const [showPasteToast, setShowPasteToast] = useState(false)
+
+  // Paste-to-import detection
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData('text') || ''
+      if (
+        text.includes('<!DOCTYPE') ||
+        text.includes('<html') ||
+        (text.includes('<') &&
+          text.includes('>') &&
+          (text.includes('<div') ||
+            text.includes('<p>') ||
+            text.includes('<h1') ||
+            text.includes('<head') ||
+            text.includes('<body')))
+      ) {
+        e.preventDefault()
+        setPrefillHtml(text)
+        setShowImportDialog(true)
+        setShowPasteToast(true)
+        setTimeout(() => setShowPasteToast(false), 3000)
+      }
+    }
+
+    document.addEventListener('paste', handlePaste)
+    return () => document.removeEventListener('paste', handlePaste)
+  }, [])
+
+  const handleCopyPrompt = async () => {
+    await navigator.clipboard.writeText(EXAMPLE_PROMPT)
+    setCopiedPrompt(true)
+    setTimeout(() => setCopiedPrompt(false), 2000)
+  }
+
+  return (
+    <main className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <FileText className="size-5 text-accent" />
+            <span className="font-semibold">HTML Docs</span>
+          </Link>
+          <UserMenu />
+        </div>
+      </header>
+
+      {/* Paste Toast */}
+      {showPasteToast && (
+        <div className="fixed top-4 right-4 z-50 bg-card border border-border shadow-lg rounded-lg px-4 py-3 flex items-center gap-3 animate-in slide-in-from-top-2">
+          <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center">
+            <Sparkles className="size-4 text-accent" />
+          </div>
+          <p className="text-sm">Looks like HTML — ready to import?</p>
+        </div>
+      )}
+
+      {/* Hero Section */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-16 md:py-24">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Left: Copy */}
+            <div>
+              <p className="eyebrow mb-4">AI-GENERATED DOCS, MADE COLLABORATIVE</p>
+              <h1 className="font-serif text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1] mb-6">
+                Edit HTML from Claude like a Google Doc.
+              </h1>
+              <p className="text-lg text-muted-foreground mb-8 max-w-lg">
+                Paste any HTML from Claude, ChatGPT, or Gemini. Edit, comment, and
+                collaborate with your team in real time — no code, no setup.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <ImportDialog
+                  open={showImportDialog}
+                  onOpenChange={setShowImportDialog}
+                  prefillHtml={prefillHtml}
+                  onImport={() => setPrefillHtml('')}
+                />
+              </div>
+            </div>
+
+            {/* Right: Illustration */}
+            <div className="relative hidden md:block">
+              <div
+                className="relative bg-card rounded-xl border shadow-lg overflow-hidden"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div
+                  className="p-4 border-b bg-muted/30"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="size-6 rounded-full bg-[#d97757]" />
+                    <span className="text-xs font-medium text-muted-foreground">Claude</span>
+                  </div>
+                  <div className="bg-muted rounded-lg p-3">
+                    <code className="text-xs text-muted-foreground font-mono">
+                      {'<html><head>...'}
+                      <span className="animate-pulse">|</span>
+                    </code>
+                  </div>
+                </div>
+
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+                  <div className="size-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-lg">
+                    <ArrowRight className="size-5" />
+                  </div>
+                </div>
+
+                <div className="p-4 bg-white">
+                  <div className="flex items-center gap-2 mb-3">
+                    <FileText className="size-4 text-accent" />
+                    <span className="text-xs font-medium">My Document</span>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-4 bg-foreground/80 rounded w-3/4" />
+                    <div className="h-3 bg-muted-foreground/30 rounded w-full" />
+                    <div className="h-3 bg-muted-foreground/30 rounded w-5/6" />
+                  </div>
+                  <div className="mt-4 flex items-center gap-2">
+                    <div className="flex -space-x-2">
+                      <div className="size-6 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-[10px] text-white font-medium">
+                        A
+                      </div>
+                      <div className="size-6 rounded-full bg-green-500 border-2 border-white flex items-center justify-center text-[10px] text-white font-medium">
+                        B
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground">2 collaborators</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-16">
+          <div className="grid md:grid-cols-3 gap-8 md:gap-12">
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
+                  1
+                </div>
+                <h3 className="font-serif text-lg font-semibold">Generate HTML with any AI</h3>
+              </div>
+              <p className="text-muted-foreground text-sm leading-relaxed mb-4">
+                Ask Claude, ChatGPT, or Gemini to make a webpage, report, resume,
+                landing page, or anything else.
+              </p>
+              <button
+                onClick={handleCopyPrompt}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted hover:bg-muted/80 transition-colors text-xs font-medium"
+              >
+                {copiedPrompt ? (
+                  <>
+                    <Check className="size-3 text-green-600" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-3" />
+                    Copy example prompt
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
+                  2
+                </div>
+                <h3 className="font-serif text-lg font-semibold">Import to this editor</h3>
+              </div>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                Click Import HTML and paste your code, or upload an .html file. Your
+                document is ready in seconds.
+              </p>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
+                  3
+                </div>
+                <h3 className="font-serif text-lg font-semibold">Edit and collaborate</h3>
+              </div>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                Make changes, leave comments, share a link. Everyone sees updates
+                live — just like Google Docs.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Reassurance Row */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-6">
+          <div className="flex flex-wrap items-center justify-center gap-6 md:gap-12 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Users className="size-4 text-accent" />
+              <span>Real-time multiplayer cursors</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MessageSquare className="size-4 text-accent" />
+              <span>Comments and version history</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Eye className="size-4 text-accent" />
+              <span>No account required to view</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
