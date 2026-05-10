@@ -475,6 +475,40 @@ export function ShadowDomViewer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, documentId, readOnly])
 
+  // Apply remote region updates surgically without rebuilding the Shadow DOM.
+  // The main effect above only runs on `html` changes so we don't lose focus /
+  // cursor position while typing. That means changes coming in from
+  // collaborators (via Liveblocks) never reach the DOM unless we patch them
+  // in here. We update each region's innerHTML directly, skipping any region
+  // that is currently focused so we don't disrupt the local user's typing.
+  useEffect(() => {
+    if (!shadowRootRef.current) return
+    const shadowRoot = shadowRootRef.current
+    const activeElement = (shadowRoot as unknown as { activeElement?: Element | null }).activeElement
+    
+    Object.entries(regions).forEach(([regionKey, content]) => {
+      // If the content matches what we last saved, the local DOM already
+      // reflects it (this handles the local echo from our own edits).
+      if (lastSavedContentRef.current[regionKey] === content) return
+      
+      const escapedKey = regionKey.replace(/"/g, '\\"')
+      const element = shadowRoot.querySelector(
+        `[data-editable-region="${escapedKey}"]`
+      ) as HTMLElement | null
+      if (!element) return
+      
+      // Don't overwrite the element the local user is currently editing.
+      if (activeElement === element) return
+      
+      // Only patch if the rendered content actually differs from the new
+      // remote content — otherwise we'd uselessly thrash the DOM.
+      if (element.innerHTML !== content) {
+        element.innerHTML = content
+      }
+      lastSavedContentRef.current[regionKey] = content
+    })
+  }, [regions])
+
   // Update comment indicators when they change
   useEffect(() => {
     if (!shadowRootRef.current) return
