@@ -28,6 +28,7 @@ import {
 import { ShareDialog } from '@/components/share-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
+import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
 // Liveblocks broadcast/listener hooks were used for cross-session comment
 // and region sync, both of which were causing tab-process crashes via
 // self-echo. Re-import when adding back collaborative features.
@@ -122,6 +123,44 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   useEffect(() => {
     fetchCommentData()
   }, [fetchCommentData])
+
+  // Real-time comment sync via Supabase Realtime postgres_changes.
+  //
+  // Server-mediated push (the way Google Docs / Notion / Linear actually
+  // do this): client mutates → DB → Postgres WAL → Supabase Realtime
+  // server fans out to every WebSocket subscriber with a matching filter.
+  // The originator's own mutation comes back too, but `fetchCommentData`
+  // is idempotent so the second fetch just reconciles — no loop possible.
+  //
+  // Replaces the prior Liveblocks-broadcast attempt which was peer-to-peer
+  // and had a self-echo / listener-accumulation failure mode that crashed
+  // the browser tab. See plans/fluffy-questing-peach.md for the rationale.
+  //
+  // One-time Supabase setup required: enable Realtime on document_comments
+  // (Database → Replication in the dashboard, or
+  // `ALTER PUBLICATION supabase_realtime ADD TABLE public.document_comments;`).
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient()
+    const channel = supabase
+      .channel(`document_comments:${document.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'document_comments',
+          filter: `document_id=eq.${document.id}`,
+        },
+        () => {
+          fetchCommentData()
+        },
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [document.id, fetchCommentData])
 
   // Comment refresh after any local mutation. Just re-fetch local state
   // and update highlights / panel.
