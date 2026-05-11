@@ -17,7 +17,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
-import { getRenderedHtml, redetectRegions, duplicateRegion, insertEmptyRegion, deleteRegion } from '@/lib/actions/documents'
+import { getRenderedHtml, redetectRegions } from '@/lib/actions/documents'
 import { Sparkles } from 'lucide-react'
 import {
   DropdownMenu,
@@ -141,99 +141,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     broadcast({ type: 'COMMENTS_CHANGED' })
   }, [fetchCommentData, broadcast])
 
-  // Region structure changes (duplicate / insert / delete) modify the shell
-  // HTML stored in the DB, so we have to refresh the page to pick up the new
-  // structure. Other sessions get notified via REGIONS_CHANGED so they
-  // refresh too instead of seeing stale layout.
-  useEventListener(({ event }) => {
-    if (event.type === 'REGIONS_CHANGED') {
-      // A peer mutated the structure. We don't have the new HTML in the
-      // event payload, so the only honest way to converge is a hard reload
-      // for OTHER sessions. The local session that made the change updates
-      // its own state directly from the server-action result (no reload).
-      if (typeof window !== 'undefined') window.location.reload()
-    }
-  })
-
-  // Region key the viewer should focus after the next render. Set by Enter,
-  // Cmd+D, or the right-click duplicate/insert actions; cleared (implicitly)
-  // when the next focus action sets a different key. Read by ShadowDomViewer.
-  const [pendingFocusKey, setPendingFocusKey] = useState<string | null>(null)
-
-  // Structural mutations apply the new state to local React state directly
-  // from the server-action result. No router.refresh, no window reload —
-  // both of those caused state divergence / reload loops. This is the
-  // doc-editor pattern (Google Docs / Notion): the action returns the
-  // new shape, the client mutates its own state, the broadcast tells
-  // peers to reconcile.
-  const handleDuplicateRegion = useCallback(async (regionKey: string) => {
-    if (isShared) return
-    const result = await duplicateRegion(document.id, regionKey)
-    if (!result.ok) {
-      toast.error(`Couldn't duplicate: ${result.error}`, { duration: 8000 })
-      return
-    }
-    setDocument((prev) => ({
-      ...prev,
-      html_content: result.newHtml,
-      regions: result.newRegionKey
-        ? [
-            ...prev.regions,
-            {
-              id: result.newRegionKey, // placeholder; the next full fetch carries the real id
-              document_id: prev.id,
-              region_key: result.newRegionKey,
-              content: result.newRegionContent ?? '',
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            } as DocumentWithRegions['regions'][number],
-          ]
-        : prev.regions,
-    }))
-    broadcast({ type: 'REGIONS_CHANGED' })
-  }, [document.id, isShared, broadcast])
-
-  const handleInsertBelow = useCallback(async (regionKey: string) => {
-    if (isShared) return
-    const result = await insertEmptyRegion(document.id, regionKey)
-    if (!result.ok) {
-      toast.error(`Couldn't insert: ${result.error}`, { duration: 8000 })
-      return
-    }
-    setDocument((prev) => ({
-      ...prev,
-      html_content: result.newHtml,
-      regions: result.newRegionKey
-        ? [
-            ...prev.regions,
-            {
-              id: result.newRegionKey,
-              document_id: prev.id,
-              region_key: result.newRegionKey,
-              content: result.newRegionContent ?? '',
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            } as DocumentWithRegions['regions'][number],
-          ]
-        : prev.regions,
-    }))
-    broadcast({ type: 'REGIONS_CHANGED' })
-  }, [document.id, isShared, broadcast])
-
-  const handleDeleteRegion = useCallback(async (regionKey: string) => {
-    if (isShared) return
-    const result = await deleteRegion(document.id, regionKey)
-    if (!result.ok) {
-      toast.error(`Couldn't delete: ${result.error}`, { duration: 8000 })
-      return
-    }
-    setDocument((prev) => ({
-      ...prev,
-      html_content: result.newHtml,
-      regions: prev.regions.filter((r) => r.region_key !== regionKey),
-    }))
-    broadcast({ type: 'REGIONS_CHANGED' })
-  }, [document.id, isShared, broadcast])
+  // NOTE: structural region mutations (duplicate / insert paragraph below /
+  // delete) were removed. They went through too many failure modes —
+  // server action latency on big docs, cheerio round-trip side effects,
+  // Liveblocks reconnect-and-replay cycles, page reloads that caused state
+  // divergence — and any single failure left the editor in a stuck "bad
+  // state" that propagated to comments, navigation, and rendering.
+  //
+  // The server actions still exist in lib/actions/documents.ts and the
+  // right-click menu / shortcut keys are wired to receive callbacks if we
+  // re-enable them. Don't reintroduce until we've moved structural state
+  // out of `documents.html_content` round-tripping (e.g., into the
+  // Liveblocks LiveMap as the source of truth, or with a per-region row
+  // ordering column so we don't have to rewrite the shell at all).
 
   // Warn anonymous users before leaving with unsaved changes
   useEffect(() => {
@@ -443,7 +363,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           x={contextMenu.x}
           y={contextMenu.y}
           hasSelection={contextMenu.selectedText.length > 0}
-          hasRegion={!isShared && contextMenu.regionKey.length > 0}
           onClose={() => setContextMenu(null)}
           onComment={() => {
             setCommentDialog({
@@ -458,9 +377,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             setActivePanel('suggestions')
             setContextMenu(null)
           }}
-          onDuplicateRegion={() => handleDuplicateRegion(contextMenu.regionKey)}
-          onInsertBelow={() => handleInsertBelow(contextMenu.regionKey)}
-          onDeleteRegion={() => handleDeleteRegion(contextMenu.regionKey)}
         />
       )}
 
@@ -775,9 +691,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActiveCommentId(commentId)
                 setActivePanel('comments')
               }}
-              onRegionEnter={isShared ? undefined : handleInsertBelow}
-              onRegionDuplicate={isShared ? undefined : handleDuplicateRegion}
-              focusRegion={pendingFocusKey}
             />
           </div>
         </div>
