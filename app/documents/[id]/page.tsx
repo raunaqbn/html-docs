@@ -2,6 +2,14 @@ import { notFound, redirect } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { claimDocument, getDocument } from '@/lib/actions/documents'
 
+// Always re-render on request. Combined with `window.location.reload()`
+// after structural mutations, this guarantees the client never sees a
+// stale doc — the prior failure mode was: delete a region, the DB
+// updated, but the client kept showing the deleted region forever
+// (because React state and the server-cached page diverged), and any
+// follow-up action failed with "region not found" until a manual reload.
+export const dynamic = 'force-dynamic'
+
 interface PageProps {
   params: Promise<{ id: string }>
   searchParams: Promise<{ claim?: string }>

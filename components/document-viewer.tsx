@@ -147,7 +147,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // refresh too instead of seeing stale layout.
   useEventListener(({ event }) => {
     if (event.type === 'REGIONS_CHANGED') {
-      router.refresh()
+      // Same reason as local mutations — soft refresh leaves React state
+      // out of sync with the server. Hard reload is the only reliable way
+      // until we have proper diff-and-apply.
+      if (typeof window !== 'undefined') window.location.reload()
     }
   })
 
@@ -156,49 +159,53 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // when the next focus action sets a different key. Read by ShadowDomViewer.
   const [pendingFocusKey, setPendingFocusKey] = useState<string | null>(null)
 
+  // Structural mutations end with a full window.location.reload() instead
+  // of router.refresh(). The soft refresh approach diverged client React
+  // state from the server (the local `document` state isn't auto-synced
+  // from props — and intentionally so, because that broke optimistic
+  // typing). Without sync, every follow-up action targeted a region the
+  // client thought existed but the server had already removed, returning
+  // "Region not found" and accumulating into total UI lockup.
+  // A hard reload is heavier but guaranteed-consistent and never gets
+  // stuck. Replace with a proper diff-and-apply once we have it.
+  const reloadDocument = () => {
+    if (typeof window !== 'undefined') {
+      window.location.reload()
+    }
+  }
+
   const handleDuplicateRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
-    console.log('[v0] duplicate region', regionKey)
     const result = await duplicateRegion(document.id, regionKey)
-    console.log('[v0] duplicate result', result)
     if (!result.ok) {
       toast.error(`Couldn't duplicate: ${result.error}`, { duration: 8000 })
       return
     }
-    if (result.newRegionKey) setPendingFocusKey(result.newRegionKey)
     broadcast({ type: 'REGIONS_CHANGED' })
-    router.refresh()
-  }, [document.id, isShared, broadcast, router])
+    reloadDocument()
+  }, [document.id, isShared, broadcast])
 
   const handleInsertBelow = useCallback(async (regionKey: string) => {
     if (isShared) return
-    console.log('[v0] insert region after', regionKey)
     const result = await insertEmptyRegion(document.id, regionKey)
-    console.log('[v0] insert result', result)
     if (!result.ok) {
       toast.error(`Couldn't insert: ${result.error}`, { duration: 8000 })
       return
     }
-    if (result.newRegionKey) setPendingFocusKey(result.newRegionKey)
     broadcast({ type: 'REGIONS_CHANGED' })
-    router.refresh()
-  }, [document.id, isShared, broadcast, router])
+    reloadDocument()
+  }, [document.id, isShared, broadcast])
 
   const handleDeleteRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
-    const t0 = performance.now()
-    console.log('[v0] delete region', regionKey)
     const result = await deleteRegion(document.id, regionKey)
-    const t1 = performance.now()
-    console.log(`[v0] delete result (server took ${(t1 - t0).toFixed(0)}ms)`, result)
     if (!result.ok) {
       toast.error(`Couldn't delete: ${result.error}`, { duration: 8000 })
       return
     }
     broadcast({ type: 'REGIONS_CHANGED' })
-    console.log('[v0] router.refresh()')
-    router.refresh()
-  }, [document.id, isShared, broadcast, router])
+    reloadDocument()
+  }, [document.id, isShared, broadcast])
 
   // Warn anonymous users before leaving with unsaved changes
   useEffect(() => {
@@ -373,8 +380,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       setIsRedetecting(true)
       const result = await redetectRegions(document.id)
       console.log("[v0] Re-detected regions:", result)
-      // Reload the page to fetch the newly parsed document and regions
-      router.refresh()
+      // Hard reload — the doc structure (regions / shell HTML) has changed
+      // and the local React state can't reconcile it cleanly.
       window.location.reload()
     } catch (error) {
       console.error("[v0] Re-detect regions failed:", error)
@@ -393,7 +400,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }
 
   const handleVersionRestore = () => {
-    router.refresh()
+    // Same reasoning as the structural mutations — restoring a version
+    // changes both regions and shell, so hard reload is the only path
+    // that won't leave the editor in a divergent state.
+    if (typeof window !== 'undefined') window.location.reload()
   }
 
   return (
