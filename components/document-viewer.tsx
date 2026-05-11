@@ -147,9 +147,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // refresh too instead of seeing stale layout.
   useEventListener(({ event }) => {
     if (event.type === 'REGIONS_CHANGED') {
-      // Same reason as local mutations — soft refresh leaves React state
-      // out of sync with the server. Hard reload is the only reliable way
-      // until we have proper diff-and-apply.
+      // A peer mutated the structure. We don't have the new HTML in the
+      // event payload, so the only honest way to converge is a hard reload
+      // for OTHER sessions. The local session that made the change updates
+      // its own state directly from the server-action result (no reload).
       if (typeof window !== 'undefined') window.location.reload()
     }
   })
@@ -159,21 +160,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // when the next focus action sets a different key. Read by ShadowDomViewer.
   const [pendingFocusKey, setPendingFocusKey] = useState<string | null>(null)
 
-  // Structural mutations end with a full window.location.reload() instead
-  // of router.refresh(). The soft refresh approach diverged client React
-  // state from the server (the local `document` state isn't auto-synced
-  // from props — and intentionally so, because that broke optimistic
-  // typing). Without sync, every follow-up action targeted a region the
-  // client thought existed but the server had already removed, returning
-  // "Region not found" and accumulating into total UI lockup.
-  // A hard reload is heavier but guaranteed-consistent and never gets
-  // stuck. Replace with a proper diff-and-apply once we have it.
-  const reloadDocument = () => {
-    if (typeof window !== 'undefined') {
-      window.location.reload()
-    }
-  }
-
+  // Structural mutations apply the new state to local React state directly
+  // from the server-action result. No router.refresh, no window reload —
+  // both of those caused state divergence / reload loops. This is the
+  // doc-editor pattern (Google Docs / Notion): the action returns the
+  // new shape, the client mutates its own state, the broadcast tells
+  // peers to reconcile.
   const handleDuplicateRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
     const result = await duplicateRegion(document.id, regionKey)
@@ -181,8 +173,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't duplicate: ${result.error}`, { duration: 8000 })
       return
     }
+    setDocument((prev) => ({
+      ...prev,
+      html_content: result.newHtml,
+      regions: result.newRegionKey
+        ? [
+            ...prev.regions,
+            {
+              id: result.newRegionKey, // placeholder; the next full fetch carries the real id
+              document_id: prev.id,
+              region_key: result.newRegionKey,
+              content: result.newRegionContent ?? '',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            } as DocumentWithRegions['regions'][number],
+          ]
+        : prev.regions,
+    }))
     broadcast({ type: 'REGIONS_CHANGED' })
-    reloadDocument()
   }, [document.id, isShared, broadcast])
 
   const handleInsertBelow = useCallback(async (regionKey: string) => {
@@ -192,8 +200,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't insert: ${result.error}`, { duration: 8000 })
       return
     }
+    setDocument((prev) => ({
+      ...prev,
+      html_content: result.newHtml,
+      regions: result.newRegionKey
+        ? [
+            ...prev.regions,
+            {
+              id: result.newRegionKey,
+              document_id: prev.id,
+              region_key: result.newRegionKey,
+              content: result.newRegionContent ?? '',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            } as DocumentWithRegions['regions'][number],
+          ]
+        : prev.regions,
+    }))
     broadcast({ type: 'REGIONS_CHANGED' })
-    reloadDocument()
   }, [document.id, isShared, broadcast])
 
   const handleDeleteRegion = useCallback(async (regionKey: string) => {
@@ -203,8 +227,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't delete: ${result.error}`, { duration: 8000 })
       return
     }
+    setDocument((prev) => ({
+      ...prev,
+      html_content: result.newHtml,
+      regions: prev.regions.filter((r) => r.region_key !== regionKey),
+    }))
     broadcast({ type: 'REGIONS_CHANGED' })
-    reloadDocument()
   }, [document.id, isShared, broadcast])
 
   // Warn anonymous users before leaving with unsaved changes
