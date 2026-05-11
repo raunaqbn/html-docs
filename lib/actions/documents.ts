@@ -130,27 +130,33 @@ export async function getDocuments() {
  */
 export async function getDocument(id: string): Promise<DocumentWithRegions | null> {
   const supabase = await createClient()
-  
+
   const { data: document, error: docError } = await supabase
     .from('documents')
     .select('*')
     .eq('id', id)
     .single()
-  
+
   if (docError || !document) {
     console.error('[v0] Get document error:', docError)
     return null
   }
-  
+
   const { data: regions, error: regionsError } = await supabase
     .from('editable_regions')
     .select('*')
     .eq('document_id', id)
-  
+
   if (regionsError) {
     console.error('[v0] Get regions error:', regionsError)
   }
-  
+
+  console.log(
+    `[v0] getDocument(${id}) → ${(regions ?? []).length} regions, html ${
+      (document.html_content as string | null)?.length ?? 0
+    } bytes`,
+  )
+
   return {
     ...document,
     regions: regions || [],
