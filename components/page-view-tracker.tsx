@@ -52,9 +52,21 @@ export function PageViewTracker() {
       // `keepalive` lets the request finish even if the user navigates away
       // mid-flight (e.g. clicked a link the moment the page rendered).
       keepalive: true,
-    }).catch(() => {
-      // Best-effort — silent failure is fine for analytics.
     })
+      .then(async (res) => {
+        // Log unconditionally so you can verify in DevTools whether the
+        // tracker is firing AND whether the server side is happy. If the
+        // dashboard shows 0 page views, the answer to "why?" is in here.
+        if (res.ok) {
+          console.log('[v0] tracked page view', pathname)
+        } else {
+          const body = await res.json().catch(() => ({}))
+          console.warn('[v0] track failed', { status: res.status, ...body })
+        }
+      })
+      .catch((err) => {
+        console.warn('[v0] track network error', err)
+      })
   }, [pathname])
 
   return null

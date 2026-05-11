@@ -122,6 +122,17 @@ async function loadStats() {
 
   const rows7d = (viewsRowsRes.data ?? []) as PageViewRow[]
 
+  // Capture any error from the page_views queries so we can surface a
+  // setup banner instead of silently rendering 0. Most common failure:
+  // the page_views table doesn't exist (Postgres code 42P01) because the
+  // SQL migration was never run.
+  const pageViewsError =
+    viewsTotalRes.error ??
+    viewsLast7Res.error ??
+    viewsLast30Res.error ??
+    viewsRowsRes.error ??
+    null
+
   // Unique visitors in the last 7 days = distinct visitor_id.
   const uniqueVisitorsLast7 = new Set(rows7d.map((r) => r.visitor_id)).size
 
@@ -146,6 +157,7 @@ async function loadStats() {
     commentsLast7: commentsLast7.count ?? 0,
     recentDocs: (recentDocsRes.data ?? []) as RecentDoc[],
     recentUsers: (recentUsersRes.data ?? []) as RecentUser[],
+    pageViewsError,
     viewsTotal: viewsTotalRes.count ?? 0,
     viewsLast7: viewsLast7Res.count ?? 0,
     viewsLast30: viewsLast30Res.count ?? 0,
@@ -212,6 +224,41 @@ export default async function AdminPage() {
             if you want their bot-filtered numbers.
           </p>
         </div>
+
+        {/* Page-views-table setup banner — surfaces missing-table or
+            permissions errors so we can stop staring at "0" wondering why. */}
+        {stats.pageViewsError && (
+          <div
+            className="rounded-xl border bg-card p-5"
+            style={{ borderColor: 'var(--destructive, var(--border))' }}
+          >
+            <p className="text-sm font-medium text-destructive mb-2">
+              Page-view stats are unavailable.
+            </p>
+            <p className="text-sm text-muted-foreground mb-3">
+              The <code className="font-mono text-xs bg-muted px-1 rounded">page_views</code> query
+              returned an error:{' '}
+              <code className="font-mono text-xs bg-muted px-1 rounded">
+                {(stats.pageViewsError as { code?: string }).code ?? '—'}
+              </code>{' '}
+              {stats.pageViewsError.message}
+            </p>
+            <p className="text-sm text-muted-foreground mb-2">
+              If the code is <code className="font-mono text-xs bg-muted px-1 rounded">42P01</code>,
+              the table doesn&apos;t exist yet. Run this in your Supabase SQL editor:
+            </p>
+            <pre className="text-xs bg-muted p-3 rounded-md overflow-x-auto">{`create table if not exists public.page_views (
+  id          uuid primary key default gen_random_uuid(),
+  path        text not null,
+  visitor_id  text not null,
+  user_id     uuid references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists page_views_created_at_idx on public.page_views (created_at desc);
+create index if not exists page_views_path_idx on public.page_views (path);
+alter table public.page_views enable row level security;`}</pre>
+          </div>
+        )}
 
         {/* Audience stat cards — page views first since that's the new
             information. Visits to /admin itself aren't tracked. */}
