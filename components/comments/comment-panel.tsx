@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
-import { ScrollArea } from '@/components/ui/scroll-area'
+// Using a plain div with overflow-y-auto instead of Radix ScrollArea
+// because ScrollArea needs explicit pixel heights to scroll, and this
+// panel uses flexbox-based height constraints.
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -27,6 +29,10 @@ interface CommentPanelProps {
   documentId: string
   activeRegion: string | null
   activeCommentId?: string | null
+  /** Pre-fetched comments from the parent. When provided the panel renders
+   *  immediately without a loading spinner — the parent already fetched on
+   *  page mount so there is no need to re-fetch on panel open. */
+  initialComments?: Comment[]
   onClose: () => void
   // Called whenever the panel mutates the comment set (create/update/delete/
   // resolve) so the parent can refresh `commentHighlights` and prevent
@@ -38,19 +44,23 @@ interface CommentPanelProps {
   // comment state up. Default 0 means "never bumped"; the panel still
   // does its own initial fetch on mount.
   refreshKey?: number
+  /** Called when the user clicks a comment card, so the parent can scroll the document to the highlight. */
+  onCommentCardClick?: (commentId: string) => void
 }
 
 // Comment Card Component - Google Docs style
-function CommentCard({ 
-  comment, 
+function CommentCard({
+  comment,
   documentId,
   isActive,
   onUpdate,
-}: { 
+  onClick,
+}: {
   comment: Comment
   documentId: string
   isActive: boolean
   onUpdate: () => void
+  onClick?: () => void
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
@@ -117,10 +127,11 @@ function CommentCard({
     <div
       ref={cardRef}
       data-comment-id={comment.id}
+      onClick={() => onClick?.()}
       className={cn(
-        'rounded-lg border bg-card shadow-sm transition-all duration-200',
-        isActive 
-          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md' 
+        'rounded-lg border bg-card shadow-sm transition-all duration-200 cursor-pointer',
+        isActive
+          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md'
           : 'border-border hover:shadow-md',
         comment.resolved && 'opacity-60'
       )}
@@ -386,9 +397,9 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange, refreshKey = 0 }: CommentPanelProps) {
-  const [comments, setComments] = useState<Comment[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+export function CommentPanel({ documentId, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
+  const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
+  const [isLoading, setIsLoading] = useState(!initialComments)
   const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
   const [newComment, setNewComment] = useState('')
   const [isAddingComment, setIsAddingComment] = useState(false)
@@ -407,14 +418,21 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     onCommentsChange?.()
   }, [fetchComments, onCommentsChange])
 
-  // Initial fetch on mount, plus re-fetch whenever the parent bumps
-  // refreshKey. The parent bumps it (a) immediately after the originator
-  // submits a comment, and (b) when a Realtime event arrives from any
-  // session — covers both "show my own comment fast" and "show remote
-  // comments without manual refresh".
+  // Re-fetch whenever the parent bumps refreshKey (after a mutation or a
+  // Realtime event). If initialComments was provided we skip the fetch on
+  // mount (refreshKey = 0) because the parent already has fresh data.
+  // When refreshKey > 0 we always re-fetch regardless.
+  const initializedRef = useRef(false)
   useEffect(() => {
+    if (!initializedRef.current) {
+      initializedRef.current = true
+      // Skip the very first run if the parent supplied initial data —
+      // we're already showing the right comments.
+      if (initialComments) return
+    }
     fetchComments()
-  }, [fetchComments, refreshKey])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey])
 
   // Switch to "all" tab when a comment is clicked from the document
   useEffect(() => {
@@ -459,7 +477,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     : 0
 
   return (
-    <div className="flex h-full flex-col bg-background">
+    <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2">
@@ -501,7 +519,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
       </div>
 
       {/* Comments list */}
-      <ScrollArea className="flex-1">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="p-4 space-y-3">
           {isLoading ? (
             <div className="text-center py-12">
@@ -527,11 +545,12 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
                 documentId={documentId}
                 isActive={comment.id === activeCommentId}
                 onUpdate={refreshAfterChange}
+                onClick={() => onCommentCardClick?.(comment.id)}
               />
             ))
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       {/* Add comment input at bottom (for region tab) */}
       {activeTab === 'region' && activeRegion && (
