@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
-import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink, Eye, UserCheck } from 'lucide-react'
+import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink, Eye, UserCheck, Activity, TrendingUp } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -46,9 +46,20 @@ interface RecentUser {
   created_at: string
 }
 
+interface AllDoc {
+  id: string
+  title: string | null
+  visibility: string | null
+  created_at: string
+  updated_at: string
+  owner_id: string | null
+}
+
 interface PageViewRow {
   path: string
   visitor_id: string
+  user_id: string | null
+  created_at: string
 }
 
 async function loadStats() {
@@ -99,9 +110,16 @@ async function loadStats() {
       .limit(10),
   ])
 
-  // Page-view stats. We pull all rows in the window (path + visitor_id only)
-  // so we can compute unique visitors and top pages in JS without needing a
-  // SQL function. Bounded by `.limit(50_000)` as a safety cap.
+  // All documents for the full list
+  const allDocsRes = await admin
+    .from('documents')
+    .select('id, title, visibility, created_at, updated_at, owner_id')
+    .order('updated_at', { ascending: false })
+    .limit(500)
+
+  // Page-view stats. We pull rows in the 30d window (path + visitor_id +
+  // user_id + created_at) so we can compute unique visitors, top pages,
+  // and DAU/MAU in JS without needing a SQL function.
   const [viewsTotalRes, viewsLast7Res, viewsLast30Res, viewsRowsRes] =
     await Promise.all([
       admin.from('page_views').select('*', { count: 'exact', head: true }),
@@ -115,12 +133,13 @@ async function loadStats() {
         .gte('created_at', THIRTY_DAYS_AGO()),
       admin
         .from('page_views')
-        .select('path, visitor_id')
-        .gte('created_at', SEVEN_DAYS_AGO())
+        .select('path, visitor_id, user_id, created_at')
+        .gte('created_at', THIRTY_DAYS_AGO())
         .limit(50_000),
     ])
 
-  const rows7d = (viewsRowsRes.data ?? []) as PageViewRow[]
+  const rows30d = (viewsRowsRes.data ?? []) as PageViewRow[]
+  const rows7d = rows30d.filter((r) => r.created_at >= SEVEN_DAYS_AGO())
 
   // Capture any error from the page_views queries so we can surface a
   // setup banner instead of silently rendering 0. Most common failure:
@@ -146,6 +165,44 @@ async function loadStats() {
     .slice(0, 10)
     .map(([path, count]) => ({ path, count }))
 
+  // DAU/MAU — distinct visitors per day for the last 30 days.
+  // "Active" = any page view. We compute both total visitors and
+  // authenticated (user_id != null) visitors.
+  const today = new Date()
+  const dauMap = new Map<string, Set<string>>() // date -> Set<visitor_id>
+  const dauAuthMap = new Map<string, Set<string>>() // date -> Set<user_id>
+  for (const row of rows30d) {
+    const day = row.created_at.slice(0, 10) // YYYY-MM-DD
+    if (!dauMap.has(day)) dauMap.set(day, new Set())
+    dauMap.get(day)!.add(row.visitor_id)
+    if (row.user_id) {
+      if (!dauAuthMap.has(day)) dauAuthMap.set(day, new Set())
+      dauAuthMap.get(day)!.add(row.user_id)
+    }
+  }
+
+  // Build a 30-day series (newest first)
+  const dauSeries: { date: string; visitors: number; users: number }[] = []
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - i)
+    const key = d.toISOString().slice(0, 10)
+    dauSeries.push({
+      date: key,
+      visitors: dauMap.get(key)?.size ?? 0,
+      users: dauAuthMap.get(key)?.size ?? 0,
+    })
+  }
+
+  // MAU = distinct visitors in the 30d window
+  const mauVisitors = new Set(rows30d.map((r) => r.visitor_id)).size
+  const mauUsers = new Set(rows30d.filter((r) => r.user_id).map((r) => r.user_id)).size
+
+  // Today's DAU
+  const todayKey = today.toISOString().slice(0, 10)
+  const dauToday = dauMap.get(todayKey)?.size ?? 0
+  const dauUsersToday = dauAuthMap.get(todayKey)?.size ?? 0
+
   return {
     docsTotal: docsTotal.count ?? 0,
     usersTotal: usersTotal.count ?? 0,
@@ -157,12 +214,18 @@ async function loadStats() {
     commentsLast7: commentsLast7.count ?? 0,
     recentDocs: (recentDocsRes.data ?? []) as RecentDoc[],
     recentUsers: (recentUsersRes.data ?? []) as RecentUser[],
+    allDocs: (allDocsRes.data ?? []) as AllDoc[],
     pageViewsError,
     viewsTotal: viewsTotalRes.count ?? 0,
     viewsLast7: viewsLast7Res.count ?? 0,
     viewsLast30: viewsLast30Res.count ?? 0,
     uniqueVisitorsLast7,
     topPages,
+    dauSeries,
+    dauToday,
+    dauUsersToday,
+    mauVisitors,
+    mauUsers,
   }
 }
 
@@ -438,6 +501,140 @@ alter table public.page_views enable row level security;`}</pre>
               </ul>
             )}
           </div>
+        </section>
+
+        {/* DAU / MAU */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            icon={Activity}
+            label="DAU (today)"
+            value={stats.dauToday}
+            sub={`${stats.dauUsersToday} authenticated`}
+          />
+          <StatCard
+            icon={TrendingUp}
+            label="MAU (30d)"
+            value={stats.mauVisitors}
+            sub={`${stats.mauUsers} authenticated`}
+          />
+        </section>
+
+        {/* DAU sparkline table — last 14 days */}
+        <section
+          className="rounded-xl border bg-card overflow-hidden"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div
+            className="px-5 py-4 border-b flex items-center justify-between"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <h2 className="font-serif text-lg font-semibold">Daily active visitors · last 14 days</h2>
+            <Activity className="size-4 text-muted-foreground" />
+          </div>
+          <div className="px-5 py-4">
+            <div className="flex items-end gap-1 h-24">
+              {stats.dauSeries.slice(0, 14).reverse().map((d) => {
+                const max = Math.max(...stats.dauSeries.slice(0, 14).map((x) => x.visitors), 1)
+                const pct = (d.visitors / max) * 100
+                return (
+                  <div key={d.date} className="flex-1 flex flex-col items-center gap-1" title={`${d.date}: ${d.visitors} visitors, ${d.users} users`}>
+                    <div
+                      className="w-full rounded-sm bg-accent/70 hover:bg-accent transition-colors min-h-[2px]"
+                      style={{ height: `${Math.max(pct, 2)}%` }}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex gap-1 mt-1">
+              {stats.dauSeries.slice(0, 14).reverse().map((d) => (
+                <div key={d.date} className="flex-1 text-center">
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(d.date + 'T00:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* All Documents */}
+        <section
+          className="rounded-xl border bg-card overflow-hidden"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div
+            className="px-5 py-4 border-b flex items-center justify-between"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <h2 className="font-serif text-lg font-semibold">
+              All documents ({stats.allDocs.length})
+            </h2>
+            <FileText className="size-4 text-muted-foreground" />
+          </div>
+          {stats.allDocs.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">No documents yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground uppercase tracking-wide" style={{ borderColor: 'var(--border)' }}>
+                    <th className="px-5 py-3 font-medium">Title</th>
+                    <th className="px-5 py-3 font-medium">Visibility</th>
+                    <th className="px-5 py-3 font-medium">Owner</th>
+                    <th className="px-5 py-3 font-medium">Created</th>
+                    <th className="px-5 py-3 font-medium">Updated</th>
+                    <th className="px-5 py-3 font-medium">Links</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.allDocs.map((doc, idx) => (
+                    <tr
+                      key={doc.id}
+                      className={idx !== stats.allDocs.length - 1 ? 'border-b' : ''}
+                      style={{ borderColor: 'var(--border)' }}
+                    >
+                      <td className="px-5 py-3 font-medium text-foreground max-w-[250px] truncate">
+                        {doc.title || 'Untitled'}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground capitalize">
+                        {doc.visibility ?? '—'}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {doc.owner_id ? (
+                          <span className="font-mono text-xs">{doc.owner_id.slice(0, 8)}…</span>
+                        ) : (
+                          <span className="text-xs italic">anonymous</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
+                        {formatDistanceToNow(new Date(doc.created_at), { addSuffix: true })}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
+                        {formatDistanceToNow(new Date(doc.updated_at), { addSuffix: true })}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/documents/${doc.id}`}
+                            className="text-xs text-accent hover:underline"
+                          >
+                            Edit
+                          </Link>
+                          <Link
+                            href={`/d/${doc.id}`}
+                            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                          >
+                            View
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </main>
