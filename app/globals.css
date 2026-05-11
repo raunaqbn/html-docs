@@ -151,6 +151,10 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+  button, [role="button"], a[href], label[for], select,
+  [type="checkbox"], [type="radio"], [type="submit"], [type="button"] {
+    cursor: pointer;
+  }
   
   /* Typography scale */
   h1 {
