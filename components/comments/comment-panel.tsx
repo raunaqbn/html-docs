@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
-import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send } from 'lucide-react'
+import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send, CheckCircle2 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 // Using a plain div with overflow-y-auto instead of Radix ScrollArea
 // because ScrollArea needs explicit pixel heights to scroll, and this
@@ -289,6 +289,14 @@ function CommentCard({
           </button>
         </div>
       )}
+
+      {/* Resolved status badge */}
+      {comment.resolved && (
+        <div className="border-t border-border px-4 py-2 flex items-center gap-1.5">
+          <CheckCircle2 className="size-3.5 text-green-600" />
+          <span className="text-xs text-green-600 font-medium">Resolved</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -400,9 +408,7 @@ function ReplyItem({
 export function CommentPanel({ documentId, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
   const [isLoading, setIsLoading] = useState(!initialComments)
-  const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
-  const [newComment, setNewComment] = useState('')
-  const [isAddingComment, setIsAddingComment] = useState(false)
+  const [activeTab, setActiveTab] = useState<'current' | 'past'>('current')
 
   const fetchComments = useCallback(async () => {
     setIsLoading(true)
@@ -434,22 +440,23 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey])
 
-  // Switch to "all" tab when a comment is clicked from the document
+  // When a comment highlight is clicked in the document, switch to Current
+  // (resolved comments don't have highlights, so it must be open).
   useEffect(() => {
     if (activeCommentId) {
-      setActiveTab('all')
+      setActiveTab('current')
     }
   }, [activeCommentId])
 
   // Get root comments (no parent)
   const rootComments = comments.filter(c => !c.parent_id)
-  
-  // Filter by region if needed
-  const displayedComments = activeTab === 'region' && activeRegion
-    ? rootComments.filter(c => c.region_key === activeRegion)
-    : rootComments
 
-  // Sort: active comment first, then by date (newest first)
+  const currentComments = rootComments.filter(c => !c.resolved)
+  const pastComments = rootComments.filter(c => c.resolved)
+
+  const displayedComments = activeTab === 'current' ? currentComments : pastComments
+
+  // Sort: active comment first, then newest first
   const sortedComments = [...displayedComments].sort((a, b) => {
     if (activeCommentId) {
       if (a.id === activeCommentId) return -1
@@ -457,24 +464,6 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
     }
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   })
-
-  const handleAddComment = async () => {
-    if (!newComment.trim() || !activeRegion) return
-    setIsAddingComment(true)
-    const result = await createComment(documentId, activeRegion, newComment)
-    setIsAddingComment(false)
-    if (!result.ok) {
-      toast.error(`Couldn't add comment: ${result.error}`)
-      return
-    }
-    setNewComment('')
-    refreshAfterChange()
-  }
-
-  const totalCount = rootComments.length
-  const regionCount = activeRegion 
-    ? rootComments.filter(c => c.region_key === activeRegion).length 
-    : 0
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
@@ -495,26 +484,26 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
       {/* Tabs */}
       <div className="flex gap-2 px-4 py-2 border-b border-border shrink-0">
         <button
-          onClick={() => setActiveTab('region')}
+          onClick={() => setActiveTab('current')}
           className={cn(
             'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-            activeTab === 'region'
+            activeTab === 'current'
               ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
-          This Region {activeRegion && `(${regionCount})`}
+          Current {currentComments.length > 0 && `(${currentComments.length})`}
         </button>
         <button
-          onClick={() => setActiveTab('all')}
+          onClick={() => setActiveTab('past')}
           className={cn(
             'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-            activeTab === 'all'
+            activeTab === 'past'
               ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
-          All ({totalCount})
+          Past {pastComments.length > 0 && `(${pastComments.length})`}
         </button>
       </div>
 
@@ -529,13 +518,15 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
             <div className="text-center py-12">
               <MessageSquare className="size-12 text-muted-foreground/30 mx-auto mb-3" />
               <p className="text-sm text-muted-foreground">
-                {activeTab === 'region' && activeRegion
-                  ? 'No comments on this region yet'
-                  : 'No comments on this document yet'}
+                {activeTab === 'current'
+                  ? 'No open comments'
+                  : 'No resolved comments yet'}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Select text and right-click to add a comment
-              </p>
+              {activeTab === 'current' && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Select text and right-click to add a comment
+                </p>
+              )}
             </div>
           ) : (
             sortedComments.map((comment) => (
@@ -552,33 +543,6 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
         </div>
       </div>
 
-      {/* Add comment input at bottom (for region tab) */}
-      {activeTab === 'region' && activeRegion && (
-        <div className="border-t border-border p-4 shrink-0">
-          <div className="flex items-start gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-600 text-white text-sm font-medium shrink-0">
-              U
-            </div>
-            <div className="flex-1">
-              <Textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Add a comment..."
-                className="min-h-20 text-sm resize-none"
-              />
-              <div className="flex justify-end mt-2">
-                <Button
-                  size="sm"
-                  onClick={handleAddComment}
-                  disabled={isAddingComment || !newComment.trim()}
-                >
-                  Comment
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
