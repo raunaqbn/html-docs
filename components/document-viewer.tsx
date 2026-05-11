@@ -28,7 +28,10 @@ import {
 import { ShareDialog } from '@/components/share-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
-import { useBroadcastEvent, useEventListener } from '@/liveblocks.config'
+// Liveblocks broadcast/listener hooks were used for cross-session comment
+// and region sync, both of which were causing tab-process crashes via
+// self-echo. Re-import when adding back collaborative features.
+// import { useBroadcastEvent, useEventListener } from '@/liveblocks.config'
 import type { DocumentWithRegions } from '@/lib/types'
 import {
   Popover,
@@ -120,26 +123,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     fetchCommentData()
   }, [fetchCommentData])
 
-  // Real-time comment sync. Other sessions broadcast COMMENTS_CHANGED
-  // whenever they create/edit/delete/resolve a comment; we re-fetch so the
-  // highlights and the panel stay in sync without a refresh. Liveblocks does
-  // not echo a session's own broadcasts back to it, so this only fires for
-  // remote changes.
-  const broadcast = useBroadcastEvent()
-  useEventListener(({ event }) => {
-    if (event.type === 'COMMENTS_CHANGED') {
-      fetchCommentData()
-    }
-  })
-
-  // Used as the panel's `onCommentsChange`: refresh local highlights AND
-  // notify everyone else. Wrapping it like this means every mutation site
-  // (create from context menu, panel-level add/reply/delete/resolve/edit)
-  // gets cross-session sync for free.
+  // Comment refresh after any local mutation. Just re-fetch local state
+  // and update highlights / panel.
+  //
+  // The previous version ALSO broadcast COMMENTS_CHANGED via Liveblocks
+  // and listened for it to trigger a re-fetch — intended for cross-session
+  // sync. Liveblocks docs say broadcasts don't echo to the sender, but in
+  // practice we observed runaway behavior consistent with a self-echo
+  // (fetch → broadcast → listener → fetch → …) leading to tab-process
+  // crashes when the comments panel was opened. Removed both ends of the
+  // loop. Cross-session comment sync is a paper cut at single-user scale;
+  // bring it back with explicit dedupe (last-broadcast timestamp guard)
+  // when there are real collaborators to test against.
   const refreshCommentsEverywhere = useCallback(async () => {
     await fetchCommentData()
-    broadcast({ type: 'COMMENTS_CHANGED' })
-  }, [fetchCommentData, broadcast])
+  }, [fetchCommentData])
 
   // NOTE: structural region mutations (duplicate / insert paragraph below /
   // delete) were removed. They went through too many failure modes —

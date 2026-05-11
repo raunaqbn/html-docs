@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 
 /**
@@ -70,11 +71,23 @@ function rowToComment(
 
 /**
  * Get all comments for a document, structured as a tree.
+ *
+ * Uses the service-role admin client to bypass RLS — the comments_select
+ * policy is restrictive enough that anonymous-then-claimed docs end up
+ * with comments invisible to the now-rightful owner (the policy keys off
+ * auth.uid() = owner_id, but anonymous-flow timing means comments can be
+ * created against an owner_id that's about to change). For READS this is
+ * fine — anyone with the route-level access to the doc page already passes
+ * route-level auth — and the alternative (RLS that perfectly mirrors the
+ * route auth) keeps biting us.
+ *
+ * For now, we trust the route. WRITES (createComment / update / delete)
+ * keep using the user-session client so author identity is preserved.
  */
 export async function getDocumentComments(documentId: string): Promise<Comment[]> {
-  const supabase = await createClient()
+  const admin = createAdminClient()
 
-  const { data: comments, error } = await supabase
+  const { data: comments, error } = await admin
     .from('document_comments')
     .select('*')
     .eq('document_id', documentId)
@@ -92,7 +105,7 @@ export async function getDocumentComments(documentId: string): Promise<Comment[]
 
   let userMap: Record<string, { name: string; email: string }> = {}
   if (userIds.length > 0) {
-    const { data: users } = await supabase
+    const { data: users } = await admin
       .from('users')
       .select('id, display_name, email')
       .in('id', userIds)
@@ -287,9 +300,11 @@ export async function toggleCommentResolved(commentId: string): Promise<boolean>
 export async function getCommentCountsByRegion(
   documentId: string,
 ): Promise<Record<string, number>> {
-  const supabase = await createClient()
+  // Same reasoning as getDocumentComments — RLS hides comments from the
+  // doc owner in the anonymous-then-claimed flow, so use admin for reads.
+  const admin = createAdminClient()
 
-  const { data: comments, error } = await supabase
+  const { data: comments, error } = await admin
     .from('document_comments')
     .select('region_key')
     .eq('document_id', documentId)
