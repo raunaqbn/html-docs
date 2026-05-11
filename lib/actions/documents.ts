@@ -13,6 +13,18 @@ function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
 }
 
+// Append a CSS declaration to an element's inline style attribute, merging
+// with whatever's already there (so we don't blow away author styles).
+function appendInlineStyle(el: cheerio.Cheerio<any>, decl: string) {
+  const existing = (el.attr('style') ?? '').trim()
+  const next = existing
+    ? existing.endsWith(';')
+      ? `${existing} ${decl}`
+      : `${existing}; ${decl}`
+    : decl
+  el.attr('style', next)
+}
+
 /**
  * Remove `<mark class="comment-highlight">…</mark>` wrappers, preserving
  * inner content. Comment highlights are a UI-only annotation painted by
@@ -491,11 +503,18 @@ export async function duplicateRegion(
     const sourceContent: string = srcRow?.content ?? ''
 
     const newKey = newRegionKey()
-    // Clone the same tag/attributes so styling is preserved. Strip data-editable-region
-    // and replace it with the new key, and replace inner placeholder with new placeholder.
+    // Clone the same tag/attributes so styling is preserved. Strip
+    // data-editable-region and replace it with the new key, and replace
+    // inner placeholder with new placeholder.
     const clone = original.clone()
     clone.attr('data-editable-region', newKey)
     clone.html(`{{${newKey}}}`)
+    // Add a small top margin so the duplicate doesn't crowd against the
+    // original or whatever lives below it. Most doc-style content already
+    // has paragraph spacing, but cloning between styled containers
+    // sometimes ends up with no breathing room because the original was
+    // relying on `:not(:last-child)` or sibling-selector spacing.
+    appendInlineStyle(clone, 'margin-top: 1em')
     original.after(clone)
 
     await saveShellAdmin(admin, documentId, $.html())
@@ -539,7 +558,7 @@ export async function insertEmptyRegion(
 
     const newKey = newRegionKey()
     const newEl = $(
-      `<${tagName} data-editable-region="${newKey}">{{${newKey}}}</${tagName}>`,
+      `<${tagName} data-editable-region="${newKey}" style="margin-top: 1em">{{${newKey}}}</${tagName}>`,
     )
     anchor.after(newEl)
 
