@@ -170,28 +170,24 @@ export function LandingPage() {
                 Paste any HTML from Claude, ChatGPT, or Gemini. Edit, comment, and
                 collaborate with your team in real time — no code, no setup.
               </p>
-              <div className="grid grid-cols-3 gap-3 max-w-lg">
+              <div className="space-y-3 max-w-lg">
                 {/* 1. Paste URL */}
-                <div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Link2 className="size-4 text-accent" />
-                    <span className="text-sm font-medium">Paste URL</span>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="url"
+                      placeholder="Paste any URL to start editing"
+                      value={heroUrl}
+                      onChange={(e) => { setHeroUrl(e.target.value); setHeroUrlError('') }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroImport() }}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
                   </div>
-                  <input
-                    type="url"
-                    placeholder="https://example.com"
-                    value={heroUrl}
-                    onChange={(e) => { setHeroUrl(e.target.value); setHeroUrlError('') }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleHeroImport() }}
-                    className="w-full px-3 py-2 rounded-lg bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent flex-1"
-                  />
-                  {heroUrlError && (
-                    <p className="text-xs text-destructive">{heroUrlError}</p>
-                  )}
                   <button
                     onClick={handleHeroImport}
                     disabled={!heroUrl || heroUrlLoading}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed mt-auto"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {heroUrlLoading ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -203,24 +199,32 @@ export function LandingPage() {
                     )}
                   </button>
                 </div>
+                {heroUrlError && (
+                  <p className="text-xs text-destructive">{heroUrlError}</p>
+                )}
 
-                {/* 2. Paste HTML */}
-                <div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <FileCode2 className="size-4 text-accent" />
-                    <span className="text-sm font-medium">Paste HTML</span>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="flex-1 h-px bg-border" />
+                  <span>or</span>
+                  <div className="flex-1 h-px bg-border" />
+                </div>
+
+                {/* 2. Paste HTML — same height as URL input */}
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      placeholder="Paste HTML code from Claude, ChatGPT, etc."
+                      value={heroHtml}
+                      onChange={(e) => setHeroHtml(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent font-mono"
+                    />
                   </div>
-                  <textarea
-                    placeholder="Paste code from Claude, ChatGPT, etc."
-                    value={heroHtml}
-                    onChange={(e) => setHeroHtml(e.target.value)}
-                    rows={2}
-                    className="w-full px-3 py-2 rounded-lg bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent resize-none font-mono flex-1"
-                  />
                   <button
                     onClick={handleHeroHtmlImport}
                     disabled={!heroHtml || heroHtmlLoading}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed mt-auto"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {heroHtmlLoading ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -233,34 +237,27 @@ export function LandingPage() {
                   </button>
                 </div>
 
-                {/* 3. Upload file */}
-                <div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Upload className="size-4 text-accent" />
-                    <span className="text-sm font-medium">Upload file</span>
-                  </div>
-                  <div
-                    className="flex-1 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 hover:border-accent/50 hover:bg-accent/5 transition-colors cursor-pointer py-4"
-                    onClick={() => document.getElementById('hero-file-upload')?.click()}
-                  >
-                    <Upload className="size-5 text-muted-foreground mb-1" />
-                    <p className="text-xs text-muted-foreground">.html / .htm</p>
-                  </div>
-                  <button
-                    onClick={() => document.getElementById('hero-file-upload')?.click()}
-                    disabled={heroHtmlLoading}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed mt-auto"
-                  >
-                    {heroHtmlLoading ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <>
-                        Upload
-                        <ArrowRight className="size-4" />
-                      </>
-                    )}
-                  </button>
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="flex-1 h-px bg-border" />
+                  <span>or</span>
+                  <div className="flex-1 h-px bg-border" />
                 </div>
+
+                {/* 3. Upload file — colored button */}
+                <button
+                  onClick={() => document.getElementById('hero-file-upload')?.click()}
+                  disabled={heroHtmlLoading}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {heroHtmlLoading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Upload className="size-4" />
+                      Upload .html file
+                    </>
+                  )}
+                </button>
                 <input
                   id="hero-file-upload"
                   type="file"
