@@ -111,7 +111,7 @@ export function ContextMenu({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+      className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
     >
       <Icon className="size-4 text-muted-foreground" />
       <span className="flex-1 text-left text-foreground">{label}</span>
