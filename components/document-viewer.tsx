@@ -792,7 +792,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
         {/* Side panels - full screen on mobile */}
         {activePanel === 'comments' && (
-          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card" style={{ borderColor: 'var(--border)' }}>
+          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card h-full overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <CommentPanel
               documentId={document.id}
               activeRegion={activeRegion}

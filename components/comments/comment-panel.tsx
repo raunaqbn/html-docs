@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
-import { ScrollArea } from '@/components/ui/scroll-area'
+// Using a plain div with overflow-y-auto instead of Radix ScrollArea
+// because ScrollArea needs explicit pixel heights to scroll, and this
+// panel uses flexbox-based height constraints.
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -506,7 +508,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
       </div>
 
       {/* Comments list */}
-      <ScrollArea className="flex-1">
+      <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="p-4 space-y-3">
           {isLoading ? (
             <div className="text-center py-12">
@@ -537,7 +539,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
             ))
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       {/* Add comment input at bottom (for region tab) */}
       {activeTab === 'region' && activeRegion && (
