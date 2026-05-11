@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
@@ -408,23 +409,52 @@ export type RegionMutationResult =
   | { ok: true; newRegionKey?: string }
   | { ok: false; error: string }
 
-async function loadShell(documentId: string) {
-  const supabase = await createClient()
-  const { data: doc, error } = await supabase
+/**
+ * Load the document shell via the service-role admin client AND verify
+ * that the caller (from the user-session client) actually owns the doc.
+ *
+ * Why admin: the structural mutations below need to UPDATE documents and
+ * INSERT into editable_regions, and the project's RLS policies don't
+ * uniformly grant those to owners (typing works because UPDATE on
+ * editable_regions is allowed, but duplicate/insert weren't going through).
+ * Doing the writes through the admin client bypasses RLS; the explicit
+ * owner check below is what keeps it safe.
+ */
+async function loadShellAsOwner(documentId: string) {
+  const userClient = await createClient()
+  const {
+    data: { user },
+  } = await userClient.auth.getUser()
+  if (!user) {
+    return { ok: false as const, error: 'Sign in to edit this document' }
+  }
+
+  const admin = createAdminClient()
+  const { data: doc, error } = await admin
     .from('documents')
-    .select('html_content')
+    .select('id, owner_id, html_content')
     .eq('id', documentId)
     .single()
-  if (error || !doc) return null
-  return { supabase, html: doc.html_content as string }
+  if (error || !doc) {
+    return { ok: false as const, error: 'Document not found' }
+  }
+  if (doc.owner_id !== user.id) {
+    return { ok: false as const, error: 'You do not have edit access to this document' }
+  }
+
+  return {
+    ok: true as const,
+    admin,
+    html: doc.html_content as string,
+  }
 }
 
-async function saveShell(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+async function saveShellAdmin(
+  admin: ReturnType<typeof createAdminClient>,
   documentId: string,
   html: string,
 ) {
-  const { error } = await supabase
+  const { error } = await admin
     .from('documents')
     .update({ html_content: html, updated_at: new Date().toISOString() })
     .eq('id', documentId)
@@ -440,9 +470,9 @@ export async function duplicateRegion(
   regionKey: string,
 ): Promise<RegionMutationResult> {
   try {
-    const loaded = await loadShell(documentId)
-    if (!loaded) return { ok: false, error: 'Document not found' }
-    const { supabase, html } = loaded
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
 
     const $ = cheerio.load(html, { xml: false })
     const original = $(`[data-editable-region="${regionKey}"]`).first()
@@ -452,7 +482,7 @@ export async function duplicateRegion(
 
     // Pull the source content from `editable_regions` rather than the shell
     // (the shell only holds the {{placeholder}}). Fall back to empty.
-    const { data: srcRow } = await supabase
+    const { data: srcRow } = await admin
       .from('editable_regions')
       .select('content')
       .eq('document_id', documentId)
@@ -468,9 +498,9 @@ export async function duplicateRegion(
     clone.html(`{{${newKey}}}`)
     original.after(clone)
 
-    await saveShell(supabase, documentId, $.html())
+    await saveShellAdmin(admin, documentId, $.html())
 
-    const { error: insertError } = await supabase
+    const { error: insertError } = await admin
       .from('editable_regions')
       .insert({
         document_id: documentId,
@@ -497,9 +527,9 @@ export async function insertEmptyRegion(
   tagName: 'p' | 'h2' | 'h3' = 'p',
 ): Promise<RegionMutationResult> {
   try {
-    const loaded = await loadShell(documentId)
-    if (!loaded) return { ok: false, error: 'Document not found' }
-    const { supabase, html } = loaded
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
 
     const $ = cheerio.load(html, { xml: false })
     const anchor = $(`[data-editable-region="${afterRegionKey}"]`).first()
@@ -513,9 +543,9 @@ export async function insertEmptyRegion(
     )
     anchor.after(newEl)
 
-    await saveShell(supabase, documentId, $.html())
+    await saveShellAdmin(admin, documentId, $.html())
 
-    const { error: insertError } = await supabase
+    const { error: insertError } = await admin
       .from('editable_regions')
       .insert({
         document_id: documentId,
@@ -541,9 +571,9 @@ export async function deleteRegion(
   regionKey: string,
 ): Promise<RegionMutationResult> {
   try {
-    const loaded = await loadShell(documentId)
-    if (!loaded) return { ok: false, error: 'Document not found' }
-    const { supabase, html } = loaded
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
 
     const $ = cheerio.load(html, { xml: false })
     const target = $(`[data-editable-region="${regionKey}"]`).first()
@@ -552,9 +582,9 @@ export async function deleteRegion(
     }
     target.remove()
 
-    await saveShell(supabase, documentId, $.html())
+    await saveShellAdmin(admin, documentId, $.html())
 
-    const { error: deleteError } = await supabase
+    const { error: deleteError } = await admin
       .from('editable_regions')
       .delete()
       .eq('document_id', documentId)
