@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import {
   FileText,
   Sparkles,
@@ -10,10 +10,15 @@ import {
   Copy,
   Check,
   ArrowRight,
+  Globe,
+  Loader2,
+  Link2,
 } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
+import { importDocument } from '@/lib/actions/documents'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
@@ -24,10 +29,31 @@ const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use 
  * component never has to handle the signed-in state.
  */
 export function LandingPage() {
+  const router = useRouter()
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
   const [prefillHtml, setPrefillHtml] = useState('')
   const [showPasteToast, setShowPasteToast] = useState(false)
+  const [heroUrl, setHeroUrl] = useState('')
+  const [heroUrlLoading, setHeroUrlLoading] = useState(false)
+  const [heroUrlError, setHeroUrlError] = useState('')
+
+  const handleHeroImport = useCallback(async () => {
+    if (!heroUrl) return
+    setHeroUrlLoading(true)
+    setHeroUrlError('')
+    try {
+      const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(heroUrl)}`)
+      if (!response.ok) throw new Error('Failed to fetch URL')
+      const data = await response.json()
+      const document = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
+      router.push(`/documents/${document.id}`)
+    } catch {
+      setHeroUrlError('Unable to fetch this URL. Try uploading or pasting HTML instead.')
+    } finally {
+      setHeroUrlLoading(false)
+    }
+  }, [heroUrl, router])
 
   // Paste-to-import detection
   useEffect(() => {
@@ -99,13 +125,46 @@ export function LandingPage() {
                 Paste any HTML from Claude, ChatGPT, or Gemini. Edit, comment, and
                 collaborate with your team in real time — no code, no setup.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <ImportDialog
-                  open={showImportDialog}
-                  onOpenChange={setShowImportDialog}
-                  prefillHtml={prefillHtml}
-                  onImport={() => setPrefillHtml('')}
-                />
+              <div className="space-y-3 max-w-lg">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="url"
+                      placeholder="Paste any URL to start editing"
+                      value={heroUrl}
+                      onChange={(e) => { setHeroUrl(e.target.value); setHeroUrlError('') }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroImport() }}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                  <button
+                    onClick={handleHeroImport}
+                    disabled={!heroUrl || heroUrlLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {heroUrlLoading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <>
+                        <Globe className="size-4" />
+                        Import
+                      </>
+                    )}
+                  </button>
+                </div>
+                {heroUrlError && (
+                  <p className="text-xs text-destructive">{heroUrlError}</p>
+                )}
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span>or</span>
+                  <ImportDialog
+                    open={showImportDialog}
+                    onOpenChange={setShowImportDialog}
+                    prefillHtml={prefillHtml}
+                    onImport={() => setPrefillHtml('')}
+                  />
+                </div>
               </div>
             </div>
 

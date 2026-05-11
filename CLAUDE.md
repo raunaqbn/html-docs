@@ -1,0 +1,82 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+HTML-Docs is a collaborative HTML document editor. Users import static HTML, which gets broken into editable regions rendered in a Shadow DOM, with real-time collaboration via Liveblocks and persistence in Supabase (PostgreSQL).
+
+**Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Supabase (Auth + DB), Liveblocks, shadcn/ui + Radix UI
+
+## Commands
+
+```bash
+pnpm dev              # Dev server on localhost:3000
+pnpm build            # Production build
+pnpm lint             # ESLint
+pnpm exec tsc --noEmit  # Type check
+```
+
+Package manager is **pnpm**. No test framework is configured.
+
+## Architecture
+
+### Region-Based Editing Model
+
+The core concept: imported HTML is split into independently editable **regions** (block-level elements like p, h1-h6, div, li, td, th, blockquote, etc.).
+
+1. **Import:** `lib/html-parser.ts` uses Cheerio to parse HTML → produces `shellHtml` (with `{{region-xxx}}` placeholders) + a `regions` map (region_key → content)
+2. **Storage:** `documents` table holds the shell HTML; `editable_regions` table holds each region's content separately
+3. **Rendering:** `components/shadow-dom-viewer.tsx` renders in a Shadow DOM for style isolation, replaces placeholders with actual content, makes each region `contenteditable`
+4. **Sync:** Liveblocks `LiveMap<string, string>` broadcasts region edits in real-time. On blur/debounce, content persists to Supabase
+
+### Key Files
+
+- **`components/shadow-dom-viewer.tsx`** — Shadow DOM renderer, contenteditable region handling, comment highlights, remote sync DOM patching
+- **`components/document-viewer.tsx`** — Main editor UI wrapping ShadowDomViewer with toolbar, panels, share dialog
+- **`lib/html-parser.ts`** — Cheerio-based HTML parser producing shell + regions
+- **`lib/interactive-patterns.ts`** — Restores interactivity (accordions, tabs, carousels, etc.) for imported HTML
+- **`lib/actions/documents.ts`** — Server actions for document/region CRUD. Uses `fetchAllRegions()` with pagination for docs with 1000+ regions
+- **`lib/actions/comments.ts`** — Comment server actions (tree-structured threads)
+- **`liveblocks.config.ts`** — Liveblocks Presence/Storage type definitions
+- **`app/api/liveblocks-auth/route.ts`** — Liveblocks auth endpoint (room ID = document ID)
+
+### Routes
+
+- `/` — Landing page (redirects to `/documents` if authenticated)
+- `/documents` — Dashboard listing user's documents
+- `/documents/[id]` — Authenticated document editor
+- `/d/[id]` — Public/shared document view
+- `/auth/login`, `/auth/sign-up` — Auth pages (Supabase OAuth)
+
+### Real-Time Collaboration (Liveblocks)
+
+Presence tracks cursor position, selected region, user name/color. Storage is a `LiveMap` of region_key → content. Room ID equals the document ID. Auth endpoint at `/api/liveblocks-auth`.
+
+### Database (Supabase PostgreSQL)
+
+Core tables: `documents`, `editable_regions`, `document_comments`, `document_collaborators`, `document_suggestions`, `document_versions`, `users`.
+
+**Important column names to verify before using:**
+- `document_comments` uses `user_id` and `user_name` (NOT `author_id`)
+- `users` uses `display_name` (NOT `name`)
+- RLS is currently **disabled** on all tables
+
+### Pagination Requirement
+
+Documents can have 1000+ regions. Supabase caps query results at 1000 rows. Always use `fetchAllRegions()` from `lib/actions/documents.ts` which fetches in 1000-row pages. Region inserts are batched to stay under the ~1MB request body limit.
+
+## Environment Variables
+
+Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `LIVEBLOCKS_SECRET_KEY`, `POSTGRES_URL`. Stored in `.env.local` (never committed).
+
+## Build Notes
+
+- `next.config.mjs` ignores TypeScript build errors (`ignoreBuildErrors: true`)
+- Images are unoptimized (`unoptimized: true`)
+- Tailwind v4 uses the PostCSS plugin (`@tailwindcss/postcss`), not the classic config file
+- Server external packages: `@tailwindcss/oxide`, `lightningcss`
+
+## Deployment
+
+Vercel. PRs go to `main` branch: `gh pr create --base main --title "..." --body "..."`

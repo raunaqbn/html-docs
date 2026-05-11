@@ -28,7 +28,7 @@ type ImportMode = 'upload' | 'paste' | 'url'
 export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
-  const [mode, setMode] = useState<ImportMode>('upload')
+  const [mode, setMode] = useState<ImportMode>('url')
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
   const [url, setUrl] = useState('')
@@ -145,7 +145,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setFileName('')
     setUrl('')
     setUrlError('')
-    setMode('upload')
+    setMode('url')
   }
 
   const handlePaste = async () => {
@@ -187,10 +187,21 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
           {/* Mode Toggle */}
           <div className="flex gap-1 p-1 bg-muted rounded-lg">
             <button
+              onClick={() => { setMode('url'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'url'
+                  ? 'bg-background shadow-sm text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Globe className="size-4" />
+              <span className="hidden sm:inline">URL</span>
+            </button>
+            <button
               onClick={() => { setMode('upload'); handleReset() }}
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
-                mode === 'upload' 
-                  ? 'bg-background shadow-sm text-foreground' 
+                mode === 'upload'
+                  ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -200,24 +211,13 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
             <button
               onClick={() => { setMode('paste'); handleReset() }}
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
-                mode === 'paste' 
-                  ? 'bg-background shadow-sm text-foreground' 
+                mode === 'paste'
+                  ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <ClipboardPaste className="size-4" />
               <span className="hidden sm:inline">Paste</span>
-            </button>
-            <button
-              onClick={() => { setMode('url'); handleReset() }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
-                mode === 'url' 
-                  ? 'bg-background shadow-sm text-foreground' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Globe className="size-4" />
-              <span className="hidden sm:inline">URL</span>
             </button>
           </div>
 

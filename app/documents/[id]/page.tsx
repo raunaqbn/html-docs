@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { claimDocument, getDocument } from '@/lib/actions/documents'
+import { createClient } from '@/lib/supabase/server'
 
 // Always re-render on request. Combined with `window.location.reload()`
 // after structural mutations, this guarantees the client never sees a
@@ -18,6 +19,13 @@ interface PageProps {
 export default async function DocumentPage({ params, searchParams }: PageProps) {
   const { id } = await params
   const { claim } = await searchParams
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}`)
+  }
 
   // Anonymous users who saved a doc, then signed in / signed up, are bounced
   // back here with `?claim=true`. Transfer ownership before rendering so the
