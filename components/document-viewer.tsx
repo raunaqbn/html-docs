@@ -58,21 +58,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
-  // Sync local state whenever the server-provided prop reference changes.
-  // The parent page is `dynamic = 'force-dynamic'` and only re-renders when
-  // we explicitly trigger router.refresh() (after duplicate / insert /
-  // delete / version restore), so a new prop reference reliably means the
-  // server has fresh data we should adopt. Keying on the object reference
-  // (rather than html_content + length) catches cases where the regions
-  // array was replaced but the length is unchanged — e.g. duplicate +
-  // delete in a row, or content edits coming through a refresh.
-  useEffect(() => {
-    console.log('[v0] state sync', {
-      regionCount: initialDocument.regions.length,
-      htmlLen: initialDocument.html_content.length,
-    })
-    setDocument(initialDocument)
-  }, [initialDocument])
+  // NOTE: an earlier attempt added `useEffect(() => setDocument(initialDocument), [initialDocument])`
+  // here so that router.refresh() after a structural mutation would reflect
+  // in the UI. That was a mistake — local `document` state holds optimistic
+  // edits (typing, Liveblocks region updates), and any time the server prop
+  // reference changed (from any cause) we'd silently reset all of it,
+  // wiping in-flight work and triggering full ShadowDomViewer rebuilds.
+  // Symptoms were: typing felt laggy, comments looked broken, deletes
+  // visually flickered and reverted. Keep local state mounted-once;
+  // structural mutations refresh the route and the user reloads if they
+  // want to see the new structure (until we have a proper diff-and-apply).
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
@@ -501,15 +496,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Top bar with title and actions */}
         <div className="flex items-center justify-between px-2 sm:px-4 py-2 gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            {/* Back/Document icon */}
-            <button 
-              onClick={() => handleNavigation('/')} 
-              className="flex items-center justify-center shrink-0"
+            {/* Back to library — explicit text label so the navigation is
+                obvious. The standalone file icon was getting missed. Skip
+                the redirect through `/` by going straight to `/documents`. */}
+            <button
+              onClick={() => handleNavigation('/documents')}
+              className="flex items-center gap-2 shrink-0 px-2 sm:px-3 py-1.5 rounded-full hover:bg-secondary transition-colors text-sm text-muted-foreground hover:text-foreground"
+              title="Back to your documents"
             >
-              <div className="size-9 sm:size-10 rounded flex items-center justify-center bg-accent-soft hover:bg-[#e8c9ba] transition-colors">
-                <FileText className="size-5 sm:size-6 text-accent" />
-              </div>
+              <ArrowLeft className="size-4" />
+              <span className="hidden sm:inline font-medium">Documents</span>
             </button>
+
+            {/* Logo separator — keeps the brand mark visible without
+                pretending to be the back button. */}
+            <div className="hidden sm:flex items-center gap-2 shrink-0 pr-1 border-r" style={{ borderColor: 'var(--border)' }}>
+              <FileText className="size-5 text-accent" />
+            </div>
             
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">

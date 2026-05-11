@@ -2,12 +2,6 @@ import { notFound, redirect } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { claimDocument, getDocument } from '@/lib/actions/documents'
 
-// Always re-render on request. Without this, Next.js caches the RSC payload
-// and router.refresh() (used by duplicate / insert / delete) hands back the
-// same stale doc — the structural mutation lands in the DB but the UI never
-// sees the new regions.
-export const dynamic = 'force-dynamic'
-
 interface PageProps {
   params: Promise<{ id: string }>
   searchParams: Promise<{ claim?: string }>
