@@ -83,28 +83,28 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
 
   const handleFetchUrl = async () => {
     if (!url) return
-    
+
     setIsFetchingUrl(true)
     setUrlError('')
-    
+
     try {
-      // Use a CORS proxy or server-side fetch
       const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(url)}`)
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch URL')
-      }
-      
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch URL')
+      }
+
       setHtmlContent(data.html)
-      
+
       // Try to extract title from URL or HTML
       if (!title) {
         const urlTitle = new URL(url).hostname.replace('www.', '')
         setTitle(urlTitle)
       }
     } catch (error) {
-      setUrlError('Unable to fetch this URL. Try copying the HTML directly.')
+      const msg = error instanceof Error ? error.message : ''
+      setUrlError(msg || 'Unable to fetch this URL. Try copying the HTML directly.')
       console.error('Failed to fetch URL:', error)
     } finally {
       setIsFetchingUrl(false)

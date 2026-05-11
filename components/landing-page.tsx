@@ -44,12 +44,17 @@ export function LandingPage() {
     setHeroUrlError('')
     try {
       const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(heroUrl)}`)
-      if (!response.ok) throw new Error('Failed to fetch URL')
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.error || 'Failed to fetch URL')
+      }
       const data = await response.json()
-      const document = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
-      router.push(`/documents/${document.id}`)
-    } catch {
-      setHeroUrlError('Unable to fetch this URL. Try uploading or pasting HTML instead.')
+      const doc = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
+      // Send to the shared view — no sign-in required
+      router.push(`/d/${doc.id}`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setHeroUrlError(msg || 'Unable to fetch this URL. Try uploading or pasting HTML instead.')
     } finally {
       setHeroUrlLoading(false)
     }
