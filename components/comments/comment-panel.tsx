@@ -32,6 +32,12 @@ interface CommentPanelProps {
   // resolve) so the parent can refresh `commentHighlights` and prevent
   // orphaned <mark>s from sticking around in the document.
   onCommentsChange?: () => void
+  // Bumped by the parent on any comment data change (originator's own
+  // mutation, or a Realtime event for a remote change). Used as a
+  // useEffect dep so the panel re-fetches without us having to lift all
+  // comment state up. Default 0 means "never bumped"; the panel still
+  // does its own initial fetch on mount.
+  refreshKey?: number
 }
 
 // Comment Card Component - Google Docs style
@@ -380,7 +386,7 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange }: CommentPanelProps) {
+export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange, refreshKey = 0 }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
@@ -401,9 +407,14 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     onCommentsChange?.()
   }, [fetchComments, onCommentsChange])
 
+  // Initial fetch on mount, plus re-fetch whenever the parent bumps
+  // refreshKey. The parent bumps it (a) immediately after the originator
+  // submits a comment, and (b) when a Realtime event arrives from any
+  // session — covers both "show my own comment fast" and "show remote
+  // comments without manual refresh".
   useEffect(() => {
     fetchComments()
-  }, [fetchComments])
+  }, [fetchComments, refreshKey])
 
   // Switch to "all" tab when a comment is clicked from the document
   useEffect(() => {

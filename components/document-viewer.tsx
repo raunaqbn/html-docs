@@ -87,6 +87,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     selectedText: string
     commentId: string
   }[]>([])
+  // Bumped on any comment data change (local mutation or remote Realtime
+  // event). CommentPanel uses this as a useEffect dep to re-fetch its own
+  // local comments cache. Cheaper than lifting all comment state up.
+  const [commentRefreshKey, setCommentRefreshKey] = useState(0)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<{
     x: number
@@ -153,6 +157,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         },
         () => {
           fetchCommentData()
+          // Tell the panel to re-fetch too. Originator's own change
+          // already optimistically updated everything, so this is a
+          // no-op for them; for other browsers it pulls the new comment.
+          setCommentRefreshKey((k) => k + 1)
         },
       )
       .subscribe()
@@ -293,11 +301,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       return
     }
 
+    // Optimistically push the new comment into local state from the action
+    // response. This makes the originator's experience instant — the
+    // yellow <mark> appears in the doc and the count badge bumps immediately,
+    // no waiting for the Realtime round-trip. The Realtime event arrives a
+    // moment later and re-fetches; idempotent, no double-render mark issue
+    // because the highlight effect dedupes via the existing
+    // shadowRoot.querySelectorAll('mark.comment-highlight') strip step.
+    if (result.comment.selected_text) {
+      setCommentHighlights((prev) => [
+        ...prev,
+        {
+          regionKey: result.comment.region_key,
+          selectedText: result.comment.selected_text!,
+          commentId: result.comment.id,
+        },
+      ])
+    }
+    setRegionsWithComments((prev) => {
+      if (prev.has(result.comment.region_key)) return prev
+      const next = new Set(prev)
+      next.add(result.comment.region_key)
+      return next
+    })
+
+    // Bump the panel refresh trigger so CommentPanel re-fetches and shows
+    // the new comment in its list. Cheaper than lifting all comment state
+    // into document-viewer; the panel is its own component with its own
+    // local cache and we just signal "data changed, please re-pull".
+    setCommentRefreshKey((k) => k + 1)
+
     setCommentDialog(null)
     setActivePanel('comments')
 
-    // Refresh local highlights AND broadcast so other sessions update too.
-    await refreshCommentsEverywhere()
+    // Final reconcile via the server. Catches anything we missed
+    // optimistically (e.g. server-assigned fields) and is fast since we
+    // use the admin client. Not awaited because the UI is already correct.
+    refreshCommentsEverywhere()
   }, [commentDialog, document.id, refreshCommentsEverywhere])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
@@ -744,6 +784,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActiveCommentId(null)
               }}
               onCommentsChange={refreshCommentsEverywhere}
+              refreshKey={commentRefreshKey}
             />
           </aside>
         )}
