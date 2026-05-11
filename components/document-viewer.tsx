@@ -14,7 +14,11 @@ import { CommentPanel } from '@/components/comments/comment-panel'
 import { getCommentCountsByRegion, createComment, getDocumentComments } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
 import { CommentInputDialog } from '@/components/comment-input-dialog'
-import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
+// SuggestionPanel removed — Suggest Edits was non-functional and confused
+// users. Re-introduce when there's an actual suggest-edits flow worth
+// shipping, including server actions for accept/reject and a real auth
+// model. The component still exists at components/suggestions/suggestion-panel.tsx.
+// import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import { getRenderedHtml, redetectRegions } from '@/lib/actions/documents'
@@ -50,7 +54,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-type PanelType = 'none' | 'comments' | 'suggestions' | 'versions'
+type PanelType = 'none' | 'comments' | 'versions'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -450,10 +454,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             })
             setContextMenu(null)
           }}
-          onSuggestEdit={() => {
-            setActivePanel('suggestions')
-            setContextMenu(null)
-          }}
         />
       )}
 
@@ -789,15 +789,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           </aside>
         )}
 
-        {activePanel === 'suggestions' && (
-          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
-            <SuggestionPanel
-              documentId={document.id}
-              activeRegion={activeRegion}
-              onClose={() => setActivePanel('none')}
-            />
-          </aside>
-        )}
 
         {activePanel === 'versions' && (
           <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
