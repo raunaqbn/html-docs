@@ -11,7 +11,8 @@ import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
-import { getCommentCountsByRegion, createComment, getDocumentComments } from '@/lib/actions/comments'
+import { LoadingFallback } from '@/components/collaboration/room'
+import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
 import { CommentInputDialog } from '@/components/comment-input-dialog'
 // SuggestionPanel removed — Suggest Edits was non-functional and confused
@@ -103,6 +104,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // local comments cache. Cheaper than lifting all comment state up.
   const [commentRefreshKey, setCommentRefreshKey] = useState(0)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
+  const [allComments, setAllComments] = useState<Comment[]>([])
   const [contextMenu, setContextMenu] = useState<{
     x: number
     y: number
@@ -118,14 +120,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const containerRef = useRef<HTMLDivElement>(null)
 
   const fetchCommentData = useCallback(async () => {
-    const [counts, allComments] = await Promise.all([
-      getCommentCountsByRegion(document.id),
-      getDocumentComments(document.id)
-    ])
-    setRegionsWithComments(new Set(Object.keys(counts).filter(key => counts[key] > 0)))
-    
-    // Extract highlights from comments that have selected text
-    const highlights = allComments
+    const comments = await getDocumentComments(document.id)
+    setAllComments(comments)
+
+    // Compute region badges from the same data — no second server action needed.
+    const regionKeys = new Set(
+      comments.filter(c => !c.parent_id).map(c => c.region_key).filter(Boolean)
+    )
+    setRegionsWithComments(regionKeys)
+
+    // Extract highlights from root comments that have selected text
+    const highlights = comments
       .filter(c => c.selected_text && !c.parent_id)
       .map(c => ({
         regionKey: c.region_key,
@@ -797,6 +802,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               documentId={document.id}
               activeRegion={activeRegion}
               activeCommentId={activeCommentId}
+              initialComments={allComments}
               onClose={() => {
                 setActivePanel('none')
                 setActiveCommentId(null)
@@ -833,7 +839,11 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
   }, {} as Record<string, string>)
 
   return (
-    <Room roomId={`document-${document.id}`} initialRegions={initialRegions}>
+    <Room
+      roomId={`document-${document.id}`}
+      initialRegions={initialRegions}
+      fallback={<LoadingFallback title={document.title} />}
+    >
       <DocumentViewerContent document={document} isShared={isShared} />
     </Room>
   )

@@ -29,6 +29,10 @@ interface CommentPanelProps {
   documentId: string
   activeRegion: string | null
   activeCommentId?: string | null
+  /** Pre-fetched comments from the parent. When provided the panel renders
+   *  immediately without a loading spinner — the parent already fetched on
+   *  page mount so there is no need to re-fetch on panel open. */
+  initialComments?: Comment[]
   onClose: () => void
   // Called whenever the panel mutates the comment set (create/update/delete/
   // resolve) so the parent can refresh `commentHighlights` and prevent
@@ -393,9 +397,9 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
-  const [comments, setComments] = useState<Comment[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+export function CommentPanel({ documentId, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
+  const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
+  const [isLoading, setIsLoading] = useState(!initialComments)
   const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
   const [newComment, setNewComment] = useState('')
   const [isAddingComment, setIsAddingComment] = useState(false)
@@ -414,14 +418,21 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     onCommentsChange?.()
   }, [fetchComments, onCommentsChange])
 
-  // Initial fetch on mount, plus re-fetch whenever the parent bumps
-  // refreshKey. The parent bumps it (a) immediately after the originator
-  // submits a comment, and (b) when a Realtime event arrives from any
-  // session — covers both "show my own comment fast" and "show remote
-  // comments without manual refresh".
+  // Re-fetch whenever the parent bumps refreshKey (after a mutation or a
+  // Realtime event). If initialComments was provided we skip the fetch on
+  // mount (refreshKey = 0) because the parent already has fresh data.
+  // When refreshKey > 0 we always re-fetch regardless.
+  const initializedRef = useRef(false)
   useEffect(() => {
+    if (!initializedRef.current) {
+      initializedRef.current = true
+      // Skip the very first run if the parent supplied initial data —
+      // we're already showing the right comments.
+      if (initialComments) return
+    }
     fetchComments()
-  }, [fetchComments, refreshKey])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey])
 
   // Switch to "all" tab when a comment is clicked from the document
   useEffect(() => {
