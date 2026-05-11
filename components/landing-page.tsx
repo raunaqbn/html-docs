@@ -49,6 +49,8 @@ export function LandingPage() {
       }
       const data = await response.json()
       const doc = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
+      // Remember the doc so we can claim it after the user signs in.
+      localStorage.setItem('pendingClaimDocId', doc.id)
       // Send to the shared view — no sign-in required
       router.push(`/d/${doc.id}`)
     } catch (err) {
