@@ -424,7 +424,17 @@ export async function claimDocument(documentId: string): Promise<boolean> {
 // the page or focus the new region.
 
 export type RegionMutationResult =
-  | { ok: true; newRegionKey?: string }
+  | {
+      ok: true
+      // The full new html_content after the mutation. Returned so the
+      // client can `setDocument({ html_content: newHtml, regions: ... })`
+      // directly instead of waiting for a router.refresh + RSC roundtrip.
+      newHtml: string
+      // For duplicate / insert: the region key that was just created and,
+      // for duplicate, the content carried over from the source region.
+      newRegionKey?: string
+      newRegionContent?: string
+    }
   | { ok: false; error: string }
 
 /**
@@ -539,7 +549,8 @@ export async function duplicateRegion(
     appendInlineStyle(clone, 'margin-top: 1em')
     original.after(clone)
 
-    await saveShellAdmin(admin, documentId, $.html())
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
 
     const { error: insertError } = await admin
       .from('editable_regions')
@@ -550,7 +561,12 @@ export async function duplicateRegion(
       })
     if (insertError) throw insertError
 
-    return { ok: true, newRegionKey: newKey }
+    return {
+      ok: true,
+      newHtml,
+      newRegionKey: newKey,
+      newRegionContent: sourceContent,
+    }
   } catch (error) {
     console.error('[v0] duplicateRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Duplicate failed' }
@@ -584,7 +600,8 @@ export async function insertEmptyRegion(
     )
     anchor.after(newEl)
 
-    await saveShellAdmin(admin, documentId, $.html())
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
 
     const { error: insertError } = await admin
       .from('editable_regions')
@@ -595,7 +612,12 @@ export async function insertEmptyRegion(
       })
     if (insertError) throw insertError
 
-    return { ok: true, newRegionKey: newKey }
+    return {
+      ok: true,
+      newHtml,
+      newRegionKey: newKey,
+      newRegionContent: '',
+    }
   } catch (error) {
     console.error('[v0] insertEmptyRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Insert failed' }
@@ -623,7 +645,8 @@ export async function deleteRegion(
     }
     target.remove()
 
-    await saveShellAdmin(admin, documentId, $.html())
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
 
     const { error: deleteError } = await admin
       .from('editable_regions')
@@ -632,7 +655,7 @@ export async function deleteRegion(
       .eq('region_key', regionKey)
     if (deleteError) throw deleteError
 
-    return { ok: true }
+    return { ok: true, newHtml }
   } catch (error) {
     console.error('[v0] deleteRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Delete failed' }
