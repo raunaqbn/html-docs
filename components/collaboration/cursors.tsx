@@ -1,7 +1,7 @@
 "use client"
 
 import { useOthers, useUpdateMyPresence } from "@/liveblocks.config"
-import { useEffect, useCallback } from "react"
+import { useEffect, useCallback, useRef } from "react"
 
 interface CursorProps {
   x: number
@@ -68,22 +68,65 @@ interface CursorTrackerProps {
   containerRef: React.RefObject<HTMLElement | null>
 }
 
+// Cap presence broadcasts to ~20 frames per second. Pointermove fires
+// 60–120 times a second natively; broadcasting every one floods every
+// peer with WebSocket messages that each trigger React reconciliation.
+// 50ms is smooth enough for cursor display and dramatically reduces the
+// `'message' handler took 1000ms` violations that show up at scale.
+const CURSOR_BROADCAST_INTERVAL_MS = 50
+
 export function useCursorTracking(containerRef: React.RefObject<HTMLElement | null>) {
   const updateMyPresence = useUpdateMyPresence()
+  // `lastBroadcastRef` holds the timestamp of the last update we actually
+  // sent. `pendingRef` holds the latest unsent coords so we can flush on
+  // the trailing edge — without it the cursor visibly stutters when the
+  // user stops moving exactly between broadcast intervals.
+  const lastBroadcastRef = useRef(0)
+  const pendingRef = useRef<{ x: number; y: number } | null>(null)
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handlePointerMove = useCallback(
     (event: PointerEvent) => {
-      updateMyPresence({
-        cursor: {
-          x: event.clientX,
-          y: event.clientY,
-        },
-      })
+      const x = event.clientX
+      const y = event.clientY
+      const now = performance.now()
+      const elapsed = now - lastBroadcastRef.current
+
+      if (elapsed >= CURSOR_BROADCAST_INTERVAL_MS) {
+        lastBroadcastRef.current = now
+        pendingRef.current = null
+        if (flushTimerRef.current) {
+          clearTimeout(flushTimerRef.current)
+          flushTimerRef.current = null
+        }
+        updateMyPresence({ cursor: { x, y } })
+        return
+      }
+
+      // Within throttle window — stash the latest coords and schedule a
+      // single trailing-edge broadcast so we don't drop the user's final
+      // resting position.
+      pendingRef.current = { x, y }
+      if (!flushTimerRef.current) {
+        flushTimerRef.current = setTimeout(() => {
+          flushTimerRef.current = null
+          if (pendingRef.current) {
+            lastBroadcastRef.current = performance.now()
+            updateMyPresence({ cursor: pendingRef.current })
+            pendingRef.current = null
+          }
+        }, CURSOR_BROADCAST_INTERVAL_MS - elapsed)
+      }
     },
     [updateMyPresence]
   )
 
   const handlePointerLeave = useCallback(() => {
+    if (flushTimerRef.current) {
+      clearTimeout(flushTimerRef.current)
+      flushTimerRef.current = null
+    }
+    pendingRef.current = null
     updateMyPresence({ cursor: null })
   }, [updateMyPresence])
 
@@ -97,6 +140,10 @@ export function useCursorTracking(containerRef: React.RefObject<HTMLElement | nu
     return () => {
       container.removeEventListener("pointermove", handlePointerMove)
       container.removeEventListener("pointerleave", handlePointerLeave)
+      if (flushTimerRef.current) {
+        clearTimeout(flushTimerRef.current)
+        flushTimerRef.current = null
+      }
     }
   }, [containerRef, handlePointerMove, handlePointerLeave])
 }
