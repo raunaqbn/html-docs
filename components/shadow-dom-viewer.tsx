@@ -328,9 +328,9 @@ export function ShadowDomViewer({
           background-color: hsl(217 91% 60%);
         }
         
-        /* Read-only mode */
+        /* Read-only mode — text cursor so users can still select/copy */
         [data-editable-region][contenteditable="false"] {
-          cursor: default;
+          cursor: text;
         }
         [data-editable-region][contenteditable="false"]:hover {
           outline-color: transparent;

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import {
   FileText,
   Sparkles,
@@ -10,10 +10,16 @@ import {
   Copy,
   Check,
   ArrowRight,
+  Loader2,
+  Link2,
+  FileCode2,
+  Upload,
 } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
+import { importDocument } from '@/lib/actions/documents'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
@@ -24,10 +30,75 @@ const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use 
  * component never has to handle the signed-in state.
  */
 export function LandingPage() {
+  const router = useRouter()
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
   const [prefillHtml, setPrefillHtml] = useState('')
   const [showPasteToast, setShowPasteToast] = useState(false)
+  const [heroUrl, setHeroUrl] = useState('')
+  const [heroUrlLoading, setHeroUrlLoading] = useState(false)
+  const [heroUrlError, setHeroUrlError] = useState('')
+  const [heroHtml, setHeroHtml] = useState('')
+  const [heroHtmlLoading, setHeroHtmlLoading] = useState(false)
+
+  const handleHeroImport = useCallback(async () => {
+    if (!heroUrl) return
+    setHeroUrlLoading(true)
+    setHeroUrlError('')
+    try {
+      const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(heroUrl)}`)
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.error || 'Failed to fetch URL')
+      }
+      const data = await response.json()
+      const doc = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
+      // Remember the doc so we can claim it after the user signs in.
+      localStorage.setItem('pendingClaimDocId', doc.id)
+      // Send to the shared view — no sign-in required
+      router.push(`/d/${doc.id}`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setHeroUrlError(msg || 'Unable to fetch this URL. Try uploading or pasting HTML instead.')
+    } finally {
+      setHeroUrlLoading(false)
+    }
+  }, [heroUrl, router])
+
+  const handleHeroHtmlImport = useCallback(async () => {
+    if (!heroHtml) return
+    setHeroHtmlLoading(true)
+    try {
+      const doc = await importDocument(heroHtml)
+      localStorage.setItem('pendingClaimDocId', doc.id)
+      router.push(`/d/${doc.id}`)
+    } catch (err) {
+      console.error('Failed to import HTML:', err)
+    } finally {
+      setHeroHtmlLoading(false)
+    }
+  }, [heroHtml, router])
+
+  const handleHeroFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = async (ev) => {
+      const html = ev.target?.result as string
+      if (!html) return
+      setHeroHtmlLoading(true)
+      try {
+        const doc = await importDocument(html, file.name.replace(/\.html?$/i, ''))
+        localStorage.setItem('pendingClaimDocId', doc.id)
+        router.push(`/d/${doc.id}`)
+      } catch (err) {
+        console.error('Failed to import file:', err)
+      } finally {
+        setHeroHtmlLoading(false)
+      }
+    }
+    reader.readAsText(file)
+  }, [router])
 
   // Paste-to-import detection
   useEffect(() => {
@@ -99,14 +170,105 @@ export function LandingPage() {
                 Paste any HTML from Claude, ChatGPT, or Gemini. Edit, comment, and
                 collaborate with your team in real time — no code, no setup.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <ImportDialog
-                  open={showImportDialog}
-                  onOpenChange={setShowImportDialog}
-                  prefillHtml={prefillHtml}
-                  onImport={() => setPrefillHtml('')}
+              <div className="space-y-3 max-w-lg">
+                {/* 1. Paste URL */}
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="url"
+                      placeholder="Paste any URL to start editing"
+                      value={heroUrl}
+                      onChange={(e) => { setHeroUrl(e.target.value); setHeroUrlError('') }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroImport() }}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                  <button
+                    onClick={handleHeroImport}
+                    disabled={!heroUrl || heroUrlLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {heroUrlLoading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <>
+                        Go
+                        <ArrowRight className="size-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+                {heroUrlError && (
+                  <p className="text-xs text-destructive">{heroUrlError}</p>
+                )}
+
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="flex-1 h-px bg-border" />
+                  <span>or</span>
+                  <div className="flex-1 h-px bg-border" />
+                </div>
+
+                {/* 2. Paste HTML */}
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <FileCode2 className="absolute left-3 top-3 size-4 text-muted-foreground" />
+                    <textarea
+                      placeholder="Paste HTML code from Claude, ChatGPT, etc."
+                      value={heroHtml}
+                      onChange={(e) => setHeroHtml(e.target.value)}
+                      rows={3}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent resize-none font-mono"
+                    />
+                  </div>
+                  <button
+                    onClick={handleHeroHtmlImport}
+                    disabled={!heroHtml || heroHtmlLoading}
+                    className="flex items-center gap-2 px-5 self-stretch rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {heroHtmlLoading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <>
+                        Go
+                        <ArrowRight className="size-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="flex-1 h-px bg-border" />
+                  <span>or</span>
+                  <div className="flex-1 h-px bg-border" />
+                </div>
+
+                {/* 3. Upload file */}
+                <button
+                  onClick={() => document.getElementById('hero-file-upload')?.click()}
+                  disabled={heroHtmlLoading}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-border hover:bg-muted/50 transition-colors text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                >
+                  <Upload className="size-4" />
+                  Upload .html file
+                </button>
+                <input
+                  id="hero-file-upload"
+                  type="file"
+                  accept=".html,.htm,text/html"
+                  className="hidden"
+                  onChange={handleHeroFileUpload}
                 />
               </div>
+
+              {/* Hidden import dialog for paste-to-import detection */}
+              <ImportDialog
+                open={showImportDialog}
+                onOpenChange={setShowImportDialog}
+                prefillHtml={prefillHtml}
+                onImport={() => setPrefillHtml('')}
+                hideTrigger
+              />
             </div>
 
             {/* Right: Illustration */}

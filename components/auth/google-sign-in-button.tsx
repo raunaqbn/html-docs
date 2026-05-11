@@ -35,6 +35,13 @@ export function GoogleSignInButton({ redirectTo }: GoogleSignInButtonProps) {
         ? `${baseCallback}?next=${encodeURIComponent(redirectTo)}`
         : baseCallback
 
+    // Persist the redirect destination in a cookie so the callback route can
+    // recover it even if Supabase strips query params from the redirect URL
+    // (which happens when the URL isn't in the "Allowed Redirect URLs" list).
+    if (redirectTo !== '/') {
+      document.cookie = `auth_redirect=${encodeURIComponent(redirectTo)};path=/;max-age=600;samesite=lax`
+    }
+
     const supabase = createClient()
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',

@@ -56,7 +56,8 @@ export function SignUpForm() {
     // session immediately — skip the "check your email" page and go straight
     // to where the user actually wanted to be.
     if (data.session) {
-      router.push(redirectTo)
+      // Full page navigation so the server sees the fresh session cookies.
+      window.location.href = redirectTo
     } else {
       router.push('/auth/sign-up-success')
     }

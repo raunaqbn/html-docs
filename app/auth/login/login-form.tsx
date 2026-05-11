@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { FileText, Loader2 } from 'lucide-react'
@@ -12,7 +12,6 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect') || '/'
 
@@ -31,8 +30,11 @@ export function LoginForm() {
       setError(error.message)
       setLoading(false)
     } else {
-      router.push(redirectTo)
-      router.refresh()
+      // Full page navigation ensures the server sees the freshly-set
+      // session cookies on the very first request. router.push had a race
+      // where the destination server component ran before cookies
+      // propagated, bouncing the user to / instead of their document.
+      window.location.href = redirectTo
     }
   }
 

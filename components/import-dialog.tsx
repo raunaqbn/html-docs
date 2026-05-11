@@ -21,14 +21,16 @@ interface ImportDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   prefillHtml?: string
+  /** Hide the default trigger button (use with controlled open/onOpenChange) */
+  hideTrigger?: boolean
 }
 
 type ImportMode = 'upload' | 'paste' | 'url'
 
-export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml }: ImportDialogProps) {
+export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
-  const [mode, setMode] = useState<ImportMode>('upload')
+  const [mode, setMode] = useState<ImportMode>('url')
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
   const [url, setUrl] = useState('')
@@ -83,28 +85,28 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
 
   const handleFetchUrl = async () => {
     if (!url) return
-    
+
     setIsFetchingUrl(true)
     setUrlError('')
-    
+
     try {
-      // Use a CORS proxy or server-side fetch
       const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(url)}`)
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch URL')
-      }
-      
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch URL')
+      }
+
       setHtmlContent(data.html)
-      
+
       // Try to extract title from URL or HTML
       if (!title) {
         const urlTitle = new URL(url).hostname.replace('www.', '')
         setTitle(urlTitle)
       }
     } catch (error) {
-      setUrlError('Unable to fetch this URL. Try copying the HTML directly.')
+      const msg = error instanceof Error ? error.message : ''
+      setUrlError(msg || 'Unable to fetch this URL. Try copying the HTML directly.')
       console.error('Failed to fetch URL:', error)
     } finally {
       setIsFetchingUrl(false)
@@ -117,6 +119,8 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setIsLoading(true)
     try {
       const document = await importDocument(htmlContent, title || undefined)
+      // Remember the doc so we can claim it after the user signs in.
+      localStorage.setItem('pendingClaimDocId', document.id)
       // Show loading screen before redirect
       setShowLoadingScreen(true)
       handleClose()
@@ -145,7 +149,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setFileName('')
     setUrl('')
     setUrlError('')
-    setMode('upload')
+    setMode('url')
   }
 
   const handlePaste = async () => {
@@ -168,12 +172,14 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
         setIsOpen(true)
       }
     }}>
-      <DialogTrigger asChild>
-        <button className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium">
-          <Upload className="size-4" />
-          Import HTML
-        </button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <button className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted hover:bg-muted/80 transition-colors text-xs font-medium text-muted-foreground hover:text-foreground">
+            <Upload className="size-3.5" />
+            Upload HTML file or paste code
+          </button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-xl border-0 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader className="pb-4">
           <p className="eyebrow mb-1">New Document</p>
@@ -187,10 +193,21 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
           {/* Mode Toggle */}
           <div className="flex gap-1 p-1 bg-muted rounded-lg">
             <button
+              onClick={() => { setMode('url'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'url'
+                  ? 'bg-background shadow-sm text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Globe className="size-4" />
+              <span className="hidden sm:inline">URL</span>
+            </button>
+            <button
               onClick={() => { setMode('upload'); handleReset() }}
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
-                mode === 'upload' 
-                  ? 'bg-background shadow-sm text-foreground' 
+                mode === 'upload'
+                  ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -200,24 +217,13 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
             <button
               onClick={() => { setMode('paste'); handleReset() }}
               className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
-                mode === 'paste' 
-                  ? 'bg-background shadow-sm text-foreground' 
+                mode === 'paste'
+                  ? 'bg-background shadow-sm text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <ClipboardPaste className="size-4" />
               <span className="hidden sm:inline">Paste</span>
-            </button>
-            <button
-              onClick={() => { setMode('url'); handleReset() }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
-                mode === 'url' 
-                  ? 'bg-background shadow-sm text-foreground' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Globe className="size-4" />
-              <span className="hidden sm:inline">URL</span>
             </button>
           </div>
 
