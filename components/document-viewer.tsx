@@ -67,6 +67,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // array was replaced but the length is unchanged — e.g. duplicate +
   // delete in a row, or content edits coming through a refresh.
   useEffect(() => {
+    console.log('[v0] state sync', {
+      regionCount: initialDocument.regions.length,
+      htmlLen: initialDocument.html_content.length,
+    })
     setDocument(initialDocument)
   }, [initialDocument])
   const [showShareDialog, setShowShareDialog] = useState(false)
@@ -187,14 +191,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleDeleteRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
+    const t0 = performance.now()
     console.log('[v0] delete region', regionKey)
     const result = await deleteRegion(document.id, regionKey)
-    console.log('[v0] delete result', result)
+    const t1 = performance.now()
+    console.log(`[v0] delete result (server took ${(t1 - t0).toFixed(0)}ms)`, result)
     if (!result.ok) {
       toast.error(`Couldn't delete: ${result.error}`, { duration: 8000 })
       return
     }
     broadcast({ type: 'REGIONS_CHANGED' })
+    console.log('[v0] router.refresh()')
     router.refresh()
   }, [document.id, isShared, broadcast, router])
 
