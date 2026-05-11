@@ -158,9 +158,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleDuplicateRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
+    console.log('[v0] duplicate region', regionKey)
     const result = await duplicateRegion(document.id, regionKey)
+    console.log('[v0] duplicate result', result)
     if (!result.ok) {
-      toast.error(`Couldn't duplicate: ${result.error}`)
+      toast.error(`Couldn't duplicate: ${result.error}`, { duration: 8000 })
       return
     }
     if (result.newRegionKey) setPendingFocusKey(result.newRegionKey)
@@ -170,9 +172,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleInsertBelow = useCallback(async (regionKey: string) => {
     if (isShared) return
+    console.log('[v0] insert region after', regionKey)
     const result = await insertEmptyRegion(document.id, regionKey)
+    console.log('[v0] insert result', result)
     if (!result.ok) {
-      toast.error(`Couldn't insert: ${result.error}`)
+      toast.error(`Couldn't insert: ${result.error}`, { duration: 8000 })
       return
     }
     if (result.newRegionKey) setPendingFocusKey(result.newRegionKey)
@@ -182,9 +186,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleDeleteRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
+    console.log('[v0] delete region', regionKey)
     const result = await deleteRegion(document.id, regionKey)
+    console.log('[v0] delete result', result)
     if (!result.ok) {
-      toast.error(`Couldn't delete: ${result.error}`)
+      toast.error(`Couldn't delete: ${result.error}`, { duration: 8000 })
       return
     }
     broadcast({ type: 'REGIONS_CHANGED' })
