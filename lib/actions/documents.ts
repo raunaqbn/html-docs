@@ -157,21 +157,9 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
     } bytes`,
   )
 
-  // Strip any comment-highlight <mark> wrappers that may have been
-  // persisted into the saved content from before the save-time strip
-  // existed. Applied to both the shell html_content and every region's
-  // content so the editor never re-renders stale highlights as static
-  // DOM that the runtime highlight effect then has to chase.
-  const cleanedRegions = (regions || []).map((r: { content: string } & Record<string, unknown>) => ({
-    ...r,
-    content: stripCommentHighlights(r.content ?? ''),
-  }))
-  const cleanedHtml = stripCommentHighlights(document.html_content as string)
-
   return {
     ...document,
-    html_content: cleanedHtml,
-    regions: cleanedRegions,
+    regions: regions || [],
   } as DocumentWithRegions
 }
 
