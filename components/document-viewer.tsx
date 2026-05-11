@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown } from 'lucide-react'
 import Link from 'next/link'
@@ -240,10 +240,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // their dashboard.
   const claimRedirectPath = `/documents/${document.id}?claim=true`
 
-  const regionsMap = document.regions.reduce((acc, region) => {
-    acc[region.region_key] = region.content
-    return acc
-  }, {} as Record<string, string>)
+  // Memoize the regionsMap so its identity is stable across re-renders
+  // when document.regions hasn't changed. Without this we recreate the
+  // object on every render, which means ShadowDomViewer's `regions` prop
+  // is a new reference every time → the comment-highlights effect (deps:
+  // [commentHighlights, regions, html]) re-runs on every parent render,
+  // walking the entire region tree and rebuilding <mark> wrappers. That
+  // accumulates into the multi-second unresponsiveness on large docs.
+  const regionsMap = useMemo(
+    () =>
+      document.regions.reduce((acc, region) => {
+        acc[region.region_key] = region.content
+        return acc
+      }, {} as Record<string, string>),
+    [document.regions],
+  )
 
   // Handle remote changes from other collaborators
   const handleRemoteChange = useCallback((regionKey: string, content: string) => {
@@ -496,23 +507,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Top bar with title and actions */}
         <div className="flex items-center justify-between px-2 sm:px-4 py-2 gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            {/* Back to library — explicit text label so the navigation is
-                obvious. The standalone file icon was getting missed. Skip
-                the redirect through `/` by going straight to `/documents`. */}
-            <button
-              onClick={() => handleNavigation('/documents')}
-              className="flex items-center gap-2 shrink-0 px-2 sm:px-3 py-1.5 rounded-full hover:bg-secondary transition-colors text-sm text-muted-foreground hover:text-foreground"
+            {/* Back to library. Plain <a href> rather than a button +
+                router.push — the browser handles navigation natively, so
+                this still works when JS is wedged (which we've seen happen
+                under heavy load). Bypasses the unsaved-changes warning for
+                anonymous users; that prompt was only on the prior button
+                path. If we need to re-add it for anon users we can wrap a
+                handler with `e.preventDefault()` later. */}
+            <a
+              href="/documents"
+              className="flex items-center justify-center shrink-0 size-9 sm:size-10 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
               title="Back to your documents"
+              aria-label="Back to your documents"
             >
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline font-medium">Documents</span>
-            </button>
-
-            {/* Logo separator — keeps the brand mark visible without
-                pretending to be the back button. */}
-            <div className="hidden sm:flex items-center gap-2 shrink-0 pr-1 border-r" style={{ borderColor: 'var(--border)' }}>
-              <FileText className="size-5 text-accent" />
-            </div>
+              <ArrowLeft className="size-5" />
+            </a>
             
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">
