@@ -658,20 +658,41 @@ export function ShadowDomViewer({
     })
   }, [commentHighlights, regions, html])
 
-  // Scroll to the active comment highlight in the document
+  // Scroll to the active comment highlight in the document.
+  // We can't use mark.scrollIntoView() here because the shadow host has
+  // `transform: translateZ(0)` which creates a new containing block in
+  // Safari, trapping the scroll and preventing it from propagating to the
+  // light-DOM scroll container. Instead we read the mark's viewport rect
+  // and manually scroll the nearest scrollable ancestor of the host element.
   useEffect(() => {
-    if (!activeHighlightCommentId || !shadowRootRef.current) return
+    if (!activeHighlightCommentId || !shadowRootRef.current || !containerRef.current) return
     const mark = shadowRootRef.current.querySelector(
       `mark.comment-highlight[data-comment-id="${activeHighlightCommentId}"]`
     ) as HTMLElement | null
-    if (mark) {
-      mark.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      // Brief flash effect to draw attention
-      mark.style.backgroundColor = '#fde047'
-      setTimeout(() => {
-        mark.style.backgroundColor = ''
-      }, 1500)
+    if (!mark) return
+
+    const rect = mark.getBoundingClientRect()
+
+    // Walk up the light DOM from the shadow host to find the scroll container.
+    let scrollEl: HTMLElement | null = containerRef.current.parentElement
+    while (scrollEl) {
+      const { overflowY } = window.getComputedStyle(scrollEl)
+      if (overflowY === 'auto' || overflowY === 'scroll') break
+      scrollEl = scrollEl.parentElement
     }
+    if (scrollEl) {
+      const containerRect = scrollEl.getBoundingClientRect()
+      // Center the mark vertically within the scroll container.
+      const targetTop =
+        scrollEl.scrollTop + rect.top - containerRect.top - containerRect.height / 2 + rect.height / 2
+      scrollEl.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+    }
+
+    // Brief flash effect to draw attention
+    mark.style.backgroundColor = '#fde047'
+    setTimeout(() => {
+      mark.style.backgroundColor = ''
+    }, 1500)
   }, [activeHighlightCommentId])
 
   // Update active region styling

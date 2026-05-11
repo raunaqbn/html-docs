@@ -80,3 +80,13 @@ Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEX
 ## Deployment
 
 Vercel. PRs go to `main` branch: `gh pr create --base main --title "..." --body "..."`
+
+## Default Workflow
+
+After completing any task, always commit and push the changes:
+
+```bash
+git add <changed files>
+git commit -m "description of changes"
+git push
+```

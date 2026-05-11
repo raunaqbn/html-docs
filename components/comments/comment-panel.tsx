@@ -466,7 +466,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
     : 0
 
   return (
-    <div className="flex h-full flex-col bg-background">
+    <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2">
