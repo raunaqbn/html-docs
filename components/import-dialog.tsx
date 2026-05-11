@@ -172,9 +172,9 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     }}>
       {!hideTrigger && (
         <DialogTrigger asChild>
-          <button className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium">
-            <Upload className="size-4" />
-            Import HTML
+          <button className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted hover:bg-muted/80 transition-colors text-xs font-medium text-muted-foreground hover:text-foreground">
+            <Upload className="size-3.5" />
+            Upload HTML file or paste code
           </button>
         </DialogTrigger>
       )}

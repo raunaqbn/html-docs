@@ -10,7 +10,6 @@ import {
   Copy,
   Check,
   ArrowRight,
-  Globe,
   Loader2,
   Link2,
 } from 'lucide-react'
@@ -152,8 +151,8 @@ export function LandingPage() {
                       <Loader2 className="size-4 animate-spin" />
                     ) : (
                       <>
-                        <Globe className="size-4" />
-                        Import
+                        Go
+                        <ArrowRight className="size-4" />
                       </>
                     )}
                   </button>

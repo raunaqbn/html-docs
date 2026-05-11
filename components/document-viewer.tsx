@@ -756,11 +756,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               </span>
             </div>
             <a
-              href={`/auth/login?redirect=${encodeURIComponent(
-                typeof window !== 'undefined'
-                  ? window.location.pathname + window.location.search
-                  : `/d/${document.id}`,
-              )}`}
+              href={`/auth/login?redirect=${encodeURIComponent(claimRedirectPath)}`}
               className="px-3 py-1.5 rounded-full bg-accent text-accent-foreground text-sm font-medium hover:bg-accent-deep transition-colors shrink-0"
             >
               Sign in
