@@ -39,9 +39,23 @@ export async function POST(request: Request) {
   })
 
   if (error) {
-    console.error('[v0] track insert error:', error)
-    return NextResponse.json({ error: 'insert failed' }, { status: 500 })
+    // Surface the full error shape — typically `code: '42P01'` ("relation
+    // does not exist") if the page_views table hasn't been created yet,
+    // or a permissions error if SUPABASE_SERVICE_ROLE_KEY is missing/wrong.
+    console.error('[v0] track insert FAILED', {
+      path,
+      visitor: visitorId.slice(0, 12),
+      code: (error as { code?: string }).code,
+      message: error.message,
+      hint: (error as { hint?: string }).hint,
+      details: (error as { details?: string }).details,
+    })
+    return NextResponse.json(
+      { error: 'insert failed', code: (error as { code?: string }).code, message: error.message },
+      { status: 500 },
+    )
   }
 
+  console.log('[v0] track ok', { path, visitor: visitorId.slice(0, 12), userId: user?.id ?? null })
   return NextResponse.json({ ok: true })
 }
