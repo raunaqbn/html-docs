@@ -496,15 +496,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Top bar with title and actions */}
         <div className="flex items-center justify-between px-2 sm:px-4 py-2 gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            {/* Back/Document icon */}
-            <button 
-              onClick={() => handleNavigation('/')} 
-              className="flex items-center justify-center shrink-0"
+            {/* Back to library — explicit text label so the navigation is
+                obvious. The standalone file icon was getting missed. Skip
+                the redirect through `/` by going straight to `/documents`. */}
+            <button
+              onClick={() => handleNavigation('/documents')}
+              className="flex items-center gap-2 shrink-0 px-2 sm:px-3 py-1.5 rounded-full hover:bg-secondary transition-colors text-sm text-muted-foreground hover:text-foreground"
+              title="Back to your documents"
             >
-              <div className="size-9 sm:size-10 rounded flex items-center justify-center bg-accent-soft hover:bg-[#e8c9ba] transition-colors">
-                <FileText className="size-5 sm:size-6 text-accent" />
-              </div>
+              <ArrowLeft className="size-4" />
+              <span className="hidden sm:inline font-medium">Documents</span>
             </button>
+
+            {/* Logo separator — keeps the brand mark visible without
+                pretending to be the back button. */}
+            <div className="hidden sm:flex items-center gap-2 shrink-0 pr-1 border-r" style={{ borderColor: 'var(--border)' }}>
+              <FileText className="size-5 text-accent" />
+            </div>
             
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">
