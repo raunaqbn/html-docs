@@ -139,10 +139,16 @@ export function ShadowDomViewer({
     //
     // We also map `html` selectors to `:host` because the parser strips the
     // <html> wrapper before injecting body content.
+    //
+    // `body` selectors get mapped to `.shadow-content` (the wrapper we put
+    // body content into below). Without this, dark-themed docs lose their
+    // background-color / text color rules and the editor's cream `bg-muted`
+    // bleeds through, making light-on-dark text nearly invisible.
     const styleMatch = rawStyleMatch?.map((block) =>
       block
         .replace(/:root\b/g, ':host')
-        .replace(/(^|[\s,{}])html\b/g, '$1:host'),
+        .replace(/(^|[\s,{}])html\b/g, '$1:host')
+        .replace(/(^|[\s,{}])body\b/g, '$1.shadow-content'),
     )
     
     // Extract link tags for external stylesheets
@@ -178,6 +184,13 @@ export function ShadowDomViewer({
           display: block;
           width: 100%;
           overflow: hidden;
+          /* Establish a containing block for position: fixed descendants.
+             Shadow DOM gives style isolation but NOT layout isolation, so a
+             fixed nav inside the imported doc would otherwise pin to the
+             browser viewport and overlay the editor toolbar. `transform`
+             (or `contain: paint`) on an ancestor reroutes fixed positioning
+             to that ancestor's box. */
+          transform: translateZ(0);
         }
         
         .shadow-content {
