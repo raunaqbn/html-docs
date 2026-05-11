@@ -58,21 +58,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
-  // Sync local state whenever the server-provided prop reference changes.
-  // The parent page is `dynamic = 'force-dynamic'` and only re-renders when
-  // we explicitly trigger router.refresh() (after duplicate / insert /
-  // delete / version restore), so a new prop reference reliably means the
-  // server has fresh data we should adopt. Keying on the object reference
-  // (rather than html_content + length) catches cases where the regions
-  // array was replaced but the length is unchanged — e.g. duplicate +
-  // delete in a row, or content edits coming through a refresh.
-  useEffect(() => {
-    console.log('[v0] state sync', {
-      regionCount: initialDocument.regions.length,
-      htmlLen: initialDocument.html_content.length,
-    })
-    setDocument(initialDocument)
-  }, [initialDocument])
+  // NOTE: an earlier attempt added `useEffect(() => setDocument(initialDocument), [initialDocument])`
+  // here so that router.refresh() after a structural mutation would reflect
+  // in the UI. That was a mistake — local `document` state holds optimistic
+  // edits (typing, Liveblocks region updates), and any time the server prop
+  // reference changed (from any cause) we'd silently reset all of it,
+  // wiping in-flight work and triggering full ShadowDomViewer rebuilds.
+  // Symptoms were: typing felt laggy, comments looked broken, deletes
+  // visually flickered and reverted. Keep local state mounted-once;
+  // structural mutations refresh the route and the user reloads if they
+  // want to see the new structure (until we have a proper diff-and-apply).
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
