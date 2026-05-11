@@ -184,12 +184,11 @@ export function ShadowDomViewer({
           display: block;
           width: 100%;
           overflow: hidden;
-          /* Establish a containing block for position: fixed descendants.
-             Shadow DOM gives style isolation but NOT layout isolation, so a
-             fixed nav inside the imported doc would otherwise pin to the
-             browser viewport and overlay the editor toolbar. `transform`
-             (or `contain: paint`) on an ancestor reroutes fixed positioning
-             to that ancestor's box. */
+          /* Establish a containing block for position:fixed descendants.
+             Shadow DOM is a style boundary, not a layout boundary, so a
+             fixed nav in the imported doc would otherwise anchor to the
+             browser viewport and overlay our toolbar. transform on an
+             ancestor reroutes fixed positioning to that ancestor's box. */
           transform: translateZ(0);
         }
         
