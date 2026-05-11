@@ -57,6 +57,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const router = useRouter()
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+
+  // Sync local state when the server-provided prop changes (e.g. after
+  // router.refresh() following a duplicate / insert / delete). Without this
+  // the structural mutations land in the DB but the user sees nothing —
+  // useState only initializes from the prop on mount, never re-reads it.
+  // We key on html_content + region count so unrelated re-renders don't
+  // clobber in-flight local state.
+  useEffect(() => {
+    setDocument(initialDocument)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDocument.html_content, initialDocument.regions.length])
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
