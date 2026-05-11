@@ -668,44 +668,37 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   setShowSignInPrompt(true)
                 }
               }}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-medium"
+              className="p-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors"
+              title="Share"
             >
               <Share2 className="size-4" />
-              <span className="hidden sm:inline">Share</span>
             </button>
 
-            {/* Present button — opens the rendered doc in a new tab as plain
-                HTML (no editor chrome, no shadow DOM). Useful for showing the
-                doc the way it'll actually look. */}
+            {/* Present button */}
             <button
               onClick={handlePresent}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
               title="Open in presentation view"
             >
               <Presentation className="size-4" />
-              <span className="hidden sm:inline">Present</span>
             </button>
 
-            {/* Save as PDF — opens /p/[id]?print=1 which auto-triggers the
-                browser's print dialog. Default destination is "Save as PDF"
-                on Mac/Chrome, preserves all backgrounds/gradients/fonts. */}
+            {/* Save as PDF */}
             <button
               onClick={handleSaveAsPdf}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
-              title="Save the document as a PDF"
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+              title="Save as PDF"
             >
               <FileDown className="size-4" />
-              <span className="hidden sm:inline">Save as PDF</span>
             </button>
 
             {/* Export — downloads the raw .html source */}
             <button
               onClick={handleDownload}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
-              title="Download the document as an .html file"
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+              title="Export as .html"
             >
               <Download className="size-4" />
-              <span className="hidden sm:inline">Export</span>
             </button>
 
             {/* User menu */}
