@@ -38,19 +38,23 @@ interface CommentPanelProps {
   // comment state up. Default 0 means "never bumped"; the panel still
   // does its own initial fetch on mount.
   refreshKey?: number
+  /** Called when the user clicks a comment card, so the parent can scroll the document to the highlight. */
+  onCommentCardClick?: (commentId: string) => void
 }
 
 // Comment Card Component - Google Docs style
-function CommentCard({ 
-  comment, 
+function CommentCard({
+  comment,
   documentId,
   isActive,
   onUpdate,
-}: { 
+  onClick,
+}: {
   comment: Comment
   documentId: string
   isActive: boolean
   onUpdate: () => void
+  onClick?: () => void
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
@@ -117,10 +121,11 @@ function CommentCard({
     <div
       ref={cardRef}
       data-comment-id={comment.id}
+      onClick={() => onClick?.()}
       className={cn(
-        'rounded-lg border bg-card shadow-sm transition-all duration-200',
-        isActive 
-          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md' 
+        'rounded-lg border bg-card shadow-sm transition-all duration-200 cursor-pointer',
+        isActive
+          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md'
           : 'border-border hover:shadow-md',
         comment.resolved && 'opacity-60'
       )}
@@ -386,7 +391,7 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange, refreshKey = 0 }: CommentPanelProps) {
+export function CommentPanel({ documentId, activeRegion, activeCommentId, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'region' | 'all'>('all')
@@ -527,6 +532,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, onClos
                 documentId={documentId}
                 isActive={comment.id === activeCommentId}
                 onUpdate={refreshAfterChange}
+                onClick={() => onCommentCardClick?.(comment.id)}
               />
             ))
           )}

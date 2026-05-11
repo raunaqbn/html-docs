@@ -27,6 +27,8 @@ interface ShadowDomViewerProps {
     selectedText: string
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
+  /** When set, scroll the matching comment highlight mark into view. */
+  activeHighlightCommentId?: string | null
 }
 
 export function ShadowDomViewer({
@@ -41,6 +43,7 @@ export function ShadowDomViewer({
   readOnly = false,
   onContextMenu,
   onCommentHighlightClick,
+  activeHighlightCommentId,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -654,6 +657,22 @@ export function ShadowDomViewer({
       }
     })
   }, [commentHighlights, regions, html])
+
+  // Scroll to the active comment highlight in the document
+  useEffect(() => {
+    if (!activeHighlightCommentId || !shadowRootRef.current) return
+    const mark = shadowRootRef.current.querySelector(
+      `mark.comment-highlight[data-comment-id="${activeHighlightCommentId}"]`
+    ) as HTMLElement | null
+    if (mark) {
+      mark.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      // Brief flash effect to draw attention
+      mark.style.backgroundColor = '#fde047'
+      setTimeout(() => {
+        mark.style.backgroundColor = ''
+      }, 1500)
+    }
+  }, [activeHighlightCommentId])
 
   // Update active region styling
   useEffect(() => {

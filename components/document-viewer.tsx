@@ -785,13 +785,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActiveCommentId(commentId)
                 setActivePanel('comments')
               }}
+              activeHighlightCommentId={activeCommentId}
             />
           </div>
         </div>
 
         {/* Side panels - full screen on mobile */}
         {activePanel === 'comments' && (
-          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card" style={{ borderColor: 'var(--border)' }}>
             <CommentPanel
               documentId={document.id}
               activeRegion={activeRegion}
@@ -802,6 +803,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               }}
               onCommentsChange={refreshCommentsEverywhere}
               refreshKey={commentRefreshKey}
+              onCommentCardClick={(commentId) => {
+                setActiveCommentId(commentId)
+              }}
             />
           </aside>
         )}
