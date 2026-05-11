@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -31,10 +31,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
-import {
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
@@ -85,6 +81,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
+  const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [isRedetecting, setIsRedetecting] = useState(false)
@@ -545,19 +542,69 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Fullscreen present dialog */}
-      <Dialog open={showPresentDialog} onOpenChange={setShowPresentDialog}>
-        <DialogContent className="max-w-[100vw] w-[100vw] h-[100vh] max-h-[100vh] p-0 border-none rounded-none [&>button]:z-50 [&>button]:bg-background/80 [&>button]:backdrop-blur-sm [&>button]:rounded-full [&>button]:size-10 [&>button]:top-4 [&>button]:right-4">
-          {presentHtml && (
-            <iframe
-              ref={presentIframeRef}
-              src={presentHtml}
-              className="w-full h-full border-none"
-              title="Document presentation"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Fullscreen present overlay — bypasses Radix Dialog sizing constraints */}
+      {showPresentDialog && presentHtml && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-black/95">
+          {/* Toolbar */}
+          <div className="flex shrink-0 items-center justify-between border-b border-white/10 bg-black/60 px-4 py-2 backdrop-blur-sm">
+            {/* Desktop / Mobile toggle */}
+            <div className="flex items-center gap-1 rounded-full bg-white/10 p-1">
+              <button
+                onClick={() => setPresentMode('desktop')}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  presentMode === 'desktop'
+                    ? 'bg-white text-black'
+                    : 'text-white/60 hover:text-white'
+                }`}
+                title="Desktop view"
+              >
+                <Monitor className="size-3.5" />
+                Desktop
+              </button>
+              <button
+                onClick={() => setPresentMode('mobile')}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  presentMode === 'mobile'
+                    ? 'bg-white text-black'
+                    : 'text-white/60 hover:text-white'
+                }`}
+                title="Mobile view"
+              >
+                <Smartphone className="size-3.5" />
+                Mobile
+              </button>
+            </div>
+            <button
+              onClick={() => setShowPresentDialog(false)}
+              className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
+              title="Close"
+            >
+              <XIcon className="size-4" />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="flex flex-1 items-start justify-center overflow-auto">
+            {presentMode === 'desktop' ? (
+              <iframe
+                ref={presentIframeRef}
+                src={presentHtml}
+                className="h-full w-full border-none"
+                title="Document presentation"
+              />
+            ) : (
+              <div className="my-6 overflow-hidden rounded-3xl border-4 border-white/20 shadow-2xl" style={{ width: 390, height: 'calc(100vh - 100px)' }}>
+                <iframe
+                  ref={presentIframeRef}
+                  src={presentHtml}
+                  className="h-full w-full border-none"
+                  title="Document presentation (mobile)"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Mobile-friendly Header */}
       <header className="bg-background shrink-0 border-b border-border">
@@ -668,44 +715,37 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   setShowSignInPrompt(true)
                 }
               }}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-medium"
+              className="p-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors"
+              title="Share"
             >
               <Share2 className="size-4" />
-              <span className="hidden sm:inline">Share</span>
             </button>
 
-            {/* Present button — opens the rendered doc in a new tab as plain
-                HTML (no editor chrome, no shadow DOM). Useful for showing the
-                doc the way it'll actually look. */}
+            {/* Present button */}
             <button
               onClick={handlePresent}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
               title="Open in presentation view"
             >
               <Presentation className="size-4" />
-              <span className="hidden sm:inline">Present</span>
             </button>
 
-            {/* Save as PDF — opens /p/[id]?print=1 which auto-triggers the
-                browser's print dialog. Default destination is "Save as PDF"
-                on Mac/Chrome, preserves all backgrounds/gradients/fonts. */}
+            {/* Save as PDF */}
             <button
               onClick={handleSaveAsPdf}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
-              title="Save the document as a PDF"
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+              title="Save as PDF"
             >
               <FileDown className="size-4" />
-              <span className="hidden sm:inline">Save as PDF</span>
             </button>
 
             {/* Export — downloads the raw .html source */}
             <button
               onClick={handleDownload}
-              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-border hover:bg-secondary transition-colors text-sm font-medium text-foreground"
-              title="Download the document as an .html file"
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+              title="Export as .html"
             >
               <Download className="size-4" />
-              <span className="hidden sm:inline">Export</span>
             </button>
 
             {/* User menu */}

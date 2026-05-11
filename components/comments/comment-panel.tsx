@@ -484,9 +484,9 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
           <MessageSquare className="size-5 text-muted-foreground" />
           <h2 className="font-medium">Comments</h2>
         </div>
-        <button 
+        <button
           onClick={onClose}
-          className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors"
+          className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
         >
           <X className="size-4 text-muted-foreground" />
         </button>
