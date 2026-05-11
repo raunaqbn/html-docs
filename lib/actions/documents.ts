@@ -13,6 +13,52 @@ function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
 }
 
+// Supabase's PostgREST caps a single response at 1000 rows by default. Big
+// documents (the Voice AI brain dump has ~1500 paragraphs) silently lose
+// every region past that boundary, which then renders as raw `{{region-…}}`
+// text because the substitution map has no entry for them. Page through the
+// full set in 1000-row chunks instead.
+const REGIONS_PAGE_SIZE = 1000
+
+async function fetchAllRegions<T extends Pick<EditableRegion, 'region_key' | 'content'>>(
+  client: { from: (t: string) => any },
+  documentId: string,
+  columns: string,
+): Promise<T[]> {
+  const all: T[] = []
+  let from = 0
+  while (true) {
+    const { data, error } = await client
+      .from('editable_regions')
+      .select(columns)
+      .eq('document_id', documentId)
+      .order('region_key', { ascending: true })
+      .range(from, from + REGIONS_PAGE_SIZE - 1)
+    if (error) throw error
+    if (!data || data.length === 0) break
+    all.push(...(data as T[]))
+    if (data.length < REGIONS_PAGE_SIZE) break
+    from += REGIONS_PAGE_SIZE
+  }
+  return all
+}
+
+// Supabase will accept thousands of rows in one INSERT, but the request body
+// has a hard limit (~1MB on the default plan) and individual region content
+// can be a few KB. Batch in conservative chunks to stay safely under it.
+const REGIONS_INSERT_BATCH = 500
+
+async function insertRegionsBatched(
+  client: { from: (t: string) => any },
+  rows: Array<{ document_id: string; region_key: string; content: string }>,
+) {
+  for (let i = 0; i < rows.length; i += REGIONS_INSERT_BATCH) {
+    const chunk = rows.slice(i, i + REGIONS_INSERT_BATCH)
+    const { error } = await client.from('editable_regions').insert(chunk)
+    if (error) throw error
+  }
+}
+
 // Append a CSS declaration to an element's inline style attribute, merging
 // with whatever's already there (so we don't blow away author styles).
 function appendInlineStyle(el: cheerio.Cheerio<any>, decl: string) {
@@ -84,15 +130,17 @@ export async function importDocument(rawHtml: string, customTitle?: string) {
     }))
     
     if (regionInserts.length > 0) {
-      const { error: regionsError } = await supabase
-        .from('editable_regions')
-        .insert(regionInserts)
-      
-      if (regionsError) {
+      try {
+        await insertRegionsBatched(supabase, regionInserts)
+      } catch (regionsError) {
         console.error('[v0] Regions insert error:', regionsError)
       }
     }
-    
+
+    console.log(
+      `[v0] importDocument → doc ${document.id}, ${regionInserts.length} regions, html ${shellHtml.length} bytes`,
+    )
+
     return document
   } catch (error) {
     console.error('[v0] Import document error:', error)
@@ -142,24 +190,22 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
     return null
   }
 
-  const { data: regions, error: regionsError } = await supabase
-    .from('editable_regions')
-    .select('*')
-    .eq('document_id', id)
-
-  if (regionsError) {
+  let regions: EditableRegion[] = []
+  try {
+    regions = await fetchAllRegions<EditableRegion>(supabase, id, '*')
+  } catch (regionsError) {
     console.error('[v0] Get regions error:', regionsError)
   }
 
   console.log(
-    `[v0] getDocument(${id}) → ${(regions ?? []).length} regions, html ${
+    `[v0] getDocument(${id}) → ${regions.length} regions, html ${
       (document.html_content as string | null)?.length ?? 0
     } bytes`,
   )
 
   return {
     ...document,
-    regions: regions || [],
+    regions,
   } as DocumentWithRegions
 }
 
@@ -253,15 +299,14 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
     return ''
   }
   
-  const { data: regions, error: regionsError } = await supabase
-    .from('editable_regions')
-    .select('region_key, content')
-    .eq('document_id', documentId)
-  
-  if (regionsError || !regions) {
+  let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
+  try {
+    regions = await fetchAllRegions(supabase, documentId, 'region_key, content')
+  } catch (regionsError) {
+    console.error('[v0] getRenderedHtml regions error:', regionsError)
     return document.html_content
   }
-  
+
   const regionMap = regions.reduce((acc, r) => {
     // Strip on read too — older rows may already have comment-highlight
     // marks baked in from before the save-time strip was added.
@@ -317,13 +362,15 @@ export async function redetectRegions(documentId: string) {
     throw new Error('Document not found')
   }
   
-  const { data: oldRegions } = await supabase
-    .from('editable_regions')
-    .select('*')
-    .eq('document_id', documentId)
-  
+  let oldRegions: EditableRegion[] = []
+  try {
+    oldRegions = await fetchAllRegions<EditableRegion>(supabase, documentId, '*')
+  } catch (e) {
+    console.error('[v0] redetectRegions fetch error:', e)
+  }
+
   // Reconstruct full HTML from current shell + region content
-  const oldRegionMap = (oldRegions || []).reduce((acc, r) => {
+  const oldRegionMap = oldRegions.reduce((acc, r) => {
     acc[r.region_key] = r.content
     return acc
   }, {} as Record<string, string>)
@@ -360,19 +407,17 @@ export async function redetectRegions(documentId: string) {
   }))
   
   if (regionInserts.length > 0) {
-    const { error: insertError } = await supabase
-      .from('editable_regions')
-      .insert(regionInserts)
-    
-    if (insertError) {
+    try {
+      await insertRegionsBatched(supabase, regionInserts)
+    } catch (insertError) {
       console.error('[v0] Insert new regions error:', insertError)
       throw insertError
     }
   }
-  
+
   return {
     regionCount: regionInserts.length,
-    previousCount: (oldRegions || []).length,
+    previousCount: oldRegions.length,
   }
 }
 
