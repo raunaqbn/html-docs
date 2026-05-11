@@ -140,6 +140,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
   })
 
+  // Region key the viewer should focus after the next render. Set by Enter,
+  // Cmd+D, or the right-click duplicate/insert actions; cleared (implicitly)
+  // when the next focus action sets a different key. Read by ShadowDomViewer.
+  const [pendingFocusKey, setPendingFocusKey] = useState<string | null>(null)
+
   const handleDuplicateRegion = useCallback(async (regionKey: string) => {
     if (isShared) return
     const result = await duplicateRegion(document.id, regionKey)
@@ -147,6 +152,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't duplicate: ${result.error}`)
       return
     }
+    if (result.newRegionKey) setPendingFocusKey(result.newRegionKey)
     broadcast({ type: 'REGIONS_CHANGED' })
     router.refresh()
   }, [document.id, isShared, broadcast, router])
@@ -158,6 +164,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't insert: ${result.error}`)
       return
     }
+    if (result.newRegionKey) setPendingFocusKey(result.newRegionKey)
     broadcast({ type: 'REGIONS_CHANGED' })
     router.refresh()
   }, [document.id, isShared, broadcast, router])
@@ -693,6 +700,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActiveCommentId(commentId)
                 setActivePanel('comments')
               }}
+              onRegionEnter={isShared ? undefined : handleInsertBelow}
+              onRegionDuplicate={isShared ? undefined : handleDuplicateRegion}
+              focusRegion={pendingFocusKey}
             />
           </div>
         </div>
