@@ -30,6 +30,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
+import {
+  Dialog,
+  DialogContent,
+} from '@/components/ui/dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
@@ -78,6 +82,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // want to see the new structure (until we have a proper diff-and-apply).
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
+  const [showPresentDialog, setShowPresentDialog] = useState(false)
+  const [presentHtml, setPresentHtml] = useState<string | null>(null)
+  const presentIframeRef = useRef<HTMLIFrameElement>(null)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [isRedetecting, setIsRedetecting] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -361,16 +368,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [isShared, broadcastChange])
 
   const handlePresent = useCallback(() => {
-    // Preserve the share token (if we got here via /d/[id]?token=…) so unlisted
-    // docs stay viewable in the new tab. For owners on /documents/[id] there's
-    // no token in the URL — the route will accept the request based on the
-    // auth cookie instead.
+    // Build the present URL, preserving the share token (if we got here via
+    // /d/[id]?token=…) so unlisted docs stay viewable. For owners on
+    // /documents/[id] there's no token — the route accepts the auth cookie.
     let presentUrl = `/p/${document.id}`
     if (typeof window !== 'undefined') {
       const token = new URLSearchParams(window.location.search).get('token')
       if (token) presentUrl += `?token=${encodeURIComponent(token)}`
     }
-    window.open(presentUrl, '_blank', 'noopener,noreferrer')
+    setPresentHtml(presentUrl)
+    setShowPresentDialog(true)
   }, [document.id])
 
   const handleSaveAsPdf = useCallback(() => {
@@ -532,6 +539,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Fullscreen present dialog */}
+      <Dialog open={showPresentDialog} onOpenChange={setShowPresentDialog}>
+        <DialogContent className="max-w-[100vw] w-[100vw] h-[100vh] max-h-[100vh] p-0 border-none rounded-none [&>button]:z-50 [&>button]:bg-background/80 [&>button]:backdrop-blur-sm [&>button]:rounded-full [&>button]:size-10 [&>button]:top-4 [&>button]:right-4">
+          {presentHtml && (
+            <iframe
+              ref={presentIframeRef}
+              src={presentHtml}
+              className="w-full h-full border-none"
+              title="Document presentation"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Mobile-friendly Header */}
       <header className="bg-background shrink-0 border-b border-border">

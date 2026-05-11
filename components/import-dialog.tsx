@@ -21,11 +21,13 @@ interface ImportDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   prefillHtml?: string
+  /** Hide the default trigger button (use with controlled open/onOpenChange) */
+  hideTrigger?: boolean
 }
 
 type ImportMode = 'upload' | 'paste' | 'url'
 
-export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml }: ImportDialogProps) {
+export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
   const [mode, setMode] = useState<ImportMode>('url')
@@ -168,12 +170,14 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
         setIsOpen(true)
       }
     }}>
-      <DialogTrigger asChild>
-        <button className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium">
-          <Upload className="size-4" />
-          Import HTML
-        </button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <button className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium">
+            <Upload className="size-4" />
+            Import HTML
+          </button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-xl border-0 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader className="pb-4">
           <p className="eyebrow mb-1">New Document</p>
