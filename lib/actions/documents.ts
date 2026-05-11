@@ -450,8 +450,24 @@ async function loadShellAsOwner(documentId: string) {
   if (error || !doc) {
     return { ok: false as const, error: 'Document not found' }
   }
-  if (doc.owner_id !== user.id) {
+
+  // Three valid cases:
+  //   • doc owner === caller — straightforward edit access
+  //   • doc has no owner — created anonymously, anyone signed in can claim
+  //     by editing (matches the `claimDocument` flow elsewhere)
+  //   • otherwise — refuse
+  if (doc.owner_id !== null && doc.owner_id !== user.id) {
     return { ok: false as const, error: 'You do not have edit access to this document' }
+  }
+
+  // Auto-claim ownerless docs on first structural mutation so they show up
+  // in the caller's library going forward. Best-effort; ignore failure.
+  if (doc.owner_id === null) {
+    await admin
+      .from('documents')
+      .update({ owner_id: user.id })
+      .eq('id', documentId)
+      .is('owner_id', null)
   }
 
   return {
