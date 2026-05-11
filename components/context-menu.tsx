@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { MessageSquare, Lightbulb, Scissors, Copy, ClipboardPaste, CopyPlus, Plus, Trash2 } from 'lucide-react'
+import { MessageSquare, Lightbulb, Scissors, Copy, ClipboardPaste } from 'lucide-react'
 
 interface ContextMenuProps {
   x: number
@@ -10,12 +10,6 @@ interface ContextMenuProps {
   onComment: () => void
   onSuggestEdit: () => void
   hasSelection: boolean
-  // Region structure actions. Optional so older callers (anything that
-  // doesn't pass a regionKey) gracefully omit them.
-  onDuplicateRegion?: () => void
-  onInsertBelow?: () => void
-  onDeleteRegion?: () => void
-  hasRegion?: boolean
 }
 
 export function ContextMenu({
@@ -25,10 +19,6 @@ export function ContextMenu({
   onComment,
   onSuggestEdit,
   hasSelection,
-  onDuplicateRegion,
-  onInsertBelow,
-  onDeleteRegion,
-  hasRegion,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ x, y })
@@ -155,33 +145,6 @@ export function ContextMenu({
         />
       </div>
 
-      {/* Region structure actions — only shown when right-clicked on a region */}
-      {hasRegion && (onDuplicateRegion || onInsertBelow || onDeleteRegion) && (
-        <div className="pt-1.5 mt-1.5 border-t" style={{ borderColor: 'var(--border)' }}>
-          {onDuplicateRegion && (
-            <MenuItem
-              onClick={() => { onDuplicateRegion(); onClose() }}
-              icon={CopyPlus}
-              label="Duplicate"
-              shortcut="⌘D"
-            />
-          )}
-          {onInsertBelow && (
-            <MenuItem
-              onClick={() => { onInsertBelow(); onClose() }}
-              icon={Plus}
-              label="Insert paragraph below"
-            />
-          )}
-          {onDeleteRegion && (
-            <MenuItem
-              onClick={() => { onDeleteRegion(); onClose() }}
-              icon={Trash2}
-              label="Delete"
-            />
-          )}
-        </div>
-      )}
     </div>
   )
 }

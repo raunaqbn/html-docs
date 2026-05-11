@@ -27,14 +27,6 @@ interface ShadowDomViewerProps {
     selectedText: string
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
-  // Enter (without Shift) inside a region — fired so the parent can insert
-  // a new region after the current one, doc-style.
-  onRegionEnter?: (regionKey: string) => void
-  // Cmd/Ctrl+D inside a region — fired so the parent can duplicate it.
-  onRegionDuplicate?: (regionKey: string) => void
-  // When non-null, the viewer focuses this region after the next shadow-DOM
-  // render. Used to land the cursor in newly-created regions.
-  focusRegion?: string | null
 }
 
 export function ShadowDomViewer({
@@ -49,9 +41,6 @@ export function ShadowDomViewer({
   readOnly = false,
   onContextMenu,
   onCommentHighlightClick,
-  onRegionEnter,
-  onRegionDuplicate,
-  focusRegion,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -75,17 +64,13 @@ export function ShadowDomViewer({
   const onRegionFocusRef = useRef(onRegionFocus)
   const onContextMenuRef = useRef(onContextMenu)
   const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
-  const onRegionEnterRef = useRef(onRegionEnter)
-  const onRegionDuplicateRef = useRef(onRegionDuplicate)
 
   // Keep refs updated
   useEffect(() => {
     onRegionFocusRef.current = onRegionFocus
     onContextMenuRef.current = onContextMenu
     onCommentHighlightClickRef.current = onCommentHighlightClick
-    onRegionEnterRef.current = onRegionEnter
-    onRegionDuplicateRef.current = onRegionDuplicate
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onRegionEnter, onRegionDuplicate])
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick])
 
   // Reconstruct HTML with region content.
   // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
@@ -475,25 +460,6 @@ export function ShadowDomViewer({
           e.preventDefault()
           document.execCommand('underline', false)
         }
-        // Cmd/Ctrl + D — duplicate the current region (doc-style block
-        // shortcut, like Notion/Figma). Browser default for Cmd+D is
-        // bookmark, which we override.
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd') {
-          if (readOnly) return
-          e.preventDefault()
-          onRegionDuplicateRef.current?.(regionKey)
-          return
-        }
-        // Plain Enter — insert a new empty region after this one and focus
-        // it, mimicking how a doc treats a paragraph break. Shift+Enter
-        // falls through to the browser default (a soft line break inside
-        // the same region) so users keep that semantic when they need it.
-        if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
-          if (readOnly) return
-          e.preventDefault()
-          onRegionEnterRef.current?.(regionKey)
-          return
-        }
         // Cmd/Ctrl + Alt + M for comment
         if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === 'm') {
           e.preventDefault()
@@ -757,36 +723,6 @@ export function ShadowDomViewer({
       document.removeEventListener('selectionchange', clearOnCollapse)
     }
   }, [html])
-
-  // Land the cursor in a freshly-created region. Triggered by Enter or Cmd+D
-  // — the parent issues an insert/duplicate, router.refresh()es to pull in
-  // the new shell HTML, then sets `focusRegion` to the new key. The shadow
-  // DOM rebuild changes `html`, this effect runs after that, finds the
-  // element, focuses it, and collapses the caret to its end.
-  useEffect(() => {
-    if (!focusRegion || !shadowRootRef.current) return
-    const root = shadowRootRef.current
-    const el = root.querySelector(
-      `[data-editable-region="${focusRegion.replace(/"/g, '\\"')}"]`,
-    ) as HTMLElement | null
-    if (!el) return
-    el.focus()
-    try {
-      const sel =
-        (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
-        window.getSelection()
-      if (sel) {
-        const range = document.createRange()
-        range.selectNodeContents(el)
-        range.collapse(false)
-        sel.removeAllRanges()
-        sel.addRange(range)
-      }
-    } catch {
-      // Selection APIs in shadow DOM are flaky in non-Chrome browsers; the
-      // focus() call above is the important part.
-    }
-  }, [focusRegion, html])
 
   // Cleanup timeouts and interactive patterns on unmount
   useEffect(() => {
