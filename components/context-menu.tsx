@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { MessageSquare, Lightbulb, Scissors, Copy, ClipboardPaste } from 'lucide-react'
+import { MessageSquare, Scissors, Copy, ClipboardPaste } from 'lucide-react'
 
 interface ContextMenuProps {
   x: number
   y: number
   onClose: () => void
   onComment: () => void
-  onSuggestEdit: () => void
   hasSelection: boolean
 }
 
@@ -17,7 +16,6 @@ export function ContextMenu({
   y,
   onClose,
   onComment,
-  onSuggestEdit,
   hasSelection,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
@@ -128,7 +126,7 @@ export function ContextMenu({
         <MenuItem onClick={handlePaste} icon={ClipboardPaste} label="Paste" shortcut="⌘V" />
       </div>
 
-      {/* Comment and suggest */}
+      {/* Comment */}
       <div>
         <MenuItem
           onClick={() => { onComment(); onClose() }}
@@ -136,12 +134,6 @@ export function ContextMenu({
           icon={MessageSquare}
           label="Comment"
           shortcut="⌘⌥M"
-        />
-        <MenuItem
-          onClick={() => { onSuggestEdit(); onClose() }}
-          disabled={!hasSelection}
-          icon={Lightbulb}
-          label="Suggest edits"
         />
       </div>
 
