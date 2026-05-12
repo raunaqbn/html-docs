@@ -7,6 +7,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
+import { BlockControls } from '@/components/block-controls'
+import { useBlockHover } from '@/hooks/use-block-hover'
 import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
@@ -83,6 +85,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
+  const shadowRootRef = useRef<ShadowRoot | null>(null)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [isRedetecting, setIsRedetecting] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -115,6 +118,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     selectedText: string
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  // Block hover tracking for Phase 1: Basic Block UI
+  const { hoveredRegion, hoveredBounds } = useBlockHover(shadowRootRef)
+
+  // Callback when Shadow DOM is ready - stores the reference for block hover tracking
+  const handleShadowRootReady = useCallback((shadowRoot: ShadowRoot) => {
+    shadowRootRef.current = shadowRoot
+  }, [])
 
   const fetchCommentData = useCallback(async () => {
     const comments = await getDocumentComments(document.id)
@@ -831,7 +842,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 setActivePanel('comments')
               }}
               activeHighlightCommentId={activeCommentId}
+              onShadowRootReady={handleShadowRootReady}
             />
+
+            {/* Block controls for Notion-like editing experience (Phase 1) */}
+            {!isShared && (
+              <BlockControls
+                regionKey={hoveredRegion || activeRegion}
+                bounds={hoveredBounds}
+                isActive={activeRegion === hoveredRegion}
+                onDragStart={(key) => {
+                  // Phase 4: Drag-and-drop will be implemented here
+                  console.log('Drag started for region:', key)
+                }}
+                onMenuOpen={(key) => {
+                  // Phase 2+: Block menu will be implemented here
+                  console.log('Menu opened for region:', key)
+                }}
+                onAddBlockBelow={(key) => {
+                  // Phase 2: Add block functionality will be implemented here
+                  console.log('Add block below:', key)
+                }}
+              />
+            )}
           </div>
         </div>
 
