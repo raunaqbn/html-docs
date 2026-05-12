@@ -294,20 +294,20 @@ function makeBootstrap(readOnly: boolean): string {
   // id (or empty) so the parent can still surface a comment dialog tied
   // to the document. Either way we suppress the native menu so users don't
   // get a confusing double-right-click experience.
-  // Compute the zero-based occurrence index of `text` within the document,
-  // counting matches up to (and including) the position immediately after
-  // the user's selection. This is the disambiguator we send to the parent
-  // and persist on the comment so the same text repeated in many places
-  // (e.g. AVGO across daily trading cards) doesn't collapse to "first
-  // match" on highlight.
+  // Compute the zero-based occurrence index of the selected text within
+  // the document, counting matches up to (and including) the position
+  // immediately after the user's selection. This is the disambiguator we
+  // send to the parent and persist on the comment so the same text
+  // repeated in many places (e.g. AVGO across daily trading cards)
+  // doesn't collapse to "first match" on highlight.
   function occurrenceOfSelection(text){
     if(!text)return 0;
     var sel=document.getSelection();
     if(!sel||!sel.rangeCount)return 0;
     var range=sel.getRangeAt(0);
     // Walk all text nodes in document order. For each, count how many
-    // times `text` appears, stopping at the node containing the selection
-    // end so partial-occurrence at the cursor is excluded.
+    // matches appear, stopping at the node containing the selection end
+    // so partial-occurrence at the cursor is excluded.
     var count=0;
     var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
     var node,reachedEnd=false;
