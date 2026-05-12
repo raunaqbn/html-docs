@@ -20,8 +20,33 @@
  */
 
 import path from 'path'
+import { createRequire } from 'module'
 import postcss from 'postcss'
 import tailwindPlugin from '@tailwindcss/postcss'
+
+// Resolve the tailwindcss package at module load. Doing it once means we
+// pay the lookup cost a single time per cold start, and it surfaces a
+// "tailwindcss not found" error eagerly in the build log instead of
+// hiding inside the precompile catch.
+//
+// The `from:` path passed to postcss anchors module resolution for
+// `@import "tailwindcss"`. Previously we used `process.cwd()`, which
+// works locally but flakes on Vercel — depending on the runtime,
+// process.cwd() can be `/var/task` (works) or somewhere else where
+// node_modules/tailwindcss isn't reachable. require.resolve walks the
+// real installed-package graph, so the directory of tailwindcss's
+// package.json is the most reliable anchor.
+const TW_FROM_PATH: string = (() => {
+  try {
+    const requireFromHere = createRequire(import.meta.url)
+    const pkgJson = requireFromHere.resolve('tailwindcss/package.json')
+    return path.join(path.dirname(pkgJson), 'tailwind-precompile.css')
+  } catch {
+    // Fall back to cwd; the catch in precompileTailwindForHtml will log
+    // any postcss failure that results.
+    return path.join(process.cwd(), 'tailwind-precompile.css')
+  }
+})()
 
 // Match <script src="…tailwindcss…"> with either closing tag style.
 const TAILWIND_CDN_REGEX =
@@ -73,15 +98,8 @@ export async function precompileTailwindForHtml(html: string): Promise<string> {
   const inputCss = `@import "tailwindcss";\n@source inline("${classList}");\n`
 
   try {
-    // PostCSS needs a real `from` path so @tailwindcss/postcss can resolve
-    // `@import "tailwindcss"` against the project's node_modules. With
-    // `from: undefined`, resolution falls back to the parent of cwd and
-    // fails silently — the catch below would swallow it and ship the
-    // original CDN script, which then can't see anything inside the
-    // shadow DOM at render time. The file doesn't need to exist; only the
-    // directory it lives in matters for module resolution.
     const result = await postcss([tailwindPlugin()]).process(inputCss, {
-      from: path.join(process.cwd(), 'tailwind-precompile.css'),
+      from: TW_FROM_PATH,
     })
     const generatedCss = result.css
 
@@ -90,9 +108,14 @@ export async function precompileTailwindForHtml(html: string): Promise<string> {
       `<style data-tw-precompiled="true">${generatedCss}</style>`,
     )
   } catch (error) {
-    console.error('[v0] Tailwind precompile failed:', error)
-    // Leave the original script in place — at worst the user gets the same
-    // broken-styling result as before this feature existed.
+    console.error(
+      '[v0] Tailwind precompile failed (from=' + TW_FROM_PATH + '):',
+      error,
+    )
+    // Leave the original script in place. The runtime mirror in the
+    // shadow DOM viewer (components/shadow-dom-viewer.tsx) is the
+    // second line of defense — it spins up a hidden iframe, loads the
+    // CDN there, and copies the generated styles into the shadow root.
     return html
   }
 }

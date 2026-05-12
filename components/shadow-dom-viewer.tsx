@@ -65,6 +65,15 @@ export function ShadowDomViewer({
   // whatever text we can read so the contextmenu handler always has *some*
   // value to hand back, regardless of browser.
   const currentSelectionRef = useRef<string>('')
+  // Set by the main shadow-init effect when the rendered HTML still contains
+  // a Tailwind Play CDN script (server-side precompile didn't / couldn't
+  // strip it). Triggers the hidden-iframe bridge effect to load the CDN
+  // against a copy of the shadow content and mirror the generated styles
+  // back into the shadow root.
+  const needsTailwindBridgeRef = useRef(false)
+  // Cleanup handle for the iframe bridge so we tear it down on unmount /
+  // when html changes.
+  const tailwindBridgeCleanupRef = useRef<(() => void) | null>(null)
   
   // Use refs for callbacks so they can be updated without rebuilding Shadow DOM
   const onRegionFocusRef = useRef(onRegionFocus)
@@ -425,108 +434,48 @@ export function ShadowDomViewer({
     // scripts (Chart.js, Tailwind, etc.) have finished loading — otherwise
     // initChart() runs before `Chart` is defined and throws.
     const hasInlineScripts = /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(fullHtml)
-    // Detect the Tailwind Play CDN. If the script is still in the HTML at
-    // this point, the server-side precompile didn't replace it — either it
-    // failed (esp. on Vercel cold-starts where module resolution can flake)
-    // or the doc was imported before the precompile existed. We need a
-    // runtime fallback so styling isn't completely broken.
-    //
-    // The CDN works by scanning `document` for class names and injecting a
-    // `<style id="tailwindcss">` into `document.head`. Two problems for us:
-    //   1. document.head lives in the LIGHT DOM, so the styles don't apply
-    //      to anything inside the shadow root.
-    //   2. Without the shim, querySelectorAll('*') doesn't see shadow DOM
-    //      elements, so the CDN generates an empty stylesheet.
-    // The shim already fixes (2). The mirror script below fixes (1) by
-    // copying any tailwindcss <style> blocks from document.head into the
-    // shadow root and keeping them in sync via MutationObserver.
+    // Detect the Tailwind Play CDN script. If it survived to render time,
+    // the server-side precompile didn't replace it (either it failed or the
+    // doc was imported before the precompile existed). The runtime fallback
+    // for this — a hidden iframe that loads the CDN against a copy of the
+    // shadow content — is set up by a separate effect below; here we only
+    // need to flag it so we can strip the inert script from the shadow tree.
     const hasTailwindCdn = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i.test(fullHtml)
-    if (hasInlineScripts || hasTailwindCdn) {
+    needsTailwindBridgeRef.current = hasTailwindCdn
+    if (hasInlineScripts) {
       ;(document as Record<string, unknown>).__currentShadowRoot__ = shadowRoot
 
       shadowContent =
         `<script data-html-docs-shim="true">(function(){
+  if(document.__shadowShimApplied__)return;
+  document.__shadowShimApplied__=true;
   var sr=document.__currentShadowRoot__;
   if(!sr)return;
-  if(!document.__shadowShimApplied__){
-    document.__shadowShimApplied__=true;
-    var dp=Document.prototype,wp=Window.prototype;
-    var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
-    // Shadow-root-aware DOM queries
-    dp.getElementById=function(id){try{return sr.querySelector('#'+CSS.escape(id))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
-    dp.querySelector=function(s){try{return sr.querySelector(s)||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
-    dp.querySelectorAll=function(s){try{var r=sr.querySelectorAll(s);return r.length?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
-    // Collect DOMContentLoaded/load callbacks — fire them only after external
-    // scripts have loaded (see __fireShadowDCL__ below).
-    var pending=[];
-    dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
-    wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
-    // Called by host once every external CDN script has loaded.
-    // Order matters: fire the deferred callbacks BEFORE restoring native
-    // Document.prototype methods. Callbacks call getElementById/querySelector
-    // on elements that live inside the shadow root — if we restore natives
-    // first, those queries return null and the page crashes.
-    // Leave the prototype patches in place permanently for this document.
-    // They're harmless once init is done (queries fall through to native)
-    // and they protect lazy callbacks (setTimeout, requestAnimationFrame).
-    var fired=false;
-    window.__fireShadowDCL__=function(){
-      if(fired)return;fired=true;
-      var cbs=pending.slice();pending=[];
-      cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
-    };
-  }
-  // ── Tailwind CDN → shadow-root mirror ────────────────────────────────
-  // Even when the shim is already applied (we've rendered another doc on
-  // this page), each shadow root needs its OWN mirror. The matcher catches
-  // the various style ids/data attrs the CDN has used across versions.
-  if(${hasTailwindCdn}){
-    var mirrorId='__html_docs_tw_mirror__';
-    function looksLikeTailwind(node){
-      if(!node||node.tagName!=='STYLE')return false;
-      var t=node.textContent||'';
-      if(!t)return false;
-      // Defensive matchers (selector + content) — different CDN versions
-      // tag the injected style differently. Anything containing the
-      // Tailwind v3 utility prefix (--tw-) or the preflight selector
-      // *,::before,::after is what we want.
-      if(node.id==='tailwindcss')return true;
-      if(node.hasAttribute('data-tailwind'))return true;
-      if(node.hasAttribute('data-tw-runtime'))return true;
-      if(t.indexOf('--tw-')!==-1)return true;
-      if(t.indexOf('*,::before,::after')!==-1)return true;
-      return false;
-    }
-    function findTailwindCss(){
-      var nodes=document.head.querySelectorAll('style');
-      var out=[];
-      for(var i=0;i<nodes.length;i++){
-        if(looksLikeTailwind(nodes[i]))out.push(nodes[i].textContent);
-      }
-      return out.join('\\n');
-    }
-    function syncMirror(){
-      var css=findTailwindCss();
-      if(!css)return;
-      var dst=sr.querySelector('style#'+mirrorId);
-      if(!dst){
-        dst=document.createElement('style');
-        dst.id=mirrorId;
-        // Prepend so document author CSS still wins on specificity ties.
-        sr.insertBefore(dst,sr.firstChild);
-      }
-      if(dst.textContent!==css)dst.textContent=css;
-    }
-    // Initial poll — give the CDN a beat to inject. Then watch for updates
-    // (the CDN re-emits CSS as new classes appear in the DOM).
-    var ticks=[0,30,100,300,800,2000,5000];
-    ticks.forEach(function(t){setTimeout(syncMirror,t);});
-    try{
-      new MutationObserver(syncMirror).observe(document.head,{
-        childList:true,subtree:true,characterData:true,
-      });
-    }catch(e){}
-  }
+  var dp=Document.prototype,wp=Window.prototype;
+  var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
+  // Shadow-root-aware DOM queries
+  dp.getElementById=function(id){try{return sr.querySelector('#'+CSS.escape(id))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
+  dp.querySelector=function(s){try{return sr.querySelector(s)||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
+  dp.querySelectorAll=function(s){try{var r=sr.querySelectorAll(s);return r.length?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
+  // Collect DOMContentLoaded/load callbacks — fire them only after external
+  // scripts have loaded (see __fireShadowDCL__ below).
+  var pending=[];
+  dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
+  wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
+  // Called by host once every external CDN script has loaded.
+  // Order matters: fire the deferred callbacks BEFORE restoring native
+  // Document.prototype methods. Callbacks call getElementById/querySelector
+  // on elements that live inside the shadow root — if we restore natives
+  // first, those queries return null and the page crashes.
+  // Leave the prototype patches in place permanently for this document.
+  // They're harmless once init is done (queries fall through to native)
+  // and they protect lazy callbacks (setTimeout, requestAnimationFrame).
+  var fired=false;
+  window.__fireShadowDCL__=function(){
+    if(fired)return;fired=true;
+    var cbs=pending.slice();pending=[];
+    cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
+  };
 })()</script>` + shadowContent
     }
 
@@ -563,6 +512,17 @@ export function ShadowDomViewer({
       }
 
       oldScript.parentNode?.replaceChild(newScript, oldScript)
+    }
+
+    // Strip the Tailwind CDN script before script reactivation. Inside the
+    // shadow root the CDN is useless: its DOM scanner uses TreeWalker on
+    // document.documentElement which can't cross the shadow boundary, so it
+    // would just fetch the bundle, see nothing, and emit nothing. The
+    // hidden-iframe bridge effect below picks up the slack.
+    if (needsTailwindBridgeRef.current) {
+      shadowRoot
+        .querySelectorAll('script[src*="tailwindcss"]')
+        .forEach((s) => s.remove())
     }
 
     const shimEl = shadowRoot.querySelector('script[data-html-docs-shim]')
@@ -695,6 +655,176 @@ export function ShadowDomViewer({
   // Only rebuild Shadow DOM when html changes (not on every regions update)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, documentId, readOnly])
+
+  // ───────────────────────────────────────────────────────────────────────
+  // Tailwind CDN runtime fallback (hidden iframe bridge).
+  //
+  // When the rendered HTML still contains <script src="cdn.tailwindcss.com">
+  // — meaning the server-side precompile didn't replace it — we have to load
+  // the CDN somewhere it can actually do its job. It can't work inside our
+  // shadow root: the CDN scans the DOM with TreeWalker rooted at
+  // document.documentElement, which doesn't traverse shadow boundaries, so
+  // it would just see the editor chrome and emit nothing useful.
+  //
+  // Solution: spin up a hidden, sandboxed iframe; copy the shadow root's
+  // current HTML into the iframe body; load Tailwind CDN inside the iframe;
+  // watch the iframe head for the generated <style id="tailwindcss">; mirror
+  // its contents into a <style> at the top of the shadow root. The iframe
+  // is fully isolated, so the host page is never polluted by the CDN's
+  // preflight or generated utilities.
+  //
+  // We re-sync the iframe body whenever the shadow DOM changes so dynamically-
+  // added classes (e.g. cards built by the doc's own JS at render time) get
+  // picked up too.
+  useEffect(() => {
+    if (!needsTailwindBridgeRef.current) return
+    if (!shadowRootRef.current) return
+    const shadowRoot = shadowRootRef.current
+
+    // Tear down any previous bridge for this component instance first.
+    tailwindBridgeCleanupRef.current?.()
+    tailwindBridgeCleanupRef.current = null
+
+    let cancelled = false
+
+    // Hidden iframe: zero-size, off-screen, no border. We don't sandbox()
+    // because the CDN needs network access to fetch its bundle and we
+    // need same-origin access to read its <style> output.
+    const iframe = document.createElement('iframe')
+    iframe.setAttribute('aria-hidden', 'true')
+    iframe.setAttribute('tabindex', '-1')
+    iframe.style.cssText =
+      'position:fixed;left:-99999px;top:0;width:1024px;height:1024px;border:0;visibility:hidden;pointer-events:none;'
+    iframe.src = 'about:blank'
+
+    // Strip <script> tags from copied shadow content so doc-level JS
+    // doesn't re-run inside the iframe (we only need the CDN to see class
+    // names). Cheap regex is enough — we control what goes in.
+    const stripScripts = (htmlIn: string) =>
+      htmlIn.replace(/<script\b[\s\S]*?<\/script>/gi, '')
+
+    // Pull the iframe-side bootstrap into a function so it can be re-invoked
+    // if onload races with our sync attempts.
+    const setUpInIframe = () => {
+      if (cancelled) return
+      const idoc = iframe.contentDocument
+      if (!idoc) return
+
+      // Set the body via innerHTML (scripts inserted this way are inert,
+      // which is what we want for the copied shadow content), then load
+      // the Tailwind CDN script via createElement+appendChild — that path
+      // DOES execute the script, regardless of how we got here.
+      idoc.body.innerHTML = stripScripts(shadowRoot.innerHTML)
+      const tw = idoc.createElement('script')
+      tw.src = 'https://cdn.tailwindcss.com'
+      tw.async = true
+      idoc.head.appendChild(tw)
+
+      // Watch the iframe's <head> for the CDN's injected <style>. Match
+      // defensively across plugin variants — id="tailwindcss" is the v3
+      // Play CDN default, content sniffing covers everything else.
+      const looksLikeTailwind = (n: Element): boolean => {
+        if (n.tagName !== 'STYLE') return false
+        const t = (n as HTMLStyleElement).textContent || ''
+        if (!t) return false
+        if ((n as HTMLStyleElement).id === 'tailwindcss') return true
+        if (n.hasAttribute('data-tailwind')) return true
+        if (t.indexOf('--tw-') !== -1) return true
+        if (t.indexOf('*,::before,::after') !== -1) return true
+        return false
+      }
+
+      const MIRROR_ID = '__html_docs_tw_mirror__'
+      const syncStyles = () => {
+        if (cancelled) return
+        const idoc2 = iframe.contentDocument
+        if (!idoc2) return
+        const candidates = idoc2.head.querySelectorAll('style')
+        const parts: string[] = []
+        candidates.forEach((s) => {
+          if (looksLikeTailwind(s)) parts.push(s.textContent || '')
+        })
+        if (!parts.length) return
+        const css = parts.join('\n')
+        let dst = shadowRoot.querySelector(`style#${MIRROR_ID}`) as HTMLStyleElement | null
+        if (!dst) {
+          dst = document.createElement('style')
+          dst.id = MIRROR_ID
+          // Prepend so document author CSS still wins on specificity ties.
+          shadowRoot.insertBefore(dst, shadowRoot.firstChild)
+        }
+        if (dst.textContent !== css) dst.textContent = css
+      }
+
+      // The CDN doesn't fire a single "ready" event — it injects on init
+      // and again on every DOM mutation. Poll a few times early so we
+      // don't miss the initial emit, then rely on the observer.
+      const ticks = [50, 150, 400, 900, 1800, 3500]
+      const timers = ticks.map((t) => setTimeout(syncStyles, t))
+
+      let headObserver: MutationObserver | null = null
+      try {
+        headObserver = new MutationObserver(syncStyles)
+        headObserver.observe(idoc.head, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        })
+      } catch {
+        // Observer setup can fail if the iframe doc was wiped. The polled
+        // syncs above are the safety net.
+      }
+
+      // When the shadow DOM changes (e.g. user types, doc JS rebuilds a
+      // section), copy the new content into the iframe so the CDN sees
+      // any new class names.
+      let resyncScheduled = false
+      const scheduleResync = () => {
+        if (resyncScheduled) return
+        resyncScheduled = true
+        requestAnimationFrame(() => {
+          resyncScheduled = false
+          if (cancelled) return
+          const idoc3 = iframe.contentDocument
+          if (!idoc3 || !idoc3.body) return
+          const next = stripScripts(shadowRoot.innerHTML)
+          if (idoc3.body.innerHTML !== next) {
+            idoc3.body.innerHTML = next
+          }
+        })
+      }
+      const shadowObserver = new MutationObserver(scheduleResync)
+      shadowObserver.observe(shadowRoot, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class'],
+      })
+
+      tailwindBridgeCleanupRef.current = () => {
+        timers.forEach(clearTimeout)
+        headObserver?.disconnect()
+        shadowObserver.disconnect()
+        iframe.remove()
+      }
+    }
+
+    iframe.addEventListener('load', setUpInIframe, { once: true })
+    document.body.appendChild(iframe)
+
+    return () => {
+      cancelled = true
+      tailwindBridgeCleanupRef.current?.()
+      tailwindBridgeCleanupRef.current = null
+      // Cleanup also covers the case where unmount fires before the iframe
+      // load handler ever ran (cleanup ref was never assigned). Removing
+      // the iframe is idempotent — calling .remove() twice is a no-op.
+      if (iframe.isConnected) iframe.remove()
+    }
+    // Rebuild whenever the shadow DOM gets re-initialized (html change).
+    // We don't depend on `regions` because the in-iframe shadowObserver
+    // catches region content changes via mutations.
+  }, [html, documentId])
 
   // Apply remote region updates surgically without rebuilding the Shadow DOM.
   // The main effect above only runs on `html` changes so we don't lose focus /
@@ -936,11 +1066,14 @@ export function ShadowDomViewer({
     }
   }, [html])
 
-  // Cleanup timeouts and interactive patterns on unmount
+  // Cleanup timeouts, interactive patterns, and the Tailwind iframe bridge
+  // on unmount.
   useEffect(() => {
     return () => {
       Object.values(saveTimeoutRef.current).forEach(clearTimeout)
       interactivePatternsRef.current.forEach(p => p.cleanup())
+      tailwindBridgeCleanupRef.current?.()
+      tailwindBridgeCleanupRef.current = null
     }
   }, [])
 
