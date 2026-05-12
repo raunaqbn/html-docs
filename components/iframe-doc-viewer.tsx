@@ -113,6 +113,10 @@ type ParentMsg =
       type: 'editor:scrollToHighlight'
       commentId: string
     }
+  | {
+      type: 'editor:setSaving'
+      regionKey: string | null
+    }
 
 // Token used to mark our messages so we don't pick up unrelated
 // postMessages from third-party scripts inside the imported doc.
@@ -287,6 +291,13 @@ function makeBootstrap(readOnly: boolean): string {
     var el=document.querySelector('[data-editable-region="'+CSS.escape(key)+'"]');
     if(el)el.classList.add('html-docs-active');
   }
+  function setSaving(key){
+    var nodes=document.querySelectorAll('[data-editable-region].html-docs-saving');
+    for(var i=0;i<nodes.length;i++)nodes[i].classList.remove('html-docs-saving');
+    if(!key)return;
+    var el=document.querySelector('[data-editable-region="'+CSS.escape(key)+'"]');
+    if(el)el.classList.add('html-docs-saving');
+  }
   function setRegionsWithComments(keys){
     var existing=document.querySelectorAll('[data-editable-region].html-docs-has-comments');
     for(var i=0;i<existing.length;i++)existing[i].classList.remove('html-docs-has-comments');
@@ -341,6 +352,7 @@ function makeBootstrap(readOnly: boolean): string {
         for(var i=0;i<nodes.length;i++)nodes[i].contentEditable=READ_ONLY?'false':'true';
         break;
       case 'editor:setActiveRegion':setActive(d.regionKey);break;
+      case 'editor:setSaving':setSaving(d.regionKey);break;
       case 'editor:setRegionsWithComments':setRegionsWithComments(d.regionKeys);break;
       case 'editor:setCommentHighlights':
         clearCommentHighlights();
@@ -566,6 +578,14 @@ export function IframeDocViewer({
     if (!readyRef.current || !activeHighlightCommentId) return
     send({ type: 'editor:scrollToHighlight', commentId: activeHighlightCommentId })
   }, [activeHighlightCommentId, send])
+
+  // Mirror the local "currently saving X" state into the iframe so the
+  // dashed amber outline shows up on the active region while the write
+  // is in flight — same UX cue the shadow-DOM viewer has.
+  useEffect(() => {
+    if (!readyRef.current) return
+    send({ type: 'editor:setSaving', regionKey: isSaving })
+  }, [isSaving, send])
 
   return (
     <div className="relative min-h-[400px] w-full isolate">
