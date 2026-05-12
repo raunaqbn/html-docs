@@ -251,12 +251,13 @@ export function parseHtml(
     // already-marked region (avoid nesting / double-wrapping)
     if ($el.find(editableDescendantSelector).length > 0) continue
 
-    // Skip empty / whitespace-only
+    // Empty-element handling. Text-bearing tags (p, h1-h6, li, td, th,
+    // blockquote, etc.) get a region key even when empty so that JS-driven
+    // SPAs can populate them at runtime and the user can still edit /
+    // comment on the populated content. <div> stays subject to the layout
+    // filter below — empty divs are usually structural, not content.
     const innerHtml = $el.html() ?? ''
-    if (!innerHtml.trim()) continue
-
-    // Skip <div>s that contain ONLY non-text element children with no
-    // useful text. This keeps pure layout wrappers from being marked.
+    if (!innerHtml.trim() && tagName === 'div') continue
     if (tagName === 'div') {
       const text = $el.text().trim()
       if (!text) continue

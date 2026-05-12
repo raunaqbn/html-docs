@@ -197,12 +197,9 @@ function makeBootstrap(readOnly: boolean): string {
       if(inputDebounce){clearTimeout(inputDebounce);inputDebounce=null;}
       post({type:'editor:regionBlur',regionKey:key,content:el.innerHTML});
     });
-    el.addEventListener('contextmenu',function(e){
-      e.preventDefault();
-      var sel=document.getSelection();
-      var text=sel?sel.toString():'';
-      post({type:'editor:contextMenu',regionKey:key,x:e.clientX,y:e.clientY,selectedText:text});
-    });
+    // Note: contextmenu is handled at the document level (see below) so
+    // that right-clicks on JS-populated content with no region attribute
+    // still fire our comment menu. Don't double-handle here.
     el.addEventListener('keydown',function(e){
       // Native execCommand for bold/italic/underline still works inside
       // contenteditable inside an iframe — nothing extra needed.
@@ -235,6 +232,44 @@ function makeBootstrap(readOnly: boolean): string {
       }
       t=t.parentNode;
     }
+  });
+
+  // Document-level contextmenu fallback. The per-region handler installed
+  // by setupRegion only fires for [data-editable-region] elements; lots of
+  // imported docs build content dynamically (JS templates, SPA frameworks)
+  // and that content has no region attribute. Without this, right-clicking
+  // on dynamic content gets the browser's native menu instead of our
+  // comment menu, and users can't comment on big chunks of the doc.
+  //
+  // Strategy: walk up from the clicked target. If we find an ancestor with
+  // data-editable-region, use its key. Otherwise use the closest ancestor
+  // id (or empty) so the parent can still surface a comment dialog tied
+  // to the document. Either way we suppress the native menu so users don't
+  // get a confusing double-right-click experience.
+  document.addEventListener('contextmenu',function(e){
+    var sel=document.getSelection();
+    var text=sel?sel.toString():'';
+    var t=e.target;
+    var regionKey='';
+    while(t&&t!==document.body){
+      if(t.getAttribute){
+        var k=t.getAttribute('data-editable-region');
+        if(k){regionKey=k;break;}
+      }
+      t=t.parentNode;
+    }
+    // No region match — only suppress the native menu when there's a
+    // selection to comment on. Right-clicking empty whitespace shouldn't
+    // disable the native menu entirely.
+    if(!regionKey&&!text)return;
+    e.preventDefault();
+    post({
+      type:'editor:contextMenu',
+      regionKey:regionKey,
+      x:e.clientX,
+      y:e.clientY,
+      selectedText:text,
+    });
   });
 
   // ── Parent → iframe message handlers ──────────────────────────────
