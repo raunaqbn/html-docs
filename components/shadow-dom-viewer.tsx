@@ -809,8 +809,36 @@ export function ShadowDomViewer({
       }
     }
 
-    iframe.addEventListener('load', setUpInIframe, { once: true })
+    // The 'load' event for an about:blank iframe can fire either before or
+    // after appendChild in different browsers (Chrome fires sync, others
+    // fire async on next tick). Belt-and-suspenders: register the listener,
+    // append, AND try to bootstrap synchronously if the document is already
+    // there. setUpInIframe is idempotent against double-call because cleanup
+    // tears down any previous bridge first.
+    let started = false
+    const tryStart = () => {
+      if (started || cancelled) return
+      const idoc = iframe.contentDocument
+      if (idoc && idoc.body && idoc.head) {
+        started = true
+        try {
+          setUpInIframe()
+        } catch (e) {
+          console.error('[html-docs tw-bridge] setup failed:', e)
+        }
+      }
+    }
+    iframe.addEventListener('load', tryStart, { once: true })
     document.body.appendChild(iframe)
+    // Also try right away in case load fired synchronously, and once more
+    // on next tick in case the contentDocument needs a moment to wire up.
+    tryStart()
+    setTimeout(tryStart, 0)
+    setTimeout(tryStart, 50)
+
+    if (typeof window !== 'undefined') {
+      console.log('[html-docs tw-bridge] iframe bridge spinning up for doc', documentId)
+    }
 
     return () => {
       cancelled = true
