@@ -118,7 +118,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     
     setIsLoading(true)
     try {
-      const document = await importDocument(htmlContent, title || undefined)
+      const document = await importDocument(htmlContent, title || undefined, mode)
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)
       // Show loading screen before redirect

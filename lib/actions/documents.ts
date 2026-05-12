@@ -92,7 +92,11 @@ function stripCommentHighlights(html: string): string {
  * Import HTML and create a new document
  * If user is not logged in, redirects to editor without saving
  */
-export async function importDocument(rawHtml: string, customTitle?: string) {
+export async function importDocument(
+  rawHtml: string,
+  customTitle?: string,
+  source?: 'url' | 'upload' | 'paste',
+) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -102,7 +106,12 @@ export async function importDocument(rawHtml: string, customTitle?: string) {
     // so without this the imported doc loses every Tailwind utility.
     const preparedHtml = await precompileTailwindForHtml(rawHtml)
 
-    const { shellHtml, regions } = parseHtml(preparedHtml)
+    const { shellHtml, regions } = parseHtml(preparedHtml, {
+      // Preserve inline <script> blocks for user-supplied HTML (paste/upload).
+      // URL-fetched HTML comes from arbitrary third-party sites so we keep
+      // inline scripts stripped there.
+      allowInlineScripts: source === 'upload' || source === 'paste',
+    })
     const title = customTitle || extractTitle(rawHtml)
     
     // Create the document (with or without owner)

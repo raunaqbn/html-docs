@@ -101,18 +101,26 @@ function isAllowedScriptSrc(src: string): boolean {
 /**
  * Basic HTML sanitization - removes scripts (except allowlisted CDN srcs),
  * iframes, dangerous attributes.
+ *
+ * @param allowInlineScripts - When true, inline <script> blocks (no src) are
+ *   preserved. Use only for HTML the user explicitly pasted or uploaded —
+ *   never for URL-fetched HTML from arbitrary third-party sites.
  */
-function sanitizeHtml(html: string): string {
+function sanitizeHtml(html: string, allowInlineScripts = false): string {
   let cleaned = html
 
   // Replace each <script>…</script> with empty string UNLESS it has an
-  // allowlisted `src`. Inline scripts (no src) are always dropped.
+  // allowlisted `src` OR the caller explicitly opted-in to inline scripts.
   cleaned = cleaned.replace(
     /<script\b([^>]*)>[\s\S]*?<\/script>|<script\b([^>]*)\/>/gi,
     (match, attrs1, attrs2) => {
       const attrs = attrs1 ?? attrs2 ?? ''
       const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']+)["']/i)
       if (srcMatch && isAllowedScriptSrc(srcMatch[1])) {
+        return match
+      }
+      // Keep inline script if the caller trusts the source
+      if (!srcMatch && allowInlineScripts) {
         return match
       }
       return ''
@@ -153,8 +161,11 @@ function sanitizeHtml(html: string): string {
  *  becomes ONE region containing "foo <strong>bar</strong> baz",
  *  not three regions.
  */
-export function parseHtml(rawHtml: string): ParsedDocument {
-  const cleanHtml = sanitizeHtml(rawHtml)
+export function parseHtml(
+  rawHtml: string,
+  options?: { allowInlineScripts?: boolean },
+): ParsedDocument {
+  const cleanHtml = sanitizeHtml(rawHtml, options?.allowInlineScripts ?? false)
   const regions: Record<string, string> = {}
 
   const $ = cheerio.load(cleanHtml, { xml: false })

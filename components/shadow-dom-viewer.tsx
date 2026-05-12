@@ -29,6 +29,8 @@ interface ShadowDomViewerProps {
   onCommentHighlightClick?: (commentId: string) => void
   /** When set, scroll the matching comment highlight mark into view. */
   activeHighlightCommentId?: string | null
+  /** Callback when Shadow DOM root is created and ready for use. */
+  onShadowRootReady?: (shadowRoot: ShadowRoot) => void
 }
 
 export function ShadowDomViewer({
@@ -44,6 +46,7 @@ export function ShadowDomViewer({
   onContextMenu,
   onCommentHighlightClick,
   activeHighlightCommentId,
+  onShadowRootReady,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -125,6 +128,8 @@ export function ShadowDomViewer({
     // Create shadow root if it doesn't exist
     if (!shadowRootRef.current) {
       shadowRootRef.current = containerRef.current.attachShadow({ mode: 'open' })
+      // Notify parent that shadow root is ready for block hover tracking
+      onShadowRootReady?.(shadowRootRef.current)
     }
 
     const shadowRoot = shadowRootRef.current
@@ -408,21 +413,104 @@ export function ShadowDomViewer({
     }
     
     shadowContent += `<div class="shadow-content ${bodyClass}" style="${bodyInlineStyle}">${bodyContent}</div>`
-    
+
+    // If the document has inline scripts (no src), prepend a compatibility
+    // shim that patches Document.prototype so those scripts can use
+    // document.getElementById / querySelector and find elements inside this
+    // shadow root. Without this, every getElementById call returns null because
+    // scripts always operate on the light document, not the shadow root.
+    //
+    // Critically, the shim COLLECTS DOMContentLoaded/load listeners rather
+    // than calling them immediately. We fire them only after all external CDN
+    // scripts (Chart.js, Tailwind, etc.) have finished loading — otherwise
+    // initChart() runs before `Chart` is defined and throws.
+    const hasInlineScripts = /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(fullHtml)
+    if (hasInlineScripts) {
+      ;(document as Record<string, unknown>).__currentShadowRoot__ = shadowRoot
+
+      shadowContent =
+        `<script data-html-docs-shim="true">(function(){
+  if(document.__shadowShimApplied__)return;
+  document.__shadowShimApplied__=true;
+  var sr=document.__currentShadowRoot__;
+  if(!sr)return;
+  var dp=Document.prototype,wp=Window.prototype;
+  var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
+  // Shadow-root-aware DOM queries
+  dp.getElementById=function(id){try{return sr.querySelector('#'+CSS.escape(id))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
+  dp.querySelector=function(s){try{return sr.querySelector(s)||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
+  dp.querySelectorAll=function(s){try{var r=sr.querySelectorAll(s);return r.length?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
+  // Collect DOMContentLoaded/load callbacks — fire them only after external
+  // scripts have loaded (see __fireShadowDCL__ below).
+  var pending=[];
+  dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
+  wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
+  // Called by host once every external CDN script has loaded.
+  var fired=false;
+  window.__fireShadowDCL__=function(){
+    if(fired)return;fired=true;
+    dp.getElementById=_gbi;dp.querySelector=_qs;dp.querySelectorAll=_qsa;
+    dp.addEventListener=_dael;wp.addEventListener=_wael;
+    delete document.__shadowShimApplied__;delete document.__currentShadowRoot__;
+    var cbs=pending.slice();pending=[];
+    cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
+  };
+})()</script>` + shadowContent
+    }
+
     shadowRoot.innerHTML = shadowContent
 
     // Scripts inserted via `innerHTML` are inert per the HTML spec — they
     // appear in the DOM but never execute. Re-create each <script> element
     // so the browser actually runs it. This is what powers things like
-    // Tailwind's Play CDN and Alpine.js for imported documents.
-    shadowRoot.querySelectorAll('script').forEach((oldScript) => {
+    // Tailwind's Play CDN, Alpine.js, Chart.js, and inline SPAs.
+    //
+    // Order matters: run the compatibility shim (data-html-docs-shim) FIRST
+    // so its Document.prototype patches are in place before any user script
+    // calls document.getElementById / querySelector / addEventListener.
+    //
+    // For external scripts we also track load/error events so we know when
+    // it's safe to fire the deferred DOMContentLoaded callbacks.
+    const extScriptLoads: Promise<void>[] = []
+
+    const reactivate = (oldScript: Element) => {
       const newScript = document.createElement('script')
       for (const attr of Array.from(oldScript.attributes)) {
         newScript.setAttribute(attr.name, attr.value)
       }
       if (oldScript.textContent) newScript.textContent = oldScript.textContent
+
+      // Track async load of external CDN scripts so we know when to fire DCL.
+      if (hasInlineScripts && newScript.src && !newScript.hasAttribute('data-html-docs-shim')) {
+        extScriptLoads.push(
+          new Promise<void>(resolve => {
+            newScript.addEventListener('load', () => resolve())
+            newScript.addEventListener('error', () => resolve()) // resolve even on error
+          })
+        )
+      }
+
       oldScript.parentNode?.replaceChild(newScript, oldScript)
-    })
+    }
+
+    const shimEl = shadowRoot.querySelector('script[data-html-docs-shim]')
+    if (shimEl) reactivate(shimEl)
+    shadowRoot.querySelectorAll('script:not([data-html-docs-shim])').forEach(reactivate)
+
+    // Once all external CDN scripts have loaded, fire the deferred
+    // DOMContentLoaded callbacks collected by the shim. A 10 s safety
+    // timeout fires it anyway in case a load event never comes.
+    if (hasInlineScripts) {
+      const fire = () => {
+        ;(window as Record<string, unknown>).__fireShadowDCL__?.()
+      }
+      if (extScriptLoads.length === 0) {
+        setTimeout(fire, 0)
+      } else {
+        Promise.all(extScriptLoads).then(fire)
+        setTimeout(fire, 10_000) // safety fallback
+      }
+    }
 
     // Initialize lastSavedContent with current regions
     Object.entries(regions).forEach(([key, content]) => {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // Raw HTML size limit before CSS inlining.
-const MAX_HTML_BYTES = 400 * 1024 // 400 KB
+const MAX_HTML_BYTES = 1024 * 1024 // 1 MB
 // Max number of external stylesheets to inline. Keeps fetch time bounded.
 const MAX_STYLESHEETS = 10
 // Max bytes per individual stylesheet to inline.
@@ -183,7 +183,7 @@ export async function GET(request: NextRequest) {
     const contentLength = Number(response.headers.get('content-length') || 0)
     if (contentLength > MAX_HTML_BYTES) {
       return NextResponse.json(
-        { error: 'This page is too large to import via URL (max 400 KB). Try uploading the HTML file directly instead.' },
+        { error: 'This page is too large to import via URL (max 1 MB). Try uploading the HTML file directly instead.' },
         { status: 413 },
       )
     }
@@ -192,7 +192,7 @@ export async function GET(request: NextRequest) {
 
     if (html.length > MAX_HTML_BYTES) {
       return NextResponse.json(
-        { error: 'This page is too large to import via URL (max 400 KB). Try uploading the HTML file directly instead.' },
+        { error: 'This page is too large to import via URL (max 1 MB). Try uploading the HTML file directly instead.' },
         { status: 413 },
       )
     }
