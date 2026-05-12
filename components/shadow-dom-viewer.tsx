@@ -487,9 +487,9 @@ export function ShadowDomViewer({
       var t=node.textContent||'';
       if(!t)return false;
       // Defensive matchers (selector + content) — different CDN versions
-      // tag the injected <style> differently. Anything containing the
-      // Tailwind v3 utility prefix (--tw-) or the preflight `*,::before`
-      // selector is what we want.
+      // tag the injected style differently. Anything containing the
+      // Tailwind v3 utility prefix (--tw-) or the preflight selector
+      // *,::before,::after is what we want.
       if(node.id==='tailwindcss')return true;
       if(node.hasAttribute('data-tailwind'))return true;
       if(node.hasAttribute('data-tw-runtime'))return true;
