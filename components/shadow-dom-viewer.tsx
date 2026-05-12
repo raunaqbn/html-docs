@@ -51,6 +51,7 @@ export function ShadowDomViewer({
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
   const [isSaving, setIsSaving] = useState<string | null>(null)
+  const [iframeHeight, setIframeHeight] = useState(2000)
   const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
   const lastSavedContentRef = useRef<Record<string, string>>({})
   const interactivePatternsRef = useRef<PatternCleanup[]>([])
@@ -88,6 +89,26 @@ export function ShadowDomViewer({
       return key in regions ? regions[key] : match
     })
   }, [html, regions])
+
+  // True when the document has inline <script> blocks (no src attribute).
+  // These are JS-driven SPAs that can't render correctly inside a shadow
+  // root (scripts run in the light document context, so getElementById
+  // can't find elements in the shadow tree). We render them in an iframe
+  // instead, where they run in a self-contained document as the author
+  // intended.
+  const hasInlineScripts = useMemo(
+    () => /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(html),
+    [html],
+  )
+
+  // Full HTML for iframe rendering with a tiny height-reporter injected.
+  const iframeSrcDoc = useMemo(() => {
+    if (!hasInlineScripts) return ''
+    const full = getFullHtml()
+    const reporter = `<script data-html-docs-height-reporter="true">(function(){function r(){if(window.parent!==window)window.parent.postMessage({type:'html-docs-iframe-height',height:document.documentElement.scrollHeight},'*');}window.addEventListener('load',r);if(document.readyState==='complete')r();try{new ResizeObserver(r).observe(document.body);}catch(e){}})();</script>`
+    return full.includes('</body>') ? full.replace('</body>', reporter + '</body>') : full + reporter
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasInlineScripts, html, regions])
 
   // Debounced save function
   const saveRegion = useCallback(async (regionKey: string, content: string) => {
@@ -864,6 +885,18 @@ export function ShadowDomViewer({
     }
   }, [html])
 
+  // Listen for height reports from the iframe so we can size it to its content.
+  useEffect(() => {
+    if (!hasInlineScripts) return
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === 'html-docs-iframe-height' && typeof e.data.height === 'number') {
+        setIframeHeight(prev => Math.max(prev, e.data.height + 64))
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [hasInlineScripts])
+
   // Cleanup timeouts and interactive patterns on unmount
   useEffect(() => {
     return () => {
@@ -871,6 +904,24 @@ export function ShadowDomViewer({
       interactivePatternsRef.current.forEach(p => p.cleanup())
     }
   }, [])
+
+  // JS-driven SPAs can't render in a shadow root — inline scripts run in
+  // the light-document context and can't find elements inside the shadow
+  // tree. Render them in an iframe instead so scripts get their own
+  // document, DOMContentLoaded fires correctly, and CDN libraries like
+  // Chart.js and Tailwind work exactly as the author intended.
+  if (hasInlineScripts) {
+    return (
+      <div className="w-full overflow-hidden isolate">
+        <iframe
+          srcDoc={iframeSrcDoc}
+          style={{ width: '100%', height: iframeHeight, border: 'none', display: 'block' }}
+          sandbox="allow-scripts allow-same-origin allow-forms"
+          title="Document"
+        />
+      </div>
+    )
+  }
 
   return (
     // `isolate` (= `isolation: isolate`) forces this host into its own
