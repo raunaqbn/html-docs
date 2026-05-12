@@ -19,6 +19,7 @@
  * work; not addressed here.
  */
 
+import path from 'path'
 import postcss from 'postcss'
 import tailwindPlugin from '@tailwindcss/postcss'
 
@@ -26,7 +27,12 @@ import tailwindPlugin from '@tailwindcss/postcss'
 const TAILWIND_CDN_REGEX =
   /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["'][^>]*>\s*<\/script>|<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["'][^>]*\/>/gi
 
-const CLASS_ATTR_REGEX = /class\s*=\s*["']([^"']+)["']/gi
+// Catches both HTML `class="…"` attributes and JS `className = "…"` /
+// `className="…"` patterns inside <script> blocks (template literals,
+// assignments). Without the `(?:Name)?` branch, classes set dynamically by
+// inline scripts — common in JS-driven SPAs — never make it into the
+// precompiled CSS, so dynamically-created elements render unstyled.
+const CLASS_ATTR_REGEX = /class(?:Name)?\s*=\s*["']([^"']+)["']/gi
 
 function extractClassNames(html: string): Set<string> {
   const classes = new Set<string>()
@@ -67,8 +73,15 @@ export async function precompileTailwindForHtml(html: string): Promise<string> {
   const inputCss = `@import "tailwindcss";\n@source inline("${classList}");\n`
 
   try {
+    // PostCSS needs a real `from` path so @tailwindcss/postcss can resolve
+    // `@import "tailwindcss"` against the project's node_modules. With
+    // `from: undefined`, resolution falls back to the parent of cwd and
+    // fails silently — the catch below would swallow it and ship the
+    // original CDN script, which then can't see anything inside the
+    // shadow DOM at render time. The file doesn't need to exist; only the
+    // directory it lives in matters for module resolution.
     const result = await postcss([tailwindPlugin()]).process(inputCss, {
-      from: undefined,
+      from: path.join(process.cwd(), 'tailwind-precompile.css'),
     })
     const generatedCss = result.css
 
