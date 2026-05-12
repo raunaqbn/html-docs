@@ -218,10 +218,31 @@ function makeBootstrap(readOnly: boolean): string {
   }
 
   // Initial wire + watch for late-arriving regions (e.g. doc JS that
-  // mutates the DOM after DOMContentLoaded).
+  // mutates the DOM after DOMContentLoaded). Same observer also re-applies
+  // comment highlights — SPA-style docs often replace innerHTML on tab
+  // switches, which wipes out our <mark> wrappers; we put them back.
   scanRegions();
+  var __reapplyScheduled=false;
+  function scheduleReapply(){
+    if(__reapplyScheduled)return;
+    __reapplyScheduled=true;
+    requestAnimationFrame(function(){
+      __reapplyScheduled=false;
+      scanRegions();
+      if(__cachedHighlights.length){
+        // Skip if every cached highlight is already present — avoids a
+        // re-apply loop where our own mark insertion triggers the observer.
+        var allPresent=true;
+        for(var i=0;i<__cachedHighlights.length;i++){
+          var h=__cachedHighlights[i];
+          if(!document.querySelector('mark.html-docs-comment-highlight[data-comment-id="'+CSS.escape(h.commentId)+'"]')){allPresent=false;break;}
+        }
+        if(!allPresent)reapplyAllHighlights();
+      }
+    });
+  }
   try{
-    new MutationObserver(scanRegions).observe(document.body,{childList:true,subtree:true});
+    new MutationObserver(scheduleReapply).observe(document.body,{childList:true,subtree:true});
   }catch(e){}
 
   // Comment-highlight click delegation (marks are wrapped around text
@@ -318,27 +339,59 @@ function makeBootstrap(readOnly: boolean): string {
     }
   }
   function applyCommentHighlight(regionKey,selectedText,commentId){
-    if(!selectedText)return;
-    var el=document.querySelector('[data-editable-region="'+CSS.escape(regionKey)+'"]');
-    if(!el)return;
-    var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);
-    var node;
-    while((node=walker.nextNode())){
-      var idx=node.textContent.indexOf(selectedText);
-      if(idx===-1)continue;
-      var before=node.textContent.slice(0,idx);
-      var after=node.textContent.slice(idx+selectedText.length);
-      var mark=document.createElement('mark');
-      mark.className='html-docs-comment-highlight';
-      mark.setAttribute('data-comment-id',commentId);
-      mark.textContent=selectedText;
-      var p=node.parentNode;
-      if(!p)return;
-      if(before)p.insertBefore(document.createTextNode(before),node);
-      p.insertBefore(mark,node);
-      if(after)p.insertBefore(document.createTextNode(after),node);
-      p.removeChild(node);
-      return;
+    if(!selectedText)return false;
+    // Empty regionKey = comment was placed on dynamic content with no
+    // [data-editable-region] ancestor. Fall back to scanning the whole
+    // document body so the highlight still appears.
+    var roots;
+    if(regionKey){
+      var el=document.querySelector('[data-editable-region="'+CSS.escape(regionKey)+'"]');
+      if(!el)return false;
+      roots=[el];
+    } else {
+      roots=[document.body];
+    }
+    for(var r=0;r<roots.length;r++){
+      var root=roots[r];
+      var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+      var node;
+      while((node=walker.nextNode())){
+        // Skip text inside an existing highlight (don't double-wrap).
+        var inMark=false;
+        var anc=node.parentNode;
+        while(anc&&anc!==root){
+          if(anc.nodeType===1&&anc.tagName==='MARK'&&anc.classList&&anc.classList.contains('html-docs-comment-highlight')){inMark=true;break;}
+          anc=anc.parentNode;
+        }
+        if(inMark)continue;
+        var idx=node.textContent.indexOf(selectedText);
+        if(idx===-1)continue;
+        var before=node.textContent.slice(0,idx);
+        var after=node.textContent.slice(idx+selectedText.length);
+        var mark=document.createElement('mark');
+        mark.className='html-docs-comment-highlight';
+        mark.setAttribute('data-comment-id',commentId);
+        mark.textContent=selectedText;
+        var p=node.parentNode;
+        if(!p)return false;
+        if(before)p.insertBefore(document.createTextNode(before),node);
+        p.insertBefore(mark,node);
+        if(after)p.insertBefore(document.createTextNode(after),node);
+        p.removeChild(node);
+        return true;
+      }
+    }
+    return false;
+  }
+  // Cache the last set of highlights so we can re-apply when the doc's
+  // own scripts rebuild the DOM (e.g. SPA-style innerHTML refreshes that
+  // wipe out our <mark> wrappers).
+  var __cachedHighlights=[];
+  function reapplyAllHighlights(){
+    clearCommentHighlights();
+    for(var i=0;i<__cachedHighlights.length;i++){
+      var h=__cachedHighlights[i];
+      applyCommentHighlight(h.regionKey,h.selectedText,h.commentId);
     }
   }
   window.addEventListener('message',function(e){
@@ -355,13 +408,8 @@ function makeBootstrap(readOnly: boolean): string {
       case 'editor:setSaving':setSaving(d.regionKey);break;
       case 'editor:setRegionsWithComments':setRegionsWithComments(d.regionKeys);break;
       case 'editor:setCommentHighlights':
-        clearCommentHighlights();
-        if(Array.isArray(d.highlights)){
-          for(var k=0;k<d.highlights.length;k++){
-            var h=d.highlights[k];
-            applyCommentHighlight(h.regionKey,h.selectedText,h.commentId);
-          }
-        }
+        __cachedHighlights=Array.isArray(d.highlights)?d.highlights.slice():[];
+        reapplyAllHighlights();
         break;
       case 'editor:scrollToHighlight':
         var m=document.querySelector('mark.html-docs-comment-highlight[data-comment-id="'+CSS.escape(d.commentId)+'"]');
