@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
+import { IframeDocViewer } from '@/components/iframe-doc-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { Room } from '@/components/collaboration/room'
@@ -92,6 +93,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
+  // Renderer choice. Iframe is the new default — it puts the doc in a real
+  // document context (same as present mode) so Tailwind CDN, Chart.js, and
+  // any other doc-level scripts work exactly as authored. Shadow-DOM is
+  // kept as an opt-out fallback in case the iframe path turns out to break
+  // something specific (the Notion-style block controls don't yet work
+  // inside the iframe — see TODO below).
+  // Persisted in localStorage so a user who hits a bug can flip back and
+  // stay flipped without us having to push a fix first.
+  const [renderMode, setRenderMode] = useState<'iframe' | 'shadow'>('iframe')
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const saved = window.localStorage.getItem('html-docs:render-mode')
+    if (saved === 'iframe' || saved === 'shadow') setRenderMode(saved)
+  }, [])
+  const updateRenderMode = useCallback((mode: 'iframe' | 'shadow') => {
+    setRenderMode(mode)
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('html-docs:render-mode', mode)
+    }
+  }, [])
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
   const [commentHighlights, setCommentHighlights] = useState<{
@@ -826,44 +847,96 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-muted">
           <div className="w-full min-w-0 p-2 sm:p-6">
-            <ShadowDomViewer
-              documentId={document.id}
-              html={document.html_content}
-              regions={regionsMap}
-              onRegionChange={isShared ? undefined : handleRegionChange}
-              onRegionFocus={handleRegionFocus}
-              activeRegion={showRegionOutlines ? activeRegion : null}
-              readOnly={isShared}
-              regionsWithComments={regionsWithComments}
-              commentHighlights={commentHighlights}
-              onContextMenu={handleContextMenu}
-              onCommentHighlightClick={(commentId) => {
-                setActiveCommentId(commentId)
-                setActivePanel('comments')
-              }}
-              activeHighlightCommentId={activeCommentId}
-              onShadowRootReady={handleShadowRootReady}
-            />
-
-            {/* Block controls for Notion-like editing experience (Phase 1) */}
-            {!isShared && (
-              <BlockControls
-                regionKey={hoveredRegion || activeRegion}
-                bounds={hoveredBounds}
-                isActive={activeRegion === hoveredRegion}
-                onDragStart={(key) => {
-                  // Phase 4: Drag-and-drop will be implemented here
-                  console.log('Drag started for region:', key)
+            {/* Renderer toggle — temporary debug control while iframe is
+                the new default. Pin to top-right of the doc area, doesn't
+                interfere with the doc itself. */}
+            <div className="mb-2 flex justify-end gap-1 text-xs">
+              <button
+                onClick={() => updateRenderMode('iframe')}
+                className={`rounded px-2 py-1 transition-colors ${
+                  renderMode === 'iframe'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-secondary'
+                }`}
+                title="Iframe renderer (new, default) — same engine as present mode"
+              >
+                Iframe
+              </button>
+              <button
+                onClick={() => updateRenderMode('shadow')}
+                className={`rounded px-2 py-1 transition-colors ${
+                  renderMode === 'shadow'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-secondary'
+                }`}
+                title="Shadow DOM renderer (legacy) — needed for Notion-style block controls"
+              >
+                Shadow
+              </button>
+            </div>
+            {renderMode === 'iframe' ? (
+              <IframeDocViewer
+                documentId={document.id}
+                html={document.html_content}
+                regions={regionsMap}
+                onRegionChange={isShared ? undefined : handleRegionChange}
+                onRegionFocus={handleRegionFocus}
+                activeRegion={showRegionOutlines ? activeRegion : null}
+                readOnly={isShared}
+                regionsWithComments={regionsWithComments}
+                commentHighlights={commentHighlights}
+                onContextMenu={handleContextMenu}
+                onCommentHighlightClick={(commentId) => {
+                  setActiveCommentId(commentId)
+                  setActivePanel('comments')
                 }}
-                onMenuOpen={(key) => {
-                  // Phase 2+: Block menu will be implemented here
-                  console.log('Menu opened for region:', key)
-                }}
-                onAddBlockBelow={(key) => {
-                  // Phase 2: Add block functionality will be implemented here
-                  console.log('Add block below:', key)
-                }}
+                activeHighlightCommentId={activeCommentId}
               />
+            ) : (
+              <>
+                <ShadowDomViewer
+                  documentId={document.id}
+                  html={document.html_content}
+                  regions={regionsMap}
+                  onRegionChange={isShared ? undefined : handleRegionChange}
+                  onRegionFocus={handleRegionFocus}
+                  activeRegion={showRegionOutlines ? activeRegion : null}
+                  readOnly={isShared}
+                  regionsWithComments={regionsWithComments}
+                  commentHighlights={commentHighlights}
+                  onContextMenu={handleContextMenu}
+                  onCommentHighlightClick={(commentId) => {
+                    setActiveCommentId(commentId)
+                    setActivePanel('comments')
+                  }}
+                  activeHighlightCommentId={activeCommentId}
+                  onShadowRootReady={handleShadowRootReady}
+                />
+
+                {/* Block controls for Notion-like editing experience (Phase 1).
+                    Only available in shadow-DOM mode — they read element
+                    bounds from the same document tree, which the iframe
+                    renderer doesn't expose to React. */}
+                {!isShared && (
+                  <BlockControls
+                    regionKey={hoveredRegion || activeRegion}
+                    bounds={hoveredBounds}
+                    isActive={activeRegion === hoveredRegion}
+                    onDragStart={(key) => {
+                      // Phase 4: Drag-and-drop will be implemented here
+                      console.log('Drag started for region:', key)
+                    }}
+                    onMenuOpen={(key) => {
+                      // Phase 2+: Block menu will be implemented here
+                      console.log('Menu opened for region:', key)
+                    }}
+                    onAddBlockBelow={(key) => {
+                      // Phase 2: Add block functionality will be implemented here
+                      console.log('Add block below:', key)
+                    }}
+                  />
+                )}
+              </>
             )}
           </div>
         </div>

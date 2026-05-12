@@ -1,0 +1,555 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { updateRegion } from '@/lib/actions/documents'
+
+/**
+ * IframeDocViewer
+ *
+ * Renders the imported HTML inside a same-origin <iframe srcdoc=...>. The
+ * iframe is a real document, so Tailwind CDN, Chart.js, and any other
+ * doc-level script run exactly as they would in a standalone tab — same
+ * behavior as our present mode. No shadow-DOM-vs-`<base href>` tax, no
+ * TreeWalker-vs-shadow-boundary tax, no per-CDN compatibility shims.
+ *
+ * Editing flow:
+ *   - A bootstrap script we inject at the end of <body> makes every
+ *     [data-editable-region] element `contenteditable` and forwards click
+ *     / input / blur events to the parent via postMessage.
+ *   - The parent persists region edits via the existing updateRegion
+ *     server action, so storage & liveblocks plumbing don't change.
+ *   - Liveblocks remote updates are pushed back into the iframe with
+ *     complementary "set region" messages.
+ *
+ * The iframe is same-origin (srcdoc inherits the parent origin), which
+ * means we have full access to its document/contentWindow and don't need
+ * to worry about cross-origin postMessage origin mismatches. We still
+ * filter messages by source for safety.
+ */
+
+interface CommentHighlight {
+  regionKey: string
+  selectedText: string
+  commentId: string
+}
+
+interface IframeDocViewerProps {
+  documentId: string
+  html: string
+  regions: Record<string, string>
+  onRegionChange?: (regionKey: string, content: string) => void
+  activeRegion?: string | null
+  onRegionFocus?: (regionKey: string | null) => void
+  regionsWithComments?: Set<string>
+  commentHighlights?: CommentHighlight[]
+  readOnly?: boolean
+  onContextMenu?: (event: {
+    x: number
+    y: number
+    regionKey: string
+    selectedText: string
+  }) => void
+  onCommentHighlightClick?: (commentId: string) => void
+  activeHighlightCommentId?: string | null
+}
+
+// Message protocol shared by parent and iframe bootstrap.
+type IframeMsg =
+  | { type: 'editor:ready' }
+  | {
+      type: 'editor:regionClick'
+      regionKey: string
+      // Viewport-relative rect of the clicked element so the parent can
+      // position any overlay UI (active outline, comment indicators, etc.)
+      // in its own coordinate space.
+      rect: { top: number; left: number; width: number; height: number }
+      selectedText: string
+    }
+  | {
+      type: 'editor:regionInput'
+      regionKey: string
+      content: string
+    }
+  | {
+      type: 'editor:regionBlur'
+      regionKey: string
+      content: string
+    }
+  | {
+      type: 'editor:contextMenu'
+      regionKey: string
+      x: number
+      y: number
+      selectedText: string
+    }
+  | {
+      type: 'editor:commentClick'
+      commentId: string
+    }
+
+type ParentMsg =
+  | {
+      type: 'editor:setRegion'
+      regionKey: string
+      content: string
+    }
+  | {
+      type: 'editor:setReadOnly'
+      readOnly: boolean
+    }
+  | {
+      type: 'editor:setActiveRegion'
+      regionKey: string | null
+    }
+  | {
+      type: 'editor:setRegionsWithComments'
+      regionKeys: string[]
+    }
+  | {
+      type: 'editor:setCommentHighlights'
+      highlights: CommentHighlight[]
+    }
+  | {
+      type: 'editor:scrollToHighlight'
+      commentId: string
+    }
+
+// Token used to mark our messages so we don't pick up unrelated
+// postMessages from third-party scripts inside the imported doc.
+const MSG_TOKEN = '__html_docs_iframe_v1__'
+
+function reconstructHtml(html: string, regions: Record<string, string>): string {
+  return html.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (m, key) => {
+    return key in regions ? regions[key] : m
+  })
+}
+
+/**
+ * Build the iframe srcdoc by interpolating regions into the shell HTML
+ * and injecting our bootstrap script before </body>. The bootstrap is
+ * written as a literal string (not a separate file) so it's part of the
+ * iframe's initial parse and runs deterministically after the doc.
+ */
+function buildSrcDoc(html: string, regions: Record<string, string>, readOnly: boolean): string {
+  const full = reconstructHtml(html, regions)
+  const bootstrap = makeBootstrap(readOnly)
+  // Try to inject before </body>; if there isn't one, append.
+  if (/<\/body>/i.test(full)) {
+    return full.replace(/<\/body>/i, `${bootstrap}</body>`)
+  }
+  return full + bootstrap
+}
+
+function makeBootstrap(readOnly: boolean): string {
+  // Self-contained IIFE: marks regions, wires events, listens for parent
+  // messages. Plain ES5-flavored JS so it parses inside any imported doc
+  // even if the doc never sets up a build step.
+  return `<script data-html-docs-iframe-bootstrap="true">
+(function(){
+  if(window.__htmlDocsBootstrap)return;
+  window.__htmlDocsBootstrap=true;
+  var TOKEN=${JSON.stringify(MSG_TOKEN)};
+  var READ_ONLY=${readOnly ? 'true' : 'false'};
+  function post(msg){
+    try{parent.postMessage(Object.assign({__token:TOKEN},msg),'*');}catch(e){}
+  }
+  function rectOf(el){
+    var r=el.getBoundingClientRect();
+    return {top:r.top,left:r.left,width:r.width,height:r.height};
+  }
+  // ── Editor styles (outline, active, comment indicator) ────────────
+  var styleEl=document.createElement('style');
+  styleEl.setAttribute('data-html-docs-editor-style','true');
+  styleEl.textContent=[
+    '[data-editable-region]{outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s ease;border-radius:2px;min-height:1em;}',
+    '[data-editable-region]:hover{outline-color:hsl(217 91% 60% / 0.4);}',
+    '[data-editable-region]:focus{outline-color:hsl(217 91% 60%);outline-style:solid;}',
+    '[data-editable-region].html-docs-active{outline-color:hsl(217 91% 60%);outline-style:solid;}',
+    '[data-editable-region].html-docs-saving{outline-color:hsl(45 93% 47%);outline-style:dashed;}',
+    '[data-editable-region].html-docs-has-comments{position:relative;}',
+    '[data-editable-region].html-docs-has-comments::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:hsl(45 93% 47%);border-radius:50%;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.2);pointer-events:none;}',
+    'mark.html-docs-comment-highlight{background:#fef08a;border-bottom:2px solid #eab308;padding:0 2px;margin:0 -2px;cursor:pointer;}',
+    'mark.html-docs-comment-highlight:hover{background:#fde047;}',
+  ].join('\\n');
+  document.head.appendChild(styleEl);
+
+  function setupRegion(el){
+    if(el.__htmlDocsWired)return;
+    el.__htmlDocsWired=true;
+    var key=el.getAttribute('data-editable-region');
+    if(!key)return;
+    el.contentEditable=READ_ONLY?'false':'true';
+    el.addEventListener('focus',function(){post({type:'editor:regionClick',regionKey:key,rect:rectOf(el),selectedText:''});});
+    el.addEventListener('mouseup',function(){
+      var sel=document.getSelection();
+      var text=sel?sel.toString():'';
+      if(text)post({type:'editor:regionClick',regionKey:key,rect:rectOf(el),selectedText:text});
+    });
+    var inputDebounce=null;
+    el.addEventListener('input',function(){
+      var content=el.innerHTML;
+      if(inputDebounce)clearTimeout(inputDebounce);
+      inputDebounce=setTimeout(function(){
+        post({type:'editor:regionInput',regionKey:key,content:content});
+      },300);
+    });
+    el.addEventListener('blur',function(){
+      if(inputDebounce){clearTimeout(inputDebounce);inputDebounce=null;}
+      post({type:'editor:regionBlur',regionKey:key,content:el.innerHTML});
+    });
+    el.addEventListener('contextmenu',function(e){
+      e.preventDefault();
+      var sel=document.getSelection();
+      var text=sel?sel.toString():'';
+      post({type:'editor:contextMenu',regionKey:key,x:e.clientX,y:e.clientY,selectedText:text});
+    });
+    el.addEventListener('keydown',function(e){
+      // Native execCommand for bold/italic/underline still works inside
+      // contenteditable inside an iframe — nothing extra needed.
+      if(e.key==='Escape')el.blur();
+    });
+    el.addEventListener('dragstart',function(e){e.preventDefault();});
+  }
+
+  function scanRegions(){
+    var nodes=document.querySelectorAll('[data-editable-region]');
+    for(var i=0;i<nodes.length;i++)setupRegion(nodes[i]);
+  }
+
+  // Initial wire + watch for late-arriving regions (e.g. doc JS that
+  // mutates the DOM after DOMContentLoaded).
+  scanRegions();
+  try{
+    new MutationObserver(scanRegions).observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
+
+  // Comment-highlight click delegation (marks are wrapped around text
+  // nodes and don't get individual handlers).
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    while(t&&t!==document.body){
+      if(t.tagName==='MARK'&&t.classList&&t.classList.contains('html-docs-comment-highlight')){
+        var id=t.getAttribute('data-comment-id');
+        if(id)post({type:'editor:commentClick',commentId:id});
+        return;
+      }
+      t=t.parentNode;
+    }
+  });
+
+  // ── Parent → iframe message handlers ──────────────────────────────
+  function setRegion(key,content){
+    var el=document.querySelector('[data-editable-region="'+CSS.escape(key)+'"]');
+    if(!el)return;
+    if(document.activeElement===el)return; // don't clobber active edit
+    if(el.innerHTML===content)return;
+    el.innerHTML=content;
+  }
+  function setActive(key){
+    var nodes=document.querySelectorAll('[data-editable-region].html-docs-active');
+    for(var i=0;i<nodes.length;i++)nodes[i].classList.remove('html-docs-active');
+    if(!key)return;
+    var el=document.querySelector('[data-editable-region="'+CSS.escape(key)+'"]');
+    if(el)el.classList.add('html-docs-active');
+  }
+  function setRegionsWithComments(keys){
+    var existing=document.querySelectorAll('[data-editable-region].html-docs-has-comments');
+    for(var i=0;i<existing.length;i++)existing[i].classList.remove('html-docs-has-comments');
+    for(var j=0;j<keys.length;j++){
+      var el=document.querySelector('[data-editable-region="'+CSS.escape(keys[j])+'"]');
+      if(el)el.classList.add('html-docs-has-comments');
+    }
+  }
+  function clearCommentHighlights(){
+    var marks=document.querySelectorAll('mark.html-docs-comment-highlight');
+    for(var i=0;i<marks.length;i++){
+      var m=marks[i];
+      var p=m.parentNode;
+      if(!p)continue;
+      var t=document.createTextNode(m.textContent||'');
+      p.replaceChild(t,m);
+      p.normalize();
+    }
+  }
+  function applyCommentHighlight(regionKey,selectedText,commentId){
+    if(!selectedText)return;
+    var el=document.querySelector('[data-editable-region="'+CSS.escape(regionKey)+'"]');
+    if(!el)return;
+    var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);
+    var node;
+    while((node=walker.nextNode())){
+      var idx=node.textContent.indexOf(selectedText);
+      if(idx===-1)continue;
+      var before=node.textContent.slice(0,idx);
+      var after=node.textContent.slice(idx+selectedText.length);
+      var mark=document.createElement('mark');
+      mark.className='html-docs-comment-highlight';
+      mark.setAttribute('data-comment-id',commentId);
+      mark.textContent=selectedText;
+      var p=node.parentNode;
+      if(!p)return;
+      if(before)p.insertBefore(document.createTextNode(before),node);
+      p.insertBefore(mark,node);
+      if(after)p.insertBefore(document.createTextNode(after),node);
+      p.removeChild(node);
+      return;
+    }
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(!d||d.__token!==TOKEN)return;
+    switch(d.type){
+      case 'editor:setRegion':setRegion(d.regionKey,d.content);break;
+      case 'editor:setReadOnly':
+        READ_ONLY=!!d.readOnly;
+        var nodes=document.querySelectorAll('[data-editable-region]');
+        for(var i=0;i<nodes.length;i++)nodes[i].contentEditable=READ_ONLY?'false':'true';
+        break;
+      case 'editor:setActiveRegion':setActive(d.regionKey);break;
+      case 'editor:setRegionsWithComments':setRegionsWithComments(d.regionKeys);break;
+      case 'editor:setCommentHighlights':
+        clearCommentHighlights();
+        if(Array.isArray(d.highlights)){
+          for(var k=0;k<d.highlights.length;k++){
+            var h=d.highlights[k];
+            applyCommentHighlight(h.regionKey,h.selectedText,h.commentId);
+          }
+        }
+        break;
+      case 'editor:scrollToHighlight':
+        var m=document.querySelector('mark.html-docs-comment-highlight[data-comment-id="'+CSS.escape(d.commentId)+'"]');
+        if(m){
+          m.scrollIntoView({behavior:'smooth',block:'center'});
+          var orig=m.style.backgroundColor;
+          m.style.backgroundColor='#fde047';
+          setTimeout(function(){m.style.backgroundColor=orig;},1500);
+        }
+        break;
+    }
+  });
+
+  // Tell the parent we're ready so it can flush queued setRegion messages.
+  post({type:'editor:ready'});
+})();
+</script>`
+}
+
+export function IframeDocViewer({
+  documentId,
+  html,
+  regions,
+  onRegionChange,
+  activeRegion,
+  onRegionFocus,
+  regionsWithComments = new Set(),
+  commentHighlights = [],
+  readOnly = false,
+  onContextMenu,
+  onCommentHighlightClick,
+  activeHighlightCommentId,
+}: IframeDocViewerProps) {
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const readyRef = useRef(false)
+  const pendingMessagesRef = useRef<ParentMsg[]>([])
+  const lastSavedContentRef = useRef<Record<string, string>>({})
+  const [isSaving, setIsSaving] = useState<string | null>(null)
+  const previousRegionsRef = useRef<Record<string, string>>({})
+
+  // Keep callbacks in refs so we don't have to rebuild the iframe when they
+  // change — only `html` and `documentId` should rebuild srcdoc.
+  const onRegionChangeRef = useRef(onRegionChange)
+  const onRegionFocusRef = useRef(onRegionFocus)
+  const onContextMenuRef = useRef(onContextMenu)
+  const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
+  useEffect(() => {
+    onRegionChangeRef.current = onRegionChange
+    onRegionFocusRef.current = onRegionFocus
+    onContextMenuRef.current = onContextMenu
+    onCommentHighlightClickRef.current = onCommentHighlightClick
+  }, [onRegionChange, onRegionFocus, onContextMenu, onCommentHighlightClick])
+
+  // srcdoc is computed once per html change. We don't include `regions` in
+  // the deps because once the iframe is alive we push region updates via
+  // postMessage instead of rebuilding the doc — which would lose focus,
+  // scroll position, and any client-side state from the doc's own scripts
+  // (e.g. Chart.js instances, slide indices, etc.).
+  const srcDoc = useMemo(
+    () => buildSrcDoc(html, regions, readOnly),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [html, readOnly],
+  )
+
+  const send = useCallback((msg: ParentMsg) => {
+    const w = iframeRef.current?.contentWindow
+    if (!w || !readyRef.current) {
+      pendingMessagesRef.current.push(msg)
+      return
+    }
+    w.postMessage({ ...msg, __token: MSG_TOKEN }, '*')
+  }, [])
+
+  const flushPending = useCallback(() => {
+    const w = iframeRef.current?.contentWindow
+    if (!w) return
+    const queued = pendingMessagesRef.current
+    pendingMessagesRef.current = []
+    for (const msg of queued) {
+      w.postMessage({ ...msg, __token: MSG_TOKEN }, '*')
+    }
+  }, [])
+
+  const saveRegion = useCallback(
+    async (regionKey: string, content: string) => {
+      if (lastSavedContentRef.current[regionKey] === content) return
+      setIsSaving(regionKey)
+      try {
+        await updateRegion(documentId, regionKey, content)
+        lastSavedContentRef.current[regionKey] = content
+        onRegionChangeRef.current?.(regionKey, content)
+      } catch (e) {
+        console.error('[iframe-doc-viewer] save failed:', e)
+      } finally {
+        setIsSaving(null)
+      }
+    },
+    [documentId],
+  )
+
+  // Listen for messages from the iframe.
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      const data = e.data as Record<string, unknown> | null
+      if (!data || data.__token !== MSG_TOKEN) return
+      // Confirm origin: srcdoc is same-origin, so source must be our iframe's window.
+      if (e.source !== iframeRef.current?.contentWindow) return
+
+      const msg = data as IframeMsg
+      switch (msg.type) {
+        case 'editor:ready':
+          readyRef.current = true
+          flushPending()
+          // On ready, push the full set of side-state into the iframe.
+          send({ type: 'editor:setActiveRegion', regionKey: activeRegion ?? null })
+          send({
+            type: 'editor:setRegionsWithComments',
+            regionKeys: Array.from(regionsWithComments),
+          })
+          send({ type: 'editor:setCommentHighlights', highlights: commentHighlights })
+          break
+
+        case 'editor:regionClick':
+          onRegionFocusRef.current?.(msg.regionKey)
+          break
+
+        case 'editor:regionInput':
+          // Debounced save scheduled by the iframe — this fires every 300ms
+          // while typing.
+          saveRegion(msg.regionKey, msg.content)
+          break
+
+        case 'editor:regionBlur':
+          // Final save on blur, regardless of debounce state.
+          saveRegion(msg.regionKey, msg.content)
+          break
+
+        case 'editor:contextMenu': {
+          const iframeRect = iframeRef.current?.getBoundingClientRect()
+          if (!iframeRect) return
+          // Translate iframe-viewport coords into the parent viewport.
+          onContextMenuRef.current?.({
+            x: iframeRect.left + msg.x,
+            y: iframeRect.top + msg.y,
+            regionKey: msg.regionKey,
+            selectedText: msg.selectedText,
+          })
+          break
+        }
+
+        case 'editor:commentClick':
+          onCommentHighlightClickRef.current?.(msg.commentId)
+          break
+      }
+    }
+    window.addEventListener('message', handler)
+    return () => window.removeEventListener('message', handler)
+    // We capture activeRegion / regionsWithComments / commentHighlights from
+    // the closure on `editor:ready` — subsequent changes are pushed by the
+    // dedicated effects below, so we don't need them in deps here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flushPending, send, saveRegion])
+
+  // When the html changes (rare — full re-render of doc), the iframe gets
+  // a fresh srcdoc, so reset our ready/saved trackers.
+  useEffect(() => {
+    readyRef.current = false
+    pendingMessagesRef.current = []
+    lastSavedContentRef.current = { ...regions }
+    previousRegionsRef.current = { ...regions }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [html, documentId])
+
+  // Push remote region updates (typing by another user via Liveblocks, or
+  // server-driven re-fetches) into the iframe.
+  useEffect(() => {
+    if (!readyRef.current) return
+    Object.entries(regions).forEach(([key, content]) => {
+      const prev = previousRegionsRef.current[key]
+      if (prev === content) return
+      // Skip echoes of our own writes.
+      if (lastSavedContentRef.current[key] === content) return
+      send({ type: 'editor:setRegion', regionKey: key, content })
+      lastSavedContentRef.current[key] = content
+    })
+    previousRegionsRef.current = { ...regions }
+  }, [regions, send])
+
+  // Push side-state updates.
+  useEffect(() => {
+    if (!readyRef.current) return
+    send({ type: 'editor:setReadOnly', readOnly })
+  }, [readOnly, send])
+
+  useEffect(() => {
+    if (!readyRef.current) return
+    send({ type: 'editor:setActiveRegion', regionKey: activeRegion ?? null })
+  }, [activeRegion, send])
+
+  useEffect(() => {
+    if (!readyRef.current) return
+    send({
+      type: 'editor:setRegionsWithComments',
+      regionKeys: Array.from(regionsWithComments),
+    })
+  }, [regionsWithComments, send])
+
+  useEffect(() => {
+    if (!readyRef.current) return
+    send({ type: 'editor:setCommentHighlights', highlights: commentHighlights })
+  }, [commentHighlights, send])
+
+  useEffect(() => {
+    if (!readyRef.current || !activeHighlightCommentId) return
+    send({ type: 'editor:scrollToHighlight', commentId: activeHighlightCommentId })
+  }, [activeHighlightCommentId, send])
+
+  return (
+    <div className="relative min-h-[400px] w-full isolate">
+      <iframe
+        ref={iframeRef}
+        srcDoc={srcDoc}
+        // sandbox without allow-same-origin would block postMessage source
+        // checks and our region-content reads. We rely on doc-level
+        // sanitization (parseHtml) to keep the imported HTML safe.
+        // allow-scripts is required for the bootstrap to run.
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+        className="block h-[80vh] w-full border-0 bg-white"
+        title="Document editor"
+      />
+      {isSaving && (
+        <div className="pointer-events-none absolute right-3 top-3 rounded-full bg-amber-500/90 px-2 py-1 text-xs text-white shadow">
+          Saving…
+        </div>
+      )}
+    </div>
+  )
+}
