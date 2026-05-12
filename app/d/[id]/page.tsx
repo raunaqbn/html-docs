@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { getDocument } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
+import { isAdmin } from '@/lib/auth/admin'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -60,16 +61,26 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
     notFound()
   }
 
-  // For unlisted documents, verify the token
-  if (document.visibility === 'unlisted' && document.share_token) {
-    if (token !== document.share_token) {
+  // Admins (per ADMIN_USER_EMAILS / ADMIN_USER_IDS) bypass visibility
+  // checks entirely so they can support users on private docs.
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const isAdminViewer = isAdmin(user)
+
+  if (!isAdminViewer) {
+    // For unlisted documents, verify the token
+    if (document.visibility === 'unlisted' && document.share_token) {
+      if (token !== document.share_token) {
+        notFound()
+      }
+    }
+
+    // For private documents, don't allow access
+    if (document.visibility === 'private') {
       notFound()
     }
-  }
-
-  // For private documents, don't allow access
-  if (document.visibility === 'private') {
-    notFound()
   }
 
   return <DocumentViewer document={document} isShared={true} />

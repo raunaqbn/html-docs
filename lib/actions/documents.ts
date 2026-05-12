@@ -364,24 +364,29 @@ export async function deleteDocument(id: string) {
 }
 
 /**
- * Get rendered HTML for a document
+ * Get rendered HTML for a document. Admins go through the service-role
+ * client so download / present work for any doc regardless of owner.
  */
 export async function getRenderedHtml(documentId: string): Promise<string> {
-  const supabase = await createClient()
-  
-  const { data: document, error: docError } = await supabase
+  const userClient = await createClient()
+  const {
+    data: { user },
+  } = await userClient.auth.getUser()
+  const client = isAdmin(user) ? createAdminClient() : userClient
+
+  const { data: document, error: docError } = await client
     .from('documents')
     .select('html_content')
     .eq('id', documentId)
     .single()
-  
+
   if (docError || !document) {
     return ''
   }
-  
+
   let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
   try {
-    regions = await fetchAllRegions(supabase, documentId, 'region_key, content')
+    regions = await fetchAllRegions(client, documentId, 'region_key, content')
   } catch (regionsError) {
     console.error('[v0] getRenderedHtml regions error:', regionsError)
     return document.html_content

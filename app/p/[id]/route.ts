@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
+import { isAdmin } from '@/lib/auth/admin'
 
 /**
  * Presentation mode — serves a document as a standalone HTML page with no
@@ -11,6 +13,8 @@ import { getRenderedHtml } from '@/lib/actions/documents'
  *   • owner viewing their own doc → allowed
  *   • visibility='public' → anyone allowed
  *   • visibility='unlisted' + matching ?token=… → allowed
+ *   • caller is in the admin allowlist (ADMIN_USER_EMAILS / ADMIN_USER_IDS)
+ *     → allowed for any doc
  *   • everything else → 404 (private docs do not exist for non-owners)
  */
 export async function GET(
@@ -22,8 +26,15 @@ export async function GET(
   const token = url.searchParams.get('token')
 
   const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-  const { data: doc, error } = await supabase
+  // Use the admin client for the doc lookup so RLS / partial visibility
+  // policies can't 404 us before we've even checked the admin allowlist.
+  // The user-scoped read is preserved for non-admin paths via the same row.
+  const admin = createAdminClient()
+  const { data: doc, error } = await admin
     .from('documents')
     .select('id, owner_id, visibility, share_token')
     .eq('id', id)
@@ -36,16 +47,13 @@ export async function GET(
     })
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
   const isOwner = !!user?.id && doc.owner_id === user.id
   const isPublic = doc.visibility === 'public'
   const isUnlistedWithToken =
     doc.visibility === 'unlisted' && !!token && token === doc.share_token
+  const isAdminViewer = isAdmin(user)
 
-  if (!isOwner && !isPublic && !isUnlistedWithToken) {
+  if (!isOwner && !isPublic && !isUnlistedWithToken && !isAdminViewer) {
     if (!user) {
       const returnTo = `/p/${id}${token ? `?token=${token}` : ''}`
       return new Response(
