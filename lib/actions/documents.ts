@@ -385,9 +385,12 @@ export async function redetectRegions(documentId: string) {
   }, {} as Record<string, string>)
   
   const fullHtml = reconstructHtml(document.html_content, oldRegionMap)
-  
-  // Re-parse with latest parser
-  const { shellHtml, regions: newRegions } = parseHtml(fullHtml)
+
+  // Re-parse with latest parser. Preserve inline scripts — the document
+  // already lives in our database, so we trust its existing content
+  // (same posture as paste/upload import). Without this, redetecting
+  // regions on a JS-driven SPA permanently strips its inline scripts.
+  const { shellHtml, regions: newRegions } = parseHtml(fullHtml, { allowInlineScripts: true })
   
   // Update document's html_content to new shell
   const { error: updateError } = await supabase

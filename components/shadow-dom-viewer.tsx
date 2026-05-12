@@ -96,9 +96,14 @@ export function ShadowDomViewer({
   // can't find elements in the shadow tree). We render them in an iframe
   // instead, where they run in a self-contained document as the author
   // intended.
+  //
+  // We test the FULL reconstructed HTML (shell + regions), not just the
+  // shell, because cheerio may have wrapped the inline <script>'s parent
+  // element as a region — in which case the shell only has a placeholder
+  // and the script lives in region content.
   const hasInlineScripts = useMemo(
-    () => /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(html),
-    [html],
+    () => /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(getFullHtml()),
+    [getFullHtml],
   )
 
   // Full HTML for iframe rendering with a tiny height-reporter injected.
@@ -107,8 +112,7 @@ export function ShadowDomViewer({
     const full = getFullHtml()
     const reporter = `<script data-html-docs-height-reporter="true">(function(){function r(){if(window.parent!==window)window.parent.postMessage({type:'html-docs-iframe-height',height:document.documentElement.scrollHeight},'*');}window.addEventListener('load',r);if(document.readyState==='complete')r();try{new ResizeObserver(r).observe(document.body);}catch(e){}})();</script>`
     return full.includes('</body>') ? full.replace('</body>', reporter + '</body>') : full + reporter
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasInlineScripts, html, regions])
+  }, [hasInlineScripts, getFullHtml])
 
   // Debounced save function
   const saveRegion = useCallback(async (regionKey: string, content: string) => {
@@ -467,12 +471,16 @@ export function ShadowDomViewer({
   dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
   wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
   // Called by host once every external CDN script has loaded.
+  // Order matters: fire the deferred callbacks BEFORE restoring native
+  // Document.prototype methods. Callbacks call getElementById/querySelector
+  // on elements that live inside the shadow root — if we restore natives
+  // first, those queries return null and the page crashes.
+  // Leave the prototype patches in place permanently for this document.
+  // They're harmless once init is done (queries fall through to native)
+  // and they protect lazy callbacks (setTimeout, requestAnimationFrame).
   var fired=false;
   window.__fireShadowDCL__=function(){
     if(fired)return;fired=true;
-    dp.getElementById=_gbi;dp.querySelector=_qs;dp.querySelectorAll=_qsa;
-    dp.addEventListener=_dael;wp.addEventListener=_wael;
-    delete document.__shadowShimApplied__;delete document.__currentShadowRoot__;
     var cbs=pending.slice();pending=[];
     cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
   };
