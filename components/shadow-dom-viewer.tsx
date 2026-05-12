@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { updateRegion } from '@/lib/actions/documents'
 import { initializeInteractivePatterns, type PatternCleanup } from '@/lib/interactive-patterns'
+import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 
 interface CommentHighlight {
   regionKey: string
@@ -31,6 +32,10 @@ interface ShadowDomViewerProps {
   activeHighlightCommentId?: string | null
   /** Callback when Shadow DOM root is created and ready for use. */
   onShadowRootReady?: (shadowRoot: ShadowRoot) => void
+  /** True for Notion-style blank docs. Injects default prose styling so
+   *  the doc isn't browser-default Times New Roman. Imported docs leave
+   *  this false and bring their own CSS. */
+  isBlank?: boolean
 }
 
 export function ShadowDomViewer({
@@ -47,6 +52,7 @@ export function ShadowDomViewer({
   onCommentHighlightClick,
   activeHighlightCommentId,
   onShadowRootReady,
+  isBlank = false,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -420,7 +426,15 @@ export function ShadowDomViewer({
     if (styleMatch) {
       shadowContent += styleMatch.join('\n')
     }
-    
+
+    // Notion-style blank docs ship with no CSS of their own; inject our
+    // default prose stylesheet so they don't render as browser-default
+    // serif. Goes AFTER any imported styles so it can be overridden by
+    // them — though in practice blank docs have no imported styles.
+    if (isBlank) {
+      shadowContent += `<style data-html-docs-blank-doc-styles>${BLANK_DOC_STYLESHEET}</style>`
+    }
+
     shadowContent += `<div class="shadow-content ${bodyClass}" style="${bodyInlineStyle}">${bodyContent}</div>`
 
     // If the document has inline scripts (no src), prepend a compatibility
@@ -654,7 +668,7 @@ export function ShadowDomViewer({
 
   // Only rebuild Shadow DOM when html changes (not on every regions update)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html, documentId, readOnly])
+  }, [html, documentId, readOnly, isBlank])
 
   // ───────────────────────────────────────────────────────────────────────
   // Tailwind CDN runtime fallback (hidden iframe bridge).

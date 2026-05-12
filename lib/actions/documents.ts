@@ -159,6 +159,80 @@ export async function importDocument(
 }
 
 /**
+ * Create a blank, Notion-style document.
+ *
+ * Skips the import-pipeline (no precompile, no parseHtml) since the shell
+ * we generate is already in canonical form. Inserts one empty <p> region
+ * the user can immediately type into.
+ *
+ * is_blank=true is the renderer-routing signal — DocumentViewer uses it
+ * to default-route blank docs into ShadowDomViewer (where BlockControls
+ * live), while imported docs continue defaulting to IframeDocViewer.
+ *
+ * Auth: requires a signed-in user. Anonymous blank-doc creation is not
+ * supported (the import-anonymous flow exists for that — paste HTML and
+ * claim later).
+ */
+export async function createBlankDocument(
+  customTitle?: string,
+): Promise<Document> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    throw new Error('Must be signed in to create a blank document')
+  }
+
+  const regionKey = newRegionKey()
+  // Wrap in <article data-blank-doc> so the viewer can detect blank-doc
+  // shells visually (debug only — the authoritative signal is is_blank).
+  // Single empty <p> region with the placeholder is what gets persisted;
+  // when the user types, updateRegion() fills it in.
+  const shellHtml =
+    `<article data-blank-doc="true">` +
+    `<p data-editable-region="${regionKey}">{{${regionKey}}}</p>` +
+    `</article>`
+
+  const title = customTitle?.trim() || 'Untitled'
+
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .insert({
+      owner_id: user.id,
+      title,
+      html_content: shellHtml,
+      visibility: 'private',
+      is_blank: true,
+    })
+    .select()
+    .single()
+
+  if (docError || !document) {
+    console.error('[v0] createBlankDocument insert error:', docError)
+    throw docError ?? new Error('Failed to create blank document')
+  }
+
+  const { error: regionError } = await supabase
+    .from('editable_regions')
+    .insert({
+      document_id: document.id,
+      region_key: regionKey,
+      content: '',
+    })
+
+  if (regionError) {
+    // Best-effort cleanup so we don't leave a doc with no regions.
+    await supabase.from('documents').delete().eq('id', document.id)
+    console.error('[v0] createBlankDocument region error:', regionError)
+    throw regionError
+  }
+
+  console.log(`[v0] createBlankDocument → doc ${document.id}`)
+  return document as Document
+}
+
+/**
  * Get all documents for the current user. Admins (via ADMIN_USER_EMAILS /
  * ADMIN_USER_IDS env) see every document in the system, ordered the same
  * way, so they can support users without going through Supabase Studio.

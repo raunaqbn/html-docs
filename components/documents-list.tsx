@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Trash2, FileText, Search } from 'lucide-react'
+import { Trash2, FileText, Search, FilePlus2, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ImportDialog } from '@/components/import-dialog'
-import { deleteDocument } from '@/lib/actions/documents'
+import { createBlankDocument, deleteDocument } from '@/lib/actions/documents'
 import type { Document } from '@/lib/types'
 import {
   AlertDialog,
@@ -28,9 +29,28 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [creatingBlank, setCreatingBlank] = useState(false)
   // Doc the user clicked the trash icon on; null when no dialog is open.
   // Stashing both id and title so the dialog can show the doc name.
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+
+  // "+ New blank page" — creates a Notion-style empty doc and jumps to it
+  // so the user can immediately start typing. Different from the import
+  // path; doesn't open a dialog.
+  const handleCreateBlank = async () => {
+    if (creatingBlank) return
+    setCreatingBlank(true)
+    try {
+      const doc = await createBlankDocument()
+      router.push(`/documents/${doc.id}`)
+    } catch (error) {
+      console.error('[v0] Create blank doc error:', error)
+      toast.error('Could not create document. Please try again.')
+      setCreatingBlank(false)
+    }
+    // Note: we don't reset creatingBlank on success because we're
+    // navigating away — leaving the spinner up bridges the route change.
+  }
 
   // Filter documents by search query
   const filteredDocuments = documents.filter((doc) =>
@@ -72,8 +92,23 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           />
         </div>
 
-        {/* Import button */}
-        <ImportDialog onImport={handleImport} />
+        {/* Create + import buttons. Blank-page is the primary action
+            (Notion-style); Import remains for the original use case. */}
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={handleCreateBlank}
+            disabled={creatingBlank}
+            className="gap-2"
+          >
+            {creatingBlank ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <FilePlus2 className="size-4" />
+            )}
+            New blank page
+          </Button>
+          <ImportDialog onImport={handleImport} />
+        </div>
       </div>
 
       {/* Documents list */}
@@ -87,11 +122,25 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           </h3>
           <p className="text-sm text-muted-foreground mb-6">
             {documents.length === 0
-              ? 'Import your first HTML document to get started'
+              ? 'Start a blank page or import an existing HTML document.'
               : 'Try a different search query'}
           </p>
           {documents.length === 0 && (
-            <ImportDialog onImport={handleImport} />
+            <div className="flex items-center justify-center gap-2">
+              <Button
+                onClick={handleCreateBlank}
+                disabled={creatingBlank}
+                className="gap-2"
+              >
+                {creatingBlank ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <FilePlus2 className="size-4" />
+                )}
+                New blank page
+              </Button>
+              <ImportDialog onImport={handleImport} />
+            </div>
           )}
         </div>
       ) : (

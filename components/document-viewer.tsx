@@ -93,26 +93,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
-  // Renderer choice. Iframe is the new default — it puts the doc in a real
-  // document context (same as present mode) so Tailwind CDN, Chart.js, and
-  // any other doc-level scripts work exactly as authored. Shadow-DOM is
-  // kept as an opt-out fallback in case the iframe path turns out to break
-  // something specific (the Notion-style block controls don't yet work
-  // inside the iframe — see TODO below).
-  // Persisted in localStorage so a user who hits a bug can flip back and
-  // stay flipped without us having to push a fix first.
-  const [renderMode, setRenderMode] = useState<'iframe' | 'shadow'>('iframe')
+  // Renderer choice. Defaults differ by doc type:
+  //   • Blank (Notion-style) docs → shadow DOM. The BlockControls
+  //     scaffold (hover handles, slash menu) lives there, and blank docs
+  //     don't have the Tailwind-CDN / Chart.js / SPA complexity that
+  //     pushed imported docs onto iframe in the first place.
+  //   • Imported docs → iframe. Real document context = arbitrary
+  //     third-party HTML renders correctly with no shadow-DOM patches.
+  // Either default can be overridden manually via the toggle and the
+  // choice is persisted in localStorage. Each doc-type carries its own
+  // saved preference so flipping an imported doc doesn't accidentally
+  // flip blank docs out of the renderer where their UX lives.
+  const initialRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : 'iframe'
+  const [renderMode, setRenderMode] = useState<'iframe' | 'shadow'>(initialRenderMode)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const saved = window.localStorage.getItem('html-docs:render-mode')
+    const key = document.is_blank
+      ? 'html-docs:render-mode:blank'
+      : 'html-docs:render-mode:imported'
+    const saved = window.localStorage.getItem(key)
     if (saved === 'iframe' || saved === 'shadow') setRenderMode(saved)
-  }, [])
+  }, [document.is_blank])
   const updateRenderMode = useCallback((mode: 'iframe' | 'shadow') => {
     setRenderMode(mode)
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem('html-docs:render-mode', mode)
+      const key = document.is_blank
+        ? 'html-docs:render-mode:blank'
+        : 'html-docs:render-mode:imported'
+      window.localStorage.setItem(key, mode)
     }
-  }, [])
+  }, [document.is_blank])
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
   const [commentHighlights, setCommentHighlights] = useState<{
@@ -918,6 +928,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   }}
                   activeHighlightCommentId={activeCommentId}
                   onShadowRootReady={handleShadowRootReady}
+                  isBlank={document.is_blank ?? false}
                 />
 
                 {/* Block controls for Notion-like editing experience (Phase 1).

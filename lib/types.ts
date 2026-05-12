@@ -7,6 +7,12 @@ export interface Document {
   share_token: string | null
   created_at: string
   updated_at: string
+  // True when the doc was created via createBlankDocument (Notion-style
+  // blank page). False/undefined for imported HTML. Used by the viewer
+  // to pick renderer (shadow-DOM vs iframe) and to apply Notion-style
+  // default prose styling. Optional in the type so old callers don't
+  // need to be updated; the DB column has a default of false.
+  is_blank?: boolean
 }
 
 export interface EditableRegion {
