@@ -131,12 +131,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     y: number
     regionKey: string
     selectedText: string
+    anchorOffset?: number
   } | null>(null)
   const [commentDialog, setCommentDialog] = useState<{
     x: number
     y: number
     regionKey: string
     selectedText: string
+    anchorOffset?: number
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -164,7 +166,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       .map(c => ({
         regionKey: c.region_key,
         selectedText: c.selected_text!,
-        commentId: c.id
+        commentId: c.id,
+        anchorOffset: c.anchor_offset ?? undefined,
       }))
     setCommentHighlights(highlights)
   }, [document.id])
@@ -326,6 +329,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     y: number
     regionKey: string
     selectedText: string
+    anchorOffset?: number
   }) => {
     setContextMenu(e)
   }, [])
@@ -338,7 +342,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       commentDialog.regionKey,
       content,
       undefined,
-      commentDialog.selectedText
+      commentDialog.selectedText,
+      commentDialog.anchorOffset,
     )
 
     if (!result.ok) {
@@ -360,6 +365,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           regionKey: result.comment.region_key,
           selectedText: result.comment.selected_text!,
           commentId: result.comment.id,
+          anchorOffset: result.comment.anchor_offset ?? commentDialog.anchorOffset,
         },
       ])
     }
@@ -492,6 +498,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               y: contextMenu.y,
               regionKey: contextMenu.regionKey,
               selectedText: contextMenu.selectedText,
+              anchorOffset: contextMenu.anchorOffset,
             })
             setContextMenu(null)
           }}

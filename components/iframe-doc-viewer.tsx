@@ -31,6 +31,12 @@ interface CommentHighlight {
   regionKey: string
   selectedText: string
   commentId: string
+  // Zero-based occurrence index of selectedText in the doc at the time
+  // the comment was created. Disambiguates between identical strings
+  // that appear in multiple places (e.g. "AVGO" repeated across daily
+  // trading-plan cards). Optional for back-compat with comments
+  // persisted before this column existed.
+  anchorOffset?: number
 }
 
 interface IframeDocViewerProps {
@@ -48,6 +54,7 @@ interface IframeDocViewerProps {
     y: number
     regionKey: string
     selectedText: string
+    anchorOffset?: number
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
   activeHighlightCommentId?: string | null
@@ -81,6 +88,10 @@ type IframeMsg =
       x: number
       y: number
       selectedText: string
+      // Zero-based occurrence index of selectedText within the document
+      // at click time. Used to disambiguate when the same text appears
+      // multiple times (e.g. "AVGO" repeated across daily cards).
+      anchorOffset: number
     }
   | {
       type: 'editor:commentClick'
@@ -271,6 +282,42 @@ function makeBootstrap(readOnly: boolean): string {
   // id (or empty) so the parent can still surface a comment dialog tied
   // to the document. Either way we suppress the native menu so users don't
   // get a confusing double-right-click experience.
+  // Compute the zero-based occurrence index of `text` within the document,
+  // counting matches up to (and including) the position immediately after
+  // the user's selection. This is the disambiguator we send to the parent
+  // and persist on the comment so the same text repeated in many places
+  // (e.g. AVGO across daily trading cards) doesn't collapse to "first
+  // match" on highlight.
+  function occurrenceOfSelection(text){
+    if(!text)return 0;
+    var sel=document.getSelection();
+    if(!sel||!sel.rangeCount)return 0;
+    var range=sel.getRangeAt(0);
+    // Walk all text nodes in document order. For each, count how many
+    // times `text` appears, stopping at the node containing the selection
+    // end so partial-occurrence at the cursor is excluded.
+    var count=0;
+    var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+    var node,reachedEnd=false;
+    var endNode=range.endContainer;
+    var endOffset=range.endOffset;
+    while((node=walker.nextNode())){
+      var content=node.textContent||'';
+      var sliceEnd=content.length;
+      if(node===endNode){
+        sliceEnd=endOffset;
+        reachedEnd=true;
+      }
+      var slice=content.slice(0,sliceEnd);
+      var idx=-1;
+      while((idx=slice.indexOf(text,idx+1))!==-1)count++;
+      if(reachedEnd)break;
+    }
+    // The count includes the user's own selection; we want the index
+    // (0-based) of that occurrence — which is count - 1 when count > 0.
+    return Math.max(0,count-1);
+  }
+
   document.addEventListener('contextmenu',function(e){
     var sel=document.getSelection();
     var text=sel?sel.toString():'';
@@ -294,6 +341,7 @@ function makeBootstrap(readOnly: boolean): string {
       x:e.clientX,
       y:e.clientY,
       selectedText:text,
+      anchorOffset:occurrenceOfSelection(text),
     });
   });
 
@@ -338,7 +386,7 @@ function makeBootstrap(readOnly: boolean): string {
       p.normalize();
     }
   }
-  function applyCommentHighlight(regionKey,selectedText,commentId){
+  function applyCommentHighlight(regionKey,selectedText,commentId,anchorOffset){
     if(!selectedText)return false;
     // Empty regionKey = comment was placed on dynamic content with no
     // [data-editable-region] ancestor. Fall back to scanning the whole
@@ -351,6 +399,11 @@ function makeBootstrap(readOnly: boolean): string {
     } else {
       roots=[document.body];
     }
+    // anchorOffset is the zero-based occurrence we want to highlight.
+    // Defaults to 0 (first match) for old comments persisted before the
+    // anchor_offset column existed.
+    var targetOccurrence=typeof anchorOffset==='number'?anchorOffset:0;
+    var occurrencesSeen=0;
     for(var r=0;r<roots.length;r++){
       var root=roots[r];
       var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
@@ -364,21 +417,31 @@ function makeBootstrap(readOnly: boolean): string {
           anc=anc.parentNode;
         }
         if(inMark)continue;
-        var idx=node.textContent.indexOf(selectedText);
+        var content=node.textContent;
+        var idx=content.indexOf(selectedText);
         if(idx===-1)continue;
-        var before=node.textContent.slice(0,idx);
-        var after=node.textContent.slice(idx+selectedText.length);
-        var mark=document.createElement('mark');
-        mark.className='html-docs-comment-highlight';
-        mark.setAttribute('data-comment-id',commentId);
-        mark.textContent=selectedText;
-        var p=node.parentNode;
-        if(!p)return false;
-        if(before)p.insertBefore(document.createTextNode(before),node);
-        p.insertBefore(mark,node);
-        if(after)p.insertBefore(document.createTextNode(after),node);
-        p.removeChild(node);
-        return true;
+        // Walk all matches in this text node so we count occurrences
+        // accurately when the same text appears more than once in one
+        // node (rare but possible).
+        while(idx!==-1){
+          if(occurrencesSeen===targetOccurrence){
+            var before=content.slice(0,idx);
+            var after=content.slice(idx+selectedText.length);
+            var mark=document.createElement('mark');
+            mark.className='html-docs-comment-highlight';
+            mark.setAttribute('data-comment-id',commentId);
+            mark.textContent=selectedText;
+            var p=node.parentNode;
+            if(!p)return false;
+            if(before)p.insertBefore(document.createTextNode(before),node);
+            p.insertBefore(mark,node);
+            if(after)p.insertBefore(document.createTextNode(after),node);
+            p.removeChild(node);
+            return true;
+          }
+          occurrencesSeen++;
+          idx=content.indexOf(selectedText,idx+1);
+        }
       }
     }
     return false;
@@ -391,7 +454,7 @@ function makeBootstrap(readOnly: boolean): string {
     clearCommentHighlights();
     for(var i=0;i<__cachedHighlights.length;i++){
       var h=__cachedHighlights[i];
-      applyCommentHighlight(h.regionKey,h.selectedText,h.commentId);
+      applyCommentHighlight(h.regionKey,h.selectedText,h.commentId,h.anchorOffset);
     }
   }
   window.addEventListener('message',function(e){
@@ -556,6 +619,7 @@ export function IframeDocViewer({
             y: iframeRect.top + msg.y,
             regionKey: msg.regionKey,
             selectedText: msg.selectedText,
+            anchorOffset: msg.anchorOffset,
           })
           break
         }

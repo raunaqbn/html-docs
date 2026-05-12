@@ -23,6 +23,11 @@ export interface Comment {
   created_at: string
   updated_at: string
   selected_text?: string | null
+  // Zero-based occurrence index of selected_text in the doc when the
+  // comment was created. Disambiguates between identical strings
+  // appearing in multiple places. Null for old comments persisted before
+  // the column existed.
+  anchor_offset?: number | null
   replies?: Comment[]
 }
 
@@ -35,6 +40,7 @@ type DbCommentRow = {
   parent_id: string | null
   content: string
   selected_text: string | null
+  anchor_offset: number | null
   resolved: boolean | null
   created_at: string
   updated_at: string
@@ -65,6 +71,7 @@ function rowToComment(
     created_at: row.created_at,
     updated_at: row.updated_at,
     selected_text: row.selected_text,
+    anchor_offset: row.anchor_offset,
     replies: [],
   }
 }
@@ -169,6 +176,7 @@ export async function createComment(
   content: string,
   parentId?: string,
   selectedText?: string,
+  anchorOffset?: number,
 ): Promise<CreateCommentResult> {
   const supabase = await createClient()
   const {
@@ -185,19 +193,46 @@ export async function createComment(
     user?.email?.split('@')[0] ||
     null
 
-  const { data: newComment, error } = await supabase
+  // Build the insert payload. anchor_offset is only included when the
+  // caller provided one — keeps the column optional so deployments that
+  // haven't run scripts/sql/comments_anchor_offset.sql yet don't break
+  // (PostgREST will reject an INSERT mentioning an unknown column).
+  const insertRow: Record<string, unknown> = {
+    document_id: documentId,
+    region_key: regionKey,
+    parent_id: parentId || null,
+    user_id: user?.id ?? null,
+    user_name: displayName,
+    content,
+    selected_text: selectedText || null,
+  }
+  if (typeof anchorOffset === 'number') {
+    insertRow.anchor_offset = anchorOffset
+  }
+
+  let { data: newComment, error } = await supabase
     .from('document_comments')
-    .insert({
-      document_id: documentId,
-      region_key: regionKey,
-      parent_id: parentId || null,
-      user_id: user?.id ?? null,
-      user_name: displayName,
-      content,
-      selected_text: selectedText || null,
-    })
+    .insert(insertRow)
     .select('*')
     .single()
+
+  // Graceful degradation if the column doesn't exist yet on the deployed
+  // schema: retry without anchor_offset so the comment still saves.
+  if (
+    error &&
+    typeof anchorOffset === 'number' &&
+    /anchor_offset/i.test(error.message || '')
+  ) {
+    console.warn(
+      '[v0] anchor_offset column missing — retrying without it. Run scripts/sql/comments_anchor_offset.sql.',
+    )
+    delete insertRow.anchor_offset
+    ;({ data: newComment, error } = await supabase
+      .from('document_comments')
+      .insert(insertRow)
+      .select('*')
+      .single())
+  }
 
   if (error || !newComment) {
     console.error('[v0] Create comment error:', error)
