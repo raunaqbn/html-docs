@@ -425,40 +425,108 @@ export function ShadowDomViewer({
     // scripts (Chart.js, Tailwind, etc.) have finished loading — otherwise
     // initChart() runs before `Chart` is defined and throws.
     const hasInlineScripts = /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(fullHtml)
-    if (hasInlineScripts) {
+    // Detect the Tailwind Play CDN. If the script is still in the HTML at
+    // this point, the server-side precompile didn't replace it — either it
+    // failed (esp. on Vercel cold-starts where module resolution can flake)
+    // or the doc was imported before the precompile existed. We need a
+    // runtime fallback so styling isn't completely broken.
+    //
+    // The CDN works by scanning `document` for class names and injecting a
+    // `<style id="tailwindcss">` into `document.head`. Two problems for us:
+    //   1. document.head lives in the LIGHT DOM, so the styles don't apply
+    //      to anything inside the shadow root.
+    //   2. Without the shim, querySelectorAll('*') doesn't see shadow DOM
+    //      elements, so the CDN generates an empty stylesheet.
+    // The shim already fixes (2). The mirror script below fixes (1) by
+    // copying any tailwindcss <style> blocks from document.head into the
+    // shadow root and keeping them in sync via MutationObserver.
+    const hasTailwindCdn = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i.test(fullHtml)
+    if (hasInlineScripts || hasTailwindCdn) {
       ;(document as Record<string, unknown>).__currentShadowRoot__ = shadowRoot
 
       shadowContent =
         `<script data-html-docs-shim="true">(function(){
-  if(document.__shadowShimApplied__)return;
-  document.__shadowShimApplied__=true;
   var sr=document.__currentShadowRoot__;
   if(!sr)return;
-  var dp=Document.prototype,wp=Window.prototype;
-  var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
-  // Shadow-root-aware DOM queries
-  dp.getElementById=function(id){try{return sr.querySelector('#'+CSS.escape(id))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
-  dp.querySelector=function(s){try{return sr.querySelector(s)||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
-  dp.querySelectorAll=function(s){try{var r=sr.querySelectorAll(s);return r.length?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
-  // Collect DOMContentLoaded/load callbacks — fire them only after external
-  // scripts have loaded (see __fireShadowDCL__ below).
-  var pending=[];
-  dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
-  wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
-  // Called by host once every external CDN script has loaded.
-  // Order matters: fire the deferred callbacks BEFORE restoring native
-  // Document.prototype methods. Callbacks call getElementById/querySelector
-  // on elements that live inside the shadow root — if we restore natives
-  // first, those queries return null and the page crashes.
-  // Leave the prototype patches in place permanently for this document.
-  // They're harmless once init is done (queries fall through to native)
-  // and they protect lazy callbacks (setTimeout, requestAnimationFrame).
-  var fired=false;
-  window.__fireShadowDCL__=function(){
-    if(fired)return;fired=true;
-    var cbs=pending.slice();pending=[];
-    cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
-  };
+  if(!document.__shadowShimApplied__){
+    document.__shadowShimApplied__=true;
+    var dp=Document.prototype,wp=Window.prototype;
+    var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
+    // Shadow-root-aware DOM queries
+    dp.getElementById=function(id){try{return sr.querySelector('#'+CSS.escape(id))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
+    dp.querySelector=function(s){try{return sr.querySelector(s)||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
+    dp.querySelectorAll=function(s){try{var r=sr.querySelectorAll(s);return r.length?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
+    // Collect DOMContentLoaded/load callbacks — fire them only after external
+    // scripts have loaded (see __fireShadowDCL__ below).
+    var pending=[];
+    dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
+    wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
+    // Called by host once every external CDN script has loaded.
+    // Order matters: fire the deferred callbacks BEFORE restoring native
+    // Document.prototype methods. Callbacks call getElementById/querySelector
+    // on elements that live inside the shadow root — if we restore natives
+    // first, those queries return null and the page crashes.
+    // Leave the prototype patches in place permanently for this document.
+    // They're harmless once init is done (queries fall through to native)
+    // and they protect lazy callbacks (setTimeout, requestAnimationFrame).
+    var fired=false;
+    window.__fireShadowDCL__=function(){
+      if(fired)return;fired=true;
+      var cbs=pending.slice();pending=[];
+      cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
+    };
+  }
+  // ── Tailwind CDN → shadow-root mirror ────────────────────────────────
+  // Even when the shim is already applied (we've rendered another doc on
+  // this page), each shadow root needs its OWN mirror. The matcher catches
+  // the various style ids/data attrs the CDN has used across versions.
+  if(${hasTailwindCdn}){
+    var mirrorId='__html_docs_tw_mirror__';
+    function looksLikeTailwind(node){
+      if(!node||node.tagName!=='STYLE')return false;
+      var t=node.textContent||'';
+      if(!t)return false;
+      // Defensive matchers (selector + content) — different CDN versions
+      // tag the injected <style> differently. Anything containing the
+      // Tailwind v3 utility prefix (--tw-) or the preflight `*,::before`
+      // selector is what we want.
+      if(node.id==='tailwindcss')return true;
+      if(node.hasAttribute('data-tailwind'))return true;
+      if(node.hasAttribute('data-tw-runtime'))return true;
+      if(t.indexOf('--tw-')!==-1)return true;
+      if(t.indexOf('*,::before,::after')!==-1)return true;
+      return false;
+    }
+    function findTailwindCss(){
+      var nodes=document.head.querySelectorAll('style');
+      var out=[];
+      for(var i=0;i<nodes.length;i++){
+        if(looksLikeTailwind(nodes[i]))out.push(nodes[i].textContent);
+      }
+      return out.join('\\n');
+    }
+    function syncMirror(){
+      var css=findTailwindCss();
+      if(!css)return;
+      var dst=sr.querySelector('style#'+mirrorId);
+      if(!dst){
+        dst=document.createElement('style');
+        dst.id=mirrorId;
+        // Prepend so document author CSS still wins on specificity ties.
+        sr.insertBefore(dst,sr.firstChild);
+      }
+      if(dst.textContent!==css)dst.textContent=css;
+    }
+    // Initial poll — give the CDN a beat to inject. Then watch for updates
+    // (the CDN re-emits CSS as new classes appear in the DOM).
+    var ticks=[0,30,100,300,800,2000,5000];
+    ticks.forEach(function(t){setTimeout(syncMirror,t);});
+    try{
+      new MutationObserver(syncMirror).observe(document.head,{
+        childList:true,subtree:true,characterData:true,
+      });
+    }catch(e){}
+  }
 })()</script>` + shadowContent
     }
 
