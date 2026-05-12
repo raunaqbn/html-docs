@@ -47,19 +47,37 @@ export function ContextMenu({
         onClose()
       }
     }
-    
+
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose()
       }
     }
-    
+
+    // Cross-document dismiss: when the editor renders the doc inside an
+    // iframe (the new default), clicks inside the iframe never reach our
+    // parent-document mousedown listener, so the menu would stay open
+    // forever. The iframe bootstrap broadcasts every mousedown via
+    // postMessage with this token; close the menu when we see one.
+    const handleIframeMousedown = (e: MessageEvent) => {
+      const data = e.data as Record<string, unknown> | null
+      if (
+        data &&
+        data.__token === '__html_docs_iframe_v1__' &&
+        data.type === 'editor:iframeMousedown'
+      ) {
+        onClose()
+      }
+    }
+
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleEscape)
-    
+    window.addEventListener('message', handleIframeMousedown)
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('message', handleIframeMousedown)
     }
   }, [onClose])
 

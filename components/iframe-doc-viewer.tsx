@@ -97,6 +97,13 @@ type IframeMsg =
       type: 'editor:commentClick'
       commentId: string
     }
+  | {
+      // Broadcast every mousedown inside the iframe so parent UI (context
+      // menu, popovers) can dismiss on outside-click. Without this, clicks
+      // inside the iframe don't fire the parent document's mousedown
+      // listener and any open popover gets stuck open.
+      type: 'editor:iframeMousedown'
+    }
 
 type ParentMsg =
   | {
@@ -255,6 +262,11 @@ function makeBootstrap(readOnly: boolean): string {
   try{
     new MutationObserver(scheduleReapply).observe(document.body,{childList:true,subtree:true});
   }catch(e){}
+
+  // Forward every mousedown to the parent so popovers/context-menus can
+  // dismiss on outside click. Otherwise clicks inside the iframe never
+  // fire the parent document's mousedown listener and the menu stays open.
+  document.addEventListener('mousedown',function(){post({type:'editor:iframeMousedown'});},true);
 
   // Comment-highlight click delegation (marks are wrapped around text
   // nodes and don't get individual handlers).
