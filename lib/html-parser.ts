@@ -103,8 +103,15 @@ function isAllowedScriptSrc(src: string): boolean {
  * iframes, dangerous attributes.
  *
  * @param allowInlineScripts - When true, inline <script> blocks (no src) are
- *   preserved. Use only for HTML the user explicitly pasted or uploaded —
- *   never for URL-fetched HTML from arbitrary third-party sites.
+ *   preserved AND inline `on*` event handlers (onclick, onchange, etc.) are
+ *   kept. Use only for HTML the user explicitly pasted or uploaded — never
+ *   for URL-fetched HTML from arbitrary third-party sites.
+ *
+ *   The on-handler preservation matters because the most common pattern in
+ *   imported decks/slides/landing pages is `<button onclick="next()">`.
+ *   Stripping these when we're already trusting the inline `<script>` that
+ *   defines `next()` is inconsistent and breaks the doc with no security
+ *   benefit (the script is already running).
  */
 function sanitizeHtml(html: string, allowInlineScripts = false): string {
   let cleaned = html
@@ -131,9 +138,15 @@ function sanitizeHtml(html: string, allowInlineScripts = false): string {
   cleaned = cleaned.replace(/<iframe\b[^>]*\/>/gi, '')
   cleaned = cleaned.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
 
-  for (const attr of DANGEROUS_ATTRS) {
-    const attrRegex = new RegExp(`\\s${attr}\\s*=\\s*["'][^"']*["']`, 'gi')
-    cleaned = cleaned.replace(attrRegex, '')
+  // Strip inline event handlers (onclick, onload, etc.) ONLY when we're not
+  // preserving inline scripts. If we kept the script that defines `next()`
+  // but stripped `onclick="next()"`, the button silently dies — which is
+  // exactly the "next button doesn't work" bug users keep hitting.
+  if (!allowInlineScripts) {
+    for (const attr of DANGEROUS_ATTRS) {
+      const attrRegex = new RegExp(`\\s${attr}\\s*=\\s*["'][^"']*["']`, 'gi')
+      cleaned = cleaned.replace(attrRegex, '')
+    }
   }
 
   cleaned = cleaned.replace(/href\s*=\s*["']javascript:[^"']*["']/gi, 'href="#"')

@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
+import { isAdmin } from '@/lib/auth/admin'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
 import { redirect } from 'next/navigation'
 import * as cheerio from 'cheerio'
@@ -158,32 +159,65 @@ export async function importDocument(
 }
 
 /**
- * Get all documents for the current user
+ * Get all documents for the current user. Admins (via ADMIN_USER_EMAILS /
+ * ADMIN_USER_IDS env) see every document in the system, ordered the same
+ * way, so they can support users without going through Supabase Studio.
  */
 export async function getDocuments() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
+
   if (!user) {
     return []
   }
-  
+
+  if (isAdmin(user)) {
+    // Use the service-role client so RLS doesn't filter — the env-var
+    // allowlist is the authoritative gate for admin access.
+    const admin = createAdminClient()
+    const { data: documents, error } = await admin
+      .from('documents')
+      .select('*')
+      .order('updated_at', { ascending: false })
+    if (error) {
+      console.error('[v0] Get documents (admin) error:', error)
+      return []
+    }
+    return documents as Document[]
+  }
+
   const { data: documents, error } = await supabase
     .from('documents')
     .select('*')
     .eq('owner_id', user.id)
     .order('updated_at', { ascending: false })
-  
+
   if (error) {
     console.error('[v0] Get documents error:', error)
     return []
   }
-  
+
   return documents as Document[]
 }
 
+// Cheap regex test for "did this doc ship the unprocessed Tailwind CDN
+// script". The full TAILWIND_CDN_REGEX in lib/tailwind-compile.ts is
+// authoritative — keep this aligned with it.
+const TAILWIND_CDN_PROBE = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i
+
 /**
- * Get a single document with its regions
+ * Get a single document with its regions.
+ *
+ * Includes a lazy migration: docs imported before the precompile fix
+ * (commit ac161f4) still have the raw `<script src="cdn.tailwindcss.com">`
+ * tag baked into `html_content`. That script can't generate styles for
+ * elements inside our shadow root (it scans `document` and injects into
+ * the light-DOM `<head>`), so the doc renders unstyled. Detect the script
+ * here, run the precompile, persist back, and serve the fixed HTML.
+ *
+ * Migration is one-shot per doc — subsequent reads see no CDN tag and skip
+ * the work. Failures are swallowed so a broken precompile doesn't 500 the
+ * read path; the user just gets the same broken-looking doc as before.
  */
 export async function getDocument(id: string): Promise<DocumentWithRegions | null> {
   const supabase = await createClient()
@@ -197,6 +231,33 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
   if (docError || !document) {
     console.error('[v0] Get document error:', docError)
     return null
+  }
+
+  if (
+    typeof document.html_content === 'string' &&
+    TAILWIND_CDN_PROBE.test(document.html_content)
+  ) {
+    try {
+      const migrated = await precompileTailwindForHtml(document.html_content)
+      if (migrated !== document.html_content) {
+        // Persist via admin client so RLS / anonymous-doc edge cases don't
+        // block the migration. Best-effort; if the write fails we still
+        // serve the migrated HTML for this read.
+        const admin = createAdminClient()
+        const { error: writeError } = await admin
+          .from('documents')
+          .update({ html_content: migrated })
+          .eq('id', id)
+        if (writeError) {
+          console.error('[v0] tailwind auto-migration persist failed:', writeError)
+        } else {
+          console.log(`[v0] auto-migrated tailwind for doc ${id}`)
+        }
+        document.html_content = migrated
+      }
+    } catch (e) {
+      console.error('[v0] tailwind auto-migration failed:', e)
+    }
   }
 
   let regions: EditableRegion[] = []
@@ -268,27 +329,37 @@ export async function updateDocumentTitle(id: string, title: string) {
 }
 
 /**
- * Delete a document
+ * Delete a document. Owner-only by default; admins can delete any doc.
  */
 export async function deleteDocument(id: string) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
+
   if (!user) {
     throw new Error('Must be logged in to delete documents')
   }
-  
+
+  if (isAdmin(user)) {
+    const admin = createAdminClient()
+    const { error } = await admin.from('documents').delete().eq('id', id)
+    if (error) {
+      console.error('[v0] Delete document (admin) error:', error)
+      throw error
+    }
+    return true
+  }
+
   const { error } = await supabase
     .from('documents')
     .delete()
     .eq('id', id)
     .eq('owner_id', user.id)
-  
+
   if (error) {
     console.error('[v0] Delete document error:', error)
     throw error
   }
-  
+
   return true
 }
 
@@ -327,27 +398,41 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
 }
 
 /**
- * Update document visibility
+ * Update document visibility. Owner-only by default; admins can change any
+ * doc's visibility.
  */
 export async function updateDocumentVisibility(documentId: string, visibility: 'private' | 'unlisted' | 'public') {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  
+
   if (!user) {
     throw new Error('Must be logged in to change visibility')
   }
-  
+
+  if (isAdmin(user)) {
+    const admin = createAdminClient()
+    const { error } = await admin
+      .from('documents')
+      .update({ visibility, updated_at: new Date().toISOString() })
+      .eq('id', documentId)
+    if (error) {
+      console.error('[v0] Update visibility (admin) error:', error)
+      throw error
+    }
+    return true
+  }
+
   const { error } = await supabase
     .from('documents')
     .update({ visibility, updated_at: new Date().toISOString() })
     .eq('id', documentId)
     .eq('owner_id', user.id)
-  
+
   if (error) {
     console.error('[v0] Update visibility error:', error)
     throw error
   }
-  
+
   return true
 }
 
@@ -386,11 +471,18 @@ export async function redetectRegions(documentId: string) {
   
   const fullHtml = reconstructHtml(document.html_content, oldRegionMap)
 
+  // Run the Tailwind precompile in case the doc was imported before the
+  // precompile-resolution fix (commit ac161f4). Without this, hitting
+  // "redetect regions" on an old broken doc rebuilds the shell but leaves
+  // the unprocessed CDN script intact, so the doc still renders unstyled.
+  // No-op if the script's already been replaced.
+  const preparedHtml = await precompileTailwindForHtml(fullHtml)
+
   // Re-parse with latest parser. Preserve inline scripts — the document
   // already lives in our database, so we trust its existing content
   // (same posture as paste/upload import). Without this, redetecting
   // regions on a JS-driven SPA permanently strips its inline scripts.
-  const { shellHtml, regions: newRegions } = parseHtml(fullHtml, { allowInlineScripts: true })
+  const { shellHtml, regions: newRegions } = parseHtml(preparedHtml, { allowInlineScripts: true })
   
   // Update document's html_content to new shell
   const { error: updateError } = await supabase
@@ -524,12 +616,13 @@ async function loadShellAsOwner(documentId: string) {
     return { ok: false as const, error: 'Document not found' }
   }
 
-  // Three valid cases:
+  // Four valid cases:
   //   • doc owner === caller — straightforward edit access
   //   • doc has no owner — created anonymously, anyone signed in can claim
   //     by editing (matches the `claimDocument` flow elsewhere)
+  //   • caller is in the admin allowlist — can edit anyone's doc
   //   • otherwise — refuse
-  if (doc.owner_id !== null && doc.owner_id !== user.id) {
+  if (doc.owner_id !== null && doc.owner_id !== user.id && !isAdmin(user)) {
     return { ok: false as const, error: 'You do not have edit access to this document' }
   }
 

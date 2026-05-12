@@ -15,24 +15,33 @@ const FETCH_HEADERS = {
 /**
  * Resolve all relative URLs in HTML attributes to absolute so that images,
  * anchors, and other resources render correctly when the HTML is displayed
- * in a shadow DOM without a matching base URL.
+ * in a shadow DOM. Shadow roots ignore `<base href>` (the only thing the
+ * browser uses for relative-URL resolution lives at document level), so
+ * every URL has to be absolute by the time the shadow renderer sees it.
  *
- * Handles: src, href (non-stylesheet), action, data, poster
+ * Handles: src, href (non-stylesheet), action, data, poster, srcset,
+ *          data-src / data-srcset (lazy loaders), CSS url() inside inline
+ *          style="..." attributes.
+ *
  * Skips: data: URIs, javascript: URLs, mailto:, tel:, #fragments,
  *        already-absolute https?:// URLs, and stylesheet hrefs (those are
  *        handled separately via inlining).
  */
 function resolveRelativeUrls(html: string, base: URL): string {
+  const resolveOne = (path: string): string => {
+    try {
+      return new URL(path, base).href
+    } catch {
+      return path
+    }
+  }
+
   // Resolve src="..." for img, script, source, audio, video, input, etc.
+  // Also resolve common lazy-loading attrs (data-src / data-original) — many
+  // sites don't set src until JS runs, and we strip that JS for URL imports.
   html = html.replace(
-    /(\s(?:src|action|poster|data)=)(["'])(?!https?:|data:|javascript:|\/\/|#)([^"']*)\2/gi,
-    (_, attr, quote, path) => {
-      try {
-        return `${attr}${quote}${new URL(path, base).href}${quote}`
-      } catch {
-        return _
-      }
-    },
+    /(\s(?:src|action|poster|data|data-src|data-original|data-lazy-src)=)(["'])(?!https?:|data:|javascript:|\/\/|#)([^"']*)\2/gi,
+    (_, attr, quote, path) => `${attr}${quote}${resolveOne(path)}${quote}`,
   )
 
   // Resolve href="..." for <a>, <area>, <base> — but NOT <link rel="stylesheet">
@@ -43,16 +52,51 @@ function resolveRelativeUrls(html: string, base: URL): string {
   // already-absolute URLs.
   html = html.replace(
     /(\shref=)(["'])(?!https?:|data:|javascript:|mailto:|tel:|\/\/|#)([^"']*)\2/gi,
-    (_, attr, quote, path) => {
-      try {
-        return `${attr}${quote}${new URL(path, base).href}${quote}`
-      } catch {
-        return _
-      }
+    (_, attr, quote, path) => `${attr}${quote}${resolveOne(path)}${quote}`,
+  )
+
+  // Resolve `srcset` (img / source / picture). Format is a comma-separated
+  // list of `URL [descriptor]` entries: e.g.
+  //   srcset="hero.png 1x, hero@2x.png 2x"
+  //   srcset="/img/sm.jpg 480w, /img/lg.jpg 1024w"
+  // Without this, responsive images on imported sites silently 404 in shadow
+  // DOM because we only rewrote `src` and the browser preferred srcset.
+  html = html.replace(
+    /(\s(?:srcset|data-srcset)=)(["'])([^"']*)\2/gi,
+    (_, attr, quote, value) => {
+      const rewritten = value
+        .split(',')
+        .map((entry: string) => {
+          const trimmed = entry.trim()
+          if (!trimmed) return ''
+          const [url, ...rest] = trimmed.split(/\s+/)
+          if (!url || /^(https?:|data:|\/\/)/i.test(url)) return trimmed
+          return [resolveOne(url), ...rest].join(' ')
+        })
+        .filter(Boolean)
+        .join(', ')
+      return `${attr}${quote}${rewritten}${quote}`
     },
   )
 
-  // Add <base href> so any URL we missed still resolves in the browser.
+  // Resolve url(...) inside inline style="..." attributes. Background images,
+  // mask images, list-style markers, etc. all live here on hand-coded pages.
+  html = html.replace(
+    /(\sstyle=)(["'])([^"']*)\2/gi,
+    (match, attr, quote, value) => {
+      if (!value.includes('url(')) return match
+      const rewritten = value.replace(
+        /url\(\s*(["']?)(?!https?:|data:|#|\/\/)([^)"']+)\1\s*\)/gi,
+        (_: string, q: string, path: string) =>
+          `url(${q}${resolveOne(path.trim())}${q})`,
+      )
+      return `${attr}${quote}${rewritten}${quote}`
+    },
+  )
+
+  // Add <base href> as a belt-and-suspenders measure for the iframe-based
+  // present mode (which DOES respect <base>). Shadow DOM ignores it, but
+  // present mode reuses the same html_content and benefits.
   const baseTag = `<base href="${base.href}">`
   if (/<head[\s>]/i.test(html)) {
     html = html.replace(/(<head[\s>][^>]*>)/i, `$1\n  ${baseTag}`)
