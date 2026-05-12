@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
-import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink, Eye, UserCheck, Activity, TrendingUp } from 'lucide-react'
+import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink, Eye, UserCheck, Activity, TrendingUp, Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -53,6 +53,34 @@ interface AllDoc {
   created_at: string
   updated_at: string
   owner_id: string | null
+}
+
+interface UserSummary {
+  id: string
+  display_name: string | null
+  email: string | null
+}
+
+interface TopUser {
+  user: UserSummary | null
+  docCount: number
+}
+
+// Render-friendly identity for an owner_id. Falls back to whatever signal
+// we have, in order: display_name → email local-part → first 8 of UUID.
+// Returns null for the anonymous (no-owner) case so callers can render a
+// distinct "anonymous" pill.
+function ownerLabel(
+  ownerId: string | null,
+  byId: Record<string, UserSummary>,
+): { name: string; email: string | null } | null {
+  if (!ownerId) return null
+  const u = byId[ownerId]
+  if (!u) return { name: ownerId.slice(0, 8) + '…', email: null }
+  return {
+    name: u.display_name || u.email?.split('@')[0] || ownerId.slice(0, 8) + '…',
+    email: u.email,
+  }
 }
 
 interface PageViewRow {
@@ -116,6 +144,64 @@ async function loadStats() {
     .select('id, title, visibility, created_at, updated_at, owner_id')
     .order('updated_at', { ascending: false })
     .limit(500)
+
+  // Resolve owner identities for everything we'll display: the All Docs
+  // table, the Recently Updated docs, and the Top Users leaderboard. One
+  // round-trip vs N+1 per row.
+  const ownerIdSet = new Set<string>()
+  for (const d of (allDocsRes.data ?? []) as AllDoc[]) {
+    if (d.owner_id) ownerIdSet.add(d.owner_id)
+  }
+  for (const d of (recentDocsRes.data ?? []) as RecentDoc[]) {
+    if (d.owner_id) ownerIdSet.add(d.owner_id)
+  }
+  let usersById: Record<string, UserSummary> = {}
+  if (ownerIdSet.size > 0) {
+    const { data: ownerRows } = await admin
+      .from('users')
+      .select('id, display_name, email')
+      .in('id', Array.from(ownerIdSet))
+    usersById = (ownerRows ?? []).reduce<Record<string, UserSummary>>((acc, u) => {
+      acc[u.id] = u as UserSummary
+      return acc
+    }, {})
+  }
+
+  // Top users by documents created. We aggregate over the full doc table
+  // (not just the 500-row sample we display), so a user with 600 docs
+  // still ranks correctly. Anonymous (owner_id null) is excluded from
+  // the leaderboard since it isn't a single user.
+  const { data: ownerCountRows } = await admin
+    .from('documents')
+    .select('owner_id')
+    .not('owner_id', 'is', null)
+    .limit(50_000)
+  const counts = new Map<string, number>()
+  for (const row of (ownerCountRows ?? []) as { owner_id: string }[]) {
+    counts.set(row.owner_id, (counts.get(row.owner_id) ?? 0) + 1)
+  }
+  const topOwnerIds = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+  // Make sure we have user info for the top ranked owners (they may not
+  // appear in the All Docs / Recent Docs lists if we only have a 500-doc
+  // window, which would leave them as just hashed UUIDs).
+  const topOwnerIdsToFetch = topOwnerIds
+    .map(([id]) => id)
+    .filter((id) => !usersById[id])
+  if (topOwnerIdsToFetch.length > 0) {
+    const { data: extraOwnerRows } = await admin
+      .from('users')
+      .select('id, display_name, email')
+      .in('id', topOwnerIdsToFetch)
+    for (const u of (extraOwnerRows ?? []) as UserSummary[]) {
+      usersById[u.id] = u
+    }
+  }
+  const topUsers: TopUser[] = topOwnerIds.map(([id, docCount]) => ({
+    user: usersById[id] ?? null,
+    docCount,
+  }))
 
   // Page-view stats. We pull rows in the 30d window (path + visitor_id +
   // user_id + created_at) so we can compute unique visitors, top pages,
@@ -215,6 +301,8 @@ async function loadStats() {
     recentDocs: (recentDocsRes.data ?? []) as RecentDoc[],
     recentUsers: (recentUsersRes.data ?? []) as RecentUser[],
     allDocs: (allDocsRes.data ?? []) as AllDoc[],
+    usersById,
+    topUsers,
     pageViewsError,
     viewsTotal: viewsTotalRes.count ?? 0,
     viewsLast7: viewsLast7Res.count ?? 0,
@@ -442,9 +530,13 @@ alter table public.page_views enable row level security;`}</pre>
                         <p className="font-medium text-sm truncate text-foreground">
                           {doc.title || 'Untitled'}
                         </p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
                           {formatDistanceToNow(new Date(doc.updated_at), { addSuffix: true })}
-                          {doc.owner_id ? '' : ' · anonymous'}
+                          {' · '}
+                          {(() => {
+                            const owner = ownerLabel(doc.owner_id, stats.usersById)
+                            return owner ? owner.name : 'anonymous'
+                          })()}
                         </p>
                       </div>
                       <span className="text-xs text-muted-foreground capitalize shrink-0">
@@ -558,6 +650,66 @@ alter table public.page_views enable row level security;`}</pre>
           </div>
         </section>
 
+        {/* Top users by documents created */}
+        <section
+          className="rounded-xl border bg-card overflow-hidden"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div
+            className="px-5 py-4 border-b flex items-center justify-between"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <h2 className="font-serif text-lg font-semibold">Top users by documents created</h2>
+            <Trophy className="size-4 text-muted-foreground" />
+          </div>
+          {stats.topUsers.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              No owned documents yet.
+            </p>
+          ) : (
+            <ol>
+              {stats.topUsers.map((entry, idx) => {
+                const u = entry.user
+                const name =
+                  u?.display_name || u?.email?.split('@')[0] || 'Unknown user'
+                return (
+                  <li
+                    key={u?.id ?? idx}
+                    className={
+                      'flex items-center justify-between gap-3 px-5 py-3 ' +
+                      (idx !== stats.topUsers.length - 1 ? 'border-b' : '')
+                    }
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span className="size-7 shrink-0 rounded-full bg-muted text-xs font-semibold text-muted-foreground flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      <div className="size-8 shrink-0 rounded-full bg-accent/10 flex items-center justify-center text-sm font-medium text-accent">
+                        {name[0]?.toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate text-foreground">{name}</p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {u?.email ?? '—'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-serif text-lg font-semibold tabular-nums text-foreground">
+                        {entry.docCount.toLocaleString()}
+                      </p>
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {entry.docCount === 1 ? 'doc' : 'docs'}
+                      </p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </section>
+
         {/* All Documents */}
         <section
           className="rounded-xl border bg-card overflow-hidden"
@@ -601,11 +753,20 @@ alter table public.page_views enable row level security;`}</pre>
                         {doc.visibility ?? '—'}
                       </td>
                       <td className="px-5 py-3 text-muted-foreground">
-                        {doc.owner_id ? (
-                          <span className="font-mono text-xs">{doc.owner_id.slice(0, 8)}…</span>
-                        ) : (
-                          <span className="text-xs italic">anonymous</span>
-                        )}
+                        {(() => {
+                          const owner = ownerLabel(doc.owner_id, stats.usersById)
+                          if (!owner) return <span className="text-xs italic">anonymous</span>
+                          return (
+                            <div className="min-w-0">
+                              <p className="text-sm text-foreground truncate" title={owner.email ?? undefined}>
+                                {owner.name}
+                              </p>
+                              {owner.email && (
+                                <p className="text-xs text-muted-foreground truncate">{owner.email}</p>
+                              )}
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
                         {formatDistanceToNow(new Date(doc.created_at), { addSuffix: true })}
