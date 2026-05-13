@@ -24,6 +24,9 @@ type GoogleSlidesImportResult =
 type GoogleSlidesTitleResult =
   | { ok: true; title: string }
   | { ok: false; error: string }
+type LinkImportResult =
+  | { ok: true; document: Document; detectedType: 'google-doc' | 'google-slides' | 'web-page' }
+  | { ok: false; error: string }
 
 function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
@@ -83,6 +86,8 @@ const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_EXPORT_TIMEOUT_MS = 60_000
+const LINK_FETCH_TIMEOUT_MS = 30_000
+const LINK_MAX_HTML_BYTES = 1024 * 1024
 const OPENAI_TIMEOUT_MS = 300_000
 
 function extractGoogleDocId(url: string): string {
@@ -123,6 +128,27 @@ function extractGoogleSlidesId(url: string): string {
   }
 
   return match[1]
+}
+
+function detectLinkImportType(url: string): 'google-doc' | 'google-slides' | 'web-page' {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new Error('Paste a valid link.')
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('Paste an http or https link.')
+  }
+
+  if (parsed.hostname === 'docs.google.com' && /^\/document\/d\/[^/]+/.test(parsed.pathname)) {
+    return 'google-doc'
+  }
+  if (parsed.hostname === 'docs.google.com' && /^\/presentation\/d\/[^/]+/.test(parsed.pathname)) {
+    return 'google-slides'
+  }
+  return 'web-page'
 }
 
 function looksLikeGoogleAccessFailure(html: string): boolean {
@@ -176,6 +202,50 @@ async function fetchGoogleSlidesExport(url: string): Promise<{ exportUrl: string
   }
 
   return { exportUrl, text }
+}
+
+async function fetchWebPageHtml(url: string): Promise<{ html: string; title: string }> {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new Error('Paste a valid link.')
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('Paste an http or https link.')
+  }
+
+  const response = await fetch(url, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(LINK_FETCH_TIMEOUT_MS),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Unable to fetch this URL (HTTP ${response.status}).`)
+  }
+
+  const contentType = response.headers.get('content-type') || ''
+  if (contentType && !contentType.toLowerCase().includes('text/html')) {
+    throw new Error('This link did not return an HTML page.')
+  }
+
+  const html = await response.text()
+  if (!html.trim()) {
+    throw new Error('This link did not return readable HTML.')
+  }
+  if (html.length > LINK_MAX_HTML_BYTES) {
+    throw new Error('This web page is too large to import.')
+  }
+
+  return {
+    html,
+    title: extractTitle(html) || parsed.hostname.replace(/^www\./, ''),
+  }
 }
 
 async function fetchGoogleSlidesPageTitle(url: string): Promise<string | null> {
@@ -583,6 +653,37 @@ export async function importGoogleSlides(
     return {
       ok: false,
       error: googleImportErrorMessage('Google Slides', error),
+    }
+  }
+}
+
+export async function importFromLink(
+  url: string,
+  customTitle?: string,
+): Promise<LinkImportResult> {
+  try {
+    const detectedType = detectLinkImportType(url)
+
+    if (detectedType === 'google-doc') {
+      const result = await importGoogleDoc(url, customTitle)
+      if (!result.ok) return result
+      return { ok: true, document: result.document, detectedType }
+    }
+
+    if (detectedType === 'google-slides') {
+      const result = await importGoogleSlides(url, customTitle)
+      if (!result.ok) return result
+      return { ok: true, document: result.document, detectedType }
+    }
+
+    const { html, title } = await fetchWebPageHtml(url)
+    const document = await importDocument(html, customTitle?.trim() || title, 'url')
+    return { ok: true, document: document as Document, detectedType }
+  } catch (error) {
+    console.error('[v0] Link import failed:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to import this link.',
     }
   }
 }

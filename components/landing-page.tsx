@@ -20,7 +20,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { importDocument, importGoogleDoc, importGoogleSlides } from '@/lib/actions/documents'
+import { importDocument, importFromLink } from '@/lib/actions/documents'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
@@ -34,6 +34,11 @@ const GOOGLE_SLIDES_IMPORT_STEPS = [
   'Exporting the shared Google Slides deck.',
   'Extracting the slide text and deck sequence.',
   'Redesigning it into a polished HTML Doc. This can take 2-5 minutes.',
+  'Importing editable regions.',
+]
+const WEB_PAGE_IMPORT_STEPS = [
+  'Detected web page link.',
+  'Fetching the page HTML.',
   'Importing editable regions.',
 ]
 
@@ -55,6 +60,30 @@ function isGoogleSlidesUrl(value: string): boolean {
   }
 }
 
+function detectLinkType(value: string): 'google-doc' | 'google-slides' | 'url' | null {
+  if (isGoogleDocsUrl(value)) return 'google-doc'
+  if (isGoogleSlidesUrl(value)) return 'google-slides'
+  try {
+    const parsed = new URL(value)
+    return ['http:', 'https:'].includes(parsed.protocol) ? 'url' : null
+  } catch {
+    return null
+  }
+}
+
+function getArtifactLabel(kind: 'google-doc' | 'google-slides' | 'url' | null): string {
+  switch (kind) {
+    case 'google-doc':
+      return 'Google Doc'
+    case 'google-slides':
+      return 'Google Slides'
+    case 'url':
+      return 'web page'
+    default:
+      return 'link'
+  }
+}
+
 /**
  * Marketing landing page shown to anonymous visitors. Authenticated users
  * are redirected server-side to /documents in app/page.tsx, so this
@@ -66,81 +95,55 @@ export function LandingPage() {
   const [showImportDialog, setShowImportDialog] = useState(false)
   const [prefillHtml, setPrefillHtml] = useState('')
   const [showPasteToast, setShowPasteToast] = useState(false)
-  const [heroUrl, setHeroUrl] = useState('')
-  const [heroUrlLoading, setHeroUrlLoading] = useState(false)
-  const [heroUrlError, setHeroUrlError] = useState('')
   const [heroHtml, setHeroHtml] = useState('')
   const [heroHtmlLoading, setHeroHtmlLoading] = useState(false)
-  const [heroGoogleDocUrl, setHeroGoogleDocUrl] = useState('')
-  const [heroGoogleDocLoading, setHeroGoogleDocLoading] = useState(false)
-  const [heroGoogleDocError, setHeroGoogleDocError] = useState('')
-  const [heroGoogleDocStep, setHeroGoogleDocStep] = useState(0)
+  const [heroLinkUrl, setHeroLinkUrl] = useState('')
+  const [heroLinkLoading, setHeroLinkLoading] = useState(false)
+  const [heroLinkError, setHeroLinkError] = useState('')
+  const [heroLinkStep, setHeroLinkStep] = useState(0)
   const [heroImportKind, setHeroImportKind] = useState<'google-doc' | 'google-slides' | 'url' | 'html' | 'upload' | null>(null)
+  const detectedHeroLinkType = detectLinkType(heroLinkUrl)
 
   useEffect(() => {
-    if (!heroGoogleDocLoading) return
+    if (!heroLinkLoading) return
 
-    setHeroGoogleDocStep(0)
-    const steps = heroImportKind === 'google-slides' ? GOOGLE_SLIDES_IMPORT_STEPS : GOOGLE_DOC_IMPORT_STEPS
+    setHeroLinkStep(0)
+    const steps = heroImportKind === 'google-slides'
+      ? GOOGLE_SLIDES_IMPORT_STEPS
+      : heroImportKind === 'google-doc'
+        ? GOOGLE_DOC_IMPORT_STEPS
+        : WEB_PAGE_IMPORT_STEPS
     const interval = window.setInterval(() => {
-      setHeroGoogleDocStep((step) => Math.min(step + 1, steps.length - 1))
+      setHeroLinkStep((step) => Math.min(step + 1, steps.length - 1))
     }, 18_000)
 
     return () => window.clearInterval(interval)
-  }, [heroGoogleDocLoading, heroImportKind])
+  }, [heroLinkLoading, heroImportKind])
 
-  const handleHeroGoogleDocImport = useCallback(async () => {
-    if (!heroGoogleDocUrl) return
-    const isDoc = isGoogleDocsUrl(heroGoogleDocUrl)
-    const isSlides = isGoogleSlidesUrl(heroGoogleDocUrl)
-    if (!isDoc && !isSlides) {
-      setHeroGoogleDocError('Paste a Google Docs or Google Slides link.')
+  const handleHeroLinkImport = useCallback(async () => {
+    if (!heroLinkUrl) return
+    const detectedType = detectLinkType(heroLinkUrl)
+    if (!detectedType) {
+      setHeroLinkError('Paste a Google Doc, Google Slides, or web page link.')
       return
     }
 
-    setHeroGoogleDocLoading(true)
-    setHeroImportKind(isSlides ? 'google-slides' : 'google-doc')
-    setHeroGoogleDocError('')
+    setHeroLinkLoading(true)
+    setHeroImportKind(detectedType)
+    setHeroLinkError('')
     try {
-      const result = isSlides
-        ? await importGoogleSlides(heroGoogleDocUrl)
-        : await importGoogleDoc(heroGoogleDocUrl)
+      const result = await importFromLink(heroLinkUrl)
       if (!result.ok) throw new Error(result.error)
       localStorage.setItem('pendingClaimDocId', result.document.id)
       router.push(`/documents/${result.document.id}`)
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
-      setHeroGoogleDocError(msg || 'Unable to convert this Google Doc.')
+      setHeroLinkError(msg || 'Unable to import this link.')
     } finally {
-      setHeroGoogleDocLoading(false)
+      setHeroLinkLoading(false)
       setHeroImportKind(null)
     }
-  }, [heroGoogleDocUrl, router])
-
-  const handleHeroImport = useCallback(async () => {
-    if (!heroUrl) return
-    setHeroUrlLoading(true)
-    setHeroImportKind('url')
-    setHeroUrlError('')
-    try {
-      const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(heroUrl)}`)
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}))
-        throw new Error(data.error || 'Failed to fetch URL')
-      }
-      const data = await response.json()
-      const doc = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
-      // Remember the doc so we can claim it after the user signs in.
-      localStorage.setItem('pendingClaimDocId', doc.id)
-      router.push(`/documents/${doc.id}`)
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : ''
-      setHeroUrlError(msg || 'Unable to fetch this URL. Try uploading or pasting HTML instead.')
-    } finally {
-      setHeroUrlLoading(false)
-      setHeroImportKind(null)
-    }
-  }, [heroUrl, router])
+  }, [heroLinkUrl, router])
 
   const handleHeroHtmlImport = useCallback(async () => {
     if (!heroHtml) return
@@ -219,20 +222,20 @@ export function LandingPage() {
       case 'google-doc':
         return {
           title: 'Converting Google Doc',
-          description: 'AI document conversion can take 2-5 minutes for larger docs.',
-          status: GOOGLE_DOC_IMPORT_STEPS[heroGoogleDocStep],
+          description: 'Detected Google Doc. AI conversion can take 2-5 minutes for larger docs.',
+          status: GOOGLE_DOC_IMPORT_STEPS[heroLinkStep],
         }
       case 'google-slides':
         return {
           title: 'Converting Google Slides',
-          description: 'AI deck conversion can take 2-5 minutes for larger decks.',
-          status: GOOGLE_SLIDES_IMPORT_STEPS[heroGoogleDocStep],
+          description: 'Detected Google Slides. AI deck conversion can take 2-5 minutes for larger decks.',
+          status: GOOGLE_SLIDES_IMPORT_STEPS[heroLinkStep],
         }
       case 'url':
         return {
           title: 'Importing web page',
-          description: 'Fetching the page and preparing an editable HTML Doc.',
-          status: 'Resolving assets, cleaning the HTML, and creating editable regions.',
+          description: 'Detected web page. Fetching the page and preparing an editable HTML Doc.',
+          status: WEB_PAGE_IMPORT_STEPS[heroLinkStep],
         }
       case 'html':
         return {
@@ -321,70 +324,34 @@ export function LandingPage() {
                 update with your team.
               </p>
               <div className="space-y-3 max-w-lg">
-                {/* 1. Google Doc / Slides */}
+                {/* 1. Link */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    {isGoogleSlidesUrl(heroGoogleDocUrl) ? (
+                    {detectedHeroLinkType === 'google-slides' ? (
                       <Presentation className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    ) : (
+                    ) : detectedHeroLinkType === 'google-doc' ? (
                       <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    )}
-                    <input
-                      type="url"
-                      placeholder="Paste a Google Doc or Slides link to convert"
-                      value={heroGoogleDocUrl}
-                      onChange={(e) => {
-                        setHeroGoogleDocUrl(e.target.value)
-                        setHeroGoogleDocError('')
-                      }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroGoogleDocImport() }}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                    />
-                  </div>
-                  <button
-                    onClick={handleHeroGoogleDocImport}
-                    disabled={!heroGoogleDocUrl || heroGoogleDocLoading}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {heroGoogleDocLoading ? (
-                      <Loader2 className="size-4 animate-spin" />
                     ) : (
-                      <>
-                        Convert
-                        <ArrowRight className="size-4" />
-                      </>
+                      <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     )}
-                  </button>
-                </div>
-                {heroGoogleDocError && (
-                  <p className="text-xs text-destructive">{heroGoogleDocError}</p>
-                )}
-
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <div className="flex-1 h-px bg-border" />
-                  <span>or</span>
-                  <div className="flex-1 h-px bg-border" />
-                </div>
-
-                {/* 2. Paste URL */}
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <input
                       type="url"
-                      placeholder="Paste any URL to start editing"
-                      value={heroUrl}
-                      onChange={(e) => { setHeroUrl(e.target.value); setHeroUrlError('') }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroImport() }}
+                      placeholder="Paste a Google Doc, Slides deck, or web page link"
+                      value={heroLinkUrl}
+                      onChange={(e) => {
+                        setHeroLinkUrl(e.target.value)
+                        setHeroLinkError('')
+                      }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroLinkImport() }}
                       className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     />
                   </div>
                   <button
-                    onClick={handleHeroImport}
-                    disabled={!heroUrl || heroUrlLoading}
+                    onClick={handleHeroLinkImport}
+                    disabled={!heroLinkUrl || heroLinkLoading}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {heroUrlLoading ? (
+                    {heroLinkLoading ? (
                       <Loader2 className="size-4 animate-spin" />
                     ) : (
                       <>
@@ -394,8 +361,13 @@ export function LandingPage() {
                     )}
                   </button>
                 </div>
-                {heroUrlError && (
-                  <p className="text-xs text-destructive">{heroUrlError}</p>
+                {heroLinkUrl && detectedHeroLinkType && !heroLinkError && (
+                  <p className="text-xs text-muted-foreground">
+                    Detected {getArtifactLabel(detectedHeroLinkType)}.
+                  </p>
+                )}
+                {heroLinkError && (
+                  <p className="text-xs text-destructive">{heroLinkError}</p>
                 )}
 
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -404,7 +376,7 @@ export function LandingPage() {
                   <div className="flex-1 h-px bg-border" />
                 </div>
 
-                {/* 3. Paste HTML — same height as URL input */}
+                {/* 2. Paste HTML — same height as URL input */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -438,7 +410,7 @@ export function LandingPage() {
                   <div className="flex-1 h-px bg-border" />
                 </div>
 
-                {/* 4. Upload file — colored button */}
+                {/* 3. Upload file — colored button */}
                 <button
                   onClick={() => document.getElementById('hero-file-upload')?.click()}
                   disabled={heroHtmlLoading}
