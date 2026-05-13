@@ -28,6 +28,12 @@ interface PublishPopoverProps {
   publishedSlug: string | null | undefined
   publishedAt: string | null | undefined
   onPublishedChange: (slug: string | null, publishedAt: string | null) => void
+  /**
+   * If true, force the popover open on mount. Used by the dashboard
+   * "Publish your page" tip which deep-links here with `?publish=1`.
+   * Fired once per mount; subsequent open/close is user-controlled.
+   */
+  autoOpen?: boolean
 }
 
 /**
@@ -50,9 +56,10 @@ export function PublishPopover({
   publishedSlug,
   publishedAt,
   onPublishedChange,
+  autoOpen,
 }: PublishPopoverProps) {
   const isPublished = !!publishedSlug && !!publishedAt
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!autoOpen)
   const [editing, setEditing] = useState(false)
   const [slugInput, setSlugInput] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)

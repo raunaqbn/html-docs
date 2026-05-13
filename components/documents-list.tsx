@@ -1,16 +1,13 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Trash2, FileText, Search, FilePlus2, Loader2, Pencil, Globe } from 'lucide-react'
-import { getPublishedUrl } from '@/lib/share-url'
-import { Button } from '@/components/ui/button'
+import { Trash2, FileText, Search, Pencil, Globe } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { ImportDialog } from '@/components/import-dialog'
 import { EditableTitle } from '@/components/editable-title'
+import { LivePill } from '@/components/dashboard/live-pill'
 import {
-  createBlankDocument,
   deleteDocument,
   updateDocumentTitle,
 } from '@/lib/actions/documents'
@@ -30,42 +27,39 @@ interface DocumentsListProps {
   initialDocuments: Document[]
 }
 
+/**
+ * "All pages" section of the dashboard. Used to also own the Create /
+ * Import buttons + page heading; those moved to HeroSection so this
+ * is now strictly the listing surface.
+ *
+ * Two filters: free-text search across titles, and a Published-only
+ * toggle that hides drafts. Both are local-only state — no URL
+ * persistence — since the dashboard is short and a single click can
+ * always reset.
+ */
 export function DocumentsList({ initialDocuments }: DocumentsListProps) {
   const router = useRouter()
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
+  const [publishedOnly, setPublishedOnly] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [creatingBlank, setCreatingBlank] = useState(false)
   // Doc the user clicked the trash icon on; null when no dialog is open.
   // Stashing both id and title so the dialog can show the doc name.
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
 
-  // "+ New blank page" — creates a Notion-style empty doc and jumps to it
-  // so the user can immediately start typing. Different from the import
-  // path; doesn't open a dialog.
-  const handleCreateBlank = async () => {
-    if (creatingBlank) return
-    setCreatingBlank(true)
-    try {
-      const doc = await createBlankDocument()
-      router.push(`/documents/${doc.id}`)
-    } catch (error) {
-      console.error('[v0] Create blank doc error:', error)
-      toast.error('Could not create page. Please try again.')
-      setCreatingBlank(false)
-    }
-    // Note: we don't reset creatingBlank on success because we're
-    // navigating away — leaving the spinner up bridges the route change.
-  }
+  const filteredDocuments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return documents.filter((doc) => {
+      if (publishedOnly && !doc.published_at) return false
+      if (q && !doc.title.toLowerCase().includes(q)) return false
+      return true
+    })
+  }, [documents, searchQuery, publishedOnly])
 
-  // Filter documents by search query
-  const filteredDocuments = documents.filter((doc) =>
-    doc.title.toLowerCase().includes(searchQuery.toLowerCase())
+  const publishedCount = useMemo(
+    () => documents.filter((d) => !!d.published_at).length,
+    [documents],
   )
-
-  const handleImport = () => {
-    router.refresh()
-  }
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -84,71 +78,61 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header with search and import */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        {/* Search */}
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Search pages..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
-          />
+    <div className="space-y-4">
+      {/* Section header — search + Published filter chip + count. */}
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+        <div className="flex items-baseline gap-3">
+          <h2 className="text-lg font-semibold">All pages</h2>
+          <span className="text-sm text-muted-foreground">
+            {documents.length} total
+            {publishedCount > 0 && ` · ${publishedCount} live`}
+          </span>
         </div>
 
-        {/* Create / Import buttons. "Create" is the primary action
-            (blank Notion-style page); "Import" still funnels through
-            the existing dialog. */}
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={handleCreateBlank}
-            disabled={creatingBlank}
-            className="gap-2"
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            onClick={() => setPublishedOnly((prev) => !prev)}
+            className={
+              publishedOnly
+                ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-xs font-medium transition-colors'
+                : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 text-xs font-medium transition-colors'
+            }
+            title={publishedOnly ? 'Showing only published pages' : 'Show only published pages'}
           >
-            {creatingBlank ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <FilePlus2 className="size-4" />
-            )}
-            Create
-          </Button>
-          <ImportDialog onImport={handleImport} />
+            <Globe className="size-3" />
+            Published only
+          </button>
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input
+              placeholder="Search pages..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Documents list */}
       {filteredDocuments.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-12 text-center">
           <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
             <FileText className="size-8 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-medium mb-2">
-            {documents.length === 0 ? 'No pages yet' : 'No results found'}
-          </h3>
-          <p className="text-sm text-muted-foreground mb-6">
             {documents.length === 0
-              ? 'Start a blank page or import an existing HTML document.'
-              : 'Try a different search query'}
+              ? 'No pages yet'
+              : publishedOnly
+                ? 'Nothing published yet'
+                : 'No results found'}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            {documents.length === 0
+              ? 'Use the buttons above to create or import a page.'
+              : publishedOnly
+                ? 'Open a page and hit Publish to make it live at /site/<slug>.'
+                : 'Try a different search query.'}
           </p>
-          {documents.length === 0 && (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                onClick={handleCreateBlank}
-                disabled={creatingBlank}
-                className="gap-2"
-              >
-                {creatingBlank ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <FilePlus2 className="size-4" />
-                )}
-                Create
-              </Button>
-              <ImportDialog onImport={handleImport} />
-            </div>
-          )}
         </div>
       ) : (
         <div className="divide-y divide-border rounded-2xl border border-border overflow-hidden bg-card">
@@ -159,8 +143,6 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
               isDeleting={deletingId === doc.id}
               onNavigate={() => router.push(`/documents/${doc.id}`)}
               onRename={async (next) => {
-                // Optimistic update: bump local list immediately so the
-                // row reflects the new title without a refetch round-trip.
                 const previous = doc.title
                 setDocuments((prev) =>
                   prev.map((d) => (d.id === doc.id ? { ...d, title: next } : d)),
@@ -181,8 +163,6 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
         </div>
       )}
 
-      {/* Delete confirmation — replaces the native browser confirm() that
-          looked completely off-brand and showed the bare hostname. */}
       <AlertDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
@@ -222,15 +202,6 @@ interface DocumentRowProps {
   onDelete: () => void
 }
 
-/**
- * One row in the dashboard list. Extracted so we can keep per-row
- * state (the rename ref + editing flag) without leaking it into the
- * list-level component.
- *
- * Click anywhere except the rename input / pencil / trash → navigate.
- * Pencil → enter rename mode, replacing the title text with an inline
- * input that saves on blur or Enter and reverts on Escape.
- */
 function DocumentRow({
   doc,
   isDeleting,
@@ -265,17 +236,7 @@ function DocumentRow({
               className="font-medium text-foreground truncate text-base"
             />
             {doc.published_at && doc.published_slug && (
-              <a
-                href={getPublishedUrl(doc.published_slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-[11px] font-medium leading-none flex-shrink-0 transition-colors"
-                title={`Live at /site/${doc.published_slug} — open in new tab`}
-              >
-                <Globe className="size-3" />
-                Live
-              </a>
+              <LivePill slug={doc.published_slug} />
             )}
           </div>
           <p className="text-sm text-muted-foreground">
@@ -288,8 +249,6 @@ function DocumentRow({
         </div>
       </div>
 
-      {/* Hover-only rename + delete actions. Both stop propagation so
-          they don't trigger the row's navigate handler. */}
       <div className="ml-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={(e) => {

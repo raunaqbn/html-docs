@@ -1,0 +1,128 @@
+'use client'
+
+import { useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { FilePlus2, Upload, Link2, Loader2 } from 'lucide-react'
+import { ImportDialog } from '@/components/import-dialog'
+import { createBlankDocument } from '@/lib/actions/documents'
+
+/**
+ * Top-of-dashboard hero. Three primary creation paths front and center:
+ *   • Create blank — Notion-style empty page, instant nav.
+ *   • Import HTML — file / paste / URL via the existing ImportDialog.
+ *   • Convert from link — same dialog, just opened in link mode for the
+ *     "I have a Google Doc / Slides / web URL" flow.
+ *
+ * Pulls these CTAs out of the cramped toolbar in DocumentsList so they
+ * read as the primary action on the page rather than a secondary
+ * affordance hanging off the search input.
+ */
+export function HeroSection() {
+  const router = useRouter()
+  const [creatingBlank, setCreatingBlank] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+
+  async function handleCreateBlank() {
+    if (creatingBlank) return
+    setCreatingBlank(true)
+    try {
+      const doc = await createBlankDocument()
+      router.push(`/documents/${doc.id}`)
+    } catch (error) {
+      console.error('[v0] Create blank doc error:', error)
+      toast.error('Could not create page. Please try again.')
+      setCreatingBlank(false)
+    }
+  }
+
+  function handleImportComplete() {
+    router.refresh()
+  }
+
+  return (
+    <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+      <div className="mx-auto max-w-6xl px-8 py-10">
+        <p className="eyebrow mb-2">Start something new</p>
+        <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1] mb-6">
+          What do you want to make?
+        </h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <HeroCard
+            icon={<FilePlus2 className="size-5" />}
+            title="Create blank"
+            description="Start from an empty Notion-style page."
+            primary
+            onClick={handleCreateBlank}
+            loading={creatingBlank}
+          />
+          <HeroCard
+            icon={<Upload className="size-5" />}
+            title="Import HTML"
+            description="Drop a .html file or paste markup."
+            onClick={() => setImportOpen(true)}
+          />
+          <HeroCard
+            icon={<Link2 className="size-5" />}
+            title="Convert from link"
+            description="Paste a Google Doc, Slides, or web URL."
+            onClick={() => setImportOpen(true)}
+          />
+        </div>
+
+        {/* Single ImportDialog instance — both Import HTML and Convert
+            from link share it. The dialog already handles all three
+            modes; the user picks once they're inside. */}
+        <ImportDialog
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onImport={handleImportComplete}
+          hideTrigger
+        />
+      </div>
+    </section>
+  )
+}
+
+function HeroCard({
+  icon,
+  title,
+  description,
+  onClick,
+  primary,
+  loading,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  onClick: () => void
+  primary?: boolean
+  loading?: boolean
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={loading}
+      className={
+        primary
+          ? 'group flex flex-col items-start gap-2 p-5 rounded-xl border-2 border-accent/30 bg-accent/5 hover:bg-accent/10 hover:border-accent/50 transition-colors text-left disabled:opacity-60 disabled:cursor-not-allowed'
+          : 'group flex flex-col items-start gap-2 p-5 rounded-xl border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-colors text-left disabled:opacity-60 disabled:cursor-not-allowed'
+      }
+    >
+      <div
+        className={
+          primary
+            ? 'size-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center'
+            : 'size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center group-hover:text-foreground transition-colors'
+        }
+      >
+        {loading ? <Loader2 className="size-5 animate-spin" /> : icon}
+      </div>
+      <div>
+        <div className="text-sm font-semibold">{title}</div>
+        <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+      </div>
+    </button>
+  )
+}

@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
 import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
 import { IframeDocViewer } from '@/components/iframe-doc-viewer'
@@ -87,8 +87,24 @@ interface DocumentViewerProps {
 
 function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+
+  // Dashboard "tip" deep-links land here with ?publish=1 / ?share=1 to
+  // auto-open the relevant flow. Captured ONCE on mount so a subsequent
+  // close-then-rerender doesn't re-open. URL params are stripped right
+  // after via router.replace so the link is "consumed".
+  const autoOpenPublish = useMemo(
+    () => searchParams?.get('publish') === '1',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+  const autoOpenShare = useMemo(
+    () => searchParams?.get('share') === '1',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
 
   // NOTE: an earlier attempt added `useEffect(() => setDocument(initialDocument), [initialDocument])`
   // here so that router.refresh() after a structural mutation would reflect
@@ -113,6 +129,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
+
+  // Auto-open the share dialog when the user arrives via a dashboard
+  // tip (?share=1). PublishPopover handles its own autoOpen via prop;
+  // ShareDialog is parent-controlled so we set the open state here.
+  // After consuming the params, scrub them from the URL so a refresh
+  // doesn't re-trigger.
+  useEffect(() => {
+    if (autoOpenShare && user) setShowShareDialog(true)
+    if (autoOpenPublish || autoOpenShare) {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('publish')
+      url.searchParams.delete('share')
+      window.history.replaceState(null, '', url.toString())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // Renderer choice. Defaults differ by doc type:
   //   • Blank (Notion-style) docs → shadow DOM. The BlockControls
   //     scaffold (hover handles, slash menu) lives there, and blank docs
@@ -1338,6 +1370,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     published_at: publishedAt,
                   }))
                 }
+                autoOpen={autoOpenPublish}
               />
             )}
 

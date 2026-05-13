@@ -4,6 +4,9 @@ import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getDocuments } from '@/lib/actions/documents'
 import { DocumentsList } from '@/components/documents-list'
+import { HeroSection } from '@/components/dashboard/hero-section'
+import { TipsGrid } from '@/components/dashboard/tips-grid'
+import { RecentPages } from '@/components/dashboard/recent-pages'
 import { UserMenu } from '@/components/user-menu'
 
 export const metadata = {
@@ -11,22 +14,31 @@ export const metadata = {
   description: 'Manage your HTML pages',
 }
 
+/**
+ * Dashboard / home page. Sectioned layout, top to bottom:
+ *   1. Site header (brand + user menu)
+ *   2. Page heading ("My Pages" + count)
+ *   3. Hero — three primary creation CTAs
+ *   4. Tips & tricks — feature-discovery grid
+ *   5. Recent — last 3 pages (hidden when total < 4 to avoid
+ *      duplicating the All Pages list right below)
+ *   6. All pages — the full list with search + filter
+ *
+ * One getDocuments() call powers Recent + All; sections are pure UI.
+ */
 export default async function DocumentsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  // Redirect to home if not signed in
   if (!user) {
     redirect('/')
   }
 
   const documents = await getDocuments()
+  const showRecent = documents.length >= 4
 
   return (
     <main className="min-h-screen bg-background">
-      {/* Header — same chrome as the landing page so the user feels like
-          they're still in the same product. UserMenu handles the email +
-          sign-out in its dropdown. */}
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
           <Link href="/documents" className="flex items-center gap-2">
@@ -37,7 +49,6 @@ export default async function DocumentsPage() {
         </div>
       </header>
 
-      {/* Page heading */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-10 flex items-end justify-between gap-4 flex-wrap">
           <div>
@@ -52,8 +63,13 @@ export default async function DocumentsPage() {
         </div>
       </section>
 
-      {/* Documents list */}
-      <section className="mx-auto max-w-6xl px-8 py-8">
+      <HeroSection />
+
+      <TipsGrid documents={documents} />
+
+      {showRecent && <RecentPages documents={documents} />}
+
+      <section className="mx-auto max-w-6xl px-8 py-10 border-t" style={{ borderColor: 'var(--border)' }}>
         <DocumentsList initialDocuments={documents} />
       </section>
     </main>
