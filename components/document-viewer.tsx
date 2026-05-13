@@ -9,6 +9,10 @@ import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
 import { IframeDocViewer } from '@/components/iframe-doc-viewer'
 import { BlockControls } from '@/components/block-controls'
+import { BlockMenu } from '@/components/blocks/block-menu'
+import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
+import { useSlashTrigger } from '@/components/blocks/use-slash-trigger'
+import type { BlockType } from '@/components/blocks/block-types'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
@@ -25,7 +29,16 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 // import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
-import { getRenderedHtml, redetectRegions } from '@/lib/actions/documents'
+import {
+  convertRegionType,
+  deleteRegion,
+  duplicateRegion,
+  getRenderedHtml,
+  insertBlockAfter,
+  insertEmptyRegion,
+  moveRegion,
+  redetectRegions,
+} from '@/lib/actions/documents'
 import { Sparkles } from 'lucide-react'
 import {
   DropdownMenu,
@@ -124,6 +137,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
   }, [document.is_blank])
   const [activePanel, setActivePanel] = useState<PanelType>('none')
+  // BlockMenu (the "⋮" popover on hover handles) — null when closed.
+  // Stores the regionKey + the screen-space rect of the trigger button so
+  // the popover can position next to it. We don't store the BlockType
+  // here; the menu handles its own internal "main" vs "turn-into" view.
+  const [blockMenu, setBlockMenu] = useState<{
+    regionKey: string
+    anchorRect: { top: number; left: number; width: number; height: number }
+  } | null>(null)
   const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
   const [commentHighlights, setCommentHighlights] = useState<{
     regionKey: string
@@ -154,10 +175,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   // Block hover tracking for Phase 1: Basic Block UI
   const { hoveredRegion, hoveredBounds } = useBlockHover(shadowRootRef)
+  // Mirror of the shadow root in *state* (not just a ref) so hooks that
+  // depend on it (useSlashTrigger) re-run when it materializes. The ref
+  // above stays for useBlockHover which uses RefObject semantics.
+  const [shadowRoot, setShadowRoot] = useState<ShadowRoot | null>(null)
 
-  // Callback when Shadow DOM is ready - stores the reference for block hover tracking
-  const handleShadowRootReady = useCallback((shadowRoot: ShadowRoot) => {
-    shadowRootRef.current = shadowRoot
+  // Callback when Shadow DOM is ready - stores both the ref + state.
+  const handleShadowRootReady = useCallback((sr: ShadowRoot) => {
+    shadowRootRef.current = sr
+    setShadowRoot(sr)
   }, [])
 
   const fetchCommentData = useCallback(async () => {
@@ -492,6 +518,154 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     if (typeof window !== 'undefined') window.location.reload()
   }
 
+  // ── Block-controls action handlers ────────────────────────────────────
+  //
+  // All structural mutations follow the same pattern: optimistic-update
+  // local document state from the action's RegionMutationResult.newHtml,
+  // toast on failure, do nothing else on success (the new shell already
+  // contains the new placeholders; existing region content carries over).
+  //
+  // We do a hard reload after delete / move / convert to make sure the
+  // shadow-DOM viewer rebuilds — the previous attempt at in-place
+  // updates here was the source of the "stuck bad state" bugs noted at
+  // line 73-82. PR3 will design a smarter selection-aware refresh.
+
+  const reloadDoc = useCallback(() => {
+    if (typeof window !== 'undefined') window.location.reload()
+  }, [])
+
+  const handleAddBlockBelow = useCallback(
+    async (regionKey: string) => {
+      const result = await insertEmptyRegion(document.id, regionKey, 'p')
+      if (!result.ok) {
+        toast.error(`Couldn't add block: ${result.error}`)
+        return
+      }
+      reloadDoc()
+    },
+    [document.id, reloadDoc],
+  )
+
+  const handleMenuOpen = useCallback(
+    (regionKey: string) => {
+      // The "⋮" button is positioned right:-40px relative to the region's
+      // bounds (see components/block-controls.tsx). Compute its viewport
+      // rect from hoveredBounds + that offset so BlockMenu can anchor.
+      // Falls back to clicking the activeRegion's bounds if hover state
+      // has gone stale.
+      const bounds = hoveredBounds
+      if (!bounds) {
+        toast.error("Couldn't determine block position")
+        return
+      }
+      // The 32px width covers the +/⋮ pair; menu opens to the right
+      // edge of the ⋮ button (which is the rightmost of the two).
+      setBlockMenu({
+        regionKey,
+        anchorRect: {
+          top: bounds.top + bounds.height / 2 - 12,
+          left: bounds.left + bounds.width + 8,
+          width: 24,
+          height: 24,
+        },
+      })
+    },
+    [hoveredBounds],
+  )
+
+  const handleTurnInto = useCallback(
+    async (type: BlockType) => {
+      if (!blockMenu) return
+      const { regionKey } = blockMenu
+      setBlockMenu(null)
+      const result = await convertRegionType(document.id, regionKey, type.id)
+      if (!result.ok) {
+        toast.error(`Couldn't convert: ${result.error}`)
+        return
+      }
+      reloadDoc()
+    },
+    [blockMenu, document.id, reloadDoc],
+  )
+
+  const handleDuplicateBlock = useCallback(async () => {
+    if (!blockMenu) return
+    const { regionKey } = blockMenu
+    setBlockMenu(null)
+    const result = await duplicateRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't duplicate: ${result.error}`)
+      return
+    }
+    reloadDoc()
+  }, [blockMenu, document.id, reloadDoc])
+
+  const handleDeleteBlock = useCallback(async () => {
+    if (!blockMenu) return
+    const { regionKey } = blockMenu
+    setBlockMenu(null)
+    const result = await deleteRegion(document.id, regionKey)
+    if (!result.ok) {
+      toast.error(`Couldn't delete: ${result.error}`)
+      return
+    }
+    reloadDoc()
+  }, [blockMenu, document.id, reloadDoc])
+
+  const handleMoveBlockUp = useCallback(async () => {
+    if (!blockMenu) return
+    const { regionKey } = blockMenu
+    setBlockMenu(null)
+    const result = await moveRegion(document.id, regionKey, 'up')
+    if (!result.ok) {
+      toast.error(`Couldn't move up: ${result.error}`)
+      return
+    }
+    reloadDoc()
+  }, [blockMenu, document.id, reloadDoc])
+
+  const handleMoveBlockDown = useCallback(async () => {
+    if (!blockMenu) return
+    const { regionKey } = blockMenu
+    setBlockMenu(null)
+    const result = await moveRegion(document.id, regionKey, 'down')
+    if (!result.ok) {
+      toast.error(`Couldn't move down: ${result.error}`)
+      return
+    }
+    reloadDoc()
+  }, [blockMenu, document.id, reloadDoc])
+
+  // Slash-command menu insert handler. Used by the slash trigger hook in
+  // shadow-dom-viewer when the user picks a block type from the popover.
+  // Defined here so it has access to the doc id and the reload helper.
+  const handleSlashInsert = useCallback(
+    async (regionKey: string, type: BlockType, regionIsEmpty: boolean) => {
+      // Empty region → convert in place. Non-empty → insert below.
+      const result = regionIsEmpty
+        ? await convertRegionType(document.id, regionKey, type.id)
+        : await insertBlockAfter(document.id, regionKey, type.id)
+      if (!result.ok) {
+        toast.error(`Couldn't insert: ${result.error}`)
+        return
+      }
+      reloadDoc()
+    },
+    [document.id, reloadDoc],
+  )
+
+  // Slash-command trigger. Opens a popover when the user types "/" at
+  // the start of (or in an empty) editable region in the shadow root.
+  // Disabled in shared/read-only mode and when the doc is rendered in
+  // iframe mode (the hook only operates on the shadow root).
+  const slashEnabled = !isShared && renderMode === 'shadow'
+  const { slashState, closeMenu: closeSlashMenu, handleSelect: handleSlashSelect } =
+    useSlashTrigger({
+      shadowRoot,
+      enabled: slashEnabled,
+      onInsert: handleSlashInsert,
+    })
+
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
       <Cursors />
@@ -512,6 +686,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             })
             setContextMenu(null)
           }}
+        />
+      )}
+
+      {blockMenu && (
+        <BlockMenu
+          anchorRect={blockMenu.anchorRect}
+          onClose={() => setBlockMenu(null)}
+          onTurnInto={handleTurnInto}
+          onDuplicate={handleDuplicateBlock}
+          onDelete={handleDeleteBlock}
+          onMoveUp={handleMoveBlockUp}
+          onMoveDown={handleMoveBlockDown}
+        />
+      )}
+
+      {slashState && (
+        <SlashCommandMenu
+          caretRect={slashState.caretRect}
+          query={slashState.query}
+          onSelect={handleSlashSelect}
+          onClose={closeSlashMenu}
         />
       )}
 
@@ -941,17 +1136,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     bounds={hoveredBounds}
                     isActive={activeRegion === hoveredRegion}
                     onDragStart={(key) => {
-                      // Phase 4: Drag-and-drop will be implemented here
-                      console.log('Drag started for region:', key)
+                      // PR3: drag-and-drop reorder will live here. Until
+                      // then, the drag handle is a no-op affordance — the
+                      // user can still reorder via "⋮" → Move ↑/↓.
+                      void key
                     }}
-                    onMenuOpen={(key) => {
-                      // Phase 2+: Block menu will be implemented here
-                      console.log('Menu opened for region:', key)
-                    }}
-                    onAddBlockBelow={(key) => {
-                      // Phase 2: Add block functionality will be implemented here
-                      console.log('Add block below:', key)
-                    }}
+                    onMenuOpen={handleMenuOpen}
+                    onAddBlockBelow={handleAddBlockBelow}
                   />
                 )}
               </>

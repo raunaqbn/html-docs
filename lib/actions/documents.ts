@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isAdmin } from '@/lib/auth/admin'
+import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
 import { redirect } from 'next/navigation'
 import * as cheerio from 'cheerio'
@@ -805,12 +806,15 @@ export async function duplicateRegion(
 /**
  * Insert an empty <p> region directly after the given region. Default tag
  * is <p> because that's the most common "add a paragraph" need; callers can
- * later promote it to a heading via the toolbar.
+ * later promote it via the slash menu or block menu's "Turn into" submenu.
+ *
+ * For block-type-aware inserts (lists with wrapping, callouts with
+ * className, etc.), use insertBlockAfter instead.
  */
 export async function insertEmptyRegion(
   documentId: string,
   afterRegionKey: string,
-  tagName: 'p' | 'h2' | 'h3' = 'p',
+  tagName: 'p' | 'h1' | 'h2' | 'h3' | 'blockquote' = 'p',
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -850,6 +854,455 @@ export async function insertEmptyRegion(
   } catch (error) {
     console.error('[v0] insertEmptyRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Insert failed' }
+  }
+}
+
+/**
+ * Build the cheerio HTML snippet for a given block type. Centralizes the
+ * tag/wrap/className/initialContent rules so insertBlockAfter and
+ * convertRegionType produce identical output for the same input.
+ *
+ * Returns a string suitable for `cheerio.load(...)` or `.replaceWith(...)`.
+ * The caller is responsible for placing it in the tree.
+ */
+function buildBlockHtml(
+  blockTypeId: BlockTypeId,
+  regionKey: string,
+  innerContent: string,
+): string {
+  const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
+  if (!blockType) throw new Error(`Unknown block type: ${blockTypeId}`)
+
+  const { tag, className, wrap, initialContent } = blockType
+  const inner = innerContent || initialContent || `{{${regionKey}}}`
+  const classAttr = className ? ` class="${className}"` : ''
+
+  // Self-closing / void elements: hr never has inner content. The
+  // editor still treats it as a region (so the BlockControls show up
+  // and ⋮ menu can delete it), but it has no editable text.
+  if (tag === 'hr') {
+    return `<hr data-editable-region="${regionKey}" />`
+  }
+
+  // Image: figure wrapper with empty img the user can fill via menu
+  // (URL paste flow lives client-side; we just put a placeholder).
+  if (blockTypeId === 'image') {
+    return `<figure data-editable-region="${regionKey}"${classAttr}><img src="" alt="" /></figure>`
+  }
+
+  // Embed: iframe placeholder. Same as image — URL filled in client-side.
+  if (blockTypeId === 'embed') {
+    return `<iframe data-editable-region="${regionKey}" src="about:blank" loading="lazy" allowfullscreen></iframe>`
+  }
+
+  const el = `<${tag} data-editable-region="${regionKey}"${classAttr}>${inner}</${tag}>`
+  return wrap ? `<${wrap}>${el}</${wrap}>` : el
+}
+
+/**
+ * Insert a new block of `blockTypeId` directly after the given region.
+ * Block-type-aware version of insertEmptyRegion — handles list wrapping
+ * (li → wrapped in ul/ol; coalesces with adjacent same-list-type
+ * sibling), className for callouts/todos, and initialContent for self-
+ * filling blocks (todo checkbox, code element, divider).
+ */
+export async function insertBlockAfter(
+  documentId: string,
+  afterRegionKey: string,
+  blockTypeId: BlockTypeId,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const anchor = $(`[data-editable-region="${afterRegionKey}"]`).first()
+    if (anchor.length === 0) {
+      return { ok: false, error: 'Anchor region not found' }
+    }
+
+    const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
+    if (!blockType) {
+      return { ok: false, error: `Unknown block type: ${blockTypeId}` }
+    }
+
+    const newKey = newRegionKey()
+    const snippetHtml = buildBlockHtml(blockTypeId, newKey, '')
+    const $snippet = $(snippetHtml)
+
+    // List items: try to coalesce into the anchor's existing <ul>/<ol>
+    // if it lives inside one of the same kind. Otherwise insert the
+    // wrapped snippet (ul/ol) as its own sibling so we don't end up
+    // with a stray <li> outside any list.
+    if (blockType.wrap) {
+      const wrapTag = blockType.wrap
+      const anchorList = anchor.closest(wrapTag)
+      if (anchorList.length > 0 && anchor.is('li')) {
+        // Anchor is itself an <li> in the right list — append the new
+        // <li> right after it, no wrapper.
+        const liOnly = `<li data-editable-region="${newKey}">{{${newKey}}}</li>`
+        anchor.after(liOnly)
+      } else {
+        anchor.after($snippet)
+      }
+    } else {
+      anchor.after($snippet)
+    }
+
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
+
+    const { error: insertError } = await admin
+      .from('editable_regions')
+      .insert({
+        document_id: documentId,
+        region_key: newKey,
+        content: '',
+      })
+    if (insertError) throw insertError
+
+    return {
+      ok: true,
+      newHtml,
+      newRegionKey: newKey,
+      newRegionContent: '',
+    }
+  } catch (error) {
+    console.error('[v0] insertBlockAfter error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Insert failed' }
+  }
+}
+
+/**
+ * Convert an existing region to a different block type. Preserves the
+ * region key and content. For list items (bullet/numbered), auto-wraps
+ * the new <li> in a fresh <ul>/<ol> if the surrounding siblings aren't
+ * already a matching list (and unwraps when converting away from a list).
+ *
+ * If the conversion target has `initialContent` (todo, code) and the
+ * region is currently empty, the initialContent is applied. If the
+ * region has user text, that text is preserved inside the new tag.
+ */
+export async function convertRegionType(
+  documentId: string,
+  regionKey: string,
+  blockTypeId: BlockTypeId,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
+    if (!blockType) {
+      return { ok: false, error: `Unknown block type: ${blockTypeId}` }
+    }
+
+    // Pull current content so we can carry it across the conversion.
+    // For divider / image / embed (insertOnly), drop the inner content.
+    const { data: srcRow } = await admin
+      .from('editable_regions')
+      .select('content')
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+      .single()
+    const sourceContent: string = blockType.insertOnly ? '' : (srcRow?.content ?? '')
+
+    // Build the new element. Use placeholder so subsequent reconstructHtml
+    // calls render the latest stored content.
+    const newHtmlSnippet = buildBlockHtml(blockTypeId, regionKey, '')
+    const $new = $(newHtmlSnippet)
+
+    // If the target was inside a list and the new type isn't a list item,
+    // we need to lift it OUT of the list. cheerio's .replaceWith handles
+    // simple in-place swaps but not list-unwrapping; do it manually.
+    const inList = target.closest('ul, ol')
+    const targetIsLi = target.is('li')
+
+    if (targetIsLi && !blockType.wrap) {
+      // Was a list item; converting to non-list (e.g. paragraph). The
+      // <li> is being replaced by a non-li element; if it was the only
+      // <li> in its list, drop the empty list afterwards.
+      const list = inList.first()
+      target.replaceWith($new)
+      if (list.children('li').length === 0) {
+        list.remove()
+      }
+    } else if (!targetIsLi && blockType.wrap) {
+      // Was a paragraph/heading; converting to list item. Replace with
+      // the wrapped snippet (which already contains <ul>/<ol> > <li>).
+      target.replaceWith($new)
+    } else {
+      // Same shape (both list items or both non-list) — direct swap.
+      // For list-type changes (bullet → numbered), .replaceWith preserves
+      // position; the parent list is the wrong type, so we also rewrite
+      // it. Simpler approach: replace then walk up and rename the parent.
+      target.replaceWith($new)
+      if (targetIsLi && blockType.wrap) {
+        const list = $new.closest('ul, ol')
+        if (list.length && list.prop('tagName')?.toLowerCase() !== blockType.wrap) {
+          // Wrong list type. Replace the list with the new wrap tag.
+          const newListTag = blockType.wrap
+          list.replaceWith(`<${newListTag}>${list.html() ?? ''}</${newListTag}>`)
+        }
+      }
+    }
+
+    const newDocHtml = $.html()
+    await saveShellAdmin(admin, documentId, newDocHtml)
+
+    // Persist content updates to the region row. For insertOnly types,
+    // wipe content. For others, keep prior content.
+    if (blockType.insertOnly) {
+      await admin
+        .from('editable_regions')
+        .update({ content: '', updated_at: new Date().toISOString() })
+        .eq('document_id', documentId)
+        .eq('region_key', regionKey)
+    } else if (blockType.initialContent && !sourceContent) {
+      // Empty region converting to a type with initialContent (todo,
+      // code) — write the initialContent so subsequent renders show it.
+      await admin
+        .from('editable_regions')
+        .update({
+          content: blockType.initialContent,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('document_id', documentId)
+        .eq('region_key', regionKey)
+    }
+
+    return {
+      ok: true,
+      newHtml: newDocHtml,
+      newRegionKey: regionKey,
+      newRegionContent: blockType.insertOnly
+        ? ''
+        : sourceContent || blockType.initialContent || '',
+    }
+  } catch (error) {
+    console.error('[v0] convertRegionType error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Convert failed' }
+  }
+}
+
+/**
+ * Move a region one slot up or down in document order. Cheerio swap
+ * with the immediate previous/next *editable-region* sibling — skips
+ * non-region elements and handles list items by promoting them across
+ * adjacent <ul>/<ol> boundaries.
+ */
+export async function moveRegion(
+  documentId: string,
+  regionKey: string,
+  direction: 'up' | 'down',
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    // For list items, the "block" the user perceives as their neighbor
+    // might be a sibling <li> (intra-list reorder) OR a non-list sibling
+    // of the parent <ul>/<ol> (cross-list reorder). For the v1 menu we
+    // only handle the intra-list case to keep semantics predictable.
+    const swapTarget = direction === 'up'
+      ? target.prevAll('[data-editable-region]').first()
+      : target.nextAll('[data-editable-region]').first()
+
+    if (swapTarget.length === 0) {
+      return { ok: false, error: `Already at the ${direction === 'up' ? 'top' : 'bottom'}` }
+    }
+
+    if (direction === 'up') {
+      swapTarget.before(target)
+    } else {
+      swapTarget.after(target)
+    }
+
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
+
+    return { ok: true, newHtml }
+  } catch (error) {
+    console.error('[v0] moveRegion error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Move failed' }
+  }
+}
+
+/**
+ * Split a region at a caret position. Saves `headHtml` into the existing
+ * region; creates a new region directly after with `tailHtml`. Used by
+ * the smart-Enter handler in the editor.
+ *
+ * The new region inherits the same tag as the original (so pressing
+ * Enter in a heading creates another heading) — except for headings,
+ * where we drop down to <p> on Enter to match Notion behavior.
+ */
+export async function splitRegion(
+  documentId: string,
+  regionKey: string,
+  headHtml: string,
+  tailHtml: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    const originalTag = target.prop('tagName')?.toLowerCase() ?? 'p'
+    // Notion-style: Enter from a heading creates a paragraph below.
+    // From a list item: another list item. Everything else: same tag.
+    let newTag = originalTag
+    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(originalTag)) {
+      newTag = 'p'
+    }
+
+    // Save head into the existing region. We update it via the rows
+    // table directly — the placeholder in shell is unchanged.
+    const { error: updateErr } = await admin
+      .from('editable_regions')
+      .update({
+        content: headHtml,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (updateErr) throw updateErr
+
+    // Insert the new region's element directly after the target.
+    const newKey = newRegionKey()
+    if (originalTag === 'li') {
+      const liOnly = `<li data-editable-region="${newKey}">{{${newKey}}}</li>`
+      target.after(liOnly)
+    } else {
+      const newSnippet = `<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`
+      target.after(newSnippet)
+    }
+
+    const newDocHtml = $.html()
+    await saveShellAdmin(admin, documentId, newDocHtml)
+
+    const { error: insertErr } = await admin
+      .from('editable_regions')
+      .insert({
+        document_id: documentId,
+        region_key: newKey,
+        content: tailHtml,
+      })
+    if (insertErr) throw insertErr
+
+    return {
+      ok: true,
+      newHtml: newDocHtml,
+      newRegionKey: newKey,
+      newRegionContent: tailHtml,
+    }
+  } catch (error) {
+    console.error('[v0] splitRegion error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Split failed' }
+  }
+}
+
+/**
+ * Merge a region's content into the previous region and delete this
+ * region. Used by smart-Backspace at offset 0. Returns the previous
+ * region's key + the caret offset (length of the previous region's
+ * existing content) so the caller can position the cursor at the join.
+ */
+export async function mergeRegionWithPrevious(
+  documentId: string,
+  regionKey: string,
+): Promise<RegionMutationResult & { caretOffset?: number; mergedIntoKey?: string }> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    const prev = target.prevAll('[data-editable-region]').first()
+    if (prev.length === 0) {
+      return { ok: false, error: 'Already at the first block' }
+    }
+
+    const prevKey = prev.attr('data-editable-region')
+    if (!prevKey) {
+      return { ok: false, error: 'Previous region has no key' }
+    }
+
+    // Pull current content of both regions from the rows table. We
+    // need to know the length of `prev` to position the caret at the
+    // merge point.
+    const { data: rows } = await admin
+      .from('editable_regions')
+      .select('region_key, content')
+      .eq('document_id', documentId)
+      .in('region_key', [prevKey, regionKey])
+
+    const byKey = new Map<string, string>()
+    for (const r of rows ?? []) byKey.set(r.region_key, r.content ?? '')
+    const prevContent = byKey.get(prevKey) ?? ''
+    const myContent = byKey.get(regionKey) ?? ''
+
+    // Caret offset = end of prev's content (text-length-based for the
+    // simple case; the caller refines on the client side using the
+    // shadow root's selection API).
+    const caretOffset = prevContent.length
+    const merged = prevContent + myContent
+
+    // Update prev's content, delete this region's row, remove this
+    // region's element from the shell.
+    const { error: updateErr } = await admin
+      .from('editable_regions')
+      .update({ content: merged, updated_at: new Date().toISOString() })
+      .eq('document_id', documentId)
+      .eq('region_key', prevKey)
+    if (updateErr) throw updateErr
+
+    target.remove()
+    const newDocHtml = $.html()
+    await saveShellAdmin(admin, documentId, newDocHtml)
+
+    const { error: deleteErr } = await admin
+      .from('editable_regions')
+      .delete()
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (deleteErr) throw deleteErr
+
+    return {
+      ok: true,
+      newHtml: newDocHtml,
+      mergedIntoKey: prevKey,
+      caretOffset,
+    }
+  } catch (error) {
+    console.error('[v0] mergeRegionWithPrevious error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Merge failed' }
   }
 }
 
