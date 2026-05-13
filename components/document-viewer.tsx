@@ -1231,8 +1231,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             <a
               href="/documents"
               className="flex items-center justify-center shrink-0 size-9 sm:size-10 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
-              title="Back to your documents"
-              aria-label="Back to your documents"
+              title="Back to your pages"
+              aria-label="Back to your pages"
             >
               <ArrowLeft className="size-5" />
             </a>

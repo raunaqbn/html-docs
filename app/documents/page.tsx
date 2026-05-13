@@ -7,8 +7,8 @@ import { DocumentsList } from '@/components/documents-list'
 import { UserMenu } from '@/components/user-menu'
 
 export const metadata = {
-  title: 'My Documents',
-  description: 'Manage your HTML documents',
+  title: 'My Pages',
+  description: 'Manage your HTML pages',
 }
 
 export default async function DocumentsPage() {
@@ -43,10 +43,10 @@ export default async function DocumentsPage() {
           <div>
             <p className="eyebrow mb-2">Your library</p>
             <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1]">
-              My Documents
+              My Pages
             </h1>
             <p className="text-sm text-muted-foreground mt-2">
-              {documents.length} document{documents.length !== 1 ? 's' : ''}
+              {documents.length} page{documents.length !== 1 ? 's' : ''}
             </p>
           </div>
         </div>

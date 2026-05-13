@@ -361,7 +361,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
               <strong>Sign in to unlock sharing</strong>
               <p className="mt-1 text-amber-700">
-                Create an account to share documents, invite collaborators, and sync across devices.
+                Create an account to share pages, invite collaborators, and sync across devices.
               </p>
               <Button asChild variant="outline" size="sm" className="mt-3">
                 <a href="/auth/login">Sign in</a>

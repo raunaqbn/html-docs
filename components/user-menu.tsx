@@ -76,7 +76,7 @@ export function UserMenu() {
         <DropdownMenuItem asChild>
           <Link href="/documents" className="cursor-pointer">
             <User className="mr-2 h-4 w-4" />
-            My Documents
+            My Pages
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

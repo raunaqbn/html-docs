@@ -313,11 +313,11 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
           {/* Title input */}
           <div className="space-y-2">
             <label htmlFor="title" className="text-sm font-medium">
-              Document Title
+              Page Title
             </label>
             <Input
               id="title"
-              placeholder="Enter a title for your document"
+              placeholder="Enter a title for your page"
               value={title}
               onChange={(e) => {
                 setTitleTouched(true)
@@ -548,7 +548,7 @@ Example:
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  The document will be converted into a polished editable HTML Doc.
+                  The document will be converted into a polished editable page.
                 </p>
               </div>
             </div>

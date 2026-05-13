@@ -51,7 +51,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
       router.push(`/documents/${doc.id}`)
     } catch (error) {
       console.error('[v0] Create blank doc error:', error)
-      toast.error('Could not create document. Please try again.')
+      toast.error('Could not create page. Please try again.')
       setCreatingBlank(false)
     }
     // Note: we don't reset creatingBlank on success because we're
@@ -77,7 +77,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
       setDocuments((prev) => prev.filter((doc) => doc.id !== id))
     } catch (error) {
       console.error('[v0] Delete document error:', error)
-      toast.error('Failed to delete document')
+      toast.error('Failed to delete page')
     } finally {
       setDeletingId(null)
     }
@@ -91,7 +91,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
-            placeholder="Search documents..."
+            placeholder="Search pages..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
@@ -125,7 +125,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
             <FileText className="size-8 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-medium mb-2">
-            {documents.length === 0 ? 'No documents yet' : 'No results found'}
+            {documents.length === 0 ? 'No pages yet' : 'No results found'}
           </h3>
           <p className="text-sm text-muted-foreground mb-6">
             {documents.length === 0
@@ -171,7 +171,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
                   setDocuments((prev) =>
                     prev.map((d) => (d.id === doc.id ? { ...d, title: previous } : d)),
                   )
-                  toast.error("Couldn't rename document")
+                  toast.error("Couldn't rename page")
                   throw e
                 }
               }}
@@ -189,11 +189,11 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this document?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this page?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete{' '}
               <span className="font-medium text-foreground">
-                {deleteTarget?.title || 'this document'}
+                {deleteTarget?.title || 'this page'}
               </span>{' '}
               and all of its comments, suggestions, and version history. This
               action cannot be undone.
@@ -297,7 +297,7 @@ function DocumentRow({
             titleRef.current?.startEditing()
           }}
           className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 cursor-pointer"
-          title="Rename document"
+          title="Rename page"
         >
           <Pencil className="size-4" />
         </button>
@@ -308,7 +308,7 @@ function DocumentRow({
           }}
           disabled={isDeleting}
           className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
-          title="Delete document"
+          title="Delete page"
         >
           <Trash2 className="size-5" />
         </button>
