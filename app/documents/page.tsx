@@ -47,7 +47,7 @@ export default async function DocumentsPage() {
           <nav className="flex items-center gap-4">
             <Link
               href="/learn"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
             >
               Learn
             </Link>

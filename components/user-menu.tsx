@@ -33,9 +33,9 @@ export function UserMenu() {
   if (!user) {
     return (
       <div className="flex items-center gap-3">
-        <Link 
-          href="/auth/login" 
-          className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        <Link
+          href="/auth/login"
+          className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
         >
           Sign in
         </Link>

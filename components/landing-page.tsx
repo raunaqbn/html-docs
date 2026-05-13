@@ -22,6 +22,7 @@ import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { importDocument, importFromLink } from '@/lib/actions/documents'
+import { getDemoDocUrl, type DemoTip } from '@/lib/share-url'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
@@ -267,7 +268,7 @@ export function LandingPage() {
           <nav className="flex items-center gap-4">
             <Link
               href="/learn"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
             >
               Learn
             </Link>
@@ -527,6 +528,34 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Compact tour strip — secondary affordance below the hero so
+          first-time visitors can poke at the actual product (in the
+          demo doc) without committing. Each card opens the demo with
+          the relevant ?tip=… so the destination is contextualised
+          rather than dropping into a generic page. */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-8">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">Tour the features.</span>{' '}
+              Each card opens our demo doc — no signup needed.
+            </p>
+            <Link
+              href="/learn"
+              className="text-xs font-medium text-accent hover:text-accent-deep inline-flex items-center gap-1"
+            >
+              See all <ArrowRight className="size-3" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <TourMiniCard tip="slash" title="Slash commands" icon={<Sparkles className="size-4" />} />
+            <TourMiniCard tip="comments" title="Inline comments" icon={<MessageSquare className="size-4" />} />
+            <TourMiniCard tip="collab" title="Live collaboration" icon={<Users className="size-4" />} />
+            <TourMiniCard tip="publish" title="Publish a page" icon={<Globe2 className="size-4" />} />
+          </div>
+        </div>
+      </section>
+
       {/* How It Works */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-16">
@@ -613,5 +642,35 @@ export function LandingPage() {
         </div>
       </section>
     </main>
+  )
+}
+
+/**
+ * Compact card for the landing-page tour strip. Icon + title + chevron;
+ * no description copy. Opens the demo doc with ?tip=<name> in a new tab
+ * so the visitor can come back to the landing flow without losing it.
+ */
+function TourMiniCard({
+  tip,
+  title,
+  icon,
+}: {
+  tip: DemoTip
+  title: string
+  icon: React.ReactNode
+}) {
+  return (
+    <a
+      href={getDemoDocUrl(tip)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-colors"
+    >
+      <span className="size-7 rounded-md bg-accent/10 text-accent flex items-center justify-center flex-shrink-0">
+        {icon}
+      </span>
+      <span className="text-sm font-medium truncate flex-1">{title}</span>
+      <ArrowRight className="size-3 text-muted-foreground group-hover:text-accent group-hover:translate-x-0.5 transition-all" />
+    </a>
   )
 }
