@@ -188,20 +188,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Demo polish: on ?tip=comments, once comments are actually loaded
-  // (parent's `allComments` state populates async), spotlight the
-  // first open comment so the visitor sees a real thread instead of
-  // an empty-looking panel. Runs once when comments first appear.
-  const spotlightedRef = useRef(false)
-  useEffect(() => {
-    if (initialTip !== 'comments' || spotlightedRef.current) return
-    if (!allComments || allComments.length === 0) return
-    const firstOpen = allComments.find((c) => !c.parent_id && !c.resolved)
-    if (firstOpen) {
-      spotlightedRef.current = true
-      setActiveCommentId(firstOpen.id)
-    }
-  }, [allComments, initialTip])
+  // (Spotlight-first-comment effect lives after the `allComments`
+  // useState declaration below — referencing it up here would hit a
+  // temporal dead zone and crash the entire page on hydration.)
+
   // Renderer choice. Defaults differ by doc type:
   //   • Blank (Notion-style) docs → shadow DOM. The BlockControls
   //     scaffold (hover handles, slash menu) lives there, and blank docs
@@ -253,6 +243,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [commentRefreshKey, setCommentRefreshKey] = useState(0)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [allComments, setAllComments] = useState<Comment[]>([])
+
+  // Demo polish: on ?tip=comments, once comments are actually loaded
+  // (this state populates async via fetchCommentData below), spotlight
+  // the first open root comment so the visitor sees a real thread
+  // instead of an empty-looking panel. Runs once.
+  // MUST live after `allComments` is declared — referencing it earlier
+  // would hit the temporal dead zone and crash render.
+  const spotlightedRef = useRef(false)
+  useEffect(() => {
+    if (initialTip !== 'comments' || spotlightedRef.current) return
+    if (!allComments || allComments.length === 0) return
+    const firstOpen = allComments.find((c) => !c.parent_id && !c.resolved)
+    if (firstOpen) {
+      spotlightedRef.current = true
+      setActiveCommentId(firstOpen.id)
+    }
+  }, [allComments, initialTip])
   const [contextMenu, setContextMenu] = useState<{
     x: number
     y: number
