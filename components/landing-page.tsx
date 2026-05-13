@@ -316,7 +316,7 @@ export function LandingPage() {
       {/* Hero Section */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-8 md:py-9">
-          <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-start">
+          <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-stretch">
             {/* Left: Copy */}
             <div>
               <p className="eyebrow mb-3">AI ARTIFACTS, DOCS, AND DECKS, MADE COLLABORATIVE</p>
@@ -468,7 +468,7 @@ export function LandingPage() {
             </div>
 
             {/* Right: Illustration */}
-            <div className="relative hidden md:block">
+            <div className="relative hidden md:flex md:flex-col">
               <div
                 className="relative bg-card rounded-xl border shadow-lg overflow-hidden"
                 style={{ borderColor: 'var(--border)' }}
@@ -518,7 +518,7 @@ export function LandingPage() {
                   </div>
                 </div>
               </div>
-              <div className="mt-5 grid gap-2.5">
+              <div className="mt-auto grid gap-2.5 pt-5">
                 <HeroStep
                   number="1"
                   title="Start with docs, decks, or AI artifacts"
