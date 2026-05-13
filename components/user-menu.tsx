@@ -35,7 +35,7 @@ export function UserMenu() {
       <div className="flex items-center gap-3">
         <Link
           href="/auth/login"
-          className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
+          className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
         >
           Sign in
         </Link>
