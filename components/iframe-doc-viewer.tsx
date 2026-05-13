@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { updateRegion } from '@/lib/actions/documents'
+import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 
 /**
  * IframeDocViewer
@@ -58,6 +59,14 @@ interface IframeDocViewerProps {
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
   activeHighlightCommentId?: string | null
+  /**
+   * True for Notion-style blank docs. Inject the same default prose
+   * stylesheet that ShadowDomViewer uses so a doc looks identical
+   * across the View-mode toggle (Standard / Block edit). Without this,
+   * blank docs render bare browser-default styles in iframe mode while
+   * the shadow-DOM mode shows the Notion typography.
+   */
+  isBlank?: boolean
 }
 
 // Message protocol shared by parent and iframe bootstrap.
@@ -152,14 +161,38 @@ function reconstructHtml(html: string, regions: Record<string, string>): string 
  * written as a literal string (not a separate file) so it's part of the
  * iframe's initial parse and runs deterministically after the doc.
  */
-function buildSrcDoc(html: string, regions: Record<string, string>, readOnly: boolean): string {
+function buildSrcDoc(
+  html: string,
+  regions: Record<string, string>,
+  readOnly: boolean,
+  isBlank: boolean,
+): string {
   const full = reconstructHtml(html, regions)
   const bootstrap = makeBootstrap(readOnly)
-  // Try to inject before </body>; if there isn't one, append.
-  if (/<\/body>/i.test(full)) {
-    return full.replace(/<\/body>/i, `${bootstrap}</body>`)
+  // For blank docs, inject the same prose stylesheet ShadowDomViewer
+  // uses so a doc looks identical across the View-mode toggle.
+  // Imported docs leave isBlank false and bring their own CSS.
+  const blankStyles = isBlank
+    ? `<style data-html-docs-blank-doc-styles>${BLANK_DOC_STYLESHEET}</style>`
+    : ''
+  // Try to inject before </head> first (so the styles cascade into the
+  // initial render); otherwise inject before </body> alongside the
+  // bootstrap; otherwise append.
+  let withStyles = full
+  if (blankStyles) {
+    if (/<\/head>/i.test(withStyles)) {
+      withStyles = withStyles.replace(/<\/head>/i, `${blankStyles}</head>`)
+    } else if (/<body[^>]*>/i.test(withStyles)) {
+      withStyles = withStyles.replace(/(<body[^>]*>)/i, `$1${blankStyles}`)
+    } else {
+      withStyles = blankStyles + withStyles
+    }
   }
-  return full + bootstrap
+  // Try to inject bootstrap before </body>; if there isn't one, append.
+  if (/<\/body>/i.test(withStyles)) {
+    return withStyles.replace(/<\/body>/i, `${bootstrap}</body>`)
+  }
+  return withStyles + bootstrap
 }
 
 function makeBootstrap(readOnly: boolean): string {
@@ -517,6 +550,7 @@ export function IframeDocViewer({
   onContextMenu,
   onCommentHighlightClick,
   activeHighlightCommentId,
+  isBlank = false,
 }: IframeDocViewerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const readyRef = useRef(false)
@@ -544,9 +578,9 @@ export function IframeDocViewer({
   // scroll position, and any client-side state from the doc's own scripts
   // (e.g. Chart.js instances, slide indices, etc.).
   const srcDoc = useMemo(
-    () => buildSrcDoc(html, regions, readOnly),
+    () => buildSrcDoc(html, regions, readOnly, isBlank),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [html, readOnly],
+    [html, readOnly, isBlank],
   )
 
   const send = useCallback((msg: ParentMsg) => {

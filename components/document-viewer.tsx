@@ -1306,6 +1306,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   setActivePanel('comments')
                 }}
                 activeHighlightCommentId={activeCommentId}
+                isBlank={document.is_blank ?? false}
               />
             ) : (
               <>

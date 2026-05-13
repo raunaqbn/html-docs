@@ -246,31 +246,79 @@ export function useSlashTrigger({
       // Find the text node + offset of the LAST "/" in the region.
       // This is the slash that opened the menu (the live-query tracker
       // updates `state.slashAtOffset` as the user types).
+      //
+      // Strip strategy: instead of relying on state.query (which can lag
+      // a frame behind the actual typing), measure the live distance
+      // from the slash to the caret and delete EVERYTHING in between.
+      // This is more robust against fast typing / paste / browser-
+      // default Enter inserting weird elements between the slash and
+      // the caret.
       const slashLocation = locateSlash(regionEl)
       if (slashLocation) {
         const { node, offset } = slashLocation
-        // Range covering "/query" (slash + however many chars the user
-        // typed after it). Delete the contents — formatting outside the
-        // range is preserved.
         const range = document.createRange()
         try {
           range.setStart(node, offset)
-          // End: walk forward `1 + query.length` characters across text
-          // nodes. For the simple case (everything in one text node),
-          // this is the same node + offset + N. If the query spans
-          // multiple text nodes (rare — only if the user formatted
-          // mid-query, which they can't really do without selection),
-          // fall through to a simpler endOfRegion fallback.
-          const charsToDelete = 1 + state.query.length
-          const end = walkForward(regionEl, node, offset, charsToDelete)
-          if (end) {
-            range.setEnd(end.node, end.offset)
+
+          // Prefer the live caret position as the end of the strip
+          // range. Falls back to walkForward(1 + state.query.length)
+          // if the live selection isn't available.
+          let endNode: Node | null = null
+          let endOffset = 0
+          const sel = getSel()
+          if (sel && sel.rangeCount > 0) {
+            const liveRange = sel.getRangeAt(0)
+            // Only trust the live caret if it's still inside this region
+            // (defensive: if the user clicked away, fall through).
+            const inRegion = (() => {
+              let n: Node | null = liveRange.endContainer
+              while (n) {
+                if (n === regionEl) return true
+                n = n.parentNode
+              }
+              return false
+            })()
+            if (inRegion) {
+              endNode = liveRange.endContainer
+              endOffset = liveRange.endOffset
+            }
+          }
+          if (endNode) {
+            range.setEnd(endNode, endOffset)
           } else {
-            range.setEndAfter(regionEl.lastChild ?? regionEl)
+            const charsToDelete = 1 + state.query.length
+            const end = walkForward(regionEl, node, offset, charsToDelete)
+            if (end) {
+              range.setEnd(end.node, end.offset)
+            } else {
+              range.setEndAfter(regionEl.lastChild ?? regionEl)
+            }
           }
           range.deleteContents()
         } catch {
           /* selection got into a weird state; let server-side reconcile */
+        }
+      }
+
+      // Belt-and-suspenders: even after the Range delete, scrub any
+      // remaining "/" segments from the textContent. This catches the
+      // edge case where the strip Range ran but a stray "/" survived
+      // (e.g. inside a nested element that got skipped). Reads the
+      // textContent + sets innerHTML to a sanitized version. Loses
+      // inline formatting in this rare path — acceptable tradeoff vs
+      // shipping a "/" into the saved content.
+      if ((regionEl.textContent ?? '').includes('/')) {
+        // Only nuke the "/" character itself, not the surrounding text,
+        // and only when there's nothing else after it (slash menu was
+        // open at the end of the line, which is the dominant case).
+        const text = regionEl.textContent ?? ''
+        const lastSlash = text.lastIndexOf('/')
+        const tailAfterSlash = text.slice(lastSlash + 1)
+        if (lastSlash !== -1 && tailAfterSlash.trim() === '') {
+          // Strip the slash + any whitespace tail. Use textContent so
+          // we don't accidentally re-encode inline formatting that
+          // came BEFORE the slash.
+          regionEl.textContent = text.slice(0, lastSlash)
         }
       }
 
