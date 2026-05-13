@@ -12,6 +12,7 @@ import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
 import { useSlashTrigger } from '@/components/blocks/use-slash-trigger'
+import { useBlockKeymap } from '@/components/blocks/use-block-keymap'
 import type { BlockType } from '@/components/blocks/block-types'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { Room } from '@/components/collaboration/room'
@@ -39,6 +40,7 @@ import {
   insertEmptyRegion,
   moveRegion,
   redetectRegions,
+  splitRegion,
   updateDocumentTitle,
   updateRegion,
 } from '@/lib/actions/documents'
@@ -573,17 +575,59 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // unconditional initialDocument syncing while the user was still
   // typing. Here we only refetch on explicit caller demand
   // (after a structural action), not on every prop change.
-  const reloadDoc = useCallback(async () => {
-    try {
-      const fresh = await getDocument(document.id)
-      if (fresh) setDocument(fresh)
-    } catch (err) {
-      console.error('[document-viewer] refetch failed:', err)
-      // Fallback to router.refresh so at least the next interaction
-      // happens against fresh data.
-      router.refresh()
-    }
-  }, [document.id, router])
+  // Optional: caller can pass a regionKey to focus once the refetched
+  // doc renders. Used after + / slash-menu inserts so the user lands
+  // straight in the new block ready to type — without it, the new
+  // region looks identical to surrounding empty placeholders and the
+  // mutation appears to do nothing.
+  //
+  // Focus has to wait two beats: setDocument schedules a React re-
+  // render, ShadowDomViewer's main effect rebuilds the shadow tree,
+  // THEN we can query the new element. RAF + setTimeout staircase
+  // covers both ticks across browsers.
+  const reloadDoc = useCallback(
+    async (focusRegionKey?: string) => {
+      try {
+        const fresh = await getDocument(document.id)
+        if (fresh) setDocument(fresh)
+        if (focusRegionKey) {
+          const tryFocus = (attempt = 0) => {
+            const root = shadowRootRef.current
+            if (!root) {
+              if (attempt < 8) setTimeout(() => tryFocus(attempt + 1), 30)
+              return
+            }
+            const el = root.querySelector(
+              `[data-editable-region="${CSS.escape(focusRegionKey)}"]`,
+            ) as HTMLElement | null
+            if (!el) {
+              if (attempt < 8) setTimeout(() => tryFocus(attempt + 1), 30)
+              return
+            }
+            setActiveRegion(focusRegionKey)
+            el.focus()
+            // Place caret at the end of the (likely empty) region.
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            range.collapse(false)
+            const sel =
+              (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+              window.getSelection()
+            if (sel) {
+              sel.removeAllRanges()
+              sel.addRange(range)
+            }
+            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+          }
+          requestAnimationFrame(() => tryFocus(0))
+        }
+      } catch (err) {
+        console.error('[document-viewer] refetch failed:', err)
+        router.refresh()
+      }
+    },
+    [document.id, router],
+  )
 
   const handleAddBlockBelow = useCallback(
     async (regionKey: string) => {
@@ -592,7 +636,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(`Couldn't add block: ${result.error}`)
         return
       }
-      reloadDoc()
+      reloadDoc(result.newRegionKey)
     },
     [document.id, reloadDoc],
   )
@@ -648,7 +692,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't duplicate: ${result.error}`)
       return
     }
-    reloadDoc()
+    reloadDoc(result.newRegionKey)
   }, [blockMenu, document.id, reloadDoc])
 
   const handleDeleteBlock = useCallback(async () => {
@@ -706,6 +750,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       type: BlockType,
       ctx: { regionInnerHtml: string; regionIsBlank: boolean },
     ) => {
+      let focusKey: string | undefined
       if (ctx.regionIsBlank) {
         await updateRegion(document.id, regionKey, '')
         const result = await convertRegionType(document.id, regionKey, type.id)
@@ -713,6 +758,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
+        focusKey = regionKey
       } else {
         await updateRegion(document.id, regionKey, ctx.regionInnerHtml)
         const result = await insertBlockAfter(document.id, regionKey, type.id)
@@ -720,8 +766,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
+        focusKey = result.newRegionKey
       }
-      reloadDoc()
+      reloadDoc(focusKey)
     },
     [document.id, reloadDoc],
   )
@@ -737,6 +784,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       enabled: slashEnabled,
       onInsert: handleSlashInsert,
     })
+
+  // Smart Enter for list items: pressing Enter inside an <li> calls
+  // splitRegion server-side, persisting the head into the current
+  // region and creating a new sibling <li> with the tail. After the
+  // refetch, focus jumps to the new region.
+  //
+  // Other tags (p, h1-h3) intentionally still use browser-default
+  // Enter for now — split-on-enter for paragraphs has more failure
+  // modes (caret position across nested formatting, etc.) and is
+  // queued for a focused PR3 pass. List items are the most jarring
+  // case because Notion users instinctively expect Enter to extend
+  // a list, so they're shipped first.
+  const handleEnterSplit = useCallback(
+    async (
+      regionKey: string,
+      parts: { headHtml: string; tailHtml: string },
+    ) => {
+      const result = await splitRegion(
+        document.id,
+        regionKey,
+        parts.headHtml,
+        parts.tailHtml,
+      )
+      if (!result.ok) {
+        toast.error(`Couldn't split block: ${result.error}`)
+        return
+      }
+      reloadDoc(result.newRegionKey)
+    },
+    [document.id, reloadDoc],
+  )
+
+  useBlockKeymap({
+    shadowRoot,
+    enabled: slashEnabled,
+    onSplit: handleEnterSplit,
+  })
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
