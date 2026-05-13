@@ -6,6 +6,7 @@ import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
+import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
 import { redirect } from 'next/navigation'
 import { unstable_cache, revalidateTag } from 'next/cache'
@@ -1447,7 +1448,60 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
     return acc
   }, {} as Record<string, string>)
 
-  return reconstructHtml(document.html_content, regionMap)
+  const fullHtml = reconstructHtml(document.html_content, regionMap)
+  return wrapBlankDocStylesIfNeeded(fullHtml)
+}
+
+/**
+ * Blank docs ship without any CSS in their html_content — the prose
+ * stylesheet only lives inside ShadowDomViewer / IframeDocViewer and
+ * never gets baked into the stored HTML. Anything that renders the doc
+ * outside the editor (present mode, /site/[slug], download button,
+ * Save as PDF) ends up showing browser-default Times New Roman with
+ * no chrome — heading sizes wrong, no blockquote box, no callout
+ * background, no cream canvas. Compounds badly with our new typed
+ * blocks (todo, quote, callout) that look especially broken without
+ * styles, which is what made the bug visible in present mode.
+ *
+ * Fix: when the rendered HTML has [data-blank-doc] anywhere, inject
+ * the same stylesheet the editor uses, plus a body-level fallback for
+ * the base palette (the in-shadow `:host, .shadow-content` selectors
+ * don't match anything outside a shadow tree). For bare article
+ * fragments — what `createBlankDocument` writes before any cheerio
+ * pass wraps it — wrap with a minimal HTML5 doc so <style> has a
+ * <head> to live in.
+ *
+ * Imported docs (no data-blank-doc attribute) keep their own CSS and
+ * are returned unchanged.
+ */
+function wrapBlankDocStylesIfNeeded(html: string): string {
+  if (!/data-blank-doc/i.test(html)) return html
+  const styleBlock =
+    `<style data-html-docs-blank-doc-styles>` +
+    BLANK_DOC_STYLESHEET +
+    // Outside shadow DOM the :host / .shadow-content rules don't apply
+    // to <body>. Restate the base palette here so present / share /
+    // export views match the editor canvas instead of falling back to
+    // a stark white iframe body that lets whatever is behind it show
+    // through (the symptom in the present-mode screenshot).
+    `\nbody{font-family:'Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a1915;background:#faf9f5;margin:0;-webkit-font-smoothing:antialiased;}\n` +
+    `</style>`
+  if (/<\/head>/i.test(html)) {
+    return html.replace(/<\/head>/i, `${styleBlock}</head>`)
+  }
+  // No <head> — html_content is the bare article fragment from
+  // createBlankDocument (hasn't been through cheerio yet). Wrap in a
+  // proper HTML5 doc so the stylesheet has somewhere to live.
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Document</title>
+${styleBlock}
+</head>
+<body>${html}</body>
+</html>`
 }
 
 /**
