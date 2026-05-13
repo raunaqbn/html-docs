@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { importDocument, importGoogleDoc } from '@/lib/actions/documents'
+import { getGoogleDocTitle, importDocument, importGoogleDoc } from '@/lib/actions/documents'
 
 interface ImportDialogProps {
   onImport: () => void
@@ -26,6 +26,14 @@ interface ImportDialogProps {
 }
 
 type ImportMode = 'upload' | 'paste' | 'url' | 'google-doc'
+
+const GOOGLE_IMPORT_STEPS = [
+  'Checking sharing permissions and exporting the Google Doc.',
+  'Cleaning the document structure while preserving text, links, tables, and images.',
+  'Redesigning the document with AI. This can take 2-3 minutes for longer docs.',
+  'Importing the generated HTML into editable regions.',
+  'Finishing setup and preparing the editor.',
+]
 
 function isGoogleDocsUrl(value: string): boolean {
   try {
@@ -47,8 +55,11 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   const [fileName, setFileName] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingUrl, setIsFetchingUrl] = useState(false)
+  const [isFetchingGoogleTitle, setIsFetchingGoogleTitle] = useState(false)
   const [urlError, setUrlError] = useState('')
   const [submitError, setSubmitError] = useState('')
+  const [titleTouched, setTitleTouched] = useState(false)
+  const [googleProgressStep, setGoogleProgressStep] = useState(0)
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
 
   // Use controlled or internal state
@@ -62,6 +73,38 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
       setHtmlContent(prefillHtml)
     }
   }, [prefillHtml, isOpen])
+
+  useEffect(() => {
+    if (mode !== 'google-doc' || !isOpen || !isGoogleDocsUrl(url) || titleTouched) return
+
+    let canceled = false
+    const timeout = window.setTimeout(async () => {
+      setIsFetchingGoogleTitle(true)
+      const result = await getGoogleDocTitle(url)
+      if (!canceled && result.ok) {
+        setTitle((currentTitle) => currentTitle || result.title)
+      }
+      if (!canceled) {
+        setIsFetchingGoogleTitle(false)
+      }
+    }, 600)
+
+    return () => {
+      canceled = true
+      window.clearTimeout(timeout)
+    }
+  }, [mode, isOpen, url, titleTouched])
+
+  useEffect(() => {
+    if (!isLoading || mode !== 'google-doc') return
+
+    setGoogleProgressStep(0)
+    const interval = window.setInterval(() => {
+      setGoogleProgressStep((step) => Math.min(step + 1, GOOGLE_IMPORT_STEPS.length - 1))
+    }, 18_000)
+
+    return () => window.clearInterval(interval)
+  }, [isLoading, mode])
 
   const handleFileRead = useCallback((file: File) => {
     const reader = new FileReader()
@@ -162,6 +205,9 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setUrl('')
     setUrlError('')
     setSubmitError('')
+    setTitleTouched(false)
+    setIsFetchingGoogleTitle(false)
+    setGoogleProgressStep(0)
   }
 
   const handleClose = () => {
@@ -172,6 +218,9 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setUrl('')
     setUrlError('')
     setSubmitError('')
+    setTitleTouched(false)
+    setIsFetchingGoogleTitle(false)
+    setGoogleProgressStep(0)
     setMode('url')
   }
 
@@ -270,9 +319,15 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               id="title"
               placeholder="Enter a title for your document"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitleTouched(true)
+                setTitle(e.target.value)
+              }}
               className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
             />
+            {mode === 'google-doc' && isFetchingGoogleTitle && !title && (
+              <p className="text-xs text-muted-foreground">Reading title from Google Docs...</p>
+            )}
           </div>
           
           {/* Upload Mode */}
@@ -448,6 +503,22 @@ Example:
           {/* Google Doc Mode */}
           {mode === 'google-doc' && (
             <div className="space-y-4">
+              {isLoading && (
+                <div className="rounded-xl border bg-background p-4" style={{ borderColor: 'var(--border)' }}>
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 size-9 shrink-0 rounded-full bg-accent/10 flex items-center justify-center">
+                      <Loader2 className="size-5 animate-spin text-accent" />
+                    </div>
+                    <div className="min-w-0 space-y-2">
+                      <div>
+                        <p className="text-sm font-medium">Converting Google Doc</p>
+                        <p className="text-xs text-muted-foreground">AI document conversion can take 2-3 minutes.</p>
+                      </div>
+                      <p className="text-sm text-foreground">{GOOGLE_IMPORT_STEPS[googleProgressStep]}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
                 In Google Docs, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
               </div>
@@ -465,7 +536,9 @@ Example:
                     onChange={(e) => {
                       setUrl(e.target.value)
                       setSubmitError('')
+                      setTitleTouched(false)
                     }}
+                    disabled={isLoading}
                     className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
                   />
                 </div>

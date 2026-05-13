@@ -15,6 +15,9 @@ type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc'
 type GoogleDocImportResult =
   | { ok: true; document: Document }
   | { ok: false; error: string }
+type GoogleDocTitleResult =
+  | { ok: true; title: string }
+  | { ok: false; error: string }
 
 function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
@@ -102,6 +105,32 @@ function looksLikeGoogleAccessFailure(html: string): boolean {
   ].some((needle) => html.toLowerCase().includes(needle.toLowerCase()))
 }
 
+async function fetchGoogleDocExport(url: string): Promise<{ exportUrl: string; html: string }> {
+  const docId = extractGoogleDocId(url)
+  const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=html`
+
+  const response = await fetch(exportUrl, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+      'Accept': 'text/html,application/xhtml+xml',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20_000),
+  })
+
+  const html = await response.text().catch(() => '')
+  if (!response.ok || looksLikeGoogleAccessFailure(html)) {
+    throw new Error(GOOGLE_DOC_PERMISSION_ERROR)
+  }
+
+  return { exportUrl, html }
+}
+
+function extractGoogleDocExportTitle(html: string): string {
+  const $ = cheerio.load(html)
+  return ($('title').first().text() || $('h1').first().text() || 'Google Doc').trim()
+}
+
 function resolveGoogleDocAssetUrl(value: string, baseUrl: string): string {
   if (!value || /^(data:|https?:|mailto:|tel:|#)/i.test(value)) return value
   try {
@@ -126,7 +155,7 @@ function unwrapGoogleRedirect(href: string): string {
 
 function cleanGoogleDocExport(html: string, exportUrl: string): { title: string; sourceHtml: string } {
   const $ = cheerio.load(html)
-  const title = ($('title').first().text() || $('h1').first().text() || 'Google Doc').trim()
+  const title = extractGoogleDocExportTitle(html)
 
   $('script, style, meta, link, noscript, iframe, object, embed').remove()
 
@@ -191,6 +220,19 @@ function cleanGoogleDocExport(html: string, exportUrl: string): { title: string;
   }
 
   return { title, sourceHtml: body }
+}
+
+export async function getGoogleDocTitle(url: string): Promise<GoogleDocTitleResult> {
+  try {
+    const { html } = await fetchGoogleDocExport(url)
+    return { ok: true, title: extractGoogleDocExportTitle(html) }
+  } catch (error) {
+    console.error('[v0] Google Doc title lookup failed:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to read Google Doc title.',
+    }
+  }
 }
 
 function stripMarkdownCodeFence(content: string): string {
@@ -288,24 +330,8 @@ export async function importGoogleDoc(
   customTitle?: string,
 ): Promise<GoogleDocImportResult> {
   try {
-    const docId = extractGoogleDocId(url)
-    const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=html`
-
-    const response = await fetch(exportUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
-        'Accept': 'text/html,application/xhtml+xml',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(20_000),
-    })
-
-    const exportedHtml = await response.text().catch(() => '')
-    if (!response.ok || looksLikeGoogleAccessFailure(exportedHtml)) {
-      throw new Error(GOOGLE_DOC_PERMISSION_ERROR)
-    }
-
-    const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(exportedHtml, exportUrl)
+    const { exportUrl, html } = await fetchGoogleDocExport(url)
+    const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(html, exportUrl)
     const title = customTitle?.trim() || exportedTitle
     const redesignedHtml = await redesignGoogleDocWithOpenAI(sourceHtml, title)
     const document = await importDocument(redesignedHtml, title, 'google-doc')
