@@ -292,7 +292,6 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
     signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     body: JSON.stringify({
       model,
-      temperature: 0.4,
       messages: [
         {
           role: 'system',
