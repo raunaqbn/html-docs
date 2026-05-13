@@ -7,8 +7,6 @@ import {
   MessageSquare,
   Users,
   Eye,
-  Copy,
-  Check,
   ArrowRight,
   Loader2,
   Link2,
@@ -30,8 +28,6 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel'
 
-// Example prompt for users to copy.
-const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
 const GOOGLE_DOC_IMPORT_STEPS = [
   'Exporting the shared Google Doc.',
   'Cleaning the document structure.',
@@ -99,7 +95,6 @@ function getArtifactLabel(kind: 'google-doc' | 'google-slides' | 'url' | null): 
  */
 export function LandingPage() {
   const router = useRouter()
-  const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
   const [prefillHtml, setPrefillHtml] = useState('')
   const [showPasteToast, setShowPasteToast] = useState(false)
@@ -218,12 +213,6 @@ export function LandingPage() {
     document.addEventListener('paste', handlePaste)
     return () => document.removeEventListener('paste', handlePaste)
   }, [])
-
-  const handleCopyPrompt = async () => {
-    await navigator.clipboard.writeText(EXAMPLE_PROMPT)
-    setCopiedPrompt(true)
-    setTimeout(() => setCopiedPrompt(false), 2000)
-  }
 
   const heroImportDialog = (() => {
     switch (heroImportKind) {
@@ -529,68 +518,23 @@ export function LandingPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-16">
-          <div className="grid md:grid-cols-3 gap-8 md:gap-12">
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
-                  1
-                </div>
-                <h3 className="font-serif text-lg font-semibold">Start with docs, decks, or AI artifacts</h3>
+              <div className="mt-5 grid gap-3">
+                <HeroStep
+                  number="1"
+                  title="Start with docs, decks, or AI artifacts"
+                  body="Paste a shared Google file, import a web page, paste HTML, or upload an .html file."
+                />
+                <HeroStep
+                  number="2"
+                  title="Convert to beautiful HTML"
+                  body="AI styling turns Google Docs and Slides into polished editable regions."
+                />
+                <HeroStep
+                  number="3"
+                  title="Edit, share, and publish"
+                  body="Collaborate with comments and live edits, then publish as a public website."
+                />
               </div>
-              <p className="text-muted-foreground text-sm leading-relaxed mb-4">
-                Paste a shared Google Doc or Slides deck, import a web page, or
-                bring in an HTML artifact from Claude, ChatGPT, Gemini, or anything else.
-              </p>
-              <button
-                onClick={handleCopyPrompt}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted hover:bg-muted/80 transition-colors text-xs font-medium"
-              >
-                {copiedPrompt ? (
-                  <>
-                    <Check className="size-3 text-green-600" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3" />
-                    Copy example prompt
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
-                  2
-                </div>
-                <h3 className="font-serif text-lg font-semibold">Convert to beautiful HTML</h3>
-              </div>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                Convert Google Docs or Slides with AI styling, paste HTML,
-                import a URL, or upload an .html file. The result becomes editable regions.
-              </p>
-            </div>
-
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
-                  3
-                </div>
-                <h3 className="font-serif text-lg font-semibold">Edit and collaborate</h3>
-              </div>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                Make changes, leave comments, share a link. Everyone sees updates
-                live — just like Google Docs.
-              </p>
             </div>
           </div>
         </div>
@@ -711,5 +655,27 @@ function TestimonialCard({
         )}
       </figcaption>
     </figure>
+  )
+}
+
+function HeroStep({
+  number,
+  title,
+  body,
+}: {
+  number: string
+  title: string
+  body: string
+}) {
+  return (
+    <div className="flex gap-3 rounded-lg border bg-card/70 p-3" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+        {number}
+      </div>
+      <div className="min-w-0">
+        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{body}</p>
+      </div>
+    </div>
   )
 }
