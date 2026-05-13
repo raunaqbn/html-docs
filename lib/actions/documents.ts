@@ -86,6 +86,7 @@ const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_EXPORT_TIMEOUT_MS = 60_000
+const GOOGLE_SLIDES_MAX_IMAGES = 40
 const LINK_FETCH_TIMEOUT_MS = 30_000
 const LINK_MAX_HTML_BYTES = 1024 * 1024
 const OPENAI_TIMEOUT_MS = 300_000
@@ -248,7 +249,24 @@ async function fetchWebPageHtml(url: string): Promise<{ html: string; title: str
   }
 }
 
-async function fetchGoogleSlidesPageTitle(url: string): Promise<string | null> {
+function extractGoogleSlidesPageIds(html: string): string[] {
+  const ids = new Set<string>()
+  const patterns = [
+    /slide=id\.([A-Za-z0-9_-]+)/g,
+    /pageid=([A-Za-z0-9_-]+)/g,
+  ]
+
+  for (const pattern of patterns) {
+    let match: RegExpExecArray | null
+    while ((match = pattern.exec(html)) !== null) {
+      if (match[1]) ids.add(match[1])
+    }
+  }
+
+  return [...ids].slice(0, GOOGLE_SLIDES_MAX_IMAGES)
+}
+
+async function fetchGoogleSlidesPageMetadata(url: string): Promise<{ title: string | null; slideImageUrls: string[] }> {
   const presentationId = extractGoogleSlidesId(url)
   const pageUrl = `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/edit`
 
@@ -262,13 +280,20 @@ async function fetchGoogleSlidesPageTitle(url: string): Promise<string | null> {
       signal: AbortSignal.timeout(GOOGLE_SLIDES_EXPORT_TIMEOUT_MS),
     })
     const html = await response.text().catch(() => '')
-    if (!response.ok || looksLikeGoogleAccessFailure(html)) return null
+    if (!response.ok || looksLikeGoogleAccessFailure(html)) {
+      return { title: null, slideImageUrls: [] }
+    }
 
     const $ = cheerio.load(html)
     const title = $('title').first().text().replace(/\s*-\s*Google Slides\s*$/i, '').trim()
-    return title || null
+    const slideImageUrls = extractGoogleSlidesPageIds(html).map(
+      (pageId) =>
+        `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/export/png?id=${encodeURIComponent(presentationId)}&pageid=${encodeURIComponent(pageId)}`,
+    )
+
+    return { title: title || null, slideImageUrls }
   } catch {
-    return null
+    return { title: null, slideImageUrls: [] }
   }
 }
 
@@ -377,7 +402,11 @@ function cleanGoogleDocExport(html: string, exportUrl: string): { title: string;
   return { title, sourceHtml: body }
 }
 
-function cleanGoogleSlidesExport(text: string, fallbackTitle?: string | null): { title: string; sourceHtml: string } {
+function cleanGoogleSlidesExport(
+  text: string,
+  fallbackTitle?: string | null,
+  slideImageUrls: string[] = [],
+): { title: string; sourceHtml: string } {
   const normalized = text
     .replace(/\r\n?/g, '\n')
     .replace(/\u000c/g, '\n\n---SLIDE---\n\n')
@@ -402,6 +431,15 @@ function cleanGoogleSlidesExport(text: string, fallbackTitle?: string | null): {
   const title = (fallbackTitle || firstLine || 'Google Slides deck').trim()
 
   const sections = chunks.map((chunk, index) => {
+    const slideImageUrl = slideImageUrls[index]
+    const imageHtml = slideImageUrl
+      ? [
+          '<figure>',
+          `<img src="${escapeHtmlText(slideImageUrl)}" alt="Slide ${index + 1} image">`,
+          `<figcaption>Slide ${index + 1} visual</figcaption>`,
+          '</figure>',
+        ].join('\n')
+      : ''
     const paragraphs = chunk
       .split(/\n{2,}/)
       .flatMap((block) => {
@@ -416,6 +454,7 @@ function cleanGoogleSlidesExport(text: string, fallbackTitle?: string | null): {
     return [
       `<section data-slide="${index + 1}">`,
       `<h2>Slide ${index + 1}</h2>`,
+      imageHtml,
       paragraphs,
       '</section>',
     ].join('\n')
@@ -445,7 +484,7 @@ export async function getGoogleDocTitle(url: string): Promise<GoogleDocTitleResu
 
 export async function getGoogleSlidesTitle(url: string): Promise<GoogleSlidesTitleResult> {
   try {
-    const pageTitle = await fetchGoogleSlidesPageTitle(url)
+    const { title: pageTitle } = await fetchGoogleSlidesPageMetadata(url)
     if (pageTitle) return { ok: true, title: pageTitle }
 
     const { text } = await fetchGoogleSlidesExport(url)
@@ -541,6 +580,7 @@ async function redesignGoogleSourceWithOpenAI(
             'Code / technical review / module understanding -> technical artifact. Light code-review neutrals with muted green / red / amber semantic accents. Monospace snippets in subtly tinted blocks, annotated blocks with margin notes, module maps using CSS or inline SVG boxes and arrows where useful, severity tags as small pills (nit, question, blocker), file/path pills, callouts.',
             'Design / design system / component documentation -> design board. The one pattern where palette may be more visual, since the document is about visual tokens. Token swatches in a grid, type scale samples at real sizes, component or state contact sheets, spacing examples, copyable-looking labels. Still organized, still hairlines over heavy chrome.',
             'Presentation / slide deck / pitch / workshop material -> structured presentation artifact. Preserve the source slide sequence, but convert it into a polished web-native briefing with section rhythm, visual grouping, speaker-friendly hierarchy, optional slide-number labels, and summary panels. It should feel like a refined deck translated to HTML, not a generic long memo.',
+            'For Google Slides sources, preserve any provided slide screenshot images in the generated HTML. Treat them as source visuals, not decoration. You may resize, crop with object-fit, place beside the extracted text, or use them as figure panels, but do not drop them unless an image URL is broken or duplicates the same slide visual.',
             'Sales / public-facing / one-pager -> polished one-pager, only if the source clearly supports external or public framing. Tasteful hero with strong typography, proof or value sections, feature blocks, CTA-like elements. No marketing fluff. Do not invent benefits, metrics, or testimonials that are not in the source.',
             'Uncertain / general document -> polished readable document. Simple magazine/report layout with title, brief summary, clear sections, pull quotes or callouts for important points, tables or lists where source content supports them.',
             'Use inline SVG diagrams only when they clarify existing content. CSS-only charts and progress bars are allowed when numbers or statuses exist in the source. Hand-author the SVG — no auto-generated chart aesthetics, no library look. Do not add fake metrics, fabricated trend lines, invented timelines, or visuals the source does not support.',
@@ -638,11 +678,15 @@ export async function importGoogleSlides(
   customTitle?: string,
 ): Promise<GoogleSlidesImportResult> {
   try {
-    const [{ text }, pageTitle] = await Promise.all([
+    const [{ text }, metadata] = await Promise.all([
       fetchGoogleSlidesExport(url),
-      fetchGoogleSlidesPageTitle(url),
+      fetchGoogleSlidesPageMetadata(url),
     ])
-    const { title: exportedTitle, sourceHtml } = cleanGoogleSlidesExport(text, pageTitle)
+    const { title: exportedTitle, sourceHtml } = cleanGoogleSlidesExport(
+      text,
+      metadata.title,
+      metadata.slideImageUrls,
+    )
     const title = customTitle?.trim() || exportedTitle
     const redesignedHtml = await redesignGoogleSourceWithOpenAI(sourceHtml, title, 'Google Slides')
     const document = await importDocument(redesignedHtml, title, 'google-slides')
