@@ -585,7 +585,7 @@ export function LandingPage() {
             <HeroStep
               number="2"
               title="Convert to an editable page"
-              body="AI styling turns Google Docs and Slides into polished editable regions."
+              body="AI styling turns Google files and pasted text into polished editable regions."
             />
             <HeroStep
               number="3"

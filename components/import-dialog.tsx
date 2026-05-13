@@ -568,7 +568,7 @@ Or paste screenshots and full HTML markup."
                   <p className="text-xs text-destructive">{urlError}</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Google files are redesigned with AI. Web pages are imported directly into editable regions.
+                  Google files and pasted plain text are redesigned with AI. Web pages are imported directly into editable regions.
                 </p>
               </div>
             </div>

@@ -168,6 +168,7 @@ const GOOGLE_SLIDES_PERMISSION_ERROR =
   'Make sure the Google Slides deck is shared with Anyone with link can view.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
+const PASTED_DOCUMENT_MAX_SOURCE_CHARS = 80_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_MAX_IMAGES = 40
@@ -758,10 +759,12 @@ function extractOpenAIErrorMessage(details: string): string {
   }
 }
 
-async function redesignGoogleSourceWithOpenAI(
+type RedesignSourceLabel = 'Google Doc' | 'Google Slides' | 'Pasted document'
+
+async function redesignSourceWithOpenAI(
   sourceHtml: string,
   title: string,
-  sourceLabel: 'Google Doc' | 'Google Slides',
+  sourceLabel: RedesignSourceLabel,
 ): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
@@ -782,7 +785,7 @@ async function redesignGoogleSourceWithOpenAI(
         {
           role: 'system',
           content: [
-            'You convert exported Google Docs and Google Slides into polished, editable, standalone HTML documents.',
+            'You convert exported Google Docs, Google Slides, and pasted document content into polished, editable, standalone HTML documents.',
             'First infer the document type from the source content, then apply exactly one of the prescriptive HTML artifact patterns below. Do not freestyle a generic theme. The pattern determines both the structural sections and the visual register.',
             'Core principle: HTML should make the document spatial and scannable, not just prettier markdown. Use purpose-built structure — side-by-side comparisons, timelines, annotated sections, dashboards, diagrams, cards, tables, status chips, callouts, compact navigation — when they help the reader understand the work faster than a linear scroll. If you would default to a bulleted list, ask whether a small table or two-column layout would read better.',
             'Editorial quality bar, applies to every output: treat the page like a well-typeset printed document that happens to be live. Real hierarchy with at least five type sizes, not just bold/regular. Generous whitespace and restrained chrome. Hairline borders over filled card backgrounds. Small-caps with two-digit numeric prefixes for section labels where the pattern calls for visible structure (01, 02, 03). Forbidden by default: card drop shadows, rounded-everything, gradient buttons, harsh stoplight greens, decorative blobs, one-note pastel themes, emoji as decoration.',
@@ -873,7 +876,7 @@ export async function importGoogleDoc(
     const { exportUrl, html } = await fetchGoogleDocExport(url)
     const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(html, exportUrl)
     const title = customTitle?.trim() || exportedTitle
-    const redesignedHtml = await redesignGoogleSourceWithOpenAI(sourceHtml, title, 'Google Doc')
+    const redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, title, 'Google Doc')
     const document = await importDocument(redesignedHtml, title, 'google-doc')
 
     return { ok: true, document: document as Document }
@@ -908,7 +911,7 @@ export async function importGoogleSlides(
       metadata.slideImageUrls,
     )
     const title = customTitle?.trim() || exportedTitle
-    const redesignedHtml = await redesignGoogleSourceWithOpenAI(sourceHtml, title, 'Google Slides')
+    const redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, title, 'Google Slides')
     const slideDeckHtml = injectTrustedSlideNavigation(redesignedHtml)
     const document = await importDocument(slideDeckHtml, title, 'google-slides')
 
@@ -996,7 +999,23 @@ export async function importDocument(
     const { data: { user } } = await supabase.auth.getUser()
     const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
     const title = customTitle || (isPlainTextPaste ? plainTextTitle(rawHtml) : extractTitle(rawHtml))
-    const importHtml = isPlainTextPaste ? plainTextToHtml(rawHtml, title) : rawHtml
+    let importHtml = rawHtml
+    let usedPlainTextFallback = false
+
+    if (isPlainTextPaste) {
+      if (rawHtml.length > PASTED_DOCUMENT_MAX_SOURCE_CHARS) {
+        throw new Error('This pasted document is too large to convert in one import.')
+      }
+
+      const sourceHtml = plainTextToHtml(rawHtml, title)
+      try {
+        importHtml = await redesignSourceWithOpenAI(sourceHtml, title, 'Pasted document')
+      } catch (error) {
+        console.error('[v0] Pasted document AI conversion failed; using plain import fallback:', error)
+        importHtml = sourceHtml
+        usedPlainTextFallback = true
+      }
+    }
 
     // Replace Tailwind CDN <script> with a precompiled <style> block before
     // parsing — shadow DOM is invisible to the CDN's runtime class scanner,
@@ -1020,7 +1039,7 @@ export async function importDocument(
         title,
         html_content: shellHtml,
         visibility: user ? 'private' : 'unlisted', // Anonymous docs are unlisted by default
-        is_blank: isPlainTextPaste,
+        is_blank: usedPlainTextFallback,
       })
       .select()
       .single()
