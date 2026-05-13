@@ -618,6 +618,39 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Testimonials */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-14">
+          <div className="mb-8 max-w-2xl">
+            <p className="eyebrow mb-3">Why HTML Docs</p>
+            <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight">
+              HTML is becoming the format for AI work.
+            </h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <TestimonialCard
+              quote="HTML is the highest-bandwidth way to share information. HTML Docs finally makes Claude-generated artifacts collaborative: editable, shareable, and commentable."
+              author="Senior tech lead"
+              detail="Meta"
+            />
+            <TestimonialCard
+              quote="I've started preferring HTML as an output format instead of Markdown. The chance of someone actually reading your spec, report, or PR writeup is much higher if it's in HTML."
+              author="Thariq"
+              detail="Claude Code"
+              href="https://x.com/trq212/status/2052809885763747935"
+              linkLabel="Read post"
+            />
+            <TestimonialCard
+              quote="Hot tip: ask for HTML. It gives models far more flexibility for graphics, layout, and even interactivity than markdown."
+              author="Andrej Karpathy"
+              detail="AI researcher"
+              href="https://x.com/karpathy/status/2053872850101285137"
+              linkLabel="Read post"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Reassurance Row */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-6">
@@ -642,6 +675,44 @@ export function LandingPage() {
         </div>
       </section>
     </main>
+  )
+}
+
+function TestimonialCard({
+  quote,
+  author,
+  detail,
+  href,
+  linkLabel,
+}: {
+  quote: string
+  author: string
+  detail: string
+  href?: string
+  linkLabel?: string
+}) {
+  return (
+    <figure className="rounded-lg border bg-card p-5" style={{ borderColor: 'var(--border)' }}>
+      <blockquote className="font-serif text-lg leading-snug text-foreground">
+        &ldquo;{quote}&rdquo;
+      </blockquote>
+      <figcaption className="mt-5 flex items-center justify-between gap-3 text-sm">
+        <span>
+          <span className="font-medium text-foreground">{author}</span>
+          <span className="text-muted-foreground"> - {detail}</span>
+        </span>
+        {href && (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-xs font-medium text-accent hover:text-accent-deep"
+          >
+            {linkLabel ?? 'Read more'}
+          </a>
+        )}
+      </figcaption>
+    </figure>
   )
 }
 
