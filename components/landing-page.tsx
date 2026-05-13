@@ -14,19 +14,26 @@ import {
   Link2,
   FileCode2,
   Upload,
+  Presentation,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { importDocument, importGoogleDoc } from '@/lib/actions/documents'
+import { importDocument, importGoogleDoc, importGoogleSlides } from '@/lib/actions/documents'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
-const GOOGLE_IMPORT_STEPS = [
+const GOOGLE_DOC_IMPORT_STEPS = [
   'Exporting the shared Google Doc.',
   'Cleaning the document structure.',
-  'Redesigning it into a polished HTML Doc. This can take 2-3 minutes.',
+  'Redesigning it into a polished HTML Doc. This can take 2-5 minutes.',
+  'Importing editable regions.',
+]
+const GOOGLE_SLIDES_IMPORT_STEPS = [
+  'Exporting the shared Google Slides deck.',
+  'Extracting the slide text and deck sequence.',
+  'Redesigning it into a polished HTML Doc. This can take 2-5 minutes.',
   'Importing editable regions.',
 ]
 
@@ -34,6 +41,15 @@ function isGoogleDocsUrl(value: string): boolean {
   try {
     const parsed = new URL(value)
     return parsed.hostname === 'docs.google.com' && /^\/document\/d\/[^/]+/.test(parsed.pathname)
+  } catch {
+    return false
+  }
+}
+
+function isGoogleSlidesUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return parsed.hostname === 'docs.google.com' && /^\/presentation\/d\/[^/]+/.test(parsed.pathname)
   } catch {
     return false
   }
@@ -59,31 +75,36 @@ export function LandingPage() {
   const [heroGoogleDocLoading, setHeroGoogleDocLoading] = useState(false)
   const [heroGoogleDocError, setHeroGoogleDocError] = useState('')
   const [heroGoogleDocStep, setHeroGoogleDocStep] = useState(0)
-  const [heroImportKind, setHeroImportKind] = useState<'google-doc' | 'url' | 'html' | 'upload' | null>(null)
+  const [heroImportKind, setHeroImportKind] = useState<'google-doc' | 'google-slides' | 'url' | 'html' | 'upload' | null>(null)
 
   useEffect(() => {
     if (!heroGoogleDocLoading) return
 
     setHeroGoogleDocStep(0)
+    const steps = heroImportKind === 'google-slides' ? GOOGLE_SLIDES_IMPORT_STEPS : GOOGLE_DOC_IMPORT_STEPS
     const interval = window.setInterval(() => {
-      setHeroGoogleDocStep((step) => Math.min(step + 1, GOOGLE_IMPORT_STEPS.length - 1))
+      setHeroGoogleDocStep((step) => Math.min(step + 1, steps.length - 1))
     }, 18_000)
 
     return () => window.clearInterval(interval)
-  }, [heroGoogleDocLoading])
+  }, [heroGoogleDocLoading, heroImportKind])
 
   const handleHeroGoogleDocImport = useCallback(async () => {
     if (!heroGoogleDocUrl) return
-    if (!isGoogleDocsUrl(heroGoogleDocUrl)) {
-      setHeroGoogleDocError('Paste a Google Docs link in the format docs.google.com/document/d/{id}/...')
+    const isDoc = isGoogleDocsUrl(heroGoogleDocUrl)
+    const isSlides = isGoogleSlidesUrl(heroGoogleDocUrl)
+    if (!isDoc && !isSlides) {
+      setHeroGoogleDocError('Paste a Google Docs or Google Slides link.')
       return
     }
 
     setHeroGoogleDocLoading(true)
-    setHeroImportKind('google-doc')
+    setHeroImportKind(isSlides ? 'google-slides' : 'google-doc')
     setHeroGoogleDocError('')
     try {
-      const result = await importGoogleDoc(heroGoogleDocUrl)
+      const result = isSlides
+        ? await importGoogleSlides(heroGoogleDocUrl)
+        : await importGoogleDoc(heroGoogleDocUrl)
       if (!result.ok) throw new Error(result.error)
       localStorage.setItem('pendingClaimDocId', result.document.id)
       router.push(`/documents/${result.document.id}`)
@@ -199,7 +220,13 @@ export function LandingPage() {
         return {
           title: 'Converting Google Doc',
           description: 'AI document conversion can take 2-5 minutes for larger docs.',
-          status: GOOGLE_IMPORT_STEPS[heroGoogleDocStep],
+          status: GOOGLE_DOC_IMPORT_STEPS[heroGoogleDocStep],
+        }
+      case 'google-slides':
+        return {
+          title: 'Converting Google Slides',
+          description: 'AI deck conversion can take 2-5 minutes for larger decks.',
+          status: GOOGLE_SLIDES_IMPORT_STEPS[heroGoogleDocStep],
         }
       case 'url':
         return {
@@ -284,23 +311,27 @@ export function LandingPage() {
           <div className="grid md:grid-cols-2 gap-12 items-center">
             {/* Left: Copy */}
             <div>
-              <p className="eyebrow mb-4">AI ARTIFACTS AND DOCS, MADE COLLABORATIVE</p>
+              <p className="eyebrow mb-4">AI ARTIFACTS, DOCS, AND DECKS, MADE COLLABORATIVE</p>
               <h1 className="font-serif text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1] mb-6">
-                Turn Google Docs and AI artifacts into beautiful HTML.
+                Turn Google Docs, Slides, and AI artifacts into beautiful HTML.
               </h1>
               <p className="text-lg text-muted-foreground mb-8 max-w-lg">
-                Paste a shared Google Doc, AI-generated HTML, or any web page.
-                Get a polished editable doc you can comment on, share, and
+                Paste a shared Google Doc or Slides deck, AI-generated HTML, or
+                any web page. Get a polished editable doc you can comment on, share, and
                 update with your team.
               </p>
               <div className="space-y-3 max-w-lg">
-                {/* 1. Google Doc */}
+                {/* 1. Google Doc / Slides */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    {isGoogleSlidesUrl(heroGoogleDocUrl) ? (
+                      <Presentation className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    ) : (
+                      <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    )}
                     <input
                       type="url"
-                      placeholder="Paste a Google Doc link to convert"
+                      placeholder="Paste a Google Doc or Slides link to convert"
                       value={heroGoogleDocUrl}
                       onChange={(e) => {
                         setHeroGoogleDocUrl(e.target.value)
@@ -453,11 +484,11 @@ export function LandingPage() {
                 >
                   <div className="flex items-center gap-2 mb-3">
                     <div className="size-6 rounded-full bg-[#d97757]" />
-                    <span className="text-xs font-medium text-muted-foreground">Google Docs</span>
+                    <span className="text-xs font-medium text-muted-foreground">Google Docs / Slides</span>
                   </div>
                   <div className="bg-muted rounded-lg p-3">
                     <code className="text-xs text-muted-foreground font-mono">
-                      {'Product plan, meeting notes, memo...'}
+                      {'Product plan, meeting notes, slide deck...'}
                       <span className="animate-pulse">|</span>
                     </code>
                   </div>
@@ -506,11 +537,11 @@ export function LandingPage() {
                 <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
                   1
                 </div>
-                <h3 className="font-serif text-lg font-semibold">Start with docs or AI artifacts</h3>
+                <h3 className="font-serif text-lg font-semibold">Start with docs, decks, or AI artifacts</h3>
               </div>
               <p className="text-muted-foreground text-sm leading-relaxed mb-4">
-                Paste a shared Google Doc, import a web page, or bring in an
-                HTML artifact from Claude, ChatGPT, Gemini, or anything else.
+                Paste a shared Google Doc or Slides deck, import a web page, or
+                bring in an HTML artifact from Claude, ChatGPT, Gemini, or anything else.
               </p>
               <button
                 onClick={handleCopyPrompt}
@@ -538,8 +569,8 @@ export function LandingPage() {
                 <h3 className="font-serif text-lg font-semibold">Convert to beautiful HTML</h3>
               </div>
               <p className="text-muted-foreground text-sm leading-relaxed">
-                Convert Google Docs with AI styling, paste HTML, import a URL, or
-                upload an .html file. The result becomes editable regions.
+                Convert Google Docs or Slides with AI styling, paste HTML,
+                import a URL, or upload an .html file. The result becomes editable regions.
               </p>
             </div>
 

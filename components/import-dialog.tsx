@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, Globe, FileText } from 'lucide-react'
+import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, Globe, FileText, Presentation } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,7 +14,13 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { getGoogleDocTitle, importDocument, importGoogleDoc } from '@/lib/actions/documents'
+import {
+  getGoogleDocTitle,
+  getGoogleSlidesTitle,
+  importDocument,
+  importGoogleDoc,
+  importGoogleSlides,
+} from '@/lib/actions/documents'
 
 interface ImportDialogProps {
   onImport: () => void
@@ -25,12 +31,19 @@ interface ImportDialogProps {
   hideTrigger?: boolean
 }
 
-type ImportMode = 'upload' | 'paste' | 'url' | 'google-doc'
+type ImportMode = 'upload' | 'paste' | 'url' | 'google-doc' | 'google-slides'
 
-const GOOGLE_IMPORT_STEPS = [
+const GOOGLE_DOC_IMPORT_STEPS = [
   'Checking sharing permissions and exporting the Google Doc.',
   'Cleaning the document structure while preserving text, links, tables, and images.',
   'Redesigning the document with AI. This can take 2-3 minutes for longer docs.',
+  'Importing the generated HTML into editable regions.',
+  'Finishing setup and preparing the editor.',
+]
+const GOOGLE_SLIDES_IMPORT_STEPS = [
+  'Checking sharing permissions and exporting the Google Slides deck.',
+  'Extracting the slide text and preserving the deck sequence.',
+  'Redesigning the deck with AI. This can take 2-5 minutes for longer decks.',
   'Importing the generated HTML into editable regions.',
   'Finishing setup and preparing the editor.',
 ]
@@ -42,6 +55,19 @@ function isGoogleDocsUrl(value: string): boolean {
   } catch {
     return false
   }
+}
+
+function isGoogleSlidesUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return parsed.hostname === 'docs.google.com' && /^\/presentation\/d\/[^/]+/.test(parsed.pathname)
+  } catch {
+    return false
+  }
+}
+
+function isGoogleImportMode(mode: ImportMode): mode is 'google-doc' | 'google-slides' {
+  return mode === 'google-doc' || mode === 'google-slides'
 }
 
 export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger }: ImportDialogProps) {
@@ -75,12 +101,17 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   }, [prefillHtml, isOpen])
 
   useEffect(() => {
-    if (mode !== 'google-doc' || !isOpen || !isGoogleDocsUrl(url) || titleTouched) return
+    const canFetchTitle =
+      (mode === 'google-doc' && isGoogleDocsUrl(url)) ||
+      (mode === 'google-slides' && isGoogleSlidesUrl(url))
+    if (!canFetchTitle || !isOpen || titleTouched) return
 
     let canceled = false
     const timeout = window.setTimeout(async () => {
       setIsFetchingGoogleTitle(true)
-      const result = await getGoogleDocTitle(url)
+      const result = mode === 'google-doc'
+        ? await getGoogleDocTitle(url)
+        : await getGoogleSlidesTitle(url)
       if (!canceled && result.ok) {
         setTitle((currentTitle) => currentTitle || result.title)
       }
@@ -96,11 +127,12 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   }, [mode, isOpen, url, titleTouched])
 
   useEffect(() => {
-    if (!isLoading || mode !== 'google-doc') return
+    if (!isLoading || !isGoogleImportMode(mode)) return
 
     setGoogleProgressStep(0)
+    const steps = mode === 'google-doc' ? GOOGLE_DOC_IMPORT_STEPS : GOOGLE_SLIDES_IMPORT_STEPS
     const interval = window.setInterval(() => {
-      setGoogleProgressStep((step) => Math.min(step + 1, GOOGLE_IMPORT_STEPS.length - 1))
+      setGoogleProgressStep((step) => Math.min(step + 1, steps.length - 1))
     }, 18_000)
 
     return () => window.clearInterval(interval)
@@ -171,13 +203,20 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
       setSubmitError('Paste a Google Docs link in the format docs.google.com/document/d/{id}/...')
       return
     }
-    if (mode !== 'google-doc' && !htmlContent) return
+    if (mode === 'google-slides' && !isGoogleSlidesUrl(url)) {
+      setSubmitError('Paste a Google Slides link in the format docs.google.com/presentation/d/{id}/...')
+      return
+    }
+    if (!isGoogleImportMode(mode) && !htmlContent) return
     
     setIsLoading(true)
     setSubmitError('')
     try {
-      const document = mode === 'google-doc'
-        ? await importGoogleDoc(url, title || undefined).then((result) => {
+      const document = isGoogleImportMode(mode)
+        ? await (mode === 'google-doc'
+            ? importGoogleDoc(url, title || undefined)
+            : importGoogleSlides(url, title || undefined)
+          ).then((result) => {
             if (!result.ok) throw new Error(result.error)
             return result.document
           })
@@ -257,7 +296,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Upload an HTML file, paste code, import from a URL, or convert a shared Google Doc.
+            Upload an HTML file, paste code, import from a URL, or convert a shared Google Doc or Slides deck.
           </DialogDescription>
         </DialogHeader>
         
@@ -273,7 +312,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               }`}
             >
               <Globe className="size-4" />
-              <span className="hidden sm:inline">URL</span>
+              <span className="hidden md:inline">URL</span>
             </button>
             <button
               onClick={() => { setMode('google-doc'); handleReset() }}
@@ -284,7 +323,18 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               }`}
             >
               <FileText className="size-4" />
-              <span className="hidden sm:inline">Google Doc</span>
+              <span className="hidden md:inline">Google Doc</span>
+            </button>
+            <button
+              onClick={() => { setMode('google-slides'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'google-slides'
+                  ? 'bg-background shadow-sm text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Presentation className="size-4" />
+              <span className="hidden md:inline">Slides</span>
             </button>
             <button
               onClick={() => { setMode('upload'); handleReset() }}
@@ -295,7 +345,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               }`}
             >
               <Upload className="size-4" />
-              <span className="hidden sm:inline">Upload</span>
+              <span className="hidden md:inline">Upload</span>
             </button>
             <button
               onClick={() => { setMode('paste'); handleReset() }}
@@ -306,7 +356,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               }`}
             >
               <ClipboardPaste className="size-4" />
-              <span className="hidden sm:inline">Paste</span>
+              <span className="hidden md:inline">Paste</span>
             </button>
           </div>
 
@@ -325,8 +375,10 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               }}
               className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
             />
-            {mode === 'google-doc' && isFetchingGoogleTitle && !title && (
-              <p className="text-xs text-muted-foreground">Reading title from Google Docs...</p>
+            {isGoogleImportMode(mode) && isFetchingGoogleTitle && !title && (
+              <p className="text-xs text-muted-foreground">
+                Reading title from {mode === 'google-doc' ? 'Google Docs' : 'Google Slides'}...
+              </p>
             )}
           </div>
           
@@ -500,8 +552,8 @@ Example:
             </div>
           )}
 
-          {/* Google Doc Mode */}
-          {mode === 'google-doc' && (
+          {/* Google Doc / Slides Mode */}
+          {isGoogleImportMode(mode) && (
             <div className="space-y-4">
               {isLoading && (
                 <div className="rounded-xl border bg-background p-4" style={{ borderColor: 'var(--border)' }}>
@@ -511,27 +563,39 @@ Example:
                     </div>
                     <div className="min-w-0 space-y-2">
                       <div>
-                        <p className="text-sm font-medium">Converting Google Doc</p>
-                        <p className="text-xs text-muted-foreground">AI document conversion can take 2-3 minutes.</p>
+                        <p className="text-sm font-medium">
+                          Converting {mode === 'google-doc' ? 'Google Doc' : 'Google Slides'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          AI conversion can take 2-5 minutes.
+                        </p>
                       </div>
-                      <p className="text-sm text-foreground">{GOOGLE_IMPORT_STEPS[googleProgressStep]}</p>
+                      <p className="text-sm text-foreground">
+                        {(mode === 'google-doc' ? GOOGLE_DOC_IMPORT_STEPS : GOOGLE_SLIDES_IMPORT_STEPS)[googleProgressStep]}
+                      </p>
                     </div>
                   </div>
                 </div>
               )}
               <div className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
-                In Google Docs, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
+                In {mode === 'google-doc' ? 'Google Docs' : 'Google Slides'}, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
               </div>
               <div className="space-y-2">
-                <label htmlFor="google-doc-input" className="text-sm font-medium">
-                  Google Docs Link
+                <label htmlFor="google-workspace-input" className="text-sm font-medium">
+                  {mode === 'google-doc' ? 'Google Docs Link' : 'Google Slides Link'}
                 </label>
                 <div className="relative">
-                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  {mode === 'google-doc' ? (
+                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  ) : (
+                    <Presentation className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  )}
                   <Input
-                    id="google-doc-input"
+                    id="google-workspace-input"
                     type="url"
-                    placeholder="https://docs.google.com/document/d/..."
+                    placeholder={mode === 'google-doc'
+                      ? 'https://docs.google.com/document/d/...'
+                      : 'https://docs.google.com/presentation/d/...'}
                     value={url}
                     onChange={(e) => {
                       setUrl(e.target.value)
@@ -542,13 +606,18 @@ Example:
                     className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
                   />
                 </div>
-                {url && !isGoogleDocsUrl(url) && (
+                {mode === 'google-doc' && url && !isGoogleDocsUrl(url) && (
                   <p className="text-xs text-destructive">
                     Paste a Google Docs link in the format docs.google.com/document/d/{'{id}'}/...
                   </p>
                 )}
+                {mode === 'google-slides' && url && !isGoogleSlidesUrl(url) && (
+                  <p className="text-xs text-destructive">
+                    Paste a Google Slides link in the format docs.google.com/presentation/d/{'{id}'}/...
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  The document will be converted into a polished editable page.
+                  The {mode === 'google-doc' ? 'document' : 'deck'} will be converted into a polished editable page.
                 </p>
               </div>
             </div>
@@ -565,16 +634,16 @@ Example:
           </Button>
           <button
             onClick={handleSubmit} 
-            disabled={mode === 'google-doc' ? !url || isLoading : !htmlContent || isLoading}
+            disabled={isGoogleImportMode(mode) ? !url || isLoading : !htmlContent || isLoading}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                {mode === 'google-doc' ? 'Converting...' : 'Importing...'}
+                {isGoogleImportMode(mode) ? 'Converting...' : 'Importing...'}
               </>
             ) : (
-              mode === 'google-doc' ? 'Convert Document' : 'Import Document'
+              isGoogleImportMode(mode) ? 'Convert' : 'Import Document'
             )}
           </button>
         </div>

@@ -11,11 +11,17 @@ import { redirect } from 'next/navigation'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 
-type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc'
+type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc' | 'google-slides'
 type GoogleDocImportResult =
   | { ok: true; document: Document }
   | { ok: false; error: string }
 type GoogleDocTitleResult =
+  | { ok: true; title: string }
+  | { ok: false; error: string }
+type GoogleSlidesImportResult =
+  | { ok: true; document: Document }
+  | { ok: false; error: string }
+type GoogleSlidesTitleResult =
   | { ok: true; title: string }
   | { ok: false; error: string }
 
@@ -71,8 +77,12 @@ async function insertRegionsBatched(
 
 const GOOGLE_DOC_PERMISSION_ERROR =
   'Make sure the Google Doc is shared with Anyone with link can view.'
+const GOOGLE_SLIDES_PERMISSION_ERROR =
+  'Make sure the Google Slides deck is shared with Anyone with link can view.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
+const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
+const GOOGLE_SLIDES_EXPORT_TIMEOUT_MS = 60_000
 const OPENAI_TIMEOUT_MS = 300_000
 
 function extractGoogleDocId(url: string): string {
@@ -90,6 +100,26 @@ function extractGoogleDocId(url: string): string {
   const match = parsed.pathname.match(/^\/document\/d\/([^/]+)/)
   if (!match?.[1]) {
     throw new Error('Paste a Google Docs link in the format docs.google.com/document/d/{id}/...')
+  }
+
+  return match[1]
+}
+
+function extractGoogleSlidesId(url: string): string {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new Error('Paste a valid Google Slides link.')
+  }
+
+  if (parsed.hostname !== 'docs.google.com') {
+    throw new Error('Paste a Google Slides link.')
+  }
+
+  const match = parsed.pathname.match(/^\/presentation\/d\/([^/]+)/)
+  if (!match?.[1]) {
+    throw new Error('Paste a Google Slides link in the format docs.google.com/presentation/d/{id}/...')
   }
 
   return match[1]
@@ -127,9 +157,63 @@ async function fetchGoogleDocExport(url: string): Promise<{ exportUrl: string; h
   return { exportUrl, html }
 }
 
+async function fetchGoogleSlidesExport(url: string): Promise<{ exportUrl: string; text: string }> {
+  const presentationId = extractGoogleSlidesId(url)
+  const exportUrl = `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/export/txt`
+
+  const response = await fetch(exportUrl, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+      'Accept': 'text/plain,text/html',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(GOOGLE_SLIDES_EXPORT_TIMEOUT_MS),
+  })
+
+  const text = await response.text().catch(() => '')
+  if (!response.ok || looksLikeGoogleAccessFailure(text)) {
+    throw new Error(GOOGLE_SLIDES_PERMISSION_ERROR)
+  }
+
+  return { exportUrl, text }
+}
+
+async function fetchGoogleSlidesPageTitle(url: string): Promise<string | null> {
+  const presentationId = extractGoogleSlidesId(url)
+  const pageUrl = `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/edit`
+
+  try {
+    const response = await fetch(pageUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+        'Accept': 'text/html,application/xhtml+xml',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(GOOGLE_SLIDES_EXPORT_TIMEOUT_MS),
+    })
+    const html = await response.text().catch(() => '')
+    if (!response.ok || looksLikeGoogleAccessFailure(html)) return null
+
+    const $ = cheerio.load(html)
+    const title = $('title').first().text().replace(/\s*-\s*Google Slides\s*$/i, '').trim()
+    return title || null
+  } catch {
+    return null
+  }
+}
+
 function extractGoogleDocExportTitle(html: string): string {
   const $ = cheerio.load(html)
   return ($('title').first().text() || $('h1').first().text() || 'Google Doc').trim()
+}
+
+function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 function resolveGoogleDocAssetUrl(value: string, baseUrl: string): string {
@@ -223,6 +307,59 @@ function cleanGoogleDocExport(html: string, exportUrl: string): { title: string;
   return { title, sourceHtml: body }
 }
 
+function cleanGoogleSlidesExport(text: string, fallbackTitle?: string | null): { title: string; sourceHtml: string } {
+  const normalized = text
+    .replace(/\r\n?/g, '\n')
+    .replace(/\u000c/g, '\n\n---SLIDE---\n\n')
+    .replace(/\u0000/g, '')
+    .trim()
+
+  if (!normalized || looksLikeGoogleAccessFailure(normalized)) {
+    throw new Error(GOOGLE_SLIDES_PERMISSION_ERROR)
+  }
+
+  if (normalized.length > GOOGLE_SLIDES_MAX_SOURCE_CHARS) {
+    throw new Error('This Google Slides deck is too large to convert in one import.')
+  }
+
+  const slideChunks = normalized
+    .split(/\n\s*---SLIDE---\s*\n|\n\s*Slide\s+\d+\s*:?\s*\n/gi)
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+
+  const chunks = slideChunks.length > 0 ? slideChunks : [normalized]
+  const firstLine = chunks[0]?.split('\n').map((line) => line.trim()).find(Boolean)
+  const title = (fallbackTitle || firstLine || 'Google Slides deck').trim()
+
+  const sections = chunks.map((chunk, index) => {
+    const paragraphs = chunk
+      .split(/\n{2,}/)
+      .flatMap((block) => {
+        const lines = block.split('\n').map((line) => line.trim()).filter(Boolean)
+        return lines.length > 1 ? lines : [block.trim()]
+      })
+      .map((paragraph) => paragraph.trim())
+      .filter(Boolean)
+      .map((paragraph) => `<p>${escapeHtmlText(paragraph)}</p>`)
+      .join('\n')
+
+    return [
+      `<section data-slide="${index + 1}">`,
+      `<h2>Slide ${index + 1}</h2>`,
+      paragraphs,
+      '</section>',
+    ].join('\n')
+  }).join('\n')
+
+  const sourceHtml = `<article data-source="google-slides">\n<h1>${escapeHtmlText(title)}</h1>\n${sections}\n</article>`
+  const sourceText = cheerio.load(sourceHtml).text().replace(/\s+/g, ' ').trim()
+  if (!sourceText) {
+    throw new Error('The Google Slides deck did not contain readable text.')
+  }
+
+  return { title, sourceHtml }
+}
+
 export async function getGoogleDocTitle(url: string): Promise<GoogleDocTitleResult> {
   try {
     const { html } = await fetchGoogleDocExport(url)
@@ -232,6 +369,23 @@ export async function getGoogleDocTitle(url: string): Promise<GoogleDocTitleResu
     return {
       ok: false,
       error: error instanceof Error ? error.message : 'Failed to read Google Doc title.',
+    }
+  }
+}
+
+export async function getGoogleSlidesTitle(url: string): Promise<GoogleSlidesTitleResult> {
+  try {
+    const pageTitle = await fetchGoogleSlidesPageTitle(url)
+    if (pageTitle) return { ok: true, title: pageTitle }
+
+    const { text } = await fetchGoogleSlidesExport(url)
+    const { title } = cleanGoogleSlidesExport(text)
+    return { ok: true, title }
+  } catch (error) {
+    console.error('[v0] Google Slides title lookup failed:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to read Google Slides title.',
     }
   }
 }
@@ -276,7 +430,11 @@ function extractOpenAIErrorMessage(details: string): string {
   }
 }
 
-async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): Promise<string> {
+async function redesignGoogleSourceWithOpenAI(
+  sourceHtml: string,
+  title: string,
+  sourceLabel: 'Google Doc' | 'Google Slides',
+): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new Error('OPENAI_API_KEY is not configured.')
@@ -296,7 +454,7 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
         {
           role: 'system',
           content: [
-            'You convert exported Google Docs into polished, editable, standalone HTML documents.',
+            'You convert exported Google Docs and Google Slides into polished, editable, standalone HTML documents.',
             'First infer the document type from the source content, then apply exactly one of the prescriptive HTML artifact patterns below. Do not freestyle a generic theme. The pattern determines both the structural sections and the visual register.',
             'Core principle: HTML should make the document spatial and scannable, not just prettier markdown. Use purpose-built structure — side-by-side comparisons, timelines, annotated sections, dashboards, diagrams, cards, tables, status chips, callouts, compact navigation — when they help the reader understand the work faster than a linear scroll. If you would default to a bulleted list, ask whether a small table or two-column layout would read better.',
             'Editorial quality bar, applies to every output: treat the page like a well-typeset printed document that happens to be live. Real hierarchy with at least five type sizes, not just bold/regular. Generous whitespace and restrained chrome. Hairline borders over filled card backgrounds. Small-caps with two-digit numeric prefixes for section labels where the pattern calls for visible structure (01, 02, 03). Forbidden by default: card drop shadows, rounded-everything, gradient buttons, harsh stoplight greens, decorative blobs, one-note pastel themes, emoji as decoration.',
@@ -312,6 +470,7 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
             'Planning / exploration / options -> side-by-side option comparison. Cards or columns for each option (typically two to four), visible tradeoffs as Pro/Con lists or short tables, a recommendation callout that takes a position, decision criteria, next-step timeline. Palette helps comparison, not decoration — one accent, rely on layout.',
             'Code / technical review / module understanding -> technical artifact. Light code-review neutrals with muted green / red / amber semantic accents. Monospace snippets in subtly tinted blocks, annotated blocks with margin notes, module maps using CSS or inline SVG boxes and arrows where useful, severity tags as small pills (nit, question, blocker), file/path pills, callouts.',
             'Design / design system / component documentation -> design board. The one pattern where palette may be more visual, since the document is about visual tokens. Token swatches in a grid, type scale samples at real sizes, component or state contact sheets, spacing examples, copyable-looking labels. Still organized, still hairlines over heavy chrome.',
+            'Presentation / slide deck / pitch / workshop material -> structured presentation artifact. Preserve the source slide sequence, but convert it into a polished web-native briefing with section rhythm, visual grouping, speaker-friendly hierarchy, optional slide-number labels, and summary panels. It should feel like a refined deck translated to HTML, not a generic long memo.',
             'Sales / public-facing / one-pager -> polished one-pager, only if the source clearly supports external or public framing. Tasteful hero with strong typography, proof or value sections, feature blocks, CTA-like elements. No marketing fluff. Do not invent benefits, metrics, or testimonials that are not in the source.',
             'Uncertain / general document -> polished readable document. Simple magazine/report layout with title, brief summary, clear sections, pull quotes or callouts for important points, tables or lists where source content supports them.',
             'Use inline SVG diagrams only when they clarify existing content. CSS-only charts and progress bars are allowed when numbers or statuses exist in the source. Hand-author the SVG — no auto-generated chart aesthetics, no library look. Do not add fake metrics, fabricated trend lines, invented timelines, or visuals the source does not support.',
@@ -323,9 +482,10 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
         {
           role: 'user',
           content: [
+            `Source type: ${sourceLabel}`,
             `Document title: ${title}`,
             '',
-            'Cleaned Google Doc HTML source:',
+            `Cleaned ${sourceLabel} source:`,
             sourceHtml,
           ].join('\n'),
         },
@@ -336,7 +496,7 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
   if (!response.ok) {
     const details = await response.text().catch(() => '')
     const openAIError = extractOpenAIErrorMessage(details)
-    console.error('[v0] Google Doc OpenAI conversion failed:', response.status, details.slice(0, 1000))
+    console.error(`[v0] ${sourceLabel} OpenAI conversion failed:`, response.status, details.slice(0, 1000))
     throw new Error(
       openAIError
         ? `OpenAI conversion failed (${response.status}): ${openAIError}`
@@ -355,17 +515,18 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
   return validateGeneratedHtml(content)
 }
 
-function googleDocImportErrorMessage(error: unknown): string {
+function googleImportErrorMessage(sourceLabel: 'Google Doc' | 'Google Slides', error: unknown): string {
+  const sourceName = sourceLabel === 'Google Doc' ? 'Google Doc' : 'Google Slides deck'
   if (error instanceof DOMException && error.name === 'TimeoutError') {
-    return 'Google Doc conversion timed out. Try again with a shorter document, or split the doc into sections.'
+    return `${sourceName} conversion timed out. Try again with a shorter source, or split it into sections.`
   }
   if (error instanceof Error) {
     if (error.name === 'AbortError' || error.message.toLowerCase().includes('timeout')) {
-      return 'Google Doc conversion timed out. Try again with a shorter document, or split the doc into sections.'
+      return `${sourceName} conversion timed out. Try again with a shorter source, or split it into sections.`
     }
     return error.message
   }
-  return 'Failed to import Google Doc.'
+  return `Failed to import ${sourceName}.`
 }
 
 /**
@@ -382,7 +543,7 @@ export async function importGoogleDoc(
     const { exportUrl, html } = await fetchGoogleDocExport(url)
     const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(html, exportUrl)
     const title = customTitle?.trim() || exportedTitle
-    const redesignedHtml = await redesignGoogleDocWithOpenAI(sourceHtml, title)
+    const redesignedHtml = await redesignGoogleSourceWithOpenAI(sourceHtml, title, 'Google Doc')
     const document = await importDocument(redesignedHtml, title, 'google-doc')
 
     return { ok: true, document: document as Document }
@@ -390,7 +551,38 @@ export async function importGoogleDoc(
     console.error('[v0] Google Doc import failed:', error)
     return {
       ok: false,
-      error: googleDocImportErrorMessage(error),
+      error: googleImportErrorMessage('Google Doc', error),
+    }
+  }
+}
+
+/**
+ * Convert a public Google Slides share link into a polished imported HTML doc.
+ *
+ * Google Slides does not expose the same clean HTML export as Google Docs, so
+ * V1 uses the public text export as source material and lets the redesign step
+ * turn the deck sequence into a web-native editable document.
+ */
+export async function importGoogleSlides(
+  url: string,
+  customTitle?: string,
+): Promise<GoogleSlidesImportResult> {
+  try {
+    const [{ text }, pageTitle] = await Promise.all([
+      fetchGoogleSlidesExport(url),
+      fetchGoogleSlidesPageTitle(url),
+    ])
+    const { title: exportedTitle, sourceHtml } = cleanGoogleSlidesExport(text, pageTitle)
+    const title = customTitle?.trim() || exportedTitle
+    const redesignedHtml = await redesignGoogleSourceWithOpenAI(sourceHtml, title, 'Google Slides')
+    const document = await importDocument(redesignedHtml, title, 'google-slides')
+
+    return { ok: true, document: document as Document }
+  } catch (error) {
+    console.error('[v0] Google Slides import failed:', error)
+    return {
+      ok: false,
+      error: googleImportErrorMessage('Google Slides', error),
     }
   }
 }
