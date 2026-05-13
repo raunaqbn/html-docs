@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Trash2, FileText, Search, FilePlus2, Loader2, Pencil } from 'lucide-react'
+import { Trash2, FileText, Search, FilePlus2, Loader2, Pencil, Globe } from 'lucide-react'
+import { getPublishedUrl } from '@/lib/share-url'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ImportDialog } from '@/components/import-dialog'
@@ -253,15 +254,30 @@ function DocumentRow({
           <FileText className="size-6 text-accent" />
         </div>
         <div className="min-w-0 flex-1">
-          <EditableTitle
-            ref={titleRef}
-            as="h3"
-            value={doc.title}
-            onSave={onRename}
-            onEditingChange={setEditing}
-            placeholder="Untitled"
-            className="font-medium text-foreground truncate text-base"
-          />
+          <div className="flex items-center gap-2 min-w-0">
+            <EditableTitle
+              ref={titleRef}
+              as="h3"
+              value={doc.title}
+              onSave={onRename}
+              onEditingChange={setEditing}
+              placeholder="Untitled"
+              className="font-medium text-foreground truncate text-base"
+            />
+            {doc.published_at && doc.published_slug && (
+              <a
+                href={getPublishedUrl(doc.published_slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-[11px] font-medium leading-none flex-shrink-0 transition-colors"
+                title={`Live at /site/${doc.published_slug} — open in new tab`}
+              >
+                <Globe className="size-3" />
+                Live
+              </a>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">
             {new Date(doc.updated_at).toLocaleDateString('en-US', {
               month: 'short',
