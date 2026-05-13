@@ -48,8 +48,17 @@ export function getPublishedUrl(slug: string): string {
 export const DEMO_DOC_ID = 'b68531df-ef7b-4ef4-96a8-af014f6a913d'
 export const DEMO_DOC_TOKEN = '2d256af0'
 
-export function getDemoDocUrl(): string {
+/**
+ * Tips the demo doc knows how to react to. Each one routes to a small
+ * coachmark + opens the relevant surface in the editor (e.g. opening
+ * the comments panel for `comments`). Adding a new tip means handling
+ * the value in document-viewer.tsx's tip-consumption effect.
+ */
+export type DemoTip = 'slash' | 'comments' | 'collab' | 'publish'
+
+export function getDemoDocUrl(tip?: DemoTip): string {
   const base = getShareBaseUrl()
-  const path = `/d/${DEMO_DOC_ID}?token=${DEMO_DOC_TOKEN}`
+  let path = `/d/${DEMO_DOC_ID}?token=${DEMO_DOC_TOKEN}`
+  if (tip) path += `&tip=${tip}`
   return base ? `${base}${path}` : path
 }

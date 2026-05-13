@@ -91,17 +91,28 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
-  // Dashboard "tip" deep-links land here with ?publish=1 / ?share=1 to
-  // auto-open the relevant flow. Captured ONCE on mount so a subsequent
-  // close-then-rerender doesn't re-open. URL params are stripped right
-  // after via router.replace so the link is "consumed".
+  // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
+  // OR ?tip=<name> (slash | comments | collab | publish). The tip
+  // variant also pops a small toast explaining how to use the feature
+  // — so a visitor arriving from /learn doesn't just see the doc, they
+  // see the doc *with the relevant surface open* and instructions.
+  // All captured ONCE on mount; URL params are scrubbed afterward so
+  // a refresh doesn't re-trigger.
+  const initialTip = useMemo(
+    () => searchParams?.get('tip') ?? null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
   const autoOpenPublish = useMemo(
-    () => searchParams?.get('publish') === '1',
+    () => searchParams?.get('publish') === '1' || initialTip === 'publish',
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
   const autoOpenShare = useMemo(
-    () => searchParams?.get('share') === '1',
+    () =>
+      searchParams?.get('share') === '1' ||
+      initialTip === 'share' ||
+      initialTip === 'collab',
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
@@ -130,17 +141,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
 
-  // Auto-open the share dialog when the user arrives via a dashboard
-  // tip (?share=1). PublishPopover handles its own autoOpen via prop;
-  // ShareDialog is parent-controlled so we set the open state here.
-  // After consuming the params, scrub them from the URL so a refresh
-  // doesn't re-trigger.
+  // Auto-open the right surface for whichever deep-link param landed.
+  // PublishPopover handles its own autoOpen via prop; ShareDialog and
+  // the comments panel are parent-controlled so we set their state here.
+  // Scrub params at the end so a refresh doesn't re-trigger.
   useEffect(() => {
     if (autoOpenShare && user) setShowShareDialog(true)
-    if (autoOpenPublish || autoOpenShare) {
+
+    if (initialTip === 'comments') {
+      setActivePanel('comments')
+      toast.info(
+        'Highlight any text and use the right-click menu (or the toolbar) to leave a comment.',
+        { duration: 8000 },
+      )
+    } else if (initialTip === 'slash') {
+      toast.info(
+        'Type / inside any block to insert headings, lists, images, and more.',
+        { duration: 8000 },
+      )
+    } else if (initialTip === 'collab') {
+      toast.info(
+        'Open a doc in another browser to see live cursors and presence.',
+        { duration: 8000 },
+      )
+    } else if (initialTip === 'publish') {
+      toast.info(
+        'Pick a memorable slug and your doc goes live at /site/<slug>.',
+        { duration: 8000 },
+      )
+    }
+
+    if (autoOpenPublish || autoOpenShare || initialTip) {
       const url = new URL(window.location.href)
       url.searchParams.delete('publish')
       url.searchParams.delete('share')
+      url.searchParams.delete('tip')
       window.history.replaceState(null, '', url.toString())
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -35,6 +35,10 @@ export function LearnContent() {
   const router = useRouter()
   const [importOpen, setImportOpen] = useState(false)
   const demoUrl = getDemoDocUrl()
+  const slashDemoUrl = getDemoDocUrl('slash')
+  const commentsDemoUrl = getDemoDocUrl('comments')
+  const collabDemoUrl = getDemoDocUrl('collab')
+  const publishDemoUrl = getDemoDocUrl('publish')
 
   function handleImportComplete() {
     // After a successful import the dialog navigates to the new doc.
@@ -122,15 +126,15 @@ export function LearnContent() {
             title="Slash commands"
             body="Type / inside any block to insert headings, lists, images, callouts, and more — like Notion."
             ctaLabel="Try it in the demo"
-            href={demoUrl}
+            href={slashDemoUrl}
             external
           />
           <TipCard
             icon={<MessageCircle className="size-5" />}
             title="Inline comments"
             body="Highlight any text and leave a comment. Replies thread, mentions notify, resolves clear them out."
-            ctaLabel="Comment in the demo"
-            href={demoUrl}
+            ctaLabel="Open the comments panel"
+            href={commentsDemoUrl}
             external
           />
           <TipCard
@@ -138,15 +142,15 @@ export function LearnContent() {
             title="Real-time collaboration"
             body="Cursors, presence, and live edits — share with anyone. Recipients don't need an account to view."
             ctaLabel="Open the demo"
-            href={demoUrl}
+            href={collabDemoUrl}
             external
           />
           <TipCard
             icon={<Globe className="size-5" />}
             title="Publish your page"
             body="Pick a memorable URL like /site/your-name and ship your page like a static site. Edit-then-republish anytime."
-            ctaLabel="See a published page"
-            href={demoUrl}
+            ctaLabel="See the publish flow"
+            href={publishDemoUrl}
             external
           />
           <TipCard
