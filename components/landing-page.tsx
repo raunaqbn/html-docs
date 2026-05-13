@@ -255,15 +255,15 @@ export function LandingPage() {
     <main className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-2.5 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
+        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-2.5 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 min-w-0">
+            <FileText className="size-5 text-accent shrink-0" />
+            <span className="font-semibold truncate">HTML Docs</span>
           </Link>
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
             <Link
               href="/learn"
-              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
               Learn
             </Link>
@@ -579,16 +579,16 @@ export function LandingPage() {
           </div>
           <Carousel opts={{ align: 'start', loop: true }} className="relative">
             <CarouselContent>
-              {/* Ryan Carson — prioritized first per request. TODO:
-                  paste the actual quote from
-                  https://x.com/ryancarson/status/2052857429373673482
-                  and drop in the avatar URL from his X profile. */}
+              {/* Ryan Carson — prioritized first per request. Avatar
+                  served from /public/ryan-carson.jpg (drop the image
+                  there if it ever needs swapping). */}
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">
                 <TestimonialCard
-                  quote="[paste Ryan's quote from the linked tweet]"
+                  quote="Might be switching out my .md for .html. Makes so much sense once you think about it."
                   author="Ryan Carson"
                   detail="@ryancarson"
                   href="https://x.com/ryancarson/status/2052857429373673482"
+                  avatarUrl="/ryan-carson.jpg"
                 />
               </CarouselItem>
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">

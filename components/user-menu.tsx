@@ -32,16 +32,20 @@ export function UserMenu() {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Sign in is hidden on phones — the header gets too cramped
+            with logo + Learn + Sign in + Sign up. The auth pages link
+            between login and sign-up so anyone tapping Sign up who
+            actually wants to sign in is one tap away. */}
         <Link
           href="/auth/login"
-          className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+          className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
         >
           Sign in
         </Link>
-        <Link 
-          href="/auth/sign-up" 
-          className="text-sm font-medium px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors"
+        <Link
+          href="/auth/sign-up"
+          className="text-sm font-medium px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors whitespace-nowrap"
         >
           Sign up
         </Link>

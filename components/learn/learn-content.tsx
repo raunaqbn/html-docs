@@ -49,15 +49,15 @@ export function LearnContent() {
   return (
     <main className="min-h-screen bg-background">
       <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
+        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 min-w-0">
+            <FileText className="size-5 text-accent shrink-0" />
+            <span className="font-semibold truncate">HTML Docs</span>
           </Link>
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
             <Link
               href="/learn"
-              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
               aria-current="page"
             >
               Learn
@@ -66,7 +66,7 @@ export function LearnContent() {
               <>
                 <Link
                   href="/documents"
-                  className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+                  className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
                 >
                   Library
                 </Link>
@@ -75,7 +75,7 @@ export function LearnContent() {
             ) : (
               <Link
                 href="/auth/login"
-                className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+                className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
               >
                 Sign in
               </Link>
