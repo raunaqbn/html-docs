@@ -166,6 +166,7 @@ const GOOGLE_DOC_PERMISSION_ERROR =
   'Make sure the Google Doc is shared with Anyone with link can view.'
 const GOOGLE_SLIDES_PERMISSION_ERROR =
   'Make sure the Google Slides deck is shared with Anyone with link can view.'
+const AI_IMPORT_AUTH_ERROR = 'Sign in to convert documents with AI.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
 const PASTED_DOCUMENT_MAX_SOURCE_CHARS = 80_000
@@ -873,6 +874,10 @@ export async function importGoogleDoc(
   customTitle?: string,
 ): Promise<GoogleDocImportResult> {
   try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
+
     const { exportUrl, html } = await fetchGoogleDocExport(url)
     const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(html, exportUrl)
     const title = customTitle?.trim() || exportedTitle
@@ -901,6 +906,10 @@ export async function importGoogleSlides(
   customTitle?: string,
 ): Promise<GoogleSlidesImportResult> {
   try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
+
     const [{ text }, metadata] = await Promise.all([
       fetchGoogleSlidesExport(url),
       fetchGoogleSlidesPageMetadata(url),
@@ -998,6 +1007,10 @@ export async function importDocument(
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
+    if (isPlainTextPaste && !user) {
+      throw new Error(AI_IMPORT_AUTH_ERROR)
+    }
+
     const title = customTitle || (isPlainTextPaste ? plainTextTitle(rawHtml) : extractTitle(rawHtml))
     let importHtml = rawHtml
     let usedPlainTextFallback = false

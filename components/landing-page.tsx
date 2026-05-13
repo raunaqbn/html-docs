@@ -51,6 +51,8 @@ const WEB_PAGE_IMPORT_STEPS = [
   'Importing editable regions.',
 ]
 
+const LOGIN_FOR_AI_IMPORT_PATH = `/auth/login?redirect=${encodeURIComponent('/documents')}`
+
 function isGoogleDocsUrl(value: string): boolean {
   try {
     const parsed = new URL(value)
@@ -136,6 +138,11 @@ export function LandingPage() {
       return
     }
 
+    if (detectedType === 'google-doc' || detectedType === 'google-slides') {
+      window.location.href = LOGIN_FOR_AI_IMPORT_PATH
+      return
+    }
+
     setHeroLinkLoading(true)
     setHeroImportKind(detectedType)
     setHeroLinkError('')
@@ -155,6 +162,11 @@ export function LandingPage() {
 
   const handleHeroHtmlImport = useCallback(async () => {
     if (!heroHtml) return
+    if (!looksLikeHtmlMarkup(heroHtml)) {
+      window.location.href = LOGIN_FOR_AI_IMPORT_PATH
+      return
+    }
+
     setHeroHtmlLoading(true)
     setHeroImportKind('html')
     try {
@@ -394,7 +406,9 @@ export function LandingPage() {
                       <Loader2 className="size-4 animate-spin" />
                     ) : (
                       <>
-                        Convert
+                        {detectedHeroLinkType === 'google-doc' || detectedHeroLinkType === 'google-slides'
+                          ? 'Sign in'
+                          : 'Convert'}
                         <ArrowRight className="size-4" />
                       </>
                     )}
@@ -438,8 +452,10 @@ export function LandingPage() {
                       >
                         {heroHtmlLoading ? (
                           <Loader2 className="size-4 animate-spin" />
+                        ) : heroHtml && !looksLikeHtmlMarkup(heroHtml) ? (
+                          'Sign in'
                         ) : (
-                          `Import ${heroHtml && !looksLikeHtmlMarkup(heroHtml) ? 'text' : ''}`.trim()
+                          'Import'
                         )}
                       </button>
                     </div>
