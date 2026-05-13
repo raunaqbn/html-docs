@@ -19,10 +19,25 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { importDocument } from '@/lib/actions/documents'
+import { importDocument, importGoogleDoc } from '@/lib/actions/documents'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
+const GOOGLE_IMPORT_STEPS = [
+  'Exporting the shared Google Doc.',
+  'Cleaning the document structure.',
+  'Redesigning it into a polished HTML Doc. This can take 2-3 minutes.',
+  'Importing editable regions.',
+]
+
+function isGoogleDocsUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return parsed.hostname === 'docs.google.com' && /^\/document\/d\/[^/]+/.test(parsed.pathname)
+  } catch {
+    return false
+  }
+}
 
 /**
  * Marketing landing page shown to anonymous visitors. Authenticated users
@@ -40,6 +55,43 @@ export function LandingPage() {
   const [heroUrlError, setHeroUrlError] = useState('')
   const [heroHtml, setHeroHtml] = useState('')
   const [heroHtmlLoading, setHeroHtmlLoading] = useState(false)
+  const [heroGoogleDocUrl, setHeroGoogleDocUrl] = useState('')
+  const [heroGoogleDocLoading, setHeroGoogleDocLoading] = useState(false)
+  const [heroGoogleDocError, setHeroGoogleDocError] = useState('')
+  const [heroGoogleDocStep, setHeroGoogleDocStep] = useState(0)
+
+  useEffect(() => {
+    if (!heroGoogleDocLoading) return
+
+    setHeroGoogleDocStep(0)
+    const interval = window.setInterval(() => {
+      setHeroGoogleDocStep((step) => Math.min(step + 1, GOOGLE_IMPORT_STEPS.length - 1))
+    }, 18_000)
+
+    return () => window.clearInterval(interval)
+  }, [heroGoogleDocLoading])
+
+  const handleHeroGoogleDocImport = useCallback(async () => {
+    if (!heroGoogleDocUrl) return
+    if (!isGoogleDocsUrl(heroGoogleDocUrl)) {
+      setHeroGoogleDocError('Paste a Google Docs link in the format docs.google.com/document/d/{id}/...')
+      return
+    }
+
+    setHeroGoogleDocLoading(true)
+    setHeroGoogleDocError('')
+    try {
+      const result = await importGoogleDoc(heroGoogleDocUrl)
+      if (!result.ok) throw new Error(result.error)
+      localStorage.setItem('pendingClaimDocId', result.document.id)
+      router.push(`/d/${result.document.id}`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setHeroGoogleDocError(msg || 'Unable to convert this Google Doc.')
+    } finally {
+      setHeroGoogleDocLoading(false)
+    }
+  }, [heroGoogleDocUrl, router])
 
   const handleHeroImport = useCallback(async () => {
     if (!heroUrl) return
@@ -164,14 +216,67 @@ export function LandingPage() {
             <div>
               <p className="eyebrow mb-4">AI-GENERATED DOCS, MADE COLLABORATIVE</p>
               <h1 className="font-serif text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1] mb-6">
-                Edit HTML from Claude like a Google Doc.
+                Convert Google Docs into beautiful collaborative HTML.
               </h1>
               <p className="text-lg text-muted-foreground mb-8 max-w-lg">
-                Paste any HTML from Claude, ChatGPT, or Gemini. Edit, comment, and
-                collaborate with your team in real time — no code, no setup.
+                Paste a shared Google Doc link or import HTML from Claude,
+                ChatGPT, or Gemini. Get a polished editable doc you can comment
+                on, share, and update with your team.
               </p>
               <div className="space-y-3 max-w-lg">
-                {/* 1. Paste URL */}
+                {/* 1. Google Doc */}
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                    <input
+                      type="url"
+                      placeholder="Paste a Google Doc link to convert"
+                      value={heroGoogleDocUrl}
+                      onChange={(e) => {
+                        setHeroGoogleDocUrl(e.target.value)
+                        setHeroGoogleDocError('')
+                      }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleHeroGoogleDocImport() }}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                  <button
+                    onClick={handleHeroGoogleDocImport}
+                    disabled={!heroGoogleDocUrl || heroGoogleDocLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {heroGoogleDocLoading ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <>
+                        Convert
+                        <ArrowRight className="size-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+                {heroGoogleDocLoading && (
+                  <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm">
+                    <div className="flex items-center gap-2 font-medium">
+                      <Loader2 className="size-4 animate-spin text-accent" />
+                      Converting Google Doc
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {GOOGLE_IMPORT_STEPS[heroGoogleDocStep]}
+                    </p>
+                  </div>
+                )}
+                {heroGoogleDocError && (
+                  <p className="text-xs text-destructive">{heroGoogleDocError}</p>
+                )}
+
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="flex-1 h-px bg-border" />
+                  <span>or</span>
+                  <div className="flex-1 h-px bg-border" />
+                </div>
+
+                {/* 2. Paste URL */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -209,7 +314,7 @@ export function LandingPage() {
                   <div className="flex-1 h-px bg-border" />
                 </div>
 
-                {/* 2. Paste HTML — same height as URL input */}
+                {/* 3. Paste HTML — same height as URL input */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -243,7 +348,7 @@ export function LandingPage() {
                   <div className="flex-1 h-px bg-border" />
                 </div>
 
-                {/* 3. Upload file — colored button */}
+                {/* 4. Upload file — colored button */}
                 <button
                   onClick={() => document.getElementById('hero-file-upload')?.click()}
                   disabled={heroHtmlLoading}
@@ -289,11 +394,11 @@ export function LandingPage() {
                 >
                   <div className="flex items-center gap-2 mb-3">
                     <div className="size-6 rounded-full bg-[#d97757]" />
-                    <span className="text-xs font-medium text-muted-foreground">Claude</span>
+                    <span className="text-xs font-medium text-muted-foreground">Google Docs</span>
                   </div>
                   <div className="bg-muted rounded-lg p-3">
                     <code className="text-xs text-muted-foreground font-mono">
-                      {'<html><head>...'}
+                      {'Product plan, meeting notes, memo...'}
                       <span className="animate-pulse">|</span>
                     </code>
                   </div>
@@ -308,7 +413,7 @@ export function LandingPage() {
                 <div className="p-4 bg-white">
                   <div className="flex items-center gap-2 mb-3">
                     <FileText className="size-4 text-accent" />
-                    <span className="text-xs font-medium">My Document</span>
+                    <span className="text-xs font-medium">Beautiful HTML Doc</span>
                   </div>
                   <div className="space-y-2">
                     <div className="h-4 bg-foreground/80 rounded w-3/4" />
@@ -342,11 +447,11 @@ export function LandingPage() {
                 <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
                   1
                 </div>
-                <h3 className="font-serif text-lg font-semibold">Generate HTML with any AI</h3>
+                <h3 className="font-serif text-lg font-semibold">Start with Docs or AI HTML</h3>
               </div>
               <p className="text-muted-foreground text-sm leading-relaxed mb-4">
-                Ask Claude, ChatGPT, or Gemini to make a webpage, report, resume,
-                landing page, or anything else.
+                Paste a shared Google Doc, or ask Claude, ChatGPT, or Gemini to
+                make a webpage, report, resume, landing page, or anything else.
               </p>
               <button
                 onClick={handleCopyPrompt}
@@ -371,11 +476,11 @@ export function LandingPage() {
                 <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
                   2
                 </div>
-                <h3 className="font-serif text-lg font-semibold">Import to this editor</h3>
+                <h3 className="font-serif text-lg font-semibold">Convert to beautiful HTML</h3>
               </div>
               <p className="text-muted-foreground text-sm leading-relaxed">
-                Click Import HTML and paste your code, or upload an .html file. Your
-                document is ready in seconds.
+                Convert Google Docs with AI styling, paste HTML, import a URL, or
+                upload an .html file. The result becomes editable regions.
               </p>
             </div>
 
