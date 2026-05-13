@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, Globe } from 'lucide-react'
+import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, Globe, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { importDocument } from '@/lib/actions/documents'
+import { importDocument, importGoogleDoc } from '@/lib/actions/documents'
 
 interface ImportDialogProps {
   onImport: () => void
@@ -25,7 +25,16 @@ interface ImportDialogProps {
   hideTrigger?: boolean
 }
 
-type ImportMode = 'upload' | 'paste' | 'url'
+type ImportMode = 'upload' | 'paste' | 'url' | 'google-doc'
+
+function isGoogleDocsUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return parsed.hostname === 'docs.google.com' && /^\/document\/d\/[^/]+/.test(parsed.pathname)
+  } catch {
+    return false
+  }
+}
 
 export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger }: ImportDialogProps) {
   const router = useRouter()
@@ -39,6 +48,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   const [isLoading, setIsLoading] = useState(false)
   const [isFetchingUrl, setIsFetchingUrl] = useState(false)
   const [urlError, setUrlError] = useState('')
+  const [submitError, setSubmitError] = useState('')
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
 
   // Use controlled or internal state
@@ -114,11 +124,18 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
   }
 
   const handleSubmit = async () => {
-    if (!htmlContent) return
+    if (mode === 'google-doc' && !isGoogleDocsUrl(url)) {
+      setSubmitError('Paste a Google Docs link in the format docs.google.com/document/d/{id}/...')
+      return
+    }
+    if (mode !== 'google-doc' && !htmlContent) return
     
     setIsLoading(true)
+    setSubmitError('')
     try {
-      const document = await importDocument(htmlContent, title || undefined, mode)
+      const document = mode === 'google-doc'
+        ? await importGoogleDoc(url, title || undefined)
+        : await importDocument(htmlContent, title || undefined, mode)
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)
       // Show loading screen before redirect
@@ -131,6 +148,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
       }, 500)
     } catch (error) {
       console.error('Failed to import document:', error)
+      setSubmitError(error instanceof Error ? error.message : 'Failed to import document.')
       setIsLoading(false)
     }
   }
@@ -140,6 +158,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setFileName('')
     setUrl('')
     setUrlError('')
+    setSubmitError('')
   }
 
   const handleClose = () => {
@@ -149,6 +168,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setFileName('')
     setUrl('')
     setUrlError('')
+    setSubmitError('')
     setMode('url')
   }
 
@@ -185,7 +205,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Upload an HTML file, paste code, or import from a URL.
+            Upload an HTML file, paste code, import from a URL, or convert a shared Google Doc.
           </DialogDescription>
         </DialogHeader>
         
@@ -202,6 +222,17 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
             >
               <Globe className="size-4" />
               <span className="hidden sm:inline">URL</span>
+            </button>
+            <button
+              onClick={() => { setMode('google-doc'); handleReset() }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
+                mode === 'google-doc'
+                  ? 'bg-background shadow-sm text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <FileText className="size-4" />
+              <span className="hidden sm:inline">Google Doc</span>
             </button>
             <button
               onClick={() => { setMode('upload'); handleReset() }}
@@ -410,25 +441,64 @@ Example:
               )}
             </div>
           )}
+
+          {/* Google Doc Mode */}
+          {mode === 'google-doc' && (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
+                In Google Docs, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="google-doc-input" className="text-sm font-medium">
+                  Google Docs Link
+                </label>
+                <div className="relative">
+                  <FileText className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                  <Input
+                    id="google-doc-input"
+                    type="url"
+                    placeholder="https://docs.google.com/document/d/..."
+                    value={url}
+                    onChange={(e) => {
+                      setUrl(e.target.value)
+                      setSubmitError('')
+                    }}
+                    className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                  />
+                </div>
+                {url && !isGoogleDocsUrl(url) && (
+                  <p className="text-xs text-destructive">
+                    Paste a Google Docs link in the format docs.google.com/document/d/{'{id}'}/...
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  The document will be converted into a polished editable HTML Doc.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
         
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+          {submitError && (
+            <p className="mr-auto max-w-[320px] text-xs text-destructive">{submitError}</p>
+          )}
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
           <button
             onClick={handleSubmit} 
-            disabled={!htmlContent || isLoading}
+            disabled={mode === 'google-doc' ? !url || isLoading : !htmlContent || isLoading}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Importing...
+                {mode === 'google-doc' ? 'Converting...' : 'Importing...'}
               </>
             ) : (
-              'Import Document'
+              mode === 'google-doc' ? 'Convert Document' : 'Import Document'
             )}
           </button>
         </div>

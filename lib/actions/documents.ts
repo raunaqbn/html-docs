@@ -11,6 +11,8 @@ import { redirect } from 'next/navigation'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 
+type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc'
+
 function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
 }
@@ -61,6 +63,246 @@ async function insertRegionsBatched(
   }
 }
 
+const GOOGLE_DOC_PERMISSION_ERROR =
+  'Make sure the Google Doc is shared with Anyone with link can view.'
+const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
+const OPENAI_TIMEOUT_MS = 45_000
+
+function extractGoogleDocId(url: string): string {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new Error('Paste a valid Google Docs link.')
+  }
+
+  if (parsed.hostname !== 'docs.google.com') {
+    throw new Error('Paste a Google Docs link.')
+  }
+
+  const match = parsed.pathname.match(/^\/document\/d\/([^/]+)/)
+  if (!match?.[1]) {
+    throw new Error('Paste a Google Docs link in the format docs.google.com/document/d/{id}/...')
+  }
+
+  return match[1]
+}
+
+function looksLikeGoogleAccessFailure(html: string): boolean {
+  return [
+    'accounts.google.com',
+    'ServiceLogin',
+    'Request access',
+    'You need access',
+    'Access denied',
+    'Sign in',
+  ].some((needle) => html.toLowerCase().includes(needle.toLowerCase()))
+}
+
+function resolveGoogleDocAssetUrl(value: string, baseUrl: string): string {
+  if (!value || /^(data:|https?:|mailto:|tel:|#)/i.test(value)) return value
+  try {
+    return new URL(value, baseUrl).href
+  } catch {
+    return value
+  }
+}
+
+function unwrapGoogleRedirect(href: string): string {
+  try {
+    const parsed = new URL(href)
+    const target = parsed.searchParams.get('q')
+    if (parsed.hostname === 'www.google.com' && parsed.pathname === '/url' && target) {
+      return target
+    }
+  } catch {
+    // Keep malformed links as-is; they will be harmlessly preserved as texty hrefs.
+  }
+  return href
+}
+
+function cleanGoogleDocExport(html: string, exportUrl: string): { title: string; sourceHtml: string } {
+  const $ = cheerio.load(html)
+  const title = ($('title').first().text() || $('h1').first().text() || 'Google Doc').trim()
+
+  $('script, style, meta, link, noscript, iframe, object, embed').remove()
+
+  const allowedTags = new Set([
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'p', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code',
+    'strong', 'b', 'em', 'i', 'u', 'a',
+    'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+    'img', 'figure', 'figcaption', 'br', 'hr', 'div',
+  ])
+  const allowedAttrs = new Set(['href', 'src', 'alt', 'colspan', 'rowspan'])
+
+  $('*').each((_, el) => {
+    const $el = $(el)
+    const tagName = el.tagName?.toLowerCase()
+
+    if (tagName && !allowedTags.has(tagName) && tagName !== 'html' && tagName !== 'head' && tagName !== 'body') {
+      $el.replaceWith($el.contents())
+      return
+    }
+
+    for (const attr of Object.keys(el.attribs ?? {})) {
+      if (!allowedAttrs.has(attr.toLowerCase())) {
+        $el.removeAttr(attr)
+      }
+    }
+
+    if (tagName === 'a') {
+      const href = $el.attr('href')
+      if (href) {
+        $el.attr('href', unwrapGoogleRedirect(resolveGoogleDocAssetUrl(href, exportUrl)))
+      }
+    }
+
+    if (tagName === 'img') {
+      const src = $el.attr('src')
+      if (src) {
+        $el.attr('src', resolveGoogleDocAssetUrl(src, exportUrl))
+      }
+    }
+  })
+
+  $('span').each((_, el) => {
+    const $el = $(el)
+    $el.replaceWith($el.contents())
+  })
+
+  $('p, div, li, th, td').each((_, el) => {
+    const $el = $(el)
+    if (!$el.text().trim() && $el.find('img, br, hr').length === 0) {
+      $el.remove()
+    }
+  })
+
+  const body = $('body').html()?.trim() || $.root().html()?.trim() || ''
+  const text = cheerio.load(body).text().replace(/\s+/g, ' ').trim()
+  if (!text) {
+    throw new Error('The Google Doc did not contain readable text.')
+  }
+  if (body.length > GOOGLE_DOC_MAX_SOURCE_CHARS) {
+    throw new Error('This Google Doc is too large to convert in one import.')
+  }
+
+  return { title, sourceHtml: body }
+}
+
+function stripMarkdownCodeFence(content: string): string {
+  const trimmed = content.trim()
+  const match = trimmed.match(/^```(?:html)?\s*([\s\S]*?)\s*```$/i)
+  return (match?.[1] ?? trimmed).trim()
+}
+
+function validateGeneratedHtml(html: string): string {
+  const cleaned = stripMarkdownCodeFence(html)
+  const $ = cheerio.load(cleaned)
+  const bodyText = $('body').text().replace(/\s+/g, ' ').trim()
+
+  if (!/<html[\s>]/i.test(cleaned) || !$('body').length || !$('style').length || bodyText.length < 20) {
+    throw new Error('The AI response was not valid HTML. Please try again.')
+  }
+
+  if ($('script, link[rel="stylesheet"], iframe, object, embed').length > 0) {
+    throw new Error('The AI response included unsupported external resources. Please try again.')
+  }
+
+  return cleaned
+}
+
+async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY is not configured.')
+  }
+
+  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    body: JSON.stringify({
+      model,
+      temperature: 0.4,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            'You convert exported Google Docs into polished, editable standalone HTML documents.',
+            'First infer the document type and choose a suitable layout:',
+            'PRD/spec -> clean product/spec layout; meeting notes -> notes with decisions and action items; strategy memo -> executive memo/report; research/report -> editorial report; sales/public doc -> tasteful one-pager only when the content clearly supports it; uncertain -> polished readable document.',
+            'Preserve wording, meaning, links, images, tables, and factual claims. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not supported by the source.',
+            'Return only complete valid HTML with <!doctype html>, <html>, <head>, embedded <style>, and <body>. No markdown fences.',
+            'Use no scripts, no external CSS, no external JS, and no tracking pixels.',
+            'Default visual direction: warm cream/off-white background, dark readable text, restrained terracotta/warm accent, subtle borders and panels, generous spacing, clean Claude-like editorial feel.',
+          ].join('\n'),
+        },
+        {
+          role: 'user',
+          content: [
+            `Document title: ${title}`,
+            '',
+            'Cleaned Google Doc HTML source:',
+            sourceHtml,
+          ].join('\n'),
+        },
+      ],
+    }),
+  })
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => '')
+    console.error('[v0] Google Doc OpenAI conversion failed:', response.status, details.slice(0, 1000))
+    throw new Error('Failed to redesign the Google Doc. Please try again.')
+  }
+
+  const payload = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+  }
+  const content = payload.choices?.[0]?.message?.content
+  if (!content) {
+    throw new Error('The AI response was empty. Please try again.')
+  }
+
+  return validateGeneratedHtml(content)
+}
+
+/**
+ * Convert a public Google Docs share link into a polished imported HTML doc.
+ *
+ * V1 intentionally uses share-link export only: no OAuth, Drive picker, or
+ * background job. If any fetch/conversion step fails, no document is created.
+ */
+export async function importGoogleDoc(url: string, customTitle?: string): Promise<Document> {
+  const docId = extractGoogleDocId(url)
+  const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=html`
+
+  const response = await fetch(exportUrl, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+      'Accept': 'text/html,application/xhtml+xml',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20_000),
+  })
+
+  const exportedHtml = await response.text().catch(() => '')
+  if (!response.ok || looksLikeGoogleAccessFailure(exportedHtml)) {
+    throw new Error(GOOGLE_DOC_PERMISSION_ERROR)
+  }
+
+  const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(exportedHtml, exportUrl)
+  const title = customTitle?.trim() || exportedTitle
+  const redesignedHtml = await redesignGoogleDocWithOpenAI(sourceHtml, title)
+
+  return importDocument(redesignedHtml, title, 'google-doc') as Promise<Document>
+}
+
 // Append a CSS declaration to an element's inline style attribute, merging
 // with whatever's already there (so we don't blow away author styles).
 function appendInlineStyle(el: cheerio.Cheerio<any>, decl: string) {
@@ -97,7 +339,7 @@ function stripCommentHighlights(html: string): string {
 export async function importDocument(
   rawHtml: string,
   customTitle?: string,
-  source?: 'url' | 'upload' | 'paste',
+  source?: ImportSource,
 ) {
   try {
     const supabase = await createClient()
