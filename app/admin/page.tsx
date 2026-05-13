@@ -332,6 +332,8 @@ export default async function AdminPage() {
   }
 
   const stats = await loadStats()
+  const dau14 = stats.dauSeries.slice(0, 14).reverse()
+  const dau14Max = Math.max(...dau14.map((d) => d.visitors), 1)
 
   return (
     <main className="min-h-screen bg-background">
@@ -625,11 +627,14 @@ alter table public.page_views enable row level security;`}</pre>
           </div>
           <div className="px-5 py-4">
             <div className="flex items-end gap-1 h-24">
-              {stats.dauSeries.slice(0, 14).reverse().map((d) => {
-                const max = Math.max(...stats.dauSeries.slice(0, 14).map((x) => x.visitors), 1)
-                const pct = (d.visitors / max) * 100
+              {dau14.map((d) => {
+                const pct = (d.visitors / dau14Max) * 100
                 return (
-                  <div key={d.date} className="flex-1 flex flex-col items-center gap-1" title={`${d.date}: ${d.visitors} visitors, ${d.users} users`}>
+                  <div
+                    key={d.date}
+                    className="flex h-full flex-1 flex-col items-center justify-end"
+                    title={`${d.date}: ${d.visitors} visitors, ${d.users} users`}
+                  >
                     <div
                       className="w-full rounded-sm bg-accent/70 hover:bg-accent transition-colors min-h-[2px]"
                       style={{ height: `${Math.max(pct, 2)}%` }}
@@ -639,7 +644,7 @@ alter table public.page_views enable row level security;`}</pre>
               })}
             </div>
             <div className="flex gap-1 mt-1">
-              {stats.dauSeries.slice(0, 14).reverse().map((d) => (
+              {dau14.map((d) => (
                 <div key={d.date} className="flex-1 text-center">
                   <span className="text-[10px] text-muted-foreground">
                     {new Date(d.date + 'T00:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' })}
