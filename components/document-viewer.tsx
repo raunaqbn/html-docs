@@ -586,11 +586,59 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // render, ShadowDomViewer's main effect rebuilds the shadow tree,
   // THEN we can query the new element. RAF + setTimeout staircase
   // covers both ticks across browsers.
+  // Optimistic, refetch-free apply. Most structural mutations now hand
+  // us back the new shell HTML (RegionMutationResult.newHtml) plus the
+  // new region's key + initial content. We can update local state from
+  // those values directly — no second network roundtrip, no perceptible
+  // pause between Enter and the new block appearing.
+  //
+  // Falls back to a full refetch when the caller doesn't have an inline
+  // result (e.g. version restore, comment realtime). Pass `optimistic`
+  // with the action's result to skip the fetch.
   const reloadDoc = useCallback(
-    async (focusRegionKey?: string) => {
+    async (
+      focusRegionKey?: string,
+      optimistic?: {
+        newHtml: string
+        newRegions?: Array<{ region_key: string; content: string }>
+        removedRegionKeys?: string[]
+      },
+    ) => {
       try {
-        const fresh = await getDocument(document.id)
-        if (fresh) setDocument(fresh)
+        if (optimistic) {
+          // Apply the action's returned shell + region patches directly.
+          // The viewer treats html_content + regions as its source of
+          // truth; updating both together keeps them consistent without
+          // hitting the server again.
+          setDocument((prev) => {
+            const removed = new Set(optimistic.removedRegionKeys ?? [])
+            const newKeys = new Set(
+              (optimistic.newRegions ?? []).map((r) => r.region_key),
+            )
+            const kept = prev.regions.filter(
+              (r) => !removed.has(r.region_key) && !newKeys.has(r.region_key),
+            )
+            // Synthesize EditableRegion shape for new rows. Only
+            // region_key + content are read by the viewer; the other
+            // fields get filled in next time the doc is fetched fresh.
+            const inserted = (optimistic.newRegions ?? []).map((r) => ({
+              id: `optimistic-${r.region_key}`,
+              document_id: prev.id,
+              region_key: r.region_key,
+              content: r.content,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            }))
+            return {
+              ...prev,
+              html_content: optimistic.newHtml,
+              regions: [...kept, ...inserted],
+            }
+          })
+        } else {
+          const fresh = await getDocument(document.id)
+          if (fresh) setDocument(fresh)
+        }
 
         // Refresh comment data too. The doc refetch above only pulls
         // documents + editable_regions; comments live in their own table
@@ -655,7 +703,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(`Couldn't add block: ${result.error}`)
         return
       }
-      reloadDoc(result.newRegionKey)
+      reloadDoc(result.newRegionKey, {
+        newHtml: result.newHtml,
+        newRegions: result.newRegionKey
+          ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+          : [],
+      })
     },
     [document.id, reloadDoc],
   )
@@ -697,7 +750,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(`Couldn't convert: ${result.error}`)
         return
       }
-      reloadDoc()
+      // Convert keeps the same region key — no insert/remove.
+      reloadDoc(undefined, { newHtml: result.newHtml })
     },
     [blockMenu, document.id, reloadDoc],
   )
@@ -711,7 +765,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't duplicate: ${result.error}`)
       return
     }
-    reloadDoc(result.newRegionKey)
+    reloadDoc(result.newRegionKey, {
+      newHtml: result.newHtml,
+      newRegions: result.newRegionKey
+        ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+        : [],
+    })
   }, [blockMenu, document.id, reloadDoc])
 
   const handleDeleteBlock = useCallback(async () => {
@@ -723,7 +782,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't delete: ${result.error}`)
       return
     }
-    reloadDoc()
+    reloadDoc(undefined, {
+      newHtml: result.newHtml,
+      removedRegionKeys: [regionKey],
+    })
   }, [blockMenu, document.id, reloadDoc])
 
   const handleMoveBlockUp = useCallback(async () => {
@@ -735,7 +797,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't move up: ${result.error}`)
       return
     }
-    reloadDoc()
+    reloadDoc(undefined, { newHtml: result.newHtml })
   }, [blockMenu, document.id, reloadDoc])
 
   const handleMoveBlockDown = useCallback(async () => {
@@ -747,7 +809,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.error(`Couldn't move down: ${result.error}`)
       return
     }
-    reloadDoc()
+    reloadDoc(undefined, { newHtml: result.newHtml })
   }, [blockMenu, document.id, reloadDoc])
 
   // Slash-command menu insert handler. Wired into the trigger hook in
@@ -769,7 +831,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       type: BlockType,
       ctx: { regionInnerHtml: string; regionIsBlank: boolean },
     ) => {
-      let focusKey: string | undefined
       if (ctx.regionIsBlank) {
         await updateRegion(document.id, regionKey, '')
         const result = await convertRegionType(document.id, regionKey, type.id)
@@ -777,7 +838,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        focusKey = regionKey
+        // Convert keeps the region key; updated content was wiped to ''.
+        reloadDoc(regionKey, { newHtml: result.newHtml })
       } else {
         await updateRegion(document.id, regionKey, ctx.regionInnerHtml)
         const result = await insertBlockAfter(document.id, regionKey, type.id)
@@ -785,9 +847,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        focusKey = result.newRegionKey
+        reloadDoc(result.newRegionKey, {
+          newHtml: result.newHtml,
+          newRegions: result.newRegionKey
+            ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+            : [],
+        })
       }
-      reloadDoc(focusKey)
     },
     [document.id, reloadDoc],
   )
@@ -830,7 +896,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(`Couldn't split block: ${result.error}`)
         return
       }
-      reloadDoc(result.newRegionKey)
+      // Split mutates two regions: the original (now holds head) and a
+      // new sibling (holds tail). Both update in one optimistic patch
+      // so the user sees the new block instantly.
+      reloadDoc(result.newRegionKey, {
+        newHtml: result.newHtml,
+        newRegions: result.newRegionKey
+          ? [
+              { region_key: regionKey, content: parts.headHtml },
+              { region_key: result.newRegionKey, content: parts.tailHtml },
+            ]
+          : [{ region_key: regionKey, content: parts.headHtml }],
+      })
     },
     [document.id, reloadDoc],
   )
@@ -845,7 +922,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(`Couldn't delete block: ${result.error}`)
         return
       }
-      reloadDoc()
+      reloadDoc(undefined, {
+        newHtml: result.newHtml,
+        removedRegionKeys: [regionKey],
+      })
     },
     [document.id, reloadDoc],
   )

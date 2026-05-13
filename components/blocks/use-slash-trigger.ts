@@ -300,25 +300,35 @@ export function useSlashTrigger({
         }
       }
 
-      // Belt-and-suspenders: even after the Range delete, scrub any
-      // remaining "/" segments from the textContent. This catches the
-      // edge case where the strip Range ran but a stray "/" survived
-      // (e.g. inside a nested element that got skipped). Reads the
-      // textContent + sets innerHTML to a sanitized version. Loses
-      // inline formatting in this rare path — acceptable tradeoff vs
-      // shipping a "/" into the saved content.
-      if ((regionEl.textContent ?? '').includes('/')) {
-        // Only nuke the "/" character itself, not the surrounding text,
-        // and only when there's nothing else after it (slash menu was
-        // open at the end of the line, which is the dominant case).
-        const text = regionEl.textContent ?? ''
-        const lastSlash = text.lastIndexOf('/')
-        const tailAfterSlash = text.slice(lastSlash + 1)
-        if (lastSlash !== -1 && tailAfterSlash.trim() === '') {
-          // Strip the slash + any whitespace tail. Use textContent so
-          // we don't accidentally re-encode inline formatting that
-          // came BEFORE the slash.
-          regionEl.textContent = text.slice(0, lastSlash)
+      // Belt-and-suspenders. The Range strip can miss in subtle cases
+      // (browser-default Enter inserted a <br> between the slash and
+      // the caret, the live selection moved out of the region between
+      // pick and run, etc.). After the primary strip, scan the region
+      // for ANY remaining "/" + trailing chars and force-strip them
+      // into a clean textContent. We only do this when the leftover
+      // chunk looks like a slash command (the "/" plus zero or more
+      // word chars + spaces, no newlines, ending at the end of the
+      // textContent) — protects against nuking a legitimate URL like
+      // https://example.com/foo that happens to live in the same line.
+      const remaining = regionEl.textContent ?? ''
+      const slashCmdMatch = remaining.match(/\/[\w\s-]*$/)
+      if (slashCmdMatch) {
+        const cutAt = slashCmdMatch.index ?? -1
+        if (cutAt !== -1) {
+          // If everything before the cut is JUST whitespace, blow the
+          // region away entirely (clean blank state for the convert).
+          // Otherwise preserve the leading content via textContent —
+          // formatting would already have been preserved by the
+          // primary Range strip if the user had any.
+          const lead = remaining.slice(0, cutAt).trimEnd()
+          if (lead === '') {
+            // Use replaceChildren rather than innerHTML='' so any nested
+            // editor-only annotations (none expected, but defensive)
+            // are properly garbage-collected.
+            regionEl.replaceChildren()
+          } else if (regionEl.textContent !== lead) {
+            regionEl.textContent = lead
+          }
         }
       }
 

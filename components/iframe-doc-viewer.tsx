@@ -216,11 +216,14 @@ function makeBootstrap(readOnly: boolean): string {
   var styleEl=document.createElement('style');
   styleEl.setAttribute('data-html-docs-editor-style','true');
   styleEl.textContent=[
-    '[data-editable-region]{outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s ease;border-radius:2px;min-height:1em;}',
-    '[data-editable-region]:hover{outline-color:hsl(217 91% 60% / 0.4);}',
-    '[data-editable-region]:focus{outline-color:hsl(217 91% 60%);outline-style:solid;}',
-    '[data-editable-region].html-docs-active{outline-color:hsl(217 91% 60%);outline-style:solid;}',
-    '[data-editable-region].html-docs-saving{outline-color:hsl(45 93% 47%);outline-style:dashed;}',
+    /* Notion-flavored editable region styling — no outline at rest, soft
+       warm tint on hover, slightly stronger tint when focused. The
+       previous saturated blue outline made the editor feel like a form. */
+    '[data-editable-region]{outline:1px solid transparent;outline-offset:1px;transition:outline-color .12s ease,background-color .12s ease;border-radius:3px;min-height:1em;}',
+    '[data-editable-region]:hover{background-color:rgba(55,53,47,0.04);}',
+    '[data-editable-region]:focus{outline-color:rgba(55,53,47,0.18);background-color:rgba(55,53,47,0.05);}',
+    '[data-editable-region].html-docs-active{outline-color:rgba(55,53,47,0.18);background-color:rgba(55,53,47,0.05);}',
+    '[data-editable-region].html-docs-saving{outline-color:rgba(217,119,6,0.4);outline-style:dashed;}',
     '[data-editable-region].html-docs-has-comments{position:relative;}',
     '[data-editable-region].html-docs-has-comments::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;background:hsl(45 93% 47%);border-radius:50%;border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.2);pointer-events:none;}',
     'mark.html-docs-comment-highlight{background:#fef08a;border-bottom:2px solid #eab308;padding:0 2px;margin:0 -2px;cursor:pointer;}',

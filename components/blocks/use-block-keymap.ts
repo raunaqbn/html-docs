@@ -32,13 +32,25 @@ interface UseBlockKeymapOpts {
   onDeleteEmptyBlock: (regionKey: string) => void | Promise<void>
 }
 
-// Tags that get smart-Enter (split-into-sibling) behavior. Headings and
-// paragraphs intentionally use browser-default Enter for now because
-// proper split-on-enter in a heading creates a paragraph below — that
-// wiring lives in splitRegion server-side already, but the in-DOM
-// transition is jankier than for list items, so v1 only ships the
-// list cases. Other block types follow in a future PR.
-const SPLIT_TAGS = new Set(['LI'])
+// Tags that get smart-Enter (split-into-sibling) behavior. Anything in
+// here triggers our splitRegion path on Enter; anything else falls
+// through to browser-default contenteditable (which inserts <br>/<div>
+// inside the same region — the failure mode the user kept hitting).
+//
+// Heading split → splitRegion server-side downgrades to <p> (Notion
+// behavior); paragraph split → another <p>; blockquote → another
+// blockquote; li → another li.
+const SPLIT_TAGS = new Set([
+  'P',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'BLOCKQUOTE',
+  'LI',
+])
 
 /**
  * Intercept Enter inside list items and route it through splitRegion

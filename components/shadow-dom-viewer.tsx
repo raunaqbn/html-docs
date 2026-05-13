@@ -286,15 +286,19 @@ export function ShadowDomViewer({
         ${fontImports.join('\n')}
         ${fontFaceRules.join('\n')}
         
-        /* Editable region base styles */
+        /* Editable region base styles. Notion-flavored — no surrounding
+           outline at rest, soft background tint on hover, slightly
+           stronger tint when focused. The big saturated blue outline
+           was visually overwhelming and made the editor feel like a
+           form, not a doc. */
         [data-editable-region] {
-          outline: 2px solid transparent;
-          outline-offset: 2px;
-          transition: outline-color 0.15s ease, background-color 0.15s ease;
-          border-radius: 2px;
+          outline: 1px solid transparent;
+          outline-offset: 1px;
+          transition: outline-color 0.12s ease, background-color 0.12s ease;
+          border-radius: 3px;
           min-height: 1em;
         }
-        
+
         /* Comment highlight marks */
         mark.comment-highlight {
           background-color: #fef08a;
@@ -306,22 +310,25 @@ export function ShadowDomViewer({
         mark.comment-highlight:hover {
           background-color: #fde047;
         }
-        
-        /* Hover state - outline only, no background change to preserve original styling */
+
+        /* Hover — barely-there warm tint instead of a blue outline. */
         [data-editable-region]:hover {
-          outline-color: hsl(217 91% 60% / 0.4);
+          background-color: rgba(55, 53, 47, 0.04);
         }
-        
-        /* Focused/editing state - outline only, no background change */
+
+        /* Focused / actively editing — slightly stronger background +
+           a hairline outline for keyboard-focus discoverability.
+           Pulls in the same warm cream palette so it doesn't read as
+           "this is a form input". */
         [data-editable-region]:focus {
-          outline-color: hsl(217 91% 60%);
-          outline-style: solid;
+          outline-color: rgba(55, 53, 47, 0.18);
+          background-color: rgba(55, 53, 47, 0.05);
         }
-        
-        /* Active region (clicked but not focused) - outline only */
+
+        /* Active region (clicked but not focused) — same as focus. */
         [data-editable-region].active {
-          outline-color: hsl(217 91% 60%);
-          outline-style: solid;
+          outline-color: rgba(55, 53, 47, 0.18);
+          background-color: rgba(55, 53, 47, 0.05);
         }
         
         /* Saving indicator */
