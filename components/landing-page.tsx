@@ -315,39 +315,26 @@ export function LandingPage() {
 
       {/* Hero Section */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-8 md:py-9">
-          <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-stretch">
-            {/* Left: Copy */}
+        <div className="mx-auto max-w-6xl px-8 py-10 md:py-14">
+          <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-center">
+            {/* Left: Copy + single primary CTA. The link input is the
+                magic path (AI-redesign); raw-HTML paste + .html upload
+                tuck behind a disclosure so the hero has one obvious
+                action. Feature pills moved to the bottom strip — no
+                point repeating them above the fold. */}
             <div>
-              <p className="eyebrow mb-3">AI ARTIFACTS, DOCS, AND DECKS, MADE COLLABORATIVE</p>
+              <p className="eyebrow mb-3">For AI-generated HTML</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
                 Turn Google Docs, Slides, and AI artifacts into beautiful HTML.
               </h1>
-              <p className="text-base leading-relaxed text-muted-foreground mb-5 max-w-lg">
-                Paste a shared Google Doc or Slides deck, AI-generated HTML, or
-                any web page. Get a polished editable doc you can comment on,
-                edit live with your team, share, and publish as a website.
+              <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
+                Paste a shared Google Doc, Slides deck, or any web page. We
+                turn it into a polished page you can edit live, comment on,
+                and publish.
               </p>
-              <div className="mb-5 grid max-w-lg grid-cols-2 gap-2 text-xs text-foreground/80">
-                <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5" style={{ borderColor: 'var(--border)' }}>
-                  <MessageSquare className="size-3.5 text-accent" />
-                  <span>Inline comments</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5" style={{ borderColor: 'var(--border)' }}>
-                  <Users className="size-3.5 text-accent" />
-                  <span>Live group editing</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5" style={{ borderColor: 'var(--border)' }}>
-                  <Link2 className="size-3.5 text-accent" />
-                  <span>Shareable links</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5" style={{ borderColor: 'var(--border)' }}>
-                  <Globe2 className="size-3.5 text-accent" />
-                  <span>Publish website</span>
-                </div>
-              </div>
-              <div className="space-y-2.5 max-w-lg">
-                {/* 1. Link */}
+
+              <div className="space-y-3 max-w-lg">
+                {/* Primary CTA — Paste link → AI-redesigned page */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     {detectedHeroLinkType === 'google-slides' ? (
@@ -366,19 +353,19 @@ export function LandingPage() {
                         setHeroLinkError('')
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') handleHeroLinkImport() }}
-                      className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-background border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     />
                   </div>
                   <button
                     onClick={handleHeroLinkImport}
                     disabled={!heroLinkUrl || heroLinkLoading}
-                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                   >
                     {heroLinkLoading ? (
                       <Loader2 className="size-4 animate-spin" />
                     ) : (
                       <>
-                        Go
+                        Convert
                         <ArrowRight className="size-4" />
                       </>
                     )}
@@ -393,68 +380,56 @@ export function LandingPage() {
                   <p className="text-xs text-destructive">{heroLinkError}</p>
                 )}
 
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <div className="flex-1 h-px bg-border" />
-                  <span>or</span>
-                  <div className="flex-1 h-px bg-border" />
-                </div>
-
-                {/* 2. Paste HTML — same height as URL input */}
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                {/* Disclosure for the secondary import paths. Native
+                    <details> avoids extra state — most visitors never
+                    open it, and the ones who do click once and keep
+                    it open. Marker is hidden via the global CSS rule. */}
+                <details className="group">
+                  <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5">
+                    <ArrowRight className="size-3 transition-transform group-open:rotate-90" />
+                    Have raw HTML or a .html file?
+                  </summary>
+                  <div className="mt-3 space-y-2.5 pl-4 border-l-2 border-border">
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                        <input
+                          type="text"
+                          placeholder="Paste HTML from Claude, ChatGPT, etc."
+                          value={heroHtml}
+                          onChange={(e) => setHeroHtml(e.target.value)}
+                          className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent font-mono"
+                        />
+                      </div>
+                      <button
+                        onClick={handleHeroHtmlImport}
+                        disabled={!heroHtml || heroHtmlLoading}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted/50 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {heroHtmlLoading ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          'Import'
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => document.getElementById('hero-file-upload')?.click()}
+                      disabled={heroHtmlLoading}
+                      className="text-xs text-accent hover:text-accent-deep inline-flex items-center gap-1.5"
+                    >
+                      <Upload className="size-3.5" />
+                      Or upload a .html file
+                    </button>
                     <input
-                      type="text"
-                      placeholder="Paste HTML code from Claude, ChatGPT, etc."
-                      value={heroHtml}
-                      onChange={(e) => setHeroHtml(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent font-mono"
+                      id="hero-file-upload"
+                      type="file"
+                      accept=".html,.htm,text/html"
+                      className="hidden"
+                      onChange={handleHeroFileUpload}
                     />
                   </div>
-                  <button
-                    onClick={handleHeroHtmlImport}
-                    disabled={!heroHtml || heroHtmlLoading}
-                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {heroHtmlLoading ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <>
-                        Go
-                        <ArrowRight className="size-4" />
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <div className="flex-1 h-px bg-border" />
-                  <span>or</span>
-                  <div className="flex-1 h-px bg-border" />
-                </div>
-
-                {/* 3. Upload file — colored button */}
-                <button
-                  onClick={() => document.getElementById('hero-file-upload')?.click()}
-                  disabled={heroHtmlLoading}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {heroHtmlLoading ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Upload className="size-4" />
-                      Upload .html file
-                    </>
-                  )}
-                </button>
-                <input
-                  id="hero-file-upload"
-                  type="file"
-                  accept=".html,.htm,text/html"
-                  className="hidden"
-                  onChange={handleHeroFileUpload}
-                />
+                </details>
               </div>
 
               {/* Hidden import dialog for paste-to-import detection */}
@@ -467,75 +442,126 @@ export function LandingPage() {
               />
             </div>
 
-            {/* Right: Illustration */}
-            <div className="relative hidden md:flex md:flex-col">
+            {/* Right: Editor mock. Renders like a real document with
+                editable regions, a comment thread, and a named live
+                cursor — the things people actually came to see. The
+                "Live" pill in the top corner echoes the hosted-page
+                badge from the dashboard. */}
+            <div className="relative hidden md:block">
               <div
-                className="relative bg-card rounded-xl border shadow-lg overflow-hidden"
+                className="relative bg-white rounded-xl border shadow-2xl overflow-hidden"
                 style={{ borderColor: 'var(--border)' }}
               >
+                {/* Window chrome */}
                 <div
-                  className="p-4 border-b bg-muted/30"
+                  className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/40"
                   style={{ borderColor: 'var(--border)' }}
                 >
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="size-6 rounded-full bg-[#d97757]" />
-                    <span className="text-xs font-medium text-muted-foreground">Google Docs / Slides</span>
+                  <div className="size-2.5 rounded-full bg-red-400/70" />
+                  <div className="size-2.5 rounded-full bg-yellow-400/70" />
+                  <div className="size-2.5 rounded-full bg-green-400/70" />
+                  <div className="ml-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Globe2 className="size-3" />
+                    html-docs.com/site/q3-launch
                   </div>
-                  <div className="bg-muted rounded-lg p-3">
-                    <code className="text-xs text-muted-foreground font-mono">
-                      {'Product plan, meeting notes, slide deck...'}
-                      <span className="animate-pulse">|</span>
-                    </code>
-                  </div>
-                </div>
-
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                  <div className="size-9 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-lg">
-                    <ArrowRight className="size-4" />
+                  <div className="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-medium">
+                    <Globe2 className="size-2.5" />
+                    Live
                   </div>
                 </div>
 
-                <div className="p-4 bg-white">
-                  <div className="flex items-center gap-2 mb-3">
-                    <FileText className="size-4 text-accent" />
-                    <span className="text-xs font-medium">Beautiful HTML Doc</span>
+                {/* Doc body — a real-looking document with
+                    region outlines (the editor's hover affordance),
+                    a comment thread popped on a paragraph, and a
+                    named cursor sitting next to it. */}
+                <div className="p-6 bg-white relative">
+                  <div className="space-y-3">
+                    <h3 className="font-serif text-lg font-semibold text-foreground rounded ring-1 ring-accent/30 ring-offset-2 ring-offset-white px-1 -mx-1">
+                      Q3 product launch
+                    </h3>
+                    <p className="text-xs text-foreground/80 leading-relaxed rounded px-1 -mx-1">
+                      Ship the redesigned dashboard, publish at /site/&lt;slug&gt;, and roll
+                      out inline comments to the beta cohort.
+                    </p>
+                    <p className="text-xs text-foreground/80 leading-relaxed rounded px-1 -mx-1 relative">
+                      <span className="bg-yellow-100/70">Real-time collaboration</span> is the headline
+                      feature — multiplayer cursors, live comments, no setup.
+                      {/* Comment thread popout */}
+                      <span className="absolute -right-3 top-full mt-2 w-48 rounded-lg border bg-card shadow-lg p-2.5 z-10" style={{ borderColor: 'var(--border)' }}>
+                        <span className="flex items-center gap-1.5 mb-1">
+                          <span className="size-4 rounded-full bg-blue-500 flex items-center justify-center text-[8px] text-white font-medium">A</span>
+                          <span className="text-[10px] font-medium">Andrej</span>
+                          <span className="text-[9px] text-muted-foreground">2m</span>
+                        </span>
+                        <span className="block text-[10px] text-foreground/80 leading-snug">
+                          Love the &ldquo;no setup&rdquo; framing — keep it.
+                        </span>
+                      </span>
+                    </p>
+                    <p className="text-xs text-foreground/80 leading-relaxed rounded px-1 -mx-1 mt-12">
+                      Target ship date: end of next sprint.
+                    </p>
                   </div>
-                  <div className="space-y-2">
-                    <div className="h-4 bg-foreground/80 rounded w-3/4" />
-                    <div className="h-3 bg-muted-foreground/30 rounded w-full" />
-                    <div className="h-3 bg-muted-foreground/30 rounded w-5/6" />
+
+                  {/* Live cursor */}
+                  <div className="absolute right-12 top-[88px] flex items-start gap-1 pointer-events-none">
+                    <svg viewBox="0 0 16 16" className="size-3.5 text-blue-500 fill-current rotate-12">
+                      <path d="M2 2l5 12 2-5 5-2L2 2z" />
+                    </svg>
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-medium text-white bg-blue-500 -ml-1 mt-3">
+                      Andrej
+                    </span>
                   </div>
-                  <div className="mt-4 flex items-center gap-2">
+                </div>
+
+                {/* Footer: collaborators */}
+                <div
+                  className="flex items-center justify-between px-4 py-2.5 border-t bg-muted/30"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div className="flex items-center gap-2">
                     <div className="flex -space-x-2">
-                      <div className="size-6 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-[10px] text-white font-medium">
-                        A
-                      </div>
-                      <div className="size-6 rounded-full bg-green-500 border-2 border-white flex items-center justify-center text-[10px] text-white font-medium">
-                        B
-                      </div>
+                      <div className="size-5 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-[9px] text-white font-medium">A</div>
+                      <div className="size-5 rounded-full bg-green-500 border-2 border-white flex items-center justify-center text-[9px] text-white font-medium">B</div>
+                      <div className="size-5 rounded-full bg-purple-500 border-2 border-white flex items-center justify-center text-[9px] text-white font-medium">M</div>
                     </div>
-                    <span className="text-[10px] text-muted-foreground">2 collaborators</span>
+                    <span className="text-[10px] text-muted-foreground">3 editing now</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <MessageSquare className="size-3" />
+                    2 open comments
                   </div>
                 </div>
-              </div>
-              <div className="mt-auto grid gap-2.5 pt-5">
-                <HeroStep
-                  number="1"
-                  title="Start with docs, decks, or AI artifacts"
-                  body="Paste a shared Google file, import a web page, paste HTML, or upload an .html file."
-                />
-                <HeroStep
-                  number="2"
-                  title="Convert to beautiful HTML"
-                  body="AI styling turns Google Docs and Slides into polished editable regions."
-                />
-                <HeroStep
-                  number="3"
-                  title="Edit, share, and publish"
-                  body="Collaborate with comments and live edits, then publish as a public website."
-                />
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How it works — pulled out of the hero column so it has
+          breathing room and doesn't compete with the editor mock. */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-12">
+          <p className="eyebrow mb-2">How it works</p>
+          <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight mb-8">
+            From source to live page in three steps.
+          </h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            <HeroStep
+              number="1"
+              title="Start with docs, decks, or AI artifacts"
+              body="Paste a shared Google file, import a web page, paste HTML, or upload an .html file."
+            />
+            <HeroStep
+              number="2"
+              title="Convert to beautiful HTML"
+              body="AI styling turns Google Docs and Slides into polished editable regions."
+            />
+            <HeroStep
+              number="3"
+              title="Edit, share, and publish"
+              body="Collaborate with comments and live edits, then publish as a public website."
+            />
           </div>
         </div>
       </section>
@@ -553,6 +579,18 @@ export function LandingPage() {
           </div>
           <Carousel opts={{ align: 'start', loop: true }} className="relative">
             <CarouselContent>
+              {/* Ryan Carson — prioritized first per request. TODO:
+                  paste the actual quote from
+                  https://x.com/ryancarson/status/2052857429373673482
+                  and drop in the avatar URL from his X profile. */}
+              <CarouselItem className="md:basis-1/2 lg:basis-1/3">
+                <TestimonialCard
+                  quote="[paste Ryan's quote from the linked tweet]"
+                  author="Ryan Carson"
+                  detail="@ryancarson"
+                  href="https://x.com/ryancarson/status/2052857429373673482"
+                />
+              </CarouselItem>
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">
                 <TestimonialCard
                   quote="HTML is the new markdown. I've stopped writing markdown files for almost everything and switched to using Claude Code to generate HTML for me."
@@ -569,15 +607,6 @@ export function LandingPage() {
                   detail="@karpathy"
                   href="https://x.com/karpathy/status/2053872850101285137"
                   avatarUrl="https://pbs.twimg.com/profile_images/1296667294148382721/9Pr6XrPB_normal.jpg"
-                />
-              </CarouselItem>
-              <CarouselItem className="md:basis-1/2 lg:basis-1/3">
-                <TestimonialCard
-                  quote="oh yeah!"
-                  author="Marc Andreessen"
-                  detail="@pmarca"
-                  href="https://x.com/pmarca/status/2053337706110066813"
-                  avatarUrl="https://pbs.twimg.com/profile_images/1820716712234303489/9GpKDZjq_normal.jpg"
                 />
               </CarouselItem>
             </CarouselContent>
@@ -625,8 +654,16 @@ function TestimonialCard({
   author: string
   detail: string
   href?: string
-  avatarUrl: string
+  /** Twitter CDN URL (https://pbs.twimg.com/profile_images/...). When
+   *  omitted, the card falls back to colored initials so we can ship a
+   *  testimonial without scraping the avatar first. */
+  avatarUrl?: string
 }) {
+  const initials = author
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
   return (
     <figure className="flex h-full flex-col rounded-lg border bg-card p-4" style={{ borderColor: 'var(--border)' }}>
       <blockquote className="font-serif text-base leading-snug text-foreground">
@@ -634,12 +671,18 @@ function TestimonialCard({
       </blockquote>
       <figcaption className="mt-4 flex items-center justify-between gap-3 text-xs">
         <span className="flex min-w-0 items-center gap-2.5">
-          <img
-            src={avatarUrl}
-            alt=""
-            className="size-8 shrink-0 rounded-full bg-muted object-cover"
-            loading="lazy"
-          />
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="size-8 shrink-0 rounded-full bg-muted object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <span className="size-8 shrink-0 rounded-full bg-accent/15 text-accent text-[11px] font-semibold flex items-center justify-center">
+              {initials}
+            </span>
+          )}
           <span className="min-w-0">
             <span className="block truncate font-medium text-foreground">{author}</span>
             <span className="block truncate text-muted-foreground">{detail}</span>
