@@ -579,9 +579,7 @@ export function LandingPage() {
           </div>
           <Carousel opts={{ align: 'start', loop: true }} className="relative">
             <CarouselContent>
-              {/* Ryan Carson — prioritized first per request. Avatar
-                  served from /public/ryan-carson.jpg (drop the image
-                  there if it ever needs swapping). */}
+              {/* Ryan Carson — prioritized first per request. */}
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">
                 <TestimonialCard
                   quote="Might be switching out my .md for .html. Makes so much sense once you think about it."
@@ -589,7 +587,7 @@ export function LandingPage() {
                   role="4× founder"
                   detail="@ryancarson"
                   href="https://x.com/ryancarson/status/2052857429373673482"
-                  avatarUrl="https://pbs.twimg.com/profile_images/2050158582281166848/pJrm4-yq_normal.jpg"
+                  avatarUrl="https://pbs.twimg.com/profile_images/2016785876261679104/LJFhaQ17_normal.jpg"
                 />
               </CarouselItem>
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">
