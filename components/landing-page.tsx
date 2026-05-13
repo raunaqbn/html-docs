@@ -21,6 +21,11 @@ import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { importDocument, importFromLink } from '@/lib/actions/documents'
 import {
+  buildClipboardImportHtml,
+  getClipboardImageFiles,
+  looksLikeHtmlMarkup,
+} from '@/lib/clipboard-import'
+import {
   Carousel,
   CarouselContent,
   CarouselItem,
@@ -86,12 +91,6 @@ function getArtifactLabel(kind: 'google-doc' | 'google-slides' | 'url' | null): 
     default:
       return 'link'
   }
-}
-
-function looksLikeHtmlMarkup(value: string): boolean {
-  return /<!doctype\s+html/i.test(value) ||
-    /<(html|head|body|style|script|main|section|article|div|p|h[1-6]|ul|ol|li|table|blockquote|pre|br|span|strong|em|a|img)\b[^>]*>/i
-      .test(value)
 }
 
 /**
@@ -193,11 +192,28 @@ export function LandingPage() {
     reader.readAsText(file)
   }, [router])
 
+  const handleHeroContentPaste = useCallback(async (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const imageFiles = getClipboardImageFiles(e.clipboardData)
+    if (imageFiles.length === 0) return
+
+    e.preventDefault()
+    e.stopPropagation()
+    try {
+      const text = e.clipboardData.getData('text') || ''
+      const content = await buildClipboardImportHtml(text, imageFiles)
+      setHeroHtml((current) => [current.trim(), content].filter(Boolean).join('\n'))
+    } catch (err) {
+      console.error('Failed to read pasted image:', err)
+    }
+  }, [])
+
   // Paste-to-import detection
   useEffect(() => {
-    const handlePaste = (e: ClipboardEvent) => {
+    const handlePaste = async (e: ClipboardEvent) => {
       const text = e.clipboardData?.getData('text') || ''
+      const imageFiles = getClipboardImageFiles(e.clipboardData)
       if (
+        imageFiles.length > 0 ||
         text.includes('<!DOCTYPE') ||
         text.includes('<html') ||
         (text.includes('<') &&
@@ -209,10 +225,17 @@ export function LandingPage() {
             text.includes('<body')))
       ) {
         e.preventDefault()
-        setPrefillHtml(text)
-        setShowImportDialog(true)
-        setShowPasteToast(true)
-        setTimeout(() => setShowPasteToast(false), 3000)
+        try {
+          const content = imageFiles.length > 0
+            ? await buildClipboardImportHtml(text, imageFiles)
+            : text
+          setPrefillHtml(content)
+          setShowImportDialog(true)
+          setShowPasteToast(true)
+          setTimeout(() => setShowPasteToast(false), 3000)
+        } catch (err) {
+          console.error('Failed to read pasted image:', err)
+        }
       }
     }
 
@@ -284,7 +307,7 @@ export function LandingPage() {
           <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center">
             <Sparkles className="size-4 text-accent" />
           </div>
-          <p className="text-sm">Looks like HTML — ready to import?</p>
+          <p className="text-sm">Ready to import pasted content?</p>
         </div>
       )}
 
@@ -401,9 +424,10 @@ export function LandingPage() {
                         <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                         <input
                           type="text"
-                          placeholder="Paste document text or HTML"
+                          placeholder="Paste document text, images, or HTML"
                           value={heroHtml}
                           onChange={(e) => setHeroHtml(e.target.value)}
+                          onPaste={handleHeroContentPaste}
                           className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent font-mono"
                         />
                       </div>
@@ -556,7 +580,7 @@ export function LandingPage() {
             <HeroStep
               number="1"
               title="Start with docs, decks, or AI artifacts"
-              body="Paste a shared Google file, import a web page, paste document text or HTML, or upload an .html file."
+              body="Paste a shared Google file, import a web page, paste document text, images, or HTML, or upload an .html file."
             />
             <HeroStep
               number="2"

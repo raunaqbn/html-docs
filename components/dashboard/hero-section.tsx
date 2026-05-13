@@ -66,7 +66,7 @@ export function HeroSection() {
           <HeroCard
             icon={<Upload className="size-5" />}
             title="Import document"
-            description="Drop .html or paste text or markup."
+            description="Drop .html or paste text, images, or markup."
             onClick={() => setImportOpen(true)}
           />
           <HeroCard

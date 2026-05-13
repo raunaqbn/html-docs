@@ -20,6 +20,12 @@ import {
   importFromLink,
   importDocument,
 } from '@/lib/actions/documents'
+import {
+  buildClipboardImportHtml,
+  getClipboardImageFiles,
+  looksLikeHtmlMarkup,
+  readClipboardImportHtml,
+} from '@/lib/clipboard-import'
 
 interface ImportDialogProps {
   onImport: () => void
@@ -112,12 +118,6 @@ function getLinkImportSteps(type: DetectedLinkType | null): string[] {
     default:
       return WEB_PAGE_IMPORT_STEPS
   }
-}
-
-function looksLikeHtmlMarkup(value: string): boolean {
-  return /<!doctype\s+html/i.test(value) ||
-    /<(html|head|body|style|script|main|section|article|div|p|h[1-6]|ul|ol|li|table|blockquote|pre|br|span|strong|em|a|img)\b[^>]*>/i
-      .test(value)
 }
 
 export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger, openInNewTab }: ImportDialogProps) {
@@ -283,12 +283,28 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
 
   const handlePaste = async () => {
     try {
-      const text = await navigator.clipboard.readText()
-      if (text) {
-        setHtmlContent(text)
+      const content = await readClipboardImportHtml()
+      if (content) {
+        setHtmlContent(content)
       }
-    } catch {
-      // Clipboard API not available, user can paste manually
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Could not read clipboard.')
+    }
+  }
+
+  const handleTextareaPaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const imageFiles = getClipboardImageFiles(e.clipboardData)
+    if (imageFiles.length === 0) return
+
+    e.preventDefault()
+    e.stopPropagation()
+    setSubmitError('')
+    try {
+      const text = e.clipboardData.getData('text') || ''
+      const content = await buildClipboardImportHtml(text, imageFiles)
+      setHtmlContent((current) => [current.trim(), content].filter(Boolean).join('\n'))
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Could not import pasted image.')
     }
   }
 
@@ -314,7 +330,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Paste a link, upload an HTML file, or paste document text or HTML.
+            Paste a link, upload an HTML file, or paste document text, images, or HTML.
           </DialogDescription>
         </DialogHeader>
         
@@ -454,7 +470,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               </div>
               <Textarea
                 id="html-paste"
-                placeholder="Paste document text or HTML here...
+                placeholder="Paste document text, images, or HTML here...
 
 Example:
 Project Plan
@@ -463,9 +479,10 @@ Goals
 - Launch the first draft
 - Review with the team
 
-Or paste full HTML markup."
+Or paste screenshots and full HTML markup."
                 value={htmlContent}
                 onChange={(e) => setHtmlContent(e.target.value)}
+                onPaste={handleTextareaPaste}
                 className="h-[200px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
