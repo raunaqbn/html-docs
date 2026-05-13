@@ -323,4 +323,15 @@ article[data-blank-doc] div.todo > span:empty::before {
   pointer-events: none;
   font-style: normal;
 }
+
+/* Divider, image, embed: no placeholder. <hr> is a void element and
+   the user can't click into it anyway; a "Click to edit..." prompt
+   is misleading. The figure / iframe rules above already handle
+   their own empty-state hints. */
+article[data-blank-doc] hr[data-editable-region]:empty::before,
+article[data-blank-doc] figure[data-editable-region]:empty::before,
+article[data-blank-doc] iframe[data-editable-region]:empty::before {
+  content: none;
+  display: none;
+}
 `

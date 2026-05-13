@@ -187,20 +187,42 @@ export function useBlockKeymap({
       if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
 
       const regionEl = findRegion(range.startContainer)
-      if (!regionEl) return
+      const debug = (...args: unknown[]) =>
+        // eslint-disable-next-line no-console
+        console.log('[arrow-nav]', e.key, ...args)
+      if (!regionEl) {
+        debug('no region found for caret container', range.startContainer)
+        return
+      }
 
       const direction = e.key === 'ArrowUp' ? 'up' : 'down'
-      // Only intercept when the caret is on the first / last visual line
-      // of the current region — otherwise let the browser handle
-      // intra-block multi-line nav as usual.
-      if (!isCaretOnEdge(regionEl, range, direction)) return
-
+      // Edge detection was the v1 design — only intercept when the
+      // caret is visually on the first/last line of the block. In
+      // practice this is brittle (zero-width caret rects, line-height
+      // discrepancies) and most blocks in a Notion-style editor are
+      // single-line anyway. Simpler approach: ALWAYS hop to the
+      // sibling region on ArrowUp/Down. The user can use
+      // Home/End/Left/Right for intra-block nav. If we ever need the
+      // edge-detection back for multi-line paragraphs, gate it behind
+      // a check like `regionEl.getBoundingClientRect().height > N *
+      // lineHeight`.
       const all = Array.from(
         shadowRoot.querySelectorAll('[data-editable-region]'),
       ) as HTMLElement[]
       const idx = all.indexOf(regionEl)
       const target = direction === 'up' ? all[idx - 1] : all[idx + 1]
-      if (!target) return
+      if (!target) {
+        debug(
+          'no sibling region in direction',
+          direction,
+          'idx',
+          idx,
+          'of',
+          all.length,
+        )
+        return
+      }
+      debug('hopping from', regionEl.getAttribute('data-editable-region'), 'to', target.getAttribute('data-editable-region'))
 
       e.preventDefault()
       e.stopPropagation()

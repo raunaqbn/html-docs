@@ -1003,20 +1003,98 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     })
   }, [blockMenu, document.id, reloadDoc])
 
-  const handleDeleteBlock = useCallback(async () => {
+  // Optimistic delete: rewrite html_content client-side via DOMParser,
+  // patch local state immediately, then fire deleteRegion in the
+  // background. Avoids the ~300-500ms server round-trip showing up as
+  // a stutter between the user pressing Backspace / Delete and the
+  // block actually disappearing. On server failure: toast + refetch
+  // to repair divergence.
+  const optimisticDelete = useCallback(
+    (regionKey: string, focusPrev: boolean) => {
+      // Look up previous region's key BEFORE we mutate anything, so we
+      // can drop the cursor there post-delete.
+      let prevKey: string | undefined
+      const root = shadowRootRef.current
+      if (root && focusPrev) {
+        const all = Array.from(
+          root.querySelectorAll('[data-editable-region]'),
+        ) as HTMLElement[]
+        const target = root.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        ) as HTMLElement | null
+        if (target) {
+          const idx = all.indexOf(target)
+          if (idx > 0) {
+            prevKey = all[idx - 1].getAttribute('data-editable-region') ?? undefined
+          }
+        }
+      }
+
+      // Rewrite html_content client-side to remove the region's element.
+      // DOMParser is available in the browser; this code only ever runs
+      // client-side (component is "use client").
+      const currentHtml = document.html_content
+      let newHtml = currentHtml
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(currentHtml, 'text/html')
+        const el = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        )
+        if (el) {
+          const parent = el.parentElement
+          el.remove()
+          // If we just emptied the parent ul/ol, drop it too — otherwise
+          // an empty list leaves stray vertical spacing.
+          if (
+            parent &&
+            (parent.tagName === 'UL' || parent.tagName === 'OL') &&
+            parent.children.length === 0
+          ) {
+            parent.remove()
+          }
+          newHtml = parsed.documentElement.outerHTML
+        }
+      } catch (e) {
+        console.warn('[document-viewer] optimistic delete shell rewrite failed:', e)
+        // Fall back to optimistic regions removal only — the dangling
+        // {{placeholder}} would briefly show as text but the server
+        // response below repairs it.
+      }
+
+      reloadDoc(prevKey, {
+        newHtml,
+        removedRegionKeys: [regionKey],
+      })
+
+      // Fire the server delete in the background. Don't await — the
+      // user already sees the block gone. On failure, toast and refetch.
+      deleteRegion(document.id, regionKey)
+        .then((result) => {
+          if (!result.ok) {
+            toast.error(`Couldn't delete block: ${result.error}`)
+            void getDocument(document.id).then((fresh) => {
+              if (fresh) setDocument(fresh)
+            })
+          }
+        })
+        .catch((e) => {
+          console.error('[document-viewer] background delete failed:', e)
+          toast.error('Block delete failed — refreshing')
+          void getDocument(document.id).then((fresh) => {
+            if (fresh) setDocument(fresh)
+          })
+        })
+    },
+    [document.id, document.html_content, reloadDoc],
+  )
+
+  const handleDeleteBlock = useCallback(() => {
     if (!blockMenu) return
     const { regionKey } = blockMenu
     setBlockMenu(null)
-    const result = await deleteRegion(document.id, regionKey)
-    if (!result.ok) {
-      toast.error(`Couldn't delete: ${result.error}`)
-      return
-    }
-    reloadDoc(undefined, {
-      newHtml: result.newHtml,
-      removedRegionKeys: [regionKey],
-    })
-  }, [blockMenu, document.id, reloadDoc])
+    optimisticDelete(regionKey, false)
+  }, [blockMenu, optimisticDelete])
 
   const handleMoveBlockUp = useCallback(async () => {
     if (!blockMenu) return
@@ -1076,9 +1154,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
       perf.start('slash')
       if (ctx.regionIsBlank) {
-        // Empty current region — convert in place. Skip the prior
-        // updateRegion('') because convertRegionType already wipes /
-        // resets content per type.
+        // Wipe content first so the typed "/" + filter doesn't leak
+        // into the converted block. The slash trigger rewinds the
+        // local DOM via preSlashSnapshot, but the per-keystroke
+        // auto-save (500ms debounce in shadow-dom-viewer) may have
+        // already persisted "/" to editable_regions. convertRegionType
+        // reads sourceContent from the DB and carries it into the new
+        // block for non-insertOnly types — so without this explicit
+        // wipe the user sees a stray "/" inside the new bullet /
+        // heading / etc.
+        await updateRegion(document.id, regionKey, '')
         const result = await convertRegionType(document.id, regionKey, type.id, mediaUrl)
         perf.mark('slash', 'convert-end')
         if (!result.ok) {
@@ -1206,22 +1291,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [document.id, document.regions, reloadDoc],
   )
 
-  // Backspace on an empty block deletes it. Surfaces the most-discoverable
-  // way to remove a block — the ⋮→Delete menu works too, but new users
-  // expect Backspace.
+  // Backspace on an empty block deletes it AND moves cursor to the
+  // end of the previous block. Optimistic — the block disappears
+  // instantly and the focus jumps without waiting for the server.
   const handleDeleteEmptyBlock = useCallback(
-    async (regionKey: string) => {
-      const result = await deleteRegion(document.id, regionKey)
-      if (!result.ok) {
-        toast.error(`Couldn't delete block: ${result.error}`)
-        return
-      }
-      reloadDoc(undefined, {
-        newHtml: result.newHtml,
-        removedRegionKeys: [regionKey],
-      })
+    (regionKey: string) => {
+      optimisticDelete(regionKey, true)
     },
-    [document.id, reloadDoc],
+    [optimisticDelete],
   )
 
   // Empty-bullet + Enter → convert li to paragraph (Notion behavior).
