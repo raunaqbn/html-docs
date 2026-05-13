@@ -1054,9 +1054,9 @@ export async function createBlankDocument(
 }
 
 /**
- * Get all documents for the current user. Admins (via ADMIN_USER_EMAILS /
- * ADMIN_USER_IDS env) see every document in the system, ordered the same
- * way, so they can support users without going through Supabase Studio.
+ * Get documents owned by the current user. The user-facing dashboard should
+ * stay personal even for admins; global document visibility belongs in
+ * /admin, which uses the service-role client explicitly.
  */
 export async function getDocuments() {
   const supabase = await createClient()
@@ -1064,21 +1064,6 @@ export async function getDocuments() {
 
   if (!user) {
     return []
-  }
-
-  if (isAdmin(user)) {
-    // Use the service-role client so RLS doesn't filter — the env-var
-    // allowlist is the authoritative gate for admin access.
-    const admin = createAdminClient()
-    const { data: documents, error } = await admin
-      .from('documents')
-      .select('*')
-      .order('updated_at', { ascending: false })
-    if (error) {
-      console.error('[v0] Get documents (admin) error:', error)
-      return []
-    }
-    return documents as Document[]
   }
 
   const { data: documents, error } = await supabase
