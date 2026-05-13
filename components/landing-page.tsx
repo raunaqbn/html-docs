@@ -88,6 +88,12 @@ function getArtifactLabel(kind: 'google-doc' | 'google-slides' | 'url' | null): 
   }
 }
 
+function looksLikeHtmlMarkup(value: string): boolean {
+  return /<!doctype\s+html/i.test(value) ||
+    /<(html|head|body|style|script|main|section|article|div|p|h[1-6]|ul|ol|li|table|blockquote|pre|br|span|strong|em|a|img)\b[^>]*>/i
+      .test(value)
+}
+
 /**
  * Marketing landing page shown to anonymous visitors. Authenticated users
  * are redirected server-side to /documents in app/page.tsx, so this
@@ -153,11 +159,11 @@ export function LandingPage() {
     setHeroHtmlLoading(true)
     setHeroImportKind('html')
     try {
-      const doc = await importDocument(heroHtml)
+      const doc = await importDocument(heroHtml, undefined, 'paste')
       localStorage.setItem('pendingClaimDocId', doc.id)
       router.push(`/documents/${doc.id}`)
     } catch (err) {
-      console.error('Failed to import HTML:', err)
+      console.error('Failed to import pasted document:', err)
     } finally {
       setHeroHtmlLoading(false)
       setHeroImportKind(null)
@@ -174,7 +180,7 @@ export function LandingPage() {
       setHeroHtmlLoading(true)
       setHeroImportKind('upload')
       try {
-        const doc = await importDocument(html, file.name.replace(/\.html?$/i, ''))
+        const doc = await importDocument(html, file.name.replace(/\.html?$/i, ''), 'upload')
         localStorage.setItem('pendingClaimDocId', doc.id)
         router.push(`/documents/${doc.id}`)
       } catch (err) {
@@ -236,8 +242,8 @@ export function LandingPage() {
         }
       case 'html':
         return {
-          title: 'Importing HTML',
-          description: 'Turning pasted HTML into an editable collaborative document.',
+          title: 'Importing document',
+          description: 'Turning pasted content into an editable collaborative document.',
           status: 'Parsing the document and creating editable regions.',
         }
       case 'upload':
@@ -318,14 +324,14 @@ export function LandingPage() {
         <div className="mx-auto max-w-6xl px-8 py-10 md:py-14">
           <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-center">
             {/* Left: Copy + single primary CTA. The link input is the
-                magic path (AI-redesign); raw-HTML paste + .html upload
+                magic path (AI-redesign); document paste + .html upload
                 tuck behind a disclosure so the hero has one obvious
                 action. Feature pills moved to the bottom strip — no
                 point repeating them above the fold. */}
             <div>
-              <p className="eyebrow mb-3">For AI-generated HTML</p>
+              <p className="eyebrow mb-3">For documents and AI-generated HTML</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
-                Turn Google Docs, Slides, and AI artifacts into beautiful HTML.
+                Turn documents, slides, web pages, and AI artifacts into beautiful HTML.
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
                 Paste a shared Google Doc, Slides deck, or any web page. We
@@ -387,7 +393,7 @@ export function LandingPage() {
                 <details className="group">
                   <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1.5">
                     <ArrowRight className="size-3 transition-transform group-open:rotate-90" />
-                    Have raw HTML or a .html file?
+                    Have document text, HTML, or a .html file?
                   </summary>
                   <div className="mt-3 space-y-2.5 pl-4 border-l-2 border-border">
                     <div className="flex gap-2">
@@ -395,7 +401,7 @@ export function LandingPage() {
                         <FileCode2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                         <input
                           type="text"
-                          placeholder="Paste HTML from Claude, ChatGPT, etc."
+                          placeholder="Paste document text or HTML"
                           value={heroHtml}
                           onChange={(e) => setHeroHtml(e.target.value)}
                           className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent font-mono"
@@ -409,7 +415,7 @@ export function LandingPage() {
                         {heroHtmlLoading ? (
                           <Loader2 className="size-4 animate-spin" />
                         ) : (
-                          'Import'
+                          `Import ${heroHtml && !looksLikeHtmlMarkup(heroHtml) ? 'text' : ''}`.trim()
                         )}
                       </button>
                     </div>
@@ -550,11 +556,11 @@ export function LandingPage() {
             <HeroStep
               number="1"
               title="Start with docs, decks, or AI artifacts"
-              body="Paste a shared Google file, import a web page, paste HTML, or upload an .html file."
+              body="Paste a shared Google file, import a web page, paste document text or HTML, or upload an .html file."
             />
             <HeroStep
               number="2"
-              title="Convert to beautiful HTML"
+              title="Convert to an editable page"
               body="AI styling turns Google Docs and Slides into polished editable regions."
             />
             <HeroStep

@@ -77,7 +77,7 @@ export function HeroSection() {
           />
         </div>
 
-        {/* Single ImportDialog instance — both Import HTML and Convert
+        {/* Single ImportDialog instance — both Import document and Convert
             from link share it. The dialog already handles all three
             modes; the user picks once they're inside. */}
         <ImportDialog
