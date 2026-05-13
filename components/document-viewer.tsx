@@ -215,6 +215,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setCommentHighlights(highlights)
   }, [document.id])
 
+  // Mirror fetchCommentData into a ref so reloadDoc can call the latest
+  // version WITHOUT putting it in its dep list. Putting fetchCommentData
+  // (a useCallback that fires three setState calls) directly in
+  // reloadDoc's deps had a stable identity normally, but downstream
+  // callbacks holding reloadDoc as a dep would re-create on every state
+  // change, which surfaced as React error #185 (max update depth) when
+  // certain UI paths (profile menu, version history) interacted with
+  // the same callbacks.
+  const fetchCommentDataRef = useRef(fetchCommentData)
+  useEffect(() => {
+    fetchCommentDataRef.current = fetchCommentData
+  }, [fetchCommentData])
+
   useEffect(() => {
     fetchCommentData()
   }, [fetchCommentData])
@@ -651,12 +664,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         // reloads the page. Bumping commentRefreshKey also pokes the
         // CommentPanel to refetch its own local cache.
         try {
-          await fetchCommentData()
+          // Use the ref so reloadDoc itself doesn't need fetchCommentData
+          // in its deps — that was causing callback identity churn that
+          // tripped React error #185 in the profile/history click paths.
+          await fetchCommentDataRef.current()
           setCommentRefreshKey((k) => k + 1)
           if (typeof window !== 'undefined') {
-            // Diagnostic: keep a flag in window so we can verify in
-            // DevTools that fetchCommentData ran after each mutation.
-            // Helps debug "comments broken on mutated docs" reports.
             ;(window as Record<string, unknown>).__html_docs_last_comment_refresh = Date.now()
           }
         } catch (e) {
@@ -699,7 +712,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         router.refresh()
       }
     },
-    [document.id, router, fetchCommentData],
+    // fetchCommentData accessed via fetchCommentDataRef so it doesn't
+    // affect reloadDoc's identity (and therefore doesn't churn every
+    // downstream useCallback that depends on reloadDoc).
+    [document.id, router],
   )
 
   const handleAddBlockBelow = useCallback(

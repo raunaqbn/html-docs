@@ -1027,11 +1027,33 @@ export async function convertRegionType(
     const targetIsLi = target.is('li')
 
     if (targetIsLi && !blockType.wrap) {
-      // Was a list item; converting to non-list (e.g. paragraph). The
-      // <li> is being replaced by a non-li element; if it was the only
-      // <li> in its list, drop the empty list afterwards.
+      // Was a list item; converting to non-list (e.g. paragraph).
+      // We can't just .replaceWith — that leaves a <p> sitting INSIDE
+      // the <ul>, inheriting its left padding (the "indented after
+      // bullet" bug the user reported). Lift the new element OUT of
+      // the list:
+      //   • items BEFORE target → stay in the original list
+      //   • new element → placed AFTER the original list
+      //   • items AFTER target → moved into a fresh list of the same
+      //     type, placed after the new element (so trailing bullets
+      //     don't visually merge with the bullets above)
+      // If the original list ends up empty, remove it.
       const list = inList.first()
-      target.replaceWith($new)
+      const listTag = list.prop('tagName')?.toLowerCase() ?? 'ul'
+      const followingItems = target.nextAll('li')
+      // Detach trailing items into a new list (or none if target was
+      // last in the list).
+      const trailingList =
+        followingItems.length > 0
+          ? $(`<${listTag}></${listTag}>`).append(followingItems)
+          : null
+      target.remove()
+      // Place the new element right after the original list.
+      list.after($new)
+      if (trailingList) {
+        $new.after(trailingList)
+      }
+      // Drop the original list if it's now empty.
       if (list.children('li').length === 0) {
         list.remove()
       }
