@@ -15,6 +15,7 @@ import {
   FileCode2,
   Upload,
   Presentation,
+  Globe2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -320,9 +321,27 @@ export function LandingPage() {
               </h1>
               <p className="text-lg text-muted-foreground mb-8 max-w-lg">
                 Paste a shared Google Doc or Slides deck, AI-generated HTML, or
-                any web page. Get a polished editable doc you can comment on, share, and
-                update with your team.
+                any web page. Get a polished editable doc you can comment on,
+                edit live with your team, share, and publish as a website.
               </p>
+              <div className="mb-8 grid max-w-lg grid-cols-2 gap-2 text-sm text-foreground/80">
+                <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2" style={{ borderColor: 'var(--border)' }}>
+                  <MessageSquare className="size-4 text-accent" />
+                  <span>Inline comments</span>
+                </div>
+                <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2" style={{ borderColor: 'var(--border)' }}>
+                  <Users className="size-4 text-accent" />
+                  <span>Live group editing</span>
+                </div>
+                <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2" style={{ borderColor: 'var(--border)' }}>
+                  <Link2 className="size-4 text-accent" />
+                  <span>Shareable links</span>
+                </div>
+                <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2" style={{ borderColor: 'var(--border)' }}>
+                  <Globe2 className="size-4 text-accent" />
+                  <span>Publish website</span>
+                </div>
+              </div>
               <div className="space-y-3 max-w-lg">
                 {/* 1. Link */}
                 <div className="flex gap-2">
@@ -577,6 +596,10 @@ export function LandingPage() {
             <div className="flex items-center gap-2">
               <Eye className="size-4 text-accent" />
               <span>No account required to view</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Globe2 className="size-4 text-accent" />
+              <span>Publish as a public website</span>
             </div>
           </div>
         </div>
