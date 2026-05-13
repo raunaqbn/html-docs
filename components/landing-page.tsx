@@ -588,7 +588,7 @@ export function LandingPage() {
                   author="Ryan Carson"
                   detail="@ryancarson"
                   href="https://x.com/ryancarson/status/2052857429373673482"
-                  avatarUrl="/ryan-carson.jpg"
+                  avatarUrl="https://pbs.twimg.com/profile_images/2050158582281166848/pJrm4-yq_normal.jpg"
                 />
               </CarouselItem>
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">
