@@ -49,6 +49,10 @@ const FONT_GROUPS: Array<{
     fonts: [
       { label: 'Default', value: 'inherit', preview: 'inherit' },
       { label: 'Inter', value: 'Inter', preview: 'Inter, ui-sans-serif, system-ui, sans-serif' },
+      // Work Sans is loaded via next/font in app/layout.tsx; the picker
+      // exposes it here so users can apply it through execCommand. Value
+      // matches the family name the font file actually registers under.
+      { label: 'Work Sans', value: 'Work Sans', preview: '"Work Sans", ui-sans-serif, system-ui, sans-serif' },
       { label: 'System UI', value: 'system-ui', preview: 'system-ui, -apple-system, sans-serif' },
       { label: 'Helvetica', value: 'Helvetica', preview: 'Helvetica, Arial, sans-serif' },
       { label: 'Arial', value: 'Arial', preview: 'Arial, sans-serif' },

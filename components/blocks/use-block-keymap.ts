@@ -21,6 +21,15 @@ interface UseBlockKeymapOpts {
     regionKey: string,
     parts: { headHtml: string; tailHtml: string },
   ) => void | Promise<void>
+  /**
+   * Called when the user presses Backspace inside an EMPTY editable
+   * region. Caller deletes the region server-side. Skipped for the
+   * very first region in the doc (so we don't end up with zero
+   * editable surface). Non-empty Backspaces fall through to the
+   * browser default — proper "merge with previous block" Backspace
+   * behavior is more complex and queued for PR3.
+   */
+  onDeleteEmptyBlock: (regionKey: string) => void | Promise<void>
 }
 
 // Tags that get smart-Enter (split-into-sibling) behavior. Headings and
@@ -40,25 +49,34 @@ const SPLIT_TAGS = new Set(['LI'])
  * The hook attaches a single keydown listener on the shadow root and
  * filters by ancestor tag — cheap, no per-region wiring required.
  */
-export function useBlockKeymap({ shadowRoot, enabled, onSplit }: UseBlockKeymapOpts) {
+export function useBlockKeymap({
+  shadowRoot,
+  enabled,
+  onSplit,
+  onDeleteEmptyBlock,
+}: UseBlockKeymapOpts) {
   useEffect(() => {
     if (!enabled || !shadowRoot) return
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter') return
-      // Shift+Enter is the canonical "soft line break" — let the
-      // browser insert a <br>.
+    // Find the nearest [data-editable-region] ancestor for a node.
+    const findRegion = (node: Node | null): HTMLElement | null => {
+      while (node && node !== shadowRoot) {
+        if (
+          node.nodeType === 1 &&
+          (node as HTMLElement).hasAttribute?.('data-editable-region')
+        ) {
+          return node as HTMLElement
+        }
+        node = node.parentNode
+      }
+      return null
+    }
+
+    const handleEnter = (e: KeyboardEvent, range: Range) => {
+      // Shift+Enter is the canonical "soft line break" — browser inserts <br>.
       if (e.shiftKey) return
 
-      const sel =
-        (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
-        window.getSelection()
-      if (!sel || sel.rangeCount === 0) return
-      const range = sel.getRangeAt(0)
-
-      // Walk up to find:
-      //  - the nearest split-eligible block (e.g. <li>)
-      //  - the enclosing data-editable-region (so we have a region key)
+      // Walk up to find the nearest split-eligible block + region.
       let node: Node | null = range.startContainer
       let splitEl: HTMLElement | null = null
       let regionEl: HTMLElement | null = null
@@ -66,41 +84,93 @@ export function useBlockKeymap({ shadowRoot, enabled, onSplit }: UseBlockKeymapO
         if (node.nodeType === 1) {
           const el = node as HTMLElement
           if (!splitEl && SPLIT_TAGS.has(el.tagName)) splitEl = el
-          if (!regionEl && el.hasAttribute('data-editable-region')) {
-            regionEl = el
-          }
-          // Once we have both, stop walking — saves time in deep DOM.
+          if (!regionEl && el.hasAttribute('data-editable-region')) regionEl = el
           if (splitEl && regionEl) break
         }
         node = node.parentNode
       }
 
-      // Only intercept when both conditions hold: we're in a split-
-      // eligible tag AND the same element (or one inside it) is a
-      // region. Imported docs sometimes have <li>s without a region
-      // attribute (parser may have skipped); fall through to browser
-      // default for those so we don't break existing behavior.
       if (!splitEl || !regionEl || splitEl !== regionEl) return
 
       e.preventDefault()
       e.stopPropagation()
 
-      // Split point: capture the HTML before the caret (head) and
-      // after (tail). For the empty-li case (user presses Enter on
-      // an empty bullet) both are empty — that's a signal to the
-      // server-side splitRegion to drop the user out of the list,
-      // but for v1 we just pass empty strings and let the action
-      // create another empty <li>.
       const headHtml = htmlBeforeCaret(regionEl, range)
       const tailHtml = htmlAfterCaret(regionEl, range)
-
       const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
       void onSplit(regionKey, { headHtml, tailHtml })
     }
 
+    const handleBackspace = (e: KeyboardEvent, range: Range) => {
+      // Only act when the selection is collapsed at the very start of
+      // an editable region — otherwise Backspace deletes one character
+      // (browser default).
+      if (!range.collapsed) return
+
+      const regionEl = findRegion(range.startContainer)
+      if (!regionEl) return
+
+      // Caret must be at offset 0 of the FIRST text node in the region
+      // (or the region itself when it's truly empty). If there's any
+      // text or other content before the caret, fall through.
+      if (!isCaretAtRegionStart(regionEl, range)) return
+
+      // Region must be effectively empty for v1 delete-on-backspace
+      // (no text content). Non-empty caret-at-start would need the
+      // mergeRegionWithPrevious server action — queued for PR3.
+      const text = (regionEl.textContent ?? '').trim()
+      if (text !== '') return
+
+      // Don't delete the only / first remaining region in the doc; the
+      // user would end up with no editable surface to type in. We
+      // approximate "first region" by checking if there's any earlier
+      // region in the shadow root.
+      const firstRegion = shadowRoot.querySelector('[data-editable-region]')
+      if (firstRegion === regionEl) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
+      void onDeleteEmptyBlock(regionKey)
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== 'Backspace') return
+      const sel =
+        (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+        window.getSelection()
+      if (!sel || sel.rangeCount === 0) return
+      const range = sel.getRangeAt(0)
+      if (e.key === 'Enter') handleEnter(e, range)
+      else handleBackspace(e, range)
+    }
+
     shadowRoot.addEventListener('keydown', onKeyDown)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown)
-  }, [shadowRoot, enabled, onSplit])
+  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock])
+}
+
+// True when the caret is at the very start of the region's content —
+// i.e. there's no text or non-empty element before it. Walks the
+// region's nodes in order and stops at the caret container.
+function isCaretAtRegionStart(regionEl: HTMLElement, range: Range): boolean {
+  // Easy case: the caret is in the region itself at offset 0.
+  if (range.startContainer === regionEl && range.startOffset === 0) return true
+
+  // Walk text nodes from the start of the region. If we encounter any
+  // non-empty text before reaching the caret, the caret isn't at start.
+  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
+  let node: Node | null
+  while ((node = walker.nextNode())) {
+    if (node === range.startContainer) {
+      return range.startOffset === 0
+    }
+    if ((node.textContent ?? '').length > 0) return false
+  }
+  // Caret container wasn't a descendant text node we could walk to —
+  // fall back to "treat as not at start" so we don't accidentally
+  // delete something the user didn't intend.
+  return false
 }
 
 // Serialize the part of `regionEl` BEFORE the caret as innerHTML.

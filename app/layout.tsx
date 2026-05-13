@@ -1,26 +1,34 @@
 import type { Metadata } from 'next'
-import { Inter, Source_Serif_4, JetBrains_Mono } from 'next/font/google'
+import { Inter, Source_Serif_4, JetBrains_Mono, Work_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
 import { Toaster } from '@/components/ui/sonner'
 import { PageViewTracker } from '@/components/page-view-tracker'
 import './globals.css'
 
-const inter = Inter({ 
+const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
   display: 'swap',
 })
 
-const sourceSerif = Source_Serif_4({ 
+const sourceSerif = Source_Serif_4({
   subsets: ['latin'],
   variable: '--font-source-serif',
   display: 'swap',
 })
 
-const jetbrainsMono = JetBrains_Mono({ 
+const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains',
+  display: 'swap',
+})
+
+// Work Sans — added to the toolbar font picker. next/font self-hosts
+// the file so we don't need a Google Fonts <link> tag.
+const workSans = Work_Sans({
+  subsets: ['latin'],
+  variable: '--font-work-sans',
   display: 'swap',
 })
 
@@ -47,9 +55,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html 
-      lang="en" 
-      className={`${inter.variable} ${sourceSerif.variable} ${jetbrainsMono.variable} bg-background`}
+    <html
+      lang="en"
+      className={`${inter.variable} ${sourceSerif.variable} ${jetbrainsMono.variable} ${workSans.variable} bg-background`}
     >
       <body className="font-sans antialiased">
         <AuthProvider>

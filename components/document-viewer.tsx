@@ -816,10 +816,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [document.id, reloadDoc],
   )
 
+  // Backspace on an empty block deletes it. Surfaces the most-discoverable
+  // way to remove a block — the ⋮→Delete menu works too, but new users
+  // expect Backspace.
+  const handleDeleteEmptyBlock = useCallback(
+    async (regionKey: string) => {
+      const result = await deleteRegion(document.id, regionKey)
+      if (!result.ok) {
+        toast.error(`Couldn't delete block: ${result.error}`)
+        return
+      }
+      reloadDoc()
+    },
+    [document.id, reloadDoc],
+  )
+
   useBlockKeymap({
     shadowRoot,
     enabled: slashEnabled,
     onSplit: handleEnterSplit,
+    onDeleteEmptyBlock: handleDeleteEmptyBlock,
   })
 
   return (
