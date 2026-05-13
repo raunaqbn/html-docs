@@ -22,7 +22,13 @@ import { useRouter } from 'next/navigation'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { importDocument, importFromLink } from '@/lib/actions/documents'
-import { getDemoDocUrl, type DemoTip } from '@/lib/share-url'
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel'
 
 // Example prompt for users to copy.
 const EXAMPLE_PROMPT = `Generate a complete HTML document for [your topic]. Use inline CSS only, no external dependencies. Make it self-contained and ready to render.`
@@ -528,34 +534,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Compact tour strip — secondary affordance below the hero so
-          first-time visitors can poke at the actual product (in the
-          demo doc) without committing. Each card opens the demo with
-          the relevant ?tip=… so the destination is contextualised
-          rather than dropping into a generic page. */}
-      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-8">
-          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">Tour the features.</span>{' '}
-              Each card opens our demo doc — no signup needed.
-            </p>
-            <Link
-              href="/learn"
-              className="text-xs font-medium text-accent hover:text-accent-deep inline-flex items-center gap-1"
-            >
-              See all <ArrowRight className="size-3" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <TourMiniCard tip="slash" title="Slash commands" icon={<Sparkles className="size-4" />} />
-            <TourMiniCard tip="comments" title="Inline comments" icon={<MessageSquare className="size-4" />} />
-            <TourMiniCard tip="collab" title="Live collaboration" icon={<Users className="size-4" />} />
-            <TourMiniCard tip="publish" title="Publish a page" icon={<Globe2 className="size-4" />} />
-          </div>
-        </div>
-      </section>
-
       {/* How It Works */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-16">
@@ -627,27 +605,39 @@ export function LandingPage() {
               HTML is becoming the format for AI work.
             </h2>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            <TestimonialCard
-              quote="HTML is the highest-bandwidth way to share information. HTML Docs finally makes Claude-generated artifacts collaborative: editable, shareable, and commentable."
-              author="Senior tech lead"
-              detail="Meta"
-            />
-            <TestimonialCard
-              quote="I've started preferring HTML as an output format instead of Markdown. The chance of someone actually reading your spec, report, or PR writeup is much higher if it's in HTML."
-              author="Thariq"
-              detail="Claude Code"
-              href="https://x.com/trq212/status/2052809885763747935"
-              linkLabel="Read post"
-            />
-            <TestimonialCard
-              quote="Hot tip: ask for HTML. It gives models far more flexibility for graphics, layout, and even interactivity than markdown."
-              author="Andrej Karpathy"
-              detail="AI researcher"
-              href="https://x.com/karpathy/status/2053872850101285137"
-              linkLabel="Read post"
-            />
-          </div>
+          <Carousel opts={{ align: 'start', loop: true }} className="relative">
+            <CarouselContent>
+              <CarouselItem className="md:basis-1/2 lg:basis-1/3">
+                <TestimonialCard
+                  quote="I've started preferring HTML as an output format instead of Markdown. The chance of someone actually reading your spec, report, or PR writeup is much higher if it's in HTML."
+                  author="Thariq"
+                  detail="@trq212"
+                  href="https://x.com/trq212/status/2052809885763747935"
+                  avatarUrl="https://pbs.twimg.com/profile_images/1976939058741039104/r3GgzqRh_normal.jpg"
+                />
+              </CarouselItem>
+              <CarouselItem className="md:basis-1/2 lg:basis-1/3">
+                <TestimonialCard
+                  quote="Hot tip: ask for HTML. It gives models far more flexibility for graphics, layout, and even interactivity than markdown."
+                  author="Andrej Karpathy"
+                  detail="@karpathy"
+                  href="https://x.com/karpathy/status/2053872850101285137"
+                  avatarUrl="https://pbs.twimg.com/profile_images/1296667294148382721/9Pr6XrPB_normal.jpg"
+                />
+              </CarouselItem>
+              <CarouselItem className="md:basis-1/2 lg:basis-1/3">
+                <TestimonialCard
+                  quote="oh yeah!"
+                  author="Marc Andreessen"
+                  detail="@pmarca"
+                  href="https://x.com/pmarca/status/2053337706110066813"
+                  avatarUrl="https://pbs.twimg.com/profile_images/1820716712234303489/9GpKDZjq_normal.jpg"
+                />
+              </CarouselItem>
+            </CarouselContent>
+            <CarouselPrevious className="-top-12 right-10 left-auto translate-y-0" />
+            <CarouselNext className="-top-12 right-0 left-auto translate-y-0" />
+          </Carousel>
         </div>
       </section>
 
@@ -683,23 +673,31 @@ function TestimonialCard({
   author,
   detail,
   href,
-  linkLabel,
+  avatarUrl,
 }: {
   quote: string
   author: string
   detail: string
   href?: string
-  linkLabel?: string
+  avatarUrl: string
 }) {
   return (
-    <figure className="rounded-lg border bg-card p-5" style={{ borderColor: 'var(--border)' }}>
+    <figure className="flex h-full flex-col rounded-lg border bg-card p-5" style={{ borderColor: 'var(--border)' }}>
       <blockquote className="font-serif text-lg leading-snug text-foreground">
         &ldquo;{quote}&rdquo;
       </blockquote>
       <figcaption className="mt-5 flex items-center justify-between gap-3 text-sm">
-        <span>
-          <span className="font-medium text-foreground">{author}</span>
-          <span className="text-muted-foreground"> - {detail}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <img
+            src={avatarUrl}
+            alt=""
+            className="size-9 shrink-0 rounded-full bg-muted object-cover"
+            loading="lazy"
+          />
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-foreground">{author}</span>
+            <span className="block truncate text-muted-foreground">{detail}</span>
+          </span>
         </span>
         {href && (
           <a
@@ -708,40 +706,10 @@ function TestimonialCard({
             rel="noopener noreferrer"
             className="shrink-0 text-xs font-medium text-accent hover:text-accent-deep"
           >
-            {linkLabel ?? 'Read more'}
+            View on X
           </a>
         )}
       </figcaption>
     </figure>
-  )
-}
-
-/**
- * Compact card for the landing-page tour strip. Icon + title + chevron;
- * no description copy. Opens the demo doc with ?tip=<name> in a new tab
- * so the visitor can come back to the landing flow without losing it.
- */
-function TourMiniCard({
-  tip,
-  title,
-  icon,
-}: {
-  tip: DemoTip
-  title: string
-  icon: React.ReactNode
-}) {
-  return (
-    <a
-      href={getDemoDocUrl(tip)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-colors"
-    >
-      <span className="size-7 rounded-md bg-accent/10 text-accent flex items-center justify-center flex-shrink-0">
-        {icon}
-      </span>
-      <span className="text-sm font-medium truncate flex-1">{title}</span>
-      <ArrowRight className="size-3 text-muted-foreground group-hover:text-accent group-hover:translate-x-0.5 transition-all" />
-    </a>
   )
 }
