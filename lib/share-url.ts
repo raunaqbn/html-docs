@@ -23,3 +23,13 @@ export function getShareBaseUrl(): string {
   }
   return ''
 }
+
+/**
+ * Public URL for a hosted page. Slug is assumed pre-validated (lowercase,
+ * 3-60 chars, hyphenated). Returns just `/site/<slug>` if no base URL is
+ * available — useful for SSR contexts where the absolute origin is unknown.
+ */
+export function getPublishedUrl(slug: string): string {
+  const base = getShareBaseUrl()
+  return base ? `${base}/site/${slug}` : `/site/${slug}`
+}

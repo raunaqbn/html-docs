@@ -53,6 +53,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
+import { PublishPopover } from '@/components/publish-popover'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
@@ -1321,6 +1322,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 </PopoverContent>
               </Popover>
             </div>
+
+            {/* Publish button — owner only, hidden in shared/read-only mode.
+                Lets the user host this doc as a public page at /site/<slug>. */}
+            {!isShared && user && document.owner_id === user.id && (
+              <PublishPopover
+                documentId={document.id}
+                documentTitle={document.title}
+                publishedSlug={document.published_slug}
+                publishedAt={document.published_at}
+                onPublishedChange={(slug, publishedAt) =>
+                  setDocument((prev) => ({
+                    ...prev,
+                    published_slug: slug,
+                    published_at: publishedAt,
+                  }))
+                }
+              />
+            )}
 
             {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
             <button

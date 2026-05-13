@@ -13,6 +13,12 @@ export interface Document {
   // default prose styling. Optional in the type so old callers don't
   // need to be updated; the DB column has a default of false.
   is_blank?: boolean
+  // Hosted-page publishing. Set when the user "Publish"-es the doc;
+  // the doc is served at /site/<published_slug>. Both nullable in the
+  // DB; published_at is the source-of-truth (null = unpublished).
+  // Independent of visibility — see the SQL migration comment for why.
+  published_slug?: string | null
+  published_at?: string | null
 }
 
 export interface EditableRegion {
