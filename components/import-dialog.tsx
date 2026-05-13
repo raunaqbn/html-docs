@@ -114,6 +114,12 @@ function getLinkImportSteps(type: DetectedLinkType | null): string[] {
   }
 }
 
+function looksLikeHtmlMarkup(value: string): boolean {
+  return /<!doctype\s+html/i.test(value) ||
+    /<(html|head|body|style|script|main|section|article|div|p|h[1-6]|ul|ol|li|table|blockquote|pre|br|span|strong|em|a|img)\b[^>]*>/i
+      .test(value)
+}
+
 export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger, openInNewTab }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
@@ -306,9 +312,9 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
       <DialogContent className="sm:max-w-xl border-0 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader className="pb-4">
           <p className="eyebrow mb-1">New Document</p>
-          <DialogTitle className="font-serif text-2xl">Import HTML Document</DialogTitle>
+          <DialogTitle className="font-serif text-2xl">Import Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Paste a link, upload an HTML file, or paste HTML code.
+            Paste a link, upload an HTML file, or paste document text or HTML.
           </DialogDescription>
         </DialogHeader>
         
@@ -436,7 +442,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <label htmlFor="html-paste" className="text-sm font-medium">
-                  HTML Code
+                  Document Content
                 </label>
                 <button
                   onClick={handlePaste}
@@ -448,26 +454,23 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
               </div>
               <Textarea
                 id="html-paste"
-                placeholder="Paste your HTML code here...
+                placeholder="Paste document text or HTML here...
 
 Example:
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>My Document</title>
-  </head>
-  <body>
-    <h1>Hello World</h1>
-    <p>Your content here...</p>
-  </body>
-</html>"
+Project Plan
+
+Goals
+- Launch the first draft
+- Review with the team
+
+Or paste full HTML markup."
                 value={htmlContent}
                 onChange={(e) => setHtmlContent(e.target.value)}
                 className="h-[200px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
                 <p className="text-xs text-muted-foreground">
-                  {(htmlContent.length / 1024).toFixed(1)} KB of HTML
+                  {(htmlContent.length / 1024).toFixed(1)} KB detected as {looksLikeHtmlMarkup(htmlContent) ? 'HTML' : 'plain text'}
                 </p>
               )}
             </div>

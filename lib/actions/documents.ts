@@ -42,6 +42,80 @@ function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
 }
 
+function looksLikeHtmlMarkup(value: string): boolean {
+  return /<!doctype\s+html/i.test(value) ||
+    /<(html|head|body|style|script|main|section|article|div|p|h[1-6]|ul|ol|li|table|blockquote|pre|br|span|strong|em|a|img)\b[^>]*>/i
+      .test(value)
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function plainTextTitle(value: string): string {
+  const firstLine = value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean)
+
+  if (!firstLine) return 'Untitled Document'
+  return firstLine
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/[*_`]/g, '')
+    .slice(0, 120)
+}
+
+function plainTextToHtml(value: string, title: string): string {
+  const blocks = value
+    .replace(/\r\n?/g, '\n')
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+
+  const body = blocks.map((block, index) => {
+    const lines = block.split('\n').map((line) => line.trim()).filter(Boolean)
+    const heading = block.match(/^(#{1,6})\s+(.+)$/)
+    if (heading) {
+      const level = Math.min(heading[1].length, 3)
+      return `<h${level}>${escapeHtml(heading[2])}</h${level}>`
+    }
+
+    if (index === 0 && lines.length === 1 && lines[0].length <= 120) {
+      return `<h1>${escapeHtml(lines[0].replace(/^#{1,6}\s+/, ''))}</h1>`
+    }
+
+    const unordered = lines.every((line) => /^[-*]\s+/.test(line))
+    if (unordered) {
+      return `<ul>${lines.map((line) => `<li>${escapeHtml(line.replace(/^[-*]\s+/, ''))}</li>`).join('')}</ul>`
+    }
+
+    const ordered = lines.every((line) => /^\d+[.)]\s+/.test(line))
+    if (ordered) {
+      return `<ol>${lines.map((line) => `<li>${escapeHtml(line.replace(/^\d+[.)]\s+/, ''))}</li>`).join('')}</ol>`
+    }
+
+    return `<p>${lines.map(escapeHtml).join('<br>')}</p>`
+  }).join('\n')
+
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${escapeHtml(title)}</title>
+</head>
+<body>
+  <article data-blank-doc="true">
+${body}
+  </article>
+</body>
+</html>`
+}
+
 // Supabase's PostgREST caps a single response at 1000 rows by default. Big
 // documents (the Voice AI brain dump has ~1500 paragraphs) silently lose
 // every region past that boundary, which then renders as raw `{{region-…}}`
@@ -920,11 +994,14 @@ export async function importDocument(
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
+    const title = customTitle || (isPlainTextPaste ? plainTextTitle(rawHtml) : extractTitle(rawHtml))
+    const importHtml = isPlainTextPaste ? plainTextToHtml(rawHtml, title) : rawHtml
 
     // Replace Tailwind CDN <script> with a precompiled <style> block before
     // parsing — shadow DOM is invisible to the CDN's runtime class scanner,
     // so without this the imported doc loses every Tailwind utility.
-    const preparedHtml = await precompileTailwindForHtml(rawHtml)
+    const preparedHtml = await precompileTailwindForHtml(importHtml)
 
     const { shellHtml, regions } = parseHtml(preparedHtml, {
       // Preserve inline <script> blocks for user-supplied HTML (paste/upload)
@@ -934,7 +1011,6 @@ export async function importDocument(
       // stripped there.
       allowInlineScripts: source === 'upload' || source === 'paste' || source === 'google-slides',
     })
-    const title = customTitle || extractTitle(rawHtml)
     
     // Create the document (with or without owner)
     const { data: document, error: docError } = await supabase
@@ -944,6 +1020,7 @@ export async function importDocument(
         title,
         html_content: shellHtml,
         visibility: user ? 'private' : 'unlisted', // Anonymous docs are unlisted by default
+        is_blank: isPlainTextPaste,
       })
       .select()
       .single()

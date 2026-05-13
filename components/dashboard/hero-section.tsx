@@ -10,7 +10,7 @@ import { createBlankDocument } from '@/lib/actions/documents'
 /**
  * Top-of-dashboard hero. Three primary creation paths front and center:
  *   • Create blank — Notion-style empty page, instant nav.
- *   • Import HTML — file / paste / URL via the existing ImportDialog.
+ *   • Import document — file / paste via the existing ImportDialog.
  *   • Convert from link — same dialog, just opened in link mode for the
  *     "I have a Google Doc / Slides / web URL" flow.
  *
@@ -65,8 +65,8 @@ export function HeroSection() {
           />
           <HeroCard
             icon={<Upload className="size-5" />}
-            title="Import HTML"
-            description="Drop a .html file or paste markup."
+            title="Import document"
+            description="Drop .html or paste text or markup."
             onClick={() => setImportOpen(true)}
           />
           <HeroCard
