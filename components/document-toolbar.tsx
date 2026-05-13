@@ -18,7 +18,8 @@ import {
   IndentIncrease,
   IndentDecrease,
   RemoveFormatting,
-  ChevronDown
+  ChevronDown,
+  Check
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -104,6 +105,8 @@ type SavedEditorSelection = {
   regionElement: HTMLElement
 }
 
+type InlineStyleMap = Record<string, string>
+
 const TEXT_COLORS: ToolbarColor[] = [
   { label: 'Ink', value: '#1a1915' },
   { label: 'Muted gray', value: '#7a7770' },
@@ -137,6 +140,8 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
   // label that resets when the user picks again.
   const [activeFontLabel, setActiveFontLabel] = useState<string>(DEFAULT_FONT_LABEL)
+  const [activeZoom, setActiveZoom] = useState<string>('100%')
+  const [activeBlockLabel, setActiveBlockLabel] = useState<string>('Normal text')
   const [activeTextColor, setActiveTextColor] = useState<string>(DEFAULT_TEXT_COLOR)
   const [activeHighlightColor, setActiveHighlightColor] = useState<string>(DEFAULT_HIGHLIGHT_COLOR)
   const savedSelectionRef = useRef<SavedEditorSelection | null>(null)
@@ -238,7 +243,20 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
     savedSelection.range = nextRange.cloneRange()
   }
 
-  const applyInlineStyle = (styles: Partial<CSSStyleDeclaration>) => {
+  const applyStyles = (element: HTMLElement, styles: InlineStyleMap) => {
+    Object.entries(styles).forEach(([property, value]) => {
+      element.style.setProperty(property, value, 'important')
+    })
+  }
+
+  const applyStylesToSelection = (element: HTMLElement, styles: InlineStyleMap) => {
+    applyStyles(element, styles)
+    element.querySelectorAll<HTMLElement>('*').forEach((child) => {
+      applyStyles(child, styles)
+    })
+  }
+
+  const applyInlineStyle = (styles: InlineStyleMap) => {
     const savedSelection = restoreSelection()
 
     if (!savedSelection) {
@@ -248,22 +266,17 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
     try {
       const range = savedSelection.range
       const span = document.createElement('span')
-      const spanStyle = span.style as unknown as Record<string, string>
-
-      Object.entries(styles).forEach(([property, value]) => {
-        if (value) {
-          spanStyle[property] = value
-        }
-      })
 
       if (range.collapsed) {
         const typingAnchor = document.createTextNode('\u200B')
         span.appendChild(typingAnchor)
+        applyStyles(span, styles)
         range.insertNode(span)
         savedSelection.regionElement.focus({ preventScroll: true })
         moveSelectionToSpan(savedSelection, span, typingAnchor)
       } else {
         span.appendChild(range.extractContents())
+        applyStylesToSelection(span, styles)
         range.insertNode(span)
         savedSelection.regionElement.focus({ preventScroll: true })
         moveSelectionToSpan(savedSelection, span)
@@ -311,9 +324,18 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
   }
 
   const applyHighlightColor = (color: string) => {
-    if (applyInlineStyle({ backgroundColor: color }) || handleFormat('hiliteColor', color) || handleFormat('backColor', color)) {
+    if (applyInlineStyle({ 'background-color': color }) || handleFormat('hiliteColor', color) || handleFormat('backColor', color)) {
       setActiveHighlightColor(color)
     }
+  }
+
+  const applyBlockFormat = (label: string, value: string) => {
+    handleFormat('formatBlock', value)
+    setActiveBlockLabel(label)
+  }
+
+  const applyZoom = (zoom: string) => {
+    setActiveZoom(zoom)
   }
 
   return (
@@ -340,18 +362,20 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors text-foreground">
-                100%
+                {activeZoom}
                 <ChevronDown className="size-3" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem>50%</DropdownMenuItem>
-              <DropdownMenuItem>75%</DropdownMenuItem>
-              <DropdownMenuItem>90%</DropdownMenuItem>
-              <DropdownMenuItem>100%</DropdownMenuItem>
-              <DropdownMenuItem>125%</DropdownMenuItem>
-              <DropdownMenuItem>150%</DropdownMenuItem>
-              <DropdownMenuItem>200%</DropdownMenuItem>
+              {['50%', '75%', '90%', '100%', '125%', '150%', '200%'].map((zoom) => (
+                <ToolbarMenuItem
+                  key={zoom}
+                  selected={activeZoom === zoom}
+                  onSelect={() => applyZoom(zoom)}
+                >
+                  {zoom}
+                </ToolbarMenuItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -362,23 +386,35 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[80px] sm:min-w-[100px] justify-between text-foreground">
-              <span className="truncate">Normal text</span>
+              <span className="truncate">{activeBlockLabel}</span>
               <ChevronDown className="size-3 shrink-0" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48">
-            <DropdownMenuItem onClick={() => handleFormat('formatBlock', 'p')}>
+            <ToolbarMenuItem
+              selected={activeBlockLabel === 'Normal text'}
+              onSelect={() => applyBlockFormat('Normal text', 'p')}
+            >
               Normal text
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleFormat('formatBlock', 'h1')}>
+            </ToolbarMenuItem>
+            <ToolbarMenuItem
+              selected={activeBlockLabel === 'Heading 1'}
+              onSelect={() => applyBlockFormat('Heading 1', 'h1')}
+            >
               <span className="text-2xl font-bold">Heading 1</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleFormat('formatBlock', 'h2')}>
+            </ToolbarMenuItem>
+            <ToolbarMenuItem
+              selected={activeBlockLabel === 'Heading 2'}
+              onSelect={() => applyBlockFormat('Heading 2', 'h2')}
+            >
               <span className="text-xl font-bold">Heading 2</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleFormat('formatBlock', 'h3')}>
+            </ToolbarMenuItem>
+            <ToolbarMenuItem
+              selected={activeBlockLabel === 'Heading 3'}
+              onSelect={() => applyBlockFormat('Heading 3', 'h3')}
+            >
               <span className="text-lg font-bold">Heading 3</span>
-            </DropdownMenuItem>
+            </ToolbarMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -405,12 +441,13 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
                     {g.group}
                   </DropdownMenuLabel>
                   {g.fonts.map((f) => (
-                    <DropdownMenuItem
+                    <ToolbarMenuItem
                       key={f.value}
-                      onClick={() => applyFont(f.label, f.value)}
+                      selected={activeFontLabel === f.label}
+                      onSelect={() => applyFont(f.label, f.value)}
                     >
                       <span style={{ fontFamily: f.preview }}>{f.label}</span>
-                    </DropdownMenuItem>
+                    </ToolbarMenuItem>
                   ))}
                 </DropdownMenuGroup>
               ))}
@@ -484,6 +521,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
                   key={color.value}
                   color={color.value}
                   label={color.label}
+                  selected={activeTextColor === color.value}
                   onSelect={() => applyTextColor(color.value)}
                 />
               ))}
@@ -518,6 +556,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
                 key={color.value}
                 color={color.value}
                 label={color.label}
+                selected={activeHighlightColor === color.value}
                 onSelect={() => applyHighlightColor(color.value)}
               />
             ))}
@@ -609,21 +648,51 @@ function ToolbarDivider({ className = '' }: { className?: string }) {
   return <div className={`w-px h-5 bg-border mx-1 shrink-0 ${className}`} />
 }
 
-function ColorMenuItem({
-  color,
-  label,
+function ToolbarMenuItem({
+  children,
+  selected,
   onSelect,
 }: {
-  color: string
-  label: string
+  children: React.ReactNode
+  selected: boolean
   onSelect: () => void
 }) {
   return (
     <DropdownMenuItem
+      className={selected ? 'bg-accent-soft text-accent' : ''}
       onSelect={() => {
         onSelect()
       }}
     >
+      <span className="flex size-4 items-center justify-center">
+        {selected && <Check className="size-3.5" />}
+      </span>
+      <span className="min-w-0 flex-1">{children}</span>
+    </DropdownMenuItem>
+  )
+}
+
+function ColorMenuItem({
+  color,
+  label,
+  selected,
+  onSelect,
+}: {
+  color: string
+  label: string
+  selected: boolean
+  onSelect: () => void
+}) {
+  return (
+    <DropdownMenuItem
+      className={selected ? 'bg-accent-soft text-accent' : ''}
+      onSelect={() => {
+        onSelect()
+      }}
+    >
+      <span className="flex size-4 items-center justify-center">
+        {selected && <Check className="size-3.5" />}
+      </span>
       <span
         className="size-4 rounded-sm border border-border shadow-sm"
         style={{ backgroundColor: color }}
