@@ -73,7 +73,7 @@ const GOOGLE_DOC_PERMISSION_ERROR =
   'Make sure the Google Doc is shared with Anyone with link can view.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
-const OPENAI_TIMEOUT_MS = 180_000
+const OPENAI_TIMEOUT_MS = 300_000
 
 function extractGoogleDocId(url: string): string {
   let parsed: URL
@@ -298,6 +298,7 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
             'Sales / public-facing / one-pager -> polished one-pager, only if the source clearly supports external or public framing. Tasteful hero with strong typography, proof or value sections, feature blocks, CTA-like elements. No marketing fluff. Do not invent benefits, metrics, or testimonials that are not in the source.',
             'Uncertain / general document -> polished readable document. Simple magazine/report layout with title, brief summary, clear sections, pull quotes or callouts for important points, tables or lists where source content supports them.',
             'Use inline SVG diagrams only when they clarify existing content. CSS-only charts and progress bars are allowed when numbers or statuses exist in the source. Hand-author the SVG — no auto-generated chart aesthetics, no library look. Do not add fake metrics, fabricated trend lines, invented timelines, or visuals the source does not support.',
+            'Render the document title exactly once. If the first source heading matches or substantially duplicates the document title, use it as the page title and do not repeat it as the first section heading. Start the body sections with the next meaningful heading.',
             'Preserve wording, meaning, links, images, tables, and factual claims from the source. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not in the document. If the source is sparse, the output is sparse — an honest one-pager beats a padded report.',
             'Return only complete valid HTML with <!doctype html>, <html>, <head>, an embedded <style>, and <body>. No markdown fences, no commentary, no scripts, no external CSS, no external JS, no tracking pixels, no remote font imports.',
           ].join('\n'),
