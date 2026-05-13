@@ -150,6 +150,26 @@ export function ShadowDomViewer({
     const shadowRoot = shadowRootRef.current
     const fullHtml = getFullHtml()
 
+    // Caret-preserving rebuild: capture the current selection BEFORE we
+    // tear the shadow DOM down, restore it after the new tree + region
+    // wiring is in place. The whole point is that an html change (e.g.
+    // user pressed Enter, optimistic apply added a region placeholder)
+    // shouldn't visibly disrupt where the user is typing.
+    //
+    // We snapshot (regionKey, charOffset) — char offset is computed by
+    // walking text nodes inside the region until we hit the caret
+    // container, then adding range.startOffset. This survives the
+    // teardown because the new shell HTML reproduces the same regions
+    // (most of them) with the same data-editable-region attributes; we
+    // can find the same region after rebuild and walk forward to the
+    // same offset.
+    //
+    // If the caller passes focusRegionKey in reloadDoc, that path runs
+    // AFTER the rebuild's effect via requestAnimationFrame and overrides
+    // whatever caret we restored — so Enter's "focus the new region"
+    // behavior still wins.
+    const savedCaret = captureShadowCaret(shadowRoot)
+
     // Extract styles from the HTML (both in head and body)
     const rawStyleMatch = fullHtml.match(/<style[^>]*>[\s\S]*?<\/style>/gi)
     // Tailwind v4 (and most modern CSS frameworks) puts colors, fonts, and
@@ -673,6 +693,20 @@ export function ShadowDomViewer({
     interactivePatternsRef.current.forEach(p => p.cleanup())
     interactivePatternsRef.current = initializeInteractivePatterns(shadowRoot)
 
+    // Restore the caret to wherever it was before the rebuild. If the
+    // user's region survived the new shell (most cases — e.g. an
+    // optimistic apply that just added a new region elsewhere), the
+    // caret lands back at the same character position. If the region
+    // was removed or merged away, restore is a no-op and the caller's
+    // focusRegionKey path (in reloadDoc) covers it.
+    if (savedCaret) {
+      try {
+        restoreShadowCaret(shadowRoot, savedCaret)
+      } catch (e) {
+        console.warn('[shadow-dom-viewer] caret restore failed:', e)
+      }
+    }
+
   // Only rebuild Shadow DOM when html changes (not on every regions update)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html, documentId, readOnly, isBlank])
@@ -1159,4 +1193,133 @@ export function ShadowDomViewer({
       className="min-h-[400px] w-full overflow-hidden isolate"
     />
   )
+}
+
+// ── Caret preservation helpers ────────────────────────────────────────
+//
+// captureShadowCaret + restoreShadowCaret bridge a shadow DOM rebuild
+// (`shadowRoot.innerHTML = …`) without disrupting where the user is
+// typing. The flow:
+//   1. Before the rebuild, capture (regionKey, charOffset) — the data-
+//      editable-region attribute identifies which block the caret was
+//      in, and charOffset is the count of textContent characters from
+//      the region's start to the caret position.
+//   2. After the rebuild + region wiring, find the same region by key
+//      in the new tree and walk text nodes to the same offset.
+//   3. If the region didn't survive (was deleted/merged), do nothing —
+//      the caller's reloadDoc focusRegionKey handler will set focus
+//      somewhere appropriate.
+
+interface SavedCaret {
+  regionKey: string
+  /** Character offset within the region's textContent. */
+  offset: number
+}
+
+function captureShadowCaret(shadowRoot: ShadowRoot): SavedCaret | null {
+  // shadowRoot.getSelection is Chrome-only; window.getSelection is the
+  // fallback path. Both expose the same Selection shape for our needs.
+  const sel =
+    (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+    window.getSelection()
+  if (!sel || sel.rangeCount === 0) return null
+  const range = sel.getRangeAt(0)
+  // Walk up to the enclosing region.
+  let node: Node | null = range.startContainer
+  let regionEl: HTMLElement | null = null
+  while (node && node !== shadowRoot) {
+    if (
+      node.nodeType === 1 &&
+      (node as HTMLElement).hasAttribute?.('data-editable-region')
+    ) {
+      regionEl = node as HTMLElement
+      break
+    }
+    node = node.parentNode
+  }
+  if (!regionEl) return null
+
+  // Compute character offset by walking text nodes inside the region
+  // until we hit the caret container, then add range.startOffset.
+  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
+  let offset = 0
+  let n: Node | null
+  while ((n = walker.nextNode())) {
+    if (n === range.startContainer) {
+      offset += range.startOffset
+      break
+    }
+    offset += (n.textContent ?? '').length
+  }
+  // If we never matched the start container (caret is in regionEl
+  // itself or some non-text descendant), fall back to start-of-region.
+  return {
+    regionKey: regionEl.getAttribute('data-editable-region') ?? '',
+    offset,
+  }
+}
+
+function restoreShadowCaret(shadowRoot: ShadowRoot, saved: SavedCaret): void {
+  if (!saved.regionKey) return
+  const regionEl = shadowRoot.querySelector(
+    `[data-editable-region="${CSS.escape(saved.regionKey)}"]`,
+  ) as HTMLElement | null
+  if (!regionEl) return // region didn't survive the rebuild — caller's
+  // focusRegionKey path will handle whatever it wants instead.
+
+  // Walk text nodes forward until we've consumed `saved.offset`
+  // characters; that's where the caret should land. If the region
+  // contains less text than the saved offset (content got shorter),
+  // collapse to the end.
+  let remaining = saved.offset
+  let targetNode: Node = regionEl
+  let targetOffset = 0
+  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
+  let n: Node | null
+  while ((n = walker.nextNode())) {
+    const len = (n.textContent ?? '').length
+    if (remaining <= len) {
+      targetNode = n
+      targetOffset = remaining
+      remaining = -1
+      break
+    }
+    remaining -= len
+  }
+  if (remaining > 0) {
+    // Region shorter than saved offset — collapse to end.
+    const lastText = lastTextNode(regionEl)
+    if (lastText) {
+      targetNode = lastText
+      targetOffset = (lastText.textContent ?? '').length
+    } else {
+      targetNode = regionEl
+      targetOffset = regionEl.childNodes.length
+    }
+  }
+
+  const range = document.createRange()
+  try {
+    range.setStart(targetNode, targetOffset)
+    range.collapse(true)
+    const sel =
+      (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+      window.getSelection()
+    if (sel) {
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+    regionEl.focus({ preventScroll: true })
+  } catch {
+    /* selection API can throw when the new tree is in an odd state;
+       caller's focusRegionKey path remains the safety net. */
+  }
+}
+
+function lastTextNode(root: Node): Text | null {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null)
+  let last: Text | null = null
+  let n: Node | null
+  while ((n = walker.nextNode())) last = n as Text
+  return last
 }
