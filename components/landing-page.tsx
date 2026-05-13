@@ -59,6 +59,7 @@ export function LandingPage() {
   const [heroGoogleDocLoading, setHeroGoogleDocLoading] = useState(false)
   const [heroGoogleDocError, setHeroGoogleDocError] = useState('')
   const [heroGoogleDocStep, setHeroGoogleDocStep] = useState(0)
+  const [heroImportKind, setHeroImportKind] = useState<'google-doc' | 'url' | 'html' | 'upload' | null>(null)
 
   useEffect(() => {
     if (!heroGoogleDocLoading) return
@@ -79,6 +80,7 @@ export function LandingPage() {
     }
 
     setHeroGoogleDocLoading(true)
+    setHeroImportKind('google-doc')
     setHeroGoogleDocError('')
     try {
       const result = await importGoogleDoc(heroGoogleDocUrl)
@@ -90,12 +92,14 @@ export function LandingPage() {
       setHeroGoogleDocError(msg || 'Unable to convert this Google Doc.')
     } finally {
       setHeroGoogleDocLoading(false)
+      setHeroImportKind(null)
     }
   }, [heroGoogleDocUrl, router])
 
   const handleHeroImport = useCallback(async () => {
     if (!heroUrl) return
     setHeroUrlLoading(true)
+    setHeroImportKind('url')
     setHeroUrlError('')
     try {
       const response = await fetch(`/api/fetch-url?url=${encodeURIComponent(heroUrl)}`)
@@ -113,12 +117,14 @@ export function LandingPage() {
       setHeroUrlError(msg || 'Unable to fetch this URL. Try uploading or pasting HTML instead.')
     } finally {
       setHeroUrlLoading(false)
+      setHeroImportKind(null)
     }
   }, [heroUrl, router])
 
   const handleHeroHtmlImport = useCallback(async () => {
     if (!heroHtml) return
     setHeroHtmlLoading(true)
+    setHeroImportKind('html')
     try {
       const doc = await importDocument(heroHtml)
       localStorage.setItem('pendingClaimDocId', doc.id)
@@ -127,6 +133,7 @@ export function LandingPage() {
       console.error('Failed to import HTML:', err)
     } finally {
       setHeroHtmlLoading(false)
+      setHeroImportKind(null)
     }
   }, [heroHtml, router])
 
@@ -138,6 +145,7 @@ export function LandingPage() {
       const html = ev.target?.result as string
       if (!html) return
       setHeroHtmlLoading(true)
+      setHeroImportKind('upload')
       try {
         const doc = await importDocument(html, file.name.replace(/\.html?$/i, ''))
         localStorage.setItem('pendingClaimDocId', doc.id)
@@ -146,6 +154,7 @@ export function LandingPage() {
         console.error('Failed to import file:', err)
       } finally {
         setHeroHtmlLoading(false)
+        setHeroImportKind(null)
       }
     }
     reader.readAsText(file)
@@ -184,6 +193,37 @@ export function LandingPage() {
     setTimeout(() => setCopiedPrompt(false), 2000)
   }
 
+  const heroImportDialog = (() => {
+    switch (heroImportKind) {
+      case 'google-doc':
+        return {
+          title: 'Converting Google Doc',
+          description: 'AI document conversion can take 2-5 minutes for larger docs.',
+          status: GOOGLE_IMPORT_STEPS[heroGoogleDocStep],
+        }
+      case 'url':
+        return {
+          title: 'Importing web page',
+          description: 'Fetching the page and preparing an editable HTML Doc.',
+          status: 'Resolving assets, cleaning the HTML, and creating editable regions.',
+        }
+      case 'html':
+        return {
+          title: 'Importing HTML',
+          description: 'Turning pasted HTML into an editable collaborative document.',
+          status: 'Parsing the document and creating editable regions.',
+        }
+      case 'upload':
+        return {
+          title: 'Importing uploaded file',
+          description: 'Reading the file and preparing your editable HTML Doc.',
+          status: 'Parsing the HTML file and creating editable regions.',
+        }
+      default:
+        return null
+    }
+  })()
+
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
@@ -204,6 +244,37 @@ export function LandingPage() {
             <Sparkles className="size-4 text-accent" />
           </div>
           <p className="text-sm">Looks like HTML — ready to import?</p>
+        </div>
+      )}
+
+      {heroImportDialog && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 px-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hero-import-title"
+            className="w-full max-w-md rounded-2xl border bg-background p-6 shadow-2xl"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-start gap-4">
+              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/10">
+                <Loader2 className="size-6 animate-spin text-accent" />
+              </div>
+              <div className="min-w-0 space-y-3">
+                <div>
+                  <h2 id="hero-import-title" className="text-lg font-semibold">
+                    {heroImportDialog.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {heroImportDialog.description}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-muted/50 px-3 py-2">
+                  <p className="text-sm text-foreground">{heroImportDialog.status}</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -254,17 +325,6 @@ export function LandingPage() {
                     )}
                   </button>
                 </div>
-                {heroGoogleDocLoading && (
-                  <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm">
-                    <div className="flex items-center gap-2 font-medium">
-                      <Loader2 className="size-4 animate-spin text-accent" />
-                      Converting Google Doc
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {GOOGLE_IMPORT_STEPS[heroGoogleDocStep]}
-                    </p>
-                  </div>
-                )}
                 {heroGoogleDocError && (
                   <p className="text-xs text-destructive">{heroGoogleDocError}</p>
                 )}
