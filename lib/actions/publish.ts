@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
+import { bustDocumentCache } from '@/lib/actions/documents'
 
 /**
  * Hosted-page publishing.
@@ -222,6 +223,9 @@ export async function publishDocument(
   }
   // Sitemap depends on the set of published slugs.
   revalidatePath('/sitemap.xml')
+  // /d/<id> caches doc metadata including published_slug/at — bust so
+  // the Live badge there refreshes on the next read.
+  await bustDocumentCache(documentId)
 
   return { ok: true, slug: validation.slug, publishedAt: now }
 }
@@ -267,6 +271,7 @@ export async function unpublishDocument(
     revalidatePath(`/site/${doc.published_slug}`)
   }
   revalidatePath('/sitemap.xml')
+  await bustDocumentCache(documentId)
 
   return { ok: true }
 }

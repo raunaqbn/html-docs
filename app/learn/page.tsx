@@ -7,6 +7,12 @@ export const metadata = {
   alternates: { canonical: '/learn' },
 }
 
+// /learn is pure marketing — no per-user state, no DB reads. Render
+// once an hour and let Vercel's edge serve it for ~zero TTFB on every
+// hit. The auth-aware nav inside LearnContent uses useAuth (client),
+// so the static shell is identical for everyone.
+export const revalidate = 3600
+
 /**
  * Public learn / feature-discovery page. Not auth-gated — anonymous
  * visitors can browse it, which matters for SEO and pre-signup

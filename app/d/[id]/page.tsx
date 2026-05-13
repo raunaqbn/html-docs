@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
-import { getDocument } from '@/lib/actions/documents'
+import { getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 
@@ -52,10 +52,11 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
   const { id } = await params
   const { token } = await searchParams
 
-  // getDocument() uses paginated region fetching (1000-row chunks) so
-  // documents with 1000+ regions load completely instead of being silently
-  // truncated by PostgREST's single-response row cap.
-  const document = await getDocument(id)
+  // Cached read path (60s ISR + tag-based invalidation). Uses the
+  // admin client internally so it's user-agnostic and CDN-friendly;
+  // we still apply the visibility / token checks below before
+  // rendering, so no private doc ever leaks.
+  const document = await getDocumentCached(id)
 
   if (!document) {
     notFound()

@@ -8,8 +8,18 @@ import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
 import { redirect } from 'next/navigation'
+import { unstable_cache, revalidateTag } from 'next/cache'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
+
+/**
+ * Cache tag for a single document's data. Used by `getDocumentCached`
+ * (read path) and `bustDocumentCache` (mutation cleanup) so callers
+ * don't have to remember the prefix shape.
+ */
+function docCacheTag(id: string): string {
+  return `doc:${id}`
+}
 
 type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc' | 'google-slides'
 type GoogleDocImportResult =
@@ -1165,6 +1175,59 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
 }
 
 /**
+ * Read-only doc fetch cached at the data layer. Same shape as
+ * `getDocument` but: (a) uses the admin client (no per-user gating —
+ * callers must apply visibility checks themselves), (b) skips the
+ * Tailwind-CDN auto-migration (cached function should be side-effect
+ * free), (c) wraps the Supabase round-trips in `unstable_cache` keyed
+ * + tagged by docId.
+ *
+ * Use this for read-only surfaces (`/d/<id>`, `/p/<id>`,
+ * `/site/<slug>`) where freshness is bounded by the 60s revalidate
+ * window. Mutations call `bustDocumentCache(id)` to invalidate the
+ * tag immediately.
+ *
+ * Don't use for the editor (`/documents/<id>`) — that needs fresh
+ * regions every time; the editor's own state is the source of truth
+ * after mount.
+ */
+export async function getDocumentCached(id: string): Promise<DocumentWithRegions | null> {
+  const cached = unstable_cache(
+    async () => {
+      const admin = createAdminClient()
+      const { data: document, error: docError } = await admin
+        .from('documents')
+        .select('*')
+        .eq('id', id)
+        .single()
+      if (docError || !document) return null
+
+      let regions: EditableRegion[] = []
+      try {
+        regions = await fetchAllRegions<EditableRegion>(admin, id, '*')
+      } catch (regionsError) {
+        console.error('[v0] getDocumentCached regions error:', regionsError)
+      }
+      return { ...document, regions } as DocumentWithRegions
+    },
+    [`doc-by-id`, id],
+    { revalidate: 60, tags: [docCacheTag(id)] },
+  )
+  return cached()
+}
+
+/**
+ * Invalidate the cached entry for a doc. Called by every mutation
+ * action that changes content the read-only viewers serve (region
+ * edits, title edits, structural changes, deletes). After invalidation
+ * the very next request to `/d/<id>` etc. re-fetches; subsequent ones
+ * hit the warm cache again.
+ */
+export async function bustDocumentCache(id: string): Promise<void> {
+  revalidateTag(docCacheTag(id))
+}
+
+/**
  * Update a region's content
  */
 export async function updateRegion(documentId: string, regionKey: string, content: string) {
@@ -1190,7 +1253,9 @@ export async function updateRegion(documentId: string, regionKey: string, conten
     .from('documents')
     .update({ updated_at: new Date().toISOString() })
     .eq('id', documentId)
-  
+
+  await bustDocumentCache(documentId)
+
   return true
 }
 
@@ -1209,7 +1274,9 @@ export async function updateDocumentTitle(id: string, title: string) {
     console.error('[v0] Update title error:', error)
     throw error
   }
-  
+
+  await bustDocumentCache(id)
+
   return true
 }
 
@@ -1231,6 +1298,7 @@ export async function deleteDocument(id: string) {
       console.error('[v0] Delete document (admin) error:', error)
       throw error
     }
+    await bustDocumentCache(id)
     return true
   }
 
@@ -1245,6 +1313,7 @@ export async function deleteDocument(id: string) {
     throw error
   }
 
+  await bustDocumentCache(id)
   return true
 }
 
@@ -1309,6 +1378,7 @@ export async function updateDocumentVisibility(documentId: string, visibility: '
       console.error('[v0] Update visibility (admin) error:', error)
       throw error
     }
+    await bustDocumentCache(documentId)
     return true
   }
 
@@ -1323,6 +1393,7 @@ export async function updateDocumentVisibility(documentId: string, visibility: '
     throw error
   }
 
+  await bustDocumentCache(documentId)
   return true
 }
 
@@ -1409,6 +1480,7 @@ export async function redetectRegions(documentId: string) {
     }
   }
 
+  await bustDocumentCache(documentId)
   return {
     regionCount: regionInserts.length,
     previousCount: oldRegions.length,
@@ -1601,6 +1673,7 @@ export async function duplicateRegion(
       })
     if (insertError) throw insertError
 
+    await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml,
@@ -1655,6 +1728,7 @@ export async function insertEmptyRegion(
       })
     if (insertError) throw insertError
 
+    await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml,
@@ -1772,6 +1846,7 @@ export async function insertBlockAfter(
       })
     if (insertError) throw insertError
 
+    await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml,
@@ -1911,6 +1986,7 @@ export async function convertRegionType(
         .eq('region_key', regionKey)
     }
 
+    await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml: newDocHtml,
@@ -1968,6 +2044,7 @@ export async function moveRegion(
     const newHtml = $.html()
     await saveShellAdmin(admin, documentId, newHtml)
 
+    await bustDocumentCache(documentId)
     return { ok: true, newHtml }
   } catch (error) {
     console.error('[v0] moveRegion error:', error)
@@ -2043,6 +2120,7 @@ export async function splitRegion(
       })
     if (insertErr) throw insertErr
 
+    await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml: newDocHtml,
@@ -2126,6 +2204,7 @@ export async function mergeRegionWithPrevious(
       .eq('region_key', regionKey)
     if (deleteErr) throw deleteErr
 
+    await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml: newDocHtml,
@@ -2182,6 +2261,7 @@ export async function deleteRegion(
       .eq('region_key', regionKey)
     if (deleteError) throw deleteError
 
+    await bustDocumentCache(documentId)
     return { ok: true, newHtml }
   } catch (error) {
     console.error('[v0] deleteRegion error:', error)
