@@ -577,8 +577,12 @@ Example:
                   </div>
                 </div>
               )}
-              <div className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
-                In {mode === 'google-doc' ? 'Google Docs' : 'Google Slides'}, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
+              <div className="flex items-start gap-3 rounded-xl border bg-accent/5 p-4 text-sm text-foreground/80" style={{ borderColor: 'var(--border)' }}>
+                <span className="mt-0.5 text-base leading-none" aria-hidden="true">💡</span>
+                <p className="leading-relaxed">
+                  <span className="font-medium text-foreground">Tip:</span>{' '}
+                  In {mode === 'google-doc' ? 'Google Docs' : 'Google Slides'}, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
+                </p>
               </div>
               <div className="space-y-2">
                 <label htmlFor="google-workspace-input" className="text-sm font-medium">
