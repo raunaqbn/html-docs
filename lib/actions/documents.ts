@@ -258,6 +258,24 @@ function validateGeneratedHtml(html: string): string {
   return cleaned
 }
 
+function extractOpenAIErrorMessage(details: string): string {
+  if (!details.trim()) return ''
+
+  try {
+    const parsed = JSON.parse(details) as {
+      error?: { message?: unknown; code?: unknown; type?: unknown }
+    }
+    const message = typeof parsed.error?.message === 'string' ? parsed.error.message : ''
+    const code = typeof parsed.error?.code === 'string' ? parsed.error.code : ''
+    const type = typeof parsed.error?.type === 'string' ? parsed.error.type : ''
+    return [message, code && `code: ${code}`, type && `type: ${type}`]
+      .filter(Boolean)
+      .join(' ')
+  } catch {
+    return details.slice(0, 500)
+  }
+}
+
 async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
@@ -318,8 +336,13 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
 
   if (!response.ok) {
     const details = await response.text().catch(() => '')
+    const openAIError = extractOpenAIErrorMessage(details)
     console.error('[v0] Google Doc OpenAI conversion failed:', response.status, details.slice(0, 1000))
-    throw new Error('Failed to redesign the Google Doc. Please try again.')
+    throw new Error(
+      openAIError
+        ? `OpenAI conversion failed (${response.status}): ${openAIError}`
+        : `OpenAI conversion failed (${response.status}).`,
+    )
   }
 
   const payload = (await response.json()) as {
