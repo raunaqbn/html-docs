@@ -98,6 +98,12 @@ type ToolbarColor = {
   value: string
 }
 
+type SavedEditorSelection = {
+  root: Document | ShadowRoot
+  range: Range
+  regionElement: HTMLElement
+}
+
 const TEXT_COLORS: ToolbarColor[] = [
   { label: 'Ink', value: '#1a1915' },
   { label: 'Muted gray', value: '#7a7770' },
@@ -133,7 +139,12 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
   const [activeFontLabel, setActiveFontLabel] = useState<string>(DEFAULT_FONT_LABEL)
   const [activeTextColor, setActiveTextColor] = useState<string>(DEFAULT_TEXT_COLOR)
   const [activeHighlightColor, setActiveHighlightColor] = useState<string>(DEFAULT_HIGHLIGHT_COLOR)
-  const savedSelectionRef = useRef<{ root: Document | ShadowRoot; range: Range } | null>(null)
+  const savedSelectionRef = useRef<SavedEditorSelection | null>(null)
+
+  const getEditableRegion = (node: Node | null): HTMLElement | null => {
+    const element = node instanceof Element ? node : node?.parentElement
+    return element?.closest?.('[data-editable-region]') as HTMLElement | null
+  }
 
   const getActiveSelection = () => {
     const activeElement = document.activeElement as HTMLElement | null
@@ -161,19 +172,50 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
       return
     }
 
-    savedSelectionRef.current = {
-      root: current.root,
-      range: current.selection.getRangeAt(0).cloneRange(),
-    }
-  }
+    const range = current.selection.getRangeAt(0)
+    const regionElement = getEditableRegion(range.commonAncestorContainer)
 
-  const restoreSelection = () => {
-    const savedSelection = savedSelectionRef.current
-
-    if (!savedSelection) {
+    if (!regionElement) {
       return
     }
 
+    savedSelectionRef.current = {
+      root: current.root,
+      range: range.cloneRange(),
+      regionElement,
+    }
+  }
+
+  const restoreSelection = (): SavedEditorSelection | null => {
+    const savedSelection = savedSelectionRef.current
+
+    if (!savedSelection) {
+      return null
+    }
+
+    const selection = savedSelection.root === document
+      ? document.getSelection()
+      : (savedSelection.root as unknown as { getSelection?: () => Selection | null }).getSelection?.()
+
+    if (!selection) {
+      return null
+    }
+
+    selection.removeAllRanges()
+    selection.addRange(savedSelection.range)
+
+    return savedSelection
+  }
+
+  const dispatchRegionInput = (regionElement: HTMLElement) => {
+    regionElement.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+
+  const moveSelectionToSpan = (
+    savedSelection: SavedEditorSelection,
+    span: HTMLSpanElement,
+    textNode?: Text,
+  ) => {
     const selection = savedSelection.root === document
       ? document.getSelection()
       : (savedSelection.root as unknown as { getSelection?: () => Selection | null }).getSelection?.()
@@ -182,8 +224,57 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
       return
     }
 
+    const nextRange = document.createRange()
+
+    if (textNode) {
+      nextRange.setStart(textNode, textNode.length)
+      nextRange.collapse(true)
+    } else {
+      nextRange.selectNodeContents(span)
+    }
+
     selection.removeAllRanges()
-    selection.addRange(savedSelection.range)
+    selection.addRange(nextRange)
+    savedSelection.range = nextRange.cloneRange()
+  }
+
+  const applyInlineStyle = (styles: Partial<CSSStyleDeclaration>) => {
+    const savedSelection = restoreSelection()
+
+    if (!savedSelection) {
+      return false
+    }
+
+    try {
+      const range = savedSelection.range
+      const span = document.createElement('span')
+      const spanStyle = span.style as unknown as Record<string, string>
+
+      Object.entries(styles).forEach(([property, value]) => {
+        if (value) {
+          spanStyle[property] = value
+        }
+      })
+
+      if (range.collapsed) {
+        const typingAnchor = document.createTextNode('\u200B')
+        span.appendChild(typingAnchor)
+        range.insertNode(span)
+        savedSelection.regionElement.focus({ preventScroll: true })
+        moveSelectionToSpan(savedSelection, span, typingAnchor)
+      } else {
+        span.appendChild(range.extractContents())
+        range.insertNode(span)
+        savedSelection.regionElement.focus({ preventScroll: true })
+        moveSelectionToSpan(savedSelection, span)
+      }
+
+      dispatchRegionInput(savedSelection.regionElement)
+      return true
+    } catch (error) {
+      console.warn('[document-toolbar] inline style failed:', error)
+      return false
+    }
   }
 
   const handleFormat = (command: string, value?: string) => {
@@ -214,13 +305,13 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
   }
 
   const applyTextColor = (color: string) => {
-    if (handleFormat('foreColor', color)) {
+    if (applyInlineStyle({ color }) || handleFormat('foreColor', color)) {
       setActiveTextColor(color)
     }
   }
 
   const applyHighlightColor = (color: string) => {
-    if (handleFormat('hiliteColor', color) || handleFormat('backColor', color)) {
+    if (applyInlineStyle({ backgroundColor: color }) || handleFormat('hiliteColor', color) || handleFormat('backColor', color)) {
       setActiveHighlightColor(color)
     }
   }
@@ -382,7 +473,11 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
                 <ChevronDown className="size-3" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuContent
+              align="start"
+              className="w-52"
+              onCloseAutoFocus={(event) => event.preventDefault()}
+            >
               <DropdownMenuLabel>Text color</DropdownMenuLabel>
               {TEXT_COLORS.map((color) => (
                 <ColorMenuItem
@@ -412,7 +507,11 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
               <ChevronDown className="size-3" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
+          <DropdownMenuContent
+            align="start"
+            className="w-52"
+            onCloseAutoFocus={(event) => event.preventDefault()}
+          >
             <DropdownMenuLabel>Highlight color</DropdownMenuLabel>
             {HIGHLIGHT_COLORS.map((color) => (
               <ColorMenuItem
@@ -521,8 +620,7 @@ function ColorMenuItem({
 }) {
   return (
     <DropdownMenuItem
-      onSelect={(event) => {
-        event.preventDefault()
+      onSelect={() => {
         onSelect()
       }}
     >
