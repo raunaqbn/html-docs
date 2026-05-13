@@ -1,13 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Trash2, FileText, Search, FilePlus2, Loader2 } from 'lucide-react'
+import { Trash2, FileText, Search, FilePlus2, Loader2, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ImportDialog } from '@/components/import-dialog'
-import { createBlankDocument, deleteDocument } from '@/lib/actions/documents'
+import { EditableTitle } from '@/components/editable-title'
+import {
+  createBlankDocument,
+  deleteDocument,
+  updateDocumentTitle,
+} from '@/lib/actions/documents'
 import type { Document } from '@/lib/types'
 import {
   AlertDialog,
@@ -146,45 +151,30 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
       ) : (
         <div className="divide-y divide-border rounded-2xl border border-border overflow-hidden bg-card">
           {filteredDocuments.map((doc) => (
-            <div
+            <DocumentRow
               key={doc.id}
-              className="flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group cursor-pointer"
-              onClick={() => router.push(`/documents/${doc.id}`)}
-            >
-              {/* Document info */}
-              <button
-                onClick={() => router.push(`/documents/${doc.id}`)}
-                className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-70 transition-opacity cursor-pointer"
-              >
-                <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
-                  <FileText className="size-6 text-accent" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-medium text-foreground truncate">{doc.title}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(doc.updated_at).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </p>
-                </div>
-              </button>
-
-              {/* Delete button — stop propagation so it doesn't also fire the
-                  row's navigate handler. */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setDeleteTarget({ id: doc.id, title: doc.title })
-                }}
-                disabled={deletingId === doc.id}
-                className="ml-4 p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
-                title="Delete document"
-              >
-                <Trash2 className="size-5" />
-              </button>
-            </div>
+              doc={doc}
+              isDeleting={deletingId === doc.id}
+              onNavigate={() => router.push(`/documents/${doc.id}`)}
+              onRename={async (next) => {
+                // Optimistic update: bump local list immediately so the
+                // row reflects the new title without a refetch round-trip.
+                const previous = doc.title
+                setDocuments((prev) =>
+                  prev.map((d) => (d.id === doc.id ? { ...d, title: next } : d)),
+                )
+                try {
+                  await updateDocumentTitle(doc.id, next)
+                } catch (e) {
+                  setDocuments((prev) =>
+                    prev.map((d) => (d.id === doc.id ? { ...d, title: previous } : d)),
+                  )
+                  toast.error("Couldn't rename document")
+                  throw e
+                }
+              }}
+              onDelete={() => setDeleteTarget({ id: doc.id, title: doc.title })}
+            />
           ))}
         </div>
       )}
@@ -218,6 +208,94 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+interface DocumentRowProps {
+  doc: Document
+  isDeleting: boolean
+  onNavigate: () => void
+  onRename: (next: string) => Promise<void>
+  onDelete: () => void
+}
+
+/**
+ * One row in the dashboard list. Extracted so we can keep per-row
+ * state (the rename ref + editing flag) without leaking it into the
+ * list-level component.
+ *
+ * Click anywhere except the rename input / pencil / trash → navigate.
+ * Pencil → enter rename mode, replacing the title text with an inline
+ * input that saves on blur or Enter and reverts on Escape.
+ */
+function DocumentRow({
+  doc,
+  isDeleting,
+  onNavigate,
+  onRename,
+  onDelete,
+}: DocumentRowProps) {
+  const titleRef = useRef<{ startEditing: () => void } | null>(null)
+  const [editing, setEditing] = useState(false)
+
+  return (
+    <div
+      className="flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group cursor-pointer"
+      onClick={() => {
+        if (editing) return
+        onNavigate()
+      }}
+    >
+      <div className="flex items-center gap-4 flex-1 min-w-0">
+        <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
+          <FileText className="size-6 text-accent" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <EditableTitle
+            ref={titleRef}
+            as="h3"
+            value={doc.title}
+            onSave={onRename}
+            onEditingChange={setEditing}
+            placeholder="Untitled"
+            className="font-medium text-foreground truncate text-base"
+          />
+          <p className="text-sm text-muted-foreground">
+            {new Date(doc.updated_at).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </p>
+        </div>
+      </div>
+
+      {/* Hover-only rename + delete actions. Both stop propagation so
+          they don't trigger the row's navigate handler. */}
+      <div className="ml-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            titleRef.current?.startEditing()
+          }}
+          className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 cursor-pointer"
+          title="Rename document"
+        >
+          <Pencil className="size-4" />
+        </button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onDelete()
+          }}
+          disabled={isDeleting}
+          className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
+          title="Delete document"
+        >
+          <Trash2 className="size-5" />
+        </button>
+      </div>
     </div>
   )
 }

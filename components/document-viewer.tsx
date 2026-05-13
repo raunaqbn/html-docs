@@ -38,7 +38,9 @@ import {
   insertEmptyRegion,
   moveRegion,
   redetectRegions,
+  updateDocumentTitle,
 } from '@/lib/actions/documents'
+import { EditableTitle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
 import {
   DropdownMenu,
@@ -511,6 +513,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     })
   }
 
+  // Inline rename. Optimistic local update so the title in the header
+  // changes immediately; server action persists in the background. If
+  // it fails, EditableTitle reverts the input value (its own catch),
+  // and we toast — but we also need to roll back the optimistic local
+  // doc so the header doesn't keep showing the failed name.
+  const handleRenameDoc = useCallback(
+    async (next: string) => {
+      const previous = document.title
+      setDocument((prev) => ({ ...prev, title: next }))
+      try {
+        await updateDocumentTitle(document.id, next)
+      } catch (err) {
+        setDocument((prev) => ({ ...prev, title: previous }))
+        toast.error("Couldn't rename document")
+        throw err
+      }
+    },
+    [document.id, document.title],
+  )
+
   const handleVersionRestore = () => {
     // Same reasoning as the structural mutations — restoring a version
     // changes both regions and shell, so hard reload is the only path
@@ -874,7 +896,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 sm:gap-2">
-                <h1 className="text-base sm:text-lg font-medium text-foreground truncate">{document.title}</h1>
+                <EditableTitle
+                  as="h1"
+                  value={document.title}
+                  onSave={handleRenameDoc}
+                  readOnly={isShared}
+                  placeholder="Untitled"
+                  className="text-base sm:text-lg font-medium text-foreground truncate min-w-0 max-w-[420px]"
+                />
                 <button className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block" title="Star">
                   <Star className="size-4 text-muted-foreground" />
                 </button>
@@ -1059,32 +1088,37 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-muted">
           <div className="w-full min-w-0 p-2 sm:p-6">
-            {/* Renderer toggle — temporary debug control while iframe is
-                the new default. Pin to top-right of the doc area, doesn't
-                interfere with the doc itself. */}
-            <div className="mb-2 flex justify-end gap-1 text-xs">
-              <button
-                onClick={() => updateRenderMode('iframe')}
-                className={`rounded px-2 py-1 transition-colors ${
-                  renderMode === 'iframe'
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:bg-secondary'
-                }`}
-                title="Iframe renderer (new, default) — same engine as present mode"
-              >
-                Iframe
-              </button>
-              <button
-                onClick={() => updateRenderMode('shadow')}
-                className={`rounded px-2 py-1 transition-colors ${
-                  renderMode === 'shadow'
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:bg-secondary'
-                }`}
-                title="Shadow DOM renderer (legacy) — needed for Notion-style block controls"
-              >
-                Shadow
-              </button>
+            {/* Renderer toggle. Renamed from "Iframe / Shadow" to user-
+                facing labels so import users discover that block editing
+                is one click away. Tooltip carries the technical detail. */}
+            <div className="mb-2 flex justify-end items-center gap-2 text-xs">
+              <span className="text-muted-foreground hidden sm:inline">
+                View mode:
+              </span>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => updateRenderMode('iframe')}
+                  className={`rounded px-2 py-1 transition-colors ${
+                    renderMode === 'iframe'
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:bg-secondary'
+                  }`}
+                  title="Faithful render — uses an iframe so imported scripts (Tailwind, Chart.js, etc.) run as authored. Block editing is disabled in this mode."
+                >
+                  Standard
+                </button>
+                <button
+                  onClick={() => updateRenderMode('shadow')}
+                  className={`rounded px-2 py-1 transition-colors ${
+                    renderMode === 'shadow'
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:bg-secondary'
+                  }`}
+                  title="Block editing — Notion-style hover handles, slash menu, add/delete/move blocks. Some heavily-scripted imported docs may render imperfectly in this mode."
+                >
+                  Block edit
+                </button>
+              </div>
             </div>
             {renderMode === 'iframe' ? (
               <IframeDocViewer

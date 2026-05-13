@@ -1,8 +1,9 @@
 'use client'
 
-import { 
-  Undo2, 
-  Redo2, 
+import { useState } from 'react'
+import {
+  Undo2,
+  Redo2,
   Printer,
   Bold,
   Italic,
@@ -23,8 +24,67 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+
+/**
+ * Font picker — expanded from the original 4-item Arial/TNR/Georgia/
+ * Courier set to a Notion-flavored, grouped library. All system stacks
+ * with no extra network cost; pickers like Inter and Charter degrade
+ * gracefully to ui-sans-serif / ui-serif on platforms that don't have
+ * the named font installed.
+ *
+ * `value` is what document.execCommand('fontName', ...) actually receives —
+ * keep it a single token (no commas) because contenteditable will quote-
+ * wrap multi-token values and they then never match in CSS.
+ */
+const FONT_GROUPS: Array<{
+  group: string
+  fonts: { label: string; value: string; preview: string }[]
+}> = [
+  {
+    group: 'Sans-serif',
+    fonts: [
+      { label: 'Default', value: 'inherit', preview: 'inherit' },
+      { label: 'Inter', value: 'Inter', preview: 'Inter, ui-sans-serif, system-ui, sans-serif' },
+      { label: 'System UI', value: 'system-ui', preview: 'system-ui, -apple-system, sans-serif' },
+      { label: 'Helvetica', value: 'Helvetica', preview: 'Helvetica, Arial, sans-serif' },
+      { label: 'Arial', value: 'Arial', preview: 'Arial, sans-serif' },
+      { label: 'Verdana', value: 'Verdana', preview: 'Verdana, sans-serif' },
+    ],
+  },
+  {
+    group: 'Serif',
+    fonts: [
+      { label: 'Charter', value: 'Charter', preview: 'Charter, Cambria, Georgia, serif' },
+      { label: 'Georgia', value: 'Georgia', preview: 'Georgia, serif' },
+      { label: 'Times New Roman', value: 'Times New Roman', preview: '"Times New Roman", Times, serif' },
+      { label: 'Palatino', value: 'Palatino', preview: 'Palatino, "Palatino Linotype", serif' },
+    ],
+  },
+  {
+    group: 'Monospace',
+    fonts: [
+      { label: 'JetBrains Mono', value: 'JetBrains Mono', preview: '"JetBrains Mono", ui-monospace, monospace' },
+      { label: 'Fira Code', value: 'Fira Code', preview: '"Fira Code", ui-monospace, monospace' },
+      { label: 'SF Mono', value: 'SF Mono', preview: '"SF Mono", Menlo, Monaco, monospace' },
+      { label: 'Menlo', value: 'Menlo', preview: 'Menlo, Monaco, monospace' },
+      { label: 'Courier New', value: 'Courier New', preview: '"Courier New", Courier, monospace' },
+    ],
+  },
+  {
+    group: 'Display',
+    fonts: [
+      { label: 'Impact', value: 'Impact', preview: 'Impact, "Arial Black", sans-serif' },
+      { label: 'Comic Sans', value: 'Comic Sans MS', preview: '"Comic Sans MS", "Comic Sans", cursive' },
+      { label: 'Brush Script', value: 'Brush Script MT', preview: '"Brush Script MT", cursive' },
+    ],
+  },
+]
+
+const DEFAULT_FONT_LABEL = 'Default'
 
 interface DocumentToolbarProps {
   onUndo?: () => void
@@ -33,8 +93,26 @@ interface DocumentToolbarProps {
 }
 
 export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProps) {
+  // Track the most recently picked font so the trigger button reflects
+  // the user's choice. We don't try to read the current selection's
+  // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
+  // label that resets when the user picks again.
+  const [activeFontLabel, setActiveFontLabel] = useState<string>(DEFAULT_FONT_LABEL)
+
   const handleFormat = (command: string, value?: string) => {
     document.execCommand(command, false, value)
+  }
+
+  const applyFont = (label: string, value: string) => {
+    if (value === 'inherit') {
+      // "Default" — wipe any previous fontName attribute by removing the
+      // inline style on the selection. execCommand doesn't have a clean
+      // "unset font" so we apply system-ui as the closest approximation.
+      handleFormat('fontName', 'system-ui')
+    } else {
+      handleFormat('fontName', value)
+    }
+    setActiveFontLabel(label)
   }
 
   return (
@@ -102,28 +180,32 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
 
         <ToolbarDivider />
 
-        {/* Font family - hidden on mobile */}
+        {/* Font family — grouped picker. Hidden on mobile. */}
         <div className="hidden md:block">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[80px] justify-between text-foreground">
-                Arial
-                <ChevronDown className="size-3" />
+              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[120px] justify-between text-foreground">
+                <span className="truncate">{activeFontLabel}</span>
+                <ChevronDown className="size-3 shrink-0" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => handleFormat('fontName', 'Arial')}>
-                <span style={{ fontFamily: 'Arial' }}>Arial</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleFormat('fontName', 'Times New Roman')}>
-                <span style={{ fontFamily: 'Times New Roman' }}>Times New Roman</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleFormat('fontName', 'Georgia')}>
-                <span style={{ fontFamily: 'Georgia' }}>Georgia</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleFormat('fontName', 'Courier New')}>
-                <span style={{ fontFamily: 'Courier New' }}>Courier New</span>
-              </DropdownMenuItem>
+            <DropdownMenuContent align="start" className="max-h-[400px] overflow-y-auto w-56">
+              {FONT_GROUPS.map((g, gi) => (
+                <div key={g.group}>
+                  {gi > 0 && <DropdownMenuSeparator />}
+                  <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-muted-foreground py-1">
+                    {g.group}
+                  </DropdownMenuLabel>
+                  {g.fonts.map((f) => (
+                    <DropdownMenuItem
+                      key={f.value}
+                      onClick={() => applyFont(f.label, f.value)}
+                    >
+                      <span style={{ fontFamily: f.preview }}>{f.label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
