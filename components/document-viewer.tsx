@@ -142,32 +142,39 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
 
   // Auto-open the right surface for whichever deep-link param landed.
-  // PublishPopover handles its own autoOpen via prop; ShareDialog and
-  // the comments panel are parent-controlled so we set their state here.
+  // The demo doc is reachable from /learn (which is public), so the
+  // visitor here may be anonymous. We open the dialogs unconditionally
+  // — the surfaces themselves render anon-friendly content (ShareDialog
+  // shows a "Sign in to share" panel; the comments panel shows existing
+  // comments read-only and gates creation later). Tip toasts go to
+  // top-center where they're actually visible instead of bottom-right.
   // Scrub params at the end so a refresh doesn't re-trigger.
   useEffect(() => {
-    if (autoOpenShare && user) setShowShareDialog(true)
+    if (autoOpenShare) setShowShareDialog(true)
 
+    const toastOpts = { duration: 8000, position: 'top-center' as const }
     if (initialTip === 'comments') {
       setActivePanel('comments')
       toast.info(
         'Highlight any text and use the right-click menu (or the toolbar) to leave a comment.',
-        { duration: 8000 },
+        toastOpts,
       )
     } else if (initialTip === 'slash') {
       toast.info(
         'Type / inside any block to insert headings, lists, images, and more.',
-        { duration: 8000 },
+        toastOpts,
       )
     } else if (initialTip === 'collab') {
       toast.info(
         'Open a doc in another browser to see live cursors and presence.',
-        { duration: 8000 },
+        toastOpts,
       )
     } else if (initialTip === 'publish') {
       toast.info(
-        'Pick a memorable slug and your doc goes live at /site/<slug>.',
-        { duration: 8000 },
+        user
+          ? 'Pick a memorable slug and your doc goes live at /site/<slug>.'
+          : 'Sign up to publish your own pages at /site/<slug>.',
+        toastOpts,
       )
     }
 
@@ -180,6 +187,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Demo polish: on ?tip=comments, once comments are actually loaded
+  // (parent's `allComments` state populates async), spotlight the
+  // first open comment so the visitor sees a real thread instead of
+  // an empty-looking panel. Runs once when comments first appear.
+  const spotlightedRef = useRef(false)
+  useEffect(() => {
+    if (initialTip !== 'comments' || spotlightedRef.current) return
+    if (!allComments || allComments.length === 0) return
+    const firstOpen = allComments.find((c) => !c.parent_id && !c.resolved)
+    if (firstOpen) {
+      spotlightedRef.current = true
+      setActiveCommentId(firstOpen.id)
+    }
+  }, [allComments, initialTip])
   // Renderer choice. Defaults differ by doc type:
   //   • Blank (Notion-style) docs → shadow DOM. The BlockControls
   //     scaffold (hover handles, slash menu) lives there, and blank docs

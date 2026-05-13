@@ -425,20 +425,36 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
   }, [fetchComments, onCommentsChange])
 
   // Re-fetch whenever the parent bumps refreshKey (after a mutation or a
-  // Realtime event). If initialComments was provided we skip the fetch on
-  // mount (refreshKey = 0) because the parent already has fresh data.
-  // When refreshKey > 0 we always re-fetch regardless.
+  // Realtime event). If initialComments contained ROWS we skip the first
+  // fetch — the parent already loaded data and re-fetching would just
+  // flicker the spinner.
+  //
+  // Critical: we used to skip when `initialComments` was *truthy* (any
+  // array, including []), which broke deep-link / hot-open flows where
+  // the parent passes the empty default while its own loader is still
+  // running — the panel would show "no comments" until refreshKey was
+  // bumped or the user refreshed. Now we only skip when there's
+  // actually data to show.
   const initializedRef = useRef(false)
   useEffect(() => {
     if (!initializedRef.current) {
       initializedRef.current = true
-      // Skip the very first run if the parent supplied initial data —
-      // we're already showing the right comments.
-      if (initialComments) return
+      if (initialComments && initialComments.length > 0) return
     }
     fetchComments()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey])
+
+  // Sync prop changes back into local state. Without this, an empty
+  // initialComments at mount + a later parent load (parent state
+  // becomes [c1, c2, …]) would never reach the panel because we
+  // initialise local state from the prop only once.
+  useEffect(() => {
+    if (initialComments && initialComments.length > 0) {
+      setComments(initialComments)
+      setIsLoading(false)
+    }
+  }, [initialComments])
 
   // When a comment highlight is clicked in the document, switch to Current
   // (resolved comments don't have highlights, so it must be open).
