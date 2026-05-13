@@ -23,6 +23,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -104,7 +105,15 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
   const [activeFontLabel, setActiveFontLabel] = useState<string>(DEFAULT_FONT_LABEL)
 
   const handleFormat = (command: string, value?: string) => {
-    document.execCommand(command, false, value)
+    try {
+      document.execCommand(command, false, value)
+    } catch (e) {
+      // execCommand can throw in narrow browser cases (esp. when the
+      // current selection lives inside a shadow root that the host
+      // document doesn't have native access to). Swallow so the toolbar
+      // never crashes the app — at worst the format silently no-ops.
+      console.warn('[document-toolbar] execCommand failed:', command, e)
+    }
   }
 
   const applyFont = (label: string, value: string) => {
@@ -194,8 +203,12 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-[400px] overflow-y-auto w-56">
+              {/* Group via DropdownMenuGroup (a Radix-aware wrapper).
+                  Wrapping items in a bare <div> threw Radix's roving
+                  focus + scope tracking off and crashed the app the
+                  moment the user opened the dropdown. */}
               {FONT_GROUPS.map((g, gi) => (
-                <div key={g.group}>
+                <DropdownMenuGroup key={g.group}>
                   {gi > 0 && <DropdownMenuSeparator />}
                   <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-muted-foreground py-1">
                     {g.group}
@@ -208,7 +221,7 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
                       <span style={{ fontFamily: f.preview }}>{f.label}</span>
                     </DropdownMenuItem>
                   ))}
-                </div>
+                </DropdownMenuGroup>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
