@@ -9,10 +9,10 @@ import { createBlankDocument } from '@/lib/actions/documents'
 
 /**
  * Top-of-dashboard hero. Three primary creation paths front and center:
- *   • Create blank — Notion-style empty page, instant nav.
- *   • Import document — file / paste via the existing ImportDialog.
  *   • Convert from link — same dialog, just opened in link mode for the
  *     "I have a Google Doc / Slides / web URL" flow.
+ *   • Import document — file / paste via the existing ImportDialog.
+ *   • Create blank — Notion-style empty page, instant nav.
  *
  * Pulls these CTAs out of the cramped toolbar in DocumentsList so they
  * read as the primary action on the page rather than a secondary
@@ -56,12 +56,11 @@ export function HeroSection() {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <HeroCard
-            icon={<FilePlus2 className="size-5" />}
-            title="Create blank"
-            description="Start from an empty Notion-style page."
+            icon={<Link2 className="size-5" />}
+            title="Import Google Doc"
+            description="Paste a Google Doc, Slides, or web URL."
             primary
-            onClick={handleCreateBlank}
-            loading={creatingBlank}
+            onClick={() => setImportOpen(true)}
           />
           <HeroCard
             icon={<Upload className="size-5" />}
@@ -70,10 +69,11 @@ export function HeroSection() {
             onClick={() => setImportOpen(true)}
           />
           <HeroCard
-            icon={<Link2 className="size-5" />}
-            title="Convert from link"
-            description="Paste a Google Doc, Slides, or web URL."
-            onClick={() => setImportOpen(true)}
+            icon={<FilePlus2 className="size-5" />}
+            title="Create blank"
+            description="Start from an empty Notion-style page."
+            onClick={handleCreateBlank}
+            loading={creatingBlank}
           />
         </div>
 
