@@ -1310,6 +1310,14 @@ export async function mergeRegionWithPrevious(
  * Remove a region from the document — drops the element from the shell and
  * the row from `editable_regions`. Comments on the region are left in the
  * DB (orphaned but harmless) so they can be recovered if needed.
+ *
+ * Tolerant of shell/region drift: if the regionKey isn't found in the
+ * shell HTML (which can happen when the shell was concurrently rewritten
+ * by another action — e.g. a stale local state pointing at a key that
+ * was already merged out), we still delete the editable_regions row and
+ * return ok with the unchanged shell. The user's intent ("get rid of
+ * this empty region") is honored either way; the shell stays consistent
+ * with itself; the next refetch reconciles the client.
  */
 export async function deleteRegion(
   documentId: string,
@@ -1322,13 +1330,18 @@ export async function deleteRegion(
 
     const $ = cheerio.load(html, { xml: false })
     const target = $(`[data-editable-region="${regionKey}"]`).first()
+    let newHtml = html
     if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
+      // Shell drift — log so we can investigate, but proceed to clean up
+      // the orphaned row instead of failing the user-facing action.
+      console.warn(
+        `[v0] deleteRegion: region ${regionKey} not in shell for doc ${documentId} — dropping row only`,
+      )
+    } else {
+      target.remove()
+      newHtml = $.html()
+      await saveShellAdmin(admin, documentId, newHtml)
     }
-    target.remove()
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
 
     const { error: deleteError } = await admin
       .from('editable_regions')

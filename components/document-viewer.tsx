@@ -180,7 +180,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Block hover tracking for Phase 1: Basic Block UI
-  const { hoveredRegion, hoveredBounds } = useBlockHover(shadowRootRef)
+  const { hoveredRegion, hoveredBounds, pinHover, unpinHover } =
+    useBlockHover(shadowRootRef)
   // Mirror of the shadow root in *state* (not just a ref) so hooks that
   // depend on it (useSlashTrigger) re-run when it materializes. The ref
   // above stays for useBlockHover which uses RefObject semantics.
@@ -1327,6 +1328,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     }}
                     onMenuOpen={handleMenuOpen}
                     onAddBlockBelow={handleAddBlockBelow}
+                    onMouseEnter={pinHover}
+                    onMouseLeave={unpinHover}
                   />
                 )}
               </>
