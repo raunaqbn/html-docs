@@ -84,7 +84,7 @@ export function LandingPage() {
       const result = await importGoogleDoc(heroGoogleDocUrl)
       if (!result.ok) throw new Error(result.error)
       localStorage.setItem('pendingClaimDocId', result.document.id)
-      router.push(`/d/${result.document.id}`)
+      router.push(`/documents/${result.document.id}`)
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       setHeroGoogleDocError(msg || 'Unable to convert this Google Doc.')
@@ -107,8 +107,7 @@ export function LandingPage() {
       const doc = await importDocument(data.html, new URL(heroUrl).hostname.replace('www.', ''))
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', doc.id)
-      // Send to the shared view — no sign-in required
-      router.push(`/d/${doc.id}`)
+      router.push(`/documents/${doc.id}`)
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       setHeroUrlError(msg || 'Unable to fetch this URL. Try uploading or pasting HTML instead.')
@@ -123,7 +122,7 @@ export function LandingPage() {
     try {
       const doc = await importDocument(heroHtml)
       localStorage.setItem('pendingClaimDocId', doc.id)
-      router.push(`/d/${doc.id}`)
+      router.push(`/documents/${doc.id}`)
     } catch (err) {
       console.error('Failed to import HTML:', err)
     } finally {
@@ -142,7 +141,7 @@ export function LandingPage() {
       try {
         const doc = await importDocument(html, file.name.replace(/\.html?$/i, ''))
         localStorage.setItem('pendingClaimDocId', doc.id)
-        router.push(`/d/${doc.id}`)
+        router.push(`/documents/${doc.id}`)
       } catch (err) {
         console.error('Failed to import file:', err)
       } finally {
@@ -214,14 +213,14 @@ export function LandingPage() {
           <div className="grid md:grid-cols-2 gap-12 items-center">
             {/* Left: Copy */}
             <div>
-              <p className="eyebrow mb-4">AI-GENERATED DOCS, MADE COLLABORATIVE</p>
+              <p className="eyebrow mb-4">AI ARTIFACTS AND DOCS, MADE COLLABORATIVE</p>
               <h1 className="font-serif text-4xl md:text-5xl font-semibold tracking-tight leading-[1.1] mb-6">
-                Convert Google Docs into beautiful collaborative HTML.
+                Turn Google Docs and AI artifacts into beautiful HTML.
               </h1>
               <p className="text-lg text-muted-foreground mb-8 max-w-lg">
-                Paste a shared Google Doc link or import HTML from Claude,
-                ChatGPT, or Gemini. Get a polished editable doc you can comment
-                on, share, and update with your team.
+                Paste a shared Google Doc, AI-generated HTML, or any web page.
+                Get a polished editable doc you can comment on, share, and
+                update with your team.
               </p>
               <div className="space-y-3 max-w-lg">
                 {/* 1. Google Doc */}
@@ -447,11 +446,11 @@ export function LandingPage() {
                 <div className="size-8 rounded-full bg-accent/10 flex items-center justify-center text-sm font-semibold text-accent">
                   1
                 </div>
-                <h3 className="font-serif text-lg font-semibold">Start with Docs or AI HTML</h3>
+                <h3 className="font-serif text-lg font-semibold">Start with docs or AI artifacts</h3>
               </div>
               <p className="text-muted-foreground text-sm leading-relaxed mb-4">
-                Paste a shared Google Doc, or ask Claude, ChatGPT, or Gemini to
-                make a webpage, report, resume, landing page, or anything else.
+                Paste a shared Google Doc, import a web page, or bring in an
+                HTML artifact from Claude, ChatGPT, Gemini, or anything else.
               </p>
               <button
                 onClick={handleCopyPrompt}

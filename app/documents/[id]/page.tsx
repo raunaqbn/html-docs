@@ -23,23 +23,26 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user) {
-    redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}`)
-  }
+  const document = await getDocument(id)
 
   // Anonymous users who saved a doc, then signed in / signed up, are bounced
   // back here with `?claim=true`. Transfer ownership before rendering so the
   // doc immediately shows up on their dashboard, then drop the query param so
   // a refresh doesn't keep re-running this.
   if (claim === 'true') {
+    if (!user) {
+      redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}?claim=true`)}`)
+    }
     await claimDocument(id)
     redirect(`/documents/${id}`)
   }
 
-  const document = await getDocument(id)
-
   if (!document) {
     notFound()
+  }
+
+  if (!user && document.owner_id !== null) {
+    redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}`)
   }
 
   return <DocumentViewer document={document} />
