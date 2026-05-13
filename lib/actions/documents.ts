@@ -12,6 +12,9 @@ import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 
 type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc'
+type GoogleDocImportResult =
+  | { ok: true; document: Document }
+  | { ok: false; error: string }
 
 function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
@@ -278,29 +281,41 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
  * V1 intentionally uses share-link export only: no OAuth, Drive picker, or
  * background job. If any fetch/conversion step fails, no document is created.
  */
-export async function importGoogleDoc(url: string, customTitle?: string): Promise<Document> {
-  const docId = extractGoogleDocId(url)
-  const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=html`
+export async function importGoogleDoc(
+  url: string,
+  customTitle?: string,
+): Promise<GoogleDocImportResult> {
+  try {
+    const docId = extractGoogleDocId(url)
+    const exportUrl = `https://docs.google.com/document/d/${encodeURIComponent(docId)}/export?format=html`
 
-  const response = await fetch(exportUrl, {
-    headers: {
-      'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
-      'Accept': 'text/html,application/xhtml+xml',
-    },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(20_000),
-  })
+    const response = await fetch(exportUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+        'Accept': 'text/html,application/xhtml+xml',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20_000),
+    })
 
-  const exportedHtml = await response.text().catch(() => '')
-  if (!response.ok || looksLikeGoogleAccessFailure(exportedHtml)) {
-    throw new Error(GOOGLE_DOC_PERMISSION_ERROR)
+    const exportedHtml = await response.text().catch(() => '')
+    if (!response.ok || looksLikeGoogleAccessFailure(exportedHtml)) {
+      throw new Error(GOOGLE_DOC_PERMISSION_ERROR)
+    }
+
+    const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(exportedHtml, exportUrl)
+    const title = customTitle?.trim() || exportedTitle
+    const redesignedHtml = await redesignGoogleDocWithOpenAI(sourceHtml, title)
+    const document = await importDocument(redesignedHtml, title, 'google-doc')
+
+    return { ok: true, document: document as Document }
+  } catch (error) {
+    console.error('[v0] Google Doc import failed:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to import Google Doc.',
+    }
   }
-
-  const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(exportedHtml, exportUrl)
-  const title = customTitle?.trim() || exportedTitle
-  const redesignedHtml = await redesignGoogleDocWithOpenAI(sourceHtml, title)
-
-  return importDocument(redesignedHtml, title, 'google-doc') as Promise<Document>
 }
 
 // Append a CSS declaration to an element's inline style attribute, merging

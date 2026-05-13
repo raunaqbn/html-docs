@@ -134,7 +134,10 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setSubmitError('')
     try {
       const document = mode === 'google-doc'
-        ? await importGoogleDoc(url, title || undefined)
+        ? await importGoogleDoc(url, title || undefined).then((result) => {
+            if (!result.ok) throw new Error(result.error)
+            return result.document
+          })
         : await importDocument(htmlContent, title || undefined, mode)
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)
