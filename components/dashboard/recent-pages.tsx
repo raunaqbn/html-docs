@@ -41,6 +41,8 @@ function RecentCard({ doc }: { doc: Document }) {
   return (
     <Link
       href={`/documents/${doc.id}`}
+      target="_blank"
+      rel="noopener"
       className="group flex flex-col gap-3 p-5 rounded-xl border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-colors min-h-[140px]"
     >
       <div className="flex items-center justify-between gap-2">

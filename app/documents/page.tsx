@@ -1,11 +1,10 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { FileText } from 'lucide-react'
+import { ArrowRight, FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getDocuments } from '@/lib/actions/documents'
 import { DocumentsList } from '@/components/documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
-import { TipsGrid } from '@/components/dashboard/tips-grid'
 import { RecentPages } from '@/components/dashboard/recent-pages'
 import { UserMenu } from '@/components/user-menu'
 
@@ -45,27 +44,38 @@ export default async function DocumentsPage() {
             <FileText className="size-5 text-accent" />
             <span className="font-semibold">HTML Docs</span>
           </Link>
-          <UserMenu />
+          <nav className="flex items-center gap-4">
+            <Link
+              href="/learn"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Learn
+            </Link>
+            <UserMenu />
+          </nav>
         </div>
       </header>
 
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-10 flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <p className="eyebrow mb-2">Your library</p>
             <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1]">
-              My Pages
+              Library
             </h1>
             <p className="text-sm text-muted-foreground mt-2">
               {documents.length} page{documents.length !== 1 ? 's' : ''}
             </p>
           </div>
+          <Link
+            href="/learn"
+            className="text-sm font-medium text-accent hover:text-accent-deep transition-colors inline-flex items-center gap-1"
+          >
+            Tips & shortcuts <ArrowRight className="size-3.5" />
+          </Link>
         </div>
       </section>
 
       <HeroSection />
-
-      <TipsGrid documents={documents} />
 
       {showRecent && <RecentPages documents={documents} />}
 

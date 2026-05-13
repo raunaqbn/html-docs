@@ -24,10 +24,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .order('updated_at', { ascending: false })
     .limit(50_000)
 
-  if (error || !data) return []
+  // Static high-value pages — landing + learn — surfaced first so
+  // crawlers always pick them up regardless of how many published
+  // user pages exist.
+  const staticEntries: MetadataRoute.Sitemap = [
+    {
+      url: baseUrl,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 1,
+    },
+    {
+      url: `${baseUrl}/learn`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    },
+  ]
+
+  if (error || !data) return staticEntries
 
   type Row = { published_slug: string | null; updated_at: string | null }
-  return (data as Row[])
+  const publishedEntries: MetadataRoute.Sitemap = (data as Row[])
     .filter((d): d is { published_slug: string; updated_at: string | null } => !!d.published_slug)
     .map((d) => ({
       url: `${baseUrl}/site/${d.published_slug}`,
@@ -35,4 +53,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     }))
+
+  return [...staticEntries, ...publishedEntries]
 }

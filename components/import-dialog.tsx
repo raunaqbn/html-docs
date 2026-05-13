@@ -28,6 +28,13 @@ interface ImportDialogProps {
   prefillHtml?: string
   /** Hide the default trigger button (use with controlled open/onOpenChange) */
   hideTrigger?: boolean
+  /**
+   * Drive-style behavior — when true, the new doc opens in a new tab
+   * after import and the calling surface (dashboard) stays put. Default
+   * false preserves the landing-page flow where an anon user is taken
+   * straight into the editor in the same tab.
+   */
+  openInNewTab?: boolean
 }
 
 type ImportMode = 'link' | 'upload' | 'paste'
@@ -107,7 +114,7 @@ function getLinkImportSteps(type: DetectedLinkType | null): string[] {
   }
 }
 
-export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger }: ImportDialogProps) {
+export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger, openInNewTab }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
   const [mode, setMode] = useState<ImportMode>('link')
@@ -225,9 +232,16 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
       setShowLoadingScreen(true)
       handleClose()
       onImport()
-      // Give a moment for the loading screen to be visible before redirect
+      // Give a moment for the loading screen to be visible before redirect.
+      // When invoked from the dashboard (openInNewTab) the editor opens
+      // in a new tab so the dashboard stays as the persistent base.
       setTimeout(() => {
-        router.push(`/documents/${document.id}`)
+        if (openInNewTab) {
+          window.open(`/documents/${document.id}`, '_blank', 'noopener')
+          setShowLoadingScreen(false)
+        } else {
+          router.push(`/documents/${document.id}`)
+        }
       }, 500)
     } catch (error) {
       console.error('Failed to import document:', error)

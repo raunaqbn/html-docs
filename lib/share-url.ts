@@ -33,3 +33,23 @@ export function getPublishedUrl(slug: string): string {
   const base = getShareBaseUrl()
   return base ? `${base}/site/${slug}` : `/site/${slug}`
 }
+
+/**
+ * Curated demo doc — the canonical "see it in action" page that the
+ * /learn route deep-links into. The doc is shared via unlisted-token
+ * link so anyone (signed in or not) can view + comment without an
+ * account. If the token rotates or the doc is deleted, swap these
+ * constants.
+ *
+ * Kept here rather than as env vars so the demo is reproducible across
+ * dev / preview / prod without per-environment config — the doc itself
+ * lives in the prod database and is reachable from any base URL.
+ */
+export const DEMO_DOC_ID = 'b68531df-ef7b-4ef4-96a8-af014f6a913d'
+export const DEMO_DOC_TOKEN = '2d256af0'
+
+export function getDemoDocUrl(): string {
+  const base = getShareBaseUrl()
+  const path = `/d/${DEMO_DOC_ID}?token=${DEMO_DOC_TOKEN}`
+  return base ? `${base}${path}` : path
+}

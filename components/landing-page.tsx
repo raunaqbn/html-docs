@@ -264,7 +264,15 @@ export function LandingPage() {
             <FileText className="size-5 text-accent" />
             <span className="font-semibold">HTML Docs</span>
           </Link>
-          <UserMenu />
+          <nav className="flex items-center gap-4">
+            <Link
+              href="/learn"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Learn
+            </Link>
+            <UserMenu />
+          </nav>
         </div>
       </header>
 

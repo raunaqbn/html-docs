@@ -28,10 +28,16 @@ export function HeroSection() {
     setCreatingBlank(true)
     try {
       const doc = await createBlankDocument()
-      router.push(`/documents/${doc.id}`)
+      // Open the editor in a new tab so the dashboard stays put.
+      // Drive-style: create from the index, edit elsewhere.
+      window.open(`/documents/${doc.id}`, '_blank', 'noopener')
+      // Refresh the dashboard so the new doc appears in the list
+      // when the user comes back to this tab.
+      router.refresh()
     } catch (error) {
       console.error('[v0] Create blank doc error:', error)
       toast.error('Could not create page. Please try again.')
+    } finally {
       setCreatingBlank(false)
     }
   }
@@ -79,6 +85,7 @@ export function HeroSection() {
           onOpenChange={setImportOpen}
           onImport={handleImportComplete}
           hideTrigger
+          openInNewTab
         />
       </div>
     </section>

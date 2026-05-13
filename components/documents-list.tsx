@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Trash2, FileText, Search, Pencil, Globe } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -38,7 +37,6 @@ interface DocumentsListProps {
  * always reset.
  */
 export function DocumentsList({ initialDocuments }: DocumentsListProps) {
-  const router = useRouter()
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
   const [publishedOnly, setPublishedOnly] = useState(false)
@@ -141,7 +139,6 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
               key={doc.id}
               doc={doc}
               isDeleting={deletingId === doc.id}
-              onNavigate={() => router.push(`/documents/${doc.id}`)}
               onRename={async (next) => {
                 const previous = doc.title
                 setDocuments((prev) =>
@@ -197,15 +194,23 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
 interface DocumentRowProps {
   doc: Document
   isDeleting: boolean
-  onNavigate: () => void
   onRename: (next: string) => Promise<void>
   onDelete: () => void
 }
 
+/**
+ * Row click opens the editor in a NEW TAB. Drive-style — the dashboard
+ * stays as the persistent base, so the user can return to scan their
+ * pages without losing their place. The whole row is a real <a target=
+ * "_blank"> so middle-click / cmd-click / right-click "Open in new
+ * tab" all behave like real anchor links.
+ *
+ * Inline rename + delete buttons sit on top of the anchor and stop
+ * propagation so they don't trigger the navigation.
+ */
 function DocumentRow({
   doc,
   isDeleting,
-  onNavigate,
   onRename,
   onDelete,
 }: DocumentRowProps) {
@@ -213,19 +218,25 @@ function DocumentRow({
   const [editing, setEditing] = useState(false)
 
   return (
-    <div
-      className="flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group cursor-pointer"
-      onClick={() => {
-        if (editing) return
-        onNavigate()
-      }}
-    >
-      <div className="flex items-center gap-4 flex-1 min-w-0">
+    <div className="relative flex items-center justify-between p-4 sm:p-6 hover:bg-muted/30 transition-colors group">
+      {/* Full-row anchor sits behind the inline controls. Hidden when
+          the title is being renamed so click events flow to the input. */}
+      {!editing && (
+        <a
+          href={`/documents/${doc.id}`}
+          target="_blank"
+          rel="noopener"
+          className="absolute inset-0 z-0"
+          aria-label={`Open ${doc.title || 'Untitled'} in a new tab`}
+        />
+      )}
+
+      <div className="relative z-10 flex items-center gap-4 flex-1 min-w-0 pointer-events-none">
         <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
           <FileText className="size-6 text-accent" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 pointer-events-auto">
             <EditableTitle
               ref={titleRef}
               as="h3"
@@ -249,10 +260,11 @@ function DocumentRow({
         </div>
       </div>
 
-      <div className="ml-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="relative z-10 ml-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={(e) => {
             e.stopPropagation()
+            e.preventDefault()
             titleRef.current?.startEditing()
           }}
           className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 cursor-pointer"
@@ -263,6 +275,7 @@ function DocumentRow({
         <button
           onClick={(e) => {
             e.stopPropagation()
+            e.preventDefault()
             onDelete()
           }}
           disabled={isDeleting}
