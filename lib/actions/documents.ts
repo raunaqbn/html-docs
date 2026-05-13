@@ -521,6 +521,84 @@ function validateGeneratedHtml(html: string): string {
   return cleaned
 }
 
+function injectTrustedSlideNavigation(html: string): string {
+  const script = String.raw`<script data-html-docs-slide-navigation="true">
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  if (!slides.length) return;
+
+  var counter = document.createElement('div');
+  counter.setAttribute('aria-live', 'polite');
+  counter.style.cssText = [
+    'position:fixed',
+    'right:24px',
+    'bottom:18px',
+    'z-index:2147483647',
+    'font:12px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
+    'color:rgba(31,27,22,.58)',
+    'background:rgba(250,249,245,.72)',
+    'border:1px solid rgba(31,27,22,.12)',
+    'border-radius:999px',
+    'padding:6px 9px',
+    'backdrop-filter:blur(8px)',
+    'user-select:none',
+    'pointer-events:none'
+  ].join(';');
+  document.body.appendChild(counter);
+
+  var current = 0;
+  function updateCounter() {
+    counter.textContent = String(current + 1) + ' / ' + String(slides.length);
+  }
+  function go(index) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides[current].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    updateCounter();
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented) return;
+    var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (event.target && event.target.isContentEditable)) return;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'PageDown' || event.key === ' ') {
+      event.preventDefault();
+      go(current + 1);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'PageUp') {
+      event.preventDefault();
+      go(current - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      go(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      go(slides.length - 1);
+    }
+  });
+
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var index = slides.indexOf(entry.target);
+        if (index >= 0) {
+          current = index;
+          updateCounter();
+        }
+      });
+    }, { threshold: 0.6 });
+    slides.forEach(function (slide) { observer.observe(slide); });
+  }
+
+  updateCounter();
+})();
+</script>`
+
+  if (/<\/body\s*>/i.test(html)) {
+    return html.replace(/<\/body\s*>/i, `${script}\n</body>`)
+  }
+  return `${html}\n${script}`
+}
+
 function extractOpenAIErrorMessage(details: string): string {
   if (!details.trim()) return ''
 
@@ -690,7 +768,8 @@ export async function importGoogleSlides(
     )
     const title = customTitle?.trim() || exportedTitle
     const redesignedHtml = await redesignGoogleSourceWithOpenAI(sourceHtml, title, 'Google Slides')
-    const document = await importDocument(redesignedHtml, title, 'google-slides')
+    const slideDeckHtml = injectTrustedSlideNavigation(redesignedHtml)
+    const document = await importDocument(slideDeckHtml, title, 'google-slides')
 
     return { ok: true, document: document as Document }
   } catch (error) {
@@ -781,10 +860,12 @@ export async function importDocument(
     const preparedHtml = await precompileTailwindForHtml(rawHtml)
 
     const { shellHtml, regions } = parseHtml(preparedHtml, {
-      // Preserve inline <script> blocks for user-supplied HTML (paste/upload).
-      // URL-fetched HTML comes from arbitrary third-party sites so we keep
-      // inline scripts stripped there.
-      allowInlineScripts: source === 'upload' || source === 'paste',
+      // Preserve inline <script> blocks for user-supplied HTML (paste/upload)
+      // and for Google Slides, where we inject a fixed trusted navigation
+      // script after rejecting any model-authored scripts. URL-fetched HTML
+      // comes from arbitrary third-party sites so we keep inline scripts
+      // stripped there.
+      allowInlineScripts: source === 'upload' || source === 'paste' || source === 'google-slides',
     })
     const title = customTitle || extractTitle(rawHtml)
     
