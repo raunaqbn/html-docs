@@ -31,12 +31,18 @@ interface UseBlockKeymapOpts {
    */
   onDeleteEmptyBlock: (regionKey: string) => void | Promise<void>
   /**
-   * Called when the user presses Enter inside an EMPTY <li>. Notion
-   * behavior: exit the list and continue as a regular paragraph below.
-   * Caller converts the region from li → text (paragraph) so the
-   * surrounding ul/ol unwraps cleanly and the user keeps typing.
+   * Called when the user presses Enter inside an EMPTY <li>, empty
+   * blockquote, or empty todo. Notion behavior: exit the
+   * list/quote/todo and continue as a regular paragraph below. Caller
+   * converts the region to text so the surrounding wrapper unwraps
+   * cleanly and the user keeps typing.
    */
   onExitListOnEnter: (regionKey: string) => void | Promise<void>
+  /**
+   * Called when the user presses Tab / Shift+Tab inside an indentable
+   * region (li, todo). Caller persists indent level via setRegionIndent.
+   */
+  onIndent?: (regionKey: string, direction: 'in' | 'out') => void | Promise<void>
 }
 
 // Tags that get smart-Enter (split-into-sibling) behavior. Anything in
@@ -45,8 +51,8 @@ interface UseBlockKeymapOpts {
 // inside the same region — the failure mode the user kept hitting).
 //
 // Heading split → splitRegion server-side downgrades to <p> (Notion
-// behavior); paragraph split → another <p>; blockquote → another
-// blockquote; li → another li.
+// behavior); blockquote split → also downgrades to <p>; paragraph
+// split → another <p>; li → another li; todo (div.todo) → another todo.
 const SPLIT_TAGS = new Set([
   'P',
   'H1',
@@ -74,6 +80,7 @@ export function useBlockKeymap({
   onSplit,
   onDeleteEmptyBlock,
   onExitListOnEnter,
+  onIndent,
 }: UseBlockKeymapOpts) {
   useEffect(() => {
     if (!enabled || !shadowRoot) return
@@ -92,6 +99,12 @@ export function useBlockKeymap({
       return null
     }
 
+    const isTodo = (el: HTMLElement | null): boolean =>
+      !!el && el.tagName === 'DIV' && el.classList.contains('todo')
+
+    const isExitOnEmpty = (el: HTMLElement): boolean =>
+      el.tagName === 'LI' || el.tagName === 'BLOCKQUOTE' || isTodo(el)
+
     const handleEnter = (e: KeyboardEvent, range: Range) => {
       // Shift+Enter is the canonical "soft line break" — browser inserts <br>.
       if (e.shiftKey) return
@@ -103,7 +116,7 @@ export function useBlockKeymap({
       while (node && node !== shadowRoot) {
         if (node.nodeType === 1) {
           const el = node as HTMLElement
-          if (!splitEl && SPLIT_TAGS.has(el.tagName)) splitEl = el
+          if (!splitEl && (SPLIT_TAGS.has(el.tagName) || isTodo(el))) splitEl = el
           if (!regionEl && el.hasAttribute('data-editable-region')) regionEl = el
           if (splitEl && regionEl) break
         }
@@ -112,11 +125,10 @@ export function useBlockKeymap({
 
       if (!splitEl || !regionEl || splitEl !== regionEl) return
 
-      // Notion behavior: empty <li> + Enter exits the list. Convert
-      // the region to a paragraph instead of splitting into another
-      // empty <li>. Server-side convertRegionType will unwrap the
-      // surrounding <ul>/<ol>.
-      if (regionEl.tagName === 'LI') {
+      // Notion behavior: empty li / blockquote / todo + Enter exits to
+      // a paragraph. Server-side convertRegionType will unwrap the
+      // surrounding <ul>/<ol>/quote styling.
+      if (isExitOnEmpty(regionEl)) {
         const text = (regionEl.textContent ?? '').trim()
         if (text === '') {
           e.preventDefault()
@@ -169,20 +181,70 @@ export function useBlockKeymap({
       void onDeleteEmptyBlock(regionKey)
     }
 
+    const handleArrow = (e: KeyboardEvent, range: Range) => {
+      // Only arrow up/down between blocks. Left/right stay default.
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+      if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
+
+      const regionEl = findRegion(range.startContainer)
+      if (!regionEl) return
+
+      const direction = e.key === 'ArrowUp' ? 'up' : 'down'
+      // Only intercept when the caret is on the first / last visual line
+      // of the current region — otherwise let the browser handle
+      // intra-block multi-line nav as usual.
+      if (!isCaretOnEdge(regionEl, range, direction)) return
+
+      const all = Array.from(
+        shadowRoot.querySelectorAll('[data-editable-region]'),
+      ) as HTMLElement[]
+      const idx = all.indexOf(regionEl)
+      const target = direction === 'up' ? all[idx - 1] : all[idx + 1]
+      if (!target) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      focusRegionAtEdge(shadowRoot, target, direction === 'up' ? 'end' : 'start')
+    }
+
+    const handleTab = (e: KeyboardEvent, range: Range) => {
+      const regionEl = findRegion(range.startContainer)
+      if (!regionEl) return
+      // Only indent for li / todo. Other blocks fall through (Tab will
+      // do its native browser thing — focus jump, etc.).
+      const indentable =
+        regionEl.tagName === 'LI' || isTodo(regionEl)
+      if (!indentable) return
+
+      e.preventDefault()
+      e.stopPropagation()
+      const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
+      const dir = e.shiftKey ? 'out' : 'in'
+      void onIndent?.(regionKey, dir)
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' && e.key !== 'Backspace') return
+      if (
+        e.key !== 'Enter' &&
+        e.key !== 'Backspace' &&
+        e.key !== 'ArrowUp' &&
+        e.key !== 'ArrowDown' &&
+        e.key !== 'Tab'
+      ) return
       const sel =
         (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
         window.getSelection()
       if (!sel || sel.rangeCount === 0) return
       const range = sel.getRangeAt(0)
       if (e.key === 'Enter') handleEnter(e, range)
-      else handleBackspace(e, range)
+      else if (e.key === 'Backspace') handleBackspace(e, range)
+      else if (e.key === 'Tab') handleTab(e, range)
+      else handleArrow(e, range)
     }
 
     shadowRoot.addEventListener('keydown', onKeyDown)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown)
-  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock])
+  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onExitListOnEnter, onIndent])
 }
 
 // True when the caret is at the very start of the region's content —
@@ -206,6 +268,73 @@ function isCaretAtRegionStart(regionEl: HTMLElement, range: Range): boolean {
   // fall back to "treat as not at start" so we don't accidentally
   // delete something the user didn't intend.
   return false
+}
+
+// Decide whether the caret is on the first (up) or last (down) visual
+// line of the region. We compare the caret's bounding rect against the
+// region's. With ~3-5px slack to absorb baseline / line-box differences.
+function isCaretOnEdge(
+  regionEl: HTMLElement,
+  range: Range,
+  direction: 'up' | 'down',
+): boolean {
+  let caretRect = range.getBoundingClientRect()
+  // Empty/zero-width selections sometimes return 0,0,0,0 — fall back
+  // to inserting a temp marker, measuring, removing.
+  if (caretRect.width === 0 && caretRect.height === 0) {
+    const marker = document.createElement('span')
+    marker.textContent = '​' // zero-width space
+    try {
+      range.insertNode(marker)
+      caretRect = marker.getBoundingClientRect()
+    } catch {
+      caretRect = regionEl.getBoundingClientRect()
+    }
+    marker.parentNode?.removeChild(marker)
+  }
+  const regionRect = regionEl.getBoundingClientRect()
+  const SLACK = 4
+  if (direction === 'up') {
+    return caretRect.top - regionRect.top <= SLACK
+  }
+  return regionRect.bottom - caretRect.bottom <= SLACK
+}
+
+// Focus a region and put the caret at its visual start or end. For
+// todo blocks the editable surface is the inner <span>, not the
+// wrapping <div> — the input checkbox isn't a text container.
+function focusRegionAtEdge(
+  shadowRoot: ShadowRoot,
+  regionEl: HTMLElement,
+  edge: 'start' | 'end',
+) {
+  // For todo blocks we want the caret in the trailing <span>, not at
+  // offset 0 (which sits before the checkbox).
+  let target: Node = regionEl
+  let isTodoEdit = false
+  if (regionEl.tagName === 'DIV' && regionEl.classList.contains('todo')) {
+    const span = regionEl.querySelector('span')
+    if (span) {
+      target = span
+      isTodoEdit = true
+    }
+  }
+
+  const range = document.createRange()
+  if (isTodoEdit) {
+    range.selectNodeContents(target)
+  } else {
+    range.selectNodeContents(target)
+  }
+  range.collapse(edge === 'start')
+  const sel =
+    (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+    window.getSelection()
+  if (sel) {
+    sel.removeAllRanges()
+    sel.addRange(range)
+  }
+  ;(regionEl as HTMLElement).focus({ preventScroll: false })
 }
 
 // Serialize the part of `regionEl` BEFORE the caret as innerHTML.

@@ -154,7 +154,11 @@ export const BLOCK_TYPES: BlockType[] = [
     shortcut: '[]',
     tag: 'div',
     className: 'todo',
-    initialContent: '<input type="checkbox" /><span></span>',
+    // Checkbox is contenteditable=false so the user can't backspace it
+    // out of existence (issue 7c). The trailing <span> is the actual
+    // editable surface — block-keymap focuses it directly so the cursor
+    // lands AFTER the checkbox, not before it (issue 7a).
+    initialContent: '<input type="checkbox" contenteditable="false" /><span></span>',
     keywords: ['todo', 'task', 'checkbox', 'check'],
   },
   {

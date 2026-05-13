@@ -40,6 +40,7 @@ import {
   insertEmptyRegion,
   moveRegion,
   redetectRegions,
+  setRegionIndent,
   splitRegion,
   updateDocumentTitle,
   updateRegion,
@@ -807,8 +808,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             setActiveRegion(focusRegionKey)
             el.focus()
             // Place caret at the end of the (likely empty) region.
+            // For todo blocks the editable surface is the inner <span>,
+            // not the wrapping <div>. Selecting the div's contents would
+            // include the leading <input> and the cursor would land
+            // BEFORE the checkbox (issue 7a).
             const range = document.createRange()
-            range.selectNodeContents(el)
+            const editable =
+              el.tagName === 'DIV' && el.classList.contains('todo')
+                ? (el.querySelector('span') ?? el)
+                : el
+            range.selectNodeContents(editable)
             range.collapse(false)
             const sel =
               (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
@@ -881,13 +890,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       if (!blockMenu) return
       const { regionKey } = blockMenu
       setBlockMenu(null)
-      const result = await convertRegionType(document.id, regionKey, type.id)
+      let mediaUrl: string | undefined
+      if (type.id === 'image' || type.id === 'embed') {
+        const promptLabel = type.id === 'image'
+          ? 'Paste image URL'
+          : 'Paste URL to embed (page, video, etc.)'
+        const entered = window.prompt(promptLabel)
+        if (!entered || !entered.trim()) return
+        mediaUrl = entered.trim()
+      }
+      const result = await convertRegionType(document.id, regionKey, type.id, mediaUrl)
       if (!result.ok) {
         toast.error(`Couldn't convert: ${result.error}`)
         return
       }
-      // Convert keeps the same region key — no insert/remove.
-      reloadDoc(undefined, { newHtml: result.newHtml })
+      // Convert keeps the same region key — no insert/remove. Patch the
+      // region's content too so the optimistic update reflects e.g. the
+      // todo checkbox / image src arriving from the server.
+      reloadDoc(undefined, {
+        newHtml: result.newHtml,
+        newRegions: [{ region_key: regionKey, content: result.newRegionContent ?? '' }],
+      })
     },
     [blockMenu, document.id, reloadDoc],
   )
@@ -967,28 +990,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       type: BlockType,
       ctx: { regionInnerHtml: string; regionIsBlank: boolean },
     ) => {
+      // Image / embed need a URL up-front. Fall back to a browser
+      // prompt for v1 — a real picker / paste flow is a bigger change.
+      // Empty / cancel returns null/empty string → bail out cleanly.
+      let mediaUrl: string | undefined
+      if (type.id === 'image' || type.id === 'embed') {
+        const promptLabel = type.id === 'image'
+          ? 'Paste image URL'
+          : 'Paste URL to embed (page, video, etc.)'
+        const entered = window.prompt(promptLabel)
+        if (!entered || !entered.trim()) return
+        mediaUrl = entered.trim()
+      }
+
       if (ctx.regionIsBlank) {
         await updateRegion(document.id, regionKey, '')
-        const result = await convertRegionType(document.id, regionKey, type.id)
+        const result = await convertRegionType(document.id, regionKey, type.id, mediaUrl)
         if (!result.ok) {
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        // Convert keeps the region key but we just wiped the content
-        // to '' via updateRegion. Sync local state with the wipe so
-        // the rendered region doesn't keep the stale "/Hea" text.
+        // Use newRegionContent from server so optimistic state matches
+        // (e.g. todo writes the <input>+<span> markup; image writes
+        // the <img src=…> tag). Without this the local DOM stays empty
+        // until the next refetch and the cursor lands in the wrong spot.
         reloadDoc(regionKey, {
           newHtml: result.newHtml,
-          newRegions: [{ region_key: regionKey, content: '' }],
+          newRegions: [{ region_key: regionKey, content: result.newRegionContent ?? '' }],
         })
       } else {
         await updateRegion(document.id, regionKey, ctx.regionInnerHtml)
-        const result = await insertBlockAfter(document.id, regionKey, type.id)
+        const result = await insertBlockAfter(document.id, regionKey, type.id, mediaUrl)
         if (!result.ok) {
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        // Patch BOTH regions: source (cleaned content) + new (empty).
         reloadDoc(result.newRegionKey, {
           newHtml: result.newHtml,
           newRegions: [
@@ -1120,12 +1156,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [document.id, reloadDoc],
   )
 
+  // Tab / Shift+Tab → bump the region's indent level. Server action
+  // writes data-indent on the shell element; CSS in blank-doc-styles.ts
+  // maps each level to a left margin. Reload the doc with the new shell
+  // so the indent appears immediately.
+  const handleIndent = useCallback(
+    async (regionKey: string, direction: 'in' | 'out') => {
+      const result = await setRegionIndent(document.id, regionKey, direction)
+      if (!result.ok) {
+        toast.error(`Couldn't indent: ${result.error}`)
+        return
+      }
+      reloadDoc(undefined, { newHtml: result.newHtml })
+    },
+    [document.id, reloadDoc],
+  )
+
   useBlockKeymap({
     shadowRoot,
     enabled: slashEnabled,
     onSplit: handleEnterSplit,
     onDeleteEmptyBlock: handleDeleteEmptyBlock,
     onExitListOnEnter: handleExitListOnEnter,
+    onIndent: handleIndent,
   })
 
   return (

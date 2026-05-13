@@ -39,10 +39,17 @@ export function BlockControls({
   if (!regionKey || !bounds) return null;
 
   // Extend the hit area so cursor traversal between region edge and the
-  // +/⋮ buttons doesn't fall into a dead zone. The visible buttons are
-  // at left:-24px and right:-40px relative to the wrapper, so a wrapper
-  // that's 48px wider on each side gives the cursor a continuous bridge.
-  const HIT_PAD = 48;
+  // +/⋮ buttons doesn't fall into a dead zone. The drag handle sits to
+  // the LEFT of the block; +/⋮ sit to the RIGHT — both with a clear gap
+  // so they don't visually overlap the block's border. HIT_PAD is a
+  // continuous bridge zone on each side that catches mouseenter/leave
+  // while the cursor is in flight.
+  const HIT_PAD = 96;
+  // Visual gap (px) between block edge and the controls. Large enough
+  // that the buttons don't touch the block's outline.
+  const GAP = 16;
+  // Visual width of the right-side button cluster (+ and ⋮ at p-1 + size-4).
+  const RIGHT_CLUSTER_WIDTH = 56;
 
   // Wrapper stays pointer-events:none so the editable region behind it
   // still receives clicks/typing through the controls' hit zone. The
@@ -82,13 +89,14 @@ export function BlockControls({
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       />
-      {/* Drag Handle - Left Side. Positioned 24px LEFT of the original
-          block edge, which is HIT_PAD-24px from the padded wrapper's
-          left edge. */}
+      {/* Drag Handle — sits LEFT of the block with GAP px of breathing
+          room. Wrapper left edge = bounds.left - HIT_PAD; block left edge
+          starts at HIT_PAD inside the wrapper. Place the handle so its
+          right edge is at HIT_PAD - GAP (i.e. GAP px before the block). */}
       <motion.button
         type="button"
         className="absolute top-1/2 -translate-y-1/2 p-1 rounded hover:bg-accent/10 cursor-grab active:cursor-grabbing pointer-events-auto"
-        style={{ left: HIT_PAD - 24 }}
+        style={{ left: HIT_PAD - GAP - 24 }}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
         onClick={() => onDragStart?.(regionKey)}
@@ -99,13 +107,12 @@ export function BlockControls({
         <GripVertical className="size-4 text-muted-foreground" />
       </motion.button>
 
-      {/* Action Menu - Right Side. Positioned starting 8px from the
-          padded wrapper's right edge (which is HIT_PAD-40 from the
-          original block's right edge) so the buttons sit ~8px past
-          the block's right boundary. */}
+      {/* + and ⋮ — sit RIGHT of the block with GAP px of breathing room.
+          Block right edge in wrapper space = HIT_PAD + bounds.width.
+          Place the cluster's left edge at that + GAP. */}
       <motion.div
         className="absolute top-1/2 -translate-y-1/2 flex gap-1 pointer-events-auto"
-        style={{ right: HIT_PAD - 40 }}
+        style={{ left: HIT_PAD + bounds.width + GAP, width: RIGHT_CLUSTER_WIDTH }}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >

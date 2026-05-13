@@ -112,6 +112,18 @@ article[data-blank-doc] ol > li {
   list-style-type: decimal;
 }
 
+/* Indented list items + todos. Persisted via data-indent on the element
+   in the shell HTML (set by indentRegion server action). Only one nested
+   level for v1 — beyond that the visual stops being useful at 740px max
+   width and Notion's 6-level deep behavior isn't worth the structural
+   restructuring of nesting <ul> inside <li>. */
+article[data-blank-doc] li[data-indent="1"] { margin-left: 24px; }
+article[data-blank-doc] li[data-indent="2"] { margin-left: 48px; }
+article[data-blank-doc] li[data-indent="3"] { margin-left: 72px; }
+article[data-blank-doc] div.todo[data-indent="1"] { margin-left: 24px; }
+article[data-blank-doc] div.todo[data-indent="2"] { margin-left: 48px; }
+article[data-blank-doc] div.todo[data-indent="3"] { margin-left: 72px; }
+
 article[data-blank-doc] blockquote {
   border-left: 3px solid #c96442;
   padding: 6px 0 6px 16px;
@@ -172,6 +184,10 @@ article[data-blank-doc] aside.callout::before {
   flex-shrink: 0;
 }
 
+/* Todo blocks. The checkbox is a contenteditable=false widget so the
+   user's cursor naturally lands in the trailing <span>. The span gets
+   most of the row width via flex:1 so clicks anywhere on the line drop
+   into the editable text. */
 article[data-blank-doc] div.todo {
   display: flex;
   align-items: flex-start;
@@ -182,8 +198,19 @@ article[data-blank-doc] div.todo > input[type="checkbox"] {
   margin-top: 0.4em;
   flex-shrink: 0;
   cursor: pointer;
+  /* user-select:none keeps the browser from including the checkbox in
+     a click-drag text selection, and -webkit-user-modify:read-only is
+     an extra belt for Safari which sometimes ignores contenteditable=
+     "false" on void elements inside an editable parent. */
+  user-select: none;
+  -webkit-user-modify: read-only;
 }
-article[data-blank-doc] div.todo[data-checked="true"] {
+article[data-blank-doc] div.todo > span {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
+article[data-blank-doc] div.todo[data-checked="true"] > span {
   color: rgba(55, 53, 47, 0.4);
   text-decoration: line-through;
 }
@@ -196,12 +223,37 @@ article[data-blank-doc] figure img {
   height: auto;
   border-radius: 4px;
 }
+/* Empty figure (image block awaiting URL) — show a hint so the slot
+   isn't a confusingly-blank line. Disappears the moment img has a src. */
+article[data-blank-doc] figure:has(img:not([src])),
+article[data-blank-doc] figure:has(img[src=""]) {
+  border: 1px dashed rgba(55, 53, 47, 0.18);
+  border-radius: 6px;
+  padding: 28px 16px;
+  text-align: center;
+  color: rgba(55, 53, 47, 0.45);
+}
+article[data-blank-doc] figure:has(img:not([src]))::before,
+article[data-blank-doc] figure:has(img[src=""])::before {
+  content: "Image — paste a URL via the ⋮ menu";
+  font-size: 0.9em;
+}
 
 article[data-blank-doc] iframe {
   width: 100%;
   border: 1px solid rgba(55, 53, 47, 0.12);
   border-radius: 6px;
   min-height: 360px;
+  background: #fff;
+}
+/* Empty embed (iframe with no/about:blank src) — same dashed-placeholder
+   treatment as image. */
+article[data-blank-doc] iframe[src="about:blank"],
+article[data-blank-doc] iframe:not([src]) {
+  border-style: dashed;
+  border-color: rgba(55, 53, 47, 0.18);
+  background: transparent;
+  min-height: 80px;
 }
 
 article[data-blank-doc] a {
@@ -215,13 +267,60 @@ article[data-blank-doc] strong {
   font-weight: 600;
 }
 
-/* Empty-block placeholder hint. The contenteditable region styles live
-   in shadow-dom-viewer.tsx; this just adds the Notion-flavored "type
-   '/' for commands" prompt instead of the generic "Click to edit…". */
+/* ─── Editable region chrome ────────────────────────────────────────
+   Blank docs read as a clean canvas — no background tint or border on
+   hover/focus the way the imported-doc renderer needs. The base
+   shadow-dom-viewer.tsx adds those for imported HTML; here we override
+   them back to invisible. */
+article[data-blank-doc] [data-editable-region]:hover,
+article[data-blank-doc] [data-editable-region]:focus,
+article[data-blank-doc] [data-editable-region].active {
+  background-color: transparent;
+  outline: none;
+}
+
+/* ─── Empty-block placeholders ──────────────────────────────────────
+   Two strategies live side by side here:
+     • Plain paragraphs: hide the placeholder until the block is
+       focused. The "Type '/' for commands" hint is useful when the
+       user means to start typing, but lining the doc with placeholders
+       on every empty block feels noisy and breaks the "blank space"
+       expectation new blocks should have.
+     • Typed blocks (heading, quote, list, todo, callout, code): always
+       show the type label when empty. Without it the user can't tell a
+       blank H1 from a blank paragraph.
+   pointer-events:none on every placeholder so a click on the empty
+   block targets the contenteditable region itself, not the pseudo-
+   element. */
 article[data-blank-doc] [data-editable-region]:empty::before {
-  content: "Type '/' for commands";
-  color: rgba(55, 53, 47, 0.4);
-  font-style: normal;
   pointer-events: none;
+  font-style: normal;
+  color: rgba(55, 53, 47, 0.35);
+}
+
+/* Plain paragraph: only on focus. */
+article[data-blank-doc] p[data-editable-region]:empty::before {
+  content: "";
+}
+article[data-blank-doc] p[data-editable-region]:empty:focus::before {
+  content: "Type '/' for commands";
+}
+
+/* Typed blocks: show the type label always (when empty). */
+article[data-blank-doc] h1[data-editable-region]:empty::before { content: "Heading 1"; }
+article[data-blank-doc] h2[data-editable-region]:empty::before { content: "Heading 2"; }
+article[data-blank-doc] h3[data-editable-region]:empty::before { content: "Heading 3"; }
+article[data-blank-doc] blockquote[data-editable-region]:empty::before { content: "Quote"; }
+article[data-blank-doc] li[data-editable-region]:empty::before { content: "List"; }
+article[data-blank-doc] aside.callout[data-editable-region]:empty::before { content: "Callout"; }
+article[data-blank-doc] pre[data-editable-region]:empty::before { content: "Code"; }
+/* Todo: the placeholder should hint inside the inner span (the
+   editable surface), not the wrapping div which always has children
+   (the checkbox + span). */
+article[data-blank-doc] div.todo > span:empty::before {
+  content: "To-do";
+  color: rgba(55, 53, 47, 0.35);
+  pointer-events: none;
+  font-style: normal;
 }
 `

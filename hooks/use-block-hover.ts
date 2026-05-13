@@ -30,8 +30,14 @@ interface UseBlockHoverReturn {
  *   that window → cancel the clear, keep state alive
  * - cursor leaves the controls (unpinHover) → re-schedule the clear
  *
- * This is the simplest reliable way to bridge the shadow-DOM/light-DOM
- * boundary the hover state crosses.
+ * Bounds-freshness:
+ * - while a region is hovered, observe it with a ResizeObserver and
+ *   re-read the bounds whenever it grows / shrinks. Without this, when
+ *   the user converts a paragraph to a heading via the ⋮ menu the new
+ *   element renders taller but `hoveredBounds` stays at the old paragraph
+ *   height for several seconds, leaving the +/⋮ overlay marooned at the
+ *   wrong vertical position. We also re-read on scroll so the controls
+ *   stay glued to the block when the user scrolls inside the editor.
  */
 const HOVER_CLEAR_DELAY_MS = 200;
 
@@ -42,6 +48,7 @@ export function useBlockHover(
   const [hoveredBounds, setHoveredBounds] = useState<DOMRect | null>(null);
   const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinnedRef = useRef(false);
+  const hoveredElementRef = useRef<HTMLElement | null>(null);
 
   const cancelClear = useCallback(() => {
     if (clearTimerRef.current) {
@@ -57,6 +64,7 @@ export function useBlockHover(
       if (pinnedRef.current) return;
       setHoveredRegion(null);
       setHoveredBounds(null);
+      hoveredElementRef.current = null;
     }, HOVER_CLEAR_DELAY_MS);
   }, [cancelClear]);
 
@@ -82,6 +90,7 @@ export function useBlockHover(
         cancelClear();
         setHoveredRegion(regionKey);
         setHoveredBounds(target.getBoundingClientRect());
+        hoveredElementRef.current = target;
       }
     };
 
@@ -105,6 +114,84 @@ export function useBlockHover(
       cancelClear();
     };
   }, [shadowRootRef, hoveredRegion, cancelClear, scheduleClear]);
+
+  // Watch the hovered element for size changes (e.g. user converted
+  // paragraph → heading via the ⋮ menu, which makes the block taller).
+  // Without this, the +/⋮ overlay stays anchored to the OLD bounds
+  // because the parent only re-reads on mouseover. ResizeObserver
+  // fires on the next layout pass.
+  //
+  // Also re-read after the doc HTML rebuilds — the old element may have
+  // been replaced wholesale, in which case `hoveredElementRef.current`
+  // points at a detached node. Look up by region key to grab the new one.
+  useEffect(() => {
+    if (!hoveredRegion) return;
+    const shadowRoot = shadowRootRef.current;
+    if (!shadowRoot) return;
+
+    const lookupAndMeasure = () => {
+      // Always re-query — the previously-hovered DOM node may have been
+      // replaced when the region was converted (cheerio-rewritten shell
+      // arrives, ShadowDomViewer rebuilds the tree).
+      const el = shadowRoot.querySelector(
+        `[data-editable-region="${CSS.escape(hoveredRegion)}"]`,
+      ) as HTMLElement | null;
+      if (!el) return;
+      hoveredElementRef.current = el;
+      const next = el.getBoundingClientRect();
+      setHoveredBounds((prev) => {
+        if (
+          prev &&
+          prev.top === next.top &&
+          prev.left === next.left &&
+          prev.width === next.width &&
+          prev.height === next.height
+        ) {
+          return prev;
+        }
+        return next;
+      });
+      return el;
+    };
+
+    const el = lookupAndMeasure();
+    if (!el) return;
+
+    const ro = new ResizeObserver(() => {
+      // Re-read from the latest live element; the observed node may
+      // have been swapped in the meantime.
+      lookupAndMeasure();
+    });
+    ro.observe(el);
+
+    // requestAnimationFrame fallback: catches the case where the element
+    // was swapped (so ResizeObserver no longer fires for it) but the
+    // overlay still needs to sync. Polled briefly after the hover starts.
+    let frame = 0;
+    let alive = true;
+    const tickStartedAt = performance.now();
+    const tick = () => {
+      if (!alive) return;
+      lookupAndMeasure();
+      // Poll for the first ~600ms of hover so a quick block-type change
+      // (which usually completes in <500ms) catches up. After that
+      // ResizeObserver + scroll listeners are enough.
+      if (performance.now() - tickStartedAt < 600) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    frame = requestAnimationFrame(tick);
+
+    const onScroll = () => lookupAndMeasure();
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+
+    return () => {
+      ro.disconnect();
+      alive = false;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll, { capture: true } as AddEventListenerOptions);
+    };
+  }, [hoveredRegion, shadowRootRef]);
 
   return { hoveredRegion, hoveredBounds, pinHover, unpinHover };
 }

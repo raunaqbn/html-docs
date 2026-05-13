@@ -1847,6 +1847,7 @@ function buildBlockHtml(
   blockTypeId: BlockTypeId,
   regionKey: string,
   innerContent: string,
+  mediaUrl?: string,
 ): string {
   const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
   if (!blockType) throw new Error(`Unknown block type: ${blockTypeId}`)
@@ -1862,15 +1863,22 @@ function buildBlockHtml(
     return `<hr data-editable-region="${regionKey}" />`
   }
 
-  // Image: figure wrapper with empty img the user can fill via menu
-  // (URL paste flow lives client-side; we just put a placeholder).
+  // Image: figure wrapper holds the editable region; the inner <img>
+  // is the region content (so updateRegion(regionKey, '<img …>') can
+  // change the URL later without a shell rewrite). When mediaUrl is
+  // passed at insert time, write it straight into the src so the user
+  // sees the image immediately.
   if (blockTypeId === 'image') {
-    return `<figure data-editable-region="${regionKey}"${classAttr}><img src="" alt="" /></figure>`
+    const src = mediaUrl ? escapeHtml(mediaUrl) : ''
+    return `<figure data-editable-region="${regionKey}"${classAttr}><img src="${src}" alt="" /></figure>`
   }
 
-  // Embed: iframe placeholder. Same as image — URL filled in client-side.
+  // Embed: iframe placeholder. The src lives on the iframe itself so we
+  // set it here at insert time. Updating later requires a setRegionEmbedUrl
+  // server action (or re-inserting the block).
   if (blockTypeId === 'embed') {
-    return `<iframe data-editable-region="${regionKey}" src="about:blank" loading="lazy" allowfullscreen></iframe>`
+    const src = mediaUrl ? escapeHtml(mediaUrl) : 'about:blank'
+    return `<iframe data-editable-region="${regionKey}" src="${src}" loading="lazy" allowfullscreen></iframe>`
   }
 
   const el = `<${tag} data-editable-region="${regionKey}"${classAttr}>${inner}</${tag}>`
@@ -1888,6 +1896,7 @@ export async function insertBlockAfter(
   documentId: string,
   afterRegionKey: string,
   blockTypeId: BlockTypeId,
+  mediaUrl?: string,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -1906,7 +1915,7 @@ export async function insertBlockAfter(
     }
 
     const newKey = newRegionKey()
-    const snippetHtml = buildBlockHtml(blockTypeId, newKey, '')
+    const snippetHtml = buildBlockHtml(blockTypeId, newKey, '', mediaUrl)
     const $snippet = $(snippetHtml)
 
     // List items: try to coalesce into the anchor's existing <ul>/<ol>
@@ -1931,12 +1940,25 @@ export async function insertBlockAfter(
     const newHtml = $.html()
     await saveShellAdmin(admin, documentId, newHtml)
 
+    // Persist the right initial content per type so subsequent re-renders
+    // pick up the checkbox / image / etc. from editable_regions instead
+    // of the placeholder. For image we write the <img src=…> tag so the
+    // user-supplied URL survives reloads. For todo we write the checkbox
+    // markup. For embed the URL is in the iframe attribute (in the
+    // shell), so region content stays empty.
+    let initialRegionContent = ''
+    if (blockTypeId === 'image') {
+      initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+    } else if (blockType.initialContent && blockTypeId !== 'embed') {
+      initialRegionContent = blockType.initialContent
+    }
+
     const { error: insertError } = await admin
       .from('editable_regions')
       .insert({
         document_id: documentId,
         region_key: newKey,
-        content: '',
+        content: initialRegionContent,
       })
     if (insertError) throw insertError
 
@@ -1945,7 +1967,7 @@ export async function insertBlockAfter(
       ok: true,
       newHtml,
       newRegionKey: newKey,
-      newRegionContent: '',
+      newRegionContent: initialRegionContent,
     }
   } catch (error) {
     console.error('[v0] insertBlockAfter error:', error)
@@ -1967,6 +1989,7 @@ export async function convertRegionType(
   documentId: string,
   regionKey: string,
   blockTypeId: BlockTypeId,
+  mediaUrl?: string,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -1996,7 +2019,7 @@ export async function convertRegionType(
 
     // Build the new element. Use placeholder so subsequent reconstructHtml
     // calls render the latest stored content.
-    const newHtmlSnippet = buildBlockHtml(blockTypeId, regionKey, '')
+    const newHtmlSnippet = buildBlockHtml(blockTypeId, regionKey, '', mediaUrl)
     const $new = $(newHtmlSnippet)
 
     // If the target was inside a list and the new type isn't a list item,
@@ -2060,8 +2083,24 @@ export async function convertRegionType(
     await saveShellAdmin(admin, documentId, newDocHtml)
 
     // Persist content updates to the region row. For insertOnly types,
-    // wipe content. For others, keep prior content.
-    if (blockType.insertOnly) {
+    // wipe content (or for image, write the <img src=URL> tag if a URL
+    // was supplied). For others with initialContent (todo, code) on an
+    // empty region, write the initialContent so subsequent renders show
+    // it.
+    let resultContent: string =
+      blockType.insertOnly ? '' : sourceContent || blockType.initialContent || ''
+
+    if (blockTypeId === 'image') {
+      resultContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+      await admin
+        .from('editable_regions')
+        .update({ content: resultContent, updated_at: new Date().toISOString() })
+        .eq('document_id', documentId)
+        .eq('region_key', regionKey)
+    } else if (blockType.insertOnly) {
+      // divider / embed — region content stays empty (the iframe src
+      // and the <hr/> are entirely in the shell).
+      resultContent = ''
       await admin
         .from('editable_regions')
         .update({ content: '', updated_at: new Date().toISOString() })
@@ -2070,6 +2109,7 @@ export async function convertRegionType(
     } else if (blockType.initialContent && !sourceContent) {
       // Empty region converting to a type with initialContent (todo,
       // code) — write the initialContent so subsequent renders show it.
+      resultContent = blockType.initialContent
       await admin
         .from('editable_regions')
         .update({
@@ -2085,9 +2125,7 @@ export async function convertRegionType(
       ok: true,
       newHtml: newDocHtml,
       newRegionKey: regionKey,
-      newRegionContent: blockType.insertOnly
-        ? ''
-        : sourceContent || blockType.initialContent || '',
+      newRegionContent: resultContent,
     }
   } catch (error) {
     console.error('[v0] convertRegionType error:', error)
@@ -2173,10 +2211,13 @@ export async function splitRegion(
     }
 
     const originalTag = target.prop('tagName')?.toLowerCase() ?? 'p'
+    const targetClasses = (target.attr('class') ?? '').split(/\s+/).filter(Boolean)
+    const isTodo = originalTag === 'div' && targetClasses.includes('todo')
     // Notion-style: Enter from a heading creates a paragraph below.
-    // From a list item: another list item. Everything else: same tag.
+    // From a blockquote: also paragraph. From a list item: another list
+    // item. From a todo: another todo. Everything else: same tag.
     let newTag = originalTag
-    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(originalTag)) {
+    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(originalTag)) {
       newTag = 'p'
     }
 
@@ -2194,9 +2235,31 @@ export async function splitRegion(
 
     // Insert the new region's element directly after the target.
     const newKey = newRegionKey()
+    let tailContent = tailHtml
     if (originalTag === 'li') {
       const liOnly = `<li data-editable-region="${newKey}">{{${newKey}}}</li>`
       target.after(liOnly)
+    } else if (isTodo) {
+      // Mirror the original todo's class set so any state (e.g.
+      // data-checked) doesn't carry over to a fresh row.
+      const todoSnippet = `<div data-editable-region="${newKey}" class="todo">{{${newKey}}}</div>`
+      target.after(todoSnippet)
+      // Tail content gets a fresh checkbox + span so the new todo is
+      // immediately editable as a todo, not as a plain div.
+      const todoBlock = BLOCK_TYPES.find((b) => b.id === 'todo')
+      tailContent = (todoBlock?.initialContent ?? '') +
+        // tailHtml here is the user's text after the caret; nest it
+        // inside a fresh span so it doesn't get jammed into the same
+        // span as the checkbox-anchor.
+        (tailHtml
+          ? `<span>${stripWrappingSpan(tailHtml)}</span>`
+          : '')
+      // De-dup: if initialContent already includes a trailing <span></span>
+      // and we appended ANOTHER span, remove the empty one.
+      tailContent = tailContent.replace(
+        /<span><\/span><span>/,
+        '<span>',
+      )
     } else {
       const newSnippet = `<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`
       target.after(newSnippet)
@@ -2210,7 +2273,7 @@ export async function splitRegion(
       .insert({
         document_id: documentId,
         region_key: newKey,
-        content: tailHtml,
+        content: tailContent,
       })
     if (insertErr) throw insertErr
 
@@ -2219,12 +2282,24 @@ export async function splitRegion(
       ok: true,
       newHtml: newDocHtml,
       newRegionKey: newKey,
-      newRegionContent: tailHtml,
+      newRegionContent: tailContent,
     }
   } catch (error) {
     console.error('[v0] splitRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Split failed' }
   }
+}
+
+/**
+ * If `html` is a single <span>...</span>, unwrap it. Used by splitRegion
+ * for todo blocks where the tailHtml may already be wrapped in a span
+ * (the editable surface inside a todo IS the span).
+ */
+function stripWrappingSpan(html: string): string {
+  const trimmed = html.trim()
+  const match = trimmed.match(/^<span[^>]*>([\s\S]*)<\/span>$/i)
+  if (match) return match[1]
+  return html
 }
 
 /**
@@ -2324,6 +2399,63 @@ export async function mergeRegionWithPrevious(
  * this empty region") is honored either way; the shell stays consistent
  * with itself; the next refetch reconciles the client.
  */
+/**
+ * Bump the data-indent attribute on a region (li / todo). One of:
+ *   • 'in'  — increase indent level by 1 (capped at MAX_INDENT)
+ *   • 'out' — decrease by 1 (floored at 0; removes the attr at 0)
+ *
+ * The indent is purely visual and lives in the SHELL HTML so it
+ * survives reloads; CSS in blank-doc-styles.ts maps each level to a
+ * pixel margin. We don't restructure the list (proper nested <ul>
+ * inside <li>) because that's a much bigger change and the visual
+ * outcome is the same for v1.
+ *
+ * Only li and div.todo accept indent. Calls on other tags are a no-op
+ * that returns ok with the unchanged shell so the client can stay
+ * naïve about which tags are eligible.
+ */
+const MAX_INDENT = 3
+export async function setRegionIndent(
+  documentId: string,
+  regionKey: string,
+  direction: 'in' | 'out',
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    const tag = target.prop('tagName')?.toLowerCase()
+    const cls = (target.attr('class') ?? '').split(/\s+/)
+    const isTodo = tag === 'div' && cls.includes('todo')
+    if (tag !== 'li' && !isTodo) {
+      // Not indentable — return ok with no-op so the caller doesn't
+      // surface an error toast for blocks that just don't support tab.
+      return { ok: true, newHtml: html }
+    }
+
+    const current = parseInt(target.attr('data-indent') ?? '0', 10) || 0
+    const next = Math.max(0, Math.min(MAX_INDENT, current + (direction === 'in' ? 1 : -1)))
+    if (next === current) return { ok: true, newHtml: html }
+    if (next === 0) target.removeAttr('data-indent')
+    else target.attr('data-indent', String(next))
+
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
+    await bustDocumentCache(documentId)
+    return { ok: true, newHtml }
+  } catch (error) {
+    console.error('[v0] setRegionIndent error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Indent failed' }
+  }
+}
+
 export async function deleteRegion(
   documentId: string,
   regionKey: string,
