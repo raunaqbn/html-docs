@@ -880,7 +880,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     // Place caret at end of region. Todo blocks: target the inner
     // <span> so the cursor lands AFTER the (contenteditable=false)
     // checkbox, not before it.
-    const range = document.createRange()
+    //
+    // window.document — the bare `document` identifier in this
+    // component is shadowed by the local useState (`const [document,
+    // setDocument] = useState(...)`), so calling .createRange() on it
+    // would hit DocumentWithRegions, not the browser DOM. The same
+    // bug existed in the prior tryFocus loop but was hidden by
+    // requestAnimationFrame's silent error swallowing — the new
+    // useEffect bubbles the throw straight to React.
+    const win = window
+    const range = win.document.createRange()
     const editable =
       el.tagName === 'DIV' && el.classList.contains('todo')
         ? (el.querySelector('span') ?? el)
