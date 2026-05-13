@@ -32,6 +32,7 @@ import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import {
   commitSlashInsertAfter,
+  commitSplitRegion,
   convertRegionType,
   deleteRegion,
   duplicateRegion,
@@ -1012,7 +1013,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const optimisticDelete = useCallback(
     (regionKey: string, focusPrev: boolean) => {
       // Look up previous region's key BEFORE we mutate anything, so we
-      // can drop the cursor there post-delete.
+      // can drop the cursor there post-delete. Skip non-navigable
+      // regions (HR/IFRAME) — landing the cursor on a divider makes
+      // it visually disappear.
       let prevKey: string | undefined
       const root = shadowRootRef.current
       if (root && focusPrev) {
@@ -1024,8 +1027,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         ) as HTMLElement | null
         if (target) {
           const idx = all.indexOf(target)
-          if (idx > 0) {
-            prevKey = all[idx - 1].getAttribute('data-editable-region') ?? undefined
+          // Walk backward to find the nearest editable (text) region.
+          for (let i = idx - 1; i >= 0; i--) {
+            const candidate = all[i]
+            if (candidate.tagName !== 'HR' && candidate.tagName !== 'IFRAME') {
+              prevKey = candidate.getAttribute('data-editable-region') ?? undefined
+              break
+            }
           }
         }
       }
@@ -1261,6 +1269,100 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       }
 
       perf.start('enter')
+      // Optimistic split. We compute the new region's key client-side
+      // (UUID is wide enough that collisions are vanishingly unlikely),
+      // patch local html_content + regions immediately, focus the new
+      // block, THEN ship the persist call to the server in the
+      // background. The user sees the new block + caret in <50ms
+      // instead of waiting 300-500ms for the server roundtrip.
+      const newKey = `region-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8)}`
+
+      // Compute new html_content client-side using DOMParser. Same
+      // pattern as the optimistic delete: parse, mutate, serialize.
+      const currentHtml = document.html_content
+      let newHtml: string | null = null
+      let tailContent = parts.tailHtml
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(currentHtml, 'text/html')
+        const target = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        ) as HTMLElement | null
+        if (target) {
+          const tag = target.tagName.toLowerCase()
+          // Notion-style new-block tag: heading / quote → paragraph;
+          // li → li; todo (div.todo) → todo; everything else → same.
+          let newTag = tag
+          if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(tag)) {
+            newTag = 'p'
+          }
+          const isTodo = tag === 'div' && target.classList.contains('todo')
+          let newEl: HTMLElement
+          if (isTodo) {
+            newEl = parsed.createElement('div')
+            newEl.setAttribute('class', 'todo')
+            newEl.setAttribute('data-editable-region', newKey)
+            newEl.innerHTML = `{{${newKey}}}`
+            // Tail content gets a fresh checkbox + span (matches the
+            // server-side commitSplitRegion logic).
+            const checkboxAndSpan = '<input type="checkbox" contenteditable="false" /><span></span>'
+            const tailWrapped = parts.tailHtml
+              ? `<span>${parts.tailHtml.replace(/^<span[^>]*>([\s\S]*)<\/span>$/i, '$1')}</span>`
+              : ''
+            tailContent = (checkboxAndSpan + tailWrapped).replace(
+              /<span><\/span><span>/,
+              '<span>',
+            )
+          } else {
+            newEl = parsed.createElement(newTag)
+            newEl.setAttribute('data-editable-region', newKey)
+            newEl.innerHTML = `{{${newKey}}}`
+          }
+          target.after(newEl)
+          newHtml = parsed.documentElement.outerHTML
+        }
+      } catch (e) {
+        console.warn('[document-viewer] optimistic split shell rewrite failed:', e)
+      }
+
+      if (newHtml) {
+        // Optimistic apply: patch local state + focus new block. The
+        // server will catch up in the background.
+        reloadDoc(newKey, {
+          newHtml,
+          newRegions: [
+            { region_key: regionKey, content: parts.headHtml },
+            { region_key: newKey, content: tailContent },
+          ],
+        })
+        perf.mark('enter', 'optimistic-applied')
+
+        // Background persist via commitSplitRegion (uses our newKey).
+        // On failure: toast + refetch to repair.
+        commitSplitRegion(document.id, regionKey, newKey, parts.headHtml, parts.tailHtml)
+          .then((result) => {
+            if (!result.ok) {
+              console.error('[document-viewer] commitSplitRegion failed:', result.error)
+              toast.error(`Couldn't save split: ${result.error}`)
+              void getDocument(document.id).then((fresh) => {
+                if (fresh) setDocument(fresh)
+              })
+            }
+            perf.mark('enter', 'server-confirmed')
+          })
+          .catch((e) => {
+            console.error('[document-viewer] commitSplitRegion threw:', e)
+            toast.error('Block split failed — refreshing')
+            void getDocument(document.id).then((fresh) => {
+              if (fresh) setDocument(fresh)
+            })
+          })
+        return
+      }
+
+      // Fallback (shouldn't happen for blank docs): fall back to the
+      // synchronous server-side splitRegion if we couldn't rewrite the
+      // shell client-side.
       perf.mark('enter', 'split-call-start')
       const result = await splitRegion(
         document.id,
@@ -1274,9 +1376,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         perf.cancel('enter')
         return
       }
-      // Split mutates two regions: the original (now holds head) and a
-      // new sibling (holds tail). Both update in one optimistic patch
-      // so the user sees the new block instantly.
       reloadDoc(result.newRegionKey, {
         newHtml: result.newHtml,
         newRegions: result.newRegionKey
@@ -1288,7 +1387,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       })
       perf.mark('enter', 'reload-dispatched')
     },
-    [document.id, document.regions, reloadDoc],
+    [document.id, document.html_content, document.regions, reloadDoc],
   )
 
   // Backspace on an empty block deletes it AND moves cursor to the

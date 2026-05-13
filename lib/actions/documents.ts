@@ -2026,6 +2026,35 @@ export async function insertBlockAfter(
       anchor.after($snippet)
     }
 
+    let initialRegionContent = ''
+    if (blockTypeId === 'image') {
+      initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+    } else if (blockType.initialContent && blockTypeId !== 'embed') {
+      initialRegionContent = blockType.initialContent
+    }
+
+    // For insertOnly types (divider, image, embed) the user has nothing
+    // to type into the inserted block — and after it the doc may end,
+    // so they're stuck. Append a fresh empty paragraph so they always
+    // have a continuation block. This trailing paragraph also becomes
+    // the focus target so typing picks up immediately after the insert.
+    let focusKey = newKey
+    let focusContent = initialRegionContent
+    let trailKey: string | null = null
+    if (blockType.insertOnly) {
+      trailKey = newRegionKey()
+      const insertedEl = $(`[data-editable-region="${newKey}"]`).first()
+      if (insertedEl.length > 0) {
+        insertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`)
+        focusKey = trailKey
+        focusContent = ''
+      } else {
+        // Snippet wasn't found — fall back to no trailing paragraph;
+        // the insert still succeeded for the primary block.
+        trailKey = null
+      }
+    }
+
     const newHtml = $.html()
     await saveShellAdmin(admin, documentId, newHtml)
 
@@ -2035,28 +2064,21 @@ export async function insertBlockAfter(
     // user-supplied URL survives reloads. For todo we write the checkbox
     // markup. For embed the URL is in the iframe attribute (in the
     // shell), so region content stays empty.
-    let initialRegionContent = ''
-    if (blockTypeId === 'image') {
-      initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
-    } else if (blockType.initialContent && blockTypeId !== 'embed') {
-      initialRegionContent = blockType.initialContent
+    const rows: Array<{ document_id: string; region_key: string; content: string }> = [
+      { document_id: documentId, region_key: newKey, content: initialRegionContent },
+    ]
+    if (trailKey) {
+      rows.push({ document_id: documentId, region_key: trailKey, content: '' })
     }
-
-    const { error: insertError } = await admin
-      .from('editable_regions')
-      .insert({
-        document_id: documentId,
-        region_key: newKey,
-        content: initialRegionContent,
-      })
+    const { error: insertError } = await admin.from('editable_regions').insert(rows)
     if (insertError) throw insertError
 
     await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml,
-      newRegionKey: newKey,
-      newRegionContent: initialRegionContent,
+      newRegionKey: focusKey,
+      newRegionContent: focusContent,
     }
   } catch (error) {
     console.error('[v0] insertBlockAfter error:', error)
@@ -2128,9 +2150,6 @@ export async function commitSlashInsertAfter(
       anchor.after($snippet)
     }
 
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
     let initialRegionContent = ''
     if (blockTypeId === 'image') {
       initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
@@ -2138,21 +2157,41 @@ export async function commitSlashInsertAfter(
       initialRegionContent = blockType.initialContent
     }
 
-    const { error: insertErr } = await admin
-      .from('editable_regions')
-      .insert({
-        document_id: documentId,
-        region_key: newKey,
-        content: initialRegionContent,
-      })
+    // Trailing paragraph after insertOnly types — see insertBlockAfter
+    // for the full rationale.
+    let focusKey = newKey
+    let focusContent = initialRegionContent
+    let trailKey: string | null = null
+    if (blockType.insertOnly) {
+      trailKey = newRegionKey()
+      const insertedEl = $(`[data-editable-region="${newKey}"]`).first()
+      if (insertedEl.length > 0) {
+        insertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`)
+        focusKey = trailKey
+        focusContent = ''
+      } else {
+        trailKey = null
+      }
+    }
+
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
+
+    const rows: Array<{ document_id: string; region_key: string; content: string }> = [
+      { document_id: documentId, region_key: newKey, content: initialRegionContent },
+    ]
+    if (trailKey) {
+      rows.push({ document_id: documentId, region_key: trailKey, content: '' })
+    }
+    const { error: insertErr } = await admin.from('editable_regions').insert(rows)
     if (insertErr) throw insertErr
 
     await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml,
-      newRegionKey: newKey,
-      newRegionContent: initialRegionContent,
+      newRegionKey: focusKey,
+      newRegionContent: focusContent,
     }
   } catch (error) {
     console.error('[v0] commitSlashInsertAfter error:', error)
@@ -2264,6 +2303,22 @@ export async function convertRegionType(
       }
     }
 
+    // Trailing paragraph after insertOnly conversions (divider, image,
+    // embed). The user converted the current region to a non-text block,
+    // so they need somewhere to type below it. Append a fresh empty
+    // paragraph and return ITS key as the focus target so the cursor
+    // lands ready for typing.
+    let trailKey: string | null = null
+    let focusKey = regionKey
+    if (blockType.insertOnly) {
+      const convertedEl = $(`[data-editable-region="${regionKey}"]`).first()
+      if (convertedEl.length > 0) {
+        trailKey = newRegionKey()
+        convertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`)
+        focusKey = trailKey
+      }
+    }
+
     const newDocHtml = $.html()
     await saveShellAdmin(admin, documentId, newDocHtml)
 
@@ -2305,12 +2360,22 @@ export async function convertRegionType(
         .eq('region_key', regionKey)
     }
 
+    // Insert the trailing paragraph row if we appended one above.
+    if (trailKey) {
+      const { error: trailErr } = await admin
+        .from('editable_regions')
+        .insert({ document_id: documentId, region_key: trailKey, content: '' })
+      if (trailErr) throw trailErr
+    }
+
     await bustDocumentCache(documentId)
     return {
       ok: true,
       newHtml: newDocHtml,
-      newRegionKey: regionKey,
-      newRegionContent: resultContent,
+      // Focus the trailing paragraph for insertOnly types so the user
+      // can immediately keep typing below the divider/image/embed.
+      newRegionKey: focusKey,
+      newRegionContent: blockType.insertOnly ? '' : resultContent,
     }
   } catch (error) {
     console.error('[v0] convertRegionType error:', error)
@@ -2471,6 +2536,85 @@ export async function splitRegion(
     }
   } catch (error) {
     console.error('[v0] splitRegion error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Split failed' }
+  }
+}
+
+/**
+ * Optimistic-Enter commit. Same logic as splitRegion but accepts a
+ * caller-supplied newRegionKey, so the client can generate the key,
+ * patch local state immediately, and ship this in the background to
+ * persist. Crucial for the "Enter feels instant" UX — the user sees
+ * the new block + caret before any network round-trip.
+ *
+ * Server-side: writes head into the existing region, inserts a sibling
+ * element with the supplied newKey + tail content, busts cache. If the
+ * key collides (vanishingly unlikely with UUID), the row insert fails
+ * and we surface the error so the client can refetch + repair.
+ */
+export async function commitSplitRegion(
+  documentId: string,
+  regionKey: string,
+  newKey: string,
+  headHtml: string,
+  tailHtml: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    const originalTag = target.prop('tagName')?.toLowerCase() ?? 'p'
+    const targetClasses = (target.attr('class') ?? '').split(/\s+/).filter(Boolean)
+    const isTodo = originalTag === 'div' && targetClasses.includes('todo')
+    let newTag = originalTag
+    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(originalTag)) {
+      newTag = 'p'
+    }
+
+    const { error: updateErr } = await admin
+      .from('editable_regions')
+      .update({ content: headHtml, updated_at: new Date().toISOString() })
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (updateErr) throw updateErr
+
+    let tailContent = tailHtml
+    if (originalTag === 'li') {
+      target.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`)
+    } else if (isTodo) {
+      target.after(`<div data-editable-region="${newKey}" class="todo">{{${newKey}}}</div>`)
+      const todoBlock = BLOCK_TYPES.find((b) => b.id === 'todo')
+      tailContent = (todoBlock?.initialContent ?? '') +
+        (tailHtml ? `<span>${stripWrappingSpan(tailHtml)}</span>` : '')
+      tailContent = tailContent.replace(/<span><\/span><span>/, '<span>')
+    } else {
+      target.after(`<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`)
+    }
+
+    const newDocHtml = $.html()
+    await saveShellAdmin(admin, documentId, newDocHtml)
+
+    const { error: insertErr } = await admin
+      .from('editable_regions')
+      .insert({ document_id: documentId, region_key: newKey, content: tailContent })
+    if (insertErr) throw insertErr
+
+    await bustDocumentCache(documentId)
+    return {
+      ok: true,
+      newHtml: newDocHtml,
+      newRegionKey: newKey,
+      newRegionContent: tailContent,
+    }
+  } catch (error) {
+    console.error('[v0] commitSplitRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Split failed' }
   }
 }

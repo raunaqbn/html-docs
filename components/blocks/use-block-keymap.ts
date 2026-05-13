@@ -196,29 +196,36 @@ export function useBlockKeymap({
       }
 
       const direction = e.key === 'ArrowUp' ? 'up' : 'down'
-      // Edge detection was the v1 design — only intercept when the
-      // caret is visually on the first/last line of the block. In
-      // practice this is brittle (zero-width caret rects, line-height
-      // discrepancies) and most blocks in a Notion-style editor are
-      // single-line anyway. Simpler approach: ALWAYS hop to the
-      // sibling region on ArrowUp/Down. The user can use
-      // Home/End/Left/Right for intra-block nav. If we ever need the
-      // edge-detection back for multi-line paragraphs, gate it behind
-      // a check like `regionEl.getBoundingClientRect().height > N *
-      // lineHeight`.
+      // Always hop to the next NAVIGABLE region. Skip dividers (HR)
+      // and embeds (IFRAME) — these are void/non-text regions and
+      // landing the caret on them makes it visually disappear (HR has
+      // no content for the cursor to render against).
+      //
+      // We don't gate on caret-edge detection (range.getBoundingClientRect)
+      // because empty/zero-width selections return unreliable rects;
+      // Notion-style blocks are single-line anyway and Home/End/Left/
+      // Right cover intra-block nav.
       const all = Array.from(
         shadowRoot.querySelectorAll('[data-editable-region]'),
       ) as HTMLElement[]
-      const idx = all.indexOf(regionEl)
-      const target = direction === 'up' ? all[idx - 1] : all[idx + 1]
+      const navigable = all.filter((el) => isNavigable(el))
+      const idx = navigable.indexOf(regionEl)
+      // If the caret was sitting on a non-navigable region (shouldn't
+      // happen now that HR has contenteditable=false, but defensive),
+      // fall through to default browser nav.
+      if (idx === -1) {
+        debug('current region is non-navigable; passing through')
+        return
+      }
+      const target = direction === 'up' ? navigable[idx - 1] : navigable[idx + 1]
       if (!target) {
         debug(
-          'no sibling region in direction',
+          'no sibling navigable region',
           direction,
           'idx',
           idx,
           'of',
-          all.length,
+          navigable.length,
         )
         return
       }
@@ -267,6 +274,18 @@ export function useBlockKeymap({
     shadowRoot.addEventListener('keydown', onKeyDown)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown)
   }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onExitListOnEnter, onIndent])
+}
+
+// Whether arrow nav / backspace-prev should consider this region as
+// a stop. HR (divider) and IFRAME (embed) are void / sandboxed —
+// landing the caret there makes it visually disappear. The block menu
+// can still target them via region key for delete/move; nav just
+// hops over them.
+export function isNavigable(el: HTMLElement): boolean {
+  const tag = el.tagName
+  if (tag === 'HR') return false
+  if (tag === 'IFRAME') return false
+  return true
 }
 
 // True when the caret is at the very start of the region's content —
