@@ -33,6 +33,7 @@ import {
   convertRegionType,
   deleteRegion,
   duplicateRegion,
+  getDocument,
   getRenderedHtml,
   insertBlockAfter,
   insertEmptyRegion,
@@ -553,18 +554,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // updates here was the source of the "stuck bad state" bugs noted at
   // line 73-82. PR3 will design a smarter selection-aware refresh.
 
-  // After a structural mutation, soft-refresh via the Next.js router.
-  // This re-runs the server component (refetches doc + regions) and
-  // re-renders without a full window.location.reload() — keeps Liveblocks
-  // connection, doesn't dump the browser back to the top, and doesn't
-  // flash white during navigation.
+  // After a structural mutation, refetch the doc + regions from the
+  // server and apply the result to local state directly.
   //
-  // Past attempt at full optimistic updates (newHtml from the action +
-  // local setDocument) was the source of the "stuck bad state" bugs at
-  // line 73-82; router.refresh is the safer middle ground.
-  const reloadDoc = useCallback(() => {
-    router.refresh()
-  }, [router])
+  // Why not router.refresh()? Local `document` state is only seeded
+  // once from initialDocument (per the explicit decision documented
+  // at line 73-82) — re-running the server component does NOT update
+  // local state, so the new shell HTML never reaches ShadowDomViewer.
+  // Result: slash-menu picks "did nothing" until the user manually
+  // hit reload. router.refresh would still be needed for OTHER server
+  // state (RSC caches), but for the doc itself we control state here.
+  //
+  // Why not window.location.reload()? Full nav drops Liveblocks,
+  // scroll position, focus, and flashes white. The targeted refetch
+  // below preserves all of that.
+  //
+  // Past optimistic-update bugs at line 73-82 were caused by
+  // unconditional initialDocument syncing while the user was still
+  // typing. Here we only refetch on explicit caller demand
+  // (after a structural action), not on every prop change.
+  const reloadDoc = useCallback(async () => {
+    try {
+      const fresh = await getDocument(document.id)
+      if (fresh) setDocument(fresh)
+    } catch (err) {
+      console.error('[document-viewer] refetch failed:', err)
+      // Fallback to router.refresh so at least the next interaction
+      // happens against fresh data.
+      router.refresh()
+    }
+  }, [document.id, router])
 
   const handleAddBlockBelow = useCallback(
     async (regionKey: string) => {
