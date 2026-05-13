@@ -239,10 +239,12 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
             'You convert exported Google Docs into polished, editable standalone HTML documents.',
             'First infer the document type and choose a suitable layout:',
             'PRD/spec -> clean product/spec layout; meeting notes -> notes with decisions and action items; strategy memo -> executive memo/report; research/report -> editorial report; sales/public doc -> tasteful one-pager only when the content clearly supports it; uncertain -> polished readable document.',
+            'Choose the visual style, color palette, typography, spacing, and information hierarchy based on the document type, audience, tone, and subject matter. A technical spec should feel clear and structured; meeting notes should feel scannable and practical; a strategy memo should feel executive and restrained; a public-facing one-pager may be more expressive only when the content warrants it.',
+            'Avoid copying any specific product style. Do not default to a Claude-like cream editorial look unless it is genuinely the best fit for the content.',
+            'Use tasteful, readable design: strong contrast, purposeful accent colors, clean sections, subtle borders or panels where useful, and responsive layouts that work on mobile and desktop.',
             'Preserve wording, meaning, links, images, tables, and factual claims. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not supported by the source.',
             'Return only complete valid HTML with <!doctype html>, <html>, <head>, embedded <style>, and <body>. No markdown fences.',
             'Use no scripts, no external CSS, no external JS, and no tracking pixels.',
-            'Default visual direction: warm cream/off-white background, dark readable text, restrained terracotta/warm accent, subtle borders and panels, generous spacing, clean Claude-like editorial feel.',
           ].join('\n'),
         },
         {
