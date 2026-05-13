@@ -97,8 +97,9 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           />
         </div>
 
-        {/* Create + import buttons. Blank-page is the primary action
-            (Notion-style); Import remains for the original use case. */}
+        {/* Create / Import buttons. "Create" is the primary action
+            (blank Notion-style page); "Import" still funnels through
+            the existing dialog. */}
         <div className="flex items-center gap-2">
           <Button
             onClick={handleCreateBlank}
@@ -110,7 +111,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
             ) : (
               <FilePlus2 className="size-4" />
             )}
-            New blank page
+            Create
           </Button>
           <ImportDialog onImport={handleImport} />
         </div>
@@ -142,7 +143,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
                 ) : (
                   <FilePlus2 className="size-4" />
                 )}
-                New blank page
+                Create
               </Button>
               <ImportDialog onImport={handleImport} />
             </div>

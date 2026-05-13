@@ -30,6 +30,13 @@ interface UseBlockKeymapOpts {
    * behavior is more complex and queued for PR3.
    */
   onDeleteEmptyBlock: (regionKey: string) => void | Promise<void>
+  /**
+   * Called when the user presses Enter inside an EMPTY <li>. Notion
+   * behavior: exit the list and continue as a regular paragraph below.
+   * Caller converts the region from li → text (paragraph) so the
+   * surrounding ul/ol unwraps cleanly and the user keeps typing.
+   */
+  onExitListOnEnter: (regionKey: string) => void | Promise<void>
 }
 
 // Tags that get smart-Enter (split-into-sibling) behavior. Anything in
@@ -66,6 +73,7 @@ export function useBlockKeymap({
   enabled,
   onSplit,
   onDeleteEmptyBlock,
+  onExitListOnEnter,
 }: UseBlockKeymapOpts) {
   useEffect(() => {
     if (!enabled || !shadowRoot) return
@@ -103,6 +111,21 @@ export function useBlockKeymap({
       }
 
       if (!splitEl || !regionEl || splitEl !== regionEl) return
+
+      // Notion behavior: empty <li> + Enter exits the list. Convert
+      // the region to a paragraph instead of splitting into another
+      // empty <li>. Server-side convertRegionType will unwrap the
+      // surrounding <ul>/<ol>.
+      if (regionEl.tagName === 'LI') {
+        const text = (regionEl.textContent ?? '').trim()
+        if (text === '') {
+          e.preventDefault()
+          e.stopPropagation()
+          const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
+          void onExitListOnEnter(regionKey)
+          return
+        }
+      }
 
       e.preventDefault()
       e.stopPropagation()

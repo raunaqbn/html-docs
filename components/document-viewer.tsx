@@ -838,8 +838,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        // Convert keeps the region key; updated content was wiped to ''.
-        reloadDoc(regionKey, { newHtml: result.newHtml })
+        // Convert keeps the region key but we just wiped the content
+        // to '' via updateRegion. Sync local state with the wipe so
+        // the rendered region doesn't keep the stale "/Hea" text.
+        reloadDoc(regionKey, {
+          newHtml: result.newHtml,
+          newRegions: [{ region_key: regionKey, content: '' }],
+        })
       } else {
         await updateRegion(document.id, regionKey, ctx.regionInnerHtml)
         const result = await insertBlockAfter(document.id, regionKey, type.id)
@@ -847,11 +852,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
+        // Patch BOTH regions: source (cleaned content) + new (empty).
         reloadDoc(result.newRegionKey, {
           newHtml: result.newHtml,
-          newRegions: result.newRegionKey
-            ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
-            : [],
+          newRegions: [
+            { region_key: regionKey, content: ctx.regionInnerHtml },
+            ...(result.newRegionKey
+              ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+              : []),
+          ],
         })
       }
     },
@@ -886,6 +895,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       regionKey: string,
       parts: { headHtml: string; tailHtml: string },
     ) => {
+      // Data-loss defense: read the region's CURRENT content before
+      // calling splitRegion. If parts.headHtml + parts.tailHtml together
+      // are missing significant chunks of the original, abort the split
+      // and fall through to browser-default Enter — losing user text is
+      // strictly worse than an awkward split.
+      const before = document.regions.find((r) => r.region_key === regionKey)
+      const originalContent = before?.content ?? ''
+      const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
+      const originalText = stripTags(originalContent).trim()
+      const splitText = (
+        stripTags(parts.headHtml) + stripTags(parts.tailHtml)
+      ).trim()
+      // Allow up to a few chars of slack (caret in whitespace, etc).
+      // If the split-text is dramatically shorter than the original,
+      // something went wrong and we'd lose data. Bail.
+      if (originalText.length > 8 && splitText.length < originalText.length / 2) {
+        console.error(
+          '[document-viewer] aborting split — would lose text. original:',
+          originalText.length,
+          'chars; split sum:',
+          splitText.length,
+          'chars',
+        )
+        toast.error('Block split would lose text — try again')
+        return
+      }
+
       const result = await splitRegion(
         document.id,
         regionKey,
@@ -909,7 +945,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           : [{ region_key: regionKey, content: parts.headHtml }],
       })
     },
-    [document.id, reloadDoc],
+    [document.id, document.regions, reloadDoc],
   )
 
   // Backspace on an empty block deletes it. Surfaces the most-discoverable
@@ -930,11 +966,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [document.id, reloadDoc],
   )
 
+  // Empty-bullet + Enter → convert li to paragraph (Notion behavior).
+  // convertRegionType handles unwrapping the surrounding ul/ol when the
+  // last <li> leaves.
+  const handleExitListOnEnter = useCallback(
+    async (regionKey: string) => {
+      const result = await convertRegionType(document.id, regionKey, 'text')
+      if (!result.ok) {
+        toast.error(`Couldn't exit list: ${result.error}`)
+        return
+      }
+      reloadDoc(regionKey, {
+        newHtml: result.newHtml,
+        newRegions: [{ region_key: regionKey, content: '' }],
+      })
+    },
+    [document.id, reloadDoc],
+  )
+
   useBlockKeymap({
     shadowRoot,
     enabled: slashEnabled,
     onSplit: handleEnterSplit,
     onDeleteEmptyBlock: handleDeleteEmptyBlock,
+    onExitListOnEnter: handleExitListOnEnter,
   })
 
   return (
@@ -1420,10 +1475,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     bounds={hoveredBounds}
                     isActive={activeRegion === hoveredRegion}
                     onDragStart={(key) => {
-                      // PR3: drag-and-drop reorder will live here. Until
-                      // then, the drag handle is a no-op affordance — the
-                      // user can still reorder via "⋮" → Move ↑/↓.
-                      void key
+                      // True drag-and-drop reorder lives in PR3-B
+                      // (needs @dnd-kit + cross-shadow-DOM coord
+                      // translation). Until then, treat the drag
+                      // handle as a second affordance for the block
+                      // menu — at least it does something visible
+                      // and discoverable instead of silently failing.
+                      handleMenuOpen(key)
                     }}
                     onMenuOpen={handleMenuOpen}
                     onAddBlockBelow={handleAddBlockBelow}

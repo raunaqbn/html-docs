@@ -176,7 +176,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
         <DialogTrigger asChild>
           <button className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-medium">
             <Upload className="size-4" />
-            + New Doc
+            Import
           </button>
         </DialogTrigger>
       )}
