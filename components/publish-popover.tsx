@@ -6,6 +6,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -67,6 +77,7 @@ export function PublishPopover({
   const [availability, setAvailability] = useState<AvailState>(null)
   const [checking, setChecking] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [stats, setStats] = useState<PublishedStats | null>(null)
   const [statsLoading, setStatsLoading] = useState(false)
@@ -157,11 +168,12 @@ export function PublishPopover({
     setSubmitting(false)
     if (!result.ok) {
       toast.error(result.error)
-      return
+      return false
     }
     onPublishedChange(result.slug, result.publishedAt)
     setEditing(false)
     toast.success('Page is live.')
+    return true
   }
 
   async function handleUnpublish() {
@@ -196,21 +208,22 @@ export function PublishPopover({
     slugInput.length >= 3
 
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditing(false) }}>
-      <PopoverTrigger asChild>
-        <button
-          className={
-            isPublished
-              ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition-colors text-sm font-medium'
-              : 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium'
-          }
-          title={isPublished ? 'Page is live' : 'Publish as a public page'}
-        >
-          <Globe className="size-3.5" />
-          <span>{isPublished ? 'Live' : 'Publish'}</span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 p-4 space-y-4">
+    <>
+      <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditing(false) }}>
+        <PopoverTrigger asChild>
+          <button
+            className={
+              isPublished
+                ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition-colors text-sm font-medium'
+                : 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium'
+            }
+            title={isPublished ? 'Page is live' : 'Publish as a public page'}
+          >
+            <Globe className="size-3.5" />
+            <span>{isPublished ? 'Live' : 'Publish'}</span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-96 p-4 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-sm font-semibold">
@@ -333,7 +346,13 @@ export function PublishPopover({
               )}
               <Button
                 size="sm"
-                onClick={handlePublish}
+                onClick={() => {
+                  if (isPublished) {
+                    void handlePublish()
+                  } else {
+                    setConfirmOpen(true)
+                  }
+                }}
                 disabled={!canSubmit}
               >
                 {submitting ? (
@@ -346,8 +365,38 @@ export function PublishPopover({
             </>
           )}
         </div>
-      </PopoverContent>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish this page?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will host the document publicly as a web page. Anyone with
+              the published link can view and share it without document
+              permissions. Your editable document will continue to autosave in
+              your library.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={submitting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={submitting}
+              onClick={(event) => {
+                event.preventDefault()
+                void handlePublish().then((ok) => {
+                  if (ok) setConfirmOpen(false)
+                })
+              }}
+            >
+              {submitting && <Loader2 className="size-3.5 animate-spin mr-1" />}
+              Publish publicly
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
 
