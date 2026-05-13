@@ -315,8 +315,8 @@ export function LandingPage() {
 
       {/* Hero Section */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-7 md:py-8">
-          <div className="grid md:grid-cols-[1fr_0.96fr] gap-9 items-start">
+        <div className="mx-auto max-w-6xl px-8 py-8 md:py-9">
+          <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-start">
             {/* Left: Copy */}
             <div>
               <p className="eyebrow mb-3">AI ARTIFACTS, DOCS, AND DECKS, MADE COLLABORATIVE</p>
@@ -474,14 +474,14 @@ export function LandingPage() {
                 style={{ borderColor: 'var(--border)' }}
               >
                 <div
-                  className="p-3 border-b bg-muted/30"
+                  className="p-4 border-b bg-muted/30"
                   style={{ borderColor: 'var(--border)' }}
                 >
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="size-5 rounded-full bg-[#d97757]" />
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="size-6 rounded-full bg-[#d97757]" />
                     <span className="text-xs font-medium text-muted-foreground">Google Docs / Slides</span>
                   </div>
-                  <div className="bg-muted rounded-lg p-2.5">
+                  <div className="bg-muted rounded-lg p-3">
                     <code className="text-xs text-muted-foreground font-mono">
                       {'Product plan, meeting notes, slide deck...'}
                       <span className="animate-pulse">|</span>
@@ -495,17 +495,17 @@ export function LandingPage() {
                   </div>
                 </div>
 
-                <div className="p-3 bg-white">
-                  <div className="flex items-center gap-2 mb-2">
-                    <FileText className="size-3.5 text-accent" />
+                <div className="p-4 bg-white">
+                  <div className="flex items-center gap-2 mb-3">
+                    <FileText className="size-4 text-accent" />
                     <span className="text-xs font-medium">Beautiful HTML Doc</span>
                   </div>
                   <div className="space-y-2">
-                    <div className="h-3.5 bg-foreground/80 rounded w-3/4" />
-                    <div className="h-2.5 bg-muted-foreground/30 rounded w-full" />
-                    <div className="h-2.5 bg-muted-foreground/30 rounded w-5/6" />
+                    <div className="h-4 bg-foreground/80 rounded w-3/4" />
+                    <div className="h-3 bg-muted-foreground/30 rounded w-full" />
+                    <div className="h-3 bg-muted-foreground/30 rounded w-5/6" />
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-4 flex items-center gap-2">
                     <div className="flex -space-x-2">
                       <div className="size-6 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-[10px] text-white font-medium">
                         A
@@ -518,7 +518,7 @@ export function LandingPage() {
                   </div>
                 </div>
               </div>
-              <div className="mt-3 grid gap-2">
+              <div className="mt-3 grid gap-2.5">
                 <HeroStep
                   number="1"
                   title="Start with docs, decks, or AI artifacts"
@@ -542,7 +542,7 @@ export function LandingPage() {
 
       {/* Testimonials */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-7 md:py-8">
+        <div className="mx-auto max-w-6xl px-8 py-8 md:py-9">
           <div className="mb-4 flex max-w-none items-end justify-between gap-4">
             <div>
               <p className="eyebrow mb-2">Why HTML Docs</p>
@@ -589,7 +589,7 @@ export function LandingPage() {
 
       {/* Reassurance Row */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-6">
+        <div className="mx-auto max-w-6xl px-8 py-7">
           <div className="flex flex-wrap items-center justify-center gap-6 md:gap-12 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Users className="size-4 text-accent" />
@@ -670,13 +670,13 @@ function HeroStep({
   body: string
 }) {
   return (
-    <div className="flex gap-2.5 rounded-lg border bg-card/70 p-2.5" style={{ borderColor: 'var(--border)' }}>
-      <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-[11px] font-semibold text-accent">
+    <div className="flex gap-3 rounded-lg border bg-card/70 p-3" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
         {number}
       </div>
       <div className="min-w-0">
-        <h3 className="text-xs font-medium text-foreground">{title}</h3>
-        <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{body}</p>
+        <h3 className="text-sm font-medium text-foreground">{title}</h3>
+        <p className="mt-1 text-xs leading-snug text-muted-foreground">{body}</p>
       </div>
     </div>
   )
