@@ -39,6 +39,7 @@ import {
   moveRegion,
   redetectRegions,
   updateDocumentTitle,
+  updateRegion,
 } from '@/lib/actions/documents'
 import { EditableTitle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
@@ -552,9 +553,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // updates here was the source of the "stuck bad state" bugs noted at
   // line 73-82. PR3 will design a smarter selection-aware refresh.
 
+  // After a structural mutation, soft-refresh via the Next.js router.
+  // This re-runs the server component (refetches doc + regions) and
+  // re-renders without a full window.location.reload() — keeps Liveblocks
+  // connection, doesn't dump the browser back to the top, and doesn't
+  // flash white during navigation.
+  //
+  // Past attempt at full optimistic updates (newHtml from the action +
+  // local setDocument) was the source of the "stuck bad state" bugs at
+  // line 73-82; router.refresh is the safer middle ground.
   const reloadDoc = useCallback(() => {
-    if (typeof window !== 'undefined') window.location.reload()
-  }, [])
+    router.refresh()
+  }, [router])
 
   const handleAddBlockBelow = useCallback(
     async (regionKey: string) => {
@@ -658,18 +668,39 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     reloadDoc()
   }, [blockMenu, document.id, reloadDoc])
 
-  // Slash-command menu insert handler. Used by the slash trigger hook in
-  // shadow-dom-viewer when the user picks a block type from the popover.
-  // Defined here so it has access to the doc id and the reload helper.
+  // Slash-command menu insert handler. Wired into the trigger hook in
+  // ShadowDomViewer. The hook has already removed the "/query" segment
+  // from the region's DOM (using a Range so inline formatting is
+  // preserved) and hands us the cleaned innerHTML + a blank flag.
+  //
+  // Behaviour:
+  //   • Blank line → convert the current region to the picked type.
+  //     We persist empty content first so any leftover residue (e.g. a
+  //     stray <br> from contenteditable's default Enter behavior) is
+  //     wiped before the type swap.
+  //   • Non-blank → save the cleaned innerHTML into the current region
+  //     so the user's typing survives, then insertBlockAfter for the
+  //     picked type below.
   const handleSlashInsert = useCallback(
-    async (regionKey: string, type: BlockType, regionIsEmpty: boolean) => {
-      // Empty region → convert in place. Non-empty → insert below.
-      const result = regionIsEmpty
-        ? await convertRegionType(document.id, regionKey, type.id)
-        : await insertBlockAfter(document.id, regionKey, type.id)
-      if (!result.ok) {
-        toast.error(`Couldn't insert: ${result.error}`)
-        return
+    async (
+      regionKey: string,
+      type: BlockType,
+      ctx: { regionInnerHtml: string; regionIsBlank: boolean },
+    ) => {
+      if (ctx.regionIsBlank) {
+        await updateRegion(document.id, regionKey, '')
+        const result = await convertRegionType(document.id, regionKey, type.id)
+        if (!result.ok) {
+          toast.error(`Couldn't insert: ${result.error}`)
+          return
+        }
+      } else {
+        await updateRegion(document.id, regionKey, ctx.regionInnerHtml)
+        const result = await insertBlockAfter(document.id, regionKey, type.id)
+        if (!result.ok) {
+          toast.error(`Couldn't insert: ${result.error}`)
+          return
+        }
       }
       reloadDoc()
     },

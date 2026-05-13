@@ -5,8 +5,13 @@ import type { BlockType } from './block-types'
 
 interface SlashState {
   regionKey: string
+  /** Viewport-space rect of the caret (just after the typed "/"). */
   caretRect: { top: number; left: number; height: number }
+  /** Live filter text — what the user typed AFTER the "/". */
   query: string
+  /** Where in the region's textContent the "/" sits. Used by the
+   *  insert handler to decide convert-current vs insert-below. */
+  slashAtOffset: number
 }
 
 interface UseSlashTriggerOpts {
@@ -16,36 +21,42 @@ interface UseSlashTriggerOpts {
   enabled: boolean
   /**
    * Called when the user picks a block type from the menu. The hook
-   * itself doesn't run the server action — caller does — but it does
-   * remove the typed "/" + query from the region first so the new
-   * content lands on a clean slate.
+   * removes the typed "/query" from the region's DOM via Range so
+   * inline formatting (<strong>, <em>, links) survives, then hands the
+   * cleaned innerHTML and a blank flag to the caller.
    *
-   * `regionIsEmpty` reflects whether the region had any content other
-   * than the "/" + query; the document-viewer uses this to decide
-   * convertRegionType vs insertBlockAfter.
+   * Caller decides:
+   *   • If regionIsBlank → convertRegionType current block (and persist
+   *     empty content first to clear any residue).
+   *   • Otherwise → save regionInnerHtml back into the current region,
+   *     then insertBlockAfter for the picked type below.
    */
-  onInsert: (regionKey: string, type: BlockType, regionIsEmpty: boolean) => void
+  onInsert: (
+    regionKey: string,
+    type: BlockType,
+    ctx: {
+      regionInnerHtml: string
+      regionIsBlank: boolean
+    },
+  ) => void
 }
 
 /**
- * Detects the user typing "/" at the start of (or in an empty) editable
- * region inside the shadow root, opens a slash-command popover, tracks
- * the live query as they keep typing, and calls onInsert when they
- * select a block type.
+ * Detects the user typing "/" inside any editable region in the shadow
+ * root, opens a slash-command popover anchored at the caret, tracks the
+ * live filter as they keep typing, and calls onInsert when they pick.
  *
- * Trigger condition (intentionally narrow for v1):
- *   • Region is empty before the "/" (only the trigger char + filter
- *     query inside), OR
- *   • The "/" is at offset 0 of the region (very start).
- * This avoids false positives on URLs, dates, fractions, etc. mid-text.
+ * Trigger condition (v2): ANY "/" keystroke inside a [data-editable-
+ * region] opens the menu. Previously gated on empty/start which broke
+ * the most common Notion flow ("type a sentence then /image to add an
+ * image below"). False positives on URLs (http://) etc. dismiss
+ * automatically when the live query stops matching any block type.
  *
- * The hook returns the active SlashState (null when no menu open) +
- * setSlashState for parent-driven dismissal. Parent renders
- * <SlashCommandMenu /> when state is non-null.
- *
- * Why a hook (not just baked into ShadowDomViewer): keeps the editing
- * surface area testable on its own and makes it easy to disable for
- * docs the user marked read-only.
+ * Positioning: measurement is deferred via requestAnimationFrame so the
+ * "/" character has actually landed in the DOM before we read its rect.
+ * Reading on the keydown event itself returned the previous caret's
+ * rect (which for an empty region was 0,0,0,0 — hence menu appearing
+ * at the top-left of the viewport).
  */
 export function useSlashTrigger({
   shadowRoot,
@@ -56,151 +67,300 @@ export function useSlashTrigger({
 
   const closeMenu = useCallback(() => setState(null), [])
 
-  // Compute the caret rect + the active region's HTMLElement. Returns
-  // null if the selection isn't inside an [data-editable-region].
-  const readSelection = useCallback(():
-    | { regionEl: HTMLElement; caretRect: DOMRect; rangeOffset: number }
-    | null => {
+  // Read the current selection from the shadow root. shadowRoot.getSelection
+  // is Chrome-only; document.getSelection is the fallback for Firefox/Safari.
+  const getSel = useCallback((): Selection | null => {
     if (!shadowRoot) return null
-    // shadowRoot.getSelection is Chrome-only; document.getSelection is
-    // the fallback for Firefox/Safari. Both return the same Selection
-    // shape for our purposes.
-    const sel =
+    return (
       (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
       window.getSelection()
-    if (!sel || sel.rangeCount === 0) return null
-    const range = sel.getRangeAt(0)
-    if (!range.collapsed) return null
-    let node: Node | null = range.startContainer
-    while (node && node !== shadowRoot) {
-      if (
-        node.nodeType === 1 &&
-        (node as HTMLElement).hasAttribute?.('data-editable-region')
-      ) {
-        // We have the region. Now compute caret rect via a synthetic
-        // zero-width range — collapsed range's getBoundingClientRect
-        // returns 0,0,0,0 in some browsers, so we expand it by 1 char
-        // when possible to get a reliable rect.
-        const rect = range.getBoundingClientRect()
-        if (rect.width === 0 && rect.height === 0 && range.startContainer.nodeType === 3) {
-          // Empty rect — try the parent element's rect as a fallback.
-          const parentRect = (node as HTMLElement).getBoundingClientRect()
-          return {
-            regionEl: node as HTMLElement,
-            caretRect: parentRect,
-            rangeOffset: range.startOffset,
-          }
-        }
-        return {
-          regionEl: node as HTMLElement,
-          caretRect: rect,
-          rangeOffset: range.startOffset,
-        }
-      }
-      node = node.parentNode
-    }
-    return null
+    )
   }, [shadowRoot])
 
-  // Keydown — listen for "/" to open + escape/arrow handling delegated to
-  // BlockTypePicker which is already wired at document level.
+  // Walk up from a node to find the enclosing editable region element.
+  const findRegion = useCallback(
+    (node: Node | null): HTMLElement | null => {
+      while (node && node !== shadowRoot) {
+        if (
+          node.nodeType === 1 &&
+          (node as HTMLElement).hasAttribute?.('data-editable-region')
+        ) {
+          return node as HTMLElement
+        }
+        node = node.parentNode
+      }
+      return null
+    },
+    [shadowRoot],
+  )
+
+  // Compute the caret's viewport rect. Falls back to the region's rect
+  // if the collapsed range yields a zero rect (happens when the caret
+  // is between two adjacent inline elements with no surrounding text
+  // node — common in fresh empty regions).
+  const measureCaret = useCallback(
+    (): { rect: { top: number; left: number; height: number }; regionEl: HTMLElement; offset: number } | null => {
+      const sel = getSel()
+      if (!sel || sel.rangeCount === 0) return null
+      const range = sel.getRangeAt(0)
+      const regionEl = findRegion(range.startContainer)
+      if (!regionEl) return null
+
+      let rect = range.getBoundingClientRect()
+      // Zero-rect fallback: insert a temporary marker, measure it, remove it.
+      // This works around the empty-text-node case where range.getBCR returns
+      // 0,0,0,0 instead of the actual caret position.
+      if (rect.width === 0 && rect.height === 0) {
+        const marker = document.createElement('span')
+        // Zero-width but non-empty so the browser lays it out and gives
+        // it a real rect. Use a zero-width space so it doesn't shift
+        // surrounding text visually.
+        marker.textContent = '​'
+        try {
+          range.insertNode(marker)
+          rect = marker.getBoundingClientRect()
+        } catch {
+          rect = regionEl.getBoundingClientRect()
+        }
+        // Pull the marker right back out so it doesn't end up in the
+        // saved region content. parent + remove (not range.deleteContents
+        // because we don't want to nuke the actual caret).
+        marker.parentNode?.removeChild(marker)
+        // Restore the caret position; insertNode shifts the range past
+        // the marker, so collapse back to the original spot.
+        sel.removeAllRanges()
+        const restoreRange = document.createRange()
+        try {
+          restoreRange.setStart(range.startContainer, range.startOffset)
+          restoreRange.collapse(true)
+          sel.addRange(restoreRange)
+        } catch {
+          /* selection API can throw if the container moved; ignore */
+        }
+      }
+
+      return {
+        rect: { top: rect.top, left: rect.left, height: rect.height || 20 },
+        regionEl,
+        offset: range.startOffset,
+      }
+    },
+    [getSel, findRegion],
+  )
+
+  // Keydown — listen for "/" to (potentially) open. We DON'T preventDefault;
+  // the "/" lands in the DOM as usual and we measure on the next frame
+  // so the caret has actually moved past it.
   useEffect(() => {
     if (!enabled || !shadowRoot) return
     const onKeyDown = (e: KeyboardEvent) => {
-      // We only intercept "/". Everything else passes through.
       if (e.key !== '/') return
-      // If a slash menu is already open, let the user type "/" as part
-      // of the query (rare).
+      // If the menu is already open, treat the keystroke as more text
+      // for the filter — don't re-open.
       if (state) return
-      const sel = readSelection()
-      if (!sel) return
-      const { regionEl, caretRect, rangeOffset } = sel
-      const text = regionEl.textContent ?? ''
-      // Trigger only when the region is empty OR caret is at offset 0.
-      // (We check rangeOffset against the start container length too —
-      // for empty regions startOffset is 0 and textContent is "".)
-      const isEmpty = text.trim().length === 0
-      const atStart = rangeOffset === 0
-      if (!isEmpty && !atStart) return
-      // Don't preventDefault — we WANT the "/" to land in the DOM so the
-      // user sees it as they type the filter (Notion-style). The query
-      // tracker below subtracts it back when they pick a type.
-      setState({
-        regionKey: regionEl.getAttribute('data-editable-region') ?? '',
-        caretRect: {
-          top: caretRect.top,
-          left: caretRect.left,
-          height: caretRect.height || 20,
-        },
-        query: '',
+      // Quick check that the keystroke is inside an editable region;
+      // if not, ignore (e.g. typing in a comment textarea).
+      const sel = getSel()
+      if (!sel || sel.rangeCount === 0) return
+      if (!findRegion(sel.getRangeAt(0).startContainer)) return
+
+      // Defer the measurement so the typed "/" is actually in the DOM
+      // by the time we read range.getBoundingClientRect.
+      requestAnimationFrame(() => {
+        const measured = measureCaret()
+        if (!measured) return
+        const { rect, regionEl, offset } = measured
+        setState({
+          regionKey: regionEl.getAttribute('data-editable-region') ?? '',
+          caretRect: rect,
+          query: '',
+          // Offset is the position AFTER "/" was typed; the "/" itself
+          // is at offset - 1 within its text node. We track it for the
+          // strip step on selection.
+          slashAtOffset: Math.max(0, offset - 1),
+        })
       })
     }
     shadowRoot.addEventListener('keydown', onKeyDown)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown)
-  }, [shadowRoot, enabled, state, readSelection])
+  }, [shadowRoot, enabled, state, getSel, findRegion, measureCaret])
 
-  // While the menu is open, listen for input on the shadow root and
-  // refresh `query` to whatever's between the "/" and the caret. Close
-  // if the "/" gets deleted.
+  // While menu is open, refresh `query` from the typed text and dismiss
+  // if the user backspaces past the "/", presses Enter+newline, or
+  // navigates to a different region.
   useEffect(() => {
     if (!state || !shadowRoot) return
     const onInput = () => {
-      const sel = readSelection()
-      if (!sel || sel.regionEl.getAttribute('data-editable-region') !== state.regionKey) {
+      const sel = getSel()
+      if (!sel || sel.rangeCount === 0) {
         setState(null)
         return
       }
-      const text = sel.regionEl.textContent ?? ''
+      const range = sel.getRangeAt(0)
+      const regionEl = findRegion(range.startContainer)
+      if (!regionEl || regionEl.getAttribute('data-editable-region') !== state.regionKey) {
+        setState(null)
+        return
+      }
+      const text = regionEl.textContent ?? ''
       const slashIdx = text.lastIndexOf('/')
       if (slashIdx === -1) {
         setState(null)
         return
       }
-      const query = text.slice(slashIdx + 1, sel.rangeOffset)
-      // Stop the menu if the user backspaces past the "/" or types a
-      // space-newline-space pattern that's clearly not a slash command.
+      const cursorPos = computeOffsetWithinRegion(regionEl, range)
+      // Anything between the slash and the caret is the live query.
+      const query = text.slice(slashIdx + 1, cursorPos)
+      // Bail on a newline in the query (user pressed Enter while menu
+      // open) — let it fall through to the regular Enter behavior.
       if (query.includes('\n')) {
         setState(null)
         return
       }
-      setState((prev) => (prev ? { ...prev, query } : null))
+      setState((prev) => (prev ? { ...prev, query, slashAtOffset: slashIdx } : null))
     }
     shadowRoot.addEventListener('input', onInput)
     return () => shadowRoot.removeEventListener('input', onInput)
-  }, [state, shadowRoot, readSelection])
+  }, [state, shadowRoot, getSel, findRegion])
 
-  // Caller-facing handler for "user picked a block type". Strips the
-  // typed "/" + query from the region's DOM and fires onInsert.
+  // Caller-facing handler for "user picked a block type". Removes the
+  // "/query" segment from the region using a Range so inline formatting
+  // (<strong>, <em>, links) survives, then hands the cleaned innerHTML
+  // to onInsert. Caller persists the cleaned content + inserts the new
+  // block.
   const handleSelect = useCallback(
     (type: BlockType) => {
       if (!state || !shadowRoot) return
       const regionEl = shadowRoot.querySelector(
         `[data-editable-region="${CSS.escape(state.regionKey)}"]`,
       ) as HTMLElement | null
-      // Strip the typed "/" + query so we don't leave junk in the region.
-      // We use innerText (not innerHTML) — the user only typed plain text
-      // for the slash command; preserving formatting from before isn't a
-      // concern because we trigger on empty/start.
-      const text = regionEl?.textContent ?? ''
-      const slashIdx = text.lastIndexOf('/')
-      const wasEmpty = text.trim() === '/' + state.query
-      if (regionEl && slashIdx !== -1) {
-        // For wasEmpty case we'll let the convertRegionType call clear it
-        // server-side; just clear the visible text now so there's no flash.
-        if (wasEmpty) {
-          regionEl.textContent = ''
-        } else {
-          // Mid-text trigger (rare in v1 since we gate on empty/start
-          // anyway, but defensive): remove just the "/query" segment.
-          regionEl.textContent =
-            text.slice(0, slashIdx) + text.slice(slashIdx + 1 + state.query.length)
+      if (!regionEl) {
+        setState(null)
+        onInsert(state.regionKey, type, {
+          regionInnerHtml: '',
+          regionIsBlank: true,
+        })
+        return
+      }
+
+      // Find the text node + offset of the LAST "/" in the region.
+      // This is the slash that opened the menu (the live-query tracker
+      // updates `state.slashAtOffset` as the user types).
+      const slashLocation = locateSlash(regionEl)
+      if (slashLocation) {
+        const { node, offset } = slashLocation
+        // Range covering "/query" (slash + however many chars the user
+        // typed after it). Delete the contents — formatting outside the
+        // range is preserved.
+        const range = document.createRange()
+        try {
+          range.setStart(node, offset)
+          // End: walk forward `1 + query.length` characters across text
+          // nodes. For the simple case (everything in one text node),
+          // this is the same node + offset + N. If the query spans
+          // multiple text nodes (rare — only if the user formatted
+          // mid-query, which they can't really do without selection),
+          // fall through to a simpler endOfRegion fallback.
+          const charsToDelete = 1 + state.query.length
+          const end = walkForward(regionEl, node, offset, charsToDelete)
+          if (end) {
+            range.setEnd(end.node, end.offset)
+          } else {
+            range.setEndAfter(regionEl.lastChild ?? regionEl)
+          }
+          range.deleteContents()
+        } catch {
+          /* selection got into a weird state; let server-side reconcile */
         }
       }
+
+      // Read the cleaned content. We use innerHTML (not textContent) so
+      // formatting like <strong> survives across the conversion. For
+      // blank-line cases this is just '' (or whitespace).
+      const cleanedHtml = regionEl.innerHTML
+      const isBlank = (regionEl.textContent ?? '').trim() === ''
+
       setState(null)
-      onInsert(state.regionKey, type, wasEmpty)
+      onInsert(state.regionKey, type, {
+        regionInnerHtml: cleanedHtml,
+        regionIsBlank: isBlank,
+      })
     },
     [state, shadowRoot, onInsert],
   )
 
   return { slashState: state, closeMenu, handleSelect }
+}
+
+// Compute the caret's character offset within the region's textContent.
+// Browser `range.startOffset` is relative to the start container only;
+// we want a global region-wide offset for the slash-strip math.
+function computeOffsetWithinRegion(regionEl: HTMLElement, range: Range): number {
+  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
+  let offset = 0
+  let node: Node | null
+  while ((node = walker.nextNode())) {
+    if (node === range.startContainer) {
+      return offset + range.startOffset
+    }
+    offset += (node.textContent ?? '').length
+  }
+  // Fallback — caret container wasn't a descendant text node, e.g.
+  // in an empty region. Treat as at-end-of-content.
+  return offset
+}
+
+// Find the LAST "/" character in the region's text content. Returns the
+// text node + offset where the slash sits, or null if not found.
+// Walks in reverse so we get the most-recently-typed "/" first (matches
+// how the slash trigger interprets nested or repeated "/" characters).
+function locateSlash(regionEl: HTMLElement): { node: Text; offset: number } | null {
+  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
+  // Collect all text nodes first so we can iterate in reverse.
+  const nodes: Text[] = []
+  let n: Node | null
+  while ((n = walker.nextNode())) nodes.push(n as Text)
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const text = nodes[i].textContent ?? ''
+    const idx = text.lastIndexOf('/')
+    if (idx !== -1) return { node: nodes[i], offset: idx }
+  }
+  return null
+}
+
+// Walk N characters forward from (startNode, startOffset) within the
+// region. Returns the resulting (node, offset) or null if we run off
+// the end of the region's text. Used to compute the END of the
+// "/query" range we want to delete.
+function walkForward(
+  regionEl: HTMLElement,
+  startNode: Text,
+  startOffset: number,
+  charsToAdvance: number,
+): { node: Text; offset: number } | null {
+  let remaining = charsToAdvance
+  // Try to consume within the start node first.
+  const startLen = (startNode.textContent ?? '').length
+  if (startOffset + remaining <= startLen) {
+    return { node: startNode, offset: startOffset + remaining }
+  }
+  remaining -= startLen - startOffset
+
+  // Walk subsequent text nodes.
+  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
+  // Fast-forward the walker past startNode.
+  let n: Node | null
+  let foundStart = false
+  while ((n = walker.nextNode())) {
+    if (foundStart) {
+      const text = (n as Text).textContent ?? ''
+      if (remaining <= text.length) {
+        return { node: n as Text, offset: remaining }
+      }
+      remaining -= text.length
+    } else if (n === startNode) {
+      foundStart = true
+    }
+  }
+  return null
 }
