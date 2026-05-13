@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Undo2,
   Redo2,
@@ -90,6 +90,34 @@ const FONT_GROUPS: Array<{
 ]
 
 const DEFAULT_FONT_LABEL = 'Default'
+const DEFAULT_TEXT_COLOR = '#1a1915'
+const DEFAULT_HIGHLIGHT_COLOR = '#f4ddd2'
+
+type ToolbarColor = {
+  label: string
+  value: string
+}
+
+const TEXT_COLORS: ToolbarColor[] = [
+  { label: 'Ink', value: '#1a1915' },
+  { label: 'Muted gray', value: '#7a7770' },
+  { label: 'Terracotta', value: '#c96442' },
+  { label: 'Deep terracotta', value: '#8a3d22' },
+  { label: 'Sage', value: '#5a8556' },
+  { label: 'Amber', value: '#b8884a' },
+  { label: 'Blue', value: '#4a6fa5' },
+  { label: 'Purple', value: '#8a6fa8' },
+  { label: 'Red', value: '#b8533a' },
+]
+
+const HIGHLIGHT_COLORS: ToolbarColor[] = [
+  { label: 'Terracotta', value: '#f4ddd2' },
+  { label: 'Sage', value: '#e3ebd9' },
+  { label: 'Amber', value: '#f4e9d4' },
+  { label: 'Blue', value: '#dde6f0' },
+  { label: 'Purple', value: '#ebe0f0' },
+  { label: 'Red', value: '#f4dcd2' },
+]
 
 interface DocumentToolbarProps {
   onUndo?: () => void
@@ -103,16 +131,73 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
   // label that resets when the user picks again.
   const [activeFontLabel, setActiveFontLabel] = useState<string>(DEFAULT_FONT_LABEL)
+  const [activeTextColor, setActiveTextColor] = useState<string>(DEFAULT_TEXT_COLOR)
+  const [activeHighlightColor, setActiveHighlightColor] = useState<string>(DEFAULT_HIGHLIGHT_COLOR)
+  const savedSelectionRef = useRef<{ root: Document | ShadowRoot; range: Range } | null>(null)
+
+  const getActiveSelection = () => {
+    const activeElement = document.activeElement as HTMLElement | null
+    const shadowRoot = activeElement?.shadowRoot
+    const shadowSelection = shadowRoot
+      ? (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.()
+      : null
+
+    if (shadowRoot && shadowSelection?.rangeCount) {
+      return { root: shadowRoot, selection: shadowSelection }
+    }
+
+    const selection = document.getSelection()
+    if (selection?.rangeCount) {
+      return { root: document, selection }
+    }
+
+    return null
+  }
+
+  const saveSelection = () => {
+    const current = getActiveSelection()
+
+    if (!current) {
+      return
+    }
+
+    savedSelectionRef.current = {
+      root: current.root,
+      range: current.selection.getRangeAt(0).cloneRange(),
+    }
+  }
+
+  const restoreSelection = () => {
+    const savedSelection = savedSelectionRef.current
+
+    if (!savedSelection) {
+      return
+    }
+
+    const selection = savedSelection.root === document
+      ? document.getSelection()
+      : (savedSelection.root as unknown as { getSelection?: () => Selection | null }).getSelection?.()
+
+    if (!selection) {
+      return
+    }
+
+    selection.removeAllRanges()
+    selection.addRange(savedSelection.range)
+  }
 
   const handleFormat = (command: string, value?: string) => {
+    restoreSelection()
+
     try {
-      document.execCommand(command, false, value)
+      return document.execCommand(command, false, value)
     } catch (e) {
       // execCommand can throw in narrow browser cases (esp. when the
       // current selection lives inside a shadow root that the host
       // document doesn't have native access to). Swallow so the toolbar
       // never crashes the app — at worst the format silently no-ops.
       console.warn('[document-toolbar] execCommand failed:', command, e)
+      return false
     }
   }
 
@@ -128,9 +213,24 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
     setActiveFontLabel(label)
   }
 
+  const applyTextColor = (color: string) => {
+    if (handleFormat('foreColor', color)) {
+      setActiveTextColor(color)
+    }
+  }
+
+  const applyHighlightColor = (color: string) => {
+    if (handleFormat('hiliteColor', color) || handleFormat('backColor', color)) {
+      setActiveHighlightColor(color)
+    }
+  }
+
   return (
     <div className="overflow-x-auto scrollbar-hide">
-      <div className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b border-border bg-muted min-w-max">
+      <div
+        className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b border-border bg-muted min-w-max"
+        onPointerDownCapture={saveSelection}
+      >
         {/* Undo/Redo */}
         <ToolbarButton onClick={onUndo} title="Undo (Ctrl+Z)">
           <Undo2 className="size-4" />
@@ -265,19 +365,65 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         </ToolbarButton>
 
         {/* Text color */}
-        <ToolbarButton title="Text color" className="hidden sm:flex">
-          <div className="flex flex-col items-center">
-            <span className="text-sm font-bold">A</span>
-            <div className="w-4 h-1 bg-foreground -mt-0.5" />
-          </div>
-        </ToolbarButton>
+        <div className="hidden sm:block">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                title="Text color"
+                className="p-1.5 rounded transition-colors flex items-center justify-center gap-1 hover:bg-secondary text-muted-foreground hover:text-foreground"
+              >
+                <div className="flex flex-col items-center">
+                  <span className="text-sm font-bold leading-4">A</span>
+                  <div
+                    className="w-4 h-1 -mt-0.5 rounded-full"
+                    style={{ backgroundColor: activeTextColor }}
+                  />
+                </div>
+                <ChevronDown className="size-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuLabel>Text color</DropdownMenuLabel>
+              {TEXT_COLORS.map((color) => (
+                <ColorMenuItem
+                  key={color.value}
+                  color={color.value}
+                  label={color.label}
+                  onSelect={() => applyTextColor(color.value)}
+                />
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
 
         {/* Highlight color */}
-        <ToolbarButton onClick={() => handleFormat('hiliteColor', '#f4e9d4')} title="Highlight color">
-          <div className="flex flex-col items-center">
-            <span className="text-sm font-bold px-0.5 bg-[#f4e9d4] text-foreground">ab</span>
-          </div>
-        </ToolbarButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              title="Highlight color"
+              className="p-1.5 rounded transition-colors flex items-center justify-center gap-1 hover:bg-secondary text-muted-foreground hover:text-foreground"
+            >
+              <span
+                className="text-sm font-bold px-0.5 leading-4 rounded-sm text-foreground"
+                style={{ backgroundColor: activeHighlightColor }}
+              >
+                ab
+              </span>
+              <ChevronDown className="size-3" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            <DropdownMenuLabel>Highlight color</DropdownMenuLabel>
+            {HIGHLIGHT_COLORS.map((color) => (
+              <ColorMenuItem
+                key={color.value}
+                color={color.value}
+                label={color.label}
+                onSelect={() => applyHighlightColor(color.value)}
+              />
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <ToolbarDivider />
 
@@ -362,4 +508,32 @@ function ToolbarButton({
 
 function ToolbarDivider({ className = '' }: { className?: string }) {
   return <div className={`w-px h-5 bg-border mx-1 shrink-0 ${className}`} />
+}
+
+function ColorMenuItem({
+  color,
+  label,
+  onSelect,
+}: {
+  color: string
+  label: string
+  onSelect: () => void
+}) {
+  return (
+    <DropdownMenuItem
+      onSelect={(event) => {
+        event.preventDefault()
+        onSelect()
+      }}
+    >
+      <span
+        className="size-4 rounded-sm border border-border shadow-sm"
+        style={{ backgroundColor: color }}
+      />
+      <span>{label}</span>
+      <span className="ml-auto font-mono text-[10px] text-muted-foreground uppercase">
+        {color}
+      </span>
+    </DropdownMenuItem>
+  )
 }
