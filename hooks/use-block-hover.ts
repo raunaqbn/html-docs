@@ -167,16 +167,19 @@ export function useBlockHover(
     // requestAnimationFrame fallback: catches the case where the element
     // was swapped (so ResizeObserver no longer fires for it) but the
     // overlay still needs to sync. Polled briefly after the hover starts.
+    //
+    // V1 polled for 600ms × 60fps = 36 measurements per hover, which
+    // showed up as a steady-state CPU cost while hovering blocks. V2
+    // bounds it to ~200ms (12 frames) — enough to catch a block-type
+    // conversion's DOM swap (~150ms in the Phase-1-improved path),
+    // not long enough to register as background load.
     let frame = 0;
     let alive = true;
     const tickStartedAt = performance.now();
     const tick = () => {
       if (!alive) return;
       lookupAndMeasure();
-      // Poll for the first ~600ms of hover so a quick block-type change
-      // (which usually completes in <500ms) catches up. After that
-      // ResizeObserver + scroll listeners are enough.
-      if (performance.now() - tickStartedAt < 600) {
+      if (performance.now() - tickStartedAt < 200) {
         frame = requestAnimationFrame(tick);
       }
     };

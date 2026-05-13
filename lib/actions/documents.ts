@@ -1323,9 +1323,28 @@ export async function bustDocumentCache(id: string): Promise<void> {
 }
 
 /**
- * Update a region's content
+ * Update a region's content.
+ *
+ * Hot path: a single editable_regions row write. Per-keystroke saves
+ * deliberately skip both the documents.updated_at touch and the RSC
+ * cache bust — those add ~50-100ms of latency per keystroke and
+ * collectively invalidate the published page on every character typed
+ * (which is what was making typing feel laggy AND making /site/<slug>
+ * cold-render constantly while someone edits).
+ *
+ * Use `touchDocumentTimestamp(docId)` separately on blur / navigation
+ * / publish to bring documents.updated_at and the RSC cache up to date
+ * for dashboard recency + published-page freshness.
+ *
+ * Pass `opts.flush=true` for callers that want the old behavior (e.g.
+ * an explicit save button or test fixtures). Defaults to false.
  */
-export async function updateRegion(documentId: string, regionKey: string, content: string) {
+export async function updateRegion(
+  documentId: string,
+  regionKey: string,
+  content: string,
+  opts: { flush?: boolean } = {},
+) {
   const supabase = await createClient()
 
   // Strip comment-highlight marks before persisting — those are UI-only
@@ -1337,21 +1356,37 @@ export async function updateRegion(documentId: string, regionKey: string, conten
     .update({ content: cleanContent, updated_at: new Date().toISOString() })
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
-  
+
   if (error) {
     console.error('[v0] Update region error:', error)
     throw error
   }
-  
-  // Update document's updated_at
+
+  if (opts.flush) {
+    await supabase
+      .from('documents')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', documentId)
+    await bustDocumentCache(documentId)
+  }
+
+  return true
+}
+
+/**
+ * Bring documents.updated_at + the RSC cache up to date. Designed to
+ * be called on blur / navigation / publish — NOT on every keystroke.
+ * Cheap enough to call freely (single UPDATE + one revalidateTag); the
+ * point of separating it from updateRegion is so the per-keystroke save
+ * path doesn't pay these costs.
+ */
+export async function touchDocumentTimestamp(documentId: string) {
+  const supabase = await createClient()
   await supabase
     .from('documents')
     .update({ updated_at: new Date().toISOString() })
     .eq('id', documentId)
-
   await bustDocumentCache(documentId)
-
-  return true
 }
 
 /**
@@ -2025,6 +2060,102 @@ export async function insertBlockAfter(
     }
   } catch (error) {
     console.error('[v0] insertBlockAfter error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Insert failed' }
+  }
+}
+
+/**
+ * Atomic non-blank slash insert: write the cleaned current-region
+ * content (everything BEFORE the "/") AND insert the new block of
+ * `blockTypeId` after it, in one round-trip. Replaces the prior
+ * client-side serial pair (updateRegion → insertBlockAfter) so the
+ * slash menu pays a single network + Cheerio + Supabase cost instead
+ * of two.
+ *
+ * Returns the same RegionMutationResult shape as insertBlockAfter so
+ * the client can handle both the existing region's new content (echo
+ * of currentContent) and the newly-inserted region's key/content via
+ * the optimistic apply path.
+ */
+export async function commitSlashInsertAfter(
+  documentId: string,
+  regionKey: string,
+  currentContent: string,
+  blockTypeId: BlockTypeId,
+  mediaUrl?: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const anchor = $(`[data-editable-region="${regionKey}"]`).first()
+    if (anchor.length === 0) {
+      return { ok: false, error: 'Anchor region not found' }
+    }
+
+    const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
+    if (!blockType) {
+      return { ok: false, error: `Unknown block type: ${blockTypeId}` }
+    }
+
+    const cleanCurrent = stripCommentHighlights(currentContent)
+
+    // 1) Persist the current region's pre-slash content.
+    const { error: updateErr } = await admin
+      .from('editable_regions')
+      .update({ content: cleanCurrent, updated_at: new Date().toISOString() })
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (updateErr) throw updateErr
+
+    // 2) Build + insert the new block in the shell. Same logic as
+    // insertBlockAfter — list items coalesce into the surrounding ul/ol;
+    // everything else inserts its built snippet directly.
+    const newKey = newRegionKey()
+    const snippetHtml = buildBlockHtml(blockTypeId, newKey, '', mediaUrl)
+    const $snippet = $(snippetHtml)
+    if (blockType.wrap) {
+      const wrapTag = blockType.wrap
+      const anchorList = anchor.closest(wrapTag)
+      if (anchorList.length > 0 && anchor.is('li')) {
+        anchor.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`)
+      } else {
+        anchor.after($snippet)
+      }
+    } else {
+      anchor.after($snippet)
+    }
+
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
+
+    let initialRegionContent = ''
+    if (blockTypeId === 'image') {
+      initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+    } else if (blockType.initialContent && blockTypeId !== 'embed') {
+      initialRegionContent = blockType.initialContent
+    }
+
+    const { error: insertErr } = await admin
+      .from('editable_regions')
+      .insert({
+        document_id: documentId,
+        region_key: newKey,
+        content: initialRegionContent,
+      })
+    if (insertErr) throw insertErr
+
+    await bustDocumentCache(documentId)
+    return {
+      ok: true,
+      newHtml,
+      newRegionKey: newKey,
+      newRegionContent: initialRegionContent,
+    }
+  } catch (error) {
+    console.error('[v0] commitSlashInsertAfter error:', error)
     return { ok: false, error: (error as Error).message ?? 'Insert failed' }
   }
 }

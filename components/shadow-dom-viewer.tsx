@@ -970,87 +970,155 @@ export function ShadowDomViewer({
     previousRegionsRef.current = { ...regions }
   }, [regions])
 
-  // Update comment indicators when they change
+  // Update comment indicators. Tracks the previously-tagged elements
+  // so the diff is O(changed) instead of O(all regions). The old code
+  // ran querySelectorAll('[data-editable-region].has-comments') which
+  // walks every region in the doc on every commentsWithRegions change
+  // — fine on small docs, painful on 1000+ regions.
+  const prevHasCommentsRef = useRef<Set<HTMLElement>>(new Set())
   useEffect(() => {
     if (!shadowRootRef.current) return
-    
     const shadowRoot = shadowRootRef.current
-    
-    // Remove has-comments class from all
-    shadowRoot.querySelectorAll('[data-editable-region].has-comments').forEach((el) => {
-      el.classList.remove('has-comments')
-    })
-    
-    // Add has-comments class to regions with comments
+    const prev = prevHasCommentsRef.current
+    const next = new Set<HTMLElement>()
     regionsWithComments.forEach((regionKey) => {
-      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`)
+      const el = shadowRoot.querySelector(
+        `[data-editable-region="${regionKey}"]`,
+      ) as HTMLElement | null
       if (el) {
-        el.classList.add('has-comments')
+        next.add(el)
+        if (!prev.has(el)) el.classList.add('has-comments')
       }
     })
-    // Re-run when html rebuilds so indicators are re-applied to the fresh DOM.
+    // Remove the class from elements that were tagged last time but
+    // aren't this time. Uses the previous element set, NOT a global
+    // querySelectorAll.
+    prev.forEach((el) => {
+      if (!next.has(el)) el.classList.remove('has-comments')
+    })
+    prevHasCommentsRef.current = next
+    // html dep handles the case where the shadow tree was rebuilt and
+    // the previous element refs are detached — we need to re-apply
+    // against the fresh DOM. The Set diff still saves work because
+    // the typical case (commentsWithRegions changes, html doesn't) only
+    // touches the deltas.
   }, [regionsWithComments, html])
 
-  // Apply comment highlights when they change, when regions update (since
-  // that may have rewritten the innerHTML of a region and stripped marks),
-  // or when the underlying html rebuilds (which fully resets the Shadow DOM).
-  useEffect(() => {
-    if (!shadowRootRef.current) return
-    
-    const shadowRoot = shadowRootRef.current
-    
-    // Remove existing highlights first
-    shadowRoot.querySelectorAll('mark.comment-highlight').forEach((mark) => {
-      const parent = mark.parentNode
-      if (parent) {
-        // Replace mark with its text content
-        const text = document.createTextNode(mark.textContent || '')
-        parent.replaceChild(text, mark)
-        // Normalize to merge adjacent text nodes
-        parent.normalize()
-      }
-    })
-    
-    // Apply new highlights
-    commentHighlights.forEach(({ regionKey, selectedText, commentId }) => {
-      if (!selectedText) return
-      
-      const el = shadowRoot.querySelector(`[data-editable-region="${regionKey}"]`) as HTMLElement
-      if (!el) return
-      
-      // Find and wrap the selected text with a highlight mark
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null)
-      let node: Text | null
-      
-      while ((node = walker.nextNode() as Text | null)) {
-        const index = node.textContent?.indexOf(selectedText) ?? -1
-        if (index !== -1 && node.textContent) {
-          const before = node.textContent.slice(0, index)
-          const after = node.textContent.slice(index + selectedText.length)
-          
-          const mark = document.createElement('mark')
-          mark.className = 'comment-highlight'
-          mark.setAttribute('data-comment-id', commentId)
-          mark.textContent = selectedText
-          
-          // Add click handler
-          mark.addEventListener('click', (e) => {
-            e.stopPropagation()
-            onCommentHighlightClickRef.current?.(commentId)
+  // Apply comment highlights — split into a full rebuild (when the
+  // highlight list itself changes or the shadow tree was rebuilt) and
+  // a targeted refresh (when only specific region contents changed).
+  //
+  // Old behavior depended on the entire `regions` object — every
+  // keystroke caused full mark removal/reapplication across the whole
+  // doc. With many comments + many regions this was the dominant
+  // typing-latency cost.
+  //
+  // The shared worker that does the actual mark insertion lives in
+  // applyCommentHighlights(); the two effects below decide when to
+  // call it on what.
+  const applyCommentHighlights = useCallback(
+    (regionKeys: Set<string> | null) => {
+      const shadowRoot = shadowRootRef.current
+      if (!shadowRoot) return
+      // If regionKeys is null, rebuild for ALL highlight anchors.
+      // Otherwise rebuild only marks anchored to those regions.
+      const targets = regionKeys
+        ? commentHighlights.filter((h) => regionKeys.has(h.regionKey))
+        : commentHighlights
+      if (regionKeys) {
+        // Targeted: only strip marks inside the changed regions.
+        regionKeys.forEach((rk) => {
+          const el = shadowRoot.querySelector(
+            `[data-editable-region="${rk}"]`,
+          ) as HTMLElement | null
+          if (!el) return
+          el.querySelectorAll('mark.comment-highlight').forEach((mark) => {
+            const parent = mark.parentNode
+            if (parent) {
+              parent.replaceChild(document.createTextNode(mark.textContent || ''), mark)
+              parent.normalize()
+            }
           })
-          
-          const parent = node.parentNode
+        })
+      } else {
+        // Full rebuild — strip every mark in the tree.
+        shadowRoot.querySelectorAll('mark.comment-highlight').forEach((mark) => {
+          const parent = mark.parentNode
           if (parent) {
-            if (before) parent.insertBefore(document.createTextNode(before), node)
-            parent.insertBefore(mark, node)
-            if (after) parent.insertBefore(document.createTextNode(after), node)
-            parent.removeChild(node)
+            parent.replaceChild(document.createTextNode(mark.textContent || ''), mark)
+            parent.normalize()
           }
-          break // Only highlight first occurrence
-        }
+        })
       }
+      targets.forEach(({ regionKey, selectedText, commentId }) => {
+        if (!selectedText) return
+        const el = shadowRoot.querySelector(
+          `[data-editable-region="${regionKey}"]`,
+        ) as HTMLElement | null
+        if (!el) return
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null)
+        let node: Text | null
+        while ((node = walker.nextNode() as Text | null)) {
+          const index = node.textContent?.indexOf(selectedText) ?? -1
+          if (index !== -1 && node.textContent) {
+            const before = node.textContent.slice(0, index)
+            const after = node.textContent.slice(index + selectedText.length)
+            const mark = document.createElement('mark')
+            mark.className = 'comment-highlight'
+            mark.setAttribute('data-comment-id', commentId)
+            mark.textContent = selectedText
+            mark.addEventListener('click', (e) => {
+              e.stopPropagation()
+              onCommentHighlightClickRef.current?.(commentId)
+            })
+            const parent = node.parentNode
+            if (parent) {
+              if (before) parent.insertBefore(document.createTextNode(before), node)
+              parent.insertBefore(mark, node)
+              if (after) parent.insertBefore(document.createTextNode(after), node)
+              parent.removeChild(node)
+            }
+            break // only first occurrence
+          }
+        }
+      })
+    },
+    [commentHighlights],
+  )
+
+  // Full rebuild: when the comment highlight list itself changes (a
+  // comment was added/resolved/etc.) or the shadow tree was wiped.
+  useEffect(() => {
+    applyCommentHighlights(null)
+  }, [commentHighlights, html, applyCommentHighlights])
+
+  // Targeted refresh: when specific region contents change (typing,
+  // remote sync, etc.). Diff the current regions against the previous
+  // snapshot and only re-apply marks for the regions whose content
+  // actually changed. Skips the bulk of the work on the common case
+  // (one region's keystrokes don't affect marks anchored elsewhere).
+  const prevRegionsForHighlightsRef = useRef<Record<string, string>>({})
+  useEffect(() => {
+    const prev = prevRegionsForHighlightsRef.current
+    const changed = new Set<string>()
+    Object.keys(regions).forEach((key) => {
+      if (prev[key] !== regions[key]) changed.add(key)
     })
-  }, [commentHighlights, regions, html])
+    Object.keys(prev).forEach((key) => {
+      if (!(key in regions)) changed.add(key)
+    })
+    prevRegionsForHighlightsRef.current = { ...regions }
+    if (changed.size === 0) return
+    // Only touch marks anchored to changed regions. If none of the
+    // changed regions has any highlight anchor, the work is a no-op.
+    const anchored = new Set(commentHighlights.map((h) => h.regionKey))
+    const intersect = new Set<string>()
+    changed.forEach((k) => {
+      if (anchored.has(k)) intersect.add(k)
+    })
+    if (intersect.size === 0) return
+    applyCommentHighlights(intersect)
+  }, [regions, commentHighlights, applyCommentHighlights])
 
   // Scroll to the active comment highlight in the document.
   // We can't use mark.scrollIntoView() here because the shadow host has
@@ -1089,45 +1157,50 @@ export function ShadowDomViewer({
     }, 1500)
   }, [activeHighlightCommentId])
 
-  // Update active region styling
+  // Update active region styling. Tracks the previously-active element
+  // in a ref so the diff is two DOM ops (remove from previous, add to
+  // current) instead of querySelectorAll over every region.
+  const prevActiveRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!shadowRootRef.current) return
-    
     const shadowRoot = shadowRootRef.current
-    
-    // Remove active class from all
-    shadowRoot.querySelectorAll('[data-editable-region].active').forEach((el) => {
-      el.classList.remove('active')
-    })
-    
-    // Add active class to current
+    // Drop class from previous element if it still exists in this tree.
+    const prev = prevActiveRef.current
+    if (prev && shadowRoot.contains(prev)) {
+      prev.classList.remove('active')
+    }
+    prevActiveRef.current = null
     if (activeRegion) {
-      const activeEl = shadowRoot.querySelector(`[data-editable-region="${activeRegion}"]`)
-      if (activeEl) {
-        activeEl.classList.add('active')
+      const el = shadowRoot.querySelector(
+        `[data-editable-region="${activeRegion}"]`,
+      ) as HTMLElement | null
+      if (el) {
+        el.classList.add('active')
+        prevActiveRef.current = el
       }
     }
-  }, [activeRegion])
+  }, [activeRegion, html])
 
-  // Update saving indicator
+  // Update saving indicator. Same ref-based pattern as activeRegion.
+  const prevSavingRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!shadowRootRef.current) return
-    
     const shadowRoot = shadowRootRef.current
-    
-    // Remove saving class from all
-    shadowRoot.querySelectorAll('[data-editable-region].saving').forEach((el) => {
-      el.classList.remove('saving')
-    })
-    
-    // Add saving class to current
+    const prev = prevSavingRef.current
+    if (prev && shadowRoot.contains(prev)) {
+      prev.classList.remove('saving')
+    }
+    prevSavingRef.current = null
     if (isSaving) {
-      const savingEl = shadowRoot.querySelector(`[data-editable-region="${isSaving}"]`)
-      if (savingEl) {
-        savingEl.classList.add('saving')
+      const el = shadowRoot.querySelector(
+        `[data-editable-region="${isSaving}"]`,
+      ) as HTMLElement | null
+      if (el) {
+        el.classList.add('saving')
+        prevSavingRef.current = el
       }
     }
-  }, [isSaving])
+  }, [isSaving, html])
 
   // Track the latest selection text inside the shadow root.
   // `shadowRoot.getSelection()` only exists in Chrome; everywhere else the

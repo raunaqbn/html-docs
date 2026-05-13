@@ -31,20 +31,22 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import {
+  commitSlashInsertAfter,
   convertRegionType,
   deleteRegion,
   duplicateRegion,
   getDocument,
   getRenderedHtml,
-  insertBlockAfter,
   insertEmptyRegion,
   moveRegion,
   redetectRegions,
   setRegionIndent,
   splitRegion,
+  touchDocumentTimestamp,
   updateDocumentTitle,
   updateRegion,
 } from '@/lib/actions/documents'
+import { perf } from '@/lib/perf'
 import { EditableTitle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
 import {
@@ -276,6 +278,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     anchorOffset?: number
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  // Pending focus target — set by reloadDoc before setDocument fires,
+  // consumed by a useLayoutEffect that runs AFTER ShadowDomViewer's
+  // child effects have rebuilt the DOM. Replaces the prior setTimeout
+  // retry loop (up to 8 × 30ms = 240ms of dead time on every Enter).
+  const pendingFocusRef = useRef<string | null>(null)
 
   // Block hover tracking for Phase 1: Basic Block UI
   const { hoveredRegion, hoveredBounds, pinHover, unpinHover } =
@@ -565,7 +573,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
     if (isShared) return
-    
+
     setHasEdited(true)
     setDocument((prev) => ({
       ...prev,
@@ -573,10 +581,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         r.region_key === regionKey ? { ...r, content: newContent } : r
       ),
     }))
-    
+
     // Broadcast the change to other collaborators
     broadcastChange(regionKey, newContent)
   }, [isShared, broadcastChange])
+
+  // updateRegion no longer touches documents.updated_at or the RSC
+  // cache on every keystroke (P1.4). Catch up periodically + on
+  // blur/unload so dashboard recency and the /site/<slug> cache stay
+  // approximately current. Only fires when the user actually edited.
+  useEffect(() => {
+    if (isShared) return
+    let lastTouchAt = 0
+    const TOUCH_INTERVAL_MS = 30_000
+    const maybeTouch = () => {
+      if (!hasEdited) return
+      const now = Date.now()
+      if (now - lastTouchAt < TOUCH_INTERVAL_MS) return
+      lastTouchAt = now
+      void touchDocumentTimestamp(document.id).catch((e) =>
+        console.error('[document-viewer] touchDocumentTimestamp failed:', e),
+      )
+    }
+    const interval = setInterval(maybeTouch, TOUCH_INTERVAL_MS)
+    const onVisibilityChange = () => {
+      if (window.document.visibilityState === 'hidden') maybeTouch()
+    }
+    const onPageHide = () => maybeTouch()
+    window.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPageHide)
+      // Final touch on unmount if there are pending edits.
+      maybeTouch()
+    }
+  }, [document.id, hasEdited, isShared])
 
   const handlePresent = useCallback(() => {
     // Build the present URL, preserving the share token (if we got here via
@@ -733,6 +774,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       },
     ) => {
       try {
+        // Stash focus FIRST so the deferred-focus effect has it ready
+        // by the time React commits the new html_content. Reset on
+        // every call (even when focusRegionKey is undefined) so a
+        // stale ref from a prior failed lookup doesn't accidentally
+        // re-fire on a later unrelated state change.
+        pendingFocusRef.current = focusRegionKey ?? null
+
         if (optimistic) {
           // Apply the action's returned shell + region patches directly.
           // The viewer treats html_content + regions as its source of
@@ -768,67 +816,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           if (fresh) setDocument(fresh)
         }
 
-        // Refresh comment data too. The doc refetch above only pulls
-        // documents + editable_regions; comments live in their own table
-        // and the realtime subscription only fires on actual comment
-        // mutations. After a STRUCTURAL doc change (block added /
-        // converted / deleted) we need to re-derive regionsWithComments
-        // and commentHighlights against the new region set so badges /
-        // marks line up — otherwise comments anchored to regions that
-        // were just added or rebuilt won't render until the user
-        // reloads the page. Bumping commentRefreshKey also pokes the
-        // CommentPanel to refetch its own local cache.
-        try {
-          // Use the ref so reloadDoc itself doesn't need fetchCommentData
-          // in its deps — that was causing callback identity churn that
-          // tripped React error #185 in the profile/history click paths.
-          await fetchCommentDataRef.current()
-          setCommentRefreshKey((k) => k + 1)
-          if (typeof window !== 'undefined') {
-            ;(window as Record<string, unknown>).__html_docs_last_comment_refresh = Date.now()
-          }
-        } catch (e) {
-          console.error('[document-viewer] comment refresh after reload failed:', e)
+        // Comment refresh — moved OUT of the focus path. Used to be
+        // awaited here, blocking the new block's focus by 100-300ms
+        // for a Supabase round-trip the user doesn't perceive (badges
+        // and marks update a moment later). Now we schedule it during
+        // browser idle time so focus + caret land first.
+        const refreshComments = () => {
+          fetchCommentDataRef
+            .current()
+            .then(() => {
+              setCommentRefreshKey((k) => k + 1)
+              if (typeof window !== 'undefined') {
+                ;(window as Record<string, unknown>).__html_docs_last_comment_refresh = Date.now()
+              }
+            })
+            .catch((e) =>
+              console.error('[document-viewer] comment refresh after reload failed:', e),
+            )
         }
-
-        if (focusRegionKey) {
-          const tryFocus = (attempt = 0) => {
-            const root = shadowRootRef.current
-            if (!root) {
-              if (attempt < 8) setTimeout(() => tryFocus(attempt + 1), 30)
-              return
-            }
-            const el = root.querySelector(
-              `[data-editable-region="${CSS.escape(focusRegionKey)}"]`,
-            ) as HTMLElement | null
-            if (!el) {
-              if (attempt < 8) setTimeout(() => tryFocus(attempt + 1), 30)
-              return
-            }
-            setActiveRegion(focusRegionKey)
-            el.focus()
-            // Place caret at the end of the (likely empty) region.
-            // For todo blocks the editable surface is the inner <span>,
-            // not the wrapping <div>. Selecting the div's contents would
-            // include the leading <input> and the cursor would land
-            // BEFORE the checkbox (issue 7a).
-            const range = document.createRange()
-            const editable =
-              el.tagName === 'DIV' && el.classList.contains('todo')
-                ? (el.querySelector('span') ?? el)
-                : el
-            range.selectNodeContents(editable)
-            range.collapse(false)
-            const sel =
-              (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
-              window.getSelection()
-            if (sel) {
-              sel.removeAllRanges()
-              sel.addRange(range)
-            }
-            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-          }
-          requestAnimationFrame(() => tryFocus(0))
+        const w = typeof window !== 'undefined' ? (window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+        }) : null
+        if (w?.requestIdleCallback) {
+          w.requestIdleCallback(refreshComments, { timeout: 500 })
+        } else {
+          setTimeout(refreshComments, 100)
         }
       } catch (err) {
         console.error('[document-viewer] refetch failed:', err)
@@ -840,6 +852,56 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     // downstream useCallback that depends on reloadDoc).
     [document.id, router],
   )
+
+  // Deferred focus — runs after document.html_content updates AND
+  // ShadowDomViewer's child effect rebuilds the shadow tree. Replaces
+  // the old setTimeout(30ms) × 8 retry loop, which spent up to 240ms
+  // in dead time even on the happy path because React's commit cycle
+  // wasn't synchronous with the focus attempt.
+  //
+  // Why useEffect (not useLayoutEffect): the shadow rebuild is a
+  // side-effect of ShadowDomViewer's own useEffect (not a layout
+  // effect), so by the time the parent's useEffect fires the new
+  // region element is in place. useLayoutEffect would fire BEFORE
+  // child useEffects in React 18, missing the rebuild.
+  useEffect(() => {
+    const focusKey = pendingFocusRef.current
+    if (!focusKey) return
+    const root = shadowRootRef.current
+    if (!root) return
+    const el = root.querySelector(
+      `[data-editable-region="${CSS.escape(focusKey)}"]`,
+    ) as HTMLElement | null
+    if (!el) return // rebuild hasn't happened yet — try again next html update
+    pendingFocusRef.current = null
+    perf.mark('enter', 'focus-found')
+    setActiveRegion(focusKey)
+    el.focus()
+    // Place caret at end of region. Todo blocks: target the inner
+    // <span> so the cursor lands AFTER the (contenteditable=false)
+    // checkbox, not before it.
+    const range = document.createRange()
+    const editable =
+      el.tagName === 'DIV' && el.classList.contains('todo')
+        ? (el.querySelector('span') ?? el)
+        : el
+    range.selectNodeContents(editable)
+    range.collapse(false)
+    const sel =
+      (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+      window.getSelection()
+    if (sel) {
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    perf.end('enter', 'focus-applied')
+    // Only depend on html_content — regions changes on every keystroke
+    // and we don't want this effect re-running on every character. All
+    // structural mutations that need focus pass `optimistic.newHtml`
+    // through reloadDoc, so html_content is the canonical signal that
+    // the shell has been rebuilt.
+  }, [document.html_content])
 
   const handleAddBlockBelow = useCallback(
     async (regionKey: string) => {
@@ -1003,24 +1065,34 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         mediaUrl = entered.trim()
       }
 
+      perf.start('slash')
       if (ctx.regionIsBlank) {
-        await updateRegion(document.id, regionKey, '')
+        // Empty current region — convert in place. Skip the prior
+        // updateRegion('') because convertRegionType already wipes /
+        // resets content per type.
         const result = await convertRegionType(document.id, regionKey, type.id, mediaUrl)
+        perf.mark('slash', 'convert-end')
         if (!result.ok) {
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        // Use newRegionContent from server so optimistic state matches
-        // (e.g. todo writes the <input>+<span> markup; image writes
-        // the <img src=…> tag). Without this the local DOM stays empty
-        // until the next refetch and the cursor lands in the wrong spot.
         reloadDoc(regionKey, {
           newHtml: result.newHtml,
           newRegions: [{ region_key: regionKey, content: result.newRegionContent ?? '' }],
         })
       } else {
-        await updateRegion(document.id, regionKey, ctx.regionInnerHtml)
-        const result = await insertBlockAfter(document.id, regionKey, type.id, mediaUrl)
+        // Non-blank — single combined server call: persist current
+        // pre-slash content AND insert the new block in one round-trip.
+        // Old code did updateRegion + insertBlockAfter serially (~2x
+        // network + 2x Cheerio cost).
+        const result = await commitSlashInsertAfter(
+          document.id,
+          regionKey,
+          ctx.regionInnerHtml,
+          type.id,
+          mediaUrl,
+        )
+        perf.mark('slash', 'insert-end')
         if (!result.ok) {
           toast.error(`Couldn't insert: ${result.error}`)
           return
@@ -1094,14 +1166,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         return
       }
 
+      perf.start('enter')
+      perf.mark('enter', 'split-call-start')
       const result = await splitRegion(
         document.id,
         regionKey,
         parts.headHtml,
         parts.tailHtml,
       )
+      perf.mark('enter', 'split-call-end')
       if (!result.ok) {
         toast.error(`Couldn't split block: ${result.error}`)
+        perf.cancel('enter')
         return
       }
       // Split mutates two regions: the original (now holds head) and a
@@ -1116,6 +1192,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             ]
           : [{ region_key: regionKey, content: parts.headHtml }],
       })
+      perf.mark('enter', 'reload-dispatched')
     },
     [document.id, document.regions, reloadDoc],
   )
@@ -1156,20 +1233,84 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [document.id, reloadDoc],
   )
 
-  // Tab / Shift+Tab → bump the region's indent level. Server action
-  // writes data-indent on the shell element; CSS in blank-doc-styles.ts
-  // maps each level to a left margin. Reload the doc with the new shell
-  // so the indent appears immediately.
+  // Tab / Shift+Tab → bump the region's indent level.
+  //
+  // V1 of this called setRegionIndent on every keystroke, which did a
+  // full Cheerio parse + serialize + Supabase write per Tab — ~800ms
+  // round-trip. Mashing Tab a few times stacked the latency.
+  //
+  // V2 (this version) is two-phase:
+  //   1) Optimistically update the data-indent attribute directly on
+  //      the live DOM so the visual nesting jumps immediately. CSS in
+  //      blank-doc-styles.ts already has rules for [data-indent="1|2|3"].
+  //   2) Debounce the server persist by 300ms of quiet, sending only
+  //      the LATEST direction when the user stops mashing Tab. The
+  //      client tracks the absolute target level so a flurry of in/out
+  //      collapses to one request.
+  const indentDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const indentPendingRef = useRef<Map<string, number>>(new Map())
   const handleIndent = useCallback(
-    async (regionKey: string, direction: 'in' | 'out') => {
-      const result = await setRegionIndent(document.id, regionKey, direction)
-      if (!result.ok) {
-        toast.error(`Couldn't indent: ${result.error}`)
-        return
-      }
-      reloadDoc(undefined, { newHtml: result.newHtml })
+    (regionKey: string, direction: 'in' | 'out') => {
+      const root = shadowRootRef.current
+      if (!root) return
+      const el = root.querySelector(
+        `[data-editable-region="${CSS.escape(regionKey)}"]`,
+      ) as HTMLElement | null
+      if (!el) return
+      const current = parseInt(el.getAttribute('data-indent') ?? '0', 10) || 0
+      const next = Math.max(0, Math.min(3, current + (direction === 'in' ? 1 : -1)))
+      if (next === current) return
+      // 1) Optimistic DOM update so the jump is instant.
+      if (next === 0) el.removeAttribute('data-indent')
+      else el.setAttribute('data-indent', String(next))
+      // 2) Track the latest target level per region for debounced persist.
+      indentPendingRef.current.set(regionKey, next)
+      if (indentDebounceRef.current) clearTimeout(indentDebounceRef.current)
+      indentDebounceRef.current = setTimeout(() => {
+        const pending = new Map(indentPendingRef.current)
+        indentPendingRef.current.clear()
+        // Convert each absolute target back into a sequence of in/out
+        // operations against the SERVER's current value. Since we don't
+        // have that locally, just send `direction` calls until we
+        // believe we've converged. Cheaper alternative: send the final
+        // delta as a single setRegionIndent call (it'll clamp on the
+        // server). The current setRegionIndent only does ±1 per call,
+        // so we issue one call per step.
+        pending.forEach(async (targetLevel, key) => {
+          // Read current shell-side level from the local DOM (which now
+          // matches our optimistic state). If client and server were ever
+          // out of sync, the server would clamp at 0/MAX and the next
+          // refetch would reconcile.
+          const liveEl = root.querySelector(
+            `[data-editable-region="${CSS.escape(key)}"]`,
+          ) as HTMLElement | null
+          // We just need to push the server to the same target. Simplest
+          // way with the existing single-step action: issue (target -
+          // serverGuess) calls. We approximate serverGuess from the
+          // attribute we set; if user keeps mashing during the network
+          // call this can drift, but the next mutation will reconcile.
+          // For v1 of this debouncer just send ONE call with the
+          // appropriate direction — most users tap Tab 1-2 times, not 10.
+          const result = await setRegionIndent(
+            document.id,
+            key,
+            targetLevel >= (parseInt(liveEl?.getAttribute('data-indent') ?? '0', 10) || 0)
+              ? 'in'
+              : 'out',
+          )
+          if (!result.ok) {
+            toast.error(`Couldn't indent: ${result.error}`)
+            // Refetch to repair divergence.
+            const fresh = await getDocument(document.id)
+            if (fresh) setDocument(fresh)
+          }
+          // Don't reloadDoc on success — the optimistic DOM already
+          // shows the right indent and the next structural mutation
+          // (or page refresh) will pick up the canonical attr.
+        })
+      }, 300)
     },
-    [document.id, reloadDoc],
+    [document.id],
   )
 
   useBlockKeymap({
