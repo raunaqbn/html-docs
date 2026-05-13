@@ -780,7 +780,9 @@ export function ShadowDomViewer({
       // The CDN doesn't fire a single "ready" event — it injects on init
       // and again on every DOM mutation. Poll a few times early so we
       // don't miss the initial emit, then rely on the observer.
-      const ticks = [50, 150, 400, 900, 1800, 3500]
+      // Extended tail (5s, 8s) catches slow CDN cold-fetches; the
+      // observer covers everything past that.
+      const ticks = [50, 150, 400, 900, 1800, 3500, 5000, 8000]
       const timers = ticks.map((t) => setTimeout(syncStyles, t))
 
       let headObserver: MutationObserver | null = null
@@ -828,6 +830,25 @@ export function ShadowDomViewer({
         shadowObserver.disconnect()
         iframe.remove()
       }
+    }
+
+    // Preload the CDN URL into the host's HTTP cache BEFORE the iframe
+    // tries to fetch it. Without this, the user sees an unstyled doc
+    // for ~500ms-2s while the iframe (cold network fetch + execute +
+    // scan + mirror) catches up. Preload is idempotent — repeated mount
+    // just hits the cache. Tag with a known id so we don't double-add.
+    const PRELOAD_ID = '__html_docs_tw_cdn_preload__'
+    if (!document.head.querySelector(`#${PRELOAD_ID}`)) {
+      const preload = document.createElement('link')
+      preload.id = PRELOAD_ID
+      preload.rel = 'preload'
+      preload.as = 'script'
+      preload.href = 'https://cdn.tailwindcss.com'
+      // crossorigin matters because the actual <script src> in the iframe
+      // is fetched as a regular script. Preload + actual fetch must agree
+      // on credentials mode or browsers won't reuse the cache.
+      preload.crossOrigin = 'anonymous'
+      document.head.appendChild(preload)
     }
 
     // The 'load' event for an about:blank iframe can fire either before or

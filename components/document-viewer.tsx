@@ -653,6 +653,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         try {
           await fetchCommentData()
           setCommentRefreshKey((k) => k + 1)
+          if (typeof window !== 'undefined') {
+            // Diagnostic: keep a flag in window so we can verify in
+            // DevTools that fetchCommentData ran after each mutation.
+            // Helps debug "comments broken on mutated docs" reports.
+            ;(window as Record<string, unknown>).__html_docs_last_comment_refresh = Date.now()
+          }
         } catch (e) {
           console.error('[document-viewer] comment refresh after reload failed:', e)
         }
