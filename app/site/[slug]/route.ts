@@ -53,7 +53,15 @@ export async function GET(
   // CSS + auto-trigger the print dialog so visitors can grab a PDF in
   // one click.
   const isPrint = url.searchParams.get('print') === '1'
-  const responseHtml = isPrint ? withPrintHelpers(html) : html
+  // Inject a tiny tracker so visits land in page_views. The hosted page
+  // is raw HTML from a route handler — the React PageViewTracker in the
+  // app layout never runs here, so without this script publishers would
+  // see "0 views" forever. Skip in print mode (PDF generation isn't a
+  // human visit). Also skip when explicitly requested via ?notrack=1
+  // for owner-side previews.
+  const skipTracker = isPrint || url.searchParams.get('notrack') === '1'
+  const withTracker = skipTracker ? html : injectViewTracker(html, slug)
+  const responseHtml = isPrint ? withPrintHelpers(html) : withTracker
 
   return new Response(responseHtml, {
     headers: {
@@ -84,6 +92,46 @@ function notFoundPage(): string {
   </div>
 </div>
 </body></html>`
+}
+
+/**
+ * Inject the same visitor-id + POST-/api/track logic the React
+ * PageViewTracker uses, but as a tiny inline script. Keeps the same
+ * `html-docs-visitor-id` localStorage key so owners viewing both the
+ * editor and the live page count as one visitor instead of two.
+ *
+ * Fired on a microtask after parse so the script never blocks render.
+ * `keepalive: true` means a fast bounce still gets recorded.
+ */
+function injectViewTracker(html: string, slug: string): string {
+  const safePath = `/site/${encodeURIComponent(slug)}`
+  const tracker = `
+<script>
+(function(){
+  try {
+    var KEY = 'html-docs-visitor-id';
+    var id = localStorage.getItem(KEY);
+    if (!id) {
+      id = (crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : ('v-' + Math.random().toString(36).slice(2) + '-' + Date.now());
+      localStorage.setItem(KEY, id);
+    }
+    setTimeout(function(){
+      fetch(${JSON.stringify('/api/track')}, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: ${JSON.stringify(safePath)}, visitor_id: id }),
+        keepalive: true,
+      }).catch(function(){});
+    }, 0);
+  } catch (e) { /* tracker is best-effort */ }
+})();
+<\/script>
+`
+  if (/<\/body>/i.test(html)) {
+    return html.replace(/<\/body>/i, `${tracker}</body>`)
+  }
+  return html + tracker
 }
 
 function withPrintHelpers(html: string): string {

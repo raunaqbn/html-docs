@@ -13,10 +13,12 @@ import { Check, Copy, ExternalLink, Globe, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   checkSlugAvailable,
+  getPublishedDocStats,
   publishDocument,
   suggestSlugFromTitle,
   unpublishDocument,
   validateSlug,
+  type PublishedStats,
 } from '@/lib/actions/publish'
 import { getPublishedUrl } from '@/lib/share-url'
 
@@ -54,10 +56,13 @@ export function PublishPopover({
   const [editing, setEditing] = useState(false)
   const [slugInput, setSlugInput] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
-  const [available, setAvailable] = useState<boolean | null>(null)
+  type AvailState = 'available' | 'taken' | 'unknown' | null
+  const [availability, setAvailability] = useState<AvailState>(null)
   const [checking, setChecking] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [stats, setStats] = useState<PublishedStats | null>(null)
+  const [statsLoading, setStatsLoading] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Initialise the slug input. If the doc is already published, prefill
@@ -70,7 +75,7 @@ export function PublishPopover({
       if (publishedSlug) {
         setSlugInput(publishedSlug)
         setValidationError(null)
-        setAvailable(true)
+        setAvailability('available')
       } else {
         const suggestion = await suggestSlugFromTitle(documentTitle || '')
         if (!cancelled) {
@@ -94,16 +99,17 @@ export function PublishPopover({
       const validation = await validateSlug(slugInput)
       if (!validation.ok) {
         setValidationError(validation.error)
-        setAvailable(null)
+        setAvailability(null)
         setChecking(false)
         return
       }
       setValidationError(null)
-      const { available: free } = await checkSlugAvailable(
-        validation.slug,
-        documentId,
-      )
-      setAvailable(free)
+      const result = await checkSlugAvailable(validation.slug, documentId)
+      if (result.available) {
+        setAvailability('available')
+      } else {
+        setAvailability(result.reason === 'unknown' ? 'unknown' : 'taken')
+      }
       setChecking(false)
     }, 300)
     return () => {
@@ -115,6 +121,28 @@ export function PublishPopover({
     () => (publishedSlug ? getPublishedUrl(publishedSlug) : ''),
     [publishedSlug],
   )
+
+  // Pull view stats whenever the popover opens on a published doc, or
+  // right after publish/unpublish flips the published state. Cheap
+  // enough to refetch every open — no caching needed.
+  useEffect(() => {
+    if (!open || !isPublished) {
+      setStats(null)
+      return
+    }
+    let cancelled = false
+    setStatsLoading(true)
+    getPublishedDocStats(documentId)
+      .then((s) => {
+        if (!cancelled) setStats(s)
+      })
+      .finally(() => {
+        if (!cancelled) setStatsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, isPublished, documentId, publishedAt])
 
   async function handlePublish() {
     setSubmitting(true)
@@ -151,11 +179,13 @@ export function PublishPopover({
 
   // Show input UI iff: not yet published, OR user clicked "Change slug".
   const showInput = !isPublished || editing
+  // "unknown" (e.g. column missing pre-migration) shouldn't block the
+  // user — let them try; the publish action surfaces the real error.
   const canSubmit =
     !submitting &&
     !checking &&
     !validationError &&
-    available === true &&
+    (availability === 'available' || availability === 'unknown') &&
     slugInput.length >= 3
 
   return (
@@ -210,7 +240,7 @@ export function PublishPopover({
             <SlugStatus
               checking={checking}
               error={validationError}
-              available={available}
+              availability={availability}
               slug={slugInput}
             />
           </div>
@@ -244,6 +274,10 @@ export function PublishPopover({
               </Button>
             </div>
           </div>
+        )}
+
+        {isPublished && !editing && (
+          <StatsPanel stats={stats} loading={statsLoading} />
         )}
 
         <div className="flex items-center justify-end gap-2 pt-1">
@@ -283,7 +317,7 @@ export function PublishPopover({
                     setEditing(false)
                     setSlugInput(publishedSlug || '')
                     setValidationError(null)
-                    setAvailable(true)
+                    setAvailability('available')
                   }}
                   disabled={submitting}
                 >
@@ -310,15 +344,57 @@ export function PublishPopover({
   )
 }
 
+function StatsPanel({
+  stats,
+  loading,
+}: {
+  stats: PublishedStats | null
+  loading: boolean
+}) {
+  return (
+    <div className="rounded-md border bg-muted/40 p-3">
+      <div className="text-xs font-medium text-muted-foreground mb-2">
+        Page traffic
+      </div>
+      {loading && !stats ? (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="size-3 animate-spin" />
+          Loading…
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <Stat label="Total" value={stats?.totalViews ?? 0} />
+          <Stat label="7 days" value={stats?.viewsLast7d ?? 0} />
+          <Stat label="24 hours" value={stats?.viewsLast24h ?? 0} />
+        </div>
+      )}
+      {stats && stats.uniqueVisitors > 0 && (
+        <div className="text-xs text-muted-foreground mt-2 text-center">
+          {stats.uniqueVisitors} unique visitor{stats.uniqueVisitors === 1 ? '' : 's'} in 30d
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <div className="text-lg font-semibold tabular-nums">{value.toLocaleString()}</div>
+      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+    </div>
+  )
+}
+
 function SlugStatus({
   checking,
   error,
-  available,
+  availability,
   slug,
 }: {
   checking: boolean
   error: string | null
-  available: boolean | null
+  availability: 'available' | 'taken' | 'unknown' | null
   slug: string
 }) {
   if (slug.length < 3) {
@@ -339,14 +415,21 @@ function SlugStatus({
   if (error) {
     return <p className="text-xs text-destructive">{error}</p>
   }
-  if (available === false) {
+  if (availability === 'taken') {
     return (
       <p className="text-xs text-destructive">
         That slug is already taken.
       </p>
     )
   }
-  if (available === true) {
+  if (availability === 'unknown') {
+    return (
+      <p className="text-xs text-amber-700">
+        Couldn&apos;t verify availability — you can still try Publish.
+      </p>
+    )
+  }
+  if (availability === 'available') {
     return (
       <p className="text-xs text-emerald-700 flex items-center gap-1.5">
         <Check className="size-3" />

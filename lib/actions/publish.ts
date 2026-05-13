@@ -118,12 +118,16 @@ export async function suggestSlugFromTitle(title: string): Promise<string> {
  * Returns true if the slug is FREE (or owned by the same doc — so
  * re-publishing with the same slug doesn't false-flag as taken).
  */
+export type SlugAvailability =
+  | { available: true }
+  | { available: false; reason: 'taken' | 'unknown' }
+
 export async function checkSlugAvailable(
   slug: string,
   ownDocumentId?: string,
-): Promise<{ available: boolean }> {
+): Promise<SlugAvailability> {
   const validation = await validateSlug(slug)
-  if (!validation.ok) return { available: false }
+  if (!validation.ok) return { available: false, reason: 'taken' }
 
   const admin = createAdminClient()
   const { data, error } = await admin
@@ -132,12 +136,16 @@ export async function checkSlugAvailable(
     .eq('published_slug', validation.slug)
     .maybeSingle()
   if (error) {
+    // Don't lie and call it "taken" — the column might not exist yet
+    // (migration not applied), or the request might have failed for a
+    // transient reason. The caller surfaces this as "couldn't check"
+    // so the user isn't blocked by a phantom collision.
     console.error('[publish] checkSlugAvailable error:', error)
-    return { available: false }
+    return { available: false, reason: 'unknown' }
   }
   if (!data) return { available: true }
-  // Same doc re-publishing the same slug — not taken from this caller.
-  return { available: ownDocumentId ? data.id === ownDocumentId : false }
+  if (ownDocumentId && data.id === ownDocumentId) return { available: true }
+  return { available: false, reason: 'taken' }
 }
 
 export type PublishResult =
@@ -261,4 +269,90 @@ export async function unpublishDocument(
   revalidatePath('/sitemap.xml')
 
   return { ok: true }
+}
+
+export type PublishedStats = {
+  totalViews: number
+  uniqueVisitors: number
+  viewsLast7d: number
+  viewsLast24h: number
+}
+
+/**
+ * View counts for a published doc — surfaced in the publish popover so
+ * the publisher knows their page is getting traffic. Owner-gated (no
+ * leaking arbitrary slug stats); admin override matches the rest of
+ * this file.
+ *
+ * Strategy: pull the last 30 days of page_views for `/site/<slug>` and
+ * aggregate in JS. Cheap because (a) the path index narrows the scan
+ * and (b) per-doc traffic is small at this scale. Returns null if the
+ * doc isn't published or the caller isn't allowed to see the stats.
+ *
+ * page_views may not exist yet (table is created lazily — see the
+ * admin dashboard's setup banner). In that case we return zeros so the
+ * popover can still render.
+ */
+export async function getPublishedDocStats(
+  documentId: string,
+): Promise<PublishedStats | null> {
+  const userClient = await createClient()
+  const {
+    data: { user },
+  } = await userClient.auth.getUser()
+  if (!user) return null
+
+  const admin = createAdminClient()
+  const { data: doc, error: loadError } = await admin
+    .from('documents')
+    .select('id, owner_id, published_slug, published_at')
+    .eq('id', documentId)
+    .single()
+  if (loadError || !doc) return null
+  if (doc.owner_id !== user.id && !isAdmin(user)) return null
+  if (!doc.published_slug || !doc.published_at) {
+    return { totalViews: 0, uniqueVisitors: 0, viewsLast7d: 0, viewsLast24h: 0 }
+  }
+
+  const path = `/site/${doc.published_slug}`
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+  const { data: rows, error: viewsError } = await admin
+    .from('page_views')
+    .select('visitor_id, created_at')
+    .eq('path', path)
+    .gte('created_at', thirtyDaysAgo)
+    .limit(50_000)
+
+  // For any non-fatal error (most commonly page_views not existing yet),
+  // fall back to zeros instead of failing the popover open.
+  if (viewsError || !rows) {
+    return { totalViews: 0, uniqueVisitors: 0, viewsLast7d: 0, viewsLast24h: 0 }
+  }
+
+  // Lifetime total comes from a separate count query so we're not capped
+  // at the 30d window. Same fallback on error.
+  const { count: lifetimeCount } = await admin
+    .from('page_views')
+    .select('*', { count: 'exact', head: true })
+    .eq('path', path)
+
+  const now = Date.now()
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
+  const oneDayAgo = now - 24 * 60 * 60 * 1000
+  let viewsLast7d = 0
+  let viewsLast24h = 0
+  const visitors = new Set<string>()
+  for (const row of rows as Array<{ visitor_id: string; created_at: string }>) {
+    const t = new Date(row.created_at).getTime()
+    if (t >= sevenDaysAgo) viewsLast7d++
+    if (t >= oneDayAgo) viewsLast24h++
+    if (row.visitor_id) visitors.add(row.visitor_id)
+  }
+
+  return {
+    totalViews: lifetimeCount ?? rows.length,
+    uniqueVisitors: visitors.size,
+    viewsLast7d,
+    viewsLast24h,
+  }
 }
