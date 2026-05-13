@@ -553,7 +553,7 @@ export function LandingPage() {
             <CarouselContent>
               <CarouselItem className="md:basis-1/2 lg:basis-1/3">
                 <TestimonialCard
-                  quote="I've started preferring HTML as an output format instead of Markdown. The chance of someone actually reading your spec, report, or PR writeup is much higher if it's in HTML."
+                  quote="HTML is the new markdown. I've stopped writing markdown files for almost everything and switched to using Claude Code to generate HTML for me."
                   author="Thariq"
                   detail="@trq212"
                   href="https://x.com/trq212/status/2052809885763747935"
