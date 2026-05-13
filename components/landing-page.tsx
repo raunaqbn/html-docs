@@ -586,6 +586,7 @@ export function LandingPage() {
                 <TestimonialCard
                   quote="Might be switching out my .md for .html. Makes so much sense once you think about it."
                   author="Ryan Carson"
+                  role="4× founder"
                   detail="@ryancarson"
                   href="https://x.com/ryancarson/status/2052857429373673482"
                   avatarUrl="https://pbs.twimg.com/profile_images/2050158582281166848/pJrm4-yq_normal.jpg"
@@ -595,6 +596,7 @@ export function LandingPage() {
                 <TestimonialCard
                   quote="HTML is the new markdown. I've stopped writing markdown files for almost everything and switched to using Claude Code to generate HTML for me."
                   author="Thariq"
+                  role="PM, Anthropic"
                   detail="@trq212"
                   href="https://x.com/trq212/status/2052809885763747935"
                   avatarUrl="https://pbs.twimg.com/profile_images/1976939058741039104/r3GgzqRh_normal.jpg"
@@ -604,6 +606,7 @@ export function LandingPage() {
                 <TestimonialCard
                   quote="Hot tip: ask for HTML. It gives models far more flexibility for graphics, layout, and even interactivity than markdown."
                   author="Andrej Karpathy"
+                  role="ex-OpenAI, ex-Tesla AI"
                   detail="@karpathy"
                   href="https://x.com/karpathy/status/2053872850101285137"
                   avatarUrl="https://pbs.twimg.com/profile_images/1296667294148382721/9Pr6XrPB_normal.jpg"
@@ -646,12 +649,17 @@ export function LandingPage() {
 function TestimonialCard({
   quote,
   author,
+  role,
   detail,
   href,
   avatarUrl,
 }: {
   quote: string
   author: string
+  /** Short credibility line (e.g. "PM, Anthropic"). Rendered between
+   *  the author name and the @handle so visitors see who's vouching
+   *  before they see the handle. Optional. */
+  role?: string
   detail: string
   href?: string
   /** Twitter CDN URL (https://pbs.twimg.com/profile_images/...). When
@@ -685,7 +693,17 @@ function TestimonialCard({
           )}
           <span className="min-w-0">
             <span className="block truncate font-medium text-foreground">{author}</span>
-            <span className="block truncate text-muted-foreground">{detail}</span>
+            <span className="block truncate text-muted-foreground">
+              {role ? (
+                <>
+                  <span className="text-foreground/70">{role}</span>
+                  <span className="mx-1">·</span>
+                  {detail}
+                </>
+              ) : (
+                detail
+              )}
+            </span>
           </span>
         </span>
         {href && (
