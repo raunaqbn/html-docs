@@ -591,6 +591,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       try {
         const fresh = await getDocument(document.id)
         if (fresh) setDocument(fresh)
+
+        // Refresh comment data too. The doc refetch above only pulls
+        // documents + editable_regions; comments live in their own table
+        // and the realtime subscription only fires on actual comment
+        // mutations. After a STRUCTURAL doc change (block added /
+        // converted / deleted) we need to re-derive regionsWithComments
+        // and commentHighlights against the new region set so badges /
+        // marks line up — otherwise comments anchored to regions that
+        // were just added or rebuilt won't render until the user
+        // reloads the page. Bumping commentRefreshKey also pokes the
+        // CommentPanel to refetch its own local cache.
+        try {
+          await fetchCommentData()
+          setCommentRefreshKey((k) => k + 1)
+        } catch (e) {
+          console.error('[document-viewer] comment refresh after reload failed:', e)
+        }
+
         if (focusRegionKey) {
           const tryFocus = (attempt = 0) => {
             const root = shadowRootRef.current
@@ -627,7 +645,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         router.refresh()
       }
     },
-    [document.id, router],
+    [document.id, router, fetchCommentData],
   )
 
   const handleAddBlockBelow = useCallback(
