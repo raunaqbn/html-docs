@@ -72,7 +72,8 @@ async function insertRegionsBatched(
 const GOOGLE_DOC_PERMISSION_ERROR =
   'Make sure the Google Doc is shared with Anyone with link can view.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
-const OPENAI_TIMEOUT_MS = 45_000
+const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
+const OPENAI_TIMEOUT_MS = 180_000
 
 function extractGoogleDocId(url: string): string {
   let parsed: URL
@@ -115,7 +116,7 @@ async function fetchGoogleDocExport(url: string): Promise<{ exportUrl: string; h
       'Accept': 'text/html,application/xhtml+xml',
     },
     redirect: 'follow',
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(GOOGLE_DOC_EXPORT_TIMEOUT_MS),
   })
 
   const html = await response.text().catch(() => '')
@@ -329,6 +330,19 @@ async function redesignGoogleDocWithOpenAI(sourceHtml: string, title: string): P
   return validateGeneratedHtml(content)
 }
 
+function googleDocImportErrorMessage(error: unknown): string {
+  if (error instanceof DOMException && error.name === 'TimeoutError') {
+    return 'Google Doc conversion timed out. Try again with a shorter document, or split the doc into sections.'
+  }
+  if (error instanceof Error) {
+    if (error.name === 'AbortError' || error.message.toLowerCase().includes('timeout')) {
+      return 'Google Doc conversion timed out. Try again with a shorter document, or split the doc into sections.'
+    }
+    return error.message
+  }
+  return 'Failed to import Google Doc.'
+}
+
 /**
  * Convert a public Google Docs share link into a polished imported HTML doc.
  *
@@ -351,7 +365,7 @@ export async function importGoogleDoc(
     console.error('[v0] Google Doc import failed:', error)
     return {
       ok: false,
-      error: error instanceof Error ? error.message : 'Failed to import Google Doc.',
+      error: googleDocImportErrorMessage(error),
     }
   }
 }
