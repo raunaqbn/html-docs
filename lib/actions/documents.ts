@@ -249,16 +249,31 @@ async function fetchWebPageHtml(url: string): Promise<{ html: string; title: str
   }
 }
 
+function normalizeGoogleSerializedHtml(html: string): string {
+  return html
+    .replace(/\\u003d/g, '=')
+    .replace(/\\u0026/g, '&')
+    .replace(/\\u003c/g, '<')
+    .replace(/\\u003e/g, '>')
+    .replace(/\\u002f/g, '/')
+    .replace(/\\\//g, '/')
+}
+
 function extractGoogleSlidesPageIds(html: string): string[] {
   const ids = new Set<string>()
+  const normalized = normalizeGoogleSerializedHtml(html)
   const patterns = [
     /slide=id\.([A-Za-z0-9_-]+)/g,
-    /pageid=([A-Za-z0-9_-]+)/g,
+    /[?&]pageid=([A-Za-z0-9_-]+)/g,
+    /["']pageid["']\s*[:,]\s*["']([A-Za-z0-9_-]+)["']/g,
+    /\\?["']pageid\\?["']\s*,\s*\\?["']([A-Za-z0-9_-]+)\\?["']/g,
+    /(?:pageid|slide)\s*[=:]\s*["']?([A-Za-z0-9_-]+)/g,
+    /\bid\.([A-Za-z0-9_-]+)/g,
   ]
 
   for (const pattern of patterns) {
     let match: RegExpExecArray | null
-    while ((match = pattern.exec(html)) !== null) {
+    while ((match = pattern.exec(normalized)) !== null) {
       if (match[1]) ids.add(match[1])
     }
   }
@@ -266,29 +281,71 @@ function extractGoogleSlidesPageIds(html: string): string[] {
   return [...ids].slice(0, GOOGLE_SLIDES_MAX_IMAGES)
 }
 
+function extractGoogleSlidesDirectImageUrls(html: string): string[] {
+  const urls = new Set<string>()
+  const normalized = normalizeGoogleSerializedHtml(html)
+  const pattern = /https:\/\/[^"'\\\s<>]*(?:googleusercontent\.com|ggpht\.com|google\.com\/images)[^"'\\\s<>]*/g
+  let match: RegExpExecArray | null
+
+  while ((match = pattern.exec(normalized)) !== null) {
+    const url = match[0]
+      .replace(/&amp;/g, '&')
+      .replace(/[),.;]+$/g, '')
+    if (!/\.(?:js|css)(?:$|[?#])/i.test(url)) {
+      urls.add(url)
+    }
+  }
+
+  return [...urls].slice(0, GOOGLE_SLIDES_MAX_IMAGES)
+}
+
 async function fetchGoogleSlidesPageMetadata(url: string): Promise<{ title: string | null; slideImageUrls: string[] }> {
   const presentationId = extractGoogleSlidesId(url)
-  const pageUrl = `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/edit`
+  const pageUrls = [
+    `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/edit`,
+    `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/preview`,
+    `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/embed?start=false&loop=false&delayms=3000`,
+  ]
 
   try {
-    const response = await fetch(pageUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
-        'Accept': 'text/html,application/xhtml+xml',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(GOOGLE_SLIDES_EXPORT_TIMEOUT_MS),
-    })
-    const html = await response.text().catch(() => '')
-    if (!response.ok || looksLikeGoogleAccessFailure(html)) {
+    const responses = await Promise.all(
+      pageUrls.map(async (pageUrl) => {
+        try {
+          const response = await fetch(pageUrl, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (compatible; HTMLDocs/1.0)',
+              'Accept': 'text/html,application/xhtml+xml',
+            },
+            redirect: 'follow',
+            signal: AbortSignal.timeout(GOOGLE_SLIDES_EXPORT_TIMEOUT_MS),
+          })
+          const html = await response.text().catch(() => '')
+          if (!response.ok || looksLikeGoogleAccessFailure(html)) return ''
+          return html
+        } catch {
+          return ''
+        }
+      }),
+    )
+    const html = responses.filter(Boolean).join('\n')
+    if (!html) {
       return { title: null, slideImageUrls: [] }
     }
 
     const $ = cheerio.load(html)
     const title = $('title').first().text().replace(/\s*-\s*Google Slides\s*$/i, '').trim()
-    const slideImageUrls = extractGoogleSlidesPageIds(html).map(
+    const exportImageUrls = extractGoogleSlidesPageIds(html).map(
       (pageId) =>
         `https://docs.google.com/presentation/d/${encodeURIComponent(presentationId)}/export/png?id=${encodeURIComponent(presentationId)}&pageid=${encodeURIComponent(pageId)}`,
+    )
+    const slideImageUrls = [
+      ...exportImageUrls,
+      ...extractGoogleSlidesDirectImageUrls(html),
+    ].filter((imageUrl, index, all) => all.indexOf(imageUrl) === index)
+      .slice(0, GOOGLE_SLIDES_MAX_IMAGES)
+
+    console.log(
+      `[v0] Google Slides metadata → ${exportImageUrls.length} page images, ${slideImageUrls.length} total image candidates`,
     )
 
     return { title: title || null, slideImageUrls }
