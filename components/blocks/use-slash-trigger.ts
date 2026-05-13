@@ -12,6 +12,15 @@ interface SlashState {
   /** Where in the region's textContent the "/" sits. Used by the
    *  insert handler to decide convert-current vs insert-below. */
   slashAtOffset: number
+  /**
+   * The region's innerHTML at the EXACT moment the slash menu opened —
+   * before the user typed any "/" or query characters. On pick we
+   * restore the region to this snapshot, then re-apply the chosen
+   * block transform. Eliminates every class of "/Hea leftover" bug
+   * because we don't try to surgically diff what the user typed; we
+   * just rewind to the known-good pre-slash state.
+   */
+  preSlashSnapshot: string
 }
 
 interface UseSlashTriggerOpts {
@@ -162,7 +171,14 @@ export function useSlashTrigger({
       // if not, ignore (e.g. typing in a comment textarea).
       const sel = getSel()
       if (!sel || sel.rangeCount === 0) return
-      if (!findRegion(sel.getRangeAt(0).startContainer)) return
+      const earlyRegion = findRegion(sel.getRangeAt(0).startContainer)
+      if (!earlyRegion) return
+      // SNAPSHOT the region's innerHTML BEFORE the "/" lands. This is
+      // our rewind target — on pick we restore the region to this exact
+      // state, then apply the chosen block transform. Sidesteps every
+      // class of "/Hea leftover" bug because we're not surgically
+      // diffing the typed text; we're rolling back to a known-good state.
+      const preSlashSnapshot = earlyRegion.innerHTML
 
       // Defer the measurement so the typed "/" is actually in the DOM
       // by the time we read range.getBoundingClientRect.
@@ -178,6 +194,7 @@ export function useSlashTrigger({
           // is at offset - 1 within its text node. We track it for the
           // strip step on selection.
           slashAtOffset: Math.max(0, offset - 1),
+          preSlashSnapshot,
         })
       })
     }
@@ -218,6 +235,7 @@ export function useSlashTrigger({
         return
       }
       setState((prev) => (prev ? { ...prev, query, slashAtOffset: slashIdx } : null))
+      // Note: preSlashSnapshot is preserved via the spread.
     }
     shadowRoot.addEventListener('input', onInput)
     return () => shadowRoot.removeEventListener('input', onInput)
@@ -243,98 +261,13 @@ export function useSlashTrigger({
         return
       }
 
-      // Find the text node + offset of the LAST "/" in the region.
-      // This is the slash that opened the menu (the live-query tracker
-      // updates `state.slashAtOffset` as the user types).
-      //
-      // Strip strategy: instead of relying on state.query (which can lag
-      // a frame behind the actual typing), measure the live distance
-      // from the slash to the caret and delete EVERYTHING in between.
-      // This is more robust against fast typing / paste / browser-
-      // default Enter inserting weird elements between the slash and
-      // the caret.
-      const slashLocation = locateSlash(regionEl)
-      if (slashLocation) {
-        const { node, offset } = slashLocation
-        const range = document.createRange()
-        try {
-          range.setStart(node, offset)
+      // Snapshot rewind: restore the region to its EXACT state from the
+      // moment the user pressed "/". This wipes the typed "/" + filter
+      // query AND any browser-default mess (stray <br>, etc.) the
+      // contenteditable inserted while the menu was open. No surgical
+      // diffing, no edge cases.
+      regionEl.innerHTML = state.preSlashSnapshot
 
-          // Prefer the live caret position as the end of the strip
-          // range. Falls back to walkForward(1 + state.query.length)
-          // if the live selection isn't available.
-          let endNode: Node | null = null
-          let endOffset = 0
-          const sel = getSel()
-          if (sel && sel.rangeCount > 0) {
-            const liveRange = sel.getRangeAt(0)
-            // Only trust the live caret if it's still inside this region
-            // (defensive: if the user clicked away, fall through).
-            const inRegion = (() => {
-              let n: Node | null = liveRange.endContainer
-              while (n) {
-                if (n === regionEl) return true
-                n = n.parentNode
-              }
-              return false
-            })()
-            if (inRegion) {
-              endNode = liveRange.endContainer
-              endOffset = liveRange.endOffset
-            }
-          }
-          if (endNode) {
-            range.setEnd(endNode, endOffset)
-          } else {
-            const charsToDelete = 1 + state.query.length
-            const end = walkForward(regionEl, node, offset, charsToDelete)
-            if (end) {
-              range.setEnd(end.node, end.offset)
-            } else {
-              range.setEndAfter(regionEl.lastChild ?? regionEl)
-            }
-          }
-          range.deleteContents()
-        } catch {
-          /* selection got into a weird state; let server-side reconcile */
-        }
-      }
-
-      // Belt-and-suspenders. The Range strip can miss in subtle cases
-      // (browser-default Enter inserted a <br> between the slash and
-      // the caret, the live selection moved out of the region between
-      // pick and run, etc.). After the primary strip, scan the region
-      // for ANY remaining "/" + trailing chars and force-strip them
-      // into a clean textContent. We only do this when the leftover
-      // chunk looks like a slash command (the "/" plus zero or more
-      // word chars + spaces, no newlines, ending at the end of the
-      // textContent) — protects against nuking a legitimate URL like
-      // https://example.com/foo that happens to live in the same line.
-      const remaining = regionEl.textContent ?? ''
-      const slashCmdMatch = remaining.match(/\/[\w\s-]*$/)
-      if (slashCmdMatch) {
-        const cutAt = slashCmdMatch.index ?? -1
-        if (cutAt !== -1) {
-          // If everything before the cut is JUST whitespace, blow the
-          // region away entirely (clean blank state for the convert).
-          // Otherwise preserve the leading content via textContent —
-          // formatting would already have been preserved by the
-          // primary Range strip if the user had any.
-          const lead = remaining.slice(0, cutAt).trimEnd()
-          if (lead === '') {
-            // Use replaceChildren rather than innerHTML='' so any nested
-            // editor-only annotations (none expected, but defensive)
-            // are properly garbage-collected.
-            regionEl.replaceChildren()
-          } else if (regionEl.textContent !== lead) {
-            regionEl.textContent = lead
-          }
-        }
-      }
-
-      // Read the cleaned content. We use innerHTML (not textContent) so
-      // formatting like <strong> survives across the conversion. For
-      // blank-line cases this is just '' (or whitespace).
       const cleanedHtml = regionEl.innerHTML
       const isBlank = (regionEl.textContent ?? '').trim() === ''
 
@@ -352,7 +285,7 @@ export function useSlashTrigger({
 
 // Compute the caret's character offset within the region's textContent.
 // Browser `range.startOffset` is relative to the start container only;
-// we want a global region-wide offset for the slash-strip math.
+// we want a global region-wide offset for the live-query tracker.
 function computeOffsetWithinRegion(regionEl: HTMLElement, range: Range): number {
   const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
   let offset = 0
@@ -366,59 +299,4 @@ function computeOffsetWithinRegion(regionEl: HTMLElement, range: Range): number 
   // Fallback — caret container wasn't a descendant text node, e.g.
   // in an empty region. Treat as at-end-of-content.
   return offset
-}
-
-// Find the LAST "/" character in the region's text content. Returns the
-// text node + offset where the slash sits, or null if not found.
-// Walks in reverse so we get the most-recently-typed "/" first (matches
-// how the slash trigger interprets nested or repeated "/" characters).
-function locateSlash(regionEl: HTMLElement): { node: Text; offset: number } | null {
-  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
-  // Collect all text nodes first so we can iterate in reverse.
-  const nodes: Text[] = []
-  let n: Node | null
-  while ((n = walker.nextNode())) nodes.push(n as Text)
-  for (let i = nodes.length - 1; i >= 0; i--) {
-    const text = nodes[i].textContent ?? ''
-    const idx = text.lastIndexOf('/')
-    if (idx !== -1) return { node: nodes[i], offset: idx }
-  }
-  return null
-}
-
-// Walk N characters forward from (startNode, startOffset) within the
-// region. Returns the resulting (node, offset) or null if we run off
-// the end of the region's text. Used to compute the END of the
-// "/query" range we want to delete.
-function walkForward(
-  regionEl: HTMLElement,
-  startNode: Text,
-  startOffset: number,
-  charsToAdvance: number,
-): { node: Text; offset: number } | null {
-  let remaining = charsToAdvance
-  // Try to consume within the start node first.
-  const startLen = (startNode.textContent ?? '').length
-  if (startOffset + remaining <= startLen) {
-    return { node: startNode, offset: startOffset + remaining }
-  }
-  remaining -= startLen - startOffset
-
-  // Walk subsequent text nodes.
-  const walker = document.createTreeWalker(regionEl, NodeFilter.SHOW_TEXT, null)
-  // Fast-forward the walker past startNode.
-  let n: Node | null
-  let foundStart = false
-  while ((n = walker.nextNode())) {
-    if (foundStart) {
-      const text = (n as Text).textContent ?? ''
-      if (remaining <= text.length) {
-        return { node: n as Text, offset: remaining }
-      }
-      remaining -= text.length
-    } else if (n === startNode) {
-      foundStart = true
-    }
-  }
-  return null
 }

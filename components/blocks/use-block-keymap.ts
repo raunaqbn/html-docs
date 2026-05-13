@@ -209,9 +209,17 @@ function isCaretAtRegionStart(regionEl: HTMLElement, range: Range): boolean {
 }
 
 // Serialize the part of `regionEl` BEFORE the caret as innerHTML.
-// Uses a Range from the start of the region to the caret, then
-// extracts a fragment + reads its HTML.
+// Uses a Range from the start of the region to the caret. If the Range
+// API throws or the caret container isn't a descendant of regionEl
+// (race condition with rebuilds), returns the FULL region innerHTML so
+// we never accidentally lose user text in a downstream split.
 function htmlBeforeCaret(regionEl: HTMLElement, caret: Range): string {
+  // Defensive: caret container not under regionEl → can't compute split
+  // safely. Return the whole region so the split is a no-op (everything
+  // becomes the head; tail is empty).
+  if (!regionEl.contains(caret.startContainer) && caret.startContainer !== regionEl) {
+    return regionEl.innerHTML
+  }
   const range = document.createRange()
   range.setStart(regionEl, 0)
   try {
@@ -223,6 +231,9 @@ function htmlBeforeCaret(regionEl: HTMLElement, caret: Range): string {
 }
 
 function htmlAfterCaret(regionEl: HTMLElement, caret: Range): string {
+  if (!regionEl.contains(caret.endContainer) && caret.endContainer !== regionEl) {
+    return ''
+  }
   const range = document.createRange()
   try {
     range.setStart(caret.endContainer, caret.endOffset)
@@ -230,17 +241,9 @@ function htmlAfterCaret(regionEl: HTMLElement, caret: Range): string {
     return ''
   }
   range.setEndAfter(regionEl)
-  // Range.selectNodeContents is what we'd want but we don't have a
-  // single node — use a temporary container to extract.
   const temp = range.cloneContents()
-  // The cloned fragment includes the regionEl's closing boundary if
-  // it was a partial selection of the regionEl itself; strip the
-  // outer-most element if it matches the regionEl's tag.
   const wrap = document.createElement('div')
   wrap.appendChild(temp)
-  // If the wrap's first child is the same tag as regionEl (and is
-  // the only child), unwrap one level so we don't double-nest <li>
-  // inside a synthetic <li>.
   const firstChild = wrap.firstElementChild
   if (
     firstChild &&

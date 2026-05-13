@@ -65,28 +65,32 @@ article[data-blank-doc] h2,
 article[data-blank-doc] h3 {
   font-family: var(--font-source-serif), 'Source Serif 4', Georgia, serif;
 }
+/* Heading spacing tuned to Notion. The previous values (mt 36/32/24)
+   created a noticeable empty band around every heading; Notion stays
+   tight (~1.4em top, almost nothing below) so the heading reads as a
+   label for the next block, not a section divider. */
 article[data-blank-doc] h1 {
-  font-size: 2.5em;
-  line-height: 1.15;
-  font-weight: 600;
-  margin-top: 36px;
-  margin-bottom: 6px;
+  font-size: 2em;
+  line-height: 1.2;
+  font-weight: 700;
+  margin-top: 1.4em;
+  margin-bottom: 0.15em;
   letter-spacing: -0.02em;
 }
 article[data-blank-doc] h2 {
-  font-size: 1.75em;
-  line-height: 1.2;
+  font-size: 1.5em;
+  line-height: 1.25;
   font-weight: 600;
-  margin-top: 32px;
-  margin-bottom: 4px;
+  margin-top: 1.2em;
+  margin-bottom: 0.1em;
   letter-spacing: -0.01em;
 }
 article[data-blank-doc] h3 {
-  font-size: 1.35em;
+  font-size: 1.2em;
   line-height: 1.3;
   font-weight: 600;
-  margin-top: 24px;
-  margin-bottom: 4px;
+  margin-top: 1em;
+  margin-bottom: 0.1em;
 }
 
 article[data-blank-doc] p {
