@@ -63,16 +63,26 @@ export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollabor
     }
   })
 
-  // Sync from storage when it changes (for users who join later)
+  // Sync from storage when it changes (for users who join later).
+  //
+  // Critical: this effect MUST NOT re-fire on local-only state changes
+  // (regions identity churn from setDocument). The previous version
+  // had `regions` in deps; combined with handleRemoteChange's
+  // unconditional setDocument, that created the React #185 max-update
+  // loop. Now: deps are sharedRegions only, and we read `regions`
+  // through a ref so we always see the latest value without making it
+  // a dep.
+  const regionsRef = useRef(regions)
+  regionsRef.current = regions
   useEffect(() => {
     if (!sharedRegions || isLocalChange.current) {
       isLocalChange.current = false
       return
     }
-
+    const localRegions = regionsRef.current
     // Check for differences and apply remote changes
     Object.entries(sharedRegions).forEach(([key, content]) => {
-      if (regions[key] !== content) {
+      if (localRegions[key] !== content) {
         const lastLocal = lastLocalUpdate.current[key] || 0
         // Only apply if we haven't made a recent local change
         if (Date.now() - lastLocal > 500) {
@@ -80,7 +90,7 @@ export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollabor
         }
       }
     })
-  }, [sharedRegions, regions, onRemoteChange])
+  }, [sharedRegions, onRemoteChange])
 
   // Function to broadcast a local change
   const broadcastChange = useCallback(

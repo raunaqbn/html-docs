@@ -361,18 +361,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   )
 
   // Handle remote changes from other collaborators
-  // Apply a content update from Liveblocks storage. We check against
-  // the current value FIRST and return `prev` unchanged when they
-  // match — without that early-out, the unconditional setDocument
-  // creates a new state object on every call, which in turn changes
-  // the regionsMap useMemo identity, which re-fires the
-  // useCollaborativeRegions effect, which calls onRemoteChange again,
-  // which calls handleRemoteChange... → React error #185 (max update
-  // depth exceeded). Returning `prev` short-circuits the cascade.
+  // Apply a content update from Liveblocks storage. THREE early-outs
+  // because every NEW state object identity feeds back into the
+  // regionsMap useMemo → useCollaborativeRegions effect → onRemoteChange
+  // cycle (React error #185).
+  //
+  //   1. Region not found locally → nothing to update, return prev.
+  //      (Common after optimistic apply: Liveblocks storage still has
+  //      stale region keys our local state has already replaced.)
+  //   2. Content already matches → no-op.
+  //   3. Otherwise build the new state once and return it. .map()
+  //      produces a new array identity ONLY for this case, which is
+  //      the only one that should trigger a re-render.
   const handleRemoteChange = useCallback((regionKey: string, content: string) => {
     setDocument((prev) => {
       const existing = prev.regions.find((r) => r.region_key === regionKey)
-      if (existing && existing.content === content) return prev
+      if (!existing) return prev
+      if (existing.content === content) return prev
       return {
         ...prev,
         regions: prev.regions.map((r) =>
