@@ -16,11 +16,17 @@
  * convertRegionType() lands on.
  */
 export const BLANK_DOC_STYLESHEET = `
+/* Match the app's --background (#faf9f5) so a blank doc reads as one
+   continuous canvas with the editor chrome instead of a stark white
+   card sitting inside it. The hex is duplicated (not via var(--background))
+   because custom properties don't cross the shadow DOM boundary —
+   font-family is inheritable, but custom props are not. Update both
+   here AND in app/globals.css if the palette ever changes. */
 :host, .shadow-content {
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: #1f1f1f;
-  background: #ffffff;
+  font-family: var(--font-inter), 'Inter', ui-sans-serif, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1a1915;
+  background: #faf9f5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -30,7 +36,8 @@ article[data-blank-doc] {
   margin: 0 auto;
   padding: 64px 56px 200px;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
+  background: #faf9f5;
 }
 
 @media (max-width: 640px) {
@@ -49,28 +56,37 @@ article[data-blank-doc] > * + * {
   margin-top: 2px;
 }
 
+/* Headings use the app's Source Serif 4 stack — same family as the
+   editor's eyebrow / titles in app/globals.css. font-family inherits
+   across shadow boundaries so the next/font-loaded family is reachable
+   here even though the CSS variable wouldn't be. */
+article[data-blank-doc] h1,
+article[data-blank-doc] h2,
+article[data-blank-doc] h3 {
+  font-family: var(--font-source-serif), 'Source Serif 4', Georgia, serif;
+}
 article[data-blank-doc] h1 {
-  font-size: 2.25em;
-  line-height: 1.2;
-  font-weight: 700;
-  margin-top: 32px;
-  margin-bottom: 4px;
+  font-size: 2.5em;
+  line-height: 1.15;
+  font-weight: 600;
+  margin-top: 36px;
+  margin-bottom: 6px;
   letter-spacing: -0.02em;
 }
 article[data-blank-doc] h2 {
-  font-size: 1.625em;
-  line-height: 1.25;
+  font-size: 1.75em;
+  line-height: 1.2;
   font-weight: 600;
-  margin-top: 28px;
-  margin-bottom: 2px;
+  margin-top: 32px;
+  margin-bottom: 4px;
   letter-spacing: -0.01em;
 }
 article[data-blank-doc] h3 {
-  font-size: 1.25em;
+  font-size: 1.35em;
   line-height: 1.3;
   font-weight: 600;
-  margin-top: 20px;
-  margin-bottom: 2px;
+  margin-top: 24px;
+  margin-bottom: 4px;
 }
 
 article[data-blank-doc] p {
@@ -93,11 +109,13 @@ article[data-blank-doc] ol > li {
 }
 
 article[data-blank-doc] blockquote {
-  border-left: 3px solid currentColor;
-  padding: 4px 0 4px 14px;
-  margin: 4px 0;
-  font-style: normal;
-  color: #1f1f1f;
+  border-left: 3px solid #c96442;
+  padding: 6px 0 6px 16px;
+  margin: 8px 0;
+  font-style: italic;
+  color: #1a1915;
+  background: rgba(244, 233, 212, 0.4);
+  border-radius: 0 4px 4px 0;
 }
 
 article[data-blank-doc] hr {
@@ -130,13 +148,18 @@ article[data-blank-doc] :not(pre) > code {
   border-radius: 3px;
 }
 
+/* Callout — uses the app's --callout-amber-bg (#f4e9d4) so it matches
+   the orange-tinged accent palette used elsewhere (admin badges,
+   accent-soft pills). Border on the leading edge is the same Source-
+   Serif-style emphasis used by the editor's blockquote. */
 article[data-blank-doc] aside.callout {
   display: flex;
-  gap: 10px;
-  background: rgb(247, 246, 243);
-  border-radius: 6px;
-  padding: 16px 18px;
-  margin: 4px 0;
+  gap: 12px;
+  background: #f4e9d4;
+  border-left: 3px solid #c96442;
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin: 8px 0;
 }
 article[data-blank-doc] aside.callout::before {
   content: "💡";
