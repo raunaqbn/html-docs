@@ -57,7 +57,7 @@ export function LearnContent() {
           <nav className="flex items-center gap-4">
             <Link
               href="/learn"
-              className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
+              className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
               aria-current="page"
             >
               Learn
@@ -66,7 +66,7 @@ export function LearnContent() {
               <>
                 <Link
                   href="/documents"
-                  className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
+                  className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
                 >
                   Library
                 </Link>
@@ -75,7 +75,7 @@ export function LearnContent() {
             ) : (
               <Link
                 href="/auth/login"
-                className="text-sm font-medium text-accent hover:text-accent-deep transition-colors"
+                className="rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
               >
                 Sign in
               </Link>
