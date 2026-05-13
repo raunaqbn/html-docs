@@ -518,7 +518,7 @@ export function LandingPage() {
                   </div>
                 </div>
               </div>
-              <div className="mt-3 grid gap-2.5">
+              <div className="mt-5 grid gap-2.5">
                 <HeroStep
                   number="1"
                   title="Start with docs, decks, or AI artifacts"
