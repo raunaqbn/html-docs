@@ -8,8 +8,13 @@ import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
+import {
+  BEAUTIFY_TEMPLATES,
+  getBeautifyTemplate,
+  type BeautifyTemplateId,
+} from '@/lib/beautify-templates'
 import { redirect } from 'next/navigation'
-import { unstable_cache, revalidateTag } from 'next/cache'
+import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 
@@ -37,6 +42,13 @@ type GoogleSlidesTitleResult =
   | { ok: false; error: string }
 type LinkImportResult =
   | { ok: true; document: Document; detectedType: 'google-doc' | 'google-slides' | 'web-page' }
+  | { ok: false; error: string }
+export type BeautifyDocumentResult =
+  | {
+      ok: true
+      document: DocumentWithRegions
+      rollbackVersionNumber: number | null
+    }
   | { ok: false; error: string }
 
 function newRegionKey(): string {
@@ -171,6 +183,7 @@ const AI_IMPORT_AUTH_ERROR = 'Sign in to convert documents with AI.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
 const PASTED_DOCUMENT_MAX_SOURCE_CHARS = 80_000
+const BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_MAX_IMAGES = 40
@@ -761,12 +774,16 @@ function extractOpenAIErrorMessage(details: string): string {
   }
 }
 
-type RedesignSourceLabel = 'Google Doc' | 'Google Slides' | 'Pasted document'
+type RedesignSourceLabel = 'Google Doc' | 'Google Slides' | 'Pasted document' | 'Existing document'
 
 async function redesignSourceWithOpenAI(
   sourceHtml: string,
   title: string,
   sourceLabel: RedesignSourceLabel,
+  options: {
+    template?: BeautifyTemplateId
+    instructions?: string
+  } = {},
 ): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
@@ -774,6 +791,18 @@ async function redesignSourceWithOpenAI(
   }
 
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const selectedTemplate = getBeautifyTemplate(options.template ?? 'auto')
+  const templateMode = selectedTemplate.id === 'auto'
+    ? [
+        'Template mode: Auto.',
+        'Infer the document purpose and apply exactly one pattern from the list below.',
+      ].join('\n')
+    : [
+        `Template mode: ${selectedTemplate.label}.`,
+        `Apply this selected pattern unless it would clearly corrupt the source: ${selectedTemplate.prompt}`,
+        'If the selected pattern is fundamentally incompatible with the source, use the closest polished readable-document structure and preserve all facts.',
+      ].join('\n')
+  const additionalInstructions = options.instructions?.trim()
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -788,26 +817,20 @@ async function redesignSourceWithOpenAI(
           role: 'system',
           content: [
             'You convert exported Google Docs, Google Slides, and pasted document content into polished, editable, standalone HTML documents.',
-            'First infer the document type from the source content, then apply exactly one of the prescriptive HTML artifact patterns below. Do not freestyle a generic theme. The pattern determines both the structural sections and the visual register.',
+            'You also transform existing editable HTML documents into newly polished, editable, standalone HTML documents.',
+            'First infer the document type from the source content unless an explicit template mode is provided, then apply exactly one of the prescriptive HTML artifact patterns below. Do not freestyle a generic theme. The pattern determines both the structural sections and the visual register.',
+            templateMode,
+            additionalInstructions
+              ? `User extra instructions, lower priority than factual preservation and safety: ${additionalInstructions}`
+              : '',
             'Core principle: HTML should make the document spatial and scannable, not just prettier markdown. Use purpose-built structure — side-by-side comparisons, timelines, annotated sections, dashboards, diagrams, cards, tables, status chips, callouts, compact navigation — when they help the reader understand the work faster than a linear scroll. If you would default to a bulleted list, ask whether a small table or two-column layout would read better.',
             'Editorial quality bar, applies to every output: treat the page like a well-typeset printed document that happens to be live. Real hierarchy with at least five type sizes, not just bold/regular. Generous whitespace and restrained chrome. Hairline borders over filled card backgrounds. Small-caps with two-digit numeric prefixes for section labels where the pattern calls for visible structure (01, 02, 03). Forbidden by default: card drop shadows, rounded-everything, gradient buttons, harsh stoplight greens, decorative blobs, one-note pastel themes, emoji as decoration.',
             'Typography baseline. Serif for prose body and major headings, using a system stack: Charter, "Iowan Old Style", "Source Serif Pro", Georgia, serif. Clean sans for UI labels, chips, captions, metadata: system-ui, -apple-system, "Segoe UI", sans-serif. Monospace for code and identifiers: "SF Mono", ui-monospace, Menlo, monospace. Body text 15-17px, line-height 1.55-1.7. Section labels in small caps, slightly letter-spaced. No remote font imports.',
             'Color and surface baseline. Every pattern uses a near-white but not pure-white background (something in the #fafaf8 to #f6f1e8 range, choosing warmth by pattern), deep ink for body text (#1f1b16 to #1a1a1a, never pure black), and one accent color used sparingly for emphasis, links, and interactive affordances. Borders are hairlines in softened ink. Semantic status colors (success, warning, danger) are muted and editorial, never the default Bootstrap palette.',
             'Width and layout. Max content width 1000-1160px, centered. Stack multi-column panels vertically below ~720px viewport. Generous gutters between sections. No sticky chrome on mobile beyond what the pattern explicitly needs.',
-            'PRD / spec / product requirements -> structured product spec. Clean neutral work-doc palette: near-paper background, slate body, restrained teal or steel-blue accent. Compact summary band at the top, then problem / goals / non-goals, requirements as numbered cards with hairline borders, a decision table, risks and open questions, implementation and readiness sections. Dense and professional, not decorative.',
-            'Meeting notes -> operational notes layout. Slightly warm white background, muted sage-green for decisions, muted amber for action items. Lead with date and attendees if present, then sections for decisions, action items with owner and date chips, discussion notes, follow-ups. Compact and scannable in under a minute.',
-            'Strategy memo / executive memo -> executive brief. Editorial styling with a serif title at strong scale, generous whitespace, dark text, one muted accent (clay terracotta or muted indigo works well). Executive summary, recommendation, context, options and tradeoffs, risks, next steps. Board-ready, not landing-page.',
-            'Research / report / learning explainer -> navigable report. Academic-editorial layout with an anchored or sticky table of contents, evidence cards, comparison tables, a marginalia glossary where the source supports it, key takeaways, section summaries. One calm accent color and clear hierarchy.',
-            'Status report / weekly update -> dashboard report. Crisp utilitarian palette. Status chips, progress bars and small CSS-only charts when supported by source numbers, grouped sections for shipped / slipped / blocked / next, a risks table. Sober — avoid the "marketing dashboard" look.',
-            'Incident / postmortem -> incident timeline. Serious neutral palette with muted red and orange used only for severity. Lead with impact and status, then a minute-by-minute vertical timeline with precise timestamps, root cause, contributing factors, resolution, follow-up checklist with owners and due dates. Do not make it playful; no celebratory accents.',
-            'Planning / exploration / options -> side-by-side option comparison. Cards or columns for each option (typically two to four), visible tradeoffs as Pro/Con lists or short tables, a recommendation callout that takes a position, decision criteria, next-step timeline. Palette helps comparison, not decoration — one accent, rely on layout.',
-            'Code / technical review / module understanding -> technical artifact. Light code-review neutrals with muted green / red / amber semantic accents. Monospace snippets in subtly tinted blocks, annotated blocks with margin notes, module maps using CSS or inline SVG boxes and arrows where useful, severity tags as small pills (nit, question, blocker), file/path pills, callouts.',
-            'Design / design system / component documentation -> design board. The one pattern where palette may be more visual, since the document is about visual tokens. Token swatches in a grid, type scale samples at real sizes, component or state contact sheets, spacing examples, copyable-looking labels. Still organized, still hairlines over heavy chrome.',
-            'Presentation / slide deck / pitch / workshop material -> full slide-deck artifact, not a report. Use one full-viewport <section class="slide"> per source slide or major slide-like unit, each with an inner wrapper such as .slide-inner. The body should use scroll-snap-type: y mandatory; each .slide should be 100vw by 100vh or min-height: 100vh, scroll-snap-align: start, and center its content. Favor sparse, presenter-friendly composition: big serif headlines, short supporting text, strong negative space, status chips, metrics, comparison grids, timeline slides, decision slides, and occasional inverted/dark slides when useful. Include visible slide numbers or a small footer/counter as static HTML/CSS. Do not output a generic long memo for Google Slides.',
+            ...BEAUTIFY_TEMPLATES.filter((template) => template.id !== 'auto').map((template) => template.prompt),
             'For Google Slides sources, preserve any provided slide screenshot images in the generated HTML. Treat them as source visuals, not decoration. You may crop with object-fit, use them as a side panel, figure, or quiet full-slide backdrop with readable overlays, but do not drop them unless an image URL is broken or duplicates the same slide visual. If the slide screenshot already contains most of the information, pair it with minimal extracted text rather than duplicating everything.',
             'For slide-deck outputs, emulate the quality bar of a hand-authored editorial HTML deck: CSS design tokens, full-screen sections, scroll snapping, large type, restrained palette, no card-heavy report layout, and no document-style table of contents. Since scripts are forbidden, do not add keyboard navigation JS; make the deck presentable via normal scrolling and browser presentation/full-screen mode.',
-            'Sales / public-facing / one-pager -> polished one-pager, only if the source clearly supports external or public framing. Tasteful hero with strong typography, proof or value sections, feature blocks, CTA-like elements. No marketing fluff. Do not invent benefits, metrics, or testimonials that are not in the source.',
-            'Uncertain / general document -> polished readable document. Simple magazine/report layout with title, brief summary, clear sections, pull quotes or callouts for important points, tables or lists where source content supports them.',
             'Use inline SVG diagrams only when they clarify existing content. CSS-only charts and progress bars are allowed when numbers or statuses exist in the source. Hand-author the SVG — no auto-generated chart aesthetics, no library look. Do not add fake metrics, fabricated trend lines, invented timelines, or visuals the source does not support.',
             'Render the document title exactly once. If the first source heading matches or substantially duplicates the document title, use it as the page title and do not repeat it as the first section heading. Start the body sections with the next meaningful heading.',
             'Preserve wording, meaning, links, images, tables, and factual claims from the source. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not in the document. If the source is sparse, the output is sparse — an honest one-pager beats a padded report.',
@@ -1667,6 +1690,284 @@ export async function redetectRegions(documentId: string) {
   return {
     regionCount: regionInserts.length,
     previousCount: oldRegions.length,
+  }
+}
+
+async function createDocumentVersionSnapshotAdmin(
+  admin: ReturnType<typeof createAdminClient>,
+  documentId: string,
+  userId: string | null,
+): Promise<number | null> {
+  const { data: document, error: docError } = await admin
+    .from('documents')
+    .select('id, title, html_content')
+    .eq('id', documentId)
+    .single()
+
+  if (docError || !document) {
+    console.error('[v0] Beautify snapshot document read error:', docError)
+    return null
+  }
+
+  let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
+  try {
+    regions = await fetchAllRegions(admin, documentId, 'region_key, content')
+  } catch (error) {
+    console.error('[v0] Beautify snapshot regions read error:', error)
+    return null
+  }
+
+  const { data: versionData, error: versionError } = await admin
+    .from('document_versions')
+    .select('version_number')
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+    .limit(1)
+
+  if (versionError) {
+    console.error('[v0] Beautify snapshot version lookup error:', versionError)
+    return null
+  }
+
+  const nextVersion = (versionData?.[0]?.version_number || 0) + 1
+  const { error: insertError } = await admin
+    .from('document_versions')
+    .insert({
+      document_id: documentId,
+      version_number: nextVersion,
+      snapshot: {
+        title: document.title,
+        html_content: document.html_content,
+        regions: regions.map((region) => ({
+          region_key: region.region_key,
+          content: region.content,
+        })),
+      },
+      created_by: userId,
+    })
+
+  if (insertError) {
+    console.error('[v0] Beautify snapshot insert error:', insertError)
+    return null
+  }
+
+  return nextVersion
+}
+
+async function canBeautifyDocument(
+  admin: ReturnType<typeof createAdminClient>,
+  documentId: string,
+  ownerId: string | null,
+  user: { id: string; email: string | null | undefined },
+) {
+  if (isAdmin(user) || ownerId === user.id) return true
+
+  const { data: collaborator } = await admin
+    .from('document_collaborators')
+    .select('id')
+    .eq('document_id', documentId)
+    .eq('user_id', user.id)
+    .in('role', ['editor', 'admin'])
+    .maybeSingle()
+
+  return Boolean(collaborator)
+}
+
+export async function beautifyDocument(
+  documentId: string,
+  template: BeautifyTemplateId = 'auto',
+  instructions = '',
+): Promise<BeautifyDocumentResult> {
+  try {
+    const userClient = await createClient()
+    const {
+      data: { user },
+    } = await userClient.auth.getUser()
+
+    if (!user) {
+      return { ok: false, error: 'Sign in to beautify documents with AI.' }
+    }
+
+    const admin = createAdminClient()
+    const { data: document, error: docError } = await admin
+      .from('documents')
+      .select('*')
+      .eq('id', documentId)
+      .single()
+
+    if (docError || !document) {
+      return { ok: false, error: 'Document not found.' }
+    }
+
+    if (!(await canBeautifyDocument(admin, documentId, document.owner_id, user))) {
+      return { ok: false, error: 'You do not have edit access to this document.' }
+    }
+
+    if (document.owner_id === null) {
+      await admin
+        .from('documents')
+        .update({ owner_id: user.id, visibility: 'private' })
+        .eq('id', documentId)
+        .is('owner_id', null)
+    }
+
+    let oldRegions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
+    try {
+      oldRegions = await fetchAllRegions(admin, documentId, 'region_key, content')
+    } catch (error) {
+      console.error('[v0] Beautify regions read error:', error)
+      return { ok: false, error: 'Could not read the document regions.' }
+    }
+
+    const oldRegionMap = oldRegions.reduce((acc, region) => {
+      acc[region.region_key] = stripCommentHighlights(region.content)
+      return acc
+    }, {} as Record<string, string>)
+    const sourceHtml = wrapBlankDocStylesIfNeeded(
+      reconstructHtml(document.html_content, oldRegionMap),
+    )
+
+    if (sourceHtml.length > BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS) {
+      return {
+        ok: false,
+        error: 'This document is too large to beautify in one pass. Try splitting it into sections.',
+      }
+    }
+
+    const rollbackVersionNumber = await createDocumentVersionSnapshotAdmin(
+      admin,
+      documentId,
+      user.id,
+    )
+    if (!rollbackVersionNumber) {
+      return {
+        ok: false,
+        error: 'Could not save a rollback version, so the document was not transformed.',
+      }
+    }
+
+    let redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, document.title, 'Existing document', {
+      template,
+      instructions,
+    })
+
+    if (template === 'slide-deck') {
+      redesignedHtml = injectTrustedSlideNavigation(redesignedHtml)
+    }
+
+    const preparedHtml = await precompileTailwindForHtml(redesignedHtml)
+    const { shellHtml, regions: newRegions } = parseHtml(preparedHtml, {
+      allowInlineScripts: template === 'slide-deck',
+    })
+    const restoreOriginalAfterFailure = async () => {
+      await admin
+        .from('documents')
+        .update({
+          html_content: document.html_content,
+          is_blank: Boolean(document.is_blank),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', documentId)
+      await admin
+        .from('editable_regions')
+        .delete()
+        .eq('document_id', documentId)
+      if (oldRegions.length > 0) {
+        await insertRegionsBatched(
+          admin,
+          oldRegions.map((region) => ({
+            document_id: documentId,
+            region_key: region.region_key,
+            content: region.content,
+          })),
+        )
+      }
+      await bustDocumentCache(documentId)
+    }
+
+    const { error: updateError } = await admin
+      .from('documents')
+      .update({
+        html_content: shellHtml,
+        is_blank: false,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', documentId)
+
+    if (updateError) {
+      console.error('[v0] Beautify document update error:', updateError)
+      return { ok: false, error: 'Could not replace the document HTML.' }
+    }
+
+    const { error: deleteError } = await admin
+      .from('editable_regions')
+      .delete()
+      .eq('document_id', documentId)
+
+    if (deleteError) {
+      console.error('[v0] Beautify old-region delete error:', deleteError)
+      await restoreOriginalAfterFailure().catch((error) => {
+        console.error('[v0] Beautify rollback after delete failure failed:', error)
+      })
+      return { ok: false, error: 'Could not replace the old editable regions.' }
+    }
+
+    const regionRows = Object.entries(newRegions).map(([regionKey, content]) => ({
+      document_id: documentId,
+      region_key: regionKey,
+      content,
+    }))
+
+    if (regionRows.length > 0) {
+      try {
+        await insertRegionsBatched(admin, regionRows)
+      } catch (error) {
+        console.error('[v0] Beautify new-region insert error:', error)
+        await restoreOriginalAfterFailure().catch((rollbackError) => {
+          console.error('[v0] Beautify rollback after insert failure failed:', rollbackError)
+        })
+        return { ok: false, error: 'Could not save the new editable regions.' }
+      }
+    }
+
+    const postTransformVersion = await createDocumentVersionSnapshotAdmin(
+      admin,
+      documentId,
+      user.id,
+    )
+    if (!postTransformVersion) {
+      console.error('[v0] Beautify post-transform version snapshot failed')
+    }
+
+    await bustDocumentCache(documentId)
+    revalidatePath(`/documents/${documentId}`)
+
+    const { data: updatedDocument, error: updatedError } = await admin
+      .from('documents')
+      .select('*')
+      .eq('id', documentId)
+      .single()
+
+    if (updatedError || !updatedDocument) {
+      return { ok: false, error: 'Document transformed, but could not reload it.' }
+    }
+
+    const updatedRegions = await fetchAllRegions<EditableRegion>(admin, documentId, '*')
+
+    return {
+      ok: true,
+      document: {
+        ...updatedDocument,
+        regions: updatedRegions,
+      } as DocumentWithRegions,
+      rollbackVersionNumber,
+    }
+  } catch (error) {
+    console.error('[v0] Beautify document error:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to beautify document.',
+    }
   }
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon, Wand2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import {
+  beautifyDocument,
   commitSlashInsertAfter,
   commitSplitRegion,
   convertRegionType,
@@ -47,6 +48,7 @@ import {
   updateDocumentTitle,
   updateRegion,
 } from '@/lib/actions/documents'
+import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import { perf } from '@/lib/perf'
 import { EditableTitle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
@@ -58,6 +60,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
 import { PublishPopover } from '@/components/publish-popover'
+import { BeautifyDocumentDialog } from '@/components/beautify-document-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
@@ -133,6 +136,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // want to see the new structure (until we have a proper diff-and-apply).
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
+  const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
+  const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
@@ -706,6 +711,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       setIsRedetecting(false)
     }
   }
+
+  const handleBeautifyDocument = useCallback(async (
+    template: BeautifyTemplateId,
+    instructions: string,
+  ) => {
+    if (isShared) return
+    if (!user) {
+      setShowBeautifyDialog(false)
+      setShowSignInPrompt(true)
+      return
+    }
+
+    try {
+      setIsBeautifying(true)
+      const result = await beautifyDocument(document.id, template, instructions)
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+
+      setDocument(result.document)
+      setHasEdited(false)
+      updateRenderMode('iframe')
+      setShowBeautifyDialog(false)
+      setActivePanel('versions')
+      toast.success(
+        result.rollbackVersionNumber
+          ? `Document beautified. Rollback saved as Version ${result.rollbackVersionNumber}.`
+          : 'Document beautified. A rollback version was saved.',
+      )
+    } catch (error) {
+      console.error('[document-viewer] Beautify failed:', error)
+      toast.error(error instanceof Error ? error.message : 'Could not beautify document')
+    } finally {
+      setIsBeautifying(false)
+    }
+  }, [document.id, isShared, updateRenderMode, user])
 
   const togglePanel = (panel: PanelType) => {
     setActivePanel((current) => {
@@ -1956,6 +1998,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         documentTitle={document.title}
       />
 
+      <BeautifyDocumentDialog
+        open={showBeautifyDialog}
+        onOpenChange={setShowBeautifyDialog}
+        onTransform={handleBeautifyDocument}
+        isTransforming={isBeautifying}
+      />
+
       {/* Unsaved changes warning for anonymous users */}
       <AlertDialog open={showUnsavedWarning} onOpenChange={setShowUnsavedWarning}>
         <AlertDialogContent>
@@ -2130,6 +2179,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-64">
+                    <DropdownMenuItem
+                      onClick={() => {
+                        if (user) {
+                          setShowBeautifyDialog(true)
+                        } else {
+                          setShowSignInPrompt(true)
+                        }
+                      }}
+                      disabled={isShared || isBeautifying}
+                      className="gap-2"
+                    >
+                      <Wand2 className="size-4" />
+                      <div className="flex flex-col">
+                        <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
+                        <span className="text-xs text-muted-foreground">
+                          Transform this doc and save a rollback version
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={handleRedetectRegions}
                       disabled={isRedetecting || isShared}
