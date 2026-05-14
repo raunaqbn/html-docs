@@ -36,6 +36,11 @@ interface ShadowDomViewerProps {
    *  the doc isn't browser-default Times New Roman. Imported docs leave
    *  this false and bring their own CSS. */
   isBlank?: boolean
+  /** Fired when getFullHtml encounters a {{region-xxx}} placeholder
+   *  that isn't in the local regions map — usually indicates the
+   *  optimistic apply missed a key and we should refetch the doc to
+   *  reconcile. Wired by document-viewer to a one-shot refetch. */
+  onOrphanPlaceholder?: (regionKey: string) => void
 }
 
 export function ShadowDomViewer({
@@ -53,6 +58,7 @@ export function ShadowDomViewer({
   activeHighlightCommentId,
   onShadowRootReady,
   isBlank = false,
+  onOrphanPlaceholder,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -100,9 +106,18 @@ export function ShadowDomViewer({
   // matching key (leaving raw {{region-xxx}} text in the output).
   const getFullHtml = useCallback(() => {
     return html.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
-      return key in regions ? regions[key] : match
+      if (key in regions) return regions[key]
+      // Defensive: an orphan placeholder (key in shell but no row in
+      // local regions) used to render as literal "{{region-xxx}}"
+      // text, which the user sees as garbage. Render as empty
+      // instead and ask the parent to refetch so the row is pulled
+      // in from DB.
+      // eslint-disable-next-line no-console
+      console.warn('[shadow-dom-viewer] orphan placeholder', key)
+      onOrphanPlaceholder?.(key)
+      return ''
     })
-  }, [html, regions])
+  }, [html, regions, onOrphanPlaceholder])
 
   // Debounced save function
   const saveRegion = useCallback(async (regionKey: string, content: string) => {

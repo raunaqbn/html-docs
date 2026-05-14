@@ -286,6 +286,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // retry loop (up to 8 × 30ms = 240ms of dead time on every Enter).
   const pendingFocusRef = useRef<string | null>(null)
 
+  // Orphan-placeholder reconciliation. ShadowDomViewer fires
+  // onOrphanPlaceholder when it sees a {{region-...}} in the shell with
+  // no matching local row — usually means an optimistic apply missed a
+  // key. Schedule a single doc refetch (debounced ~500ms so we don't
+  // hammer the server if multiple orphans show up at once) to pull the
+  // missing rows from DB.
+  const orphanRefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const handleOrphanPlaceholder = useCallback(
+    (_key: string) => {
+      if (orphanRefetchTimerRef.current) return // already scheduled
+      orphanRefetchTimerRef.current = setTimeout(async () => {
+        orphanRefetchTimerRef.current = null
+        try {
+          const fresh = await getDocument(document.id)
+          if (fresh) setDocument(fresh)
+        } catch (e) {
+          console.error('[document-viewer] orphan reconcile fetch failed:', e)
+        }
+      }, 500)
+    },
+    [document.id],
+  )
+
   // Block hover tracking for Phase 1: Basic Block UI
   const { hoveredRegion, hoveredBounds, pinHover, unpinHover } =
     useBlockHover(shadowRootRef)
@@ -2126,6 +2149,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   activeHighlightCommentId={activeCommentId}
                   onShadowRootReady={handleShadowRootReady}
                   isBlank={document.is_blank ?? false}
+                  onOrphanPlaceholder={handleOrphanPlaceholder}
                 />
 
                 {/* Block controls for Notion-like editing experience (Phase 1).
