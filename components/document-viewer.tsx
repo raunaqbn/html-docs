@@ -54,6 +54,7 @@ import { fileToDataUrl } from '@/lib/clipboard-import'
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import { perf } from '@/lib/perf'
 import { htmlToMarkdown } from '@/lib/export/markdown'
+import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
 import { EditableTitle, type EditableTitleHandle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
 import {
@@ -793,6 +794,57 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleExportPdf = () => {
     handleSaveAsPdf()
+  }
+
+  // Copy HTML to clipboard formatted for Google Docs paste import.
+  // Google Docs has a high-fidelity HTML paste importer that beats
+  // anything we'd get from generating .docx via html-to-docx — so we
+  // skip the file-export route entirely and just let the user paste.
+  //
+  // Latency-sensitive: clipboard.write must be called within the user
+  // gesture (the click). Modern browsers (Chrome, Safari ≥16.4,
+  // Firefox ≥127) accept a Promise<Blob> inside ClipboardItem and
+  // hold the gesture until the promise resolves, so the
+  // server-action call inside is fine. For older browsers, we
+  // fallback to fetching first then writing.
+  const handleCopyForGoogleDocs = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.write) {
+      toast.error('Your browser doesn\'t support clipboard copy. Try Cmd/Ctrl+C from the editor instead.')
+      return
+    }
+
+    const ClipboardItemCtor =
+      (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem
+    if (!ClipboardItemCtor) {
+      toast.error('Your browser doesn\'t support rich clipboard copy.')
+      return
+    }
+
+    const toastId = toast.loading('Preparing for Google Docs…')
+    try {
+      const result = await buildHtmlForGoogleDocsPaste(document.id)
+      if (!result) {
+        toast.error('Could not build the HTML for Google Docs.', { id: toastId })
+        return
+      }
+      const item = new ClipboardItemCtor({
+        'text/html': new Blob([result.html], { type: 'text/html' }),
+        'text/plain': new Blob([result.plain], { type: 'text/plain' }),
+      })
+      await navigator.clipboard.write([item])
+      toast.success(
+        'Copied! Open a Google Doc and paste (Cmd/Ctrl+V).',
+        { id: toastId, duration: 6000 },
+      )
+    } catch (e) {
+      console.error('[copy-for-gdocs] failed:', e)
+      toast.error(
+        e instanceof Error && e.name === 'NotAllowedError'
+          ? 'Clipboard access denied. Click the button again, then approve.'
+          : 'Copy failed — please try again.',
+        { id: toastId },
+      )
+    }
   }
 
   const downloadTextFile = (content: string, filename: string, type: string) => {
@@ -2651,6 +2703,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     <span>Markdown</span>
                     <span className="text-xs text-muted-foreground">
                       Structured text for AI agents
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleCopyForGoogleDocs} className="gap-2">
+                  <FileText className="size-4" />
+                  <div className="flex flex-col">
+                    <span>Copy for Google Docs</span>
+                    <span className="text-xs text-muted-foreground">
+                      Then paste (Cmd/Ctrl+V) into a Google Doc
                     </span>
                   </div>
                 </DropdownMenuItem>
