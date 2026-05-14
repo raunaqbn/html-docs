@@ -1881,6 +1881,7 @@ export async function insertEmptyRegion(
   documentId: string,
   afterRegionKey: string,
   tagName: 'p' | 'h1' | 'h2' | 'h3' | 'blockquote' = 'p',
+  clientKey?: string,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -1893,7 +1894,13 @@ export async function insertEmptyRegion(
       return { ok: false, error: 'Anchor region not found' }
     }
 
-    const newKey = newRegionKey()
+    // Accept a caller-supplied key so optimistic UI in the client (which
+    // patches local state with a client-generated key BEFORE the server
+    // responds) can have its key match the row in DB. Without this the
+    // user's typing into the optimistic block writes to a key that
+    // doesn't exist server-side, and the keystrokes silently fail to
+    // persist.
+    const newKey = clientKey ?? newRegionKey()
     const newEl = $(
       `<${tagName} data-editable-region="${newKey}" style="margin-top: 1em">{{${newKey}}}</${tagName}>`,
     )

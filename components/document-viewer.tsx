@@ -289,13 +289,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // Orphan-placeholder reconciliation. ShadowDomViewer fires
   // onOrphanPlaceholder when it sees a {{region-...}} in the shell with
   // no matching local row — usually means an optimistic apply missed a
-  // key. Schedule a single doc refetch (debounced ~500ms so we don't
-  // hammer the server if multiple orphans show up at once) to pull the
-  // missing rows from DB.
+  // key. Refetch the doc ONCE per orphan key so the row gets pulled in
+  // from DB. The "once per key" gate is critical: without it, a STUCK
+  // orphan (placeholder in shell with no DB row at all) would loop
+  // forever — refetch → re-render → orphan still there → another
+  // refetch — adding ~300ms to every interaction. Cap at one attempt
+  // and accept the empty-render fallback if the row truly doesn't exist.
   const orphanRefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const refetchedOrphansRef = useRef<Set<string>>(new Set())
   const handleOrphanPlaceholder = useCallback(
-    (_key: string) => {
+    (key: string) => {
+      if (refetchedOrphansRef.current.has(key)) return // already tried
       if (orphanRefetchTimerRef.current) return // already scheduled
+      refetchedOrphansRef.current.add(key)
       orphanRefetchTimerRef.current = setTimeout(async () => {
         orphanRefetchTimerRef.current = null
         try {
@@ -938,6 +944,62 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleAddBlockBelow = useCallback(
     async (regionKey: string) => {
+      // Optimistic insert: client generates the new region key, splices
+      // an empty <p> into the shell after the anchor via DOMParser, and
+      // patches local state so the new block + caret appear instantly.
+      // Server insertEmptyRegion fires in the background to persist.
+      // The server picks its own key — local + server keys diverge,
+      // but on next refetch the server's key replaces ours. The brief
+      // mismatch is invisible because both sides hold equivalent
+      // "empty paragraph" content; the keys are just identifiers.
+      const newKey = `region-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8)}`
+      let optimisticHtml: string | null = null
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(document.html_content, 'text/html')
+        const anchor = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        ) as HTMLElement | null
+        if (anchor) {
+          const newP = parsed.createElement('p')
+          newP.setAttribute('data-editable-region', newKey)
+          newP.innerHTML = `{{${newKey}}}`
+          anchor.after(newP)
+          optimisticHtml = parsed.documentElement.outerHTML
+        }
+      } catch (e) {
+        console.warn('[document-viewer] optimistic add-below shell rewrite failed:', e)
+      }
+
+      if (optimisticHtml) {
+        reloadDoc(newKey, {
+          newHtml: optimisticHtml,
+          newRegions: [{ region_key: newKey, content: '' }],
+        })
+        // Background persist. Pass our client-generated newKey so the
+        // server inserts the row with the same key — keeps client and
+        // server identities in sync. Without this, the user's typing
+        // into the optimistic block would write to a key that doesn't
+        // exist server-side and silently fail to persist.
+        void (async () => {
+          try {
+            const result = await insertEmptyRegion(document.id, regionKey, 'p', newKey)
+            if (!result.ok) {
+              console.error('[document-viewer] background add-below failed:', result.error)
+              toast.error(`Couldn't add block: ${result.error}`)
+              const fresh = await getDocument(document.id)
+              if (fresh) setDocument(fresh)
+            }
+          } catch (e) {
+            console.error('[document-viewer] background add-below threw:', e)
+            const fresh = await getDocument(document.id)
+            if (fresh) setDocument(fresh)
+          }
+        })()
+        return
+      }
+
+      // Fallback: synchronous server insert when client rewrite fails.
       const result = await insertEmptyRegion(document.id, regionKey, 'p')
       if (!result.ok) {
         toast.error(`Couldn't add block: ${result.error}`)
@@ -950,7 +1012,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           : [],
       })
     },
-    [document.id, reloadDoc],
+    [document.id, document.html_content, reloadDoc],
   )
 
   const handleMenuOpen = useCallback(
@@ -993,6 +1055,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         const entered = window.prompt(promptLabel)
         if (!entered || !entered.trim()) return
         mediaUrl = entered.trim()
+      }
+      // Try optimistic shell rewrite first. Same helper as the slash
+      // menu uses; falls back to server for insertOnly types and
+      // complex list-unwrap cases.
+      const optimistic = optimisticConvertShell(
+        document.html_content,
+        regionKey,
+        type,
+      )
+      if (optimistic) {
+        reloadDoc(regionKey, {
+          newHtml: optimistic.newHtml,
+          newRegions: [{ region_key: regionKey, content: optimistic.newRowContent }],
+        })
+        void (async () => {
+          try {
+            const result = await convertRegionType(
+              document.id,
+              regionKey,
+              type.id,
+              mediaUrl,
+            )
+            if (!result.ok) {
+              console.error('[document-viewer] background turn-into failed:', result.error)
+              toast.error(`Couldn't save: ${result.error}`)
+              const fresh = await getDocument(document.id)
+              if (fresh) setDocument(fresh)
+            }
+          } catch (e) {
+            console.error('[document-viewer] background turn-into threw:', e)
+            const fresh = await getDocument(document.id)
+            if (fresh) setDocument(fresh)
+          }
+        })()
+        return
       }
       const result = await convertRegionType(document.id, regionKey, type.id, mediaUrl)
       if (!result.ok) {
@@ -1045,6 +1142,110 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [blockMenu, document.id, reloadDoc])
 
   // Optimistic delete: rewrite html_content client-side via DOMParser,
+  // Optimistic block-type conversion. Mirrors the server-side
+  // convertRegionType logic for the COMMON cases (simple tag swaps,
+  // wrap-to-list, unwrap-from-list when the li is alone in its list).
+  // Returns { newHtml, newRowContent } if the rewrite succeeded, or
+  // null to signal the caller should fall back to the synchronous
+  // server call.
+  //
+  // Punts on insertOnly types (divider/image/embed) because they need
+  // a trail-paragraph key generated server-side; punts on li → non-list
+  // when the li has siblings (the manual unwrap is fragile to get
+  // identical to cheerio's output).
+  const optimisticConvertShell = useCallback(
+    (
+      currentHtml: string,
+      regionKey: string,
+      blockType: BlockType,
+    ): { newHtml: string; newRowContent: string } | null => {
+      if (blockType.insertOnly) return null
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(currentHtml, 'text/html')
+        const target = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        ) as HTMLElement | null
+        if (!target) return null
+
+        const targetTag = target.tagName.toLowerCase()
+        const targetIsLi = targetTag === 'li'
+        const parentList = target.parentElement
+        const inList =
+          !!parentList && (parentList.tagName === 'UL' || parentList.tagName === 'OL')
+
+        // Build the new element with placeholder (matches the shape the
+        // shell renderer expects — actual content comes from the row).
+        const buildNew = (): HTMLElement => {
+          const el = parsed.createElement(blockType.tag)
+          if (blockType.className) el.setAttribute('class', blockType.className)
+          el.setAttribute('data-editable-region', regionKey)
+          el.innerHTML = `{{${regionKey}}}`
+          return el
+        }
+
+        // Row content: for todo/code (initialContent types), write the
+        // initialContent so the rendered block has the checkbox/code
+        // element. Other types get empty content (text carries over via
+        // the existing row).
+        const newRowContent = blockType.initialContent ?? ''
+
+        // Case 1: target is li, converting to a list type with same wrap.
+        // Just swap the li (no wrap change). If wrap differs (bullet →
+        // numbered), retag the parent list. Punt on numbered → bullet
+        // when there are sibling lis to keep things simple.
+        if (targetIsLi && blockType.wrap) {
+          if (
+            inList &&
+            parentList!.tagName.toLowerCase() === blockType.wrap
+          ) {
+            // Same list type — just swap the li (which is what we'd do
+            // for plain text anyway). New el is also <li>.
+            target.replaceWith(buildNew())
+          } else if (inList && parentList!.children.length === 1) {
+            // Different list type, but this is the only li — replace the
+            // whole list with a fresh wrapper of the new type.
+            const wrapper = parsed.createElement(blockType.wrap)
+            wrapper.appendChild(buildNew())
+            parentList!.replaceWith(wrapper)
+          } else {
+            return null // sibling-aware retag, punt
+          }
+          return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+        }
+
+        // Case 2: target is li, converting to a non-list type.
+        // Simple case: li is alone in its list — replace the whole list
+        // with the new element.
+        if (targetIsLi && !blockType.wrap) {
+          if (inList && parentList!.children.length === 1) {
+            parentList!.replaceWith(buildNew())
+            return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+          }
+          return null // sibling-aware unwrap, punt
+        }
+
+        // Case 3: target is non-li, converting TO a list type. Wrap the
+        // new <li> in a fresh <ul>/<ol>.
+        if (!targetIsLi && blockType.wrap) {
+          const wrapper = parsed.createElement(blockType.wrap)
+          wrapper.appendChild(buildNew())
+          target.replaceWith(wrapper)
+          return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+        }
+
+        // Case 4: simple swap (p ↔ h1/h2/h3, p ↔ blockquote, p ↔ aside,
+        // p ↔ pre, p ↔ div.todo, etc.). Direct replace.
+        target.replaceWith(buildNew())
+        return { newHtml: parsed.documentElement.outerHTML, newRowContent }
+      } catch (e) {
+        console.warn('[document-viewer] optimisticConvertShell failed:', e)
+        return null
+      }
+    },
+    [],
+  )
+
   // patch local state immediately, then fire deleteRegion in the
   // background. Avoids the ~300-500ms server round-trip showing up as
   // a stutter between the user pressing Backspace / Delete and the
@@ -1202,15 +1403,51 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
       perf.start('slash')
       if (ctx.regionIsBlank) {
-        // Wipe content first so the typed "/" + filter doesn't leak
-        // into the converted block. The slash trigger rewinds the
-        // local DOM via preSlashSnapshot, but the per-keystroke
-        // auto-save (500ms debounce in shadow-dom-viewer) may have
-        // already persisted "/" to editable_regions. convertRegionType
-        // reads sourceContent from the DB and carries it into the new
-        // block for non-insertOnly types — so without this explicit
-        // wipe the user sees a stray "/" inside the new bullet /
-        // heading / etc.
+        // Try optimistic conversion first (handles the common cases:
+        // p ↔ heading/quote/callout/todo/code, p ↔ bullet/numbered).
+        // Punts on insertOnly types (divider/image/embed) and complex
+        // list-unwrap cases — those still pay the server roundtrip.
+        const optimistic = optimisticConvertShell(
+          document.html_content,
+          regionKey,
+          type,
+        )
+        if (optimistic) {
+          reloadDoc(regionKey, {
+            newHtml: optimistic.newHtml,
+            newRegions: [{ region_key: regionKey, content: optimistic.newRowContent }],
+          })
+          perf.mark('slash', 'optimistic-applied')
+          // Fire updateRegion('') + convertRegionType in the background
+          // so the DB matches local state. Persist runs serially (the
+          // wipe must complete before convert reads sourceContent) but
+          // the user already sees the converted block.
+          void (async () => {
+            try {
+              await updateRegion(document.id, regionKey, '')
+              const result = await convertRegionType(
+                document.id,
+                regionKey,
+                type.id,
+                mediaUrl,
+              )
+              if (!result.ok) {
+                console.error('[document-viewer] background convert failed:', result.error)
+                toast.error(`Couldn't save: ${result.error}`)
+                const fresh = await getDocument(document.id)
+                if (fresh) setDocument(fresh)
+              }
+            } catch (e) {
+              console.error('[document-viewer] background convert threw:', e)
+              const fresh = await getDocument(document.id)
+              if (fresh) setDocument(fresh)
+            }
+          })()
+          return
+        }
+        // Fallback: synchronous server convert. Same as the prior code
+        // path. Used for insertOnly types and complex list-unwrap cases
+        // the optimistic helper punts on.
         await updateRegion(document.id, regionKey, '')
         const result = await convertRegionType(document.id, regionKey, type.id, mediaUrl)
         perf.mark('slash', 'convert-end')
