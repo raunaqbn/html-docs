@@ -365,12 +365,12 @@ export function LandingPage() {
             <div>
               <p className="eyebrow mb-3">For documents and AI-generated HTML</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
-                Turn documents, slides, web pages, and AI artifacts into beautiful HTML.
+                Build beautiful docs with the richness of HTML.
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                Paste a shared Google Doc, Slides deck, or any web page. We
-                turn it into a polished page you can edit live, comment on,
-                and publish.
+                Import HTML pages, documents, slides, and AI artifacts. We turn
+                them into a polished page you can edit live, comment on, and
+                publish.
               </p>
 
               <div className="space-y-3 max-w-lg">
@@ -451,13 +451,15 @@ export function LandingPage() {
                       >
                         {heroHtmlLoading ? (
                           <Loader2 className="size-4 animate-spin" />
-                        ) : heroHtml && !looksLikeHtmlMarkup(heroHtml) ? (
-                          'Sign in'
                         ) : (
                           'Go'
                         )}
                       </button>
                     </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Plain document text uses AI conversion and requires sign-in.
+                      HTML, images, and .html files can be imported without an account.
+                    </p>
                     <button
                       onClick={() => document.getElementById('hero-file-upload')?.click()}
                       disabled={heroHtmlLoading}
