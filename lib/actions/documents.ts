@@ -1941,8 +1941,7 @@ function buildBlockHtml(
   const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
   if (!blockType) throw new Error(`Unknown block type: ${blockTypeId}`)
 
-  const { tag, className, wrap, initialContent } = blockType
-  const inner = innerContent || initialContent || `{{${regionKey}}}`
+  const { tag, className, wrap } = blockType
   const classAttr = className ? ` class="${className}"` : ''
 
   // Self-closing / void elements: hr never has inner content. The
@@ -1970,6 +1969,18 @@ function buildBlockHtml(
     return `<iframe data-editable-region="${regionKey}" src="${src}" loading="lazy" allowfullscreen></iframe>`
   }
 
+  // Everything else: ALWAYS use the {{placeholder}} for shell content.
+  // initialContent (todo's checkbox+span, code's <code>) goes into the
+  // editable_regions ROW at insert/convert time, not into the shell.
+  // Why: the shell HTML is the canonical source the renderer uses to
+  // rebuild the shadow tree on every structural mutation. If we baked
+  // initialContent into the shell, ANY structural mutation (Enter,
+  // delete, convert) would wipe content the user typed because the
+  // shell has the empty <span></span> hardcoded — the row is updated
+  // on input but the shell isn't, so the rebuild renders the empty
+  // initialContent over the user's text. (Found via the "Enter on a
+  // todo wipes the previous todo's text" report.)
+  const inner = innerContent || `{{${regionKey}}}`
   const el = `<${tag} data-editable-region="${regionKey}"${classAttr}>${inner}</${tag}>`
   return wrap ? `<${wrap}>${el}</${wrap}>` : el
 }

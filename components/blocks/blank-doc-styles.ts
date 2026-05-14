@@ -210,7 +210,12 @@ article[data-blank-doc] div.todo > span {
   min-width: 0;
   outline: none;
 }
-article[data-blank-doc] div.todo[data-checked="true"] > span {
+/* Strikethrough fired by the checkbox's :checked state — the click
+   handler in shadow-dom-viewer mirrors the .checked property to the
+   `checked` attribute so the state persists across shell rebuilds and
+   reloads. CSS sibling selector picks it up without any data-attribute
+   plumbing. */
+article[data-blank-doc] div.todo > input[type="checkbox"]:checked + span {
   color: rgba(55, 53, 47, 0.4);
   text-decoration: line-through;
 }

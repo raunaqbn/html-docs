@@ -976,12 +976,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(`Couldn't convert: ${result.error}`)
         return
       }
-      // Convert keeps the same region key — no insert/remove. Patch the
-      // region's content too so the optimistic update reflects e.g. the
-      // todo checkbox / image src arriving from the server.
-      reloadDoc(undefined, {
+      // For non-insertOnly conversions the server returns the original
+      // regionKey. For insertOnly (divider/image/embed) the server
+      // appends a trailing paragraph and returns ITS key. Wire both
+      // into newRegions so neither one renders as literal {{...}}.
+      const focusKey = result.newRegionKey ?? regionKey
+      const newRegions: Array<{ region_key: string; content: string }> = []
+      if (result.newRegionKey && result.newRegionKey !== regionKey) {
+        // insertOnly — original is divider/image/embed (empty), trail
+        // is the new paragraph (focus target).
+        newRegions.push({ region_key: regionKey, content: '' })
+        newRegions.push({
+          region_key: result.newRegionKey,
+          content: result.newRegionContent ?? '',
+        })
+      } else {
+        newRegions.push({
+          region_key: regionKey,
+          content: result.newRegionContent ?? '',
+        })
+      }
+      reloadDoc(focusKey, {
         newHtml: result.newHtml,
-        newRegions: [{ region_key: regionKey, content: result.newRegionContent ?? '' }],
+        newRegions,
       })
     },
     [blockMenu, document.id, reloadDoc],
@@ -1178,9 +1195,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           toast.error(`Couldn't insert: ${result.error}`)
           return
         }
-        reloadDoc(regionKey, {
+        // For insertOnly types (divider/image/embed) the server appends
+        // a trailing empty paragraph and returns ITS key as
+        // newRegionKey. We need to include BOTH keys in newRegions —
+        // the converted region (now an HR/figure/iframe; content is
+        // mostly cosmetic for these but we still seed it) AND the
+        // trailing paragraph — otherwise the trailing paragraph's
+        // {{placeholder}} renders as literal text. Focus the trail
+        // since that's where the user wants to type next.
+        const focusKey = result.newRegionKey ?? regionKey
+        const newRegions: Array<{ region_key: string; content: string }> = []
+        // Original region: empty content for insertOnly conversions; for
+        // text-type conversions the server may have written initialContent
+        // back as result.newRegionContent — but for insertOnly the
+        // newRegionContent is the trail's content (''), not this one's.
+        newRegions.push({ region_key: regionKey, content: '' })
+        if (result.newRegionKey && result.newRegionKey !== regionKey) {
+          newRegions.push({
+            region_key: result.newRegionKey,
+            content: result.newRegionContent ?? '',
+          })
+        } else {
+          // Same key — use newRegionContent for the original region.
+          newRegions[0].content = result.newRegionContent ?? ''
+        }
+        reloadDoc(focusKey, {
           newHtml: result.newHtml,
-          newRegions: [{ region_key: regionKey, content: result.newRegionContent ?? '' }],
+          newRegions,
         })
       } else {
         // Non-blank — single combined server call: persist current

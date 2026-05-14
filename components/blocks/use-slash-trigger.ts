@@ -268,6 +268,21 @@ export function useSlashTrigger({
       // diffing, no edge cases.
       regionEl.innerHTML = state.preSlashSnapshot
 
+      // Trigger an input event so any pending debounced save in
+      // ShadowDomViewer (set when the user typed "/query") reschedules
+      // with the rewound content. Without this, the stale save fires
+      // 500ms later and writes "/heading" back into the row, which
+      // then reappears inside the just-converted block. Setting
+      // innerHTML directly does NOT fire input — only user typing or
+      // composition events do — so we dispatch one explicitly.
+      try {
+        regionEl.dispatchEvent(new Event('input', { bubbles: true }))
+      } catch {
+        /* no-op — older browsers without Event constructor; the
+           pending save races but the worst case is a stale "/heading"
+           reappearing for one keystroke. */
+      }
+
       const cleanedHtml = regionEl.innerHTML
       const isBlank = (regionEl.textContent ?? '').trim() === ''
 

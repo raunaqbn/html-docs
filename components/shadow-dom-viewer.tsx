@@ -665,6 +665,32 @@ export function ShadowDomViewer({
         e.preventDefault()
       })
 
+      // Todo checkbox click — toggle checked attribute (NOT just the
+      // property) so the state survives shell rebuilds, which serialize
+      // innerHTML and only see attributes. Then save the row so reloads
+      // restore the state.
+      if (element.tagName === 'DIV' && element.classList.contains('todo')) {
+        const checkbox = element.querySelector(
+          'input[type="checkbox"]',
+        ) as HTMLInputElement | null
+        if (checkbox) {
+          checkbox.addEventListener('click', (e) => {
+            e.stopPropagation()
+            // Browser already toggled .checked property by the time
+            // this fires. Mirror to the attribute for serialization.
+            if (checkbox.checked) {
+              checkbox.setAttribute('checked', '')
+            } else {
+              checkbox.removeAttribute('checked')
+            }
+            // Persist via the standard save path. Use saveRegion
+            // (immediate) so the click feels confirmed; the keystroke
+            // debounce isn't right for a discrete state change.
+            void saveRegion(regionKey, element.innerHTML)
+          })
+        }
+      }
+
       // Handle right-click context menu
       element.addEventListener('contextmenu', (e: MouseEvent) => {
         if (!onContextMenuRef.current) return
