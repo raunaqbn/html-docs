@@ -811,10 +811,12 @@ export function ShadowDomViewer({
       // the Tailwind CDN script via createElement+appendChild — that path
       // DOES execute the script, regardless of how we got here.
       idoc.body.innerHTML = stripScripts(shadowRoot.innerHTML)
+      // Tailwind CDN script — append AFTER syncStyles is defined below
+      // (we attach a load listener that calls syncStyles directly to
+      // avoid the headObserver-attached-too-late race).
       const tw = idoc.createElement('script')
       tw.src = 'https://cdn.tailwindcss.com'
       tw.async = true
-      idoc.head.appendChild(tw)
 
       // Watch the iframe's <head> for the CDN's injected <style>. Match
       // defensively across plugin variants — id="tailwindcss" is the v3
@@ -851,6 +853,21 @@ export function ShadowDomViewer({
         }
         if (dst.textContent !== css) dst.textContent = css
       }
+
+      // Append the Tailwind script NOW that syncStyles is defined, and
+      // wire its load event to fire syncStyles directly. Tailwind Play
+      // CDN runs its init scan synchronously when the script executes
+      // — by the time `load` fires, the <style id="tailwindcss"> is
+      // already in iframe head. This eliminates the race where the
+      // headObserver gets attached after Tailwind's first emit, AND
+      // the race where polling misses the moment of emission.
+      tw.addEventListener('load', () => {
+        if (cancelled) return
+        syncStyles()
+        setTimeout(syncStyles, 50)
+        setTimeout(syncStyles, 200)
+      })
+      idoc.head.appendChild(tw)
 
       // The CDN doesn't fire a single "ready" event — it injects on init
       // and again on every DOM mutation. Poll a few times early so we
@@ -926,12 +943,27 @@ export function ShadowDomViewer({
       document.head.appendChild(preload)
     }
 
-    // The 'load' event for an about:blank iframe can fire either before or
-    // after appendChild in different browsers (Chrome fires sync, others
-    // fire async on next tick). Belt-and-suspenders: register the listener,
-    // append, AND try to bootstrap synchronously if the document is already
-    // there. setUpInIframe is idempotent against double-call because cleanup
-    // tears down any previous bridge first.
+    // Bootstrap ONLY after the iframe's load event fires. Earlier
+    // versions of this also tried sync + setTimeout(0) + setTimeout(50)
+    // as belt-and-suspenders, but in practice the synchronous attempts
+    // landed on the iframe's *initial empty* about:blank document —
+    // we'd populate body and append the Tailwind script there, then
+    // the browser would navigate to about:blank and replace the
+    // contentDocument, silently losing our setup. The `started=true`
+    // gate then prevented the real load handler from re-running setup.
+    // Result: page rendered as raw unstyled HTML until the user
+    // clicked a region, which finally triggered a resync against the
+    // (now-loaded) real contentDocument and made Tailwind generate.
+    //
+    // Waiting for `load` guarantees we manipulate the navigated
+    // about:blank document, which is the one Tailwind will scan and
+    // emit styles into. about:blank load is essentially instant so the
+    // user-perceived delay is <10ms.
+    //
+    // Safety timeout: if `load` somehow never fires (rare — degraded
+    // network, sandboxed contexts, browsers we haven't tested), fall
+    // back to a sync bootstrap after 500ms. Same race risk as before
+    // but only as a last-resort floor.
     let started = false
     const tryStart = () => {
       if (started || cancelled) return
@@ -947,11 +979,9 @@ export function ShadowDomViewer({
     }
     iframe.addEventListener('load', tryStart, { once: true })
     document.body.appendChild(iframe)
-    // Also try right away in case load fired synchronously, and once more
-    // on next tick in case the contentDocument needs a moment to wire up.
-    tryStart()
-    setTimeout(tryStart, 0)
-    setTimeout(tryStart, 50)
+    const safetyTimer = setTimeout(() => {
+      if (!started) tryStart()
+    }, 500)
 
     if (typeof window !== 'undefined') {
       console.log('[html-docs tw-bridge] iframe bridge spinning up for doc', documentId)
@@ -959,6 +989,7 @@ export function ShadowDomViewer({
 
     return () => {
       cancelled = true
+      clearTimeout(safetyTimer)
       tailwindBridgeCleanupRef.current?.()
       tailwindBridgeCleanupRef.current = null
       // Cleanup also covers the case where unmount fires before the iframe
