@@ -204,17 +204,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
-  // Google Docs export dialog state. While the LLM is running we
-  // keep `gdocsExporting=true`. When it completes we stash the
-  // result here and open the dialog so the user can EXPLICITLY
-  // choose to copy or download — never silently overwrite their
-  // clipboard during a 1-2 minute background job (which is what
-  // the previous flow did, and burned the user mid-paste).
-  const [gdocsExporting, setGdocsExporting] = useState(false)
+  // Google Docs export dialog. The dialog opens IMMEDIATELY on click
+  // (so the user has explicit context for the wait — no silent
+  // background work) and shows a loading state until the LLM
+  // returns. When `gdocsExport` populates, the dialog swaps to a
+  // preview + Copy/Download buttons. The user can cancel at any
+  // point; cancellation discards any in-flight result via the
+  // run-id ref so a delayed response from a cancelled run doesn't
+  // pop a stale dialog later.
+  const [gdocsDialogOpen, setGdocsDialogOpen] = useState(false)
   const [gdocsExport, setGdocsExport] = useState<{
     html: string
     plain: string
   } | null>(null)
+  const gdocsRunIdRef = useRef(0)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
@@ -815,39 +818,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     handleSaveAsPdf()
   }
 
-  // Generate Google-Docs-friendly HTML via the LLM, then open a
-  // dialog so the user can EXPLICITLY copy or download. The previous
-  // version did `await navigator.clipboard.write(...)` silently as
-  // soon as the LLM returned (1-2 minutes later) — which destroyed
-  // whatever the user was holding in the clipboard for actual work
-  // during the wait. Bad UX. The dialog puts the user in control.
-  const handleExportForGoogleDocs = async () => {
-    if (gdocsExporting) return
-    setGdocsExporting(true)
-    const toastId = toast.loading(
-      'Re-authoring for Google Docs (~1 min)… You\'ll get a dialog when it\'s ready.',
-      { duration: 120_000 },
-    )
-    try {
-      const result = await buildHtmlForGoogleDocsPaste(document.id)
-      if (!result) {
-        toast.error(
-          'Could not generate Google Docs HTML. Check that OPENAI_API_KEY is configured and try again.',
-          { id: toastId },
-        )
-        return
+  // Open the dialog FIRST (so the user has explicit context for the
+  // ~1 min wait — they're staring at a modal, not wondering whether
+  // anything is happening), THEN kick off the LLM. Result lands
+  // back in `gdocsExport` and the dialog swaps from loading to
+  // preview + buttons. The run-id ref lets us discard results from
+  // cancelled runs (user closes the dialog before the LLM returns).
+  const handleExportForGoogleDocs = () => {
+    const runId = ++gdocsRunIdRef.current
+    setGdocsExport(null)
+    setGdocsDialogOpen(true)
+    void (async () => {
+      try {
+        const result = await buildHtmlForGoogleDocsPaste(document.id)
+        // User cancelled / restarted — drop this result on the floor.
+        if (runId !== gdocsRunIdRef.current) return
+        if (!result) {
+          toast.error(
+            'Could not generate Google Docs HTML. Check that OPENAI_API_KEY is configured and try again.',
+          )
+          setGdocsDialogOpen(false)
+          return
+        }
+        setGdocsExport(result)
+      } catch (e) {
+        if (runId !== gdocsRunIdRef.current) return
+        console.error('[copy-for-gdocs] failed:', e)
+        toast.error('Generation failed — please try again.')
+        setGdocsDialogOpen(false)
       }
-      setGdocsExport(result)
-      toast.success('Ready — choose Copy or Download.', {
-        id: toastId,
-        duration: 5000,
-      })
-    } catch (e) {
-      console.error('[copy-for-gdocs] failed:', e)
-      toast.error('Generation failed — please try again.', { id: toastId })
-    } finally {
-      setGdocsExporting(false)
-    }
+    })()
   }
 
   // Called from the dialog's Copy button. Clipboard write happens
@@ -873,6 +873,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       await navigator.clipboard.write([item])
       toast.success('Copied! Open a Google Doc and paste (Cmd/Ctrl+V).', { duration: 6000 })
       setGdocsExport(null)
+      setGdocsDialogOpen(false)
     } catch (e) {
       console.error('[copy-for-gdocs] clipboard write failed:', e)
       toast.error(
@@ -898,6 +899,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       duration: 6000,
     })
     setGdocsExport(null)
+    setGdocsDialogOpen(false)
+  }
+
+  // Cancel an in-flight or completed export. Bumps the run-id so any
+  // pending LLM response is discarded (won't pop a stale dialog).
+  const handleGdocsCancel = () => {
+    gdocsRunIdRef.current += 1
+    setGdocsExport(null)
+    setGdocsDialogOpen(false)
   }
 
   const downloadTextFile = (content: string, filename: string, type: string) => {
@@ -2409,26 +2419,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         documentTitle={document.title}
       />
 
-      {/* Google Docs export dialog. Opens AFTER the LLM returns so
-          the user can explicitly choose Copy or Download — never
-          silently overwrite their clipboard during the 1-2 min
-          background job. */}
+      {/* Google Docs export dialog. Opens IMMEDIATELY on click and
+          shows a loading state until the LLM returns (~1 min). Then
+          swaps to a preview + Copy/Download buttons. Opening the
+          dialog up front gives the user explicit context for the
+          wait — they're staring at a modal, not wondering whether
+          anything is happening. Closing the dialog cancels the
+          run via the run-id ref. */}
       <Dialog
-        open={!!gdocsExport}
+        open={gdocsDialogOpen}
         onOpenChange={(open) => {
-          if (!open) setGdocsExport(null)
+          if (!open) handleGdocsCancel()
         }}
       >
         <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Ready for Google Docs</DialogTitle>
+            <DialogTitle>
+              {gdocsExport ? 'Ready for Google Docs' : 'Re-authoring for Google Docs…'}
+            </DialogTitle>
             <DialogDescription>
-              The doc has been re-authored as Google-Docs-friendly HTML.
-              Choose how to use it. Your clipboard is untouched until you
-              click Copy.
+              {gdocsExport
+                ? 'Preview below. Your clipboard is untouched until you click Copy.'
+                : 'AI is re-authoring the doc as Google-Docs-friendly HTML. This usually takes about a minute. Keep this dialog open.'}
             </DialogDescription>
           </DialogHeader>
-          {gdocsExport && (
+          {gdocsExport ? (
             <div
               className="my-3 rounded-md border bg-background overflow-hidden"
               style={{ borderColor: 'var(--border)' }}
@@ -2446,23 +2461,35 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;font-family:system-ui,-apple-system,sans-serif}</style></head><body>${gdocsExport.html}</body></html>`}
               />
             </div>
+          ) : (
+            <div
+              className="my-3 flex flex-col items-center justify-center gap-3 rounded-md border bg-background"
+              style={{ borderColor: 'var(--border)', height: '40vh' }}
+            >
+              <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
+              <p className="text-sm text-muted-foreground">
+                Generating… (typically 30-90 seconds)
+              </p>
+            </div>
           )}
           <DialogFooter className="gap-2 sm:justify-end">
-            <Button
-              variant="outline"
-              onClick={() => setGdocsExport(null)}
-            >
+            <Button variant="outline" onClick={handleGdocsCancel}>
               Cancel
             </Button>
             <Button
               variant="outline"
               onClick={handleGdocsDownload}
+              disabled={!gdocsExport}
               className="gap-2"
             >
               <Download className="size-4" />
               Download .html
             </Button>
-            <Button onClick={handleGdocsCopy} className="gap-2">
+            <Button
+              onClick={handleGdocsCopy}
+              disabled={!gdocsExport}
+              className="gap-2"
+            >
               <FileText className="size-4" />
               Copy to clipboard
             </Button>
@@ -2822,20 +2849,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={handleExportForGoogleDocs}
-                  disabled={gdocsExporting}
+                  disabled={gdocsDialogOpen}
                   className="gap-2"
                 >
                   <FileText className="size-4" />
                   <div className="flex flex-col">
-                    <span>
-                      {gdocsExporting
-                        ? 'Generating Google Docs HTML…'
-                        : 'Google Docs (HTML)'}
-                    </span>
+                    <span>Google Docs (HTML)</span>
                     <span className="text-xs text-muted-foreground">
-                      {gdocsExporting
-                        ? 'You\'ll get a Copy/Download dialog when ready'
-                        : 'AI re-authors the doc — ~1 min, then choose Copy or Download'}
+                      AI re-authors the doc (~1 min) — opens a preview
                     </span>
                   </div>
                 </DropdownMenuItem>
