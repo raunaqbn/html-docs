@@ -739,7 +739,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       toast.success(
         result.rollbackVersionNumber
           ? `Document beautified. Rollback saved as Version ${result.rollbackVersionNumber}.`
-          : 'Document beautified. A rollback version was saved.',
+          : result.rollbackDocumentId
+            ? 'Document beautified. Version History was unavailable, so a private rollback copy was added to your library.'
+            : 'Document beautified. A rollback version was saved.',
       )
     } catch (error) {
       console.error('[document-viewer] Beautify failed:', error)

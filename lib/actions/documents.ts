@@ -48,6 +48,7 @@ export type BeautifyDocumentResult =
       ok: true
       document: DocumentWithRegions
       rollbackVersionNumber: number | null
+      rollbackDocumentId: string | null
     }
   | { ok: false; error: string }
 
@@ -1754,6 +1755,55 @@ async function createDocumentVersionSnapshotAdmin(
   return nextVersion
 }
 
+async function createRollbackDocumentCopyAdmin(
+  admin: ReturnType<typeof createAdminClient>,
+  document: Document,
+  regions: Array<Pick<EditableRegion, 'region_key' | 'content'>>,
+  ownerId: string,
+): Promise<string | null> {
+  const timestamp = new Date().toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+  const { data: backup, error: backupError } = await admin
+    .from('documents')
+    .insert({
+      owner_id: ownerId,
+      title: `Rollback copy: ${document.title} (${timestamp})`,
+      html_content: document.html_content,
+      visibility: 'private',
+      is_blank: Boolean(document.is_blank),
+    })
+    .select('id')
+    .single()
+
+  if (backupError || !backup) {
+    console.error('[v0] Beautify rollback document insert error:', backupError)
+    return null
+  }
+
+  const backupRows = regions.map((region) => ({
+    document_id: backup.id,
+    region_key: region.region_key,
+    content: region.content,
+  }))
+
+  if (backupRows.length > 0) {
+    try {
+      await insertRegionsBatched(admin, backupRows)
+    } catch (error) {
+      console.error('[v0] Beautify rollback document region insert error:', error)
+      await admin.from('documents').delete().eq('id', backup.id)
+      return null
+    }
+  }
+
+  await bustDocumentCache(backup.id)
+  return backup.id
+}
+
 async function canBeautifyDocument(
   admin: ReturnType<typeof createAdminClient>,
   documentId: string,
@@ -1839,10 +1889,14 @@ export async function beautifyDocument(
       documentId,
       user.id,
     )
-    if (!rollbackVersionNumber) {
+    const rollbackDocumentId = rollbackVersionNumber
+      ? null
+      : await createRollbackDocumentCopyAdmin(admin, document as Document, oldRegions, user.id)
+
+    if (!rollbackVersionNumber && !rollbackDocumentId) {
       return {
         ok: false,
-        error: 'Could not save a rollback version, so the document was not transformed.',
+        error: 'Could not save a rollback version or backup copy, so the document was not transformed.',
       }
     }
 
@@ -1961,6 +2015,7 @@ export async function beautifyDocument(
         regions: updatedRegions,
       } as DocumentWithRegions,
       rollbackVersionNumber,
+      rollbackDocumentId,
     }
   } catch (error) {
     console.error('[v0] Beautify document error:', error)

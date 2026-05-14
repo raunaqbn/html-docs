@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { type ChangeEvent, useEffect, useState } from 'react'
 import { Loader2, RotateCcw, Wand2 } from 'lucide-react'
 import {
   Dialog,
@@ -50,7 +50,7 @@ export function BeautifyDocumentDialog({
   }, [open])
 
   return (
-    <Dialog open={open} onOpenChange={(next) => {
+    <Dialog open={open} onOpenChange={(next: boolean) => {
       if (!isTransforming) onOpenChange(next)
     }}>
       <DialogContent className="sm:max-w-xl">
@@ -61,7 +61,8 @@ export function BeautifyDocumentDialog({
           <DialogTitle>Beautify with AI</DialogTitle>
           <DialogDescription>
             Transform this document into a polished editable HTML layout. The current
-            version is saved first, so you can restore it from Version History.
+            version is saved first, so you can restore it from Version History or
+            from a private rollback copy in your library.
           </DialogDescription>
         </DialogHeader>
 
@@ -72,7 +73,7 @@ export function BeautifyDocumentDialog({
             </label>
             <Select
               value={template}
-              onValueChange={(value) => setTemplate(value as BeautifyTemplateId)}
+              onValueChange={(value: string) => setTemplate(value as BeautifyTemplateId)}
               disabled={isTransforming}
             >
               <SelectTrigger className="w-full">
@@ -97,7 +98,7 @@ export function BeautifyDocumentDialog({
             </label>
             <Textarea
               value={instructions}
-              onChange={(event) => setInstructions(event.target.value)}
+              onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInstructions(event.target.value)}
               disabled={isTransforming}
               rows={4}
               placeholder="Optional: make it feel like a board memo, use a quieter palette, turn it into slides, preserve the table structure..."
@@ -109,7 +110,8 @@ export function BeautifyDocumentDialog({
             <div className="space-y-1">
               <p>
                 Rollback is automatic: the pre-transform document is saved to
-                Version History before the AI call runs.
+                Version History before the AI call runs. If that snapshot cannot
+                be saved, we create a private rollback copy instead.
               </p>
               <p>
                 Existing comment anchors may not line up after the layout changes.
