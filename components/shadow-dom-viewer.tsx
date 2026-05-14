@@ -731,6 +731,44 @@ export function ShadowDomViewer({
       })
     })
 
+    const handleBlankCanvasClick = (e: MouseEvent) => {
+      if (!isBlank || readOnly || e.button !== 0 || e.defaultPrevented) return
+
+      const target = e.target as Element | null
+      if (!target) return
+      if (target.closest('[data-editable-region]')) return
+
+      const canvas = shadowRoot.querySelector('article[data-blank-doc], .shadow-content')
+      if (!canvas?.contains(target)) return
+
+      const editables = Array.from(
+        shadowRoot.querySelectorAll('[data-editable-region]'),
+      ) as HTMLElement[]
+      if (editables.length === 0) return
+
+      const clickY = e.clientY
+      let candidate = editables[0]
+      for (const editable of editables) {
+        const rect = editable.getBoundingClientRect()
+        if (clickY >= rect.top - 4 && clickY <= rect.bottom + 4) {
+          candidate = editable
+          break
+        }
+        if (rect.top <= clickY) {
+          candidate = editable
+          continue
+        }
+        break
+      }
+
+      e.preventDefault()
+      focusEditableAtEnd(shadowRoot, candidate)
+      const regionKey = candidate.getAttribute('data-editable-region')
+      if (regionKey) onRegionFocusRef.current?.(regionKey)
+    }
+
+    shadowRoot.addEventListener('click', handleBlankCanvasClick)
+
     // Initialize interactive patterns (countdown, tabs, accordions, etc.)
     // Clean up previous patterns first
     interactivePatternsRef.current.forEach(p => p.cleanup())
@@ -748,6 +786,10 @@ export function ShadowDomViewer({
       } catch (e) {
         console.warn('[shadow-dom-viewer] caret restore failed:', e)
       }
+    }
+
+    return () => {
+      shadowRoot.removeEventListener('click', handleBlankCanvasClick)
     }
 
   // Only rebuild Shadow DOM when html changes (not on every regions update)
@@ -1460,6 +1502,26 @@ function restoreShadowCaret(shadowRoot: ShadowRoot, saved: SavedCaret): void {
   } catch {
     /* selection API can throw when the new tree is in an odd state;
        caller's focusRegionKey path remains the safety net. */
+  }
+}
+
+function focusEditableAtEnd(shadowRoot: ShadowRoot, regionEl: HTMLElement): void {
+  const editable =
+    regionEl.tagName === 'DIV' && regionEl.classList.contains('todo')
+      ? (regionEl.querySelector('span') ?? regionEl)
+      : regionEl
+
+  regionEl.focus({ preventScroll: true })
+  const range = document.createRange()
+  range.selectNodeContents(editable)
+  range.collapse(false)
+
+  const sel =
+    (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+    window.getSelection()
+  if (sel) {
+    sel.removeAllRanges()
+    sel.addRange(range)
   }
 }
 

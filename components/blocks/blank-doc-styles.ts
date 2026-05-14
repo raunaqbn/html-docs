@@ -29,15 +29,22 @@ export const BLANK_DOC_STYLESHEET = `
   background: #faf9f5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  cursor: text;
+}
+
+.shadow-content {
+  min-height: calc(100vh - 150px);
 }
 
 article[data-blank-doc] {
   max-width: 740px;
+  min-height: calc(100vh - 150px);
   margin: 0 auto;
   padding: 64px 56px 200px;
   font-size: 16px;
   line-height: 1.65;
   background: #faf9f5;
+  cursor: text;
 }
 
 @media (max-width: 640px) {
