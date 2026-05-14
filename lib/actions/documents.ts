@@ -1472,15 +1472,21 @@ export async function deleteDocument(id: string) {
 }
 
 /**
- * Get rendered HTML for a document. Admins go through the service-role
- * client so download / present work for any doc regardless of owner.
+ * Get rendered HTML for a document. Always uses the service-role admin
+ * client because callers are responsible for their own auth gating:
+ *   • /site/[slug]   — already verified the slug is published
+ *   • /p/[id]        — already verified isOwner / isPublic / isUnlistedWithToken
+ *   • document-viewer download — user is already on the editor with a session
+ *
+ * The previous version routed non-admin reads through the per-request user
+ * client, which returned no rows for logged-out visitors of published
+ * pages — so /site/<slug> served a 404 to anyone not signed in. The user
+ * client's anon role lacks read access on `documents` even with RLS off
+ * (Supabase tables default to "authenticated only" until grants are
+ * adjusted).
  */
 export async function getRenderedHtml(documentId: string): Promise<string> {
-  const userClient = await createClient()
-  const {
-    data: { user },
-  } = await userClient.auth.getUser()
-  const client = isAdmin(user) ? createAdminClient() : userClient
+  const client = createAdminClient()
 
   const { data: document, error: docError } = await client
     .from('documents')
