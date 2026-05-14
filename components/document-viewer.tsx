@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon, Wand2 } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon, Wand2, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -2182,25 +2182,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-64">
                     <DropdownMenuItem
-                      onClick={() => {
-                        if (user) {
-                          setShowBeautifyDialog(true)
-                        } else {
-                          setShowSignInPrompt(true)
-                        }
-                      }}
-                      disabled={isShared || isBeautifying}
-                      className="gap-2"
-                    >
-                      <Wand2 className="size-4" />
-                      <div className="flex flex-col">
-                        <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
-                        <span className="text-xs text-muted-foreground">
-                          Transform this doc and save a rollback version
-                        </span>
-                      </div>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
                       onClick={handleRedetectRegions}
                       disabled={isRedetecting || isShared}
                       className="gap-2"
@@ -2274,6 +2255,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 }
                 autoOpen={autoOpenPublish}
               />
+            )}
+
+            {/* Beautify with AI — quick action beside publish/share. */}
+            {!isShared && (
+              <button
+                onClick={() => {
+                  if (isBeautifying) return
+                  if (user) {
+                    setShowBeautifyDialog(true)
+                  } else {
+                    setShowSignInPrompt(true)
+                  }
+                }}
+                disabled={isBeautifying}
+                className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                title={isBeautifying ? 'Beautifying document...' : 'Beautify with AI'}
+                aria-label={isBeautifying ? 'Beautifying document' : 'Beautify with AI'}
+              >
+                {isBeautifying ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Wand2 className="size-4" />
+                )}
+              </button>
             )}
 
             {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
