@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2 } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -51,7 +51,7 @@ import {
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import { perf } from '@/lib/perf'
 import { htmlToMarkdown } from '@/lib/export/markdown'
-import { EditableTitle } from '@/components/editable-title'
+import { EditableTitle, type EditableTitleHandle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
 import {
   DropdownMenu,
@@ -143,6 +143,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
+  const titleRef = useRef<EditableTitleHandle>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
   const blankAutofocusDoneRef = useRef(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
@@ -2211,19 +2212,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 sm:gap-2">
                 <EditableTitle
+                  ref={titleRef}
                   as="h1"
                   value={document.title}
                   onSave={handleRenameDoc}
                   readOnly={isShared}
+                  editOnClick={false}
                   placeholder="Untitled"
                   className="text-base sm:text-lg font-medium text-foreground truncate min-w-0 max-w-[420px]"
                 />
-                <button className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block" title="Star">
-                  <Star className="size-4 text-muted-foreground" />
-                </button>
-                <button className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block" title="Move">
-                  <FolderOpen className="size-4 text-muted-foreground" />
-                </button>
+                {!isShared && (
+                  <button
+                    onClick={() => titleRef.current?.startEditing()}
+                    className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block"
+                    title="Rename"
+                    aria-label="Rename document"
+                  >
+                    <Pencil className="size-4 text-muted-foreground" />
+                  </button>
+                )}
               </div>
               {/* Menu bar — Tools is the only entry that does anything;
                   the dummy File / Edit / View / Insert / Format / Help

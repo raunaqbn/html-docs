@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
+import type React from 'react'
 import {
   FileText,
   Sparkles,
@@ -29,8 +30,6 @@ import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
 } from '@/components/ui/carousel'
 
 const GOOGLE_DOC_IMPORT_STEPS = [
@@ -295,8 +294,8 @@ export function LandingPage() {
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-2.5 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-3 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2 min-w-0">
             <FileText className="size-5 text-accent shrink-0" />
             <span className="font-semibold truncate">HTML Docs</span>
@@ -306,7 +305,7 @@ export function LandingPage() {
               href="/learn"
               className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
-              Learn
+              Guide
             </Link>
             <UserMenu />
           </nav>
@@ -455,7 +454,7 @@ export function LandingPage() {
                         ) : heroHtml && !looksLikeHtmlMarkup(heroHtml) ? (
                           'Sign in'
                         ) : (
-                          'Import'
+                          'Go'
                         )}
                       </button>
                     </div>
@@ -612,6 +611,35 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* Key takeaways */}
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-9">
+          <p className="eyebrow mb-2">Key takeaways</p>
+          <div className="grid gap-4 md:grid-cols-4">
+            <TakeawayItem
+              icon={<Users className="size-4" />}
+              title="Collaborate live"
+              body="Work with multiplayer cursors, comments, and version history."
+            />
+            <TakeawayItem
+              icon={<MessageSquare className="size-4" />}
+              title="Keep context"
+              body="Turn messy docs into editable regions without losing discussion."
+            />
+            <TakeawayItem
+              icon={<Eye className="size-4" />}
+              title="Share broadly"
+              body="Viewers can open shared pages without creating an account."
+            />
+            <TakeawayItem
+              icon={<Globe2 className="size-4" />}
+              title="Publish fast"
+              body="Ship a public web page and keep editing from your library."
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Testimonials */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-8 md:py-9">
@@ -657,36 +685,50 @@ export function LandingPage() {
                 />
               </CarouselItem>
             </CarouselContent>
-            <CarouselPrevious className="-top-10 right-10 left-auto translate-y-0" />
-            <CarouselNext className="-top-10 right-0 left-auto translate-y-0" />
           </Carousel>
         </div>
       </section>
 
-      {/* Reassurance Row */}
-      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-7">
-          <div className="flex flex-wrap items-center justify-center gap-6 md:gap-12 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <Users className="size-4 text-accent" />
-              <span>Real-time multiplayer cursors</span>
+      {/* Contact */}
+      <section>
+        <div className="mx-auto max-w-6xl px-8 py-8">
+          <div className="flex flex-col gap-3 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border)' }}>
+            <div>
+              <p className="eyebrow mb-1">Contact information</p>
+              <h2 className="font-serif text-xl font-semibold tracking-tight">
+                Questions, feedback, or a document that will not convert?
+              </h2>
             </div>
-            <div className="flex items-center gap-2">
-              <MessageSquare className="size-4 text-accent" />
-              <span>Comments and version history</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Eye className="size-4 text-accent" />
-              <span>No account required to view</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Globe2 className="size-4 text-accent" />
-              <span>Publish as a public website</span>
-            </div>
+            <a
+              href="mailto:support@html-docs.com"
+              className="inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+            >
+              support@html-docs.com
+            </a>
           </div>
         </div>
       </section>
     </main>
+  )
+}
+
+function TakeawayItem({
+  icon,
+  title,
+  body,
+}: {
+  icon: React.ReactNode
+  title: string
+  body: string
+}) {
+  return (
+    <div className="rounded-lg border bg-card/70 p-4" style={{ borderColor: 'var(--border)' }}>
+      <div className="mb-3 flex size-8 items-center justify-center rounded-md bg-accent/10 text-accent">
+        {icon}
+      </div>
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{body}</p>
+    </div>
   )
 }
 

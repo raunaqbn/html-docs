@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   ArrowRight,
+  ArrowLeft,
   ExternalLink,
   FileText,
   Globe,
@@ -48,7 +49,7 @@ export function LearnContent() {
 
   return (
     <main className="min-h-screen bg-background">
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2 min-w-0">
             <FileText className="size-5 text-accent shrink-0" />
@@ -60,7 +61,7 @@ export function LearnContent() {
               className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
               aria-current="page"
             >
-              Learn
+              Guide
             </Link>
             {user ? (
               <>
@@ -86,6 +87,13 @@ export function LearnContent() {
 
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-12">
+          <Link
+            href={user ? '/documents' : '/'}
+            className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent transition-colors hover:text-accent-deep"
+          >
+            <ArrowLeft className="size-4" />
+            {user ? 'Back to library' : 'Back to home'}
+          </Link>
           <p className="eyebrow mb-2">Get oriented</p>
           <h1 className="font-serif text-3xl md:text-5xl font-semibold tracking-tight leading-[1.05] mb-4">
             See what HTML&nbsp;Docs can do.
@@ -115,9 +123,9 @@ export function LearnContent() {
       </section>
 
       <section className="mx-auto max-w-6xl px-8 py-12">
-        <p className="eyebrow mb-2">Features</p>
-        <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1] mb-6">
-          Tips & tricks
+          <p className="eyebrow mb-2">Feature guide</p>
+          <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1] mb-6">
+          Shortcuts worth knowing
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

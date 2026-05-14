@@ -22,6 +22,7 @@ export function HeroSection() {
   const router = useRouter()
   const [creatingBlank, setCreatingBlank] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [importMode, setImportMode] = useState<'link' | 'upload' | 'paste'>('link')
 
   async function handleCreateBlank() {
     if (creatingBlank) return
@@ -60,13 +61,19 @@ export function HeroSection() {
             title="Import Google Doc"
             description="Paste a Google Doc, Slides, or web URL."
             primary
-            onClick={() => setImportOpen(true)}
+            onClick={() => {
+              setImportMode('link')
+              setImportOpen(true)
+            }}
           />
           <HeroCard
             icon={<Upload className="size-5" />}
             title="Import document"
             description="Drop .html or paste text, images, or markup."
-            onClick={() => setImportOpen(true)}
+            onClick={() => {
+              setImportMode('paste')
+              setImportOpen(true)
+            }}
           />
           <HeroCard
             icon={<FilePlus2 className="size-5" />}
@@ -86,6 +93,7 @@ export function HeroSection() {
           onImport={handleImportComplete}
           hideTrigger
           openInNewTab
+          initialMode={importMode}
         />
       </div>
     </section>
@@ -111,17 +119,13 @@ function HeroCard({
     <button
       onClick={onClick}
       disabled={loading}
-      className={
-        primary
-          ? 'group flex flex-col items-start gap-2 p-5 rounded-xl border-2 border-accent/30 bg-accent/5 hover:bg-accent/10 hover:border-accent/50 transition-colors text-left disabled:opacity-60 disabled:cursor-not-allowed'
-          : 'group flex flex-col items-start gap-2 p-5 rounded-xl border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-colors text-left disabled:opacity-60 disabled:cursor-not-allowed'
-      }
+      className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-accent/50 hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-60"
     >
       <div
         className={
           primary
             ? 'size-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center'
-            : 'size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center group-hover:text-foreground transition-colors'
+            : 'size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center transition-colors group-hover:bg-accent/10 group-hover:text-accent'
         }
       >
         {loading ? <Loader2 className="size-5 animate-spin" /> : icon}

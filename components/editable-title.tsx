@@ -30,6 +30,8 @@ interface EditableTitleProps {
   onEditingChange?: (editing: boolean) => void
   /** Disable click-to-edit. Read-only mode. */
   readOnly?: boolean
+  /** When false, callers must use the exposed edit button/handle. */
+  editOnClick?: boolean
   /** Tag the static (non-editing) display uses. */
   as?: 'h1' | 'h2' | 'h3' | 'span'
 }
@@ -58,6 +60,7 @@ export const EditableTitle = forwardRef<EditableTitleHandle, EditableTitleProps>
       className = '',
       onEditingChange,
       readOnly = false,
+      editOnClick = true,
       as = 'h1',
     },
     ref,
@@ -73,21 +76,24 @@ export const EditableTitle = forwardRef<EditableTitleHandle, EditableTitleProps>
       if (!editing) setDraft(value)
     }, [value, editing])
 
-    useImperativeHandle(
-      ref,
-      () => ({
-        startEditing: () => {
-          if (!readOnly) setEditing(true)
-        },
-      }),
-      [readOnly],
-    )
-
-    const beginEditing = useCallback(() => {
+    const startEditing = useCallback(() => {
       if (readOnly) return
       setEditing(true)
       onEditingChange?.(true)
     }, [readOnly, onEditingChange])
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        startEditing,
+      }),
+      [startEditing],
+    )
+
+    const beginEditing = useCallback(() => {
+      if (!editOnClick) return
+      startEditing()
+    }, [editOnClick, startEditing])
 
     const exitEditing = useCallback(
       (commit: boolean) => {
@@ -128,11 +134,13 @@ export const EditableTitle = forwardRef<EditableTitleHandle, EditableTitleProps>
             className +
             (readOnly
               ? ''
-              : ' cursor-text rounded-sm hover:bg-muted/40 transition-colors px-1 -mx-1')
+              : editOnClick
+                ? ' cursor-text rounded-sm hover:bg-muted/40 transition-colors px-1 -mx-1'
+                : ' px-1 -mx-1')
           }
           // Inline title — the static element is also interactive in
           // edit mode, so spell out the role to assistive tech.
-          {...(readOnly ? {} : { role: 'button', tabIndex: 0 })}
+          {...(readOnly || !editOnClick ? {} : { role: 'button', tabIndex: 0 })}
           onKeyDown={(e) => {
             if (readOnly) return
             // Enter or Space to enter edit mode via keyboard nav.
@@ -141,7 +149,7 @@ export const EditableTitle = forwardRef<EditableTitleHandle, EditableTitleProps>
               beginEditing()
             }
           }}
-          title={readOnly ? undefined : 'Click to rename'}
+          title={readOnly ? undefined : editOnClick ? 'Click to rename' : undefined}
         >
           {value || placeholder}
         </Tag>

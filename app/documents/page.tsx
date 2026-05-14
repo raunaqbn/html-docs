@@ -40,7 +40,7 @@ export default async function DocumentsPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
+      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
           <Link href="/documents" className="flex items-center gap-2 min-w-0">
             <FileText className="size-5 text-accent shrink-0" />
@@ -51,7 +51,7 @@ export default async function DocumentsPage() {
               href="/learn"
               className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
-              Learn
+              Guide
             </Link>
             <UserMenu />
           </nav>
@@ -72,7 +72,7 @@ export default async function DocumentsPage() {
             href="/learn"
             className="text-sm font-medium text-accent hover:text-accent-deep transition-colors inline-flex items-center gap-1"
           >
-            Tips & shortcuts <ArrowRight className="size-3.5" />
+            Feature guide <ArrowRight className="size-3.5" />
           </Link>
         </div>
       </section>
@@ -90,7 +90,7 @@ export default async function DocumentsPage() {
               href="/learn"
               className="text-xs font-medium text-accent hover:text-accent-deep inline-flex items-center gap-1"
             >
-              See all <ArrowRight className="size-3" />
+              Open guide <ArrowRight className="size-3" />
             </Link>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

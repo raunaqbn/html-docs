@@ -41,6 +41,7 @@ interface ImportDialogProps {
    * straight into the editor in the same tab.
    */
   openInNewTab?: boolean
+  initialMode?: ImportMode
 }
 
 type ImportMode = 'link' | 'upload' | 'paste'
@@ -120,10 +121,18 @@ function getLinkImportSteps(type: DetectedLinkType | null): string[] {
   }
 }
 
-export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, prefillHtml, hideTrigger, openInNewTab }: ImportDialogProps) {
+export function ImportDialog({
+  onImport,
+  open: controlledOpen,
+  onOpenChange,
+  prefillHtml,
+  hideTrigger,
+  openInNewTab,
+  initialMode = 'link',
+}: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
-  const [mode, setMode] = useState<ImportMode>('link')
+  const [mode, setMode] = useState<ImportMode>(initialMode)
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
   const [url, setUrl] = useState('')
@@ -149,6 +158,11 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
       setHtmlContent(prefillHtml)
     }
   }, [prefillHtml, isOpen])
+
+  useEffect(() => {
+    if (!isOpen || prefillHtml) return
+    setMode(initialMode)
+  }, [initialMode, isOpen, prefillHtml])
 
   useEffect(() => {
     const canFetchTitle = mode === 'link' && (isGoogleDocsUrl(url) || isGoogleSlidesUrl(url))
@@ -278,7 +292,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
     setTitleTouched(false)
     setIsFetchingGoogleTitle(false)
     setGoogleProgressStep(0)
-    setMode('link')
+    setMode(initialMode)
   }
 
   const handlePaste = async () => {
@@ -321,7 +335,7 @@ export function ImportDialog({ onImport, open: controlledOpen, onOpenChange, pre
         <DialogTrigger asChild>
           <button className="flex items-center gap-2 px-4 py-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-medium">
             <Upload className="size-4" />
-            Import
+            Go
           </button>
         </DialogTrigger>
       )}
@@ -594,7 +608,7 @@ Or paste screenshots and full HTML markup."
                 {mode === 'link' ? 'Processing...' : 'Importing...'}
               </>
             ) : (
-              mode === 'link' ? 'Import Link' : 'Import Document'
+              'Go'
             )}
           </button>
         </div>
