@@ -64,6 +64,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { PublishPopover } from '@/components/publish-popover'
 import { BeautifyDocumentDialog } from '@/components/beautify-document-dialog'
 import { useAuth } from '@/lib/auth-context'
@@ -196,6 +204,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
+  // Google Docs export dialog state. While the LLM is running we
+  // keep `gdocsExporting=true`. When it completes we stash the
+  // result here and open the dialog so the user can EXPLICITLY
+  // choose to copy or download — never silently overwrite their
+  // clipboard during a 1-2 minute background job (which is what
+  // the previous flow did, and burned the user mid-paste).
+  const [gdocsExporting, setGdocsExporting] = useState(false)
+  const [gdocsExport, setGdocsExport] = useState<{
+    html: string
+    plain: string
+  } | null>(null)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
@@ -796,61 +815,89 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     handleSaveAsPdf()
   }
 
-  // Copy HTML to clipboard formatted for Google Docs paste import.
-  // Google Docs has a high-fidelity HTML paste importer that beats
-  // anything we'd get from generating .docx via html-to-docx — so we
-  // skip the file-export route entirely and just let the user paste.
-  //
-  // Latency-sensitive: clipboard.write must be called within the user
-  // gesture (the click). Modern browsers (Chrome, Safari ≥16.4,
-  // Firefox ≥127) accept a Promise<Blob> inside ClipboardItem and
-  // hold the gesture until the promise resolves, so the
-  // server-action call inside is fine. For older browsers, we
-  // fallback to fetching first then writing.
-  const handleCopyForGoogleDocs = async () => {
-    if (typeof navigator === 'undefined' || !navigator.clipboard?.write) {
-      toast.error('Your browser doesn\'t support clipboard copy. Try Cmd/Ctrl+C from the editor instead.')
-      return
-    }
-
-    const ClipboardItemCtor =
-      (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem
-    if (!ClipboardItemCtor) {
-      toast.error('Your browser doesn\'t support rich clipboard copy.')
-      return
-    }
-
-    // The LLM rewrite typically takes 5-15s. Show a loading toast
-    // with explicit duration messaging so the user doesn't think
-    // the click is broken.
-    const toastId = toast.loading('Optimizing for Google Docs… (~10s)')
+  // Generate Google-Docs-friendly HTML via the LLM, then open a
+  // dialog so the user can EXPLICITLY copy or download. The previous
+  // version did `await navigator.clipboard.write(...)` silently as
+  // soon as the LLM returned (1-2 minutes later) — which destroyed
+  // whatever the user was holding in the clipboard for actual work
+  // during the wait. Bad UX. The dialog puts the user in control.
+  const handleExportForGoogleDocs = async () => {
+    if (gdocsExporting) return
+    setGdocsExporting(true)
+    const toastId = toast.loading(
+      'Re-authoring for Google Docs (~1 min)… You\'ll get a dialog when it\'s ready.',
+      { duration: 120_000 },
+    )
     try {
       const result = await buildHtmlForGoogleDocsPaste(document.id)
       if (!result) {
         toast.error(
-          'Could not build the HTML for Google Docs. Check that OPENAI_API_KEY is configured and try again.',
+          'Could not generate Google Docs HTML. Check that OPENAI_API_KEY is configured and try again.',
           { id: toastId },
         )
         return
       }
-      const item = new ClipboardItemCtor({
-        'text/html': new Blob([result.html], { type: 'text/html' }),
-        'text/plain': new Blob([result.plain], { type: 'text/plain' }),
+      setGdocsExport(result)
+      toast.success('Ready — choose Copy or Download.', {
+        id: toastId,
+        duration: 5000,
       })
-      await navigator.clipboard.write([item])
-      toast.success(
-        'Copied! Open a Google Doc and paste (Cmd/Ctrl+V).',
-        { id: toastId, duration: 6000 },
-      )
     } catch (e) {
       console.error('[copy-for-gdocs] failed:', e)
+      toast.error('Generation failed — please try again.', { id: toastId })
+    } finally {
+      setGdocsExporting(false)
+    }
+  }
+
+  // Called from the dialog's Copy button. Clipboard write happens
+  // inside this user-gesture handler, so browsers consistently
+  // accept it without a permission prompt.
+  const handleGdocsCopy = async () => {
+    if (!gdocsExport) return
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.write) {
+      toast.error('Your browser doesn\'t support clipboard copy. Use Download instead.')
+      return
+    }
+    const ClipboardItemCtor =
+      (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem
+    if (!ClipboardItemCtor) {
+      toast.error('Your browser doesn\'t support rich clipboard copy. Use Download instead.')
+      return
+    }
+    try {
+      const item = new ClipboardItemCtor({
+        'text/html': new Blob([gdocsExport.html], { type: 'text/html' }),
+        'text/plain': new Blob([gdocsExport.plain], { type: 'text/plain' }),
+      })
+      await navigator.clipboard.write([item])
+      toast.success('Copied! Open a Google Doc and paste (Cmd/Ctrl+V).', { duration: 6000 })
+      setGdocsExport(null)
+    } catch (e) {
+      console.error('[copy-for-gdocs] clipboard write failed:', e)
       toast.error(
         e instanceof Error && e.name === 'NotAllowedError'
-          ? 'Clipboard access denied. Click the button again, then approve.'
-          : 'Copy failed — please try again.',
-        { id: toastId },
+          ? 'Clipboard access denied. Try again or use Download.'
+          : 'Copy failed — try Download instead.',
       )
     }
+  }
+
+  // Called from the dialog's Download button. Triggers a browser
+  // download for the .html file so the user can drag it into Google
+  // Drive (which auto-converts on import) or open in a browser tab
+  // and copy from there. No clipboard side-effects.
+  const handleGdocsDownload = () => {
+    if (!gdocsExport) return
+    downloadTextFile(
+      gdocsExport.html,
+      `${safeExportName(document.title)}-for-google-docs.html`,
+      'text/html;charset=utf-8',
+    )
+    toast.success('Downloaded. Drag the file into Google Drive to import.', {
+      duration: 6000,
+    })
+    setGdocsExport(null)
   }
 
   const downloadTextFile = (content: string, filename: string, type: string) => {
@@ -2362,6 +2409,67 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         documentTitle={document.title}
       />
 
+      {/* Google Docs export dialog. Opens AFTER the LLM returns so
+          the user can explicitly choose Copy or Download — never
+          silently overwrite their clipboard during the 1-2 min
+          background job. */}
+      <Dialog
+        open={!!gdocsExport}
+        onOpenChange={(open) => {
+          if (!open) setGdocsExport(null)
+        }}
+      >
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Ready for Google Docs</DialogTitle>
+            <DialogDescription>
+              The doc has been re-authored as Google-Docs-friendly HTML.
+              Choose how to use it. Your clipboard is untouched until you
+              click Copy.
+            </DialogDescription>
+          </DialogHeader>
+          {gdocsExport && (
+            <div
+              className="my-3 rounded-md border bg-background overflow-hidden"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div
+                className="px-3 py-1.5 text-xs text-muted-foreground border-b"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                Preview
+              </div>
+              <iframe
+                title="Google Docs export preview"
+                className="w-full"
+                style={{ height: '40vh', background: 'white' }}
+                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;font-family:system-ui,-apple-system,sans-serif}</style></head><body>${gdocsExport.html}</body></html>`}
+              />
+            </div>
+          )}
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setGdocsExport(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleGdocsDownload}
+              className="gap-2"
+            >
+              <Download className="size-4" />
+              Download .html
+            </Button>
+            <Button onClick={handleGdocsCopy} className="gap-2">
+              <FileText className="size-4" />
+              Copy to clipboard
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <BeautifyDocumentDialog
         open={showBeautifyDialog}
         onOpenChange={setShowBeautifyDialog}
@@ -2712,12 +2820,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     </span>
                   </div>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleCopyForGoogleDocs} className="gap-2">
+                <DropdownMenuItem
+                  onClick={handleExportForGoogleDocs}
+                  disabled={gdocsExporting}
+                  className="gap-2"
+                >
                   <FileText className="size-4" />
                   <div className="flex flex-col">
-                    <span>Copy for Google Docs</span>
+                    <span>
+                      {gdocsExporting
+                        ? 'Generating Google Docs HTML…'
+                        : 'Google Docs (HTML)'}
+                    </span>
                     <span className="text-xs text-muted-foreground">
-                      AI re-authors for clean Google Docs paste (~10s)
+                      {gdocsExporting
+                        ? 'You\'ll get a Copy/Download dialog when ready'
+                        : 'AI re-authors the doc — ~1 min, then choose Copy or Download'}
                     </span>
                   </div>
                 </DropdownMenuItem>

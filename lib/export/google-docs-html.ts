@@ -105,7 +105,55 @@ function postSanitize(html: string): string {
   }
   // Defense in depth — same strips as preSanitize in case the LLM
   // copied them through.
-  return preSanitize(stripped)
+  stripped = preSanitize(stripped)
+  // Strip stray page-background colors from text elements. The LLM
+  // is told not to set bg on h1-h6/p/ul/ol/li/span/a but sometimes
+  // it does anyway (especially on a heading mirroring the source's
+  // page bg). Without this, Google Docs paste shows ugly highlight
+  // rectangles behind the text. Cards / blockquotes / code blocks /
+  // table cells keep their bg.
+  stripped = stripPageBackgrounds(stripped)
+  return stripped
+}
+
+const TEXT_BG_TAGS = new Set([
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'p', 'ul', 'ol', 'li',
+  'span', 'a', 'strong', 'em', 'u', 's',
+  'article', 'section', 'header', 'footer', 'nav', 'main',
+])
+
+/**
+ * Walk the HTML string and strip `background` / `background-color`
+ * declarations from any element whose tag is in TEXT_BG_TAGS. Cards
+ * and other tags (blockquote, pre, td, th, div, aside) keep their
+ * bg — those are the elements where bg is intentional.
+ *
+ * Cheap regex-based pass over `style="..."` attributes. Doesn't
+ * use a real parser because the LLM output is always our own
+ * shape (no nested style attributes, no comments inside style).
+ */
+function stripPageBackgrounds(html: string): string {
+  return html.replace(
+    /<([a-z][a-z0-9]*)\b([^>]*?)\sstyle\s*=\s*("|')([^"']*)\3([^>]*)>/gi,
+    (match, tag, before, _quote, styleVal, after) => {
+      const lowerTag = tag.toLowerCase()
+      if (!TEXT_BG_TAGS.has(lowerTag)) return match
+      const cleaned = styleVal
+        // Remove background-color: ...; (with optional trailing ;)
+        .replace(/(?:^|;)\s*background-color\s*:[^;]*;?/gi, '')
+        // Remove background: ...; (the shorthand)
+        .replace(/(?:^|;)\s*background\s*:[^;]*;?/gi, '')
+        .trim()
+        .replace(/^;|;$/g, '')
+        .trim()
+      if (!cleaned) {
+        // Whole style attribute was just bg — drop it entirely.
+        return `<${tag}${before}${after}>`
+      }
+      return `<${tag}${before} style="${cleaned}"${after}>`
+    },
+  )
 }
 
 async function callOpenAIForGoogleDocsRewrite(
@@ -124,9 +172,18 @@ async function callOpenAIForGoogleDocsRewrite(
     '- Preserve all links (<a href=...>). Keep href targets unchanged.',
     '',
     'Design principles — derive from the source, apply to the output:',
-    '- Read the source\'s typography (serif vs sans, sizes, weights, letter-spacing), color palette (background, accent, text, border tints), spacing rhythm, and section labeling style (e.g. small-caps "01 / Problem" eyebrows). Carry these forward as inline styles.',
+    '- Read the source\'s typography (serif vs sans, sizes, weights, letter-spacing), accent color, text color, border tints, and section labeling style (e.g. small-caps "01 / Problem" eyebrows). Carry these forward as inline styles.',
     '- Match the source\'s visual hierarchy: if the source uses 5 type sizes, your output uses 5. If it uses small-caps section labels with two-digit prefixes, keep those. If it uses hairline borders over filled cards, prefer that.',
-    '- Preserve the source\'s color identity: backgrounds, accent color, callout tints. Apply them as inline `style="background:...;color:..."` attributes — Google Docs reads inline styles cleanly.',
+    '- Preserve the source\'s ACCENT color (links, eyebrow tags, distinctive headings) via `color:` on inline elements.',
+    '',
+    'BACKGROUND COLOR RULE — critical:',
+    '- The destination (Google Docs) supplies its own page background. Do NOT apply the source\'s page-level background color (typically a near-white cream like #faf9f5 / #fafaf8 / #f6f1e8) to ANY element in your output. If you set background on a paragraph, heading, list item, or list, it shows up in Google Docs as an ugly highlighted rectangle behind the text.',
+    '- ONLY set `background:` / `background-color:` on elements that are intentionally visually distinct from the surrounding flow text:',
+    '  * `<blockquote>` for callout boxes (light tinted bg + thick left border).',
+    '  * `<pre>` for code blocks (light grey or cream bg).',
+    '  * `<td>`/`<th>` inside `<table>` for header rows or alternating rows (light tint only).',
+    '  * Standalone "card" `<div>`s only when the source has a clearly bordered, padded card with a distinct bg color from the page.',
+    '- For everything else (`<h1>`-`<h6>`, `<p>`, `<ul>`/`<ol>`/`<li>`, `<span>`, `<a>`), DO NOT set any background. Leave them transparent so Google Docs\' page bg shows through.',
     '',
     'Google Docs adaptation — translate web layouts to flow-document equivalents:',
     '- CSS grid / flex card layouts → real `<table>` elements. Each card row becomes a `<tr>`, each card a `<td>`. If the cards have headers/labels (e.g. "Thread 1", "Thread 2", "Thread 3"), use a `<thead>` row. Apply inline border/padding/bg styles on cells to preserve the card visual identity.',
