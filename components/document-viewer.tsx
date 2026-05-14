@@ -1197,6 +1197,61 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [hoveredBounds],
   )
 
+  // Background image upload: takes the data-URL <img> we wrote
+  // optimistically and swaps the src with the real Supabase Storage
+  // public URL once the upload completes. Updates both local state
+  // (so the next render uses the new URL) and the editable_regions
+  // row (so reloads persist the public URL instead of the bloated
+  // data URL).
+  //
+  // Pre-loads the public URL via `new Image()` before swapping so the
+  // browser already has it cached when we replace innerHTML — avoids
+  // a brief blink between the data URL element being torn down and
+  // the new <img src=…> finishing its fetch.
+  //
+  // Declared HERE (above handleTurnInto/handleSlashInsert/etc.) so
+  // those callbacks can safely reference it in their dep arrays. JS
+  // const TDZ would otherwise crash at component-render time:
+  // useCallback's dep array reads the const value, which doesn't
+  // exist yet if declared later. Symptom on prod: "Cannot access 'tp'
+  // before initialization".
+  const uploadImageInBackground = useCallback(
+    (regionKey: string, file: File) => {
+      uploadDocImage(document.id, file)
+        .then((result) => {
+          if (!result.ok) {
+            console.error('[document-viewer] image upload failed:', result.error)
+            toast.error(`Image upload failed: ${result.error}`)
+            return
+          }
+          const publicUrl = result.url
+          // Pre-load to warm cache; swap on load (or error fallback).
+          const preload = new Image()
+          const swap = () => {
+            const newContent = `<img src="${publicUrl}" alt="" />`
+            setDocument((prev) => ({
+              ...prev,
+              regions: prev.regions.map((r) =>
+                r.region_key === regionKey ? { ...r, content: newContent } : r,
+              ),
+            }))
+            // Persist with flush so the heavy data URL doesn't sit in
+            // the row (next reload would re-fetch it as a giant
+            // base64 blob otherwise).
+            void updateRegion(document.id, regionKey, newContent, { flush: true })
+          }
+          preload.addEventListener('load', swap, { once: true })
+          preload.addEventListener('error', swap, { once: true })
+          preload.src = publicUrl
+        })
+        .catch((e) => {
+          console.error('[document-viewer] image upload threw:', e)
+          toast.error('Image upload failed — please try again')
+        })
+    },
+    [document.id],
+  )
+
   const handleTurnInto = useCallback(
     async (type: BlockType) => {
       if (!blockMenu) return
@@ -1427,47 +1482,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // row (so reloads persist the public URL instead of the bloated
   // data URL).
   //
-  // Pre-loads the public URL via `new Image()` before swapping so the
-  // browser already has it cached when we replace innerHTML — avoids
-  // a brief blink between the data URL element being torn down and
-  // the new <img src=…> finishing its fetch.
-  const uploadImageInBackground = useCallback(
-    (regionKey: string, file: File) => {
-      uploadDocImage(document.id, file)
-        .then((result) => {
-          if (!result.ok) {
-            console.error('[document-viewer] image upload failed:', result.error)
-            toast.error(`Image upload failed: ${result.error}`)
-            return
-          }
-          const publicUrl = result.url
-          // Pre-load to warm cache; swap on load (or error fallback).
-          const preload = new Image()
-          const swap = () => {
-            const newContent = `<img src="${publicUrl}" alt="" />`
-            setDocument((prev) => ({
-              ...prev,
-              regions: prev.regions.map((r) =>
-                r.region_key === regionKey ? { ...r, content: newContent } : r,
-              ),
-            }))
-            // Persist with flush so the heavy data URL doesn't sit in
-            // the row (next reload would re-fetch it as a giant
-            // base64 blob otherwise).
-            void updateRegion(document.id, regionKey, newContent, { flush: true })
-          }
-          preload.addEventListener('load', swap, { once: true })
-          preload.addEventListener('error', swap, { once: true })
-          preload.src = publicUrl
-        })
-        .catch((e) => {
-          console.error('[document-viewer] image upload threw:', e)
-          toast.error('Image upload failed — please try again')
-        })
-    },
-    [document.id],
-  )
-
   // Image drop handler: same flow as paste, but for one-or-more
   // dropped image files. Inserts each in order after the anchor
   // region. Each upload runs independently in the background.
