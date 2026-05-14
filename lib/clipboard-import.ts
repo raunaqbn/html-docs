@@ -15,7 +15,7 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
-function fileToDataUrl(file: File): Promise<string> {
+export function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result || ''))
@@ -38,14 +38,14 @@ export function getClipboardImageFiles(data: DataTransfer | null | undefined): F
   return Array.from(data.files || []).filter((file) => file.type.startsWith('image/'))
 }
 
-function validateImageFiles(files: File[]): void {
+export function validateImageFiles(files: File[]): void {
   const oversized = files.find((file) => file.size > MAX_PASTED_IMAGE_BYTES)
   if (oversized) {
     throw new Error('Pasted images must be under 1.5 MB each.')
   }
 }
 
-function plainTextToHtml(value: string): string {
+export function plainTextToHtml(value: string): string {
   return value
     .replace(/\r\n?/g, '\n')
     .split(/\n{2,}/)

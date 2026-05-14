@@ -41,6 +41,18 @@ interface ShadowDomViewerProps {
    *  optimistic apply missed a key and we should refetch the doc to
    *  reconcile. Wired by document-viewer to a one-shot refetch. */
   onOrphanPlaceholder?: (regionKey: string) => void
+  /** Fired when the user pastes image bytes into a region (e.g.
+   *  Cmd+V after a screenshot). The handler receives the regionKey
+   *  the caret was in plus the image File. Caller should insert the
+   *  image inline. Returns true if the paste was handled (caller
+   *  should call e.preventDefault); false to fall through to default
+   *  contenteditable paste behavior. */
+  onPasteImage?: (regionKey: string, file: File) => boolean
+  /** Fired when the user drops one or more image files onto a region
+   *  in the shadow DOM. The handler receives the anchor regionKey
+   *  (the region the cursor was over at drop time) plus the dropped
+   *  Files. Caller inserts the images inline. */
+  onDropImages?: (anchorRegionKey: string, files: File[]) => void
 }
 
 export function ShadowDomViewer({
@@ -59,6 +71,8 @@ export function ShadowDomViewer({
   onShadowRootReady,
   isBlank = false,
   onOrphanPlaceholder,
+  onPasteImage,
+  onDropImages,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -91,13 +105,17 @@ export function ShadowDomViewer({
   const onRegionFocusRef = useRef(onRegionFocus)
   const onContextMenuRef = useRef(onContextMenu)
   const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
+  const onPasteImageRef = useRef(onPasteImage)
+  const onDropImagesRef = useRef(onDropImages)
 
   // Keep refs updated
   useEffect(() => {
     onRegionFocusRef.current = onRegionFocus
     onContextMenuRef.current = onContextMenu
     onCommentHighlightClickRef.current = onCommentHighlightClick
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick])
+    onPasteImageRef.current = onPasteImage
+    onDropImagesRef.current = onDropImages
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages])
 
   // Reconstruct HTML with region content.
   // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
@@ -621,7 +639,22 @@ export function ShadowDomViewer({
       element.addEventListener('focus', () => {
         onRegionFocusRef.current?.(regionKey)
       })
-      
+
+      // Handle paste — for now ONLY image paste. Smart-paste of HTML /
+      // Markdown / plain text comes in Phase 2; until then the default
+      // contenteditable paste handles those (with all its warts).
+      element.addEventListener('paste', (e: ClipboardEvent) => {
+        const dt = e.clipboardData
+        if (!dt) return
+        const imageFile = Array.from(dt.items)
+          .map((item) => (item.type.startsWith('image/') ? item.getAsFile() : null))
+          .find((f): f is File => f !== null)
+        if (!imageFile) return
+        if (!onPasteImageRef.current) return
+        const handled = onPasteImageRef.current(regionKey, imageFile)
+        if (handled) e.preventDefault()
+      })
+
       // Handle blur - save on blur
       element.addEventListener('blur', () => {
         const content = element.innerHTML
@@ -1358,6 +1391,75 @@ export function ShadowDomViewer({
       document.removeEventListener('selectionchange', clearOnCollapse)
     }
   }, [html])
+
+  // Drag-and-drop image handling. Listeners go on the host element
+  // (NOT the shadow root) because drag/drop events compose into the
+  // shadow tree but are observable from the light DOM host. We need
+  // dragover.preventDefault to enable the drop target, dragleave to
+  // clear visual state, and drop to extract files + locate the anchor
+  // region under the cursor (elementFromPoint walks INTO shadow trees
+  // when called on the document; we use shadowRoot.elementFromPoint
+  // for the precise hit test).
+  useEffect(() => {
+    const host = containerRef.current
+    if (!host) return
+
+    const findAnchorRegion = (clientX: number, clientY: number): string | null => {
+      // Read shadowRoot fresh on each drop — the bridge effect runs in
+      // declaration order so on first render the ref may not be set
+      // yet. Capturing in the closure once would freeze a null value.
+      const shadowRoot = shadowRootRef.current
+      // Try shadow-root hit test first (precise — the file is being
+      // dropped over actual editor content). Falls back to the last
+      // editable region if outside any region (e.g. dropped in the
+      // padding).
+      let el: Element | null = null
+      try {
+        el =
+          (shadowRoot as unknown as {
+            elementFromPoint?: (x: number, y: number) => Element | null
+          })?.elementFromPoint?.(clientX, clientY) ?? null
+      } catch {
+        el = null
+      }
+      while (el && el !== shadowRoot) {
+        if (el instanceof HTMLElement && el.hasAttribute('data-editable-region')) {
+          return el.getAttribute('data-editable-region')
+        }
+        el = el.parentElement
+      }
+      // Fallback: drop landed outside any region (e.g. doc padding).
+      // Anchor on the LAST region so the image is appended at the end.
+      const all = shadowRoot?.querySelectorAll('[data-editable-region]')
+      const last = all?.[all.length - 1] as HTMLElement | undefined
+      return last?.getAttribute('data-editable-region') ?? null
+    }
+
+    const onDragOver = (e: DragEvent) => {
+      // Only enable drop target when the user is actually dragging
+      // files (not text selection drags inside the editor).
+      if (!e.dataTransfer?.types?.includes('Files')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    }
+    const onDrop = (e: DragEvent) => {
+      const files = Array.from(e.dataTransfer?.files ?? []).filter((f) =>
+        f.type.startsWith('image/'),
+      )
+      if (files.length === 0) return
+      e.preventDefault()
+      const anchor = findAnchorRegion(e.clientX, e.clientY)
+      if (!anchor) return
+      onDropImagesRef.current?.(anchor, files)
+    }
+
+    host.addEventListener('dragover', onDragOver)
+    host.addEventListener('drop', onDrop)
+    return () => {
+      host.removeEventListener('dragover', onDragOver)
+      host.removeEventListener('drop', onDrop)
+    }
+  }, [])
 
   // Cleanup timeouts, interactive patterns, and the Tailwind iframe bridge
   // on unmount.

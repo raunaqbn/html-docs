@@ -235,6 +235,20 @@ article[data-blank-doc] figure img {
   height: auto;
   border-radius: 4px;
 }
+/* Upload-in-progress pulse. The optimistic image render uses a
+   data: URL so the user sees the image in <50ms; the background
+   upload swaps the src to a Supabase public URL once it completes.
+   While the data: URL is still showing, animate a faint opacity
+   pulse so the user has feedback that something is in flight.
+   Selector: img with a src starting with "data:" — public URLs
+   from Supabase never match this. */
+@keyframes html-docs-upload-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.7; }
+}
+article[data-blank-doc] figure img[src^="data:"] {
+  animation: html-docs-upload-pulse 1.4s ease-in-out infinite;
+}
 /* Empty figure (image block awaiting URL) — show a hint so the slot
    isn't a confusingly-blank line. Disappears the moment img has a src. */
 article[data-blank-doc] figure:has(img:not([src])),

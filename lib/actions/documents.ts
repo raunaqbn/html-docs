@@ -2088,8 +2088,17 @@ export type RegionMutationResult =
       newHtml: string
       // For duplicate / insert: the region key that was just created and,
       // for duplicate, the content carried over from the source region.
+      // For insertOnly types (divider/image/embed) this is the TRAIL
+      // paragraph's key (the focus target), not the inserted block's
+      // key — see `mediaRegionKey` for that.
       newRegionKey?: string
       newRegionContent?: string
+      // For insertOnly inserts (divider/image/embed via slash menu OR
+      // + button), the region key of the actual inserted block (figure,
+      // iframe, hr). Distinct from `newRegionKey` (which is the trail).
+      // Used by the client to target follow-up work like an image upload
+      // that needs to swap the figure's <img src>.
+      mediaRegionKey?: string
     }
   | { ok: false; error: string }
 
@@ -2459,6 +2468,11 @@ export async function insertBlockAfter(
       newHtml,
       newRegionKey: focusKey,
       newRegionContent: focusContent,
+      // For insertOnly types `newKey` is the inserted block (figure /
+      // iframe / hr) and focusKey is the trailing paragraph. Surface
+      // both so callers like image upload can target the figure
+      // separately from the focused paragraph.
+      mediaRegionKey: blockType.insertOnly ? newKey : undefined,
     }
   } catch (error) {
     console.error('[v0] insertBlockAfter error:', error)
@@ -2572,6 +2586,7 @@ export async function commitSlashInsertAfter(
       newHtml,
       newRegionKey: focusKey,
       newRegionContent: focusContent,
+      mediaRegionKey: blockType.insertOnly ? newKey : undefined,
     }
   } catch (error) {
     console.error('[v0] commitSlashInsertAfter error:', error)
@@ -2756,6 +2771,11 @@ export async function convertRegionType(
       // can immediately keep typing below the divider/image/embed.
       newRegionKey: focusKey,
       newRegionContent: blockType.insertOnly ? '' : resultContent,
+      // For insertOnly conversions the ORIGINAL region became the
+      // figure/iframe/hr — its key is the regionKey we converted.
+      // Surface it so callers (e.g. image upload) can target the
+      // figure separately from the trail.
+      mediaRegionKey: blockType.insertOnly ? regionKey : undefined,
     }
   } catch (error) {
     console.error('[v0] convertRegionType error:', error)

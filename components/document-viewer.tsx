@@ -39,6 +39,7 @@ import {
   duplicateRegion,
   getDocument,
   getRenderedHtml,
+  insertBlockAfter,
   insertEmptyRegion,
   moveRegion,
   redetectRegions,
@@ -48,6 +49,8 @@ import {
   updateDocumentTitle,
   updateRegion,
 } from '@/lib/actions/documents'
+import { uploadDocImage } from '@/lib/actions/images'
+import { fileToDataUrl } from '@/lib/clipboard-import'
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import { perf } from '@/lib/perf'
 import { htmlToMarkdown } from '@/lib/export/markdown'
@@ -91,6 +94,58 @@ type PanelType = 'none' | 'comments' | 'versions'
 interface DocumentViewerProps {
   document: DocumentWithRegions
   isShared?: boolean
+}
+
+// Image picker — opens the system file dialog and resolves with the
+// chosen File (or null if cancelled). Resolves null on `cancel` event
+// (modern browsers) or never if the user dismisses without firing
+// either event (older browsers — input element gets garbage-collected
+// when the resolve happens, so the leak is bounded).
+function pickImageFile(): Promise<File | null> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined') {
+      resolve(null)
+      return
+    }
+    const input = window.document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml'
+    input.style.position = 'fixed'
+    input.style.left = '-9999px'
+    let settled = false
+    const finish = (file: File | null) => {
+      if (settled) return
+      settled = true
+      input.remove()
+      resolve(file)
+    }
+    input.addEventListener('change', () => finish(input.files?.[0] ?? null))
+    input.addEventListener('cancel', () => finish(null))
+    window.document.body.appendChild(input)
+    input.click()
+  })
+}
+
+// 5MB matches the server-side cap in lib/actions/images.ts. Client
+// check gives us a polite toast instead of waiting for the server
+// rejection.
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const ALLOWED_IMAGE_MIME = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/svg+xml',
+])
+
+function validateImageForUpload(file: File): string | null {
+  if (!ALLOWED_IMAGE_MIME.has(file.type.toLowerCase())) {
+    return `Unsupported image type ${file.type || '(unknown)'}. Use PNG/JPG/WEBP/GIF/SVG.`
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return `Image too large (${Math.round(file.size / 1024 / 1024)}MB). Max 5MB.`
+  }
+  return null
 }
 
 function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
@@ -1148,11 +1203,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       const { regionKey } = blockMenu
       setBlockMenu(null)
       let mediaUrl: string | undefined
-      if (type.id === 'image' || type.id === 'embed') {
-        const promptLabel = type.id === 'image'
-          ? 'Paste image URL'
-          : 'Paste URL to embed (page, video, etc.)'
-        const entered = window.prompt(promptLabel)
+      let pendingImageFile: File | null = null
+      if (type.id === 'image') {
+        // Open the OS file picker. Returns null if cancelled — bail
+        // without converting so the user's current block is unchanged.
+        const file = await pickImageFile()
+        if (!file) return
+        const validationError = validateImageForUpload(file)
+        if (validationError) {
+          toast.error(validationError)
+          return
+        }
+        // Optimistic data URL so the image renders in <50ms. Background
+        // upload swaps the src to the Supabase public URL when done.
+        mediaUrl = await fileToDataUrl(file)
+        pendingImageFile = file
+      } else if (type.id === 'embed') {
+        const entered = window.prompt('Paste URL to embed (page, video, etc.)')
         if (!entered || !entered.trim()) return
         mediaUrl = entered.trim()
       }
@@ -1220,8 +1287,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         newHtml: result.newHtml,
         newRegions,
       })
+      // Image: now that the figure block exists with the data URL as
+      // src (mediaUrl), upload to Supabase Storage and swap the src to
+      // the public URL. Runs in the background so the user doesn't
+      // wait for the upload before seeing the image.
+      if (pendingImageFile) {
+        uploadImageInBackground(regionKey, pendingImageFile)
+      }
     },
-    [blockMenu, document.id, reloadDoc],
+    [blockMenu, document.id, reloadDoc, uploadImageInBackground],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
@@ -1344,6 +1418,146 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       }
     },
     [],
+  )
+
+  // Background image upload: takes the data-URL <img> we wrote
+  // optimistically and swaps the src with the real Supabase Storage
+  // public URL once the upload completes. Updates both local state
+  // (so the next render uses the new URL) and the editable_regions
+  // row (so reloads persist the public URL instead of the bloated
+  // data URL).
+  //
+  // Pre-loads the public URL via `new Image()` before swapping so the
+  // browser already has it cached when we replace innerHTML — avoids
+  // a brief blink between the data URL element being torn down and
+  // the new <img src=…> finishing its fetch.
+  const uploadImageInBackground = useCallback(
+    (regionKey: string, file: File) => {
+      uploadDocImage(document.id, file)
+        .then((result) => {
+          if (!result.ok) {
+            console.error('[document-viewer] image upload failed:', result.error)
+            toast.error(`Image upload failed: ${result.error}`)
+            return
+          }
+          const publicUrl = result.url
+          // Pre-load to warm cache; swap on load (or error fallback).
+          const preload = new Image()
+          const swap = () => {
+            const newContent = `<img src="${publicUrl}" alt="" />`
+            setDocument((prev) => ({
+              ...prev,
+              regions: prev.regions.map((r) =>
+                r.region_key === regionKey ? { ...r, content: newContent } : r,
+              ),
+            }))
+            // Persist with flush so the heavy data URL doesn't sit in
+            // the row (next reload would re-fetch it as a giant
+            // base64 blob otherwise).
+            void updateRegion(document.id, regionKey, newContent, { flush: true })
+          }
+          preload.addEventListener('load', swap, { once: true })
+          preload.addEventListener('error', swap, { once: true })
+          preload.src = publicUrl
+        })
+        .catch((e) => {
+          console.error('[document-viewer] image upload threw:', e)
+          toast.error('Image upload failed — please try again')
+        })
+    },
+    [document.id],
+  )
+
+  // Image drop handler: same flow as paste, but for one-or-more
+  // dropped image files. Inserts each in order after the anchor
+  // region. Each upload runs independently in the background.
+  const handleDropImages = useCallback(
+    (anchorRegionKey: string, files: File[]) => {
+      void (async () => {
+        let insertAfterKey = anchorRegionKey
+        for (const file of files) {
+          const validationError = validateImageForUpload(file)
+          if (validationError) {
+            toast.error(`${file.name || 'image'}: ${validationError}`)
+            continue
+          }
+          const dataUrl = await fileToDataUrl(file)
+          const result = await insertBlockAfter(
+            document.id,
+            insertAfterKey,
+            'image',
+            dataUrl,
+          )
+          if (!result.ok) {
+            toast.error(`Couldn't insert image: ${result.error}`)
+            continue
+          }
+          reloadDoc(result.newRegionKey, {
+            newHtml: result.newHtml,
+            newRegions: result.newRegionKey
+              ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+              : [],
+          })
+          if (result.mediaRegionKey) {
+            uploadImageInBackground(result.mediaRegionKey, file)
+            // Subsequent drops anchor on the trailing paragraph so they
+            // stack in drop order rather than reverse.
+            insertAfterKey = result.newRegionKey ?? result.mediaRegionKey
+          }
+        }
+      })()
+    },
+    [document.id, reloadDoc, uploadImageInBackground],
+  )
+
+  // Image paste handler: when the user pastes an image (e.g. after
+  // a screenshot), insert a new figure block right after the region
+  // they were in. Same flow as slash-menu image — display data URL
+  // optimistically, upload in background, swap to public URL.
+  //
+  // Returns true so the shadow-dom-viewer paste listener calls
+  // preventDefault — otherwise the browser's default paste would
+  // also embed the image as a base64 data URL inside the current
+  // region's contenteditable, doubling up.
+  const handlePasteImage = useCallback(
+    (anchorRegionKey: string, file: File): boolean => {
+      const validationError = validateImageForUpload(file)
+      if (validationError) {
+        toast.error(validationError)
+        return true // still consume the event
+      }
+      void (async () => {
+        const dataUrl = await fileToDataUrl(file)
+        // insertBlockAfter inserts a new figure right after the current
+        // region. mediaUrl=dataUrl bakes the data URL into the row so
+        // the user sees the image immediately. Background upload then
+        // swaps to the Supabase public URL.
+        const result = await insertBlockAfter(
+          document.id,
+          anchorRegionKey,
+          'image',
+          dataUrl,
+        )
+        if (!result.ok) {
+          toast.error(`Couldn't insert image: ${result.error}`)
+          return
+        }
+        // Apply optimistic state: original region untouched, figure +
+        // trail paragraph added. Focus the trail.
+        reloadDoc(result.newRegionKey, {
+          newHtml: result.newHtml,
+          newRegions: result.newRegionKey
+            ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+            : [],
+        })
+        // Fire background upload targeting the figure (mediaRegionKey).
+        if (result.mediaRegionKey) {
+          uploadImageInBackground(result.mediaRegionKey, file)
+        }
+      })()
+      return true
+    },
+    [document.id, reloadDoc, uploadImageInBackground],
   )
 
   // patch local state immediately, then fire deleteRegion in the
@@ -1488,15 +1702,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       type: BlockType,
       ctx: { regionInnerHtml: string; regionIsBlank: boolean },
     ) => {
-      // Image / embed need a URL up-front. Fall back to a browser
-      // prompt for v1 — a real picker / paste flow is a bigger change.
-      // Empty / cancel returns null/empty string → bail out cleanly.
+      // Image: open the OS file picker, generate a data URL for the
+      // optimistic render, then upload to Supabase Storage in the
+      // background and swap the src to the public URL.
+      // Embed: still uses window.prompt (v1; URL-input modal is a
+      // smaller follow-up).
       let mediaUrl: string | undefined
-      if (type.id === 'image' || type.id === 'embed') {
-        const promptLabel = type.id === 'image'
-          ? 'Paste image URL'
-          : 'Paste URL to embed (page, video, etc.)'
-        const entered = window.prompt(promptLabel)
+      let pendingImageFile: File | null = null
+      if (type.id === 'image') {
+        const file = await pickImageFile()
+        if (!file) return
+        const validationError = validateImageForUpload(file)
+        if (validationError) {
+          toast.error(validationError)
+          return
+        }
+        mediaUrl = await fileToDataUrl(file)
+        pendingImageFile = file
+      } else if (type.id === 'embed') {
+        const entered = window.prompt('Paste URL to embed (page, video, etc.)')
         if (!entered || !entered.trim()) return
         mediaUrl = entered.trim()
       }
@@ -1609,9 +1833,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               : []),
           ],
         })
+        // Image insert: kick off the background upload targeting the
+        // figure block (mediaRegionKey, NOT the focus trail).
+        if (pendingImageFile && result.mediaRegionKey) {
+          uploadImageInBackground(result.mediaRegionKey, pendingImageFile)
+        }
+      }
+      // BLANK case: the converted region IS the figure (regionKey
+      // unchanged). Upload directly to it.
+      if (pendingImageFile && ctx.regionIsBlank) {
+        uploadImageInBackground(regionKey, pendingImageFile)
       }
     },
-    [document.id, reloadDoc],
+    [document.id, reloadDoc, uploadImageInBackground],
   )
 
   // Slash-command trigger. Opens a popover when the user types "/" at
@@ -2550,6 +2784,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   onShadowRootReady={handleShadowRootReady}
                   isBlank={document.is_blank ?? false}
                   onOrphanPlaceholder={handleOrphanPlaceholder}
+                  onPasteImage={handlePasteImage}
+                  onDropImages={handleDropImages}
                 />
 
                 {/* Block controls for Notion-like editing experience (Phase 1).
