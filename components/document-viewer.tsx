@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, FileDown, Monitor, Smartphone, X as XIcon, Wand2, Loader2 } from 'lucide-react'
+import { Download, History, MessageSquare, Star, FolderOpen, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -50,6 +50,7 @@ import {
 } from '@/lib/actions/documents'
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import { perf } from '@/lib/perf'
+import { htmlToMarkdown } from '@/lib/export/markdown'
 import { EditableTitle } from '@/components/editable-title'
 import { Sparkles } from 'lucide-react'
 import {
@@ -709,15 +710,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     window.open(`/p/${document.id}?${params.toString()}`, '_blank', 'noopener,noreferrer')
   }, [document.id])
 
-  const handleDownload = async () => {
+  const handleExportHtml = async () => {
     const html = await getRenderedHtml(document.id)
-    if (!html) return
+    if (!html) {
+      toast.error('Could not export this document as HTML.')
+      return
+    }
 
-    const blob = new Blob([html], { type: 'text/html' })
+    downloadTextFile(html, `${safeExportName(document.title)}.html`, 'text/html;charset=utf-8')
+  }
+
+  const handleExportMarkdown = async () => {
+    const html = await getRenderedHtml(document.id)
+    if (!html) {
+      toast.error('Could not export this document as Markdown.')
+      return
+    }
+
+    const markdown = htmlToMarkdown(html, document.title)
+    downloadTextFile(
+      markdown,
+      `${safeExportName(document.title)}.md`,
+      'text/markdown;charset=utf-8',
+    )
+  }
+
+  const handleExportPdf = () => {
+    handleSaveAsPdf()
+  }
+
+  const downloadTextFile = (content: string, filename: string, type: string) => {
+    const blob = new Blob([content], { type })
     const url = URL.createObjectURL(blob)
     const a = window.document.createElement('a')
     a.href = url
-    a.download = `${document.title}.html`
+    a.download = filename
     window.document.body.appendChild(a)
     a.click()
     window.document.body.removeChild(a)
@@ -2333,23 +2360,47 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <Presentation className="size-4" />
             </button>
 
-            {/* Save as PDF */}
-            <button
-              onClick={handleSaveAsPdf}
-              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
-              title="Save as PDF"
-            >
-              <FileDown className="size-4" />
-            </button>
-
-            {/* Export — downloads the raw .html source */}
-            <button
-              onClick={handleDownload}
-              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
-              title="Export as .html"
-            >
-              <Download className="size-4" />
-            </button>
+            {/* Export menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                  title="Export document"
+                >
+                  <Download className="size-4" />
+                  Export
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
+                  <FileText className="size-4" />
+                  <div className="flex flex-col">
+                    <span>HTML</span>
+                    <span className="text-xs text-muted-foreground">
+                      Full fidelity web document
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
+                  <Download className="size-4" />
+                  <div className="flex flex-col">
+                    <span>PDF</span>
+                    <span className="text-xs text-muted-foreground">
+                      Print-ready visual copy
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
+                  <FileText className="size-4" />
+                  <div className="flex flex-col">
+                    <span>Markdown</span>
+                    <span className="text-xs text-muted-foreground">
+                      Structured text for AI agents
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* User menu */}
             {user ? (
@@ -2385,7 +2436,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </div>
 
         {/* Toolbar - scrollable on mobile */}
-        <DocumentToolbar onPrint={handleSaveAsPdf} />
+        <DocumentToolbar />
       </header>
 
       {/* Guest banner — shown only on shared docs viewed without an account.
@@ -2575,4 +2626,14 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
       <DocumentViewerContent document={document} isShared={isShared} />
     </Room>
   )
+}
+
+function safeExportName(title: string): string {
+  const cleaned = title
+    .trim()
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '')
+    .replace(/\s+/g, ' ')
+    .slice(0, 120)
+
+  return cleaned || 'Untitled'
 }

@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import {
   Undo2,
   Redo2,
-  Printer,
   Bold,
   Italic,
   Underline,
@@ -131,10 +130,9 @@ const HIGHLIGHT_COLORS: ToolbarColor[] = [
 interface DocumentToolbarProps {
   onUndo?: () => void
   onRedo?: () => void
-  onPrint?: () => void
 }
 
-export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProps) {
+export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
   // Track the most recently picked font so the trigger button reflects
   // the user's choice. We don't try to read the current selection's
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
@@ -351,10 +349,6 @@ export function DocumentToolbar({ onUndo, onRedo, onPrint }: DocumentToolbarProp
         <ToolbarButton onClick={onRedo} title="Redo (Ctrl+Y)">
           <Redo2 className="size-4" />
         </ToolbarButton>
-        <ToolbarButton onClick={onPrint} title="Print (Ctrl+P)" className="hidden sm:flex">
-          <Printer className="size-4" />
-        </ToolbarButton>
-
         <ToolbarDivider />
 
         {/* Zoom - hidden on mobile */}
