@@ -1441,22 +1441,110 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     [optimisticDelete],
   )
 
-  // Empty-bullet + Enter → convert li to paragraph (Notion behavior).
-  // convertRegionType handles unwrapping the surrounding ul/ol when the
-  // last <li> leaves.
+  // Empty-bullet/todo/quote + Enter → convert to paragraph (Notion
+  // behavior). Optimistic: rewrite shell client-side via DOMParser
+  // (lift <li> out of its <ul>/<ol>; swap div.todo for <p>; swap
+  // <blockquote> for <p>) so the visual change happens instantly,
+  // then fire convertRegionType in the background. Without this,
+  // pressing Enter on an empty bullet sat for ~300-500ms before
+  // anything visible changed.
   const handleExitListOnEnter = useCallback(
-    async (regionKey: string) => {
-      const result = await convertRegionType(document.id, regionKey, 'text')
-      if (!result.ok) {
-        toast.error(`Couldn't exit list: ${result.error}`)
+    (regionKey: string) => {
+      const currentHtml = document.html_content
+      let newHtml: string | null = null
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(currentHtml, 'text/html')
+        const target = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        ) as HTMLElement | null
+        if (target) {
+          const tag = target.tagName.toLowerCase()
+          // Build the new <p> with the same region key + a placeholder
+          // (matches the server-side convertRegionType output shape so
+          // the next refetch reconciles to the same DOM).
+          const newP = parsed.createElement('p')
+          newP.setAttribute('data-editable-region', regionKey)
+          newP.innerHTML = `{{${regionKey}}}`
+
+          if (tag === 'li') {
+            // List item: lift OUT of the surrounding <ul>/<ol>.
+            // Mirrors the server-side logic in convertRegionType:
+            // items before stay in the original list, the new <p>
+            // is placed AFTER the list, items after move into a fresh
+            // list of the same type.
+            const list = target.closest('ul, ol') as HTMLElement | null
+            if (list) {
+              const listTag = list.tagName.toLowerCase()
+              const followingItems: Element[] = []
+              let sib = target.nextElementSibling
+              while (sib) {
+                followingItems.push(sib)
+                sib = sib.nextElementSibling
+              }
+              target.remove()
+              list.after(newP)
+              if (followingItems.length > 0) {
+                const trailingList = parsed.createElement(listTag)
+                followingItems.forEach((it) => trailingList.appendChild(it))
+                newP.after(trailingList)
+              }
+              if (list.children.length === 0) list.remove()
+            } else {
+              target.replaceWith(newP)
+            }
+          } else {
+            // todo (div.todo) / blockquote — direct swap.
+            target.replaceWith(newP)
+          }
+          newHtml = parsed.documentElement.outerHTML
+        }
+      } catch (e) {
+        console.warn('[document-viewer] optimistic exit shell rewrite failed:', e)
+      }
+
+      if (newHtml) {
+        reloadDoc(regionKey, {
+          newHtml,
+          newRegions: [{ region_key: regionKey, content: '' }],
+        })
+        // Background persist via convertRegionType. On failure: toast
+        // + refetch.
+        convertRegionType(document.id, regionKey, 'text')
+          .then((result) => {
+            if (!result.ok) {
+              console.error('[document-viewer] exit-list convert failed:', result.error)
+              toast.error(`Couldn't exit list: ${result.error}`)
+              void getDocument(document.id).then((fresh) => {
+                if (fresh) setDocument(fresh)
+              })
+            }
+          })
+          .catch((e) => {
+            console.error('[document-viewer] exit-list convert threw:', e)
+            toast.error('Exit list failed — refreshing')
+            void getDocument(document.id).then((fresh) => {
+              if (fresh) setDocument(fresh)
+            })
+          })
         return
       }
-      reloadDoc(regionKey, {
-        newHtml: result.newHtml,
-        newRegions: [{ region_key: regionKey, content: '' }],
-      })
+
+      // Fallback to synchronous server convert if the client rewrite
+      // couldn't happen (shouldn't trigger for blank docs).
+      void (async () => {
+        const result = await convertRegionType(document.id, regionKey, 'text')
+        if (!result.ok) {
+          toast.error(`Couldn't exit list: ${result.error}`)
+          return
+        }
+        reloadDoc(regionKey, {
+          newHtml: result.newHtml,
+          newRegions: [{ region_key: regionKey, content: '' }],
+        })
+      })()
     },
-    [document.id, reloadDoc],
+    [document.id, document.html_content, reloadDoc],
   )
 
   // Tab / Shift+Tab → bump the region's indent level.
