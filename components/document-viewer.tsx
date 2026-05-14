@@ -820,11 +820,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       return
     }
 
-    const toastId = toast.loading('Preparing for Google Docs…')
+    // The LLM rewrite typically takes 5-15s. Show a loading toast
+    // with explicit duration messaging so the user doesn't think
+    // the click is broken.
+    const toastId = toast.loading('Optimizing for Google Docs… (~10s)')
     try {
       const result = await buildHtmlForGoogleDocsPaste(document.id)
       if (!result) {
-        toast.error('Could not build the HTML for Google Docs.', { id: toastId })
+        toast.error(
+          'Could not build the HTML for Google Docs. Check that OPENAI_API_KEY is configured and try again.',
+          { id: toastId },
+        )
         return
       }
       const item = new ClipboardItemCtor({
@@ -2711,7 +2717,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   <div className="flex flex-col">
                     <span>Copy for Google Docs</span>
                     <span className="text-xs text-muted-foreground">
-                      Then paste (Cmd/Ctrl+V) into a Google Doc
+                      AI re-authors for clean Google Docs paste (~10s)
                     </span>
                   </div>
                 </DropdownMenuItem>
