@@ -2329,14 +2329,18 @@ function buildBlockHtml(
     return `<hr data-editable-region="${regionKey}" />`
   }
 
-  // Image: figure wrapper holds the editable region; the inner <img>
-  // is the region content (so updateRegion(regionKey, '<img …>') can
-  // change the URL later without a shell rewrite). When mediaUrl is
-  // passed at insert time, write it straight into the src so the user
-  // sees the image immediately.
+  // Image: figure wrapper holds the editable region with a
+  // {{placeholder}} so the actual <img> markup lives in the
+  // editable_regions ROW. Critical for the data-URL → public-URL swap
+  // after upload: `setDocument(regions[K] = '<img src=publicUrl>')`
+  // would do NOTHING if the figure shell had the <img> baked in
+  // (no placeholder = no substitution = the data URL stays in the
+  // rendered DOM forever, and the upload-pulse animation never
+  // stops). Same lesson learned for todo/code in commit 02453e0.
+  // The img markup is written into the row by insertBlockAfter /
+  // convertRegionType using initialRegionContent / resultContent.
   if (blockTypeId === 'image') {
-    const src = mediaUrl ? escapeHtml(mediaUrl) : ''
-    return `<figure data-editable-region="${regionKey}"${classAttr}><img src="${src}" alt="" /></figure>`
+    return `<figure data-editable-region="${regionKey}"${classAttr}>{{${regionKey}}}</figure>`
   }
 
   // Embed: iframe placeholder. The src lives on the iframe itself so we
