@@ -332,6 +332,8 @@ export function ShadowDomViewer({
           transition: outline-color 0.12s ease, background-color 0.12s ease;
           border-radius: 3px;
           min-height: 1em;
+          cursor: text;
+          caret-color: hsl(20 20% 9%);
         }
 
         /* Comment highlight marks */

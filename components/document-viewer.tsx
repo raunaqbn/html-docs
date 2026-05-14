@@ -143,6 +143,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
+  const blankAutofocusDoneRef = useRef(false)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [isRedetecting, setIsRedetecting] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -201,36 +202,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // useState declaration below — referencing it up here would hit a
   // temporal dead zone and crash the entire page on hydration.)
 
-  // Renderer choice. Defaults differ by doc type:
-  //   • Blank (Notion-style) docs → shadow DOM. The BlockControls
-  //     scaffold (hover handles, slash menu) lives there, and blank docs
-  //     don't have the Tailwind-CDN / Chart.js / SPA complexity that
-  //     pushed imported docs onto iframe in the first place.
-  //   • Imported docs → iframe. Real document context = arbitrary
-  //     third-party HTML renders correctly with no shadow-DOM patches.
-  // Either default can be overridden manually via the toggle and the
-  // choice is persisted in localStorage. Each doc-type carries its own
-  // saved preference so flipping an imported doc doesn't accidentally
-  // flip blank docs out of the renderer where their UX lives.
+  // Renderer choice. Blank docs always use shadow DOM because their
+  // editing UX (caret, hover handles, slash menu) only exists there.
+  // Imported docs keep the Standard/Block edit toggle and persisted
+  // preference because arbitrary imported HTML may need iframe fidelity.
   const initialRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : 'iframe'
   const [renderMode, setRenderMode] = useState<'iframe' | 'shadow'>(initialRenderMode)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const key = document.is_blank
-      ? 'html-docs:render-mode:blank'
-      : 'html-docs:render-mode:imported'
-    const saved = window.localStorage.getItem(key)
-    if (saved === 'iframe' || saved === 'shadow') setRenderMode(saved)
+    if (document.is_blank) {
+      setRenderMode('shadow')
+      window.localStorage.setItem('html-docs:render-mode:blank', 'shadow')
+      return
+    }
+    const saved = window.localStorage.getItem('html-docs:render-mode:imported')
+    setRenderMode(saved === 'iframe' || saved === 'shadow' ? saved : 'iframe')
   }, [document.is_blank])
   const updateRenderMode = useCallback((mode: 'iframe' | 'shadow') => {
-    setRenderMode(mode)
+    const nextMode = document.is_blank ? 'shadow' : mode
+    setRenderMode(nextMode)
     if (typeof window !== 'undefined') {
       const key = document.is_blank
         ? 'html-docs:render-mode:blank'
         : 'html-docs:render-mode:imported'
-      window.localStorage.setItem(key, mode)
+      window.localStorage.setItem(key, nextMode)
     }
   }, [document.is_blank])
+  const effectiveRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : renderMode
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   // BlockMenu (the "⋮" popover on hover handles) — null when closed.
   // Stores the regionKey + the screen-space rect of the trigger button so
@@ -333,6 +331,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     shadowRootRef.current = sr
     setShadowRoot(sr)
   }, [])
+
+  useEffect(() => {
+    blankAutofocusDoneRef.current = false
+  }, [document.id])
+
+  useEffect(() => {
+    if (!document.is_blank || isShared || effectiveRenderMode !== 'shadow') return
+    if (blankAutofocusDoneRef.current) return
+    const root = shadowRootRef.current ?? shadowRoot
+    if (!root) return
+
+    const firstEditable = root.querySelector('[data-editable-region]') as HTMLElement | null
+    if (!firstEditable) return
+
+    const regionKey = firstEditable.getAttribute('data-editable-region')
+    blankAutofocusDoneRef.current = true
+    if (regionKey) setActiveRegion(regionKey)
+    firstEditable.focus({ preventScroll: true })
+
+    const range = window.document.createRange()
+    range.selectNodeContents(firstEditable)
+    range.collapse(false)
+    const sel =
+      (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+      window.getSelection()
+    if (sel) {
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
+  }, [document.id, document.is_blank, isShared, effectiveRenderMode, shadowRoot])
 
   const fetchCommentData = useCallback(async () => {
     const comments = await getDocumentComments(document.id)
@@ -1562,7 +1590,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // the start of (or in an empty) editable region in the shadow root.
   // Disabled in shared/read-only mode and when the doc is rendered in
   // iframe mode (the hook only operates on the shadow root).
-  const slashEnabled = !isShared && renderMode === 'shadow'
+  const slashEnabled = !isShared && effectiveRenderMode === 'shadow'
   const { slashState, closeMenu: closeSlashMenu, handleSelect: handleSlashSelect } =
     useSlashTrigger({
       shadowRoot,
@@ -2398,21 +2426,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 View mode:
               </span>
               <div className="flex gap-1">
-                <button
-                  onClick={() => updateRenderMode('iframe')}
-                  className={`rounded px-2 py-1 transition-colors ${
-                    renderMode === 'iframe'
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:bg-secondary'
-                  }`}
-                  title="Faithful render — uses an iframe so imported scripts (Tailwind, Chart.js, etc.) run as authored. Block editing is disabled in this mode."
-                >
-                  Standard
-                </button>
+                {!document.is_blank && (
+                  <button
+                    onClick={() => updateRenderMode('iframe')}
+                    className={`rounded px-2 py-1 transition-colors ${
+                      effectiveRenderMode === 'iframe'
+                        ? 'bg-foreground text-background'
+                        : 'text-muted-foreground hover:bg-secondary'
+                    }`}
+                    title="Faithful render — uses an iframe so imported scripts (Tailwind, Chart.js, etc.) run as authored. Block editing is disabled in this mode."
+                  >
+                    Standard
+                  </button>
+                )}
                 <button
                   onClick={() => updateRenderMode('shadow')}
                   className={`rounded px-2 py-1 transition-colors ${
-                    renderMode === 'shadow'
+                    effectiveRenderMode === 'shadow'
                       ? 'bg-foreground text-background'
                       : 'text-muted-foreground hover:bg-secondary'
                   }`}
@@ -2422,7 +2452,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 </button>
               </div>
             </div>
-            {renderMode === 'iframe' ? (
+            {effectiveRenderMode === 'iframe' ? (
               <IframeDocViewer
                 documentId={document.id}
                 html={document.html_content}
