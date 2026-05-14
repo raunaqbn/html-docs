@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { toast } from 'sonner'
 import { formatDistanceToNow } from 'date-fns'
 import { History, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
   const [versions, setVersions] = useState<DocumentVersion[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
+  const [isRestoring, setIsRestoring] = useState(false)
 
   const fetchVersions = useCallback(async () => {
     setIsLoading(true)
@@ -47,21 +49,44 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
   }, [fetchVersions])
 
   const handleCreateVersion = async () => {
-    setIsCreating(true)
-    await createVersion(documentId)
-    await fetchVersions()
-    setIsCreating(false)
+    try {
+      setIsCreating(true)
+      const version = await createVersion(documentId)
+      if (!version) {
+        toast.error("Couldn't save version")
+        return
+      }
+      await fetchVersions()
+      toast.success(`Saved Version ${version.version_number}`)
+    } finally {
+      setIsCreating(false)
+    }
   }
 
   const handleRestore = async (versionId: string) => {
-    await restoreVersion(documentId, versionId)
-    await fetchVersions()
-    onRestore?.()
+    try {
+      setIsRestoring(true)
+      const ok = await restoreVersion(documentId, versionId)
+      if (!ok) {
+        toast.error("Couldn't restore version")
+        return
+      }
+      await fetchVersions()
+      toast.success('Version restored')
+      onRestore?.()
+    } finally {
+      setIsRestoring(false)
+    }
   }
 
   const handleDelete = async (versionId: string) => {
-    await deleteVersion(documentId, versionId)
+    const ok = await deleteVersion(documentId, versionId)
+    if (!ok) {
+      toast.error("Couldn't delete version")
+      return
+    }
     await fetchVersions()
+    toast.success('Version deleted')
   }
 
   return (
@@ -139,9 +164,10 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
+                                disabled={isRestoring}
                                 onClick={() => handleRestore(version.id)}
                               >
-                                Restore
+                                {isRestoring ? 'Restoring...' : 'Restore'}
                               </AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
