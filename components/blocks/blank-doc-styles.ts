@@ -212,7 +212,7 @@ article[data-blank-doc] div.todo > span {
 }
 /* Strikethrough fired by the checkbox's :checked state — the click
    handler in shadow-dom-viewer mirrors the .checked property to the
-   `checked` attribute so the state persists across shell rebuilds and
+   "checked" attribute so the state persists across shell rebuilds and
    reloads. CSS sibling selector picks it up without any data-attribute
    plumbing. */
 article[data-blank-doc] div.todo > input[type="checkbox"]:checked + span {
