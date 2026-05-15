@@ -9,6 +9,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@ai-sdk/openai": "^2.0.0",
+    "@ai-sdk/react": "^2.0.0",
     "@hookform/resolvers": "^3.9.1",
     "@liveblocks/client": "^3.19.0",
     "@liveblocks/node": "^3.19.0",
@@ -54,6 +56,7 @@
     "@tiptap/react": "^3.23.1",
     "@tiptap/starter-kit": "^3.23.1",
     "@vercel/analytics": "1.6.1",
+    "ai": "^5.0.0",
     "autoprefixer": "^10.4.20",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",

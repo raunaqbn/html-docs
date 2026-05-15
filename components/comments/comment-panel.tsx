@@ -2,7 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
-import { MessageSquare, X, Check, MoreHorizontal, Pencil, Reply, Trash2, Send, CheckCircle2 } from 'lucide-react'
+import {
+  MessageSquare,
+  X,
+  Check,
+  MoreHorizontal,
+  Pencil,
+  Reply,
+  Trash2,
+  Send,
+  CheckCircle2,
+  Sparkles,
+  ClipboardCopy,
+  Loader2,
+} from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 // Using a plain div with overflow-y-auto instead of Radix ScrollArea
 // because ScrollArea needs explicit pixel heights to scroll, and this
@@ -16,17 +29,36 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { 
-  getDocumentComments, 
+import {
+  getDocumentComments,
   createComment,
   updateComment,
   deleteComment,
   toggleCommentResolved,
-  type Comment 
+  type Comment,
 } from '@/lib/actions/comments'
+import {
+  answerCommentsWithAI,
+  deleteAiReply,
+} from '@/lib/actions/comment-ai'
+import { getDocumentMarkdown } from '@/lib/ai/document-context'
+
+const DOCSMITH_NAME = 'Docsmith'
+
+// True for replies authored by the AI: NULL author_id (admin
+// inserted the row) AND the reserved name. Don't simplify to a
+// name-only check — a future user could in theory type "Docsmith"
+// and we don't want to special-case theirs.
+function isDocsmithReply(c: Comment): boolean {
+  return c.author_id === null && c.author_name === DOCSMITH_NAME
+}
 
 interface CommentPanelProps {
   documentId: string
+  /** Used by the AI features to label the document context sent to
+   *  the LLM. Required for the new "Answer with AI" / "Answer all"
+   *  buttons; not needed for any pre-AI rendering path. */
+  documentTitle: string
   activeRegion: string | null
   activeCommentId?: string | null
   /** Pre-fetched comments from the parent. When provided the panel renders
@@ -55,18 +87,23 @@ function CommentCard({
   isActive,
   onUpdate,
   onClick,
+  getMarkdown,
 }: {
   comment: Comment
   documentId: string
   isActive: boolean
   onUpdate: () => void
   onClick?: () => void
+  /** Resolves the document's markdown context for AI features.
+   *  Cached at the panel level so multiple cards share one fetch. */
+  getMarkdown: () => Promise<string>
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
   const [replyContent, setReplyContent] = useState('')
   const [showReplyInput, setShowReplyInput] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isAnswering, setIsAnswering] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
 
   // Scroll into view when active
@@ -113,6 +150,59 @@ function CommentCard({
     onUpdate()
   }
 
+  const handleAnswerWithAi = async () => {
+    setIsAnswering(true)
+    try {
+      const markdown = await getMarkdown()
+      if (!markdown) {
+        toast.error('Could not load document context for AI.')
+        return
+      }
+      const result = await answerCommentsWithAI(documentId, [comment.id], markdown)
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      onUpdate()
+    } catch (e) {
+      console.error('[comment-panel] answer with AI failed:', e)
+      toast.error('AI answer failed — please try again.')
+    } finally {
+      setIsAnswering(false)
+    }
+  }
+
+  // Pure-client copy of doc context + comment for pasting into an
+  // external AI (ChatGPT, Claude). No server roundtrip.
+  const handleCopyContext = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      toast.error('Clipboard not available.')
+      return
+    }
+    try {
+      const markdown = await getMarkdown()
+      const blob = [
+        'Below is a document and a reviewer comment about a section of it.',
+        'Please answer the reviewer\'s question using the document for context.',
+        '',
+        comment.selected_text
+          ? `### Selected text the comment is on:\n"${comment.selected_text}"`
+          : null,
+        `### Reviewer (${comment.author_name}):\n${comment.content}`,
+        '',
+        '### Document:',
+        markdown || '(empty)',
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+      await navigator.clipboard.writeText(blob)
+      toast.success('Copied — paste into ChatGPT or Claude.')
+    } catch (e) {
+      console.error('[comment-panel] copy context failed:', e)
+      toast.error('Copy failed — please try again.')
+    }
+  }
+
   // Get initials and color for avatar
   const getAvatarColor = (name: string) => {
     const colors = [
@@ -156,6 +246,22 @@ function CommentCard({
           </div>
           
           <div className="flex items-center gap-1">
+            {!comment.resolved && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleAnswerWithAi}
+                disabled={isAnswering || isLoading}
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                title="Answer with Docsmith"
+              >
+                {isAnswering ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -179,6 +285,10 @@ function CommentCard({
                 <DropdownMenuItem onClick={() => setIsEditing(true)}>
                   <Pencil className="size-4" />
                   Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleCopyContext}>
+                  <ClipboardCopy className="size-4" />
+                  Copy context for ChatGPT/Claude
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleDelete} className="text-destructive">
                   <Trash2 className="size-4" />
@@ -233,10 +343,11 @@ function CommentCard({
       {comment.replies && comment.replies.length > 0 && (
         <div className="border-t border-border">
           {comment.replies.map((reply) => (
-            <ReplyItem 
-              key={reply.id} 
-              reply={reply} 
+            <ReplyItem
+              key={reply.id}
+              reply={reply}
               onUpdate={onUpdate}
+              isDocsmith={isDocsmithReply(reply)}
             />
           ))}
         </div>
@@ -302,12 +413,16 @@ function CommentCard({
 }
 
 // Reply item component
-function ReplyItem({ 
-  reply, 
-  onUpdate 
-}: { 
+function ReplyItem({
+  reply,
+  onUpdate,
+  isDocsmith = false,
+}: {
   reply: Comment
   onUpdate: () => void
+  /** AI-authored reply. Renders distinctly (sparkle avatar, AI badge),
+   *  hides Edit, routes Delete through deleteAiReply. */
+  isDocsmith?: boolean
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(reply.content)
@@ -324,14 +439,19 @@ function ReplyItem({
 
   const handleDelete = async () => {
     setIsLoading(true)
-    await deleteComment(reply.id)
+    if (isDocsmith) {
+      const ok = await deleteAiReply(reply.id)
+      if (!ok) toast.error("Couldn't delete AI reply.")
+    } else {
+      await deleteComment(reply.id)
+    }
     setIsLoading(false)
     onUpdate()
   }
 
   const getAvatarColor = (name: string) => {
     const colors = [
-      'bg-blue-500', 'bg-green-500', 'bg-purple-500', 
+      'bg-blue-500', 'bg-green-500', 'bg-purple-500',
       'bg-orange-500', 'bg-pink-500', 'bg-teal-500'
     ]
     const index = name.charCodeAt(0) % colors.length
@@ -339,18 +459,35 @@ function ReplyItem({
   }
 
   return (
-    <div className="px-4 py-3 hover:bg-muted/50">
+    <div className={cn(
+      'px-4 py-3 hover:bg-muted/50',
+      isDocsmith && 'bg-violet-50/50 dark:bg-violet-950/20'
+    )}>
       <div className="flex items-start gap-3">
-        <div className={cn(
-          'flex h-7 w-7 items-center justify-center rounded-full text-white text-xs font-medium shrink-0',
-          getAvatarColor(reply.author_name)
-        )}>
-          {reply.author_name.slice(0, 2).toUpperCase()}
-        </div>
+        {isDocsmith ? (
+          <div
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shrink-0"
+            title="Docsmith — AI assistant"
+          >
+            <Sparkles className="size-3.5" />
+          </div>
+        ) : (
+          <div className={cn(
+            'flex h-7 w-7 items-center justify-center rounded-full text-white text-xs font-medium shrink-0',
+            getAvatarColor(reply.author_name)
+          )}>
+            {reply.author_name.slice(0, 2).toUpperCase()}
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium">{reply.author_name}</p>
+              {isDocsmith && (
+                <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                  AI
+                </span>
+              )}
               <p className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(reply.created_at), { addSuffix: true })}
               </p>
@@ -362,10 +499,12 @@ function ReplyItem({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                  <Pencil className="size-4" />
-                  Edit
-                </DropdownMenuItem>
+                {!isDocsmith && (
+                  <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                    <Pencil className="size-4" />
+                    Edit
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={handleDelete} className="text-destructive">
                   <Trash2 className="size-4" />
                   Delete
@@ -405,10 +544,26 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
+export function CommentPanel({ documentId, documentTitle, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
   const [isLoading, setIsLoading] = useState(!initialComments)
   const [activeTab, setActiveTab] = useState<'current' | 'past'>('current')
+  const [isAnsweringAll, setIsAnsweringAll] = useState(false)
+
+  // Lazy + cached doc-markdown loader. The first card to ask triggers
+  // the htmlToMarkdown pass; subsequent cards (and "Answer all") share
+  // the same promise. Cleared whenever the document changes so a stale
+  // markdown blob never leaks across docs.
+  const markdownPromiseRef = useRef<Promise<string> | null>(null)
+  useEffect(() => {
+    markdownPromiseRef.current = null
+  }, [documentId])
+  const getMarkdown = useCallback((): Promise<string> => {
+    if (!markdownPromiseRef.current) {
+      markdownPromiseRef.current = getDocumentMarkdown(documentId, documentTitle)
+    }
+    return markdownPromiseRef.current
+  }, [documentId, documentTitle])
 
   const fetchComments = useCallback(async () => {
     setIsLoading(true)
@@ -481,6 +636,34 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   })
 
+  const handleAnswerAll = async () => {
+    if (!currentComments.length) return
+    setIsAnsweringAll(true)
+    try {
+      const markdown = await getMarkdown()
+      if (!markdown) {
+        toast.error('Could not load document context for AI.')
+        return
+      }
+      const result = await answerCommentsWithAI(
+        documentId,
+        currentComments.map((c) => c.id),
+        markdown,
+      )
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      toast.success(`Docsmith replied to ${result.count} comment${result.count === 1 ? '' : 's'}.`)
+      await refreshAfterChange()
+    } catch (e) {
+      console.error('[comment-panel] answer-all failed:', e)
+      toast.error('AI batch reply failed — please try again.')
+    } finally {
+      setIsAnsweringAll(false)
+    }
+  }
+
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* Header */}
@@ -489,12 +672,31 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
           <MessageSquare className="size-5 text-muted-foreground" />
           <h2 className="font-medium">Comments</h2>
         </div>
-        <button
-          onClick={onClose}
-          className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
-        >
-          <X className="size-4 text-muted-foreground" />
-        </button>
+        <div className="flex items-center gap-1">
+          {activeTab === 'current' && currentComments.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleAnswerAll}
+              disabled={isAnsweringAll}
+              className="h-8 px-2 text-xs gap-1.5 text-violet-700 hover:text-violet-800 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+              title="Answer every open comment with Docsmith"
+            >
+              {isAnsweringAll ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="size-3.5" />
+              )}
+              Answer all
+            </Button>
+          )}
+          <button
+            onClick={onClose}
+            className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="size-4 text-muted-foreground" />
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -553,6 +755,7 @@ export function CommentPanel({ documentId, activeRegion, activeCommentId, initia
                 isActive={comment.id === activeCommentId}
                 onUpdate={refreshAfterChange}
                 onClick={() => onCommentCardClick?.(comment.id)}
+                getMarkdown={getMarkdown}
               />
             ))
           )}

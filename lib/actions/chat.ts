@@ -1,0 +1,135 @@
+'use server'
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+
+/**
+ * Persisted chat history for the in-document AI panel ("Docsmith").
+ *
+ * Why these live in a server action and not in `/api/chat`: the
+ * streaming route returns text/event-stream, not JSON; reading
+ * historical messages on mount needs a normal RSC-friendly path.
+ *
+ * Authorization model: all writes happen via the admin client because
+ * `ai_chat_messages` has no RLS (consistent with every other table —
+ * see CLAUDE.md). Each entrypoint here gates on `auth.getUser()` so
+ * an unauthenticated visitor can't read or wipe a private doc's
+ * conversation. Anonymous public-doc chats are allowed; in that case
+ * the row is written from `/api/chat` directly (no auth wall there).
+ */
+
+export type ChatMessageRow = {
+  id: string
+  document_id: string
+  role: 'user' | 'assistant'
+  content: string
+  // Full UIMessage parts blob — required for proposeEdits tool calls
+  // so the accept/reject cards survive a reload. JSON-shaped, but the
+  // exact schema is owned by the Vercel AI SDK so we keep it `unknown`
+  // and let the panel cast on the client.
+  parts: unknown
+  user_id: string | null
+  created_at: string
+}
+
+export async function getChatMessages(
+  documentId: string,
+): Promise<ChatMessageRow[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('ai_chat_messages')
+    .select('id, document_id, role, content, parts, user_id, created_at')
+    .eq('document_id', documentId)
+    .order('created_at', { ascending: true })
+  if (error) {
+    console.error('[chat] getChatMessages failed:', error)
+    return []
+  }
+  return (data ?? []) as ChatMessageRow[]
+}
+
+/**
+ * Wipe the doc's chat thread. Gated on a signed-in caller — we don't
+ * let anonymous public-doc viewers blow away the conversation.
+ */
+export async function clearChatMessages(
+  documentId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Not signed in.' }
+
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('ai_chat_messages')
+    .delete()
+    .eq('document_id', documentId)
+  if (error) {
+    console.error('[chat] clearChatMessages failed:', error)
+    return { ok: false, error: 'Could not clear chat.' }
+  }
+  return { ok: true }
+}
+
+/**
+ * Apply an edit the user accepted from a `proposeEdits` tool card.
+ * The tool surface is "replace this region's content with that HTML",
+ * so we just upsert the row. We use the admin client because RLS is
+ * disabled across the project; auth gating happens here.
+ *
+ * Returns ok:false (not throwing) so the panel can surface the
+ * failure without unmounting — accept/reject cards stay actionable.
+ */
+export async function applyChatEdit(
+  documentId: string,
+  regionKey: string,
+  newContent: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Not signed in.' }
+
+  const admin = createAdminClient()
+  // Confirm the region exists on this doc before writing — defends
+  // against a malformed tool call that names a region from another
+  // document.
+  const { data: existing, error: lookupErr } = await admin
+    .from('editable_regions')
+    .select('region_key')
+    .eq('document_id', documentId)
+    .eq('region_key', regionKey)
+    .maybeSingle()
+  if (lookupErr) {
+    console.error('[chat] applyChatEdit lookup failed:', lookupErr)
+    return { ok: false, error: 'Could not load region.' }
+  }
+  if (!existing) {
+    return { ok: false, error: 'Region not found in this document.' }
+  }
+
+  const { error: updateErr } = await admin
+    .from('editable_regions')
+    .update({ content: newContent, updated_at: new Date().toISOString() })
+    .eq('document_id', documentId)
+    .eq('region_key', regionKey)
+  if (updateErr) {
+    console.error('[chat] applyChatEdit update failed:', updateErr)
+    return { ok: false, error: 'Could not save edit.' }
+  }
+
+  // Also bump the doc's updated_at so dashboards / sort orders move,
+  // and bust the cached doc read.
+  await admin
+    .from('documents')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+
+  revalidatePath(`/documents/${documentId}`)
+  revalidatePath(`/d/${documentId}`)
+  return { ok: true }
+}

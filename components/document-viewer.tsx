@@ -19,6 +19,7 @@ import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
+import { ChatPanel } from '@/components/chat/chat-panel'
 import { LoadingFallback } from '@/components/collaboration/room'
 import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
@@ -98,7 +99,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-type PanelType = 'none' | 'comments' | 'versions'
+type PanelType = 'none' | 'comments' | 'versions' | 'chat'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -2727,6 +2728,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <MessageSquare className="size-5" />
             </button>
 
+            {/* Docsmith chat */}
+            <button
+              onClick={() => togglePanel('chat')}
+              className={`p-2 rounded-full transition-colors ${
+                activePanel === 'chat'
+                  ? 'bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white'
+                  : 'hover:bg-secondary text-muted-foreground'
+              }`}
+              title="Chat with Docsmith"
+            >
+              <Sparkles className="size-5" />
+            </button>
+
             {/* Collaborators - hidden on mobile */}
             <div className="hidden sm:block">
               <Popover>
@@ -3042,6 +3056,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden" style={{ borderColor: 'var(--border)' }}>
             <CommentPanel
               documentId={document.id}
+              documentTitle={document.title}
               activeRegion={activeRegion}
               activeCommentId={activeCommentId}
               initialComments={allComments}
@@ -3065,6 +3080,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               documentId={document.id}
               onClose={() => setActivePanel('none')}
               onRestore={handleVersionRestore}
+            />
+          </aside>
+        )}
+
+        {activePanel === 'chat' && (
+          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+            <ChatPanel
+              documentId={document.id}
+              documentTitle={document.title}
+              onClose={() => setActivePanel('none')}
+              onEditApplied={handleRegionChange}
             />
           </aside>
         )}

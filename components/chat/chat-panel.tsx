@@ -1,0 +1,505 @@
+'use client'
+
+/**
+ * Docsmith chat panel — streaming AI conversation embedded next to
+ * the editor. Renders accept/reject cards for `proposeEdits` tool
+ * calls; nothing is applied to the document until the user accepts.
+ *
+ * Persistence: history seeds from `getChatMessages` on mount; each
+ * turn writes back via the `/api/chat` route's `onFinish`. Reloads
+ * replay the full conversation including tool cards (the cards are
+ * reconstructed from `parts`).
+ *
+ * Edit application: when the user clicks Accept on a card, we call
+ * `applyChatEdit` and ALSO ping `onEditApplied(regionKey, newHtml)`
+ * so the document-viewer can patch its local state without a full
+ * refetch — same instant-feedback shape as our other optimistic UI.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { useChat } from '@ai-sdk/react'
+import { DefaultChatTransport } from 'ai'
+import {
+  Sparkles,
+  X,
+  Send,
+  Loader2,
+  Trash2,
+  Check,
+  XCircle,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import {
+  applyChatEdit,
+  clearChatMessages,
+  getChatMessages,
+  type ChatMessageRow,
+} from '@/lib/actions/chat'
+import { getDocumentMarkdown } from '@/lib/ai/document-context'
+
+type ProposeEditsInput = {
+  edits: Array<{
+    regionKey: string
+    newHtml: string
+    rationale?: string
+  }>
+}
+
+type ToolPart = {
+  type: string
+  toolCallId?: string
+  state?: string
+  input?: unknown
+  output?: unknown
+}
+
+type AnyMessage = {
+  id: string
+  role: 'user' | 'assistant' | 'system'
+  parts?: Array<{ type: string; text?: string } | ToolPart>
+}
+
+interface ChatPanelProps {
+  documentId: string
+  documentTitle: string
+  onClose: () => void
+  /** Patches the parent's local region map after an Accept so the
+   *  rendered document updates instantly, without a refetch. */
+  onEditApplied?: (regionKey: string, newHtml: string) => void
+}
+
+export function ChatPanel({
+  documentId,
+  documentTitle,
+  onClose,
+  onEditApplied,
+}: ChatPanelProps) {
+  const [input, setInput] = useState('')
+  const [historyLoaded, setHistoryLoaded] = useState(false)
+  const [acceptedToolIds, setAcceptedToolIds] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const [rejectedToolIds, setRejectedToolIds] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // Markdown is large and computing it requires DOM access (DOMParser
+  // inside htmlToMarkdown). Cache one promise so back-to-back sends
+  // share a single computation.
+  const markdownPromiseRef = useRef<Promise<string> | null>(null)
+  useEffect(() => {
+    markdownPromiseRef.current = null
+  }, [documentId])
+  const getMarkdown = useCallback(async () => {
+    if (!markdownPromiseRef.current) {
+      markdownPromiseRef.current = getDocumentMarkdown(documentId, documentTitle)
+    }
+    return markdownPromiseRef.current
+  }, [documentId, documentTitle])
+
+  // The transport passes documentId/documentMarkdown on every send.
+  // We can't pre-compute markdown here (need to await per-send so the
+  // freshest doc state lands), so we override it inside `sendMessage`
+  // via the `body` arg.
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: '/api/chat',
+        body: { documentId },
+      }),
+    [documentId],
+  )
+
+  const {
+    messages,
+    sendMessage,
+    setMessages,
+    status,
+    stop,
+    error,
+  } = useChat({ transport })
+
+  // Seed history on mount.
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const rows = await getChatMessages(documentId)
+      if (cancelled) return
+      const seeded = rowsToMessages(rows)
+      if (seeded.length) setMessages(seeded)
+      setHistoryLoaded(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentId])
+
+  // Auto-scroll to bottom on new content. Only scroll the panel's own
+  // container — never the page.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+  }, [messages, status])
+
+  const isStreaming = status === 'submitted' || status === 'streaming'
+
+  const handleSend = useCallback(async () => {
+    const trimmed = input.trim()
+    if (!trimmed || isStreaming) return
+    setInput('')
+    try {
+      const documentMarkdown = await getMarkdown()
+      sendMessage(
+        { text: trimmed },
+        { body: { documentId, documentMarkdown } },
+      )
+    } catch (e) {
+      console.error('[chat-panel] send failed:', e)
+      toast.error('Could not send message — please try again.')
+    }
+  }, [input, isStreaming, getMarkdown, sendMessage, documentId])
+
+  const handleClear = useCallback(async () => {
+    const result = await clearChatMessages(documentId)
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+    setMessages([])
+    setAcceptedToolIds(new Set())
+    setRejectedToolIds(new Set())
+  }, [documentId, setMessages])
+
+  const handleAccept = useCallback(
+    async (toolCallId: string, edits: ProposeEditsInput['edits']) => {
+      let appliedAny = false
+      for (const edit of edits) {
+        const result = await applyChatEdit(
+          documentId,
+          edit.regionKey,
+          edit.newHtml,
+        )
+        if (!result.ok) {
+          toast.error(`Couldn't apply edit: ${result.error}`)
+          continue
+        }
+        appliedAny = true
+        onEditApplied?.(edit.regionKey, edit.newHtml)
+      }
+      if (appliedAny) {
+        setAcceptedToolIds((prev) => {
+          const next = new Set(prev)
+          next.add(toolCallId)
+          return next
+        })
+        toast.success('Edit applied.')
+      }
+    },
+    [documentId, onEditApplied],
+  )
+
+  const handleReject = useCallback((toolCallId: string) => {
+    setRejectedToolIds((prev) => {
+      const next = new Set(prev)
+      next.add(toolCallId)
+      return next
+    })
+  }, [])
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0 bg-background">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shrink-0">
+            <Sparkles className="size-3.5" />
+          </div>
+          <div>
+            <h2 className="font-medium leading-tight">Docsmith</h2>
+            <p className="text-xs text-muted-foreground leading-tight">
+              AI writing collaborator
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1">
+          {messages.length > 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleClear}
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              title="Clear conversation"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          )}
+          <button
+            onClick={onClose}
+            className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="size-4 text-muted-foreground" />
+          </button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
+        <div className="p-4 space-y-4">
+          {!historyLoaded ? (
+            <div className="text-center py-12">
+              <Loader2 className="size-5 animate-spin text-muted-foreground mx-auto" />
+            </div>
+          ) : messages.length === 0 ? (
+            <EmptyState />
+          ) : (
+            (messages as AnyMessage[]).map((m) => (
+              <MessageView
+                key={m.id}
+                message={m}
+                acceptedToolIds={acceptedToolIds}
+                rejectedToolIds={rejectedToolIds}
+                onAccept={handleAccept}
+                onReject={handleReject}
+              />
+            ))
+          )}
+          {isStreaming && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="size-3 animate-spin" />
+              Docsmith is thinking…
+            </div>
+          )}
+          {error && (
+            <div className="text-xs text-destructive">
+              Something went wrong: {error.message}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Composer */}
+      <div className="border-t border-border p-3 shrink-0">
+        <div className="flex items-end gap-2">
+          <textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                handleSend()
+              }
+            }}
+            placeholder="Ask Docsmith anything about this document…"
+            rows={2}
+            className="flex-1 resize-none text-sm border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
+          />
+          {isStreaming ? (
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => stop()}
+              className="h-9 w-9 shrink-0"
+              title="Stop"
+            >
+              <XCircle className="size-4" />
+            </Button>
+          ) : (
+            <Button
+              size="icon"
+              onClick={handleSend}
+              disabled={!input.trim()}
+              className="h-9 w-9 shrink-0 bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white hover:opacity-90"
+              title="Send"
+            >
+              <Send className="size-4" />
+            </Button>
+          )}
+        </div>
+        <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
+          Suggestions land as accept/reject cards — Docsmith never edits the doc directly.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function EmptyState() {
+  return (
+    <div className="text-center py-10">
+      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
+        <Sparkles className="size-5" />
+      </div>
+      <p className="text-sm font-medium">Hi, I&rsquo;m Docsmith.</p>
+      <p className="text-xs text-muted-foreground mt-1 max-w-[220px] mx-auto">
+        Ask about the document, request a rewrite, or have me draft a new section. I&rsquo;ll show edits as cards before applying anything.
+      </p>
+    </div>
+  )
+}
+
+function MessageView({
+  message,
+  acceptedToolIds,
+  rejectedToolIds,
+  onAccept,
+  onReject,
+}: {
+  message: AnyMessage
+  acceptedToolIds: Set<string>
+  rejectedToolIds: Set<string>
+  onAccept: (toolCallId: string, edits: ProposeEditsInput['edits']) => void
+  onReject: (toolCallId: string) => void
+}) {
+  const isUser = message.role === 'user'
+  const parts = message.parts ?? []
+
+  return (
+    <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
+      <div
+        className={cn(
+          'max-w-[85%] space-y-2',
+          isUser
+            ? 'bg-blue-500 text-white rounded-2xl rounded-br-md px-3 py-2'
+            : 'text-foreground',
+        )}
+      >
+        {parts.map((part, i) => {
+          if (part.type === 'text') {
+            return (
+              <p
+                key={i}
+                className={cn(
+                  'text-sm whitespace-pre-wrap',
+                  !isUser && 'leading-relaxed',
+                )}
+              >
+                {(part as { text?: string }).text}
+              </p>
+            )
+          }
+          if (part.type === 'tool-proposeEdits') {
+            const tp = part as ToolPart
+            const input = tp.input as ProposeEditsInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.edits?.length) return null
+            return (
+              <ProposeEditsCard
+                key={i}
+                toolCallId={toolCallId}
+                edits={input.edits}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={() => onAccept(toolCallId, input.edits)}
+                onReject={() => onReject(toolCallId)}
+              />
+            )
+          }
+          return null
+        })}
+      </div>
+    </div>
+  )
+}
+
+function ProposeEditsCard({
+  edits,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  toolCallId: string
+  edits: ProposeEditsInput['edits']
+  accepted: boolean
+  rejected: boolean
+  onAccept: () => void
+  onReject: () => void
+}) {
+  const settled = accepted || rejected
+  return (
+    <div
+      className={cn(
+        'rounded-lg border p-3 space-y-2 shadow-sm',
+        accepted
+          ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
+          : rejected
+            ? 'border-border bg-muted/40 opacity-70'
+            : 'border-violet-300 bg-violet-50 dark:bg-violet-950/20',
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-medium text-violet-700 dark:text-violet-300">
+        <Sparkles className="size-3" />
+        {edits.length === 1 ? 'Suggested edit' : `${edits.length} suggested edits`}
+      </div>
+      <div className="space-y-2">
+        {edits.map((edit, i) => (
+          <div key={i} className="space-y-1">
+            {edit.rationale && (
+              <p className="text-xs text-muted-foreground italic">
+                {edit.rationale}
+              </p>
+            )}
+            <div className="text-xs bg-background/60 border border-border rounded p-2 max-h-40 overflow-y-auto">
+              <code className="text-[11px] whitespace-pre-wrap break-words font-mono">
+                {edit.newHtml}
+              </code>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              region:{' '}
+              <span className="font-mono">{edit.regionKey}</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      {!settled ? (
+        <div className="flex items-center gap-2 pt-1">
+          <Button
+            size="sm"
+            onClick={onAccept}
+            className="h-7 px-3 bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+          >
+            <Check className="size-3" />
+            Accept
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onReject}
+            className="h-7 px-3 gap-1"
+          >
+            <XCircle className="size-3" />
+            Reject
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {accepted ? 'Applied' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Reconstruct UIMessage objects the AI SDK can hydrate from our row
+ * format. We persist `parts` as JSONB exactly as the SDK serialised
+ * them, so this is mostly just shaping. Rows missing `parts` (older
+ * inserts, plain-text seeds) get a single text part.
+ */
+function rowsToMessages(rows: ChatMessageRow[]): AnyMessage[] {
+  return rows.map((r) => {
+    const parts = Array.isArray(r.parts)
+      ? (r.parts as AnyMessage['parts'])
+      : [{ type: 'text', text: r.content }]
+    return {
+      id: r.id,
+      role: r.role,
+      parts,
+    }
+  })
+}
