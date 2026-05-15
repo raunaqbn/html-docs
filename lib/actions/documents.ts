@@ -1611,6 +1611,56 @@ export async function updateDocumentVisibility(documentId: string, visibility: '
 }
 
 /**
+ * Toggle whether anyone with the share link can EDIT (not just view)
+ * the doc. Owner-only by default; admins can flip any doc.
+ *
+ * Effective only when the doc is non-private:
+ *   • visibility='public' + share_can_edit=true → any visitor edits
+ *   • visibility='unlisted' + share_can_edit=true → anyone with the
+ *     ?token= query param edits
+ *   • visibility='private' → no effect (non-owners can't even view)
+ *
+ * The view/edit gate lives in app/d/[id]/page.tsx; this action is
+ * just the persistence side.
+ */
+export async function updateShareCanEdit(documentId: string, canEdit: boolean) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    throw new Error('Must be logged in to change share permissions')
+  }
+
+  if (isAdmin(user)) {
+    const admin = createAdminClient()
+    const { error } = await admin
+      .from('documents')
+      .update({ share_can_edit: canEdit, updated_at: new Date().toISOString() })
+      .eq('id', documentId)
+    if (error) {
+      console.error('[v0] Update share_can_edit (admin) error:', error)
+      throw error
+    }
+    await bustDocumentCache(documentId)
+    return true
+  }
+
+  const { error } = await supabase
+    .from('documents')
+    .update({ share_can_edit: canEdit, updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+    .eq('owner_id', user.id)
+
+  if (error) {
+    console.error('[v0] Update share_can_edit error:', error)
+    throw error
+  }
+
+  await bustDocumentCache(documentId)
+  return true
+}
+
+/**
  * Re-detect editable regions in an existing document.
  * Reconstructs the full HTML, runs it through the latest parser, and replaces
  * the document's regions. Existing edits are preserved by mapping content

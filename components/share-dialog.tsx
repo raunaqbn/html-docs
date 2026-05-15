@@ -19,16 +19,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { 
-  Copy, 
-  Check, 
-  Globe, 
-  Lock, 
-  Link2, 
-  Users, 
+import {
+  Copy,
+  Check,
+  Globe,
+  Lock,
+  Link2,
+  Users,
   Trash2,
   Loader2,
-  Mail
+  Mail,
+  Pencil,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getShareBaseUrl } from '@/lib/share-url'
@@ -62,6 +63,11 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   const [loading, setLoading] = useState(true)
   const [inviting, setInviting] = useState(false)
   const [isOwner, setIsOwner] = useState(false)
+  // When true, anyone who can VIEW the share link also gets EDIT
+  // access. Only meaningful when visibility != 'private'. Toggle
+  // hidden for private docs.
+  const [shareCanEdit, setShareCanEdit] = useState(false)
+  const [savingCanEdit, setSavingCanEdit] = useState(false)
 
   useEffect(() => {
     if (open && documentId) {
@@ -75,14 +81,15 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     // Load document visibility
     const { data: doc } = await supabase
       .from('documents')
-      .select('visibility, share_token, owner_id')
+      .select('visibility, share_token, owner_id, share_can_edit')
       .eq('id', documentId)
       .single()
-    
+
     if (doc) {
       setVisibility(doc.visibility as Visibility)
       setIsOwner(doc.owner_id === user?.id)
-      
+      setShareCanEdit(!!doc.share_can_edit)
+
       if (doc.share_token) {
         setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${doc.share_token}`)
       } else {
@@ -131,6 +138,22 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     navigator.clipboard.writeText(shareLink)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  const handleToggleShareCanEdit = async (next: boolean) => {
+    // Optimistic flip — toggle responds instantly even though the
+    // server roundtrip takes a beat. On failure, revert + log.
+    setShareCanEdit(next)
+    setSavingCanEdit(true)
+    const { error } = await supabase
+      .from('documents')
+      .update({ share_can_edit: next, updated_at: new Date().toISOString() })
+      .eq('id', documentId)
+    setSavingCanEdit(false)
+    if (error) {
+      console.error('[share-dialog] update share_can_edit failed:', error)
+      setShareCanEdit(!next)
+    }
   }
 
   const handleInvite = async () => {
@@ -257,9 +280,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
             <div className="space-y-2">
               <Label>Share link</Label>
               <div className="flex gap-2">
-                <Input 
-                  value={shareLink} 
-                  readOnly 
+                <Input
+                  value={shareLink}
+                  readOnly
                   className="flex-1 text-sm bg-muted"
                 />
                 <Button
@@ -274,6 +297,50 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                   )}
                 </Button>
               </div>
+
+              {/* Anyone-with-link can edit. Owner-only control.
+                  Only meaningful when visibility != private (already
+                  gated by the outer conditional). */}
+              {isOwner && (
+                <button
+                  onClick={() => handleToggleShareCanEdit(!shareCanEdit)}
+                  disabled={savingCanEdit}
+                  className={cn(
+                    'mt-3 w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors',
+                    shareCanEdit
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:bg-muted/50',
+                    savingCanEdit && 'opacity-60 cursor-wait',
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'p-2 rounded-full',
+                      shareCanEdit ? 'bg-primary/10' : 'bg-muted',
+                    )}
+                  >
+                    <Pencil
+                      className={cn(
+                        'h-4 w-4',
+                        shareCanEdit ? 'text-primary' : 'text-muted-foreground',
+                      )}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-medium text-sm">
+                      Anyone with the link can edit
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {shareCanEdit
+                        ? 'Visitors who open the link see the editor, not the read-only viewer.'
+                        : 'Visitors see a read-only view. Toggle on to grant edit access.'}
+                    </div>
+                  </div>
+                  {shareCanEdit ? (
+                    <Check className="h-4 w-4 text-primary" />
+                  ) : null}
+                </button>
+              )}
             </div>
           )}
 

@@ -69,6 +69,7 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
     data: { user },
   } = await supabase.auth.getUser()
   const isAdminViewer = isAdmin(user)
+  const isOwner = !!user?.id && document.owner_id === user.id
 
   if (!isAdminViewer) {
     // For unlisted documents, verify the token
@@ -84,5 +85,19 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
     }
   }
 
-  return <DocumentViewer document={document} isShared={true} />
+  // Decide whether to mount the editor in EDIT mode or read-only:
+  //   • Owner / admin always edit.
+  //   • Non-owner: edit only if share_can_edit is true on the doc
+  //     AND visibility is non-private (the visibility checks above
+  //     already gated whether we even reach here).
+  //   • Otherwise: view-only.
+  // The collaborator-invite path (per-user role assignment) is also
+  // valid — but it's broken right now per user report. This boolean
+  // is the simpler unblock for "let anyone with the link edit".
+  const canEdit =
+    isOwner ||
+    isAdminViewer ||
+    (document.share_can_edit === true && document.visibility !== 'private')
+
+  return <DocumentViewer document={document} isShared={!canEdit} />
 }

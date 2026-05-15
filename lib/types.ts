@@ -19,6 +19,11 @@ export interface Document {
   // Independent of visibility — see the SQL migration comment for why.
   published_slug?: string | null
   published_at?: string | null
+  // When true and the doc is non-private, anyone who can view the
+  // share link at /d/<id> also gets edit access (DocumentViewer
+  // mounted with isShared=false). Owner-only setter. See
+  // scripts/sql/documents_share_can_edit.sql for the rationale.
+  share_can_edit?: boolean
 }
 
 export interface EditableRegion {
