@@ -1276,8 +1276,12 @@ export async function generateDocumentWithAi(
     throw new Error('Sign in to generate documents with AI.')
   }
 
-  const title = customTitle?.trim() || 'Untitled'
-  const generatedHtml = await generateHtmlFromPrompt(trimmedPrompt, title)
+  const placeholderTitle = customTitle?.trim() || 'Untitled'
+  const generatedHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle)
+  // Prefer the user-supplied title, otherwise extract from the AI's
+  // <title>/<h1> so generated docs land on the dashboard with a useful
+  // name instead of "Untitled".
+  const title = customTitle?.trim() || extractTitle(generatedHtml)
   const preparedHtml = await precompileTailwindForHtml(generatedHtml)
   const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: false })
 
