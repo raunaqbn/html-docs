@@ -17,6 +17,7 @@ import { redirect } from 'next/navigation'
 import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
+import { persistGenerationAppendix } from '@/lib/actions/appendix'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -1502,6 +1503,14 @@ export async function generateDocumentWithAi(
       await insertRegionsBatched(supabase, regionInserts)
     } catch (regionsError) {
       console.error('[v0] generateDocumentWithAi region insert error:', regionsError)
+    }
+  }
+
+  if (cleanAppendix.length > 0) {
+    try {
+      await persistGenerationAppendix(createAdminClient(), document.id, cleanAppendix, user.id)
+    } catch (appendixError) {
+      console.error('[v0] generateDocumentWithAi appendix persist error:', appendixError)
     }
   }
 
