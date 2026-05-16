@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, Sparkles } from 'lucide-react'
+import { FileText, Loader2, Paperclip, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { generateDocumentWithAi } from '@/lib/actions/documents'
+import type { GenerateAppendixFile } from '@/lib/types'
 
 interface GenerateAiDialogProps {
   open: boolean
@@ -53,6 +54,29 @@ const EXAMPLE_PROMPTS: Array<{ label: string; prompt: string }> = [
   },
 ]
 
+const MAX_APPENDIX_FILES = 10
+const MAX_APPENDIX_FILE_BYTES = 1_000_000 // 1MB per file
+const TEXT_FILE_EXTENSIONS = [
+  '.txt', '.md', '.markdown', '.html', '.htm', '.csv', '.tsv', '.json',
+  '.yml', '.yaml', '.xml', '.log', '.rtf',
+]
+
+type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
+
+function isLikelyTextFile(file: File): boolean {
+  if (file.type.startsWith('text/')) return true
+  if (file.type === 'application/json') return true
+  if (file.type === 'application/xml') return true
+  const name = file.name.toLowerCase()
+  return TEXT_FILE_EXTENSIONS.some((ext) => name.endsWith(ext))
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 export function GenerateAiDialog({
   open,
   onOpenChange,
@@ -62,10 +86,12 @@ export function GenerateAiDialog({
   const router = useRouter()
   const [title, setTitle] = useState('')
   const [prompt, setPrompt] = useState('')
+  const [appendix, setAppendix] = useState<AppendixUpload[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
   const [progressStep, setProgressStep] = useState(0)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     if (!isLoading) return
@@ -80,8 +106,49 @@ export function GenerateAiDialog({
     onOpenChange(false)
     setTitle('')
     setPrompt('')
+    setAppendix([])
     setError('')
     setProgressStep(0)
+  }
+
+  const handleFilesSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    setError('')
+    const incoming: AppendixUpload[] = []
+    const rejected: string[] = []
+    for (const file of Array.from(files)) {
+      if (appendix.length + incoming.length >= MAX_APPENDIX_FILES) {
+        rejected.push(`${file.name} (max ${MAX_APPENDIX_FILES} files)`)
+        continue
+      }
+      if (file.size > MAX_APPENDIX_FILE_BYTES) {
+        rejected.push(`${file.name} (over ${formatBytes(MAX_APPENDIX_FILE_BYTES)})`)
+        continue
+      }
+      if (!isLikelyTextFile(file)) {
+        rejected.push(`${file.name} (only text-based files: txt, md, html, csv, json, etc.)`)
+        continue
+      }
+      try {
+        const content = await file.text()
+        incoming.push({
+          id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          mimeType: file.type || undefined,
+          content,
+          size: file.size,
+        })
+      } catch (e) {
+        rejected.push(`${file.name} (could not read)`)
+      }
+    }
+    if (incoming.length > 0) setAppendix((prev) => [...prev, ...incoming])
+    if (rejected.length > 0) setError(`Skipped: ${rejected.join(', ')}`)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const removeAppendix = (id: string) => {
+    setAppendix((prev) => prev.filter((f) => f.id !== id))
   }
 
   const handleSubmit = async () => {
@@ -89,7 +156,12 @@ export function GenerateAiDialog({
     setIsLoading(true)
     setError('')
     try {
-      const document = await generateDocumentWithAi(prompt, title || undefined)
+      const payload = appendix.map(({ name, mimeType, content }) => ({
+        name,
+        mimeType,
+        content,
+      }))
+      const document = await generateDocumentWithAi(prompt, title || undefined, payload)
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -188,6 +260,64 @@ export function GenerateAiDialog({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium">
+                  Appendix <span className="font-normal text-muted-foreground">(optional)</span>
+                </label>
+                <span className="text-xs text-muted-foreground">
+                  {appendix.length}/{MAX_APPENDIX_FILES}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-snug">
+                Attach text-based files (txt, md, html, csv, json) for the AI to use as context.
+                Max {MAX_APPENDIX_FILES} files, 1MB each.
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept=".txt,.md,.markdown,.html,.htm,.csv,.tsv,.json,.yml,.yaml,.xml,.log,.rtf,text/*,application/json,application/xml"
+                onChange={(e) => handleFilesSelected(e.target.files)}
+                disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-sm text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Paperclip className="size-4" />
+                {appendix.length === 0 ? 'Attach files' : 'Attach more files'}
+              </button>
+              {appendix.length > 0 && (
+                <ul className="space-y-1.5">
+                  {appendix.map((file) => (
+                    <li
+                      key={file.id}
+                      className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-1.5"
+                    >
+                      <FileText className="size-4 shrink-0 text-muted-foreground" />
+                      <div className="flex-1 min-w-0">
+                        <div className="truncate text-xs font-medium">{file.name}</div>
+                        <div className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeAppendix(file.id)}
+                        disabled={isLoading}
+                        className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50"
+                        aria-label={`Remove ${file.name}`}
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 

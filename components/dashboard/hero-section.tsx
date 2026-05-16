@@ -81,25 +81,25 @@ export function HeroSection() {
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
-              <DropdownMenuItem onSelect={() => openImport('link')} className="gap-3 py-2.5">
-                <FileText className="size-4" />
-                <div>
+              <DropdownMenuItem onSelect={() => openImport('link')} className="items-start gap-3 py-2.5">
+                <FileText className="size-4 mt-0.5" />
+                <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium">From Google Doc</div>
-                  <div className="text-xs text-muted-foreground">Paste a Google Doc or Slides link.</div>
+                  <div className="text-xs text-muted-foreground leading-snug">Paste a Google Doc or Slides link.</div>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openImport('link')} className="gap-3 py-2.5">
-                <Globe className="size-4" />
-                <div>
+              <DropdownMenuItem onSelect={() => openImport('link')} className="items-start gap-3 py-2.5">
+                <Globe className="size-4 mt-0.5" />
+                <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium">From a web URL</div>
-                  <div className="text-xs text-muted-foreground">Import any public web page.</div>
+                  <div className="text-xs text-muted-foreground leading-snug">Import any public web page.</div>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openImport('upload')} className="gap-3 py-2.5">
-                <FileCode2 className="size-4" />
-                <div>
+              <DropdownMenuItem onSelect={() => openImport('upload')} className="items-start gap-3 py-2.5">
+                <FileCode2 className="size-4 mt-0.5" />
+                <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium">Drop an .html file</div>
-                  <div className="text-xs text-muted-foreground">Upload an existing HTML document.</div>
+                  <div className="text-xs text-muted-foreground leading-snug">Upload an existing HTML document.</div>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -116,18 +116,18 @@ export function HeroSection() {
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
-              <DropdownMenuItem onSelect={handleCreateBlank} className="gap-3 py-2.5">
-                <FilePlus2 className="size-4" />
-                <div>
+              <DropdownMenuItem onSelect={handleCreateBlank} className="items-start gap-3 py-2.5">
+                <FilePlus2 className="size-4 mt-0.5" />
+                <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium">Start from empty page</div>
-                  <div className="text-xs text-muted-foreground">Open a fresh, blank document.</div>
+                  <div className="text-xs text-muted-foreground leading-snug">Open a fresh, blank document.</div>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setGenerateOpen(true)} className="gap-3 py-2.5">
-                <Sparkles className="size-4" />
-                <div>
+              <DropdownMenuItem onSelect={() => setGenerateOpen(true)} className="items-start gap-3 py-2.5">
+                <Sparkles className="size-4 mt-0.5" />
+                <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium">Generate using AI</div>
-                  <div className="text-xs text-muted-foreground">Describe what you want and let AI draft it.</div>
+                  <div className="text-xs text-muted-foreground leading-snug">Describe what you want and let AI draft it.</div>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
