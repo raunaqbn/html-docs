@@ -194,14 +194,23 @@ export async function POST(req: Request) {
         }),
       }),
     },
-    onFinish: async ({ response }) => {
-      // Persist the final user turn + the assistant turn. We do this
-      // here (not in the route's request body handling) so the parts
-      // array reflects the FINAL streamed shape, including any tool
-      // calls the model emitted.
+  })
+
+  // Persist via toUIMessageStreamResponse's onFinish (NOT streamText's)
+  // so `parts` are in the UIMessage shape (`type: 'tool-${name}'` with
+  // input/output) — that's what the panel renderer matches against. If
+  // we save the ModelMessage shape (`type: 'tool-call'`), accept/reject
+  // cards vanish on reload because no MessageView branch matches.
+  return result.toUIMessageStreamResponse({
+    originalMessages: sanitizedMessages,
+    onFinish: async ({ messages: finalMessages }) => {
       try {
         const admin = createAdminClient()
-        const lastUser = [...messages].reverse().find((m) => m.role === 'user')
+        // Persist only the NEW turns from this request — `originalMessages`
+        // length is where the prior history ended; everything after that
+        // is fresh.
+        const fresh = finalMessages.slice(sanitizedMessages.length - 1)
+        if (!fresh.length) return
         const rows: Array<{
           document_id: string
           role: 'user' | 'assistant'
@@ -209,23 +218,14 @@ export async function POST(req: Request) {
           parts: unknown
           user_id: string | null
         }> = []
-        if (lastUser) {
+        for (const m of fresh) {
+          if (m.role !== 'user' && m.role !== 'assistant') continue
           rows.push({
             document_id: documentId,
-            role: 'user',
-            content: extractText(lastUser),
-            parts: lastUser.parts ?? null,
-            user_id: userId,
-          })
-        }
-        for (const m of response.messages) {
-          if (m.role !== 'assistant') continue
-          rows.push({
-            document_id: documentId,
-            role: 'assistant',
-            content: extractTextFromContent(m.content),
-            parts: m.content,
-            user_id: null,
+            role: m.role,
+            content: extractText(m),
+            parts: m.parts ?? null,
+            user_id: m.role === 'user' ? userId : null,
           })
         }
         if (rows.length) {
@@ -237,8 +237,6 @@ export async function POST(req: Request) {
       }
     },
   })
-
-  return result.toUIMessageStreamResponse()
 }
 
 /**
@@ -250,20 +248,6 @@ function extractText(msg: UIMessage): string {
   if (!Array.isArray(msg.parts)) return ''
   return msg.parts
     .map((p) => (p.type === 'text' ? p.text : ''))
-    .filter(Boolean)
-    .join('\n')
-    .slice(0, 8_000)
-}
-
-function extractTextFromContent(content: unknown): string {
-  if (!Array.isArray(content)) return ''
-  return content
-    .map((p) => {
-      if (p && typeof p === 'object' && 'type' in p && p.type === 'text' && 'text' in p) {
-        return String(p.text ?? '')
-      }
-      return ''
-    })
     .filter(Boolean)
     .join('\n')
     .slice(0, 8_000)
