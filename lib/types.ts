@@ -61,3 +61,9 @@ export interface User {
   email: string
   name?: string
 }
+
+export interface GenerateAppendixFile {
+  name: string
+  mimeType?: string
+  content: string
+}

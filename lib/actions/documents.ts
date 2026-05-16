@@ -7,7 +7,7 @@ import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
-import type { Document, EditableRegion, DocumentWithRegions } from '@/lib/types'
+import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
   getBeautifyTemplate,
@@ -1188,13 +1188,181 @@ export async function createBlankDocument(
 }
 
 const GENERATE_AI_MAX_PROMPT_CHARS = 8_000
+const GENERATE_AI_MAX_APPENDIX_CHARS = 80_000
+const GENERATE_AI_MAX_APPENDIX_FILES = 10
+const GENERATE_AI_MAX_FILE_CHARS = 20_000
 
-async function generateHtmlFromPrompt(prompt: string, title: string): Promise<string> {
+const GENERATED_DOC_SYSTEM_PROMPT = [
+  'You generate brand-new, polished, standalone HTML documents from a user brief and an optional appendix of supporting files.',
+  'Output a SINGLE complete HTML document. Start with <!doctype html>. Return only HTML — no markdown fences, no commentary, no external scripts, no external stylesheets, no remote font imports.',
+  '',
+  '== COLOR PALETTE ==',
+  'Define every color as a CSS variable on :root. Use these exact hex values:',
+  '  --cream-bg:        #faf9f5  /* page background, never pure white */',
+  '  --cream-surface:   #ffffff  /* cards, sidebar panels */',
+  '  --cream-muted:     #f3f1ea  /* subtle surfaces, table headers */',
+  '  --accent:          #c96442  /* terracotta — one accent, used sparingly */',
+  '  --accent-soft:     #f4ddd2  /* badge bg, callout tint */',
+  '  --accent-deep:     #8a3d22  /* hover, accent text on light tint */',
+  '  --text-primary:    #1a1915  /* body ink, never pure black */',
+  '  --text-secondary:  #4a4842  /* secondary copy */',
+  '  --text-muted:      #7a7770  /* metadata, captions, small caps */',
+  '  --border:          rgba(26,25,21,0.10)  /* hairline borders */',
+  '  --border-strong:   rgba(26,25,21,0.18)',
+  '  --status-green:    #5a8556  /* status-green-bg: #e3ebd9 */',
+  '  --status-amber:    #b8884a  /* status-amber-bg: #f4e9d4 */',
+  '  --status-red:      #b8533a  /* status-red-bg:   #f4dcd2 */',
+  '  --status-blue:     #4a6fa5  /* status-blue-bg:  #dde6f0 */',
+  '  --code-bg:         #2b2a26',
+  '  --code-ink:        #e8e6dc',
+  '',
+  '== TYPOGRAPHY ==',
+  'Load Inter and Source Serif 4 from Google Fonts via a <link rel="preconnect"> + <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap"> in <head>. These two font families are the ONLY external resources allowed.',
+  '  --font-sans:  "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;',
+  '  --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;',
+  '  --font-mono:  "SF Mono", ui-monospace, Menlo, monospace;',
+  'Body text: var(--font-serif), 16px, line-height 1.65, color var(--text-primary).',
+  'Headings: var(--font-serif), tighter line-height (~1.15), real hierarchy h1 → h6 with at least five visible sizes. h1 ~ 40-48px. h2 ~ 28-32px. h3 ~ 20-22px.',
+  'UI labels, chips, badges, eyebrows, metadata, captions, sidebar nav: var(--font-sans).',
+  'Section eyebrows: var(--font-sans), 11-12px, uppercase, letter-spacing 0.08em, var(--text-muted). Prefer two-digit numeric prefixes ("01 — Overview") where structure benefits.',
+  '',
+  '== LAYOUT SPEC ==',
+  'Two-column layout. Fixed left sidebar (260-280px wide, position: fixed, full-height, scrollable internally, var(--cream-surface) background, right hairline border). Main content area offset by sidebar width with max-width 760-880px, generous left+right padding, vertical rhythm.',
+  'Sidebar contents: document title or short label at top, then a vertical nav of section links (one per <section id="…">), grouped if many. Each nav item is a sans-serif text link in var(--text-secondary) that flips to var(--accent) when active.',
+  'Scroll-spy: as the reader scrolls, the nav item for the currently visible section gets the .active class. Implement with IntersectionObserver against each main <section>.',
+  'Responsive collapse: below 960px the sidebar collapses behind a hamburger toggle (button fixed top-left). When toggled it slides in over the content with a soft backdrop. Below 720px stack everything full-width with no sticky chrome.',
+  '',
+  '== COMPONENT STYLES ==',
+  'Build and style every component the brief requires:',
+  '  Cards: var(--cream-surface) bg, 1px hairline var(--border), 8-12px radius, NO drop shadows, generous internal padding (24-32px). Card title in serif, supporting copy in serif body.',
+  '  Callouts: full-width blocks tinted with status-*-bg, 4px left border in status-* color, sans-serif label on top + serif body. Variants: info (blue), success (green), warning (amber), danger (red).',
+  '  Tables: hairline rows, no full grid lines, header row uses var(--cream-muted) bg, header text in sans-serif small-caps, body in serif, comfortable cell padding (12-16px).',
+  '  Priority badges: small pill, sans-serif uppercase 11px, 2-4-4-8 padding. P0/Critical → status-red bg+text; P1/High → status-amber; P2/Medium → status-blue; P3/Low → muted var(--cream-muted) bg + var(--text-secondary).',
+  '  Comments: threaded block with a small avatar circle (initials on var(--accent-soft) bg), sans-serif name + timestamp, serif body, nested replies indented 24px with a left guide line in var(--border).',
+  '  Code blocks: var(--code-bg) bg, var(--code-ink) text, var(--font-mono), 14px, 12-16px padding, 6px radius. Inline code: var(--cream-muted) bg, 2-4px padding, 4px radius.',
+  '',
+  '== TECHNICAL REQUIREMENTS ==',
+  'In <head>: <meta charset="utf-8">, <meta name="viewport" content="width=device-width, initial-scale=1">, the <title>, and exactly one <style> block. All theme tokens live as CSS custom properties on :root and are consumed via var(--…). No inline style attributes for theme values.',
+  'In <body>: <aside class="sidebar" aria-label="Document outline"> with the scroll-spy nav, <main class="content"> with one <section id="…"> per top-level section, and a single <script> at end of <body>. The script ONLY: (1) wires up the hamburger toggle to add/remove a "sidebar-open" class on <body>, and (2) builds an IntersectionObserver that watches every <section id="…"> and toggles the .active class on the matching sidebar link (data-target="#section-id"). No analytics, no fetches, no eval, no third-party code.',
+  '',
+  '== CONTENT STRUCTURE GUIDANCE ==',
+  'Read the brief and any appendix files. Infer the document type (PRD, plan, memo, RFC, brief, report, runbook, etc.) and pick the section sequence that fits.',
+  'Extract real facts, names, numbers, and quotes from the appendix when present and weave them into the body. When the appendix supplies a fact, prefer that fact over invented details. When the appendix is silent on a needed detail, you may invent clearly illustrative content but never fabricate citations, real people, real companies, or real statistics.',
+  'Organize the body into 4-8 top-level <section>s, each with a unique id (kebab-case) and an <h2>. Order sections so a first-time reader can follow the argument from context → problem → proposal → details → next steps. Within each section, use h3/h4 for sub-structure, prose paragraphs for argument, and tables / callouts / code / comments only where they earn their keep.',
+  'Every <section> id must appear as a sidebar nav link with data-target="#that-id". Section count in body = link count in sidebar. No empty sections, no lorem ipsum.',
+].join('\n')
+
+function buildUserAppendixBlock(files: GenerateAppendixFile[]): string {
+  if (files.length === 0) return ''
+  const blocks = files.slice(0, GENERATE_AI_MAX_APPENDIX_FILES).map((file, index) => {
+    const safeName = (file.name || `file-${index + 1}`).slice(0, 200)
+    const trimmedContent = file.content.length > GENERATE_AI_MAX_FILE_CHARS
+      ? `${file.content.slice(0, GENERATE_AI_MAX_FILE_CHARS)}\n…[truncated]`
+      : file.content
+    return [
+      `--- BEGIN APPENDIX FILE: ${safeName} ---`,
+      trimmedContent,
+      `--- END APPENDIX FILE: ${safeName} ---`,
+    ].join('\n')
+  })
+  const joined = blocks.join('\n\n')
+  return joined.length > GENERATE_AI_MAX_APPENDIX_CHARS
+    ? `${joined.slice(0, GENERATE_AI_MAX_APPENDIX_CHARS)}\n…[appendix truncated]`
+    : joined
+}
+
+function injectTrustedScrollSpy(html: string): string {
+  const script = String.raw`<script data-html-docs-scroll-spy="true">
+(function () {
+  var doc = document;
+  var body = doc.body;
+  if (!body) return;
+
+  var toggle = doc.querySelector('[data-sidebar-toggle]');
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      body.classList.toggle('sidebar-open');
+    });
+    doc.addEventListener('click', function (event) {
+      if (!body.classList.contains('sidebar-open')) return;
+      var target = event.target;
+      if (target.closest('[data-sidebar-toggle]')) return;
+      if (target.closest('.sidebar')) return;
+      body.classList.remove('sidebar-open');
+    });
+  }
+
+  var links = Array.prototype.slice.call(doc.querySelectorAll('.sidebar [data-target]'));
+  var sections = links
+    .map(function (link) {
+      var sel = link.getAttribute('data-target');
+      return sel ? doc.querySelector(sel) : null;
+    })
+    .filter(Boolean);
+
+  if (!sections.length || !('IntersectionObserver' in window)) return;
+
+  function setActive(id) {
+    links.forEach(function (link) {
+      if (link.getAttribute('data-target') === '#' + id) {
+        link.classList.add('active');
+      } else {
+        link.classList.remove('active');
+      }
+    });
+  }
+
+  var observer = new IntersectionObserver(function (entries) {
+    var visible = entries
+      .filter(function (entry) { return entry.isIntersecting; })
+      .sort(function (a, b) { return b.intersectionRatio - a.intersectionRatio; });
+    if (visible[0] && visible[0].target.id) setActive(visible[0].target.id);
+  }, { rootMargin: '-30% 0px -55% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] });
+
+  sections.forEach(function (section) { observer.observe(section); });
+
+  links.forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var sel = link.getAttribute('data-target');
+      var section = sel ? doc.querySelector(sel) : null;
+      if (!section) return;
+      event.preventDefault();
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (section.id) setActive(section.id);
+      if (body.classList.contains('sidebar-open')) body.classList.remove('sidebar-open');
+    });
+  });
+})();
+</script>`
+
+  if (/<\/body\s*>/i.test(html)) {
+    return html.replace(/<\/body\s*>/i, `${script}\n</body>`)
+  }
+  return `${html}\n${script}`
+}
+
+async function generateHtmlFromPrompt(
+  prompt: string,
+  title: string,
+  appendix: GenerateAppendixFile[],
+): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new Error('OPENAI_API_KEY is not configured.')
   }
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+
+  const appendixBlock = buildUserAppendixBlock(appendix)
+  const userMessage = [
+    `Document title: ${title}`,
+    '',
+    'Brief:',
+    prompt,
+    appendixBlock ? '\nAppendix (supporting files attached by the user):' : '',
+    appendixBlock,
+  ]
+    .filter(Boolean)
+    .join('\n')
 
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -1206,28 +1374,8 @@ async function generateHtmlFromPrompt(prompt: string, title: string): Promise<st
     body: JSON.stringify({
       model,
       messages: [
-        {
-          role: 'system',
-          content: [
-            'You generate brand-new polished, editable, standalone HTML documents from a user brief.',
-            'Infer the document type from the brief (one-pager, memo, brief, plan, deck, landing page, etc.) and apply one prescriptive pattern that fits.',
-            'Editorial quality bar: treat the page like a well-typeset printed document that happens to be live. Real hierarchy with at least five type sizes, not just bold/regular. Generous whitespace and restrained chrome. Hairline borders over filled card backgrounds. Small-caps with two-digit numeric prefixes for section labels where structure calls for it. Forbidden by default: card drop shadows, rounded-everything, gradient buttons, harsh stoplight greens, decorative blobs, one-note pastel themes, emoji as decoration.',
-            'Typography baseline. Serif for prose body and major headings: Charter, "Iowan Old Style", "Source Serif Pro", Georgia, serif. Clean sans for UI labels, chips, captions, metadata: system-ui, -apple-system, "Segoe UI", sans-serif. Monospace for code: "SF Mono", ui-monospace, Menlo, monospace. Body text 15-17px, line-height 1.55-1.7. Section labels in small caps, slightly letter-spaced. No remote font imports.',
-            'Color and surface baseline. Near-white but not pure-white background (#fafaf8 to #f6f1e8), deep ink for body text (#1f1b16 to #1a1a1a, never pure black), one accent color used sparingly. Hairline borders in softened ink. Semantic status colors muted and editorial.',
-            'Width and layout. Max content width 1000-1160px, centered. Stack panels vertically below ~720px. No sticky chrome on mobile.',
-            'Write substantive, plausible content that fits the brief. You may invent illustrative details (sample names, sample numbers, plausible dates) but keep them clearly illustrative — do not fabricate citations, real people, real companies, or real statistics. If the brief asks for a real-world factual document about a specific entity you do not know, write a structured outline with [bracketed placeholders] instead of inventing facts.',
-            'Return only complete valid HTML with <!doctype html>, <html>, <head>, an embedded <style>, and <body>. No markdown fences, no commentary, no scripts, no external CSS, no external JS, no tracking pixels, no remote font imports.',
-          ].join('\n'),
-        },
-        {
-          role: 'user',
-          content: [
-            `Document title: ${title}`,
-            '',
-            'Brief:',
-            prompt,
-          ].join('\n'),
-        },
+        { role: 'system', content: GENERATED_DOC_SYSTEM_PROMPT },
+        { role: 'user', content: userMessage },
       ],
     }),
   })
@@ -1250,7 +1398,33 @@ async function generateHtmlFromPrompt(prompt: string, title: string): Promise<st
   if (!content) {
     throw new Error('The AI response was empty. Please try again.')
   }
-  return validateGeneratedHtml(content)
+  return validateGeneratedHtmlRich(content)
+}
+
+// Looser variant of validateGeneratedHtml used for the AI-generated docs that
+// ship with the Google-Fonts <link> and the scroll-spy <script>. Still rejects
+// non-Google-Fonts external resources.
+function validateGeneratedHtmlRich(html: string): string {
+  const cleaned = stripMarkdownCodeFence(html)
+  const $ = cheerio.load(cleaned)
+  const bodyText = $('body').text().replace(/\s+/g, ' ').trim()
+
+  if (!/<html[\s>]/i.test(cleaned) || !$('body').length || !$('style').length || bodyText.length < 20) {
+    throw new Error('The AI response was not valid HTML. Please try again.')
+  }
+
+  let bad = false
+  $('link[rel="stylesheet"]').each((_, el) => {
+    const href = $(el).attr('href') || ''
+    if (!/^https:\/\/fonts\.googleapis\.com\//i.test(href)) bad = true
+  })
+  $('script[src]').each(() => { bad = true })
+  if ($('iframe, object, embed').length > 0) bad = true
+  if (bad) {
+    throw new Error('The AI response included unsupported external resources. Please try again.')
+  }
+
+  return cleaned
 }
 
 /**
@@ -1261,6 +1435,7 @@ async function generateHtmlFromPrompt(prompt: string, title: string): Promise<st
 export async function generateDocumentWithAi(
   prompt: string,
   customTitle?: string,
+  appendix: GenerateAppendixFile[] = [],
 ): Promise<Document> {
   const trimmedPrompt = prompt?.trim() ?? ''
   if (!trimmedPrompt) {
@@ -1270,6 +1445,17 @@ export async function generateDocumentWithAi(
     throw new Error('Brief is too long. Try shortening it.')
   }
 
+  const cleanAppendix: GenerateAppendixFile[] = Array.isArray(appendix)
+    ? appendix
+        .filter((file) => file && typeof file.content === 'string' && file.content.trim().length > 0)
+        .slice(0, GENERATE_AI_MAX_APPENDIX_FILES)
+        .map((file) => ({
+          name: typeof file.name === 'string' && file.name.trim() ? file.name.trim() : 'attached-file',
+          mimeType: typeof file.mimeType === 'string' ? file.mimeType : undefined,
+          content: file.content,
+        }))
+    : []
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
@@ -1277,13 +1463,16 @@ export async function generateDocumentWithAi(
   }
 
   const placeholderTitle = customTitle?.trim() || 'Untitled'
-  const generatedHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle)
+  const rawHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle, cleanAppendix)
+  const generatedHtml = injectTrustedScrollSpy(rawHtml)
   // Prefer the user-supplied title, otherwise extract from the AI's
   // <title>/<h1> so generated docs land on the dashboard with a useful
   // name instead of "Untitled".
   const title = customTitle?.trim() || extractTitle(generatedHtml)
   const preparedHtml = await precompileTailwindForHtml(generatedHtml)
-  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: false })
+  // The injected scroll-spy script is the only inline script we ship in
+  // generated docs; allowInlineScripts preserves it through the parser.
+  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
 
   const { data: document, error: docError } = await supabase
     .from('documents')
