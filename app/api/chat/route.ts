@@ -80,10 +80,15 @@ export async function POST(req: Request) {
   const selectionBlock = selection?.text?.trim()
     ? [
         '',
-        'CURRENT SELECTION:',
-        `The user has this text highlighted in region:${selection.regionKey} —`,
-        `"${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
-        'Default to acting on (or answering about) this selection unless the user explicitly names a different block.',
+        '═══ CURRENT SELECTION ═══',
+        `regionKey: ${selection.regionKey}`,
+        `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+        '',
+        'BINDING RULE — when a selection is present:',
+        `• proposeEdits.regionKey MUST be "${selection.regionKey}" unless the user's message names a different block by its content.`,
+        `• insertBlocks.afterRegionKey MUST be "${selection.regionKey}" unless the user's message explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
+        '• The selection IS the anchor — do not pick any other regionKey from the document above unless overridden as described.',
+        '═════════════════════════',
         '',
       ].join('\n')
     : ''
@@ -128,10 +133,28 @@ export async function POST(req: Request) {
   // is UI state, not model state.
   const sanitizedMessages = backfillToolResults(messages)
 
+  // Log when the model's chosen anchor differs from the user's
+  // selection — exposes prompt-following bugs.
+  const selectionKey = selection?.regionKey ?? null
+  const onStepFinish = selectionKey
+    ? (step: { toolCalls?: Array<{ toolName: string; input: unknown }> }) => {
+        for (const tc of step.toolCalls ?? []) {
+          const input = tc.input as { regionKey?: string; afterRegionKey?: string }
+          const usedKey = input?.afterRegionKey ?? input?.regionKey
+          if (usedKey && usedKey !== selectionKey) {
+            console.warn(
+              `[chat] tool ${tc.toolName} ignored selection: chose ${usedKey} instead of ${selectionKey}`,
+            )
+          }
+        }
+      }
+    : undefined
+
   const result = streamText({
     model: openai(model),
     system: systemPrompt,
     messages: convertToModelMessages(sanitizedMessages),
+    onStepFinish,
     tools: {
       proposeEdits: tool({
         description:
@@ -143,7 +166,7 @@ export async function POST(req: Request) {
                 regionKey: z
                   .string()
                   .describe(
-                    'The region_key of the block to replace. Find it in the keyed document above — every block is prefixed `[tag region:KEY]`. If the user has a current selection, default to its regionKey. Do NOT ask the user to click; pick the most plausible match and let the accept/reject card handle the rest.',
+                    'The region_key of the block to replace. RULE: if the system prompt shows a CURRENT SELECTION, this MUST equal that selection.regionKey verbatim — the user has indicated the target block by selecting it. Only deviate when the user\'s message explicitly names a different block by its content. If no selection is present, find the right block in the keyed document above (every block is prefixed `[tag region:KEY]`) and pick the most plausible match. Do NOT ask the user to click; the accept/reject card is the safety net.',
                   ),
                 newHtml: z
                   .string()
@@ -171,7 +194,7 @@ export async function POST(req: Request) {
           afterRegionKey: z
             .string()
             .describe(
-              'The region_key of the block to insert AFTER. Find it in the keyed document above. If the user has a selection, default to that region. Otherwise pick the most contextually relevant spot.',
+              'The region_key of the block to insert AFTER. RULE: if the system prompt shows a CURRENT SELECTION, this MUST equal that selection.regionKey verbatim — the new blocks land directly after the selected block, which is what the user expects. Only deviate when the user\'s message explicitly states a different location (e.g. "at the end of the doc", "at the top", "after the introduction section"). When no selection is present, pick the most contextually relevant existing block from the keyed document above.',
             ),
           blocks: z
             .array(
