@@ -102,9 +102,10 @@ export async function POST(req: Request) {
     '---',
     selectionBlock,
     'How to behave:',
-    '- You have TWO editing tools:',
+    '- You have THREE tools:',
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
+    '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
     '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
     '- Picking the anchor for insertBlocks: if the user has a current selection, insert AFTER its region. Otherwise pick the most plausible spot (end of relevant section, or end of document).',
     '- For questions / brainstorming / explanations, answer in chat. Do not call any tool when the user only asked a question.',
@@ -156,6 +157,12 @@ export async function POST(req: Request) {
     messages: convertToModelMessages(sanitizedMessages),
     onStepFinish,
     tools: {
+      // Provider-defined tool: OpenAI runs the search server-side via
+      // the Responses API (which `openai(model)` uses by default in
+      // @ai-sdk/openai v2). Unlike proposeEdits/insertBlocks this one
+      // executes and returns a real result, so backfillToolResults
+      // never has to synthesize an output for it.
+      webSearch: openai.tools.webSearch({}),
       proposeEdits: tool({
         description:
           'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of one or more blocks. Identify the target regionKey(s) yourself by reading the keyed document in the system prompt.',
