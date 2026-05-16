@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   FilePlus2,
-  Upload,
-  Link2,
   Loader2,
   Download,
   PencilLine,
@@ -17,6 +15,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
+import { GenerateAiDialog } from '@/components/generate-ai-dialog'
 import { createBlankDocument } from '@/lib/actions/documents'
 import {
   DropdownMenu,
@@ -36,6 +35,7 @@ export function HeroSection() {
   const [creatingBlank, setCreatingBlank] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importMode, setImportMode] = useState<'link' | 'upload' | 'paste'>('link')
+  const [generateOpen, setGenerateOpen] = useState(false)
 
   async function handleCreateBlank() {
     if (creatingBlank) return
@@ -59,10 +59,6 @@ export function HeroSection() {
 
   function handleImportComplete() {
     router.refresh()
-  }
-
-  function handleGenerateWithAi() {
-    toast('Generate with AI is coming soon.')
   }
 
   return (
@@ -127,7 +123,7 @@ export function HeroSection() {
                   <div className="text-xs text-muted-foreground">Open a fresh, blank document.</div>
                 </div>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={handleGenerateWithAi} className="gap-3 py-2.5">
+              <DropdownMenuItem onSelect={() => setGenerateOpen(true)} className="gap-3 py-2.5">
                 <Sparkles className="size-4" />
                 <div>
                   <div className="text-sm font-medium">Generate using AI</div>
@@ -145,6 +141,12 @@ export function HeroSection() {
           hideTrigger
           openInNewTab
           initialMode={importMode}
+        />
+        <GenerateAiDialog
+          open={generateOpen}
+          onOpenChange={setGenerateOpen}
+          onGenerated={handleImportComplete}
+          openInNewTab
         />
       </div>
     </section>

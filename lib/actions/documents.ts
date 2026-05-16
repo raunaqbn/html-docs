@@ -1187,6 +1187,141 @@ export async function createBlankDocument(
   return document as Document
 }
 
+const GENERATE_AI_MAX_PROMPT_CHARS = 8_000
+
+async function generateHtmlFromPrompt(prompt: string, title: string): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY is not configured.')
+  }
+  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    body: JSON.stringify({
+      model,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            'You generate brand-new polished, editable, standalone HTML documents from a user brief.',
+            'Infer the document type from the brief (one-pager, memo, brief, plan, deck, landing page, etc.) and apply one prescriptive pattern that fits.',
+            'Editorial quality bar: treat the page like a well-typeset printed document that happens to be live. Real hierarchy with at least five type sizes, not just bold/regular. Generous whitespace and restrained chrome. Hairline borders over filled card backgrounds. Small-caps with two-digit numeric prefixes for section labels where structure calls for it. Forbidden by default: card drop shadows, rounded-everything, gradient buttons, harsh stoplight greens, decorative blobs, one-note pastel themes, emoji as decoration.',
+            'Typography baseline. Serif for prose body and major headings: Charter, "Iowan Old Style", "Source Serif Pro", Georgia, serif. Clean sans for UI labels, chips, captions, metadata: system-ui, -apple-system, "Segoe UI", sans-serif. Monospace for code: "SF Mono", ui-monospace, Menlo, monospace. Body text 15-17px, line-height 1.55-1.7. Section labels in small caps, slightly letter-spaced. No remote font imports.',
+            'Color and surface baseline. Near-white but not pure-white background (#fafaf8 to #f6f1e8), deep ink for body text (#1f1b16 to #1a1a1a, never pure black), one accent color used sparingly. Hairline borders in softened ink. Semantic status colors muted and editorial.',
+            'Width and layout. Max content width 1000-1160px, centered. Stack panels vertically below ~720px. No sticky chrome on mobile.',
+            'Write substantive, plausible content that fits the brief. You may invent illustrative details (sample names, sample numbers, plausible dates) but keep them clearly illustrative — do not fabricate citations, real people, real companies, or real statistics. If the brief asks for a real-world factual document about a specific entity you do not know, write a structured outline with [bracketed placeholders] instead of inventing facts.',
+            'Return only complete valid HTML with <!doctype html>, <html>, <head>, an embedded <style>, and <body>. No markdown fences, no commentary, no scripts, no external CSS, no external JS, no tracking pixels, no remote font imports.',
+          ].join('\n'),
+        },
+        {
+          role: 'user',
+          content: [
+            `Document title: ${title}`,
+            '',
+            'Brief:',
+            prompt,
+          ].join('\n'),
+        },
+      ],
+    }),
+  })
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => '')
+    const openAIError = extractOpenAIErrorMessage(details)
+    console.error('[v0] generateDocumentWithAi OpenAI failed:', response.status, details.slice(0, 1000))
+    throw new Error(
+      openAIError
+        ? `OpenAI generation failed (${response.status}): ${openAIError}`
+        : `OpenAI generation failed (${response.status}).`,
+    )
+  }
+
+  const payload = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+  }
+  const content = payload.choices?.[0]?.message?.content
+  if (!content) {
+    throw new Error('The AI response was empty. Please try again.')
+  }
+  return validateGeneratedHtml(content)
+}
+
+/**
+ * Generate a brand-new HTML document from a user prompt via the AI helper,
+ * then write it through the standard import pipeline so regions are created
+ * and the document is editable like any imported doc.
+ */
+export async function generateDocumentWithAi(
+  prompt: string,
+  customTitle?: string,
+): Promise<Document> {
+  const trimmedPrompt = prompt?.trim() ?? ''
+  if (!trimmedPrompt) {
+    throw new Error('Add a brief describing what to generate.')
+  }
+  if (trimmedPrompt.length > GENERATE_AI_MAX_PROMPT_CHARS) {
+    throw new Error('Brief is too long. Try shortening it.')
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    throw new Error('Sign in to generate documents with AI.')
+  }
+
+  const placeholderTitle = customTitle?.trim() || 'Untitled'
+  const generatedHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle)
+  // Prefer the user-supplied title, otherwise extract from the AI's
+  // <title>/<h1> so generated docs land on the dashboard with a useful
+  // name instead of "Untitled".
+  const title = customTitle?.trim() || extractTitle(generatedHtml)
+  const preparedHtml = await precompileTailwindForHtml(generatedHtml)
+  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: false })
+
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .insert({
+      owner_id: user.id,
+      title,
+      html_content: shellHtml,
+      visibility: 'private',
+      is_blank: false,
+    })
+    .select()
+    .single()
+
+  if (docError || !document) {
+    console.error('[v0] generateDocumentWithAi insert error:', docError)
+    throw docError ?? new Error('Failed to create generated document')
+  }
+
+  const regionInserts = Object.entries(regions).map(([regionKey, content]) => ({
+    document_id: document.id,
+    region_key: regionKey,
+    content,
+  }))
+
+  if (regionInserts.length > 0) {
+    try {
+      await insertRegionsBatched(supabase, regionInserts)
+    } catch (regionsError) {
+      console.error('[v0] generateDocumentWithAi region insert error:', regionsError)
+    }
+  }
+
+  console.log(
+    `[v0] generateDocumentWithAi → doc ${document.id}, ${regionInserts.length} regions`,
+  )
+  return document as Document
+}
+
 /**
  * Get documents owned by the current user. The user-facing dashboard should
  * stay personal even for admins; global document visibility belongs in
