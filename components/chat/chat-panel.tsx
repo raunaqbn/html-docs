@@ -104,16 +104,30 @@ export function ChatPanel({
   const [rejectedToolIds, setRejectedToolIds] = useState<Set<string>>(
     () => new Set(),
   )
-  // The user can dismiss the selection chip locally without touching
-  // the underlying browser selection. Resetting to false whenever the
-  // underlying selection changes lets a NEW selection re-show the chip
-  // even after a dismissal.
+  // Pinned selection — the last non-empty selection we saw from the
+  // editor. We don't bind directly to `currentSelection` because the
+  // browser collapses the editor's selection the moment the user
+  // clicks into the chat textarea (or anywhere else outside the doc),
+  // which would otherwise wipe the chip mid-conversation. The chip
+  // stays put until either:
+  //   • the user explicitly dismisses it (X button → selectionDismissed)
+  //   • a NEW non-empty selection arrives (we replace the pin AND
+  //     un-dismiss so the new selection is visible)
+  const [pinnedSelection, setPinnedSelection] = useState<{
+    regionKey: string
+    text: string
+  } | null>(null)
   const [selectionDismissed, setSelectionDismissed] = useState(false)
   useEffect(() => {
-    setSelectionDismissed(false)
+    if (currentSelection && currentSelection.text.trim()) {
+      setPinnedSelection(currentSelection)
+      setSelectionDismissed(false)
+    }
+    // currentSelection === null (selection collapsed) → keep the pin
+    // so clicking into the textarea doesn't wipe the user's intent.
   }, [currentSelection?.regionKey, currentSelection?.text])
   const activeSelection =
-    currentSelection && !selectionDismissed ? currentSelection : null
+    pinnedSelection && !selectionDismissed ? pinnedSelection : null
 
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -185,6 +199,9 @@ export function ChatPanel({
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
     if (!trimmed || isStreaming) return
+    // Snapshot selection at send time so a stray selectionchange
+    // between here and the network call doesn't drop it.
+    const selectionForSend = activeSelection
     setInput('')
     try {
       // Bust the cache so the model sees the latest doc shape (the
@@ -197,10 +214,13 @@ export function ChatPanel({
           body: {
             documentId,
             documentContext,
-            selection: activeSelection,
+            selection: selectionForSend,
           },
         },
       )
+      // Selection stays pinned across sends — the user clears it
+      // explicitly via the chip's X, or replaces it by selecting
+      // different text in the editor. Either action is intentional.
     } catch (e) {
       console.error('[chat-panel] send failed:', e)
       toast.error('Could not send message — please try again.')
