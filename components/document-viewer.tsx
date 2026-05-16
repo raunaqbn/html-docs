@@ -3152,6 +3152,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               currentSelection={currentSelection}
               onClose={() => setActivePanel('none')}
               onEditApplied={handleRegionChange}
+              onBlocksInserted={async () => {
+                // Insert mutated the shell HTML — reload to pick up
+                // the new placeholders + region rows.
+                try {
+                  const fresh = await getDocument(document.id)
+                  if (fresh) setDocument(fresh)
+                } catch (e) {
+                  console.error('[document-viewer] post-insert refetch failed:', e)
+                }
+              }}
             />
           </aside>
         )}

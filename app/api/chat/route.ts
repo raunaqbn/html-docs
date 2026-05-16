@@ -97,10 +97,15 @@ export async function POST(req: Request) {
     '---',
     selectionBlock,
     'How to behave:',
-    '- When the user asks for a change, identify the right block(s) yourself by reading the document above. Then call proposeEdits with the matching regionKey. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
-    '- For questions / brainstorming / explanations, answer in chat. Do not propose edits when the user only asked a question.',
+    '- You have TWO editing tools:',
+    '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
+    '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
+    '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
+    '- Picking the anchor for insertBlocks: if the user has a current selection, insert AFTER its region. Otherwise pick the most plausible spot (end of relevant section, or end of document).',
+    '- For questions / brainstorming / explanations, answer in chat. Do not call any tool when the user only asked a question.',
     '- If a request is genuinely ambiguous (multiple blocks plausibly match AND the choice changes meaning), ask one tight clarifying question — never list options.',
     '- proposeEdits.newHtml must be VALID HTML for a SINGLE block (e.g. <p>…</p>, <h2>…</h2>, <ul>…</ul>, <blockquote>…</blockquote>). For multi-block changes, call proposeEdits with multiple `edits` entries — one per block.',
+    '- insertBlocks.blocks: each entry is `{ tag, html }`. tag is one of p / h1 / h2 / h3 / blockquote / ul / ol / pre / hr. html is the inner HTML (NOT wrapped in the tag — just what goes inside).',
     '',
     'Reply style:',
     '- Default to 1–3 sentences. Match the user\'s energy: short question, short answer.',
@@ -147,6 +152,35 @@ export async function POST(req: Request) {
         // calls `applyChatEdit` directly. The model never sees a
         // result for this tool because the user, not the server, is
         // the one who decides whether to apply.
+      }),
+      insertBlocks: tool({
+        description:
+          'Insert one or more NEW blocks immediately after an existing block. Use when the user wants to ADD content (not replace). Renders as an accept/reject card; nothing is added until the user accepts.',
+        inputSchema: z.object({
+          afterRegionKey: z
+            .string()
+            .describe(
+              'The region_key of the block to insert AFTER. Find it in the keyed document above. If the user has a selection, default to that region. Otherwise pick the most contextually relevant spot.',
+            ),
+          blocks: z
+            .array(
+              z.object({
+                tag: z
+                  .enum(['p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'pre', 'hr'])
+                  .describe('Block tag. For lists use ul/ol with <li>…</li> children inside `html`.'),
+                html: z
+                  .string()
+                  .describe(
+                    'Inner HTML (the part that goes INSIDE the tag — do NOT wrap with the tag itself). For ul/ol provide the <li>…</li> items concatenated. For hr provide an empty string.',
+                  ),
+              }),
+            )
+            .min(1),
+          rationale: z
+            .string()
+            .describe('One short sentence (max 12 words) explaining what is being added.')
+            .optional(),
+        }),
       }),
     },
     onFinish: async ({ response }) => {

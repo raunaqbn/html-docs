@@ -1,8 +1,31 @@
 'use server'
 
+import * as cheerio from 'cheerio'
+import { randomUUID } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+
+// Tags Docsmith is allowed to insert as new blocks. Anything outside
+// this list collapses to <p> — keeps the model from injecting <script>
+// or other surprises.
+const ALLOWED_INSERT_TAGS = new Set([
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'pre',
+  'hr',
+])
+
+function newRegionKey(): string {
+  return `region-${randomUUID().slice(0, 8)}`
+}
 
 /**
  * Persisted chat history for the in-document AI panel ("Docsmith").
@@ -132,4 +155,99 @@ export async function applyChatEdit(
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
   return { ok: true }
+}
+
+/**
+ * Insert one or more new editable blocks immediately after an
+ * anchor region. Mirror of the slash-menu / + button insert path
+ * (`insertBlockAfter` in lib/actions/documents.ts), but accepts
+ * arbitrary inner HTML per block — that's what Docsmith needs when
+ * it's drafting paragraphs / headings / lists to add to the doc.
+ *
+ * The model picks the anchor regionKey by reading the keyed doc
+ * representation in the chat system prompt. The accept/reject card
+ * gates the insert so a bad regionKey just dismisses gracefully.
+ */
+export async function insertChatBlocks(
+  documentId: string,
+  anchorRegionKey: string,
+  blocks: Array<{ tag: string; html: string }>,
+): Promise<
+  | { ok: true; insertedKeys: string[] }
+  | { ok: false; error: string }
+> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Not signed in.' }
+  if (!blocks?.length) return { ok: false, error: 'No blocks provided.' }
+
+  const admin = createAdminClient()
+  const { data: doc, error: docErr } = await admin
+    .from('documents')
+    .select('html_content')
+    .eq('id', documentId)
+    .single()
+  if (docErr || !doc?.html_content) {
+    return { ok: false, error: 'Document not found.' }
+  }
+
+  const $ = cheerio.load(doc.html_content, { xml: false })
+  const anchor = $(`[data-editable-region="${anchorRegionKey}"]`).first()
+  if (anchor.length === 0) {
+    return { ok: false, error: 'Anchor region not found in document.' }
+  }
+
+  // Insert in reverse order so each `after()` lands the next block
+  // directly after the anchor (preserving the array order in the DOM).
+  const insertedKeys: string[] = []
+  const rows: Array<{ document_id: string; region_key: string; content: string }> = []
+  for (const block of blocks) {
+    const tag = ALLOWED_INSERT_TAGS.has(block.tag.toLowerCase())
+      ? block.tag.toLowerCase()
+      : 'p'
+    const key = newRegionKey()
+    insertedKeys.push(key)
+    rows.push({ document_id: documentId, region_key: key, content: block.html })
+  }
+  // Build the chained insert as one HTML string so the order in the
+  // DOM matches the order of `blocks` (insert directly after anchor
+  // in original order).
+  const fragment = insertedKeys
+    .map((k, i) => {
+      const tag = ALLOWED_INSERT_TAGS.has(blocks[i].tag.toLowerCase())
+        ? blocks[i].tag.toLowerCase()
+        : 'p'
+      // hr is void — no content placeholder, and we don't want a
+      // region row for it either.
+      if (tag === 'hr') return `<hr data-editable-region="${k}" />`
+      return `<${tag} data-editable-region="${k}">{{${k}}}</${tag}>`
+    })
+    .join('')
+  anchor.after(fragment)
+
+  const newHtml = $.html()
+  const { error: shellErr } = await admin
+    .from('documents')
+    .update({ html_content: newHtml, updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+  if (shellErr) {
+    console.error('[chat] insertChatBlocks shell update failed:', shellErr)
+    return { ok: false, error: 'Could not save document shell.' }
+  }
+
+  if (rows.length) {
+    const { error: rowsErr } = await admin
+      .from('editable_regions')
+      .insert(rows)
+    if (rowsErr) {
+      console.error('[chat] insertChatBlocks rows insert failed:', rowsErr)
+      return { ok: false, error: 'Could not save block content.' }
+    }
+  }
+
+  revalidatePath(`/documents/${documentId}`)
+  revalidatePath(`/d/${documentId}`)
+  return { ok: true, insertedKeys }
 }

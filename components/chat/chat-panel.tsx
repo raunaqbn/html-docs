@@ -35,9 +35,11 @@ import {
   applyChatEdit,
   clearChatMessages,
   getChatMessages,
+  insertChatBlocks,
   type ChatMessageRow,
 } from '@/lib/actions/chat'
 import { getDocumentForChat } from '@/lib/ai/document-context'
+import { renderChatMarkdown } from '@/lib/chat-markdown'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -45,6 +47,12 @@ type ProposeEditsInput = {
     newHtml: string
     rationale?: string
   }>
+}
+
+type InsertBlocksInput = {
+  afterRegionKey: string
+  blocks: Array<{ tag: string; html: string }>
+  rationale?: string
 }
 
 type ToolPart = {
@@ -73,6 +81,11 @@ interface ChatPanelProps {
   /** Patches the parent's local region map after an Accept so the
    *  rendered document updates instantly, without a refetch. */
   onEditApplied?: (regionKey: string, newHtml: string) => void
+  /** Triggers a full document refetch after an insertBlocks accept.
+   *  Insert mutates the shell HTML (new {{region-key}} placeholders),
+   *  not just region content, so we can't optimistically patch like
+   *  edits — easiest correct path is to reload the doc once. */
+  onBlocksInserted?: () => void
 }
 
 export function ChatPanel({
@@ -81,6 +94,7 @@ export function ChatPanel({
   currentSelection,
   onClose,
   onEditApplied,
+  onBlocksInserted,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -232,6 +246,35 @@ export function ChatPanel({
     [documentId, onEditApplied],
   )
 
+  const handleAcceptInsert = useCallback(
+    async (toolCallId: string, input: InsertBlocksInput) => {
+      const result = await insertChatBlocks(
+        documentId,
+        input.afterRegionKey,
+        input.blocks,
+      )
+      if (!result.ok) {
+        toast.error(`Couldn't insert: ${result.error}`)
+        return
+      }
+      setAcceptedToolIds((prev) => {
+        const next = new Set(prev)
+        next.add(toolCallId)
+        return next
+      })
+      toast.success(
+        result.insertedKeys.length === 1
+          ? 'Added to the doc.'
+          : `Added ${result.insertedKeys.length} blocks to the doc.`,
+      )
+      // Insert mutated the shell HTML — ask the parent to refetch so
+      // the new placeholders + region rows render. Optimistic patching
+      // is doable but not worth the complexity for an Accept click.
+      onBlocksInserted?.()
+    },
+    [documentId, onBlocksInserted],
+  )
+
   const handleReject = useCallback((toolCallId: string) => {
     setRejectedToolIds((prev) => {
       const next = new Set(prev)
@@ -293,6 +336,7 @@ export function ChatPanel({
                 acceptedToolIds={acceptedToolIds}
                 rejectedToolIds={rejectedToolIds}
                 onAccept={handleAccept}
+                onAcceptInsert={handleAcceptInsert}
                 onReject={handleReject}
               />
             ))
@@ -391,12 +435,14 @@ function MessageView({
   acceptedToolIds,
   rejectedToolIds,
   onAccept,
+  onAcceptInsert,
   onReject,
 }: {
   message: AnyMessage
   acceptedToolIds: Set<string>
   rejectedToolIds: Set<string>
   onAccept: (toolCallId: string, edits: ProposeEditsInput['edits']) => void
+  onAcceptInsert: (toolCallId: string, input: InsertBlocksInput) => void
   onReject: (toolCallId: string) => void
 }) {
   const isUser = message.role === 'user'
@@ -414,16 +460,21 @@ function MessageView({
       >
         {parts.map((part, i) => {
           if (part.type === 'text') {
+            const text = (part as { text?: string }).text ?? ''
+            // User bubbles stay plain — they typed it, no need to
+            // re-format. Assistant messages get the markdown pass so
+            // headings / lists / bold / code render properly.
+            if (isUser) {
+              return (
+                <p key={i} className="text-sm whitespace-pre-wrap">
+                  {text}
+                </p>
+              )
+            }
             return (
-              <p
-                key={i}
-                className={cn(
-                  'text-sm whitespace-pre-wrap',
-                  !isUser && 'leading-relaxed',
-                )}
-              >
-                {(part as { text?: string }).text}
-              </p>
+              <div key={i} className="text-sm leading-relaxed space-y-1.5">
+                {renderChatMarkdown(text)}
+              </div>
             )
           }
           if (part.type === 'tool-proposeEdits') {
@@ -439,6 +490,22 @@ function MessageView({
                 accepted={acceptedToolIds.has(toolCallId)}
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAccept(toolCallId, input.edits)}
+                onReject={() => onReject(toolCallId)}
+              />
+            )
+          }
+          if (part.type === 'tool-insertBlocks') {
+            const tp = part as ToolPart
+            const input = tp.input as InsertBlocksInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.blocks?.length) return null
+            return (
+              <InsertBlocksCard
+                key={i}
+                input={input}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={() => onAcceptInsert(toolCallId, input)}
                 onReject={() => onReject(toolCallId)}
               />
             )
@@ -523,6 +590,82 @@ function ProposeEditsCard({
       ) : (
         <p className="text-[11px] font-medium text-muted-foreground">
           {accepted ? 'Applied' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function InsertBlocksCard({
+  input,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  input: InsertBlocksInput
+  accepted: boolean
+  rejected: boolean
+  onAccept: () => void
+  onReject: () => void
+}) {
+  const settled = accepted || rejected
+  return (
+    <div
+      className={cn(
+        'rounded-lg border p-3 space-y-2 shadow-sm',
+        accepted
+          ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
+          : rejected
+            ? 'border-border bg-muted/40 opacity-70'
+            : 'border-accent/30 bg-accent-soft/40',
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-medium text-accent-deep">
+        <Sparkles className="size-3" />
+        {input.blocks.length === 1 ? 'Add to document' : `Add ${input.blocks.length} blocks`}
+      </div>
+      {input.rationale && (
+        <p className="text-xs text-muted-foreground italic">{input.rationale}</p>
+      )}
+      <div className="space-y-2">
+        {input.blocks.map((block, i) => (
+          <div key={i} className="text-xs bg-background/60 border border-border rounded p-2 max-h-40 overflow-y-auto">
+            <div className="text-[10px] uppercase tracking-wide text-muted-foreground font-mono mb-1">
+              {block.tag}
+            </div>
+            <code className="text-[11px] whitespace-pre-wrap break-words font-mono">
+              {block.html || '(empty)'}
+            </code>
+          </div>
+        ))}
+      </div>
+      <p className="text-[10px] text-muted-foreground">
+        Inserts after region <span className="font-mono">{input.afterRegionKey}</span>
+      </p>
+      {!settled ? (
+        <div className="flex items-center gap-2 pt-1">
+          <Button
+            size="sm"
+            onClick={onAccept}
+            className="h-7 px-3 bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+          >
+            <Check className="size-3" />
+            Add to doc
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onReject}
+            className="h-7 px-3 gap-1"
+          >
+            <XCircle className="size-3" />
+            Reject
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {accepted ? 'Added' : 'Dismissed'}
         </p>
       )}
     </div>
