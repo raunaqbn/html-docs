@@ -117,10 +117,21 @@ export async function POST(req: Request) {
 
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
 
+  // proposeEdits / insertBlocks are "client tools" with no execute() —
+  // they're gated by the user's accept/reject card. The AI SDK still
+  // requires every tool call to have a tool result before the NEXT
+  // turn, otherwise convertToModelMessages throws
+  // "No tool output found for function call ...". Backfill any
+  // orphan tool calls with a synthetic "delivered to user" output so
+  // the conversation can continue indefinitely. The model only needs
+  // to know its proposal reached the user; whether the user accepted
+  // is UI state, not model state.
+  const sanitizedMessages = backfillToolResults(messages)
+
   const result = streamText({
     model: openai(model),
     system: systemPrompt,
-    messages: convertToModelMessages(messages),
+    messages: convertToModelMessages(sanitizedMessages),
     tools: {
       proposeEdits: tool({
         description:
@@ -256,4 +267,44 @@ function extractTextFromContent(content: unknown): string {
     .filter(Boolean)
     .join('\n')
     .slice(0, 8_000)
+}
+
+/**
+ * Backfill missing tool results so convertToModelMessages doesn't
+ * throw "No tool output found for function call …". Our two tools
+ * (proposeEdits, insertBlocks) have no execute() — they're gated by
+ * a user accept/reject card — but the AI SDK requires a tool result
+ * to exist for every tool call by the time the next turn is built.
+ *
+ * We rewrite each orphan tool part in-place: state → 'output-available',
+ * output → { delivered: true }. This tells the model "your tool call
+ * was received by the UI" without lying about whether the user
+ * accepted (we don't expose that detail to the model, since each
+ * accept/reject is a separate UI action and the model would otherwise
+ * try to react to it).
+ */
+function backfillToolResults(messages: UIMessage[]): UIMessage[] {
+  return messages.map((m) => {
+    if (m.role !== 'assistant' || !Array.isArray(m.parts)) return m
+    let touched = false
+    const newParts = m.parts.map((p) => {
+      const part = p as { type?: string; state?: string; output?: unknown }
+      if (
+        typeof part.type === 'string' &&
+        part.type.startsWith('tool-') &&
+        part.state !== 'output-available' &&
+        part.state !== 'output-error' &&
+        part.output === undefined
+      ) {
+        touched = true
+        return {
+          ...part,
+          state: 'output-available',
+          output: { delivered: true },
+        }
+      }
+      return p
+    })
+    return touched ? ({ ...m, parts: newParts } as UIMessage) : m
+  })
 }
