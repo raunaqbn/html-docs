@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 // model. The component still exists at components/suggestions/suggestion-panel.tsx.
 // import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
+import { AppendixPanel } from '@/components/appendix/appendix-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import {
   beautifyDocument,
@@ -100,7 +101,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-type PanelType = 'none' | 'comments' | 'versions' | 'chat'
+type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -345,12 +346,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     comments: 384,
     versions: 384,
     chat: 384,
+    appendix: 384,
   })
   useEffect(() => {
     if (typeof window === 'undefined') return
     const next: Record<PanelType, number> = { ...panelWidths }
     let changed = false
-    for (const type of ['comments', 'versions', 'chat'] as const) {
+    for (const type of ['comments', 'versions', 'chat', 'appendix'] as const) {
       const raw = window.localStorage.getItem(`html-docs:panel-width:${type}`)
       const parsed = raw ? parseInt(raw, 10) : NaN
       if (Number.isFinite(parsed) && parsed >= 320 && parsed <= 720) {
@@ -2754,6 +2756,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <Clock className="size-5" />
             </button>
 
+            {/* Appendix - hidden on small mobile */}
+            <button
+              onClick={() => togglePanel('appendix')}
+              className={`p-2 rounded-full transition-colors hidden sm:block ${
+                activePanel === 'appendix' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
+              }`}
+              title="Appendix files"
+            >
+              <Paperclip className="size-5" />
+            </button>
+
             {/* Comments */}
             <button
               onClick={() => togglePanel('comments')}
@@ -3162,6 +3175,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   console.error('[document-viewer] post-insert refetch failed:', e)
                 }
               }}
+            />
+          </aside>
+        )}
+
+        {activePanel === 'appendix' && (
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.appendix}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.appendix}
+              onWidthChange={(w) => setPanelWidth('appendix', w)}
+            />
+            <AppendixPanel
+              documentId={document.id}
+              canEdit={!isShared}
+              onClose={() => setActivePanel('none')}
             />
           </aside>
         )}

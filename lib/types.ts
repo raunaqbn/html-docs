@@ -67,3 +67,15 @@ export interface GenerateAppendixFile {
   mimeType?: string
   content: string
 }
+
+export interface AppendixFile {
+  id: string
+  document_id: string
+  name: string
+  mime_type: string | null
+  content: string
+  size_bytes: number
+  source: 'generation' | 'upload'
+  created_by: string | null
+  created_at: string
+}
