@@ -5,32 +5,30 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   FilePlus2,
-  Upload,
-  ChevronDown,
   Loader2,
+  Download,
+  PencilLine,
   FileText,
-  Link2,
+  Globe,
   FileCode2,
   Sparkles,
+  ChevronDown,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { GenerateAiDialog } from '@/components/generate-ai-dialog'
+import { createBlankDocument } from '@/lib/actions/documents'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { createBlankDocument } from '@/lib/actions/documents'
 
 /**
- * Top-of-dashboard hero. Two primary creation paths:
- *   • Import — Google Doc / web URL / .html file, all routed through
- *     ImportDialog with the appropriate mode pre-selected.
- *   • Create — blank Notion-style page or AI-generated draft.
- *
- * Each card opens a dropdown so the sub-options stay one click away
- * without cluttering the hero with five tiles.
+ * Top-of-dashboard hero. Two primary creation paths: Import and Create.
+ * Each card opens a dropdown that fans out to its sub-options:
+ *   • Import → Google Doc, web URL, or .html file
+ *   • Create → blank page or generate with AI
  */
 export function HeroSection() {
   const router = useRouter()
@@ -72,52 +70,68 @@ export function HeroSection() {
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <HeroCardMenu
-            icon={<Upload className="size-5" />}
-            title="Import"
-            description="Bring in a Google Doc, web page, or HTML file."
-            primary
-            items={[
-              {
-                icon: <FileText className="size-4" />,
-                label: 'From Google Doc',
-                description: 'Paste a Google Doc or Slides link.',
-                onSelect: () => openImport('link'),
-              },
-              {
-                icon: <Link2 className="size-4" />,
-                label: 'From web URL',
-                description: 'Import any public web page.',
-                onSelect: () => openImport('link'),
-              },
-              {
-                icon: <FileCode2 className="size-4" />,
-                label: 'Drop an .html file',
-                description: 'Upload an existing HTML document.',
-                onSelect: () => openImport('upload'),
-              },
-            ]}
-          />
-          <HeroCardMenu
-            icon={<FilePlus2 className="size-5" />}
-            title="Create"
-            description="Start from a blank page or let AI draft one."
-            loading={creatingBlank}
-            items={[
-              {
-                icon: <FilePlus2 className="size-4" />,
-                label: 'Start from empty page',
-                description: 'A clean Notion-style blank doc.',
-                onSelect: handleCreateBlank,
-              },
-              {
-                icon: <Sparkles className="size-4" />,
-                label: 'Generate using AI',
-                description: 'Describe it and the AI drafts it.',
-                onSelect: () => setGenerateOpen(true),
-              },
-            ]}
-          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <HeroCard
+                icon={<Download className="size-5" />}
+                title="Import"
+                description="Bring in a Google Doc, web page, or .html file."
+                primary
+                chevron
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72">
+              <DropdownMenuItem onSelect={() => openImport('link')} className="gap-3 py-2.5">
+                <FileText className="size-4" />
+                <div>
+                  <div className="text-sm font-medium">From Google Doc</div>
+                  <div className="text-xs text-muted-foreground">Paste a Google Doc or Slides link.</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openImport('link')} className="gap-3 py-2.5">
+                <Globe className="size-4" />
+                <div>
+                  <div className="text-sm font-medium">From a web URL</div>
+                  <div className="text-xs text-muted-foreground">Import any public web page.</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openImport('upload')} className="gap-3 py-2.5">
+                <FileCode2 className="size-4" />
+                <div>
+                  <div className="text-sm font-medium">Drop an .html file</div>
+                  <div className="text-xs text-muted-foreground">Upload an existing HTML document.</div>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <HeroCard
+                icon={<PencilLine className="size-5" />}
+                title="Create"
+                description="Start a blank page or let AI draft one for you."
+                chevron
+                loading={creatingBlank}
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72">
+              <DropdownMenuItem onSelect={handleCreateBlank} className="gap-3 py-2.5">
+                <FilePlus2 className="size-4" />
+                <div>
+                  <div className="text-sm font-medium">Start from empty page</div>
+                  <div className="text-xs text-muted-foreground">Open a fresh, blank document.</div>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setGenerateOpen(true)} className="gap-3 py-2.5">
+                <Sparkles className="size-4" />
+                <div>
+                  <div className="text-sm font-medium">Generate using AI</div>
+                  <div className="text-xs text-muted-foreground">Describe what you want and let AI draft it.</div>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <ImportDialog
@@ -139,66 +153,52 @@ export function HeroSection() {
   )
 }
 
-type HeroMenuItem = {
-  icon: ReactNode
-  label: string
-  description: string
-  onSelect: () => void
-}
-
-function HeroCardMenu({
+const HeroCard = ({
+  ref,
   icon,
   title,
   description,
-  items,
+  onClick,
   primary,
   loading,
+  chevron,
+  ...rest
 }: {
+  ref?: React.Ref<HTMLButtonElement>
   icon: ReactNode
   title: string
   description: string
-  items: HeroMenuItem[]
+  onClick?: () => void
   primary?: boolean
   loading?: boolean
-}) {
+  chevron?: boolean
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) => {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          disabled={loading}
-          className="group flex w-full items-center gap-4 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-accent/50 hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <div
-            className={
-              primary
-                ? 'size-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0'
-                : 'size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center transition-colors group-hover:bg-accent/10 group-hover:text-accent shrink-0'
-            }
-          >
-            {loading ? <Loader2 className="size-5 animate-spin" /> : icon}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold">{title}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
-          </div>
-          <ChevronDown className="size-4 text-muted-foreground shrink-0 transition-transform group-data-[state=open]:rotate-180" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72">
-        {items.map((item) => (
-          <DropdownMenuItem
-            key={item.label}
-            onSelect={item.onSelect}
-            className="flex items-start gap-3 py-2.5"
-          >
-            <span className="mt-0.5 text-muted-foreground">{item.icon}</span>
-            <span className="flex flex-col">
-              <span className="text-sm font-medium">{item.label}</span>
-              <span className="text-xs text-muted-foreground">{item.description}</span>
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      ref={ref}
+      onClick={onClick}
+      disabled={loading}
+      className="group flex w-full items-start gap-4 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-accent/50 hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-60"
+      {...rest}
+    >
+      <div
+        className={
+          primary
+            ? 'size-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0'
+            : 'size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center transition-colors group-hover:bg-accent/10 group-hover:text-accent shrink-0'
+        }
+      >
+        {loading ? <Loader2 className="size-5 animate-spin" /> : icon}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-sm font-semibold">{title}</div>
+          {chevron ? (
+            <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+          ) : null}
+        </div>
+        <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+      </div>
+    </button>
   )
 }
