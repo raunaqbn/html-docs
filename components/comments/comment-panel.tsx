@@ -461,12 +461,12 @@ function ReplyItem({
   return (
     <div className={cn(
       'px-4 py-3 hover:bg-muted/50',
-      isDocsmith && 'bg-violet-50/50 dark:bg-violet-950/20'
+      isDocsmith && 'bg-accent-soft/40'
     )}>
       <div className="flex items-start gap-3">
         {isDocsmith ? (
           <div
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shrink-0"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent shrink-0"
             title="Docsmith — AI assistant"
           >
             <Sparkles className="size-3.5" />
@@ -484,7 +484,7 @@ function ReplyItem({
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium">{reply.author_name}</p>
               {isDocsmith && (
-                <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-accent-soft text-accent-deep">
                   AI
                 </span>
               )}
@@ -679,7 +679,7 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
               size="sm"
               onClick={handleAnswerAll}
               disabled={isAnsweringAll}
-              className="h-8 px-2 text-xs gap-1.5 text-violet-700 hover:text-violet-800 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+              className="h-8 px-2 text-xs gap-1.5 text-accent hover:text-accent-deep hover:bg-accent-soft"
               title="Answer every open comment with Docsmith"
             >
               {isAnsweringAll ? (

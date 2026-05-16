@@ -35,9 +35,16 @@ const DOCSMITH_NAME = 'Docsmith'
 type ChatRequestBody = {
   messages: UIMessage[]
   documentId: string
-  // Markdown form of the doc, computed on the client (the markdown
-  // exporter uses DOMParser and can't run server-side).
-  documentMarkdown: string
+  // Keyed doc representation built by getDocumentForChat — every
+  // editable block is prefixed `[tag region:KEY]` so the model can
+  // call proposeEdits with the right key without having to ask the
+  // user to point at things. Computed on the client (DOMParser only
+  // exists in the browser).
+  documentContext: string
+  // Optional: the user's current text selection in the editor.
+  // When present, we tell the model to default its actions to this
+  // region. Cleared on the client when the chip is dismissed.
+  selection?: { text: string; regionKey: string } | null
 }
 
 export async function POST(req: Request) {
@@ -52,7 +59,7 @@ export async function POST(req: Request) {
     return new Response('Invalid JSON body.', { status: 400 })
   }
 
-  const { messages, documentId, documentMarkdown } = body
+  const { messages, documentId, documentContext, selection } = body
   if (!documentId || !Array.isArray(messages) || !messages.length) {
     return new Response('Missing documentId or messages.', { status: 400 })
   }
@@ -70,22 +77,37 @@ export async function POST(req: Request) {
     userId = null
   }
 
+  const selectionBlock = selection?.text?.trim()
+    ? [
+        '',
+        'CURRENT SELECTION:',
+        `The user has this text highlighted in region:${selection.regionKey} —`,
+        `"${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+        'Default to acting on (or answering about) this selection unless the user explicitly names a different block.',
+        '',
+      ].join('\n')
+    : ''
+
   const systemPrompt = [
-    `You are ${DOCSMITH_NAME}, an AI writing collaborator embedded in a document editor.`,
-    'You help the user think about, revise, and extend the document they are working on.',
+    `You are ${DOCSMITH_NAME} — a writing collaborator embedded in a live document editor.`,
     '',
-    'Document context (markdown form, may be truncated):',
+    'Below is the document. Each editable block is prefixed `[tag region:KEY]`. The KEY is what you pass to proposeEdits.',
     '---',
-    documentMarkdown || '(empty document)',
+    documentContext || '(empty document)',
     '---',
+    selectionBlock,
+    'How to behave:',
+    '- When the user asks for a change, identify the right block(s) yourself by reading the document above. Then call proposeEdits with the matching regionKey. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
+    '- For questions / brainstorming / explanations, answer in chat. Do not propose edits when the user only asked a question.',
+    '- If a request is genuinely ambiguous (multiple blocks plausibly match AND the choice changes meaning), ask one tight clarifying question — never list options.',
+    '- proposeEdits.newHtml must be VALID HTML for a SINGLE block (e.g. <p>…</p>, <h2>…</h2>, <ul>…</ul>, <blockquote>…</blockquote>). For multi-block changes, call proposeEdits with multiple `edits` entries — one per block.',
     '',
-    'Behavior rules:',
-    '- Ground every answer in the document content above. If the answer is not in the document, say so plainly.',
-    '- Keep prose replies tight; the panel is narrow and users skim.',
-    '- When the user asks for a rewrite, expansion, summary, or fix to a SPECIFIC section, propose the change with the proposeEdits tool — do NOT just paste the new text into the chat. The tool surfaces an accept/reject card the user can apply with one click.',
-    '- For one-off questions / brainstorming / explanations, just answer in chat. Do not propose edits when the user only asked a question.',
-    '- proposeEdits inputs must be VALID HTML for a single block (e.g. <p>...</p>, <h2>...</h2>, <ul>...</ul>). Do not wrap multiple blocks; propose them as separate edits.',
-    '- The user already sees the document — do not restate large sections of it back to them.',
+    'Reply style:',
+    '- Default to 1–3 sentences. Match the user\'s energy: short question, short answer.',
+    '- No preamble ("Great question!", "Let me see…"), no recap of what they asked, no closing offers ("Let me know if…").',
+    '- Avoid markdown headers and bullet lists unless the user explicitly asks for a structured comparison or plan.',
+    '- For proposeEdits, keep `rationale` to one short sentence. Never paste the full new content into chat — that\'s what the card is for.',
+    '- Ground every claim in the document. If the answer isn\'t there, say so plainly in one sentence.',
   ].join('\n')
 
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
@@ -97,7 +119,7 @@ export async function POST(req: Request) {
     tools: {
       proposeEdits: tool({
         description:
-          'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of a specific block.',
+          'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of one or more blocks. Identify the target regionKey(s) yourself by reading the keyed document in the system prompt.',
         inputSchema: z.object({
           edits: z
             .array(
@@ -105,7 +127,7 @@ export async function POST(req: Request) {
                 regionKey: z
                   .string()
                   .describe(
-                    'The region_key of the block to replace. Region keys are NOT visible to you in this prompt — you should ONLY call this tool after the user has selected a block / mentioned one explicitly. If you do not have a regionKey, ask the user to click the block they want changed instead of guessing.',
+                    'The region_key of the block to replace. Find it in the keyed document above — every block is prefixed `[tag region:KEY]`. If the user has a current selection, default to its regionKey. Do NOT ask the user to click; pick the most plausible match and let the accept/reject card handle the rest.',
                   ),
                 newHtml: z
                   .string()
@@ -114,7 +136,7 @@ export async function POST(req: Request) {
                   ),
                 rationale: z
                   .string()
-                  .describe('One short sentence explaining the change so the user knows what they are accepting.')
+                  .describe('One short sentence (max 12 words) explaining the change so the user knows what they are accepting.')
                   .optional(),
               }),
             )

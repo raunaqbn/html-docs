@@ -20,6 +20,7 @@ import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
 import { ChatPanel } from '@/components/chat/chat-panel'
+import { SidePanelResizer } from '@/components/side-panel-resizer'
 import { LoadingFallback } from '@/components/collaboration/room'
 import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
@@ -331,6 +332,42 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [commentRefreshKey, setCommentRefreshKey] = useState(0)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
   const [allComments, setAllComments] = useState<Comment[]>([])
+  // The user's current text selection inside the editor — fed by the
+  // viewers via onSelectionChange and consumed by ChatPanel so Docsmith
+  // knows what the user is looking at without us having to ask.
+  const [currentSelection, setCurrentSelection] = useState<{ regionKey: string; text: string } | null>(null)
+
+  // Per-panel widths so each side panel remembers how wide the user
+  // dragged it. Persisted to localStorage with `html-docs:panel-width:<type>`
+  // and restored on mount. Default 384px matches the legacy `sm:w-96`.
+  const [panelWidths, setPanelWidths] = useState<Record<PanelType, number>>({
+    none: 384,
+    comments: 384,
+    versions: 384,
+    chat: 384,
+  })
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const next: Record<PanelType, number> = { ...panelWidths }
+    let changed = false
+    for (const type of ['comments', 'versions', 'chat'] as const) {
+      const raw = window.localStorage.getItem(`html-docs:panel-width:${type}`)
+      const parsed = raw ? parseInt(raw, 10) : NaN
+      if (Number.isFinite(parsed) && parsed >= 320 && parsed <= 720) {
+        next[type] = parsed
+        changed = true
+      }
+    }
+    if (changed) setPanelWidths(next)
+    // Run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const setPanelWidth = useCallback((type: PanelType, w: number) => {
+    setPanelWidths((prev) => ({ ...prev, [type]: w }))
+    if (typeof window !== 'undefined' && type !== 'none') {
+      window.localStorage.setItem(`html-docs:panel-width:${type}`, String(w))
+    }
+  }, [])
 
   // Demo polish: on ?tip=comments, once comments are actually loaded
   // (this state populates async via fetchCommentData below), spotlight
@@ -2733,7 +2770,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               onClick={() => togglePanel('chat')}
               className={`p-2 rounded-full transition-colors ${
                 activePanel === 'chat'
-                  ? 'bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white'
+                  ? 'bg-accent-soft text-accent'
                   : 'hover:bg-secondary text-muted-foreground'
               }`}
               title="Chat with Docsmith"
@@ -2994,6 +3031,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   setActiveCommentId(commentId)
                   setActivePanel('comments')
                 }}
+                onSelectionChange={setCurrentSelection}
                 activeHighlightCommentId={activeCommentId}
                 isBlank={document.is_blank ?? false}
               />
@@ -3014,6 +3052,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     setActiveCommentId(commentId)
                     setActivePanel('comments')
                   }}
+                  onSelectionChange={setCurrentSelection}
                   activeHighlightCommentId={activeCommentId}
                   onShadowRootReady={handleShadowRootReady}
                   isBlank={document.is_blank ?? false}
@@ -3053,7 +3092,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
         {/* Side panels - full screen on mobile */}
         {activePanel === 'comments' && (
-          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.comments}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.comments}
+              onWidthChange={(w) => setPanelWidth('comments', w)}
+            />
             <CommentPanel
               documentId={document.id}
               documentTitle={document.title}
@@ -3075,7 +3121,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
 
         {activePanel === 'versions' && (
-          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.versions}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.versions}
+              onWidthChange={(w) => setPanelWidth('versions', w)}
+            />
             <VersionPanel
               documentId={document.id}
               onClose={() => setActivePanel('none')}
@@ -3085,10 +3138,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         )}
 
         {activePanel === 'chat' && (
-          <aside className="w-full sm:w-96 absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.chat}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.chat}
+              onWidthChange={(w) => setPanelWidth('chat', w)}
+            />
             <ChatPanel
               documentId={document.id}
               documentTitle={document.title}
+              currentSelection={currentSelection}
               onClose={() => setActivePanel('none')}
               onEditApplied={handleRegionChange}
             />

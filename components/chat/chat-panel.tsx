@@ -37,7 +37,7 @@ import {
   getChatMessages,
   type ChatMessageRow,
 } from '@/lib/actions/chat'
-import { getDocumentMarkdown } from '@/lib/ai/document-context'
+import { getDocumentForChat } from '@/lib/ai/document-context'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -64,6 +64,11 @@ type AnyMessage = {
 interface ChatPanelProps {
   documentId: string
   documentTitle: string
+  /** The user's current text selection in the editor, fed up from
+   *  ShadowDomViewer / IframeDocViewer. When non-null, the chat panel
+   *  surfaces a dismissible chip and the model is told to default its
+   *  edits / answers to this region. Null means no active selection. */
+  currentSelection?: { regionKey: string; text: string } | null
   onClose: () => void
   /** Patches the parent's local region map after an Accept so the
    *  rendered document updates instantly, without a refetch. */
@@ -73,6 +78,7 @@ interface ChatPanelProps {
 export function ChatPanel({
   documentId,
   documentTitle,
+  currentSelection,
   onClose,
   onEditApplied,
 }: ChatPanelProps) {
@@ -84,20 +90,34 @@ export function ChatPanel({
   const [rejectedToolIds, setRejectedToolIds] = useState<Set<string>>(
     () => new Set(),
   )
+  // The user can dismiss the selection chip locally without touching
+  // the underlying browser selection. Resetting to false whenever the
+  // underlying selection changes lets a NEW selection re-show the chip
+  // even after a dismissal.
+  const [selectionDismissed, setSelectionDismissed] = useState(false)
+  useEffect(() => {
+    setSelectionDismissed(false)
+  }, [currentSelection?.regionKey, currentSelection?.text])
+  const activeSelection =
+    currentSelection && !selectionDismissed ? currentSelection : null
+
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Markdown is large and computing it requires DOM access (DOMParser
-  // inside htmlToMarkdown). Cache one promise so back-to-back sends
-  // share a single computation.
-  const markdownPromiseRef = useRef<Promise<string> | null>(null)
+  // The keyed-doc representation is large and computing it requires
+  // DOM access (DOMParser walks the rendered HTML). Cache one promise
+  // so back-to-back sends share the same computation. The doc itself
+  // is mutating as the user edits, so we DON'T pre-cache forever —
+  // we'll bust the cache on send so the model always sees the latest
+  // shape (see handleSend below).
+  const contextPromiseRef = useRef<Promise<string> | null>(null)
   useEffect(() => {
-    markdownPromiseRef.current = null
+    contextPromiseRef.current = null
   }, [documentId])
-  const getMarkdown = useCallback(async () => {
-    if (!markdownPromiseRef.current) {
-      markdownPromiseRef.current = getDocumentMarkdown(documentId, documentTitle)
+  const getContext = useCallback(async () => {
+    if (!contextPromiseRef.current) {
+      contextPromiseRef.current = getDocumentForChat(documentId, documentTitle)
     }
-    return markdownPromiseRef.current
+    return contextPromiseRef.current
   }, [documentId, documentTitle])
 
   // The transport passes documentId/documentMarkdown on every send.
@@ -153,16 +173,25 @@ export function ChatPanel({
     if (!trimmed || isStreaming) return
     setInput('')
     try {
-      const documentMarkdown = await getMarkdown()
+      // Bust the cache so the model sees the latest doc shape (the
+      // user may have edited blocks since the last send).
+      contextPromiseRef.current = null
+      const documentContext = await getContext()
       sendMessage(
         { text: trimmed },
-        { body: { documentId, documentMarkdown } },
+        {
+          body: {
+            documentId,
+            documentContext,
+            selection: activeSelection,
+          },
+        },
       )
     } catch (e) {
       console.error('[chat-panel] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, getMarkdown, sendMessage, documentId])
+  }, [input, isStreaming, getContext, sendMessage, documentId, activeSelection])
 
   const handleClear = useCallback(async () => {
     const result = await clearChatMessages(documentId)
@@ -216,11 +245,11 @@ export function ChatPanel({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shrink-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent shrink-0">
             <Sparkles className="size-3.5" />
           </div>
           <div>
-            <h2 className="font-medium leading-tight">Docsmith</h2>
+            <h2 className="font-serif text-lg leading-tight">Docsmith</h2>
             <p className="text-xs text-muted-foreground leading-tight">
               AI writing collaborator
             </p>
@@ -284,6 +313,21 @@ export function ChatPanel({
 
       {/* Composer */}
       <div className="border-t border-border p-3 shrink-0">
+        {activeSelection && (
+          <div className="mb-2 flex items-center gap-2 rounded-md border border-border bg-muted/60 px-2 py-1.5 text-xs">
+            <span className="text-muted-foreground shrink-0">↳ Re:</span>
+            <span className="truncate italic text-foreground/80">
+              &ldquo;{activeSelection.text.slice(0, 80)}{activeSelection.text.length > 80 ? '…' : ''}&rdquo;
+            </span>
+            <button
+              onClick={() => setSelectionDismissed(true)}
+              className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+              title="Don't include selection"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             value={input}
@@ -296,7 +340,7 @@ export function ChatPanel({
             }}
             placeholder="Ask Docsmith anything about this document…"
             rows={2}
-            className="flex-1 resize-none text-sm border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
+            className="flex-1 resize-none text-sm border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
           />
           {isStreaming ? (
             <Button
@@ -313,7 +357,7 @@ export function ChatPanel({
               size="icon"
               onClick={handleSend}
               disabled={!input.trim()}
-              className="h-9 w-9 shrink-0 bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white hover:opacity-90"
+              className="h-9 w-9 shrink-0 bg-accent text-white hover:bg-accent-deep"
               title="Send"
             >
               <Send className="size-4" />
@@ -331,7 +375,7 @@ export function ChatPanel({
 function EmptyState() {
   return (
     <div className="text-center py-10">
-      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
+      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
         <Sparkles className="size-5" />
       </div>
       <p className="text-sm font-medium">Hi, I&rsquo;m Docsmith.</p>
@@ -364,7 +408,7 @@ function MessageView({
         className={cn(
           'max-w-[85%] space-y-2',
           isUser
-            ? 'bg-blue-500 text-white rounded-2xl rounded-br-md px-3 py-2'
+            ? 'bg-accent text-white rounded-2xl rounded-br-md px-3 py-2'
             : 'text-foreground',
         )}
       >
@@ -429,10 +473,10 @@ function ProposeEditsCard({
           ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
           : rejected
             ? 'border-border bg-muted/40 opacity-70'
-            : 'border-violet-300 bg-violet-50 dark:bg-violet-950/20',
+            : 'border-accent/30 bg-accent-soft/40',
       )}
     >
-      <div className="flex items-center gap-1.5 text-xs font-medium text-violet-700 dark:text-violet-300">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-accent-deep">
         <Sparkles className="size-3" />
         {edits.length === 1 ? 'Suggested edit' : `${edits.length} suggested edits`}
       </div>

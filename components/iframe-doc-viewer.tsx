@@ -58,6 +58,10 @@ interface IframeDocViewerProps {
     anchorOffset?: number
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
+  /** Fired (debounced) whenever the user's text selection changes
+   *  inside the iframe. text === '' means the selection collapsed.
+   *  Used by the chat panel to surface a "selected:" chip. */
+  onSelectionChange?: (selection: { regionKey: string; text: string } | null) => void
   activeHighlightCommentId?: string | null
   /**
    * True for Notion-style blank docs. Inject the same default prose
@@ -105,6 +109,16 @@ type IframeMsg =
   | {
       type: 'editor:commentClick'
       commentId: string
+    }
+  | {
+      // Fired (debounced) whenever the user's text selection changes
+      // inside the iframe. Used by the chat panel to surface a
+      // "selected:" chip and to ground the model's edits in the
+      // user's current focus. text === '' means the selection
+      // collapsed.
+      type: 'editor:selection'
+      regionKey: string
+      text: string
     }
   | {
       // Broadcast every mousedown inside the iframe so parent UI (context
@@ -366,6 +380,46 @@ function makeBootstrap(readOnly: boolean): string {
     return Math.max(0,count-1);
   }
 
+  // ── Selection broadcast ──────────────────────────────────────────
+  // Tell the parent whenever the user's selection inside the iframe
+  // changes, so the chat panel knows what they're focused on. We
+  // debounce with rAF + a 120ms trailing timer because selectionchange
+  // fires on every mouse-move during a drag-select.
+  var selPostTimer=null;
+  function regionKeyForNode(node){
+    var t=node;
+    while(t&&t!==document.body){
+      if(t.getAttribute){
+        var k=t.getAttribute('data-editable-region');
+        if(k)return k;
+      }
+      t=t.parentNode;
+    }
+    return '';
+  }
+  document.addEventListener('selectionchange',function(){
+    if(selPostTimer)clearTimeout(selPostTimer);
+    selPostTimer=setTimeout(function(){
+      var sel=document.getSelection();
+      var text=sel?sel.toString():'';
+      if(!text||text.trim().length<2){
+        post({type:'editor:selection',regionKey:'',text:''});
+        return;
+      }
+      var anchor=sel.anchorNode;
+      if(!anchor){
+        post({type:'editor:selection',regionKey:'',text:''});
+        return;
+      }
+      var key=regionKeyForNode(anchor.nodeType===1?anchor:anchor.parentNode);
+      if(!key){
+        post({type:'editor:selection',regionKey:'',text:''});
+        return;
+      }
+      post({type:'editor:selection',regionKey:key,text:text});
+    },120);
+  });
+
   document.addEventListener('contextmenu',function(e){
     var sel=document.getSelection();
     var text=sel?sel.toString():'';
@@ -552,6 +606,7 @@ export function IframeDocViewer({
   readOnly = false,
   onContextMenu,
   onCommentHighlightClick,
+  onSelectionChange,
   activeHighlightCommentId,
   isBlank = false,
 }: IframeDocViewerProps) {
@@ -568,12 +623,14 @@ export function IframeDocViewer({
   const onRegionFocusRef = useRef(onRegionFocus)
   const onContextMenuRef = useRef(onContextMenu)
   const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
+  const onSelectionChangeRef = useRef(onSelectionChange)
   useEffect(() => {
     onRegionChangeRef.current = onRegionChange
     onRegionFocusRef.current = onRegionFocus
     onContextMenuRef.current = onContextMenu
     onCommentHighlightClickRef.current = onCommentHighlightClick
-  }, [onRegionChange, onRegionFocus, onContextMenu, onCommentHighlightClick])
+    onSelectionChangeRef.current = onSelectionChange
+  }, [onRegionChange, onRegionFocus, onContextMenu, onCommentHighlightClick, onSelectionChange])
 
   // srcdoc is computed once per html change. We don't include `regions` in
   // the deps because once the iframe is alive we push region updates via
@@ -675,6 +732,17 @@ export function IframeDocViewer({
 
         case 'editor:commentClick':
           onCommentHighlightClickRef.current?.(msg.commentId)
+          break
+
+        case 'editor:selection':
+          if (!msg.text || !msg.regionKey) {
+            onSelectionChangeRef.current?.(null)
+          } else {
+            onSelectionChangeRef.current?.({
+              regionKey: msg.regionKey,
+              text: msg.text,
+            })
+          }
           break
       }
     }

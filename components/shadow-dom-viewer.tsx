@@ -28,6 +28,10 @@ interface ShadowDomViewerProps {
     selectedText: string
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
+  /** Fired (debounced) whenever the user's text selection changes
+   *  inside the shadow DOM. text === '' / null means the selection
+   *  collapsed. Used by the chat panel to surface a "selected:" chip. */
+  onSelectionChange?: (selection: { regionKey: string; text: string } | null) => void
   /** When set, scroll the matching comment highlight mark into view. */
   activeHighlightCommentId?: string | null
   /** Callback when Shadow DOM root is created and ready for use. */
@@ -67,6 +71,7 @@ export function ShadowDomViewer({
   readOnly = false,
   onContextMenu,
   onCommentHighlightClick,
+  onSelectionChange,
   activeHighlightCommentId,
   onShadowRootReady,
   isBlank = false,
@@ -107,6 +112,7 @@ export function ShadowDomViewer({
   const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
   const onPasteImageRef = useRef(onPasteImage)
   const onDropImagesRef = useRef(onDropImages)
+  const onSelectionChangeRef = useRef(onSelectionChange)
 
   // Keep refs updated
   useEffect(() => {
@@ -115,7 +121,8 @@ export function ShadowDomViewer({
     onCommentHighlightClickRef.current = onCommentHighlightClick
     onPasteImageRef.current = onPasteImage
     onDropImagesRef.current = onDropImages
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages])
+    onSelectionChangeRef.current = onSelectionChange
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange])
 
   // Reconstruct HTML with region content.
   // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
@@ -1361,24 +1368,56 @@ export function ShadowDomViewer({
     const shadowRoot = shadowRootRef.current
     if (!shadowRoot) return
 
-    const readSelection = (): string => {
+    const readSelection = (): { text: string; anchor: Node | null } => {
       const sel =
         (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
         window.getSelection()
-      return sel?.toString() || ''
+      return { text: sel?.toString() || '', anchor: sel?.anchorNode ?? null }
+    }
+
+    const regionKeyForNode = (node: Node | null): string => {
+      let n: Node | null = node?.nodeType === 1 ? node : node?.parentNode ?? null
+      while (n && n !== shadowRoot) {
+        if ((n as Element).getAttribute) {
+          const k = (n as Element).getAttribute('data-editable-region')
+          if (k) return k
+        }
+        n = (n as Node).parentNode
+      }
+      return ''
+    }
+
+    let selPostTimer: ReturnType<typeof setTimeout> | null = null
+    const broadcastSelection = () => {
+      if (selPostTimer) clearTimeout(selPostTimer)
+      selPostTimer = setTimeout(() => {
+        const { text, anchor } = readSelection()
+        if (!text || text.trim().length < 2) {
+          onSelectionChangeRef.current?.(null)
+          return
+        }
+        const key = regionKeyForNode(anchor)
+        if (!key) {
+          onSelectionChangeRef.current?.(null)
+          return
+        }
+        onSelectionChangeRef.current?.({ regionKey: key, text })
+      }, 120)
     }
 
     const update = () => {
-      const text = readSelection()
+      const { text } = readSelection()
       // Only overwrite when there's actually a selection — preserve the last
       // non-empty value across the brief gap between mousedown and the
       // contextmenu event firing.
       if (text) currentSelectionRef.current = text
+      broadcastSelection()
     }
 
     const clearOnCollapse = () => {
-      const text = readSelection()
+      const { text } = readSelection()
       if (text) currentSelectionRef.current = text
+      broadcastSelection()
     }
 
     shadowRoot.addEventListener('mouseup', update)
@@ -1386,6 +1425,7 @@ export function ShadowDomViewer({
     document.addEventListener('selectionchange', clearOnCollapse)
 
     return () => {
+      if (selPostTimer) clearTimeout(selPostTimer)
       shadowRoot.removeEventListener('mouseup', update)
       shadowRoot.removeEventListener('keyup', update)
       document.removeEventListener('selectionchange', clearOnCollapse)

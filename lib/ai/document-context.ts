@@ -1,21 +1,26 @@
 /**
- * Build the document's markdown representation for an LLM call.
+ * Build the document's representation for LLM calls.
  *
- * IMPORTANT: client-only. `htmlToMarkdown` uses `DOMParser` which is
- * a browser-only API — it will throw in a server action / API route.
- * Callers (CommentPanel, ChatPanel) compute the markdown here and
- * pass it INTO the server boundary as a string.
+ * IMPORTANT: client-only. Both helpers below use `DOMParser`, a
+ * browser-only API — they throw in a server action / API route.
+ * Callers (CommentPanel, ChatPanel) compute the string here and
+ * pass it INTO the server boundary as a body field.
  *
- * We truncate to ~120k characters as a soft cap. GPT-5.5 has a
- * 200k+ token context window which is more than enough for typical
- * docs, but we don't want to send a 5MB blob from a doc that
- * accidentally embeds large data-URL images. Truncation keeps the
- * model focused on the prose-sized chunk.
+ * Two flavors:
+ *   • getDocumentMarkdown — clean markdown for read-only AI tasks
+ *     (comment answering). No region keys; the AI never needs to
+ *     point at a block.
+ *   • getDocumentForChat — keyed representation for the chat panel.
+ *     Each editable block becomes one line: `[tag region:KEY] text…`
+ *     so the model can call proposeEdits with the right key without
+ *     us having to ask the user to click anything.
  */
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 
 const MAX_MARKDOWN_CHARS = 120_000
+const MAX_CHAT_CONTEXT_CHARS = 120_000
+const MAX_BLOCK_TEXT_CHARS = 800
 
 export async function getDocumentMarkdown(
   documentId: string,
@@ -32,4 +37,77 @@ export async function getDocumentMarkdown(
   return lastBreak > MAX_MARKDOWN_CHARS - 5_000
     ? slice.slice(0, lastBreak) + '\n\n…[truncated]'
     : slice + '\n\n…[truncated]'
+}
+
+/**
+ * Build the keyed doc representation the chat model uses to identify
+ * which block to edit. Walks the rendered HTML and emits one line per
+ * `[data-editable-region]`, prefixed with the tag and the region key:
+ *
+ *   TITLE: Quarterly review draft
+ *
+ *   [h1 region:8c2a-…] Q3 review
+ *   [p  region:f019-…] We hit revenue targets despite the platform migration.
+ *   [li region:3d44-…] Closed the Acme deal
+ *
+ * Why text-not-HTML inside each line: the model only needs to read
+ * prose to choose what to edit; the HTML it WRITES via proposeEdits
+ * is its own job. Keeping inputs as plain text saves tokens and makes
+ * the format scannable.
+ */
+export async function getDocumentForChat(
+  documentId: string,
+  title: string,
+): Promise<string> {
+  const html = await getRenderedHtml(documentId)
+  if (!html) return `TITLE: ${title}\n\n(empty document)`
+
+  let doc: Document
+  try {
+    doc = new DOMParser().parseFromString(html, 'text/html')
+  } catch {
+    return `TITLE: ${title}\n\n(could not parse document)`
+  }
+
+  const blocks = Array.from(doc.querySelectorAll<HTMLElement>('[data-editable-region]'))
+  if (!blocks.length) {
+    // Doc rendered but no editable regions — fall back to the
+    // markdown form so the model at least sees prose.
+    return `TITLE: ${title}\n\n${htmlToMarkdown(html, title).slice(0, MAX_CHAT_CONTEXT_CHARS)}`
+  }
+
+  const lines: string[] = [`TITLE: ${title}`, '']
+  let used = lines.join('\n').length
+  let truncated = false
+
+  for (const el of blocks) {
+    const key = el.getAttribute('data-editable-region') || ''
+    if (!key) continue
+    const tag = el.tagName.toLowerCase()
+    const text = collapseWhitespace(el.textContent || '')
+    const trimmed =
+      text.length > MAX_BLOCK_TEXT_CHARS
+        ? text.slice(0, MAX_BLOCK_TEXT_CHARS) + '…'
+        : text
+    const line = `[${tag} region:${key}] ${trimmed}`
+    if (used + line.length + 1 > MAX_CHAT_CONTEXT_CHARS) {
+      truncated = true
+      break
+    }
+    lines.push(line)
+    used += line.length + 1
+  }
+
+  if (truncated) {
+    lines.push('')
+    lines.push(
+      '…[document truncated; ask Docsmith to focus on a specific section if you need full coverage]',
+    )
+  }
+
+  return lines.join('\n')
+}
+
+function collapseWhitespace(s: string): string {
+  return s.replace(/\s+/g, ' ').trim()
 }
