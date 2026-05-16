@@ -1,5 +1,7 @@
 'use server'
 
+import { openai } from '@ai-sdk/openai'
+import { generateText, stepCountIs } from 'ai'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { getDocumentComments, type Comment } from '@/lib/actions/comments'
@@ -88,64 +90,52 @@ export async function answerCommentsWithAI(
     `You are ${DOCSMITH_NAME}, a concise reviewer-AI inside a collaborative document editor.`,
     'You answer reviewer questions about the document by reading the document content provided in the user message.',
     'Hard rules:',
-    '- Use ONLY the document content as your source. Do not invent facts.',
-    '- If the document does not contain enough information to answer, say so plainly.',
+    '- Prefer the document content as your source. Do not invent facts.',
+    '- If the document lacks the information AND the question turns on a verifiable external fact, use the webSearch tool to look it up, then answer. Note briefly when an answer relies on a web source.',
+    '- If neither the document nor a web search can answer, say so plainly.',
     '- Keep replies short — one to three sentences unless the question genuinely needs more.',
     '- Do not preface with greetings or sign-offs. The reply is a comment thread message.',
     '- Do not repeat existing replies in the thread; address only what the question asks.',
-    'Output format: a JSON object {"answers":[{"id":"<comment-id>","answer":"<your reply>"}]}, one entry per question, in input order. No commentary outside the JSON.',
+    'Output format: after any tool use, your FINAL message must be a JSON object {"answers":[{"id":"<comment-id>","answer":"<your reply>"}]}, one entry per question, in input order. No commentary or code fences outside the JSON.',
   ].join('\n')
 
   const userPrompt = `Document:\n\n${documentMarkdown}\n\n---\n\nAnswer the following ${targets.length} comment${targets.length === 1 ? '' : 's'}:\n\n${commentBlocks}`
 
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-  let response: Response
+
+  // Migrated off the raw Chat Completions fetch to the AI SDK so the
+  // model can call OpenAI's provider-defined webSearch tool — the
+  // built-in search is a Responses API feature, which `openai(model)`
+  // uses by default in @ai-sdk/openai v2. `stopWhen` lets the model
+  // run a search and then come back to write the final JSON answer;
+  // without it generateText would stop on the tool call and `text`
+  // would be empty.
+  let content: string
   try {
-    response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
-      body: JSON.stringify({
-        model,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-      }),
+    const result = await generateText({
+      model: openai(model),
+      system: systemPrompt,
+      prompt: userPrompt,
+      tools: { webSearch: openai.tools.webSearch({}) },
+      stopWhen: stepCountIs(5),
+      abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     })
+    content = result.text
   } catch (e) {
-    console.error('[comment-ai] OpenAI fetch failed:', e)
+    console.error('[comment-ai] OpenAI request failed:', e)
     return { ok: false, error: 'AI request failed — try again.' }
   }
 
-  if (!response.ok) {
-    const errBody = await response.text().catch(() => '')
-    console.error('[comment-ai] OpenAI non-2xx:', response.status, errBody.slice(0, 500))
-    return { ok: false, error: `AI returned ${response.status}.` }
-  }
-
-  let json: unknown
-  try {
-    json = await response.json()
-  } catch (e) {
-    console.error('[comment-ai] OpenAI body parse failed:', e)
-    return { ok: false, error: 'Could not parse AI response.' }
-  }
-
-  const content =
-    (json as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message
-      ?.content
-  if (!content || typeof content !== 'string') {
+  if (!content || !content.trim()) {
     return { ok: false, error: 'AI returned no content.' }
   }
 
   let parsed: { answers?: Array<{ id?: string; answer?: string }> }
   try {
-    parsed = JSON.parse(content)
+    // Without Chat Completions' response_format we instruct JSON in
+    // the prompt; extractJson tolerates the occasional code fence or
+    // stray prose the model may add around it.
+    parsed = JSON.parse(extractJson(content))
   } catch (e) {
     console.error('[comment-ai] JSON parse failed; raw:', content.slice(0, 500))
     return { ok: false, error: 'AI returned malformed JSON.' }
@@ -233,4 +223,19 @@ export async function deleteAiReply(replyId: string): Promise<boolean> {
   revalidatePath(`/documents/${row.document_id}`)
   revalidatePath(`/d/${row.document_id}`)
   return true
+}
+
+/**
+ * Pull a JSON object out of the model's final message. We ask for
+ * bare JSON in the prompt, but once tools are in play models
+ * occasionally wrap it in a ```json fence or add a sentence around
+ * it. Prefer a fenced block; otherwise take the outermost { … }.
+ */
+function extractJson(text: string): string {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
+  if (fenced) return fenced[1].trim()
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start !== -1 && end > start) return text.slice(start, end + 1)
+  return text.trim()
 }
