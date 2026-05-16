@@ -127,7 +127,7 @@ export function HeroSection() {
                 <Sparkles className="size-4 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium">Generate using AI</div>
-                  <div className="text-xs text-muted-foreground leading-snug">Describe what you want and let AI draft it.</div>
+                  <div className="text-xs text-muted-foreground leading-snug">Describe what you want and let AI write the first draft.</div>
                 </div>
               </DropdownMenuItem>
             </DropdownMenuContent>
