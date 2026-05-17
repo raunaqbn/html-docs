@@ -114,7 +114,7 @@ export function CommentInputDialog({
         <div className="px-4 pb-4">
           <Textarea
             ref={textareaRef}
-            placeholder="Write your comment..."
+            placeholder="Write your comment…  **bold**, *italic*, - lists, `code` supported"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             onKeyDown={handleKeyDown}
