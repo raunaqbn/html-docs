@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase/server'
 import { getDocuments } from '@/lib/actions/documents'
 import { DocumentsList } from '@/components/documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
-import { RecentPages } from '@/components/dashboard/recent-pages'
 import { UserMenu } from '@/components/user-menu'
 
 export const metadata = {
@@ -33,7 +32,6 @@ export default async function DocumentsPage() {
   }
 
   const documents = await getDocuments()
-  const showRecent = documents.length >= 4
 
   return (
     <main className="min-h-screen bg-background">
@@ -66,8 +64,6 @@ export default async function DocumentsPage() {
       </section>
 
       <HeroSection />
-
-      {showRecent && <RecentPages documents={documents} />}
 
       <section className="mx-auto max-w-6xl px-8 py-10 border-t" style={{ borderColor: 'var(--border)' }}>
         <DocumentsList initialDocuments={documents} />
