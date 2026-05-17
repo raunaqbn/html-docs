@@ -59,7 +59,7 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <h2 className="text-lg font-semibold">Pick up where you left off</h2>
+        <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1]">Pick up where you left off</h2>
 
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />

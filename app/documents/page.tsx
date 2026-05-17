@@ -53,16 +53,6 @@ export default async function DocumentsPage() {
         </div>
       </header>
 
-      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-10">
-          <div>
-            <p className="text-sm text-muted-foreground">
-              {documents.length} page{documents.length !== 1 ? 's' : ''}
-            </p>
-          </div>
-        </div>
-      </section>
-
       <HeroSection />
 
       <section className="mx-auto max-w-6xl px-8 py-10 border-t" style={{ borderColor: 'var(--border)' }}>
