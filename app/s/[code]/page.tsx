@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
+import { SharedDocAccessTracker } from '@/components/shared-doc-access-tracker'
 import { getDocumentByShareCode } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
@@ -69,6 +70,7 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
 
   let isAdminViewer = false
   let isOwner = false
+  let userId: string | undefined
   if (hasSupabaseSession) {
     const supabase = await createClient()
     const {
@@ -78,6 +80,7 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     // checks entirely so they can support users on private docs.
     isAdminViewer = isAdmin(user)
     isOwner = !!user?.id && document.owner_id === user.id
+    userId = user?.id
   }
 
   // Possessing a valid share_code is the proof-of-access for unlisted
@@ -99,5 +102,16 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     isAdminViewer ||
     (document.share_can_edit === true && document.visibility !== 'private')
 
-  return <DocumentViewer document={document} isShared={!canEdit} />
+  // Signed-in non-owners (but not admins, who view for support) get the
+  // doc added to their "Shared with me" dashboard section.
+  const trackShare = !!userId && !isOwner && !isAdminViewer
+
+  return (
+    <>
+      {trackShare && (
+        <SharedDocAccessTracker documentId={document.id} method="code" />
+      )}
+      <DocumentViewer document={document} isShared={!canEdit} />
+    </>
+  )
 }

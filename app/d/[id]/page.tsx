@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
+import { SharedDocAccessTracker } from '@/components/shared-doc-access-tracker'
 import { getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
@@ -99,5 +100,16 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
     isAdminViewer ||
     (document.share_can_edit === true && document.visibility !== 'private')
 
-  return <DocumentViewer document={document} isShared={!canEdit} />
+  // Signed-in non-owners (but not admins, who view for support) get the
+  // doc added to their "Shared with me" dashboard section.
+  const trackShare = !!user?.id && !isOwner && !isAdminViewer
+
+  return (
+    <>
+      {trackShare && (
+        <SharedDocAccessTracker documentId={document.id} method="link" />
+      )}
+      <DocumentViewer document={document} isShared={!canEdit} />
+    </>
+  )
 }

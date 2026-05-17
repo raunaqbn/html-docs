@@ -7,7 +7,7 @@ import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
-import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile } from '@/lib/types'
+import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, SharedDocument } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
   getBeautifyTemplate,
@@ -1545,6 +1545,116 @@ export async function getDocuments() {
   }
 
   return documents as Document[]
+}
+
+/**
+ * Record that the current (signed-in) user opened a document via
+ * someone else's share link, so it shows up in their "Shared with me"
+ * dashboard section. Called from the /d/<id> and /s/<code> routes.
+ *
+ * No-op for signed-out viewers and for the doc's own owner — your own
+ * docs already live in the main list. Re-opening just bumps the
+ * timestamp. Failures are swallowed: this is a convenience index, never
+ * worth failing a page render over.
+ */
+export async function recordSharedDocument(
+  documentId: string,
+  accessMethod: 'link' | 'code' = 'link',
+): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  // Don't list a user's own docs under "Shared with me".
+  const { data: doc } = await supabase
+    .from('documents')
+    .select('owner_id')
+    .eq('id', documentId)
+    .single()
+  if (!doc || doc.owner_id === user.id) return
+
+  const { error } = await supabase.from('shared_documents').upsert(
+    {
+      user_id: user.id,
+      document_id: documentId,
+      access_method: accessMethod,
+      last_opened_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id,document_id' },
+  )
+  if (error) {
+    console.error('[v0] recordSharedDocument error:', error)
+  }
+}
+
+/**
+ * Documents shared with the current user — the backing data for the
+ * "Shared with me" dashboard section. Most-recently-opened first.
+ *
+ * Drops docs the user turns out to own, and docs that are no longer
+ * reachable (flipped back to private): the share link / code is still
+ * the authorizer, so a revoked doc shouldn't linger in the list.
+ */
+export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const { data, error } = await supabase
+    .from('shared_documents')
+    .select('last_opened_at, document:documents(*)')
+    .eq('user_id', user.id)
+    .order('last_opened_at', { ascending: false })
+
+  if (error) {
+    console.error('[v0] getSharedWithMeDocuments error:', error)
+    return []
+  }
+
+  const out: SharedDocument[] = []
+  for (const row of data ?? []) {
+    // `document:documents(*)` is a many-to-one embed, so PostgREST
+    // returns a single object — but without generated DB types the
+    // Supabase client widens it to an array, hence the unknown cast.
+    const r = row as unknown as {
+      last_opened_at: string
+      document: Document | null
+    }
+    const doc = r.document
+    if (!doc) continue
+    if (doc.owner_id === user.id) continue
+    if (doc.visibility === 'private') continue
+    out.push({ ...doc, last_opened_at: r.last_opened_at })
+  }
+  return out
+}
+
+/**
+ * Remove a document from the current user's "Shared with me" list. This
+ * only forgets the convenience row — it does not revoke access; the
+ * share link still works if reopened.
+ */
+export async function removeSharedDocument(documentId: string): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return
+
+  const { error } = await supabase
+    .from('shared_documents')
+    .delete()
+    .eq('user_id', user.id)
+    .eq('document_id', documentId)
+  if (error) {
+    console.error('[v0] removeSharedDocument error:', error)
+    return
+  }
+  revalidatePath('/documents')
 }
 
 // Cheap regex test for "did this doc ship the unprocessed Tailwind CDN
