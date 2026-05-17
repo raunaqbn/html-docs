@@ -32,7 +32,7 @@ import {
   Pencil,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getShareBaseUrl } from '@/lib/share-url'
+import { getShareBaseUrl, getShortShareUrl, generateShareCode } from '@/lib/share-url'
 
 interface ShareDialogProps {
   open: boolean
@@ -56,6 +56,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   
   const [visibility, setVisibility] = useState<Visibility>('private')
   const [shareLink, setShareLink] = useState('')
+  // Short, unguessable code backing the clean /s/<code> share link.
+  // Stays stable once minted so links already handed out keep working.
+  const [shareCode, setShareCode] = useState<string | null>(null)
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [newEmail, setNewEmail] = useState('')
   const [newRole, setNewRole] = useState<'viewer' | 'editor'>('viewer')
@@ -81,7 +84,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     // Load document visibility
     const { data: doc } = await supabase
       .from('documents')
-      .select('visibility, share_token, owner_id, share_can_edit')
+      .select('visibility, share_token, owner_id, share_can_edit, share_code')
       .eq('id', documentId)
       .single()
 
@@ -90,7 +93,22 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
       setIsOwner(doc.owner_id === user?.id)
       setShareCanEdit(!!doc.share_can_edit)
 
-      if (doc.share_token) {
+      // Prefer the clean short link (/s/<code>). Mint a code lazily for
+      // any non-private doc that predates this feature so the owner
+      // always sees the short form.
+      let code: string | null = doc.share_code ?? null
+      if (doc.visibility !== 'private' && !code) {
+        code = generateShareCode()
+        await supabase
+          .from('documents')
+          .update({ share_code: code })
+          .eq('id', documentId)
+      }
+      setShareCode(code)
+
+      if (code) {
+        setShareLink(getShortShareUrl(code))
+      } else if (doc.share_token) {
         setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${doc.share_token}`)
       } else {
         setShareLink(`${getShareBaseUrl()}/d/${documentId}`)
@@ -112,22 +130,36 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
 
   const handleVisibilityChange = async (newVisibility: Visibility) => {
     setVisibility(newVisibility)
-    
-    // Generate share token if switching to unlisted
+
+    // Keep generating share_token so the legacy /d/<id>?token=... links
+    // (already handed out) keep resolving.
     let shareToken = null
     if (newVisibility === 'unlisted') {
       shareToken = crypto.randomUUID().slice(0, 8)
     }
-    
-    await supabase
-      .from('documents')
-      .update({ 
-        visibility: newVisibility,
-        share_token: shareToken 
-      })
-      .eq('id', documentId)
-    
-    if (shareToken) {
+
+    // Mint a short code the first time the doc becomes non-private and
+    // reuse it forever after — short links already shared stay valid.
+    let code = shareCode
+    if (newVisibility !== 'private' && !code) {
+      code = generateShareCode()
+      setShareCode(code)
+    }
+
+    const update: {
+      visibility: Visibility
+      share_token: string | null
+      share_code?: string
+    } = { visibility: newVisibility, share_token: shareToken }
+    if (code && code !== shareCode) {
+      update.share_code = code
+    }
+
+    await supabase.from('documents').update(update).eq('id', documentId)
+
+    if (newVisibility !== 'private' && code) {
+      setShareLink(getShortShareUrl(code))
+    } else if (shareToken) {
       setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${shareToken}`)
     } else {
       setShareLink(`${getShareBaseUrl()}/d/${documentId}`)

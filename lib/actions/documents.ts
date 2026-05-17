@@ -1680,6 +1680,42 @@ export async function bustDocumentCache(id: string): Promise<void> {
 }
 
 /**
+ * Resolve a short `share_code` to a full document — backs the
+ * `/s/<code>` clean-share route.
+ *
+ * Two-step + cached: the code→id mapping (rarely changes) is cached on
+ * its own short tag, then the document content is fetched through
+ * `getDocumentCached` so it shares the same `doc:<id>` tag that every
+ * mutation already busts. That way an edit invalidates the short-link
+ * view without us having to touch the code→id cache.
+ *
+ * Uses the admin client (no per-user gating) — the caller (`/s/<code>`
+ * page) applies the visibility check before rendering.
+ */
+export async function getDocumentByShareCode(
+  code: string,
+): Promise<DocumentWithRegions | null> {
+  const resolveId = unstable_cache(
+    async () => {
+      const admin = createAdminClient()
+      const { data, error } = await admin
+        .from('documents')
+        .select('id')
+        .eq('share_code', code)
+        .single()
+      if (error || !data) return null
+      return data.id as string
+    },
+    ['doc-id-by-share-code', code],
+    { revalidate: 60, tags: [`share-code:${code}`] },
+  )
+
+  const id = await resolveId()
+  if (!id) return null
+  return getDocumentCached(id)
+}
+
+/**
  * Update a region's content.
  *
  * Hot path: a single editable_regions row write. Per-keystroke saves

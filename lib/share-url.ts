@@ -35,6 +35,25 @@ export function getPublishedUrl(slug: string): string {
 }
 
 /**
+ * Clean short share link — `/s/<code>`. The `share_code` stands in for
+ * the doc id + token pair, so this replaces the long
+ * `/d/<uuid>?token=<token>` form. The code itself is the secret.
+ */
+export function getShortShareUrl(code: string): string {
+  const base = getShareBaseUrl()
+  return base ? `${base}/s/${code}` : `/s/${code}`
+}
+
+/**
+ * Generate a fresh share code. 10 hex chars (~40 bits) — short enough
+ * to paste comfortably, long enough that it can't be guessed or
+ * enumerated. Collisions are enforced-unique at the DB level.
+ */
+export function generateShareCode(): string {
+  return crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+}
+
+/**
  * Curated demo doc — the canonical "see it in action" page that the
  * /learn route deep-links into. The doc is shared via unlisted-token
  * link so anyone (signed in or not) can view + comment without an
