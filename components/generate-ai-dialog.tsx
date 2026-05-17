@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText, Loader2, Paperclip, Sparkles, X } from 'lucide-react'
+import { ChevronDown, FileText, Loader2, Paperclip, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,18 +13,13 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { generateDocumentWithAi } from '@/lib/actions/documents'
-import type { GenerateAppendixFile } from '@/lib/types'
+import { generateDocumentWithAi, refineGeneratePrompt } from '@/lib/actions/documents'
+import type { GenerateAppendixFile, GenerateAiOptions } from '@/lib/types'
 
 interface GenerateAiDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onGenerated: () => void
-  /**
-   * Open the generated document in a new tab instead of redirecting the
-   * current one. Matches ImportDialog's openInNewTab so the dashboard can
-   * stay put while editing happens elsewhere.
-   */
   openInNewTab?: boolean
 }
 
@@ -37,7 +32,7 @@ const GENERATION_STEPS = [
 ]
 
 const MAX_APPENDIX_FILES = 10
-const MAX_APPENDIX_FILE_BYTES = 1_000_000 // 1MB per file
+const MAX_APPENDIX_FILE_BYTES = 1_000_000
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
 
 function formatBytes(bytes: number): string {
@@ -62,6 +57,18 @@ export function GenerateAiDialog({
   const [progressStep, setProgressStep] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
+  // Structured hint fields
+  const [documentType, setDocumentType] = useState('')
+  const [designInspiration, setDesignInspiration] = useState('')
+  const [structure, setStructure] = useState('')
+  const [audience, setAudience] = useState('')
+  const [showDetails, setShowDetails] = useState(false)
+
+  // Refine prompt state
+  const [isRefining, setIsRefining] = useState(false)
+  const [refinedPrompt, setRefinedPrompt] = useState<string | null>(null)
+  const [originalPrompt, setOriginalPrompt] = useState('')
+
   useEffect(() => {
     if (!isLoading) return
     setProgressStep(0)
@@ -78,6 +85,55 @@ export function GenerateAiDialog({
     setAppendix([])
     setError('')
     setProgressStep(0)
+    setDocumentType('')
+    setDesignInspiration('')
+    setStructure('')
+    setAudience('')
+    setShowDetails(false)
+    setRefinedPrompt(null)
+    setOriginalPrompt('')
+  }
+
+  const getOptions = (): GenerateAiOptions | undefined => {
+    const opts: GenerateAiOptions = {}
+    if (documentType.trim()) opts.documentType = documentType.trim()
+    if (designInspiration.trim()) opts.designInspiration = designInspiration.trim()
+    if (structure.trim()) opts.structure = structure.trim()
+    if (audience.trim()) opts.audience = audience.trim()
+    return Object.keys(opts).length > 0 ? opts : undefined
+  }
+
+  const handleRefine = async () => {
+    if (!prompt.trim() || isRefining || isLoading) return
+    setIsRefining(true)
+    setError('')
+    try {
+      const refined = await refineGeneratePrompt({
+        prompt: prompt.trim(),
+        title: title.trim() || undefined,
+        options: getOptions(),
+      })
+      setOriginalPrompt(prompt)
+      setRefinedPrompt(refined)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to refine prompt.')
+    } finally {
+      setIsRefining(false)
+    }
+  }
+
+  const acceptRefinement = () => {
+    if (refinedPrompt) {
+      setPrompt(refinedPrompt)
+      setRefinedPrompt(null)
+      setOriginalPrompt('')
+    }
+  }
+
+  const dismissRefinement = () => {
+    setPrompt(originalPrompt)
+    setRefinedPrompt(null)
+    setOriginalPrompt('')
   }
 
   const handleFilesSelected = async (files: FileList | null) => {
@@ -103,7 +159,7 @@ export function GenerateAiDialog({
           content,
           size: file.size,
         })
-      } catch (e) {
+      } catch {
         rejected.push(`${file.name} (could not read)`)
       }
     }
@@ -120,13 +176,14 @@ export function GenerateAiDialog({
     if (!title.trim() || !prompt.trim() || isLoading) return
     setIsLoading(true)
     setError('')
+    setRefinedPrompt(null)
     try {
       const payload = appendix.map(({ name, mimeType, content }) => ({
         name,
         mimeType,
         content,
       }))
-      const document = await generateDocumentWithAi(prompt, title, payload)
+      const document = await generateDocumentWithAi(prompt, title, payload, getOptions())
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -143,6 +200,8 @@ export function GenerateAiDialog({
       setIsLoading(false)
     }
   }
+
+  const hasAnyDetail = documentType || designInspiration || structure || audience
 
   return (
     <>
@@ -185,6 +244,7 @@ export function GenerateAiDialog({
               </div>
             )}
 
+            {/* Title */}
             <div className="space-y-2">
               <label htmlFor="ai-title" className="text-sm font-medium">
                 Title
@@ -199,20 +259,153 @@ export function GenerateAiDialog({
               />
             </div>
 
+            {/* Brief */}
             <div className="space-y-2">
               <label htmlFor="ai-prompt" className="text-sm font-medium">
                 Brief
               </label>
-              <Textarea
-                id="ai-prompt"
-                placeholder="Describe the document you want. The more specific you are about sections, audience, and tone, the closer the draft will land."
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                disabled={isLoading}
-                className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
-              />
+              <div className="relative">
+                {refinedPrompt !== null ? (
+                  <div className="space-y-2">
+                    <div className="rounded-lg border-l-4 border-l-accent bg-accent/5 p-3">
+                      <p className="text-xs font-medium text-accent mb-2 flex items-center gap-1.5">
+                        <Sparkles className="size-3" />
+                        AI-suggested refinement
+                      </p>
+                      <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                        {refinedPrompt}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={acceptRefinement}
+                        className="text-xs px-3 py-1.5 rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors font-medium"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={dismissRefinement}
+                        className="text-xs px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <Textarea
+                    id="ai-prompt"
+                    placeholder="Describe the document you want. The more specific you are about sections, audience, and tone, the closer the draft will land."
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    disabled={isLoading}
+                    className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
+                  />
+                )}
+              </div>
+              {refinedPrompt === null && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRefine}
+                    disabled={!prompt.trim() || isRefining || isLoading}
+                    className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {isRefining ? (
+                      <>
+                        <Loader2 className="size-3 animate-spin" />
+                        Refining...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="size-3" />
+                        Refine with AI
+                      </>
+                    )}
+                  </button>
+                  <span className="text-[10px] text-muted-foreground">
+                    Get AI feedback on your brief before generating
+                  </span>
+                </div>
+              )}
             </div>
 
+            {/* Structured details */}
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowDetails(!showDetails)}
+                className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ChevronDown
+                  className={`size-4 transition-transform ${showDetails ? '' : '-rotate-90'}`}
+                />
+                Help AI understand your doc
+                {hasAnyDetail && !showDetails && (
+                  <span className="ml-1 size-1.5 rounded-full bg-accent inline-block" />
+                )}
+              </button>
+
+              {showDetails && (
+                <div className="space-y-3 pl-1">
+                  <div className="space-y-1.5">
+                    <label htmlFor="ai-doc-type" className="text-xs font-medium text-muted-foreground">
+                      Document type
+                    </label>
+                    <Input
+                      id="ai-doc-type"
+                      placeholder="e.g. Strategy doc, launch plan, RFC, project brief..."
+                      value={documentType}
+                      onChange={(e) => setDocumentType(e.target.value)}
+                      disabled={isLoading}
+                      className="h-8 text-sm bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="ai-design" className="text-xs font-medium text-muted-foreground">
+                      Design inspiration
+                    </label>
+                    <Input
+                      id="ai-design"
+                      placeholder="e.g. Stripe docs, Linear changelog, Apple keynote style..."
+                      value={designInspiration}
+                      onChange={(e) => setDesignInspiration(e.target.value)}
+                      disabled={isLoading}
+                      className="h-8 text-sm bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="ai-structure" className="text-xs font-medium text-muted-foreground">
+                      Structure / template
+                    </label>
+                    <Input
+                      id="ai-structure"
+                      placeholder="e.g. Amazon 6-pager, DACI framework, standard RFC..."
+                      value={structure}
+                      onChange={(e) => setStructure(e.target.value)}
+                      disabled={isLoading}
+                      className="h-8 text-sm bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="ai-audience" className="text-xs font-medium text-muted-foreground">
+                      Audience
+                    </label>
+                    <Input
+                      id="ai-audience"
+                      placeholder="e.g. Engineering leadership, marketing team, board of directors..."
+                      value={audience}
+                      onChange={(e) => setAudience(e.target.value)}
+                      disabled={isLoading}
+                      className="h-8 text-sm bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Appendix */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-sm font-medium">

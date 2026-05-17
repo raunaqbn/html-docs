@@ -7,7 +7,7 @@ import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
-import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile } from '@/lib/types'
+import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
   getBeautifyTemplate,
@@ -1247,7 +1247,12 @@ const GENERATED_DOC_SYSTEM_PROMPT = [
   'In <body>: <aside class="sidebar" aria-label="Document outline"> with the scroll-spy nav, <main class="content"> with one <section id="…"> per top-level section, and a single <script> at end of <body>. The script ONLY: (1) wires up the hamburger toggle to add/remove a "sidebar-open" class on <body>, and (2) builds an IntersectionObserver that watches every <section id="…"> and toggles the .active class on the matching sidebar link (data-target="#section-id"). No analytics, no fetches, no eval, no third-party code.',
   '',
   '== CONTENT STRUCTURE GUIDANCE ==',
-  'Read the brief and any appendix files. Infer the document type (PRD, plan, memo, RFC, brief, report, runbook, etc.) and pick the section sequence that fits.',
+  'Read the brief and any appendix files. The user may also supply optional structured hints: Document type, Design inspiration, Structure/template, and Audience. When provided, use them as follows:',
+  '  - Document type: use the stated type (e.g. "strategy doc", "launch plan", "RFC") to pick the appropriate section sequence and tone.',
+  '  - Design inspiration: adapt the visual style and formatting to match the aesthetic of the referenced product or URL (e.g. "Stripe docs" → clean, developer-focused; "Apple keynote" → bold, minimal, lots of whitespace). Keep the core color palette and fonts but adjust density, card usage, and visual hierarchy.',
+  '  - Structure/template: follow the structural pattern described (e.g. "Amazon 6-pager", "DACI framework") for section ordering and content organization.',
+  '  - Audience: tailor language complexity, jargon level, and focus areas to the specified audience (e.g. "engineering leadership" → strategic, metric-driven; "marketing team" → accessible, benefit-oriented).',
+  'If these hints are absent, infer the document type (PRD, plan, memo, RFC, brief, report, runbook, etc.) and pick the section sequence that fits.',
   'Extract real facts, names, numbers, and quotes from the appendix when present and weave them into the body. When the appendix supplies a fact, prefer that fact over invented details. When the appendix is silent on a needed detail, you may invent clearly illustrative content but never fabricate citations, real people, real companies, or real statistics.',
   'Organize the body into 4-8 top-level <section>s, each with a unique id (kebab-case) and an <h2>. Order sections so a first-time reader can follow the argument from context → problem → proposal → details → next steps. Within each section, use h3/h4 for sub-structure, prose paragraphs for argument, and tables / callouts / code / comments only where they earn their keep.',
   'Every <section> id must appear as a sidebar nav link with data-target="#that-id". Section count in body = link count in sidebar. No empty sections, no lorem ipsum.',
@@ -1342,10 +1347,21 @@ function injectTrustedScrollSpy(html: string): string {
   return `${html}\n${script}`
 }
 
+function buildStructuredHints(options?: GenerateAiOptions): string {
+  if (!options) return ''
+  const lines: string[] = []
+  if (options.documentType?.trim()) lines.push(`Document type: ${options.documentType.trim()}`)
+  if (options.designInspiration?.trim()) lines.push(`Design inspiration: ${options.designInspiration.trim()}`)
+  if (options.structure?.trim()) lines.push(`Structure/template: ${options.structure.trim()}`)
+  if (options.audience?.trim()) lines.push(`Audience: ${options.audience.trim()}`)
+  return lines.length > 0 ? lines.join('\n') : ''
+}
+
 async function generateHtmlFromPrompt(
   prompt: string,
   title: string,
   appendix: GenerateAppendixFile[],
+  options?: GenerateAiOptions,
 ): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
@@ -1354,11 +1370,13 @@ async function generateHtmlFromPrompt(
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
 
   const appendixBlock = buildUserAppendixBlock(appendix)
+  const hintsBlock = buildStructuredHints(options)
   const userMessage = [
     `Document title: ${title}`,
     '',
     'Brief:',
     prompt,
+    hintsBlock ? `\n${hintsBlock}` : '',
     appendixBlock ? '\nAppendix (supporting files attached by the user):' : '',
     appendixBlock,
   ]
@@ -1428,6 +1446,78 @@ function validateGeneratedHtmlRich(html: string): string {
   return cleaned
 }
 
+const REFINE_PROMPT_SYSTEM = [
+  'You are an expert prompt engineer helping a user write a better brief for an AI document generator.',
+  'The user has written a brief describing a document they want generated. They may also have provided structured hints (document type, design inspiration, structure/template, audience).',
+  'Your job: rewrite their brief to be more specific, actionable, and detailed so the document generator produces a higher-quality result.',
+  '',
+  'Guidelines:',
+  '- Preserve the user\'s core intent and any specific details they provided.',
+  '- Add specificity: suggest concrete section headings, metrics to include, tone guidelines, and structural patterns where the user was vague.',
+  '- Incorporate the structured hints naturally into the brief (don\'t repeat them as a separate list).',
+  '- If the user mentioned an audience, tailor the language recommendations for that audience.',
+  '- If the user mentioned a design inspiration, include specific visual direction (e.g. "use bold section headers with generous whitespace").',
+  '- Keep the refined brief concise — aim for 2-4 well-crafted paragraphs, not a wall of text.',
+  '- Write in the user\'s voice (first person if they used it, imperative if they used it).',
+  '- Output ONLY the refined brief text. No commentary, no "Here\'s the improved version:", no markdown fences.',
+].join('\n')
+
+export async function refineGeneratePrompt(input: {
+  prompt: string
+  title?: string
+  options?: GenerateAiOptions
+}): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) throw new Error('OPENAI_API_KEY is not configured.')
+
+  const trimmed = input.prompt?.trim()
+  if (!trimmed) throw new Error('Write a brief first, then refine it.')
+
+  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const hints = buildStructuredHints(input.options)
+
+  const userMessage = [
+    input.title?.trim() ? `Document title: ${input.title.trim()}` : '',
+    '',
+    'User\'s current brief:',
+    trimmed,
+    hints ? `\nStructured hints:\n${hints}` : '',
+  ].filter(Boolean).join('\n')
+
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    signal: AbortSignal.timeout(60_000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: 'system', content: REFINE_PROMPT_SYSTEM },
+        { role: 'user', content: userMessage },
+      ],
+    }),
+  })
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => '')
+    const openAIError = extractOpenAIErrorMessage(details)
+    throw new Error(
+      openAIError
+        ? `Prompt refinement failed (${response.status}): ${openAIError}`
+        : `Prompt refinement failed (${response.status}).`,
+    )
+  }
+
+  const payload = (await response.json()) as {
+    choices?: Array<{ message?: { content?: string } }>
+  }
+  const content = payload.choices?.[0]?.message?.content?.trim()
+  if (!content) throw new Error('Refinement returned an empty response. Please try again.')
+  return content
+}
+
 /**
  * Generate a brand-new HTML document from a user prompt via the AI helper,
  * then write it through the standard import pipeline so regions are created
@@ -1437,6 +1527,7 @@ export async function generateDocumentWithAi(
   prompt: string,
   customTitle?: string,
   appendix: GenerateAppendixFile[] = [],
+  options?: GenerateAiOptions,
 ): Promise<Document> {
   const trimmedPrompt = prompt?.trim() ?? ''
   if (!trimmedPrompt) {
@@ -1464,7 +1555,7 @@ export async function generateDocumentWithAi(
   }
 
   const placeholderTitle = customTitle?.trim() || 'Untitled'
-  const rawHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle, cleanAppendix)
+  const rawHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle, cleanAppendix, options)
   const generatedHtml = injectTrustedScrollSpy(rawHtml)
   // Prefer the user-supplied title, otherwise extract from the AI's
   // <title>/<h1> so generated docs land on the dashboard with a useful
