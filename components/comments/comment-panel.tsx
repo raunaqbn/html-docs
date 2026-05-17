@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { renderChatMarkdown } from '@/lib/chat-markdown'
 import {
   getDocumentComments,
   createComment,
@@ -335,7 +336,12 @@ function CommentCard({
             </div>
           </div>
         ) : (
-          <p className="mt-3 text-sm text-foreground whitespace-pre-wrap">{comment.content}</p>
+          // Render markdown — bold/italic, lists, code, links, line
+          // breaks. Same renderer as the Docsmith chat, so AI replies
+          // (which emit markdown) and human comments format alike.
+          <div className="mt-3 text-sm text-foreground [&>*:first-child]:mt-0">
+            {renderChatMarkdown(comment.content)}
+          </div>
         )}
       </div>
 
@@ -361,24 +367,26 @@ function CommentCard({
               U
             </div>
             <div className="flex-1 relative">
-              <input
-                type="text"
+              <textarea
                 value={replyContent}
                 onChange={(e) => setReplyContent(e.target.value)}
                 onKeyDown={(e) => {
+                  // Enter submits; Shift+Enter inserts a newline so a
+                  // reply can be multi-line / use markdown lists.
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault()
                     handleReply()
                   }
                 }}
-                placeholder="Reply or add others with @"
-                className="w-full text-sm border border-border rounded-full px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                rows={1}
+                placeholder="Reply…  **bold**, *italic*, - lists, `code` supported"
+                className="w-full resize-none text-sm border border-border rounded-2xl px-4 py-2 pr-10 min-h-[2.5rem] max-h-40 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               />
               {replyContent.trim() && (
                 <button
                   onClick={handleReply}
                   disabled={isLoading}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-500 hover:text-blue-600 disabled:opacity-50"
+                  className="absolute right-2 bottom-2 text-blue-500 hover:text-blue-600 disabled:opacity-50"
                 >
                   <Send className="size-4" />
                 </button>
@@ -536,7 +544,9 @@ function ReplyItem({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-foreground mt-1">{reply.content}</p>
+            <div className="text-sm text-foreground mt-1 [&>*:first-child]:mt-0">
+              {renderChatMarkdown(reply.content)}
+            </div>
           )}
         </div>
       </div>

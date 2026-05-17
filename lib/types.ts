@@ -61,6 +61,16 @@ export interface DocumentWithRegions extends Document {
   regions: EditableRegion[]
 }
 
+/**
+ * A document that was shared with the current user (opened via someone
+ * else's share link). Powers the "Shared with me" dashboard section.
+ * See scripts/sql/shared_documents.sql.
+ */
+export interface SharedDocument extends Document {
+  /** When the current user last opened this shared doc. */
+  last_opened_at: string
+}
+
 export interface User {
   id: string
   email: string

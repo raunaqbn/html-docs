@@ -2,8 +2,9 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { getDocuments } from '@/lib/actions/documents'
+import { getDocuments, getSharedWithMeDocuments } from '@/lib/actions/documents'
 import { DocumentsList } from '@/components/documents-list'
+import { SharedDocumentsList } from '@/components/shared-documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
 import { UserMenu } from '@/components/user-menu'
 
@@ -31,7 +32,10 @@ export default async function DocumentsPage() {
     redirect('/')
   }
 
-  const documents = await getDocuments()
+  const [documents, sharedDocuments] = await Promise.all([
+    getDocuments(),
+    getSharedWithMeDocuments(),
+  ])
 
   return (
     <main className="min-h-screen bg-background">
@@ -52,6 +56,12 @@ export default async function DocumentsPage() {
       <section className="mx-auto max-w-6xl px-8 py-10 border-t" style={{ borderColor: 'var(--border)' }}>
         <DocumentsList initialDocuments={documents} />
       </section>
+
+      {sharedDocuments.length > 0 && (
+        <section className="mx-auto max-w-6xl px-8 py-10 border-t" style={{ borderColor: 'var(--border)' }}>
+          <SharedDocumentsList initialDocuments={sharedDocuments} />
+        </section>
+      )}
     </main>
   )
 }
