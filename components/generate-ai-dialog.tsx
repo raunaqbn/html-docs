@@ -56,20 +56,7 @@ const EXAMPLE_PROMPTS: Array<{ label: string; prompt: string }> = [
 
 const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000 // 1MB per file
-const TEXT_FILE_EXTENSIONS = [
-  '.txt', '.md', '.markdown', '.html', '.htm', '.csv', '.tsv', '.json',
-  '.yml', '.yaml', '.xml', '.log', '.rtf',
-]
-
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
-
-function isLikelyTextFile(file: File): boolean {
-  if (file.type.startsWith('text/')) return true
-  if (file.type === 'application/json') return true
-  if (file.type === 'application/xml') return true
-  const name = file.name.toLowerCase()
-  return TEXT_FILE_EXTENSIONS.some((ext) => name.endsWith(ext))
-}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -123,10 +110,6 @@ export function GenerateAiDialog({
       }
       if (file.size > MAX_APPENDIX_FILE_BYTES) {
         rejected.push(`${file.name} (over ${formatBytes(MAX_APPENDIX_FILE_BYTES)})`)
-        continue
-      }
-      if (!isLikelyTextFile(file)) {
-        rejected.push(`${file.name} (only text-based files: txt, md, html, csv, json, etc.)`)
         continue
       }
       try {
@@ -272,14 +255,13 @@ export function GenerateAiDialog({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground leading-snug">
-                Attach text-based files (txt, md, html, csv, json) for the AI to use as context.
-                Max {MAX_APPENDIX_FILES} files, 1MB each.
+                Attach files for the AI to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".txt,.md,.markdown,.html,.htm,.csv,.tsv,.json,.yml,.yaml,.xml,.log,.rtf,text/*,application/json,application/xml"
+                accept="*/*"
                 onChange={(e) => handleFilesSelected(e.target.files)}
                 disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
                 className="hidden"
