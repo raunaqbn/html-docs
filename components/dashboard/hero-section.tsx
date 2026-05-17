@@ -64,9 +64,7 @@ export function HeroSection() {
   return (
     <section className="border-b" style={{ borderColor: 'var(--border)' }}>
       <div className="mx-auto max-w-6xl px-8 py-10">
-        <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1] mb-6">
-          Start something new
-        </h2>
+        <p className="eyebrow mb-6">Start something new</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <DropdownMenu>
