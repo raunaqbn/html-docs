@@ -340,10 +340,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   // Per-panel widths so each side panel remembers how wide the user
   // dragged it. Persisted to localStorage with `html-docs:panel-width:<type>`
-  // and restored on mount. Default 384px matches the legacy `sm:w-96`.
+  // and restored on mount. Most panels default to 384px (legacy `sm:w-96`);
+  // comments default wider (460px) because threads — author row, quoted
+  // text, body, replies — get cramped and over-wrapped at 384px.
   const [panelWidths, setPanelWidths] = useState<Record<PanelType, number>>({
     none: 384,
-    comments: 384,
+    comments: 460,
     versions: 384,
     chat: 384,
     appendix: 384,
