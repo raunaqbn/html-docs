@@ -74,6 +74,11 @@ export interface GenerateAiOptions {
   audience?: string
 }
 
+export interface RefineQuestion {
+  id: string
+  question: string
+}
+
 export interface GenerateAppendixFile {
   name: string
   mimeType?: string

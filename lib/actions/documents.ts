@@ -7,7 +7,7 @@ import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
-import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions } from '@/lib/types'
+import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions, RefineQuestion } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
   getBeautifyTemplate,
@@ -1446,43 +1446,45 @@ function validateGeneratedHtmlRich(html: string): string {
   return cleaned
 }
 
+const ANALYZE_PROMPT_SYSTEM = [
+  'You are an expert prompt engineer. A user has written a brief for an AI document generator. Analyze it and identify 2-4 targeted follow-up questions that would dramatically improve the output quality.',
+  '',
+  'Focus on these dimensions (only ask about ones the brief is genuinely missing):',
+  '- Document type / format (strategy doc, launch plan, RFC, project brief, etc.)',
+  '- Design inspiration (what product, website, or visual style to emulate for the HTML formatting)',
+  '- Structure / template (what structural pattern to follow — e.g. Amazon 6-pager, DACI framework)',
+  '- Target audience (who will read this — leadership, engineers, marketing, customers, etc.)',
+  '- Tone and voice (formal, conversational, technical, persuasive, etc.)',
+  '- Key sections or content areas the user hasn\'t mentioned',
+  '',
+  'Rules:',
+  '- Return ONLY a JSON array of question objects. No commentary, no markdown fences.',
+  '- Each object: { "id": "short_key", "question": "the question text" }',
+  '- Questions should be specific to their brief, not generic.',
+  '- Keep questions short (1 sentence).',
+  '- Ask 2-4 questions maximum. If the brief is already very detailed, return fewer.',
+  '- Do NOT ask about things the brief already covers.',
+].join('\n')
+
 const REFINE_PROMPT_SYSTEM = [
   'You are an expert prompt engineer helping a user write a better brief for an AI document generator.',
-  'The user has written a brief describing a document they want generated. They may also have provided structured hints (document type, design inspiration, structure/template, audience).',
-  'Your job: rewrite their brief to be more specific, actionable, and detailed so the document generator produces a higher-quality result.',
+  'The user wrote a brief and then answered (or skipped) follow-up questions. Your job: rewrite their brief into a comprehensive, specific prompt that will produce a high-quality document.',
   '',
   'Guidelines:',
-  '- Preserve the user\'s core intent and any specific details they provided.',
-  '- Add specificity: suggest concrete section headings, metrics to include, tone guidelines, and structural patterns where the user was vague.',
-  '- Incorporate the structured hints naturally into the brief (don\'t repeat them as a separate list).',
-  '- If the user mentioned an audience, tailor the language recommendations for that audience.',
-  '- If the user mentioned a design inspiration, include specific visual direction (e.g. "use bold section headers with generous whitespace").',
-  '- Keep the refined brief concise — aim for 2-4 well-crafted paragraphs, not a wall of text.',
-  '- Write in the user\'s voice (first person if they used it, imperative if they used it).',
+  '- Preserve the user\'s core intent and every specific detail they provided.',
+  '- Weave the follow-up answers naturally into the brief — don\'t list them separately.',
+  '- Add specificity: concrete section headings, metrics to include, tone guidelines, structural patterns.',
+  '- If they mentioned an audience, tailor language recommendations for that audience.',
+  '- If they mentioned design inspiration, include specific visual direction.',
+  '- Keep the refined brief concise — 2-4 well-crafted paragraphs, not a wall of text.',
+  '- Write in the user\'s voice.',
   '- Output ONLY the refined brief text. No commentary, no "Here\'s the improved version:", no markdown fences.',
 ].join('\n')
 
-export async function refineGeneratePrompt(input: {
-  prompt: string
-  title?: string
-  options?: GenerateAiOptions
-}): Promise<string> {
+async function callOpenAIForRefine(systemPrompt: string, userMessage: string, timeout = 60_000): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) throw new Error('OPENAI_API_KEY is not configured.')
-
-  const trimmed = input.prompt?.trim()
-  if (!trimmed) throw new Error('Write a brief first, then refine it.')
-
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-  const hints = buildStructuredHints(input.options)
-
-  const userMessage = [
-    input.title?.trim() ? `Document title: ${input.title.trim()}` : '',
-    '',
-    'User\'s current brief:',
-    trimmed,
-    hints ? `\nStructured hints:\n${hints}` : '',
-  ].filter(Boolean).join('\n')
 
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -1490,11 +1492,11 @@ export async function refineGeneratePrompt(input: {
       'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeout),
     body: JSON.stringify({
       model,
       messages: [
-        { role: 'system', content: REFINE_PROMPT_SYSTEM },
+        { role: 'system', content: systemPrompt },
         { role: 'user', content: userMessage },
       ],
     }),
@@ -1505,8 +1507,8 @@ export async function refineGeneratePrompt(input: {
     const openAIError = extractOpenAIErrorMessage(details)
     throw new Error(
       openAIError
-        ? `Prompt refinement failed (${response.status}): ${openAIError}`
-        : `Prompt refinement failed (${response.status}).`,
+        ? `AI request failed (${response.status}): ${openAIError}`
+        : `AI request failed (${response.status}).`,
     )
   }
 
@@ -1514,8 +1516,62 @@ export async function refineGeneratePrompt(input: {
     choices?: Array<{ message?: { content?: string } }>
   }
   const content = payload.choices?.[0]?.message?.content?.trim()
-  if (!content) throw new Error('Refinement returned an empty response. Please try again.')
+  if (!content) throw new Error('AI returned an empty response. Please try again.')
   return content
+}
+
+export async function analyzePromptForQuestions(input: {
+  prompt: string
+  title?: string
+}): Promise<RefineQuestion[]> {
+  const trimmed = input.prompt?.trim()
+  if (!trimmed) throw new Error('Write a brief first.')
+
+  const userMessage = [
+    input.title?.trim() ? `Document title: ${input.title.trim()}` : '',
+    '',
+    'User\'s brief:',
+    trimmed,
+  ].filter(Boolean).join('\n')
+
+  const raw = await callOpenAIForRefine(ANALYZE_PROMPT_SYSTEM, userMessage)
+
+  try {
+    const cleaned = raw.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '').trim()
+    const parsed = JSON.parse(cleaned)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((q: unknown): q is { id: string; question: string } =>
+        typeof q === 'object' && q !== null && typeof (q as Record<string, unknown>).id === 'string' && typeof (q as Record<string, unknown>).question === 'string'
+      )
+      .slice(0, 4)
+  } catch {
+    return []
+  }
+}
+
+export async function refineGeneratePrompt(input: {
+  prompt: string
+  title?: string
+  answers?: Array<{ question: string; answer: string }>
+}): Promise<string> {
+  const trimmed = input.prompt?.trim()
+  if (!trimmed) throw new Error('Write a brief first, then refine it.')
+
+  const answersBlock = (input.answers ?? [])
+    .filter((a) => a.answer.trim())
+    .map((a) => `Q: ${a.question}\nA: ${a.answer}`)
+    .join('\n\n')
+
+  const userMessage = [
+    input.title?.trim() ? `Document title: ${input.title.trim()}` : '',
+    '',
+    'User\'s original brief:',
+    trimmed,
+    answersBlock ? `\nFollow-up answers from the user:\n${answersBlock}` : '',
+  ].filter(Boolean).join('\n')
+
+  return callOpenAIForRefine(REFINE_PROMPT_SYSTEM, userMessage)
 }
 
 /**
