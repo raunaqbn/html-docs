@@ -36,40 +36,9 @@ const GENERATION_STEPS = [
   'Finishing setup and preparing the editor.',
 ]
 
-const EXAMPLE_PROMPTS: Array<{ label: string; prompt: string }> = [
-  {
-    label: 'Launch plan',
-    prompt:
-      'A one-page launch plan for a new mobile app called Loop. Include goals, target users, key milestones, risks, and a 90-day timeline.',
-  },
-  {
-    label: 'Project brief',
-    prompt:
-      'A project brief for redesigning our marketing site. Include problem, objectives, scope, success metrics, stakeholders, and rough timeline.',
-  },
-  {
-    label: 'Meeting agenda',
-    prompt:
-      'A meeting agenda for a 60-minute Q3 planning kickoff. Include attendees, objectives, time-boxed agenda items, pre-reads, and decisions to make.',
-  },
-]
-
 const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000 // 1MB per file
-const TEXT_FILE_EXTENSIONS = [
-  '.txt', '.md', '.markdown', '.html', '.htm', '.csv', '.tsv', '.json',
-  '.yml', '.yaml', '.xml', '.log', '.rtf',
-]
-
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
-
-function isLikelyTextFile(file: File): boolean {
-  if (file.type.startsWith('text/')) return true
-  if (file.type === 'application/json') return true
-  if (file.type === 'application/xml') return true
-  const name = file.name.toLowerCase()
-  return TEXT_FILE_EXTENSIONS.some((ext) => name.endsWith(ext))
-}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -125,10 +94,6 @@ export function GenerateAiDialog({
         rejected.push(`${file.name} (over ${formatBytes(MAX_APPENDIX_FILE_BYTES)})`)
         continue
       }
-      if (!isLikelyTextFile(file)) {
-        rejected.push(`${file.name} (only text-based files: txt, md, html, csv, json, etc.)`)
-        continue
-      }
       try {
         const content = await file.text()
         incoming.push({
@@ -152,7 +117,7 @@ export function GenerateAiDialog({
   }
 
   const handleSubmit = async () => {
-    if (!prompt.trim() || isLoading) return
+    if (!title.trim() || !prompt.trim() || isLoading) return
     setIsLoading(true)
     setError('')
     try {
@@ -161,7 +126,7 @@ export function GenerateAiDialog({
         mimeType,
         content,
       }))
-      const document = await generateDocumentWithAi(prompt, title || undefined, payload)
+      const document = await generateDocumentWithAi(prompt, title, payload)
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -193,7 +158,7 @@ export function GenerateAiDialog({
             <p className="eyebrow mb-1">New Document</p>
             <DialogTitle className="font-serif text-2xl">Generate with AI</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Describe what you want and the AI will draft a polished HTML document you can edit.
+              Describe what you want and let AI create the first draft as a polished HTML page that you can edit.
             </DialogDescription>
           </DialogHeader>
 
@@ -226,7 +191,7 @@ export function GenerateAiDialog({
               </label>
               <Input
                 id="ai-title"
-                placeholder="Give your document a title (optional)"
+                placeholder="Give your document a title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={isLoading}
@@ -246,20 +211,6 @@ export function GenerateAiDialog({
                 disabled={isLoading}
                 className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
               />
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs text-muted-foreground">Try:</span>
-                {EXAMPLE_PROMPTS.map((example) => (
-                  <button
-                    key={example.label}
-                    type="button"
-                    onClick={() => setPrompt(example.prompt)}
-                    disabled={isLoading}
-                    className="text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {example.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="space-y-2">
@@ -272,14 +223,13 @@ export function GenerateAiDialog({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground leading-snug">
-                Attach text-based files (txt, md, html, csv, json) for the AI to use as context.
-                Max {MAX_APPENDIX_FILES} files, 1MB each.
+                Attach files to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
               </p>
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".txt,.md,.markdown,.html,.htm,.csv,.tsv,.json,.yml,.yaml,.xml,.log,.rtf,text/*,application/json,application/xml"
+                accept="*/*"
                 onChange={(e) => handleFilesSelected(e.target.files)}
                 disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
                 className="hidden"
@@ -333,7 +283,7 @@ export function GenerateAiDialog({
             </Button>
             <button
               onClick={handleSubmit}
-              disabled={!prompt.trim() || isLoading}
+              disabled={!title.trim() || !prompt.trim() || isLoading}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
