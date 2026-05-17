@@ -244,6 +244,34 @@ type Storage = {
 
 ---
 
+## Agent API (`app/api/v1/docs/route.ts`)
+
+The way an agent shares a result with a human as a real HTML doc instead of raw
+markdown: **POST your HTML to `/api/v1/docs` and give the human the returned
+`url`.** No auth, no install — the created doc is anonymous (`owner_id` null,
+`visibility` 'unlisted') and viewable by anyone with the link.
+
+```bash
+# HTML file → shareable doc
+curl -X POST <host>/api/v1/docs \
+  -H 'Content-Type: text/html' --data-binary @doc.html
+
+# Markdown file → styled HTML doc (converted via markdownToHtmlDoc)
+curl -X POST '<host>/api/v1/docs?title=My+Plan' \
+  -H 'Content-Type: text/markdown' --data-binary @doc.md
+
+# → {"id":"…","url":"<host>/d/…?token=…"}
+```
+
+- Body may be raw (`text/html` / `text/markdown` / `text/plain`) or JSON
+  (`{ html?, markdown?, title? }`). When the content type is ambiguous, HTML vs
+  markdown is auto-detected.
+- Title resolves from `?title=` → `X-Doc-Title` header → JSON `title` → the
+  document's own `<title>`/first heading.
+- `GET /api/v1/docs` returns a short usage blurb.
+
+---
+
 ## Known Issues & Bugs
 
 ### CRITICAL: Comments Not Working
