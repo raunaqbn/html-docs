@@ -498,9 +498,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     // to hunt for the toolbar button. `comments` is the root-comment list
     // (replies are nested under `replies`), so an unresolved root === an
     // open thread. Only opens when no other panel is already active.
+    //
+    // Desktop only — on mobile (< sm / 640px) the comments panel is a
+    // full-screen overlay (`w-full absolute inset-0`), so auto-opening
+    // it would hide the document entirely. Mobile users open it manually.
     if (!didAutoOpenCommentsRef.current) {
       didAutoOpenCommentsRef.current = true
-      if (comments.some(c => !c.resolved)) {
+      const isDesktop =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(min-width: 640px)').matches
+      if (isDesktop && comments.some(c => !c.resolved)) {
         setActivePanel(current => (current === 'none' ? 'comments' : current))
       }
     }
