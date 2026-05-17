@@ -58,10 +58,7 @@ export default async function DocumentsPage() {
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-10">
           <div>
-            <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1]">
-              Library
-            </h1>
-            <p className="text-sm text-muted-foreground mt-2">
+            <p className="text-sm text-muted-foreground">
               {documents.length} page{documents.length !== 1 ? 's' : ''}
             </p>
           </div>
