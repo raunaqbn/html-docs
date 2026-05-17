@@ -482,9 +482,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
   }, [document.id, document.is_blank, isShared, effectiveRenderMode, shadowRoot])
 
+  // Guards the one-shot "open the comments panel if the doc already has
+  // open threads" behavior below. Once flipped, later refreshes (realtime
+  // sync, local mutations) can't re-pop the panel after the user closes it.
+  const didAutoOpenCommentsRef = useRef(false)
+
   const fetchCommentData = useCallback(async () => {
     const comments = await getDocumentComments(document.id)
     setAllComments(comments)
+
+    // First load only: if the doc already has open (unresolved) comment
+    // threads, surface the panel so the reader sees them without having
+    // to hunt for the toolbar button. `comments` is the root-comment list
+    // (replies are nested under `replies`), so an unresolved root === an
+    // open thread. Only opens when no other panel is already active.
+    if (!didAutoOpenCommentsRef.current) {
+      didAutoOpenCommentsRef.current = true
+      if (comments.some(c => !c.resolved)) {
+        setActivePanel(current => (current === 'none' ? 'comments' : current))
+      }
+    }
 
     // Compute region badges from the same data — no second server action needed.
     const regionKeys = new Set(
