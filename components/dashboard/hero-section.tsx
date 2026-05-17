@@ -64,9 +64,8 @@ export function HeroSection() {
   return (
     <section className="border-b" style={{ borderColor: 'var(--border)' }}>
       <div className="mx-auto max-w-6xl px-8 py-10">
-        <p className="eyebrow mb-2">Start something new</p>
         <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1] mb-6">
-          What do you want to make?
+          Start something new
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -178,26 +177,26 @@ const HeroCard = ({
       ref={ref}
       onClick={onClick}
       disabled={loading}
-      className="group flex w-full items-start gap-4 rounded-xl border border-border bg-card p-5 text-left transition-colors hover:border-accent/50 hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-60"
+      className="group flex w-full items-start gap-5 rounded-2xl border border-border bg-card p-6 sm:p-8 text-left transition-all hover:border-accent/50 hover:bg-accent/5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
       {...rest}
     >
       <div
         className={
           primary
-            ? 'size-9 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0'
-            : 'size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center transition-colors group-hover:bg-accent/10 group-hover:text-accent shrink-0'
+            ? 'size-12 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0'
+            : 'size-12 rounded-xl bg-muted text-muted-foreground flex items-center justify-center transition-colors group-hover:bg-accent/10 group-hover:text-accent shrink-0'
         }
       >
-        {loading ? <Loader2 className="size-5 animate-spin" /> : icon}
+        {loading ? <Loader2 className="size-6 animate-spin" /> : icon}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-sm font-semibold">{title}</div>
+          <div className="text-base font-semibold">{title}</div>
           {chevron ? (
             <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           ) : null}
         </div>
-        <div className="text-xs text-muted-foreground mt-0.5">{description}</div>
+        <div className="text-sm text-muted-foreground mt-1">{description}</div>
       </div>
     </button>
   )
