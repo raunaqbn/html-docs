@@ -55,22 +55,30 @@ export function UserMenu() {
 
   const displayName = user.user_metadata?.display_name || user.email?.split('@')[0] || 'User'
   const initials = displayName.slice(0, 2).toUpperCase()
+  const avatarUrl: string | undefined = user.user_metadata?.avatar_url || user.user_metadata?.picture
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex items-center gap-2 h-8 px-2 rounded-lg hover:bg-muted transition-colors">
-          <div className="h-7 w-7 rounded-full bg-accent/10 flex items-center justify-center text-xs font-medium text-accent">
-            {initials}
-          </div>
-          <span className="text-sm font-medium hidden sm:inline">{displayName}</span>
+        <button className="flex items-center h-8 rounded-full hover:ring-2 hover:ring-accent/20 transition-all">
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
+          ) : (
+            <div className="h-7 w-7 rounded-full bg-accent/10 flex items-center justify-center text-xs font-medium text-accent">
+              {initials}
+            </div>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <div className="flex items-center gap-2 p-2">
-          <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center text-xs font-medium text-accent">
-            {initials}
-          </div>
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" referrerPolicy="no-referrer" />
+          ) : (
+            <div className="h-8 w-8 rounded-full bg-accent/10 flex items-center justify-center text-xs font-medium text-accent">
+              {initials}
+            </div>
+          )}
           <div className="flex flex-col space-y-0.5">
             <p className="text-sm font-medium">{displayName}</p>
             <p className="text-xs text-muted-foreground truncate">{user.email}</p>
