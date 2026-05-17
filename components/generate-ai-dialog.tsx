@@ -152,7 +152,7 @@ export function GenerateAiDialog({
   }
 
   const handleSubmit = async () => {
-    if (!prompt.trim() || isLoading) return
+    if (!title.trim() || !prompt.trim() || isLoading) return
     setIsLoading(true)
     setError('')
     try {
@@ -161,7 +161,7 @@ export function GenerateAiDialog({
         mimeType,
         content,
       }))
-      const document = await generateDocumentWithAi(prompt, title || undefined, payload)
+      const document = await generateDocumentWithAi(prompt, title, payload)
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -226,7 +226,7 @@ export function GenerateAiDialog({
               </label>
               <Input
                 id="ai-title"
-                placeholder="Give your document a title (optional)"
+                placeholder="Give your document a title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={isLoading}
@@ -333,7 +333,7 @@ export function GenerateAiDialog({
             </Button>
             <button
               onClick={handleSubmit}
-              disabled={!prompt.trim() || isLoading}
+              disabled={!title.trim() || !prompt.trim() || isLoading}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
