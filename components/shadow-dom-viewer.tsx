@@ -282,6 +282,14 @@ export function ShadowDomViewer({
           word-break: break-word;
           position: relative;
         }
+
+        /* The wrapper is made contenteditable so a selection can span
+           multiple region blocks (see the single-editing-host setup in
+           the main effect). Don't draw a focus ring around the whole
+           document when it takes focus. */
+        .shadow-content[contenteditable="true"] {
+          outline: none;
+        }
         
         /* Reset box-sizing */
         .shadow-content * {
@@ -770,6 +778,76 @@ export function ShadowDomViewer({
         })
       })
     })
+
+    // ── Single editing host: lets a selection span multiple blocks ─────
+    // Each region is its own contenteditable element, and the browser
+    // will not let a text selection cross from one contenteditable
+    // element into another — so users can't select across blocks to add
+    // a comment or send a range to Docsmith. Marking the regions' shared
+    // wrapper contenteditable too makes every region resolve to the SAME
+    // root editable element, so the selection runs freely across blocks.
+    // A `beforeinput` guard keeps the surrounding shell HTML (and edits
+    // that span two regions) effectively read-only: only edits that stay
+    // inside a single region are allowed through.
+    const contentHost = shadowRoot.querySelector(
+      'article[data-blank-doc], .shadow-content',
+    ) as HTMLElement | null
+    if (contentHost && !readOnly) {
+      contentHost.contentEditable = 'true'
+
+      const regionElFor = (node: Node | null): HTMLElement | null => {
+        let n: Node | null = node?.nodeType === 1 ? node : node?.parentNode ?? null
+        while (n && n !== shadowRoot) {
+          const el = n as Element
+          if (el.getAttribute?.('data-editable-region')) return el as HTMLElement
+          n = n.parentNode
+        }
+        return null
+      }
+
+      const liveSelection = (): Selection | null =>
+        (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+        window.getSelection()
+
+      // Drop any edit that touches shell HTML or spans two regions. The
+      // selection itself is never modified, so multi-block selecting
+      // still works — you just can't *type* across a block boundary.
+      contentHost.addEventListener('beforeinput', (evt: Event) => {
+        const e = evt as InputEvent
+        const ranges =
+          typeof e.getTargetRanges === 'function' ? e.getTargetRanges() : []
+        if (ranges.length > 0) {
+          let region: HTMLElement | null = null
+          for (const r of ranges) {
+            const a = regionElFor(r.startContainer)
+            const b = regionElFor(r.endContainer)
+            if (!a || a !== b || (region && region !== a)) {
+              e.preventDefault()
+              return
+            }
+            region = a
+          }
+          return
+        }
+        // No target ranges (some browsers omit them for a collapsed-caret
+        // insertText) — fall back to the live selection endpoints.
+        const sel = liveSelection()
+        const a = regionElFor(sel?.anchorNode ?? null)
+        const b = regionElFor(sel?.focusNode ?? null)
+        if (!a || a !== b) e.preventDefault()
+      })
+
+      // Save safety net: depending on the browser, the `input` event for
+      // an accepted edit may fire on the region element (caught by the
+      // per-region listener above) or only on this wrapper. Route the
+      // wrapper's events to the right region as well — scheduleSave /
+      // saveRegion dedupe, so a duplicate call is harmless.
+      contentHost.addEventListener('input', () => {
+        const region = regionElFor(liveSelection()?.anchorNode ?? null)
+        const regionKey = region?.getAttribute('data-editable-region')
+        if (region && regionKey) scheduleSave(regionKey, region.innerHTML)
+      })
+    }
 
     const handleBlankCanvasClick = (e: MouseEvent) => {
       if (!isBlank || readOnly || e.button !== 0 || e.defaultPrevented) return
@@ -1368,11 +1446,19 @@ export function ShadowDomViewer({
     const shadowRoot = shadowRootRef.current
     if (!shadowRoot) return
 
-    const readSelection = (): { text: string; anchor: Node | null } => {
+    const readSelection = (): {
+      text: string
+      anchor: Node | null
+      focus: Node | null
+    } => {
       const sel =
         (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
         window.getSelection()
-      return { text: sel?.toString() || '', anchor: sel?.anchorNode ?? null }
+      return {
+        text: sel?.toString() || '',
+        anchor: sel?.anchorNode ?? null,
+        focus: sel?.focusNode ?? null,
+      }
     }
 
     const regionKeyForNode = (node: Node | null): string => {
@@ -1391,12 +1477,15 @@ export function ShadowDomViewer({
     const broadcastSelection = () => {
       if (selPostTimer) clearTimeout(selPostTimer)
       selPostTimer = setTimeout(() => {
-        const { text, anchor } = readSelection()
+        const { text, anchor, focus } = readSelection()
         if (!text || text.trim().length < 2) {
           onSelectionChangeRef.current?.(null)
           return
         }
-        const key = regionKeyForNode(anchor)
+        // A selection that spans blocks can start in shell HTML or in a
+        // gap; fall back to the focus end so it still resolves to a
+        // region (used as the anchor block for comments / Docsmith).
+        const key = regionKeyForNode(anchor) || regionKeyForNode(focus)
         if (!key) {
           onSelectionChangeRef.current?.(null)
           return
