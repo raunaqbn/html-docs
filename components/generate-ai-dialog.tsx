@@ -222,11 +222,11 @@ export function GenerateAiDialog({
 
             <div className="space-y-2">
               <label htmlFor="ai-title" className="text-sm font-medium">
-                Page Title
+                Title
               </label>
               <Input
                 id="ai-title"
-                placeholder="Enter a title for your page (optional)"
+                placeholder="Give your document a title (optional)"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 disabled={isLoading}
