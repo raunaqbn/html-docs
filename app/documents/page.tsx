@@ -41,13 +41,7 @@ export default async function DocumentsPage() {
             <FileText className="size-5 text-accent shrink-0" />
             <span className="font-semibold truncate">HTML Docs</span>
           </Link>
-          <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
-            <Link
-              href="/learn"
-              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Guide
-            </Link>
+          <nav className="flex items-center shrink-0">
             <UserMenu />
           </nav>
         </div>
