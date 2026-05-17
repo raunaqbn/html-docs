@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { getDocumentByShareCode } from '@/lib/actions/documents'
@@ -55,14 +56,29 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     notFound()
   }
 
-  // Admins (per ADMIN_USER_EMAILS / ADMIN_USER_IDS) bypass visibility
-  // checks entirely so they can support users on private docs.
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const isAdminViewer = isAdmin(user)
-  const isOwner = !!user?.id && document.owner_id === user.id
+  // Owner / admin detection. `auth.getUser()` round-trips to Supabase
+  // Auth on every request — a real chunk of this page's latency. Share
+  // links are overwhelmingly opened by signed-out recipients, so first
+  // probe the cookie jar: no Supabase session cookie => definitely
+  // anonymous => skip the network call entirely. Signed-in viewers
+  // (owner support, admins) still pay the round-trip, which is correct.
+  const cookieStore = await cookies()
+  const hasSupabaseSession = cookieStore
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'))
+
+  let isAdminViewer = false
+  let isOwner = false
+  if (hasSupabaseSession) {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    // Admins (per ADMIN_USER_EMAILS / ADMIN_USER_IDS) bypass visibility
+    // checks entirely so they can support users on private docs.
+    isAdminViewer = isAdmin(user)
+    isOwner = !!user?.id && document.owner_id === user.id
+  }
 
   // Possessing a valid share_code is the proof-of-access for unlisted
   // docs (the code plays the role of share_token here) — no separate
