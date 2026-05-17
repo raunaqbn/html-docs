@@ -36,24 +36,6 @@ const GENERATION_STEPS = [
   'Finishing setup and preparing the editor.',
 ]
 
-const EXAMPLE_PROMPTS: Array<{ label: string; prompt: string }> = [
-  {
-    label: 'Launch plan',
-    prompt:
-      'A one-page launch plan for a new mobile app called Loop. Include goals, target users, key milestones, risks, and a 90-day timeline.',
-  },
-  {
-    label: 'Project brief',
-    prompt:
-      'A project brief for redesigning our marketing site. Include problem, objectives, scope, success metrics, stakeholders, and rough timeline.',
-  },
-  {
-    label: 'Meeting agenda',
-    prompt:
-      'A meeting agenda for a 60-minute Q3 planning kickoff. Include attendees, objectives, time-boxed agenda items, pre-reads, and decisions to make.',
-  },
-]
-
 const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000 // 1MB per file
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
@@ -176,7 +158,7 @@ export function GenerateAiDialog({
             <p className="eyebrow mb-1">New Document</p>
             <DialogTitle className="font-serif text-2xl">Generate with AI</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Describe what you want and the AI will draft a polished HTML document you can edit.
+              Describe what you want and let AI create the first draft as a polished HTML page that you can edit.
             </DialogDescription>
           </DialogHeader>
 
@@ -229,20 +211,6 @@ export function GenerateAiDialog({
                 disabled={isLoading}
                 className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
               />
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs text-muted-foreground">Try:</span>
-                {EXAMPLE_PROMPTS.map((example) => (
-                  <button
-                    key={example.label}
-                    type="button"
-                    onClick={() => setPrompt(example.prompt)}
-                    disabled={isLoading}
-                    className="text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {example.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="space-y-2">
@@ -255,7 +223,7 @@ export function GenerateAiDialog({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground leading-snug">
-                Attach files for the AI to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
+                Attach files to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
               </p>
               <input
                 ref={fileInputRef}
