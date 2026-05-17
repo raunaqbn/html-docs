@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Coding Wrapped 2026</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #0a0a0a;
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+  .panel {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 8vh 6vw;
+    position: relative;
+    overflow: hidden;
+  }
+  .kicker {
+    font-size: clamp(0.8rem, 2vw, 1.1rem);
+    font-weight: 800;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    opacity: 0.85;
+    margin-bottom: 1.2rem;
+  }
+  .huge {
+    font-size: clamp(5rem, 26vw, 22rem);
+    font-weight: 900;
+    line-height: 0.85;
+    letter-spacing: -0.04em;
+  }
+  .big {
+    font-size: clamp(3rem, 13vw, 9rem);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+  .label {
+    font-size: clamp(1.1rem, 3.5vw, 2.2rem);
+    font-weight: 800;
+    margin-top: 1.5rem;
+    max-width: 16ch;
+  }
+  .sub {
+    font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+    font-weight: 600;
+    margin-top: 1.5rem;
+    max-width: 30ch;
+    opacity: 0.9;
+    line-height: 1.45;
+  }
+  .tiny {
+    font-size: clamp(0.7rem, 1.6vw, 0.9rem);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2.5rem;
+    opacity: 0.6;
+  }
+
+  /* color themes */
+  .c-intro  { background: #1db954; color: #06210f; }
+  .c-pink   { background: #ff2d6f; color: #2a0011; }
+  .c-purple { background: #7b2ff7; color: #fff; }
+  .c-yellow { background: #ffd400; color: #2a2200; }
+  .c-blue   { background: #0066ff; color: #fff; }
+  .c-orange { background: #ff6b00; color: #2a1300; }
+  .c-cyan   { background: #00e5d0; color: #002926; }
+  .c-red    { background: #e6231f; color: #fff; }
+  .c-lime   { background: #c6ff00; color: #1a2200; }
+  .c-violet { background: #b14aff; color: #1a0033; }
+  .c-black  { background: #0a0a0a; color: #fff; }
+
+  .divider {
+    width: 60px; height: 8px; border-radius: 4px;
+    background: currentColor; margin: 1.8rem 0; opacity: 0.4;
+  }
+
+  /* language bars */
+  .langs { width: min(620px, 88vw); margin-top: 2.5rem; }
+  .langrow { display: flex; align-items: center; margin-bottom: 1.1rem; }
+  .langname {
+    width: 4.5ch; text-align: left; font-weight: 900;
+    font-size: clamp(1rem, 3vw, 1.6rem);
+  }
+  .barwrap { flex: 1; margin: 0 1rem; }
+  .bar {
+    height: clamp(26px, 5vw, 46px);
+    border-radius: 6px;
+    background: currentColor;
+  }
+  .langval {
+    width: 7ch; text-align: right; font-weight: 800;
+    font-size: clamp(0.85rem, 2.2vw, 1.2rem);
+  }
+
+  .statgrid {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: clamp(1.5rem, 6vw, 5rem); margin-top: 1rem;
+  }
+  .statgrid .item { min-width: 130px; }
+  .statgrid .n {
+    font-size: clamp(3rem, 10vw, 6.5rem); font-weight: 900;
+    line-height: 0.9; letter-spacing: -0.03em;
+  }
+  .statgrid .t {
+    font-size: clamp(0.8rem, 2vw, 1.05rem); font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    margin-top: 0.6rem; opacity: 0.85;
+  }
+  .filename {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: clamp(1.1rem, 4.5vw, 3rem);
+    font-weight: 800;
+    background: rgba(0,0,0,0.18);
+    padding: 0.5em 0.7em;
+    border-radius: 12px;
+    margin-top: 1.5rem;
+    word-break: break-all;
+    max-width: 92vw;
+  }
+  .footer-note {
+    font-size: 0.8rem; font-weight: 600; opacity: 0.55;
+    max-width: 40ch; margin-top: 2rem; line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- 1. INTRO -->
+<section class="panel c-intro">
+  <div class="kicker">2026 Wrapped</div>
+  <div class="big">Your<br>Coding<br>Year.</div>
+  <div class="sub">Well — a slice of it. The numbers below are measured, not guessed: every commit and every Claude Code session you actually logged.</div>
+  <div class="tiny">Claude transcripts: Jan 19 – May 17, 2026 · ~4 months, not a full year</div>
+</section>
+
+<!-- 2. COMMITS -->
+<section class="panel c-pink">
+  <div class="kicker">You shipped</div>
+  <div class="huge">268</div>
+  <div class="label">commits to html-docs</div>
+  <div class="sub">All of them landed in a single 8-day sprint, May 10–17. That's a commit roughly every 45 waking minutes.</div>
+</section>
+
+<!-- 3. LINES -->
+<section class="panel c-purple">
+  <div class="kicker">The damage report</div>
+  <div class="statgrid">
+    <div class="item"><div class="n">24,575</div><div class="t">lines added</div></div>
+    <div class="item"><div class="n">5,459</div><div class="t">lines removed</div></div>
+  </div>
+  <div class="divider"></div>
+  <div class="sub">Net +19,116 lines. You wrote 4.5 lines for every 1 you deleted. Bold. Possibly reckless.</div>
+</section>
+
+<!-- 4. LANGUAGES -->
+<section class="panel c-yellow">
+  <div class="kicker">Your top languages</div>
+  <div class="big" style="font-size:clamp(2.5rem,9vw,5rem)">TSX. TS. SQL.</div>
+  <div class="langs">
+    <div class="langrow">
+      <div class="langname">TSX</div>
+      <div class="barwrap"><div class="bar" style="width:100%"></div></div>
+      <div class="langval">18,788</div>
+    </div>
+    <div class="langrow">
+      <div class="langname">TS</div>
+      <div class="barwrap"><div class="bar" style="width:56.4%"></div></div>
+      <div class="langval">10,602</div>
+    </div>
+    <div class="langrow">
+      <div class="langname">SQL</div>
+      <div class="barwrap"><div class="bar" style="width:1.3%"></div></div>
+      <div class="langval">247</div>
+    </div>
+  </div>
+  <div class="sub">React components ran the whole show. SQL barely got a word in.</div>
+</section>
+
+<!-- 5. MOST EDITED FILE -->
+<section class="panel c-blue">
+  <div class="kicker">Your most-loved file</div>
+  <div class="filename">components/<wbr>document-viewer.tsx</div>
+  <div class="big" style="margin-top:2rem">83×</div>
+  <div class="label">commits touched it</div>
+  <div class="sub">You two have been through a lot together. Consider couples counseling, or a refactor.</div>
+</section>
+
+<!-- 6. PEAK COMMIT HOUR -->
+<section class="panel c-orange">
+  <div class="kicker">Your power hour</div>
+  <div class="huge">4<span style="font-size:0.4em">PM</span></div>
+  <div class="label">peak commit time</div>
+  <div class="sub">37 commits went out in the 4-o'clock hour. The post-lunch coding surge is real.</div>
+</section>
+
+<!-- 7. STREAK -->
+<section class="panel c-cyan">
+  <div class="kicker">Consistency check</div>
+  <div class="huge">8</div>
+  <div class="label">day streak — every single day you had the repo</div>
+  <div class="divider"></div>
+  <div class="sub">Busiest day: <strong>May 10, 2026</strong> — a frankly unhinged <strong>76 commits</strong> in 24 hours.</div>
+</section>
+
+<!-- 8. CLAUDE CODE INTRO -->
+<section class="panel c-black">
+  <div class="kicker">Meanwhile, with Claude Code</div>
+  <div class="big">You weren't<br>coding<br>alone.</div>
+  <div class="sub">Across every project on your machine — here's the pair-programming half of your year.</div>
+</section>
+
+<!-- 9. SESSIONS + PROJECTS -->
+<section class="panel c-violet">
+  <div class="kicker">The collaboration</div>
+  <div class="statgrid">
+    <div class="item"><div class="n">138</div><div class="t">sessions</div></div>
+    <div class="item"><div class="n">13</div><div class="t">projects</div></div>
+    <div class="item"><div class="n">214</div><div class="t">prompts written</div></div>
+  </div>
+  <div class="divider"></div>
+  <div class="sub">13 different projects, one very patient assistant.</div>
+</section>
+
+<!-- 10. LONGEST SESSION -->
+<section class="panel c-red">
+  <div class="kicker">Your marathon session</div>
+  <div class="huge">861</div>
+  <div class="label">messages in a single session</div>
+  <div class="sub">It happened in html-docs, of course. Nobody said building a collaborative editor would be quick.</div>
+</section>
+
+<!-- 11. PEAK CLAUDE HOUR -->
+<section class="panel c-lime">
+  <div class="kicker">When you call for backup</div>
+  <div class="huge">9<span style="font-size:0.4em">PM</span></div>
+  <div class="label">peak Claude Code hour</div>
+  <div class="sub">You commit at 4PM but you debug at 9PM. The night shift is where the hard problems live.</div>
+</section>
+
+<!-- 12. TOP REQUEST TYPE -->
+<section class="panel c-pink">
+  <div class="kicker">Your signature move</div>
+  <div class="big" style="font-size:clamp(3.5rem,16vw,11rem)">Bug<br>fixing</div>
+  <div class="label">your #1 type of request</div>
+  <div class="sub">78 of your prompts were about fixing something. Feature work came second (37), questions third (21). You build it, then you make it actually work.</div>
+</section>
+
+<!-- 13. OUTRO -->
+<section class="panel c-intro">
+  <div class="kicker">That's a wrap</div>
+  <div class="big">See you<br>next<br>commit.</div>
+  <div class="footer-note">
+    Stats measured from this repo's git history (commits by raunaq.naidu@gmail.com)
+    and from local Claude Code transcripts. Git activity covers May 10–17, 2026;
+    Claude Code transcripts span Jan 19 – May 17, 2026. This is a partial year —
+    nothing here is estimated.
+  </div>
+</section>
+
+</body>
+</html>
