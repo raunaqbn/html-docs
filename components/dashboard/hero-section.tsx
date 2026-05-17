@@ -55,7 +55,7 @@ export function HeroSection() {
           <HeroCard
             icon={<FilePlus2 className="size-6" />}
             title="Start from an empty page"
-            description="Open a fresh, blank document."
+            description="Write in a blank document and later transform it into a polished editable HTML page."
             onClick={handleCreateBlank}
             loading={creatingBlank}
           />
