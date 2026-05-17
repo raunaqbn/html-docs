@@ -49,13 +49,13 @@ export function HeroSection() {
           <HeroCard
             icon={<Download className="size-6" />}
             title="Import an existing doc"
-            description="Bring in a Google Doc, web page, or .html file."
+            description="Bring your existing Google doc, web page, or .html file."
             onClick={() => setImportOpen(true)}
           />
           <HeroCard
             icon={<FilePlus2 className="size-6" />}
             title="Start from an empty page"
-            description="Open a fresh, blank document."
+            description="Write in a blank document and later transform it into a polished editable HTML page."
             onClick={handleCreateBlank}
             loading={creatingBlank}
           />
