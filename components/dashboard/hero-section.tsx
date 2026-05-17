@@ -49,7 +49,7 @@ export function HeroSection() {
           <HeroCard
             icon={<Download className="size-6" />}
             title="Import an existing doc"
-            description="Bring in a Google Doc, web page, or .html file."
+            description="Bring your existing Google doc, web page, or .html file."
             onClick={() => setImportOpen(true)}
           />
           <HeroCard
