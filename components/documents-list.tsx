@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Trash2, FileText, Search, Pencil, Globe } from 'lucide-react'
+import { Trash2, FileText, Search, Pencil } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { EditableTitle } from '@/components/editable-title'
 import { LivePill } from '@/components/dashboard/live-pill'
@@ -26,38 +26,19 @@ interface DocumentsListProps {
   initialDocuments: Document[]
 }
 
-/**
- * "All pages" section of the dashboard. Used to also own the Create /
- * Import buttons + page heading; those moved to HeroSection so this
- * is now strictly the listing surface.
- *
- * Two filters: free-text search across titles, and a Published-only
- * toggle that hides drafts. Both are local-only state — no URL
- * persistence — since the dashboard is short and a single click can
- * always reset.
- */
 export function DocumentsList({ initialDocuments }: DocumentsListProps) {
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
-  const [publishedOnly, setPublishedOnly] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  // Doc the user clicked the trash icon on; null when no dialog is open.
-  // Stashing both id and title so the dialog can show the doc name.
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
 
   const filteredDocuments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return documents.filter((doc) => {
-      if (publishedOnly && !doc.published_at) return false
       if (q && !doc.title.toLowerCase().includes(q)) return false
       return true
     })
-  }, [documents, searchQuery, publishedOnly])
-
-  const publishedCount = useMemo(
-    () => documents.filter((d) => !!d.published_at).length,
-    [documents],
-  )
+  }, [documents, searchQuery])
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -77,38 +58,17 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
 
   return (
     <div className="space-y-4">
-      {/* Section header — search + Published filter chip + count. */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-lg font-semibold">All pages</h2>
-          <span className="text-sm text-muted-foreground">
-            {documents.length} total
-            {publishedCount > 0 && ` · ${publishedCount} live`}
-          </span>
-        </div>
+        <h2 className="text-lg font-semibold">Pick up where you left off</h2>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            onClick={() => setPublishedOnly((prev) => !prev)}
-            className={
-              publishedOnly
-                ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 text-xs font-medium transition-colors'
-                : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted text-muted-foreground hover:bg-muted/70 text-xs font-medium transition-colors'
-            }
-            title={publishedOnly ? 'Showing only published pages' : 'Show only published pages'}
-          >
-            <Globe className="size-3" />
-            Published only
-          </button>
-          <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Search pages..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
-            />
-          </div>
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input
+            placeholder="Search pages..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+          />
         </div>
       </div>
 
@@ -118,18 +78,12 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
             <FileText className="size-8 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-medium mb-2">
-            {documents.length === 0
-              ? 'No pages yet'
-              : publishedOnly
-                ? 'Nothing published yet'
-                : 'No results found'}
+            {documents.length === 0 ? 'No pages yet' : 'No results found'}
           </h3>
           <p className="text-sm text-muted-foreground">
             {documents.length === 0
               ? 'Use the buttons above to create or import a page.'
-              : publishedOnly
-                ? 'Open a page and hit Publish to make it live at /site/<slug>.'
-                : 'Try a different search query.'}
+              : 'Try a different search query.'}
           </p>
         </div>
       ) : (
