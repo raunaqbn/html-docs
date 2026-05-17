@@ -24,6 +24,11 @@ export interface Document {
   // mounted with isShared=false). Owner-only setter. See
   // scripts/sql/documents_share_can_edit.sql for the rationale.
   share_can_edit?: boolean
+  // Short, unguessable code for the clean share link at /s/<share_code>.
+  // Stands in for the doc id + share_token pair. Null until the owner
+  // opens the share dialog on a non-private doc. See
+  // scripts/sql/documents_share_code.sql.
+  share_code?: string | null
 }
 
 export interface EditableRegion {
