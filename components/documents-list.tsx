@@ -87,10 +87,10 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
           </p>
         </div>
       ) : (
-        {/* Cap the list height so a large library doesn't push the
-            "Shared with me" section far down the page — it scrolls
-            internally once it's taller than ~60vh. Short lists keep
-            their natural height (the cap simply never engages). */}
+        // Cap the list height so a large library doesn't push the
+        // "Shared with me" section far down the page — it scrolls
+        // internally once it's taller than ~60vh. Short lists keep
+        // their natural height (the cap simply never engages).
         <div className="divide-y divide-border rounded-2xl border border-border overflow-y-auto max-h-[60vh] bg-card">
           {filteredDocuments.map((doc) => (
             <DocumentRow

@@ -55,6 +55,7 @@ import {
   updateDocumentTitle,
   updateRegion,
 } from '@/lib/actions/documents'
+import { createVersion } from '@/lib/actions/versions'
 import { uploadDocImage } from '@/lib/actions/images'
 import { fileToDataUrl } from '@/lib/clipboard-import'
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
@@ -145,6 +146,11 @@ function pickImageFile(): Promise<File | null> {
 // check gives us a polite toast instead of waiting for the server
 // rejection.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+// Auto-versioning: snapshot a version once editing has been idle this long,
+// so each editing session leaves roughly one version behind (Google-Docs
+// style). A capture also fires on tab-hide / unmount if edits are pending.
+const AUTO_VERSION_IDLE_MS = 3 * 60_000
 const ALLOWED_IMAGE_MIME = new Set([
   'image/png',
   'image/jpeg',
@@ -276,6 +282,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const titleRef = useRef<EditableTitleHandle>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
   const blankAutofocusDoneRef = useRef(false)
+  // Auto-versioning: true once the doc has been edited since the last
+  // captured version, cleared after a successful capture. The timer holds
+  // the pending "idle long enough → snapshot" callback.
+  const dirtySinceVersionRef = useRef(false)
+  const autoVersionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [isRedetecting, setIsRedetecting] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -822,11 +833,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     refreshCommentsEverywhere()
   }, [commentDialog, document.id, refreshCommentsEverywhere])
 
+  // Capture a version snapshot for the current editing session. No-ops
+  // unless there are edits pending since the last capture. Failures are
+  // silent (auto-capture is best-effort — manual save stays the guarantee);
+  // for anonymous docs / logged-out editors the server action denies access
+  // and this simply records nothing.
+  const captureAutoVersion = useCallback(() => {
+    if (autoVersionTimerRef.current) {
+      clearTimeout(autoVersionTimerRef.current)
+      autoVersionTimerRef.current = null
+    }
+    if (!dirtySinceVersionRef.current) return
+    dirtySinceVersionRef.current = false
+    void createVersion(document.id).catch((e) =>
+      console.error('[document-viewer] auto-version capture failed:', e),
+    )
+  }, [document.id])
+
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
     if (isShared) return
 
     setHasEdited(true)
+    // Mark the doc dirty for auto-versioning and (re)start the idle timer
+    // so a version is snapshotted once editing pauses.
+    dirtySinceVersionRef.current = true
+    if (autoVersionTimerRef.current) clearTimeout(autoVersionTimerRef.current)
+    autoVersionTimerRef.current = setTimeout(captureAutoVersion, AUTO_VERSION_IDLE_MS)
     setDocument((prev) => ({
       ...prev,
       regions: prev.regions.map((r) =>
@@ -836,7 +869,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
     // Broadcast the change to other collaborators
     broadcastChange(regionKey, newContent)
-  }, [isShared, broadcastChange])
+  }, [isShared, broadcastChange, captureAutoVersion])
 
   // updateRegion no longer touches documents.updated_at or the RSC
   // cache on every keystroke (P1.4). Catch up periodically + on
@@ -870,6 +903,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       maybeTouch()
     }
   }, [document.id, hasEdited, isShared])
+
+  // Auto-version on session boundaries: when the tab is hidden, the page is
+  // being unloaded, or the editor unmounts, flush any pending edits into a
+  // version snapshot so a session that ends before the idle timer fires is
+  // still captured. The idle timer itself lives in handleRegionChange.
+  useEffect(() => {
+    if (isShared) return
+    const onVisibilityChange = () => {
+      if (window.document.visibilityState === 'hidden') captureAutoVersion()
+    }
+    const onPageHide = () => captureAutoVersion()
+    window.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      window.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPageHide)
+      captureAutoVersion()
+    }
+  }, [isShared, captureAutoVersion])
 
   const handlePresent = useCallback(() => {
     setPresentHtml(buildPresentUrl(document.id, document.share_token))
