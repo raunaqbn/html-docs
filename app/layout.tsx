@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/lib/auth-context'
 import { Toaster } from '@/components/ui/sonner'
 import { PageViewTracker } from '@/components/page-view-tracker'
+import { getShareBaseUrl } from '@/lib/share-url'
 import './globals.css'
 
 const inter = Inter({
@@ -33,6 +34,9 @@ const workSans = Work_Sans({
 })
 
 export const metadata: Metadata = {
+  // Resolves relative OpenGraph / Twitter image URLs (e.g. `/api/og/<id>`)
+  // to absolute URLs that link unfurlers can fetch.
+  metadataBase: new URL(getShareBaseUrl() || 'https://www.html-docs.com'),
   title: 'HTML Docs - Edit AI-Generated HTML Like Google Docs',
   description: 'Paste document text, HTML, Google Docs, Slides, or web pages and edit collaboratively in real-time. No code, no setup — just import and start editing together.',
   generator: 'v0.app',

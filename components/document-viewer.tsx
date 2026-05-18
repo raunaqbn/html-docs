@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, MoreVertical, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -37,6 +37,7 @@ import {
   commitSlashInsertAfter,
   commitSplitRegion,
   convertRegionType,
+  deleteDocument,
   deleteRegion,
   duplicateRegion,
   getDocument,
@@ -161,16 +162,19 @@ function validateImageForUpload(file: File): string | null {
 
 /**
  * Build the `/p/<id>` URL the presentation overlay's iframe loads.
- * Preserves a `?token=` (present on /d/[id]?token=… share links) so
- * unlisted docs stay viewable inside the iframe.
+ *
+ * The `/p` route requires a `?token=` for unlisted docs. The token may
+ * be in the current URL (/d/[id]?token=… links) — but NOT on /s/<code>
+ * short links, which carry no token. So fall back to the doc's own
+ * `share_token`; without it the iframe would 403 ("Access denied").
  */
-function buildPresentUrl(id: string): string {
-  let presentUrl = `/p/${id}`
+function buildPresentUrl(id: string, fallbackToken?: string | null): string {
+  let token: string | null = fallbackToken ?? null
   if (typeof window !== 'undefined') {
-    const token = new URLSearchParams(window.location.search).get('token')
-    if (token) presentUrl += `?token=${encodeURIComponent(token)}`
+    const fromUrl = new URLSearchParams(window.location.search).get('token')
+    if (fromUrl) token = fromUrl
   }
-  return presentUrl
+  return token ? `/p/${id}?token=${encodeURIComponent(token)}` : `/p/${id}`
 }
 
 /** True when the viewport is phone-sized — used to default the
@@ -185,7 +189,7 @@ function prefersMobilePresent(): boolean {
 function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, signOut } = useAuth()
+  const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
   // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
@@ -236,6 +240,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [isDeletingDocument, setIsDeletingDocument] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
   // Google Docs export dialog. The dialog opens IMMEDIATELY on click
@@ -284,7 +290,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     if (autoOpenPresent) {
       // Open straight into the presentation overlay, defaulting to the
       // Mobile frame on phones.
-      setPresentHtml(buildPresentUrl(document.id))
+      setPresentHtml(buildPresentUrl(document.id, document.share_token))
       setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
       setShowPresentDialog(true)
     }
@@ -325,6 +331,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Guest-on-a-shared-link nudge. A signed-in viewer's open is recorded
+  // to "Shared with me" automatically (SharedDocAccessTracker on the
+  // /d and /s routes) — a signed-out viewer's isn't. So once auth has
+  // resolved, throw a one-time toast offering to sign in: signing in
+  // returns them right here, where the tracker then saves the doc.
+  // Fires only on the shared routes (/d, /s), never the owner editor.
+  const guestSavePromptedRef = useRef(false)
+  useEffect(() => {
+    if (guestSavePromptedRef.current || authLoading) return
+    guestSavePromptedRef.current = true
+    if (user || typeof window === 'undefined') return
+    if (!/^\/(d|s)\//.test(window.location.pathname)) return
+
+    const returnTo = window.location.pathname + window.location.search
+    toast.info('Sign in to save this doc to your documents.', {
+      description:
+        'It lands in your "Shared with me" section so you can find it again.',
+      duration: 12000,
+      position: 'top-center',
+      action: {
+        label: 'Sign in',
+        onClick: () =>
+          router.push('/auth/login?redirect=' + encodeURIComponent(returnTo)),
+      },
+    })
+  }, [authLoading, user, router])
 
   // (Spotlight-first-comment effect lives after the `allComments`
   // useState declaration below — referencing it up here would hit a
@@ -832,11 +865,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [document.id, hasEdited, isShared])
 
   const handlePresent = useCallback(() => {
-    setPresentHtml(buildPresentUrl(document.id))
+    setPresentHtml(buildPresentUrl(document.id, document.share_token))
     // Match the frame to the device — Mobile on a phone, Desktop otherwise.
     setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
     setShowPresentDialog(true)
-  }, [document.id])
+  }, [document.id, document.share_token])
+
+  // Owner-only. Permanently deletes the doc, then returns to the dashboard.
+  // The server action re-checks ownership, so this is safe even though the
+  // menu item is only rendered for the owner.
+  const handleConfirmDelete = useCallback(async () => {
+    setIsDeletingDocument(true)
+    try {
+      await deleteDocument(document.id)
+      toast.success('Page deleted')
+      router.push('/documents')
+    } catch (error) {
+      console.error('[v0] Delete document error:', error)
+      toast.error('Failed to delete page')
+      setIsDeletingDocument(false)
+      setShowDeleteDialog(false)
+    }
+    // On success we navigate away — no need to reset state.
+  }, [document.id, router])
 
   const handleSaveAsPdf = useCallback(() => {
     // Browsers don't expose a direct "save as PDF" API — the print dialog
@@ -2598,6 +2649,51 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Delete page confirmation — owner only */}
+      <AlertDialog
+        open={showDeleteDialog}
+        onOpenChange={(open) => {
+          if (!isDeletingDocument) setShowDeleteDialog(open)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this page?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete{' '}
+              <span className="font-medium text-foreground">
+                {document.title || 'this page'}
+              </span>{' '}
+              and all of its comments and version history. This action cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingDocument}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                // Keep the dialog open while the delete is in flight.
+                e.preventDefault()
+                handleConfirmDelete()
+              }}
+              disabled={isDeletingDocument}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeletingDocument ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                'Delete'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Sign-in prompt for sharing */}
       <AlertDialog open={showSignInPrompt} onOpenChange={setShowSignInPrompt}>
         <AlertDialogContent>
@@ -2873,6 +2969,95 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             >
               <Share2 className="size-4" />
             </button>
+
+            {/* Present button */}
+            <button
+              onClick={handlePresent}
+              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+              title="Open in presentation view"
+            >
+              <Presentation className="size-4" />
+            </button>
+
+            {/* Export menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                  title="Export document"
+                >
+                  <Download className="size-4" />
+                  Export
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
+                  <FileText className="size-4" />
+                  <div className="flex flex-col">
+                    <span>HTML</span>
+                    <span className="text-xs text-muted-foreground">
+                      Full fidelity web document
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
+                  <Download className="size-4" />
+                  <div className="flex flex-col">
+                    <span>PDF</span>
+                    <span className="text-xs text-muted-foreground">
+                      Print-ready visual copy
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
+                  <FileText className="size-4" />
+                  <div className="flex flex-col">
+                    <span>Markdown</span>
+                    <span className="text-xs text-muted-foreground">
+                      Structured text for AI agents
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={handleExportForGoogleDocs}
+                  disabled={gdocsDialogOpen}
+                  className="gap-2"
+                >
+                  <FileText className="size-4" />
+                  <div className="flex flex-col">
+                    <span>Google Docs (HTML)</span>
+                    <span className="text-xs text-muted-foreground">
+                      AI re-authors the doc (~1 min) — opens a preview
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* More actions — owner only. Hidden on shared/read-only views
+                and for non-owners, since delete is an owner-only action. */}
+            {!isShared && user && document.owner_id === user.id && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                    title="More actions"
+                    aria-label="More actions"
+                  >
+                    <MoreVertical className="size-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onClick={() => setShowDeleteDialog(true)}
+                    className="gap-2 text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="size-4" />
+                    Delete page
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             {/* User menu */}
             {user ? (

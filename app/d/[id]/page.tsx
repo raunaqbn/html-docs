@@ -32,6 +32,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = doc.title || 'Untitled Document'
 
+  const ogImage = {
+    url: `/api/og/${id}`,
+    width: 1200,
+    height: 630,
+    alt: `${title} — HTML Docs`,
+  }
+
   return {
     title: `${title} — HTML Docs`,
     description: `View and collaborate on "${title}" in HTML Docs.`,
@@ -40,11 +47,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: `View and collaborate on "${title}" in HTML Docs.`,
       type: 'article',
       siteName: 'HTML Docs',
+      images: [ogImage],
     },
     twitter: {
-      card: 'summary',
+      card: 'summary_large_image',
       title: `${title} — HTML Docs`,
       description: `View and collaborate on "${title}" in HTML Docs.`,
+      images: [ogImage],
     },
   }
 }

@@ -690,26 +690,6 @@ export function LandingPage() {
           </Carousel>
         </div>
       </section>
-
-      {/* Contact */}
-      <section>
-        <div className="mx-auto max-w-6xl px-8 py-8">
-          <div className="flex flex-col gap-3 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--border)' }}>
-            <div>
-              <p className="eyebrow mb-1">Contact information</p>
-              <h2 className="font-serif text-xl font-semibold tracking-tight">
-                Questions, feedback, or a document that will not convert?
-              </h2>
-            </div>
-            <a
-              href="mailto:support@html-docs.com"
-              className="inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
-            >
-              support@html-docs.com
-            </a>
-          </div>
-        </div>
-      </section>
     </main>
   )
 }

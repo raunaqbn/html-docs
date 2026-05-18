@@ -4,6 +4,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { FileText, Users, MessageSquare, Lightbulb, BarChart3, ExternalLink, Eye, UserCheck, Activity, TrendingUp, Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AdminDeleteDocButton } from '@/components/admin/admin-delete-doc-button'
 
 // Tell crawlers to ignore this route even if a link ever leaks. Combined
 // with the email-gated 404 below, the page is effectively invisible.
@@ -741,7 +742,7 @@ alter table public.page_views enable row level security;`}</pre>
                     <th className="px-5 py-3 font-medium">Owner</th>
                     <th className="px-5 py-3 font-medium">Created</th>
                     <th className="px-5 py-3 font-medium">Updated</th>
-                    <th className="px-5 py-3 font-medium">Links</th>
+                    <th className="px-5 py-3 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -793,6 +794,10 @@ alter table public.page_views enable row level security;`}</pre>
                           >
                             View
                           </Link>
+                          <AdminDeleteDocButton
+                            documentId={doc.id}
+                            title={doc.title}
+                          />
                         </div>
                       </td>
                     </tr>
