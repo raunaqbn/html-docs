@@ -77,6 +77,18 @@ export interface User {
   name?: string
 }
 
+export interface GenerateAiOptions {
+  documentType?: string
+  designInspiration?: string
+  structure?: string
+  audience?: string
+}
+
+export interface RefineQuestion {
+  id: string
+  question: string
+}
+
 export interface GenerateAppendixFile {
   name: string
   mimeType?: string
