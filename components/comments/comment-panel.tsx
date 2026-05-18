@@ -557,7 +557,7 @@ function ReplyItem({
 export function CommentPanel({ documentId, documentTitle, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
   const [isLoading, setIsLoading] = useState(!initialComments)
-  const [activeTab, setActiveTab] = useState<'current' | 'past'>('current')
+  const [activeTab, setActiveTab] = useState<'focus' | 'all' | 'past'>('focus')
   const [isAnsweringAll, setIsAnsweringAll] = useState(false)
 
   // Lazy + cached doc-markdown loader. The first card to ask triggers
@@ -625,7 +625,7 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   // (resolved comments don't have highlights, so it must be open).
   useEffect(() => {
     if (activeCommentId) {
-      setActiveTab('current')
+      setActiveTab('all')
     }
   }, [activeCommentId])
 
@@ -635,7 +635,16 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   const currentComments = rootComments.filter(c => !c.resolved)
   const pastComments = rootComments.filter(c => c.resolved)
 
-  const displayedComments = activeTab === 'current' ? currentComments : pastComments
+  // Focus: the most recently added comment
+  const mostRecentComment = currentComments.length > 0
+    ? [...currentComments].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
+    : null
+
+  const displayedComments = activeTab === 'focus'
+    ? (mostRecentComment ? [mostRecentComment] : [])
+    : activeTab === 'all'
+      ? currentComments
+      : pastComments
 
   // Sort: active comment first, then newest first
   const sortedComments = [...displayedComments].sort((a, b) => {
@@ -683,7 +692,7 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
           <h2 className="font-medium">Comments</h2>
         </div>
         <div className="flex items-center gap-1">
-          {activeTab === 'current' && currentComments.length > 0 && (
+          {activeTab !== 'past' && currentComments.length > 0 && (
             <Button
               variant="ghost"
               size="sm"
@@ -709,25 +718,36 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 px-4 py-2 border-b border-border shrink-0">
+      {/* Filters */}
+      <div className="flex gap-1.5 px-4 py-2 border-b border-border shrink-0">
         <button
-          onClick={() => setActiveTab('current')}
+          onClick={() => setActiveTab('focus')}
           className={cn(
-            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-            activeTab === 'current'
-              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
+            activeTab === 'focus'
+              ? 'bg-accent-soft text-accent'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
-          Current {currentComments.length > 0 && `(${currentComments.length})`}
+          Focus
+        </button>
+        <button
+          onClick={() => setActiveTab('all')}
+          className={cn(
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
+            activeTab === 'all'
+              ? 'bg-accent-soft text-accent'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+          )}
+        >
+          All {currentComments.length > 0 && `(${currentComments.length})`}
         </button>
         <button
           onClick={() => setActiveTab('past')}
           className={cn(
-            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
             activeTab === 'past'
-              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+              ? 'bg-accent-soft text-accent'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
@@ -746,11 +766,11 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
             <div className="text-center py-12">
               <MessageSquare className="size-12 text-muted-foreground/30 mx-auto mb-3" />
               <p className="text-sm text-muted-foreground">
-                {activeTab === 'current'
-                  ? 'No open comments'
-                  : 'No resolved comments yet'}
+                {activeTab === 'past'
+                  ? 'No resolved comments yet'
+                  : 'No open comments'}
               </p>
-              {activeTab === 'current' && (
+              {activeTab !== 'past' && (
                 <p className="text-xs text-muted-foreground mt-1">
                   Select text and right-click to add a comment
                 </p>
