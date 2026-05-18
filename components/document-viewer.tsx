@@ -2468,6 +2468,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           onDelete={handleDeleteBlock}
           onMoveUp={handleMoveBlockUp}
           onMoveDown={handleMoveBlockDown}
+          onAddBlockBelow={() => {
+            handleAddBlockBelow(blockMenu.regionKey)
+            setBlockMenu(null)
+          }}
         />
       )}
 
@@ -2996,12 +3000,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <BlockControls
                 regionKey={hoveredRegion || activeRegion}
                 bounds={hoveredBounds}
-                isActive={activeRegion === hoveredRegion}
+                isActive={activeRegion === (hoveredRegion || activeRegion)}
                 onDragStart={(key) => {
                   handleMenuOpen(key)
                 }}
                 onMenuOpen={handleMenuOpen}
                 onAddBlockBelow={handleAddBlockBelow}
+                onComment={(key) => {
+                  setCommentDialog({
+                    x: (hoveredBounds?.right ?? 0) + 20,
+                    y: hoveredBounds?.top ?? 0,
+                    regionKey: key,
+                    selectedText: '',
+                  })
+                  setActivePanel('comments')
+                }}
                 onMouseEnter={pinHover}
                 onMouseLeave={unpinHover}
               />
