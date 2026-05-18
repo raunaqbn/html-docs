@@ -144,6 +144,11 @@ function buildDocUrl(req: NextRequest, id: string, token: string | null): string
     const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl.host
     base = `${proto}://${host}`
   }
-  const path = token ? `/d/${id}?token=${token}` : `/d/${id}`
-  return `${base}${path}`
+  // `present=1` makes the recipient land in the distraction-free
+  // presentation overlay (mobile frame on phones) instead of the full
+  // editor — a much friendlier first view of an agent-created doc.
+  const query = new URLSearchParams()
+  if (token) query.set('token', token)
+  query.set('present', '1')
+  return `${base}/d/${id}?${query.toString()}`
 }

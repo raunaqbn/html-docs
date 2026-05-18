@@ -160,6 +160,29 @@ function validateImageForUpload(file: File): string | null {
   return null
 }
 
+/**
+ * Build the `/p/<id>` URL the presentation overlay's iframe loads.
+ * Preserves a `?token=` (present on /d/[id]?token=… share links) so
+ * unlisted docs stay viewable inside the iframe.
+ */
+function buildPresentUrl(id: string): string {
+  let presentUrl = `/p/${id}`
+  if (typeof window !== 'undefined') {
+    const token = new URLSearchParams(window.location.search).get('token')
+    if (token) presentUrl += `?token=${encodeURIComponent(token)}`
+  }
+  return presentUrl
+}
+
+/** True when the viewport is phone-sized — used to default the
+ *  presentation overlay to its Mobile frame instead of Desktop. */
+function prefersMobilePresent(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(max-width: 767px)').matches
+  )
+}
+
 function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -188,6 +211,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       searchParams?.get('share') === '1' ||
       initialTip === 'share' ||
       initialTip === 'collab',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+  // Links handed back by the agent API (POST /api/v1/docs) carry
+  // ?present=1 so the recipient lands straight in the distraction-free
+  // presentation overlay — far friendlier than the full editor,
+  // especially on a phone.
+  const autoOpenPresent = useMemo(
+    () => searchParams?.get('present') === '1',
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
@@ -222,7 +254,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   } | null>(null)
   const gdocsRunIdRef = useRef(0)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
-  const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>('desktop')
+  // Default the presentation frame to Mobile on phone-sized viewports
+  // (the explicit set in handlePresent / the auto-open effect keeps it
+  // fresh if the device changed after mount).
+  const [presentMode, setPresentMode] = useState<'desktop' | 'mobile'>(
+    () => (prefersMobilePresent() ? 'mobile' : 'desktop'),
+  )
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
   const titleRef = useRef<EditableTitleHandle>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -244,6 +281,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // Scrub params at the end so a refresh doesn't re-trigger.
   useEffect(() => {
     if (autoOpenShare) setShowShareDialog(true)
+
+    if (autoOpenPresent) {
+      // Open straight into the presentation overlay, defaulting to the
+      // Mobile frame on phones.
+      setPresentHtml(buildPresentUrl(document.id))
+      setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
+      setShowPresentDialog(true)
+    }
 
     const toastOpts = { duration: 8000, position: 'top-center' as const }
     if (initialTip === 'comments') {
@@ -271,10 +316,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       )
     }
 
-    if (autoOpenPublish || autoOpenShare || initialTip) {
+    if (autoOpenPublish || autoOpenShare || autoOpenPresent || initialTip) {
       const url = new URL(window.location.href)
       url.searchParams.delete('publish')
       url.searchParams.delete('share')
+      url.searchParams.delete('present')
       url.searchParams.delete('tip')
       window.history.replaceState(null, '', url.toString())
     }
@@ -829,15 +875,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [document.id, hasEdited, isShared])
 
   const handlePresent = useCallback(() => {
-    // Build the present URL, preserving the share token (if we got here via
-    // /d/[id]?token=…) so unlisted docs stay viewable. For owners on
-    // /documents/[id] there's no token — the route accepts the auth cookie.
-    let presentUrl = `/p/${document.id}`
-    if (typeof window !== 'undefined') {
-      const token = new URLSearchParams(window.location.search).get('token')
-      if (token) presentUrl += `?token=${encodeURIComponent(token)}`
-    }
-    setPresentHtml(presentUrl)
+    setPresentHtml(buildPresentUrl(document.id))
+    // Match the frame to the device — Mobile on a phone, Desktop otherwise.
+    setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
     setShowPresentDialog(true)
   }, [document.id])
 
@@ -2662,13 +2702,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 Mobile
               </button>
             </div>
-            <button
-              onClick={() => setShowPresentDialog(false)}
-              className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
-              title="Close"
-            >
-              <XIcon className="size-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              {/* Leaves presentation and drops the viewer back into the
+                  doc — the editor for owners, the read-only view for
+                  shared/guest viewers. */}
+              <button
+                onClick={() => setShowPresentDialog(false)}
+                className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                title={isShared ? 'Open the document' : 'Edit the document'}
+              >
+                <Pencil className="size-3.5" />
+                {isShared ? 'View doc' : 'Edit doc'}
+              </button>
+              <button
+                onClick={() => setShowPresentDialog(false)}
+                className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
+                title="Close"
+              >
+                <XIcon className="size-4" />
+              </button>
+            </div>
           </div>
 
           {/* Content */}
