@@ -39,7 +39,7 @@ import {
   commitSlashInsertAfter,
   commitSplitRegion,
   convertRegionType,
-  deleteDocument,
+  deleteDocumentAuthorized,
   deleteRegion,
   duplicateRegion,
   getDocument,
@@ -47,6 +47,7 @@ import {
   insertBlockAfter,
   insertEmptyRegion,
   moveRegion,
+  recordSharedDocument,
   redetectRegions,
   setRegionIndent,
   splitRegion,
@@ -66,7 +67,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
@@ -192,7 +192,7 @@ function prefersMobilePresent(): boolean {
 function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, loading: authLoading, signOut } = useAuth()
+  const { user, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
   // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
@@ -245,6 +245,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeletingDocument, setIsDeletingDocument] = useState(false)
+  // "Save to Shared with me / Discard" prompt, shown when a non-owner
+  // viewer exits a shared doc.
+  const [showExitSaveDialog, setShowExitSaveDialog] = useState(false)
+  const [isSavingShared, setIsSavingShared] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
   // Google Docs export dialog. The dialog opens IMMEDIATELY on click
@@ -334,33 +338,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // Guest-on-a-shared-link nudge. A signed-in viewer's open is recorded
-  // to "Shared with me" automatically (SharedDocAccessTracker on the
-  // /d and /s routes) — a signed-out viewer's isn't. So once auth has
-  // resolved, throw a one-time toast offering to sign in: signing in
-  // returns them right here, where the tracker then saves the doc.
-  // Fires only on the shared routes (/d, /s), never the owner editor.
-  const guestSavePromptedRef = useRef(false)
-  useEffect(() => {
-    if (guestSavePromptedRef.current || authLoading) return
-    guestSavePromptedRef.current = true
-    if (user || typeof window === 'undefined') return
-    if (!/^\/(d|s)\//.test(window.location.pathname)) return
-
-    const returnTo = window.location.pathname + window.location.search
-    toast.info('Sign in to save this doc to your documents.', {
-      description:
-        'It lands in your "Shared with me" section so you can find it again.',
-      duration: 12000,
-      position: 'top-center',
-      action: {
-        label: 'Sign in',
-        onClick: () =>
-          router.push('/auth/login?redirect=' + encodeURIComponent(returnTo)),
-      },
-    })
-  }, [authLoading, user, router])
 
   // (Spotlight-first-comment effect lives after the `allComments`
   // useState declaration below — referencing it up here would hit a
@@ -728,6 +705,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // their dashboard.
   const claimRedirectPath = `/documents/${document.id}?claim=true`
 
+  // Who can delete this page from the editor / presentation overlay:
+  // the owner, or — for an anonymous (owner_id null) doc, typically
+  // created via the agent API — anyone holding its share token/code.
+  // Admins are also allowed, but isAdmin can't run client-side; the
+  // server action still authorizes them, they just don't see the
+  // button on a doc they neither own nor hold a token for.
+  const isOwner = !!user && document.owner_id === user.id
+  const canDelete = isOwner || document.owner_id == null
+  // The secret the client presents to deleteDocumentAuthorized for an
+  // anonymous doc. Ignored server-side for owner/admin deletes.
+  const deleteToken =
+    document.share_token ?? document.share_code ?? undefined
+
   // Memoize the regionsMap so its identity is stable across re-renders
   // when document.regions hasn't changed. Without this we recreate the
   // object on every render, which means ShadowDomViewer's `regions` prop
@@ -888,22 +878,59 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setShowPresentDialog(true)
   }, [document.id, document.share_token])
 
-  // Owner-only. Permanently deletes the doc, then returns to the dashboard.
-  // The server action re-checks ownership, so this is safe even though the
-  // menu item is only rendered for the owner.
+  // Permanently deletes the doc, then navigates away. Authorized for
+  // the owner, an admin, or the holder of an anonymous doc's share
+  // token/code — the server action re-verifies, so a stale `canDelete`
+  // can never delete a doc the caller isn't entitled to.
   const handleConfirmDelete = useCallback(async () => {
     setIsDeletingDocument(true)
     try {
-      await deleteDocument(document.id)
-      toast.success('Page deleted')
-      router.push('/documents')
+      const result = await deleteDocumentAuthorized(document.id, deleteToken)
+      if (result.ok) {
+        toast.success('Page deleted')
+        // Owners go back to their dashboard; a token-holder guest has
+        // no dashboard, so send them home.
+        router.push(isOwner ? '/documents' : '/')
+        return
+      }
+      toast.error(result.error || 'Failed to delete page')
     } catch (error) {
       console.error('[v0] Delete document error:', error)
       toast.error('Failed to delete page')
-      setIsDeletingDocument(false)
-      setShowDeleteDialog(false)
     }
-    // On success we navigate away — no need to reset state.
+    setIsDeletingDocument(false)
+    setShowDeleteDialog(false)
+  }, [document.id, deleteToken, isOwner, router])
+
+  // ── Exit flow: save a shared doc to "Shared with me" ──────────────
+  // A non-owner who exits the doc is asked whether to keep it. Save
+  // records it via recordSharedDocument so it shows on their dashboard
+  // under "Shared with me".
+  const handleExitSave = useCallback(async () => {
+    setIsSavingShared(true)
+    try {
+      const method: 'link' | 'code' =
+        typeof window !== 'undefined' &&
+        window.location.pathname.startsWith('/s/')
+          ? 'code'
+          : 'link'
+      await recordSharedDocument(document.id, method)
+      toast.success('Saved to your library.')
+    } catch (e) {
+      console.error('[v0] save shared doc failed:', e)
+      toast.error("Couldn't save — it may not appear in Shared with me.")
+    }
+    router.push('/documents')
+  }, [document.id, router])
+
+  const handleExitSignIn = useCallback(() => {
+    // Return the viewer here after auth so exiting again offers the
+    // signed-in Save / Discard choice.
+    const returnTo =
+      typeof window !== 'undefined'
+        ? window.location.pathname + window.location.search
+        : `/d/${document.id}`
+    router.push('/auth/login?redirect=' + encodeURIComponent(returnTo))
   }, [document.id, router])
 
   const handleSaveAsPdf = useCallback(() => {
@@ -2694,7 +2721,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete page confirmation — owner only */}
+      {/* Delete page confirmation */}
       <AlertDialog
         open={showDeleteDialog}
         onOpenChange={(open) => {
@@ -2739,6 +2766,58 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Save-to-library prompt — shown when a non-owner exits a doc
+          that was shared with them. */}
+      <AlertDialog
+        open={showExitSaveDialog}
+        onOpenChange={(open) => {
+          if (!isSavingShared) setShowExitSaveDialog(open)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {user
+                ? 'Save this page to your library?'
+                : 'Sign in to save this page'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {user
+                ? 'Keep it under “Shared with me” on your dashboard so you can find it again — or discard it.'
+                : 'Sign in and this page is kept under “Shared with me” on your dashboard. Otherwise it won’t be saved.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={isSavingShared}
+              onClick={() => router.push(user ? '/documents' : '/')}
+            >
+              {user ? 'Discard' : 'Leave'}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                // Keep the dialog open while the save is in flight.
+                e.preventDefault()
+                if (user) handleExitSave()
+                else handleExitSignIn()
+              }}
+              disabled={isSavingShared}
+            >
+              {isSavingShared ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Saving…
+                </>
+              ) : user ? (
+                'Save to library'
+              ) : (
+                'Sign in to save'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Sign-in prompt for sharing */}
       <AlertDialog open={showSignInPrompt} onOpenChange={setShowSignInPrompt}>
         <AlertDialogContent>
@@ -2770,9 +2849,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Fullscreen present overlay — bypasses Radix Dialog sizing constraints */}
+      {/* Fullscreen present overlay — bypasses Radix Dialog sizing
+          constraints. z-40 (below the z-50 AlertDialog layer) so the
+          delete-confirm dialog opened from the overlay paints on top. */}
       {showPresentDialog && presentHtml && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/95">
+        <div className="fixed inset-0 z-40 flex flex-col bg-black/95">
           {/* Toolbar */}
           <div className="flex shrink-0 items-center justify-between border-b border-white/10 bg-black/60 px-4 py-2 backdrop-blur-sm">
             {/* Desktop / Mobile toggle */}
@@ -2803,6 +2884,28 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               </button>
             </div>
             <div className="flex items-center gap-2">
+              {/* Sign in to save — for guests opening an API-shared
+                  link (which auto-opens this overlay). */}
+              {!user && (
+                <button
+                  onClick={handleExitSignIn}
+                  className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-white/90"
+                  title="Sign in to save this page to your library"
+                >
+                  Sign in to save
+                </button>
+              )}
+              {/* Delete — owner, admin, or anonymous-page token holder. */}
+              {canDelete && (
+                <button
+                  onClick={() => setShowDeleteDialog(true)}
+                  className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-red-500/30 hover:text-white"
+                  title="Delete this page"
+                >
+                  <Trash2 className="size-3.5" />
+                  Delete page
+                </button>
+              )}
               {/* Leaves presentation and drops the viewer back into the
                   doc — the editor for owners, the read-only view for
                   shared/guest viewers. */}
@@ -2861,6 +2964,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 handler with `e.preventDefault()` later. */}
             <a
               href="/documents"
+              onClick={(e) => {
+                // A non-owner exiting a shared doc gets the
+                // save-to-library / discard prompt first; owners
+                // navigate straight to their dashboard.
+                if (!isOwner) {
+                  e.preventDefault()
+                  setShowExitSaveDialog(true)
+                }
+              }}
               className="flex items-center justify-center shrink-0 size-9 sm:size-10 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
               title="Back to your pages"
               aria-label="Back to your pages"
@@ -2958,18 +3070,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                       <FileText className="size-4" />
                       <span>Export for Google Docs</span>
                     </DropdownMenuItem>
-                    {!isShared && user && document.owner_id === user.id && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => setShowDeleteDialog(true)}
-                          className="gap-2 text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="size-4" />
-                          <span>Delete page</span>
-                        </DropdownMenuItem>
-                      </>
-                    )}
+                    {/* Delete lives in the standalone header icon
+                        (works on mobile and for token holders) — no
+                        duplicate menu entry here. */}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -3027,6 +3130,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <Share2 className="size-4" />
             </button>
 
+            {/* Delete — a standalone icon (visible on mobile and
+                desktop, unlike the Tools menu) for anyone allowed to
+                delete: the owner, an admin, or the holder of an
+                anonymous API page's token. Not gated on !isShared —
+                token holders view anonymous docs in read-only mode. */}
+            {canDelete && (
+              <button
+                onClick={() => setShowDeleteDialog(true)}
+                className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors"
+                title="Delete page"
+                aria-label="Delete page"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
 
             {/* User menu */}
             {user ? (

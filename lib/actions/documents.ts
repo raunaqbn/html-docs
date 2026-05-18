@@ -2098,7 +2098,11 @@ export async function deleteDocument(id: string) {
 }
 
 /**
- * Admin-only: completely delete a document and every row tied to it.
+ * Completely delete a document and every row tied to it. NOT exported
+ * — exporting it from this `'use server'` file would publish an
+ * unauthenticated full-purge RPC endpoint. Callers
+ * (`deleteDocumentCompletely`, `deleteDocumentAuthorized`) gate access
+ * first, then delegate here.
  *
  * `deleteDocument` only removes the `documents` row. Depending on how
  * each child table's FK is configured, that either cascades or orphans
@@ -2111,17 +2115,9 @@ export async function deleteDocument(id: string) {
  * page_views is intentionally left alone — it keys on user_id / path,
  * not document_id, and is analytics history.
  */
-export async function deleteDocumentCompletely(
+async function purgeDocumentCompletely(
   documentId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!isAdmin(user)) {
-    return { ok: false, error: 'Admin access required.' }
-  }
-
   const admin = createAdminClient()
 
   // Every table that carries a document_id. Cleared before the
@@ -2147,7 +2143,7 @@ export async function deleteDocumentCompletely(
       // Log and keep going — a missing table or edge error shouldn't
       // block the rest of the purge. The documents delete below is the
       // one that must succeed.
-      console.error(`[admin] purge ${table} failed:`, error)
+      console.error(`[purge] ${table} failed:`, error)
     }
   }
 
@@ -2163,7 +2159,7 @@ export async function deleteDocumentCompletely(
         .remove(files.map((f) => `${documentId}/${f.name}`))
     }
   } catch (e) {
-    console.error('[admin] purge doc-images failed:', e)
+    console.error('[purge] doc-images failed:', e)
   }
 
   const { error } = await admin
@@ -2171,12 +2167,82 @@ export async function deleteDocumentCompletely(
     .delete()
     .eq('id', documentId)
   if (error) {
-    console.error('[admin] deleteDocumentCompletely failed:', error)
+    console.error('[purge] documents delete failed:', error)
     return { ok: false, error: 'Could not delete the document.' }
   }
 
   await bustDocumentCache(documentId)
   return { ok: true }
+}
+
+/**
+ * Admin-only: completely delete a document and everything tied to it.
+ * Backs the All Documents table on /admin.
+ */
+export async function deleteDocumentCompletely(
+  documentId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!isAdmin(user)) {
+    return { ok: false, error: 'Admin access required.' }
+  }
+  return purgeDocumentCompletely(documentId)
+}
+
+/**
+ * Completely delete a document when the caller is authorized to do so:
+ *   • an admin, or
+ *   • the document's owner, or
+ *   • for an anonymous (owner_id null) doc — typically created via the
+ *     agent API — anyone presenting the share token or code. With no
+ *     owner, the link/token holder IS the de-facto owner of that page.
+ *
+ * The token is verified server-side against the doc's own
+ * share_token / share_code, so a caller who never had the link can't
+ * delete the page by guessing an id.
+ */
+export async function deleteDocumentAuthorized(
+  documentId: string,
+  token?: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  // Read with the admin client: a logged-out token holder's anon
+  // client can't reliably read `documents` (see the grant note above
+  // getRenderedHtml).
+  const admin = createAdminClient()
+  const { data: doc, error: lookupErr } = await admin
+    .from('documents')
+    .select('owner_id, share_token, share_code')
+    .eq('id', documentId)
+    .single()
+  if (lookupErr || !doc) {
+    return { ok: false, error: 'Document not found.' }
+  }
+
+  const isOwner = !!user?.id && doc.owner_id === user.id
+  const isAnonymousDoc = doc.owner_id == null
+  const hasValidToken =
+    !!token &&
+    token.length > 0 &&
+    (token === doc.share_token || token === doc.share_code)
+
+  const authorized =
+    isAdmin(user) || isOwner || (isAnonymousDoc && hasValidToken)
+  if (!authorized) {
+    return {
+      ok: false,
+      error: 'You do not have permission to delete this page.',
+    }
+  }
+
+  return purgeDocumentCompletely(documentId)
 }
 
 /**
