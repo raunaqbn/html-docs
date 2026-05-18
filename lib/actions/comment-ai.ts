@@ -93,10 +93,15 @@ export async function answerCommentsWithAI(
     '- Prefer the document content as your source. Do not invent facts.',
     '- If the document lacks the information AND the question turns on a verifiable external fact, use the webSearch tool to look it up, then answer. Note briefly when an answer relies on a web source.',
     '- If neither the document nor a web search can answer, say so plainly.',
-    '- Keep replies short — one to three sentences unless the question genuinely needs more.',
+    '- Keep replies short and information-dense — usually one to three sentences. Expand only when the question genuinely needs it.',
     '- Do not preface with greetings or sign-offs. The reply is a comment thread message.',
     '- Do not repeat existing replies in the thread; address only what the question asks.',
-    'Output format: after any tool use, your FINAL message must be a JSON object {"answers":[{"id":"<comment-id>","answer":"<your reply>"}]}, one entry per question, in input order. No commentary or code fences outside the JSON.',
+    'Formatting — write the reply in Markdown, and use structure instead of long comma-runs:',
+    '- When you name more than two items, options, or trade-offs, use a `-` bulleted list, one item per line — never a comma-separated run-on sentence.',
+    '- Use **bold** for the key term or recommendation, and `backticks` for code, identifiers, API names, and literal values.',
+    '- Keep paragraphs to two or three sentences; separate distinct points with a blank line.',
+    '- Do not use headings — a comment reply is short.',
+    'Output format: after any tool use, your FINAL message must be a JSON object {"answers":[{"id":"<comment-id>","answer":"<your reply, as Markdown>"}]}, one entry per question, in input order. The answer string is Markdown — escape every newline inside it as \\n so the JSON stays valid. No commentary or code fences outside the JSON.',
   ].join('\n')
 
   const userPrompt = `Document:\n\n${documentMarkdown}\n\n---\n\nAnswer the following ${targets.length} comment${targets.length === 1 ? '' : 's'}:\n\n${commentBlocks}`
@@ -131,14 +136,23 @@ export async function answerCommentsWithAI(
   }
 
   let parsed: { answers?: Array<{ id?: string; answer?: string }> }
+  // Without Chat Completions' response_format we instruct JSON in the
+  // prompt; extractJson tolerates the occasional code fence or stray
+  // prose the model may add around it.
+  const jsonText = extractJson(content)
   try {
-    // Without Chat Completions' response_format we instruct JSON in
-    // the prompt; extractJson tolerates the occasional code fence or
-    // stray prose the model may add around it.
-    parsed = JSON.parse(extractJson(content))
-  } catch (e) {
-    console.error('[comment-ai] JSON parse failed; raw:', content.slice(0, 500))
-    return { ok: false, error: 'AI returned malformed JSON.' }
+    parsed = JSON.parse(jsonText)
+  } catch {
+    // Markdown answers carry many newlines. If the model emitted any
+    // of them raw (unescaped) inside the answer string, the first
+    // parse fails — re-escape control chars inside string literals
+    // and retry once before giving up.
+    try {
+      parsed = JSON.parse(escapeControlCharsInStrings(jsonText))
+    } catch {
+      console.error('[comment-ai] JSON parse failed; raw:', content.slice(0, 500))
+      return { ok: false, error: 'AI returned malformed JSON.' }
+    }
   }
 
   const answers = (parsed.answers ?? []).filter(
@@ -238,4 +252,46 @@ function extractJson(text: string): string {
   const end = text.lastIndexOf('}')
   if (start !== -1 && end > start) return text.slice(start, end + 1)
   return text.trim()
+}
+
+/**
+ * Repair JSON in which the model left literal control characters
+ * (newline / carriage-return / tab) unescaped inside string values —
+ * invalid per the JSON spec, but common when a model writes a
+ * multi-line Markdown answer by hand. Walks the text tracking whether
+ * we're inside a string literal and escapes those characters in place;
+ * everything outside strings is untouched.
+ */
+function escapeControlCharsInStrings(text: string): string {
+  let out = ''
+  let inString = false
+  let escaped = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (escaped) {
+      out += ch
+      escaped = false
+      continue
+    }
+    if (ch === '\\') {
+      out += ch
+      escaped = true
+      continue
+    }
+    if (ch === '"') {
+      inString = !inString
+      out += ch
+      continue
+    }
+    if (inString && ch === '\n') {
+      out += '\\n'
+    } else if (inString && ch === '\r') {
+      out += '\\r'
+    } else if (inString && ch === '\t') {
+      out += '\\t'
+    } else {
+      out += ch
+    }
+  }
+  return out
 }
