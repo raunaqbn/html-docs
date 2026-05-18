@@ -761,7 +761,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         toast.error(result.error)
         return
       }
-      handleRegionChange(commentDialog.regionKey, result.content)
+      await updateRegion(document.id, commentDialog.regionKey, result.content)
+      setDocument((prev) => ({
+        ...prev,
+        regions: prev.regions.map((r) =>
+          r.region_key === commentDialog.regionKey ? { ...r, content: result.content } : r,
+        ),
+      }))
       toast.success('Section refined based on your feedback.')
       return
     }
@@ -839,7 +845,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setCommentRefreshKey((k) => k + 1)
     setCommentDialog(null)
     refreshCommentsEverywhere()
-  }, [commentDialog, document.id, document.title, regionsMap, handleRegionChange, refreshCommentsEverywhere])
+  }, [commentDialog, document.id, document.title, regionsMap, refreshCommentsEverywhere])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
