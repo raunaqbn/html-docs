@@ -692,23 +692,6 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
           <h2 className="font-medium">Comments</h2>
         </div>
         <div className="flex items-center gap-1">
-          {activeTab !== 'past' && currentComments.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleAnswerAll}
-              disabled={isAnsweringAll}
-              className="h-8 px-2 text-xs gap-1.5 text-accent hover:text-accent-deep hover:bg-accent-soft"
-              title="Answer every open comment with Docsmith"
-            >
-              {isAnsweringAll ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5" />
-              )}
-              Answer all
-            </Button>
-          )}
           <button
             onClick={onClose}
             className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
@@ -754,6 +737,27 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
           Past {pastComments.length > 0 && `(${pastComments.length})`}
         </button>
       </div>
+
+      {/* Answer all — only in All view */}
+      {activeTab === 'all' && currentComments.length > 0 && (
+        <div className="px-4 py-2 border-b border-border shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleAnswerAll}
+            disabled={isAnsweringAll}
+            className="h-7 px-2 text-xs gap-1.5 text-accent hover:text-accent-deep hover:bg-accent-soft"
+            title="Answer every open comment with Docsmith"
+          >
+            {isAnsweringAll ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="size-3.5" />
+            )}
+            Answer all
+          </Button>
+        </div>
+      )}
 
       {/* Comments list */}
       <div className="flex-1 min-h-0 overflow-y-auto">
