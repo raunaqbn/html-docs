@@ -2991,7 +2991,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     regionKey: key,
                     selectedText: '',
                   })
-                  setActivePanel('comments')
                 }}
                 onMouseEnter={pinHover}
                 onMouseLeave={unpinHover}
