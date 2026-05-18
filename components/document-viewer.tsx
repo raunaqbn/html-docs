@@ -189,7 +189,7 @@ function prefersMobilePresent(): boolean {
 function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, signOut } = useAuth()
+  const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
   // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
@@ -329,6 +329,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Guest-on-a-shared-link nudge. A signed-in viewer's open is recorded
+  // to "Shared with me" automatically (SharedDocAccessTracker on the
+  // /d and /s routes) — a signed-out viewer's isn't. So once auth has
+  // resolved, throw a one-time toast offering to sign in: signing in
+  // returns them right here, where the tracker then saves the doc.
+  // Fires only on the shared routes (/d, /s), never the owner editor.
+  const guestSavePromptedRef = useRef(false)
+  useEffect(() => {
+    if (guestSavePromptedRef.current || authLoading) return
+    guestSavePromptedRef.current = true
+    if (user || typeof window === 'undefined') return
+    if (!/^\/(d|s)\//.test(window.location.pathname)) return
+
+    const returnTo = window.location.pathname + window.location.search
+    toast.info('Sign in to save this doc to your documents.', {
+      description:
+        'It lands in your "Shared with me" section so you can find it again.',
+      duration: 12000,
+      position: 'top-center',
+      action: {
+        label: 'Sign in',
+        onClick: () =>
+          router.push('/auth/login?redirect=' + encodeURIComponent(returnTo)),
+      },
+    })
+  }, [authLoading, user, router])
 
   // (Spotlight-first-comment effect lives after the `allComments`
   // useState declaration below — referencing it up here would hit a
