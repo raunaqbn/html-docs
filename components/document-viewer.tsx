@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, MoreVertical, Trash2 } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -65,6 +65,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
@@ -2943,6 +2944,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                       <FileText className="size-4" />
                       <span>Export for Google Docs</span>
                     </DropdownMenuItem>
+                    {!isShared && user && document.owner_id === user.id && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => setShowDeleteDialog(true)}
+                          className="gap-2 text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="size-4" />
+                          <span>Delete page</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -3000,94 +3013,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <Share2 className="size-4" />
             </button>
 
-            {/* Present button */}
-            <button
-              onClick={handlePresent}
-              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
-              title="Open in presentation view"
-            >
-              <Presentation className="size-4" />
-            </button>
-
-            {/* Export menu */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                  title="Export document"
-                >
-                  <Download className="size-4" />
-                  Export
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
-                  <FileText className="size-4" />
-                  <div className="flex flex-col">
-                    <span>HTML</span>
-                    <span className="text-xs text-muted-foreground">
-                      Full fidelity web document
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
-                  <Download className="size-4" />
-                  <div className="flex flex-col">
-                    <span>PDF</span>
-                    <span className="text-xs text-muted-foreground">
-                      Print-ready visual copy
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
-                  <FileText className="size-4" />
-                  <div className="flex flex-col">
-                    <span>Markdown</span>
-                    <span className="text-xs text-muted-foreground">
-                      Structured text for AI agents
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleExportForGoogleDocs}
-                  disabled={gdocsDialogOpen}
-                  className="gap-2"
-                >
-                  <FileText className="size-4" />
-                  <div className="flex flex-col">
-                    <span>Google Docs (HTML)</span>
-                    <span className="text-xs text-muted-foreground">
-                      AI re-authors the doc (~1 min) — opens a preview
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* More actions — owner only. Hidden on shared/read-only views
-                and for non-owners, since delete is an owner-only action. */}
-            {!isShared && user && document.owner_id === user.id && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                    title="More actions"
-                    aria-label="More actions"
-                  >
-                    <MoreVertical className="size-4" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem
-                    onClick={() => setShowDeleteDialog(true)}
-                    className="gap-2 text-destructive focus:text-destructive"
-                  >
-                    <Trash2 className="size-4" />
-                    Delete page
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
 
             {/* User menu */}
             {user ? (
