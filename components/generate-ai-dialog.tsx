@@ -5,16 +5,12 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  ClipboardList,
   FileText,
   Loader2,
   Paperclip,
   RotateCcw,
   SkipForward,
   Sparkles,
-  Target,
-  Users,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -56,14 +52,6 @@ const GENERATION_STEPS = [
 const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
-
-const TEMPLATE_CHIPS = [
-  { label: 'Memo', icon: FileText, prompt: 'Write a concise internal memo.' },
-  { label: 'Project brief', icon: Target, prompt: 'Write a project brief with problem statement, objectives, scope, success metrics, stakeholders, and timeline.' },
-  { label: 'Spec', icon: ClipboardList, prompt: 'Write a technical spec with overview, goals, proposed solution, technical design, milestones, and open questions.' },
-  { label: 'Meeting recap', icon: Users, prompt: 'Write a meeting recap with attendees, key discussion points, decisions made, and action items.' },
-  { label: 'Onboarding guide', icon: BookOpen, prompt: 'Write an onboarding guide with a welcome section, first-week checklist, key tools, and important contacts.' },
-] as const
 
 type ModalStep = 'form' | 'analyzing' | 'asking' | 'refining' | 'review'
 
@@ -351,30 +339,6 @@ export function GenerateAiDialog({
                   </div>
                 )}
 
-                {/* Template chips */}
-                <div className="space-y-1.5">
-                  <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
-                    Start from a template
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {TEMPLATE_CHIPS.map((tmpl) => (
-                      <button
-                        key={tmpl.label}
-                        type="button"
-                        onClick={() => {
-                          if (!prompt.trim()) setPrompt(tmpl.prompt)
-                          else setPrompt(prompt + '\n\n' + tmpl.prompt)
-                        }}
-                        disabled={isLoading}
-                        className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full border border-border text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <tmpl.icon className="size-3.5" />
-                        {tmpl.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 <div className="space-y-1.5">
                   <label htmlFor="ai-title" className="text-[13px] font-medium">Title</label>
                   <Input
@@ -389,9 +353,6 @@ export function GenerateAiDialog({
 
                 <div className="space-y-1">
                   <label htmlFor="ai-prompt" className="text-[13px] font-medium">Brief</label>
-                  <p className="text-xs text-muted-foreground leading-snug">
-                    The more specific you are about sections, audience, and tone, the closer the draft will land.
-                  </p>
                   <div className="relative">
                     <Textarea
                       id="ai-prompt"
