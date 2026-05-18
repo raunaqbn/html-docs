@@ -369,7 +369,7 @@ export function GenerateAiDialog({
                       className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Sparkles className="size-3" />
-                      Refine with AI
+                      Refine your brief
                     </button>
                   )}
                 </div>
@@ -378,7 +378,7 @@ export function GenerateAiDialog({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-sm font-medium">
-                      Sources <span className="font-normal text-muted-foreground">(optional)</span>
+                      Sources
                     </label>
                     <span className="text-xs text-muted-foreground">{appendix.length}/{MAX_APPENDIX_FILES}</span>
                   </div>
