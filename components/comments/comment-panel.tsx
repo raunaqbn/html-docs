@@ -89,6 +89,7 @@ function CommentCard({
   onUpdate,
   onClick,
   getMarkdown,
+  focusMode = false,
 }: {
   comment: Comment
   documentId: string
@@ -98,6 +99,7 @@ function CommentCard({
   /** Resolves the document's markdown context for AI features.
    *  Cached at the panel level so multiple cards share one fetch. */
   getMarkdown: () => Promise<string>
+  focusMode?: boolean
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
@@ -247,7 +249,7 @@ function CommentCard({
           </div>
           
           <div className="flex items-center gap-1">
-            {!comment.resolved && (
+            {!focusMode && !comment.resolved && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -287,10 +289,12 @@ function CommentCard({
                   <Pencil className="size-4" />
                   Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleCopyContext}>
-                  <ClipboardCopy className="size-4" />
-                  Copy context for ChatGPT/Claude
-                </DropdownMenuItem>
+                {!focusMode && (
+                  <DropdownMenuItem onClick={handleCopyContext}>
+                    <ClipboardCopy className="size-4" />
+                    Copy context for ChatGPT/Claude
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={handleDelete} className="text-destructive">
                   <Trash2 className="size-4" />
                   Delete
@@ -790,6 +794,7 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
                 onUpdate={refreshAfterChange}
                 onClick={() => onCommentCardClick?.(comment.id)}
                 getMarkdown={getMarkdown}
+                focusMode={activeTab === 'focus'}
               />
             ))
           )}
