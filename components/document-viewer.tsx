@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, MoreVertical, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,7 @@ import {
   commitSlashInsertAfter,
   commitSplitRegion,
   convertRegionType,
+  deleteDocument,
   deleteRegion,
   duplicateRegion,
   getDocument,
@@ -240,6 +241,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
+  const [isDeletingDocument, setIsDeletingDocument] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
   // Google Docs export dialog. The dialog opens IMMEDIATELY on click
@@ -910,6 +913,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
     setShowPresentDialog(true)
   }, [document.id, document.share_token])
+
+  // Owner-only. Permanently deletes the doc, then returns to the dashboard.
+  // The server action re-checks ownership, so this is safe even though the
+  // menu item is only rendered for the owner.
+  const handleConfirmDelete = useCallback(async () => {
+    setIsDeletingDocument(true)
+    try {
+      await deleteDocument(document.id)
+      toast.success('Page deleted')
+      router.push('/documents')
+    } catch (error) {
+      console.error('[v0] Delete document error:', error)
+      toast.error('Failed to delete page')
+      setIsDeletingDocument(false)
+      setShowDeleteDialog(false)
+    }
+    // On success we navigate away — no need to reset state.
+  }, [document.id, router])
 
   const handleSaveAsPdf = useCallback(() => {
     // Browsers don't expose a direct "save as PDF" API — the print dialog
@@ -2669,6 +2690,51 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Delete page confirmation — owner only */}
+      <AlertDialog
+        open={showDeleteDialog}
+        onOpenChange={(open) => {
+          if (!isDeletingDocument) setShowDeleteDialog(open)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this page?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete{' '}
+              <span className="font-medium text-foreground">
+                {document.title || 'this page'}
+              </span>{' '}
+              and all of its comments and version history. This action cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeletingDocument}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                // Keep the dialog open while the delete is in flight.
+                e.preventDefault()
+                handleConfirmDelete()
+              }}
+              disabled={isDeletingDocument}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeletingDocument ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Deleting…
+                </>
+              ) : (
+                'Delete'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Sign-in prompt for sharing */}
       <AlertDialog open={showSignInPrompt} onOpenChange={setShowSignInPrompt}>
         <AlertDialogContent>
@@ -3035,6 +3101,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* More actions — owner only. Hidden on shared/read-only views
+                and for non-owners, since delete is an owner-only action. */}
+            {!isShared && user && document.owner_id === user.id && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                    title="More actions"
+                    aria-label="More actions"
+                  >
+                    <MoreVertical className="size-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onClick={() => setShowDeleteDialog(true)}
+                    className="gap-2 text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="size-4" />
+                    Delete page
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             {/* User menu */}
             {user ? (
