@@ -245,6 +245,120 @@ export async function deleteAiReply(replyId: string): Promise<boolean> {
  * occasionally wrap it in a ```json fence or add a sentence around
  * it. Prefer a fenced block; otherwise take the outermost { … }.
  */
+export type RefineRegionResult =
+  | { ok: true; content: string }
+  | { ok: false; error: string }
+
+export async function refineRegionWithComment(
+  documentId: string,
+  regionKey: string,
+  regionContent: string,
+  comment: string,
+  documentMarkdown: string,
+): Promise<RefineRegionResult> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) return { ok: false, error: 'OPENAI_API_KEY is not configured.' }
+  if (!comment.trim()) return { ok: false, error: 'Comment is empty.' }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to use this feature.' }
+
+  const systemPrompt = [
+    `You are ${DOCSMITH_NAME}, a writing assistant inside a collaborative HTML document editor.`,
+    'The user has left a comment/feedback on a specific section of their document.',
+    'Your job: rewrite ONLY that section\'s HTML to incorporate the feedback.',
+    '',
+    'Rules:',
+    '- Return ONLY the revised HTML for the region. No commentary, no markdown fences.',
+    '- Preserve the existing HTML structure (tags, classes, IDs) as much as possible.',
+    '- Apply the feedback precisely — don\'t rewrite parts the feedback doesn\'t address.',
+    '- Keep the same tone and voice unless the feedback explicitly asks to change it.',
+    '- If the feedback is unclear, make your best interpretation and apply it.',
+  ].join('\n')
+
+  const userMessage = [
+    '## Full document context (for reference only — do NOT rewrite the whole doc):',
+    documentMarkdown,
+    '',
+    '## Region to refine (this is the HTML you must rewrite):',
+    regionContent,
+    '',
+    '## User feedback to apply:',
+    comment,
+  ].join('\n')
+
+  try {
+    const { text } = await generateText({
+      model: openai(process.env.OPENAI_MODEL?.trim() || 'gpt-4o'),
+      system: systemPrompt,
+      prompt: userMessage,
+      abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    })
+
+    if (!text?.trim()) return { ok: false, error: 'AI returned an empty response.' }
+    const cleaned = text.replace(/^```html?\s*/i, '').replace(/\s*```$/i, '').trim()
+    return { ok: true, content: cleaned }
+  } catch (e) {
+    console.error('[comment-ai] refineRegionWithComment failed:', e)
+    return { ok: false, error: e instanceof Error ? e.message : 'Refinement failed.' }
+  }
+}
+
+export type AnswerCommentResult =
+  | { ok: true; answer: string }
+  | { ok: false; error: string }
+
+export async function answerSingleComment(
+  documentId: string,
+  regionKey: string,
+  comment: string,
+  documentMarkdown: string,
+): Promise<AnswerCommentResult> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) return { ok: false, error: 'OPENAI_API_KEY is not configured.' }
+  if (!comment.trim()) return { ok: false, error: 'Comment is empty.' }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to use this feature.' }
+
+  const systemPrompt = [
+    `You are ${DOCSMITH_NAME}, a concise reviewer-AI inside a collaborative document editor.`,
+    'The user has asked a question about a specific section of the document.',
+    'Answer their question using the document content and any attached sources.',
+    '',
+    'Rules:',
+    '- Be concise and direct — 1-3 sentences unless the question requires more.',
+    '- Prefer the document content as your source. Do not invent facts.',
+    '- If the document lacks the answer, say so briefly.',
+    '- Return ONLY the answer text. No markdown fences, no "Answer:" prefix.',
+  ].join('\n')
+
+  const userMessage = [
+    '## Document content:',
+    documentMarkdown,
+    '',
+    '## User question:',
+    comment,
+  ].join('\n')
+
+  try {
+    const { text } = await generateText({
+      model: openai(process.env.OPENAI_MODEL?.trim() || 'gpt-4o'),
+      system: systemPrompt,
+      prompt: userMessage,
+      abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    })
+
+    if (!text?.trim()) return { ok: false, error: 'AI returned an empty response.' }
+    return { ok: true, answer: text.trim() }
+  } catch (e) {
+    console.error('[comment-ai] answerSingleComment failed:', e)
+    return { ok: false, error: e instanceof Error ? e.message : 'Failed to answer.' }
+  }
+}
+
 function extractJson(text: string): string {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
   if (fenced) return fenced[1].trim()

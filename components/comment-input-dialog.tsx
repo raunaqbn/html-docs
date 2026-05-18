@@ -1,13 +1,15 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Send } from 'lucide-react'
+import { Loader2, Pencil, MessageCircleQuestion, Send } from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
+
+export type CommentAction = 'comment' | 'refine' | 'answer'
 
 interface CommentInputDialogProps {
   selectedText: string
   position: { x: number; y: number }
-  onSubmit: (comment: string) => void
+  onSubmit: (comment: string, action: CommentAction) => void
   onCancel: () => void
 }
 
@@ -19,6 +21,7 @@ export function CommentInputDialog({
 }: CommentInputDialogProps) {
   const [comment, setComment] = useState('')
   const [adjustedPosition, setAdjustedPosition] = useState(position)
+  const [loading, setLoading] = useState<CommentAction | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -48,14 +51,16 @@ export function CommentInputDialog({
     return () => document.removeEventListener('keydown', handleEscape)
   }, [onCancel])
 
-  const handleSubmit = () => {
-    if (comment.trim()) onSubmit(comment.trim())
+  const handleSubmit = (action: CommentAction) => {
+    if (!comment.trim() || loading) return
+    setLoading(action)
+    onSubmit(comment.trim(), action)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      handleSubmit()
+      handleSubmit('comment')
     }
   }
 
@@ -91,14 +96,32 @@ export function CommentInputDialog({
           />
         </div>
 
-        <div className="flex items-center justify-between px-3 py-2 border-t" style={{ borderColor: 'var(--border)' }}>
-          <span />
+        <div className="flex items-center gap-1 px-2 py-2 border-t" style={{ borderColor: 'var(--border)' }}>
           <button
-            onClick={handleSubmit}
-            disabled={!comment.trim()}
+            onClick={() => handleSubmit('refine')}
+            disabled={!comment.trim() || !!loading}
+            title="Apply this feedback to the document"
+            className="flex items-center gap-1 text-[11px] px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            {loading === 'refine' ? <Loader2 className="size-3 animate-spin" /> : <Pencil className="size-3" />}
+            Refine
+          </button>
+          <button
+            onClick={() => handleSubmit('answer')}
+            disabled={!comment.trim() || !!loading}
+            title="Answer this question using the document"
+            className="flex items-center gap-1 text-[11px] px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            {loading === 'answer' ? <Loader2 className="size-3 animate-spin" /> : <MessageCircleQuestion className="size-3" />}
+            Answer
+          </button>
+          <div className="flex-1" />
+          <button
+            onClick={() => handleSubmit('comment')}
+            disabled={!comment.trim() || !!loading}
             className="size-7 flex items-center justify-center rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <Send className="size-3.5" />
+            {loading === 'comment' ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
           </button>
         </div>
       </div>

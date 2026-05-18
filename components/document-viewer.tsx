@@ -23,7 +23,9 @@ import { SidePanelResizer } from '@/components/side-panel-resizer'
 import { LoadingFallback } from '@/components/collaboration/room'
 import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
-import { CommentInputDialog } from '@/components/comment-input-dialog'
+import { CommentInputDialog, type CommentAction } from '@/components/comment-input-dialog'
+import { refineRegionWithComment, answerSingleComment } from '@/lib/actions/comment-ai'
+import { getDocumentMarkdown } from '@/lib/ai/document-context'
 // SuggestionPanel removed — Suggest Edits was non-functional and confused
 // users. Re-introduce when there's an actual suggest-edits flow worth
 // shipping, including server actions for accept/reject and a real auth
@@ -741,9 +743,67 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setContextMenu(e)
   }, [])
 
-  const handleCommentSubmit = useCallback(async (content: string) => {
+  const handleCommentSubmit = useCallback(async (content: string, action: CommentAction) => {
     if (!commentDialog) return
 
+    if (action === 'refine') {
+      const regionContent = regionsMap[commentDialog.regionKey] || ''
+      const markdown = await getDocumentMarkdown(document.id, document.title)
+      const result = await refineRegionWithComment(
+        document.id,
+        commentDialog.regionKey,
+        regionContent,
+        content,
+        markdown,
+      )
+      setCommentDialog(null)
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      handleRegionChange(commentDialog.regionKey, result.content)
+      toast.success('Section refined based on your feedback.')
+      return
+    }
+
+    if (action === 'answer') {
+      const markdown = await getDocumentMarkdown(document.id, document.title)
+      const result = await answerSingleComment(
+        document.id,
+        commentDialog.regionKey,
+        content,
+        markdown,
+      )
+      setCommentDialog(null)
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      // Create comment with the question, then add AI reply
+      const commentResult = await createComment(
+        document.id,
+        commentDialog.regionKey,
+        content,
+        undefined,
+        commentDialog.selectedText,
+        commentDialog.anchorOffset,
+      )
+      if (commentResult.ok) {
+        // Create the AI reply as a child comment
+        await createComment(
+          document.id,
+          commentDialog.regionKey,
+          result.answer,
+          commentResult.comment.id,
+        )
+        setCommentRefreshKey((k) => k + 1)
+        refreshCommentsEverywhere()
+      }
+      toast.success('Question answered.')
+      return
+    }
+
+    // Default: just leave a comment
     const result = await createComment(
       document.id,
       commentDialog.regionKey,
@@ -758,13 +818,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       return
     }
 
-    // Optimistically push the new comment into local state from the action
-    // response. This makes the originator's experience instant — the
-    // yellow <mark> appears in the doc and the count badge bumps immediately,
-    // no waiting for the Realtime round-trip. The Realtime event arrives a
-    // moment later and re-fetches; idempotent, no double-render mark issue
-    // because the highlight effect dedupes via the existing
-    // shadowRoot.querySelectorAll('mark.comment-highlight') strip step.
     if (result.comment.selected_text) {
       setCommentHighlights((prev) => [
         ...prev,
@@ -783,19 +836,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       return next
     })
 
-    // Bump the panel refresh trigger so CommentPanel re-fetches and shows
-    // the new comment in its list. Cheaper than lifting all comment state
-    // into document-viewer; the panel is its own component with its own
-    // local cache and we just signal "data changed, please re-pull".
     setCommentRefreshKey((k) => k + 1)
-
     setCommentDialog(null)
-
-    // Final reconcile via the server. Catches anything we missed
-    // optimistically (e.g. server-assigned fields) and is fast since we
-    // use the admin client. Not awaited because the UI is already correct.
     refreshCommentsEverywhere()
-  }, [commentDialog, document.id, refreshCommentsEverywhere])
+  }, [commentDialog, document.id, document.title, regionsMap, handleRegionChange, refreshCommentsEverywhere])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
