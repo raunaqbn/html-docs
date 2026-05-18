@@ -2840,7 +2840,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           </div>
 
           {/* Right side actions */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Comments */}
             <button
               onClick={() => togglePanel('comments')}
@@ -2865,22 +2865,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <Sparkles className="size-5" />
             </button>
 
-            {/* Collaborators - hidden on mobile */}
-            <div className="hidden sm:block">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="flex items-center -space-x-2 px-2">
-                    <Avatars />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-64">
-                  <CollaboratorsList />
-                </PopoverContent>
-              </Popover>
-            </div>
+            {/* Collaborators */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="flex items-center -space-x-2">
+                  <Avatars />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-64">
+                <CollaboratorsList />
+              </PopoverContent>
+            </Popover>
 
-
-            {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
+            {/* Share button */}
             <button
               onClick={() => {
                 if (user) {
