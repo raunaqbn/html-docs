@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   Copy as CopyIcon,
+  Plus,
   Replace,
   Trash2,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ interface BlockMenuProps {
   onDelete: () => void
   onMoveUp: () => void
   onMoveDown: () => void
+  onAddBlockBelow?: () => void
   /** Disable Move ↑ when the block is already at the top. */
   canMoveUp?: boolean
   canMoveDown?: boolean
@@ -45,6 +47,7 @@ export function BlockMenu({
   onDelete,
   onMoveUp,
   onMoveDown,
+  onAddBlockBelow,
   canMoveUp = true,
   canMoveDown = true,
 }: BlockMenuProps) {
@@ -102,6 +105,9 @@ export function BlockMenu({
     >
       {view === 'main' ? (
         <div className="py-1">
+          {onAddBlockBelow && (
+            <MenuItem icon={Plus} label="Add block below" onClick={onAddBlockBelow} />
+          )}
           <MenuItem
             icon={Replace}
             label="Turn into"

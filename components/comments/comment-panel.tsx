@@ -15,6 +15,7 @@ import {
   Sparkles,
   ClipboardCopy,
   Loader2,
+  Wand2,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 // Using a plain div with overflow-y-auto instead of Radix ScrollArea
@@ -41,6 +42,7 @@ import {
 import {
   answerCommentsWithAI,
   deleteAiReply,
+  refineRegionWithComment,
 } from '@/lib/actions/comment-ai'
 import { getDocumentMarkdown } from '@/lib/ai/document-context'
 
@@ -79,6 +81,10 @@ interface CommentPanelProps {
   refreshKey?: number
   /** Called when the user clicks a comment card, so the parent can scroll the document to the highlight. */
   onCommentCardClick?: (commentId: string) => void
+  /** Current region content map — needed for AI revision in focus mode. */
+  regionsMap?: Record<string, string>
+  /** Called when the user accepts an AI revision to a region. */
+  onApplyRevision?: (regionKey: string, newContent: string) => void
 }
 
 // Comment Card Component - Google Docs style
@@ -89,6 +95,9 @@ function CommentCard({
   onUpdate,
   onClick,
   getMarkdown,
+  focusMode = false,
+  regionContent,
+  onApplyRevision,
 }: {
   comment: Comment
   documentId: string
@@ -98,6 +107,9 @@ function CommentCard({
   /** Resolves the document's markdown context for AI features.
    *  Cached at the panel level so multiple cards share one fetch. */
   getMarkdown: () => Promise<string>
+  focusMode?: boolean
+  regionContent?: string
+  onApplyRevision?: (regionKey: string, newContent: string) => void
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
@@ -105,6 +117,8 @@ function CommentCard({
   const [showReplyInput, setShowReplyInput] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isAnswering, setIsAnswering] = useState(false)
+  const [isRevising, setIsRevising] = useState(false)
+  const [revision, setRevision] = useState<{ original: string; revised: string } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
 
   // Scroll into view when active
@@ -204,6 +218,40 @@ function CommentCard({
     }
   }
 
+  const handleRevise = async () => {
+    if (!regionContent || isRevising) return
+    setIsRevising(true)
+    try {
+      const markdown = await getMarkdown()
+      const result = await refineRegionWithComment(
+        documentId,
+        comment.region_key,
+        regionContent,
+        comment.content,
+        markdown,
+      )
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      setRevision({ original: regionContent, revised: result.content })
+    } catch (e) {
+      console.error('[comment-panel] revise failed:', e)
+      toast.error('Revision failed — please try again.')
+    } finally {
+      setIsRevising(false)
+    }
+  }
+
+  const handleAcceptRevision = async () => {
+    if (!revision) return
+    onApplyRevision?.(comment.region_key, revision.revised)
+    setRevision(null)
+    await toggleCommentResolved(comment.id)
+    onUpdate()
+    toast.success('Revision applied and comment resolved.')
+  }
+
   // Get initials and color for avatar
   const getAvatarColor = (name: string) => {
     const colors = [
@@ -247,7 +295,7 @@ function CommentCard({
           </div>
           
           <div className="flex items-center gap-1">
-            {!comment.resolved && (
+            {!focusMode && !comment.resolved && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -287,10 +335,12 @@ function CommentCard({
                   <Pencil className="size-4" />
                   Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleCopyContext}>
-                  <ClipboardCopy className="size-4" />
-                  Copy context for ChatGPT/Claude
-                </DropdownMenuItem>
+                {!focusMode && (
+                  <DropdownMenuItem onClick={handleCopyContext}>
+                    <ClipboardCopy className="size-4" />
+                    Copy context for ChatGPT/Claude
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={handleDelete} className="text-destructive">
                   <Trash2 className="size-4" />
                   Delete
@@ -341,6 +391,64 @@ function CommentCard({
           // (which emit markdown) and human comments format alike.
           <div className="mt-3 text-sm text-foreground [&>*:first-child]:mt-0">
             {renderChatMarkdown(comment.content)}
+          </div>
+        )}
+
+        {/* Focus mode: Revise action */}
+        {focusMode && !comment.resolved && !revision && (
+          <div className="mt-3">
+            <button
+              onClick={handleRevise}
+              disabled={isRevising || !regionContent}
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-accent/10 text-accent hover:bg-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-medium"
+            >
+              {isRevising ? (
+                <><Loader2 className="size-3 animate-spin" />Revising...</>
+              ) : (
+                <><Wand2 className="size-3" />Revise this section</>
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Revision diff comparison */}
+        {revision && (
+          <div className="mt-4 space-y-3">
+            <div className="space-y-2">
+              <div className="space-y-1">
+                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Original</p>
+                <div
+                  className="rounded-md border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground max-h-[120px] overflow-y-auto"
+                  style={{ borderColor: 'var(--border)' }}
+                  dangerouslySetInnerHTML={{ __html: revision.original }}
+                />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-medium text-accent uppercase tracking-wider flex items-center gap-1">
+                  <Wand2 className="size-2.5" />
+                  Revised
+                </p>
+                <div
+                  className="rounded-md border-2 border-accent/30 bg-accent/5 p-3 text-xs leading-relaxed text-foreground max-h-[120px] overflow-y-auto"
+                  dangerouslySetInnerHTML={{ __html: revision.revised }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleAcceptRevision}
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors font-medium"
+              >
+                <Check className="size-3" />
+                Apply revision
+              </button>
+              <button
+                onClick={() => setRevision(null)}
+                className="text-xs px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -554,10 +662,10 @@ function ReplyItem({
   )
 }
 
-export function CommentPanel({ documentId, documentTitle, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick }: CommentPanelProps) {
+export function CommentPanel({ documentId, documentTitle, activeRegion, activeCommentId, initialComments, onClose, onCommentsChange, refreshKey = 0, onCommentCardClick, regionsMap, onApplyRevision }: CommentPanelProps) {
   const [comments, setComments] = useState<Comment[]>(initialComments ?? [])
   const [isLoading, setIsLoading] = useState(!initialComments)
-  const [activeTab, setActiveTab] = useState<'current' | 'past'>('current')
+  const [activeTab, setActiveTab] = useState<'focus' | 'all' | 'past'>('focus')
   const [isAnsweringAll, setIsAnsweringAll] = useState(false)
 
   // Lazy + cached doc-markdown loader. The first card to ask triggers
@@ -622,12 +730,6 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   }, [initialComments])
 
   // When a comment highlight is clicked in the document, switch to Current
-  // (resolved comments don't have highlights, so it must be open).
-  useEffect(() => {
-    if (activeCommentId) {
-      setActiveTab('current')
-    }
-  }, [activeCommentId])
 
   // Get root comments (no parent)
   const rootComments = comments.filter(c => !c.parent_id)
@@ -635,7 +737,16 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   const currentComments = rootComments.filter(c => !c.resolved)
   const pastComments = rootComments.filter(c => c.resolved)
 
-  const displayedComments = activeTab === 'current' ? currentComments : pastComments
+  // Focus: the most recently added comment
+  const mostRecentComment = currentComments.length > 0
+    ? [...currentComments].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0]
+    : null
+
+  const displayedComments = activeTab === 'focus'
+    ? (mostRecentComment ? [mostRecentComment] : [])
+    : activeTab === 'all'
+      ? currentComments
+      : pastComments
 
   // Sort: active comment first, then newest first
   const sortedComments = [...displayedComments].sort((a, b) => {
@@ -683,23 +794,6 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
           <h2 className="font-medium">Comments</h2>
         </div>
         <div className="flex items-center gap-1">
-          {activeTab === 'current' && currentComments.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleAnswerAll}
-              disabled={isAnsweringAll}
-              className="h-8 px-2 text-xs gap-1.5 text-accent hover:text-accent-deep hover:bg-accent-soft"
-              title="Answer every open comment with Docsmith"
-            >
-              {isAnsweringAll ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5" />
-              )}
-              Answer all
-            </Button>
-          )}
           <button
             onClick={onClose}
             className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
@@ -709,31 +803,63 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 px-4 py-2 border-b border-border shrink-0">
+      {/* Filters */}
+      <div className="flex gap-1.5 px-4 py-2 border-b border-border shrink-0">
         <button
-          onClick={() => setActiveTab('current')}
+          onClick={() => setActiveTab('focus')}
           className={cn(
-            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-            activeTab === 'current'
-              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
+            activeTab === 'focus'
+              ? 'bg-accent-soft text-accent'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
-          Current {currentComments.length > 0 && `(${currentComments.length})`}
+          Focus
+        </button>
+        <button
+          onClick={() => setActiveTab('all')}
+          className={cn(
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
+            activeTab === 'all'
+              ? 'bg-accent-soft text-accent'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+          )}
+        >
+          All {currentComments.length > 0 && `(${currentComments.length})`}
         </button>
         <button
           onClick={() => setActiveTab('past')}
           className={cn(
-            'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
+            'px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
             activeTab === 'past'
-              ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+              ? 'bg-accent-soft text-accent'
               : 'text-muted-foreground hover:text-foreground hover:bg-muted'
           )}
         >
           Past {pastComments.length > 0 && `(${pastComments.length})`}
         </button>
       </div>
+
+      {/* Answer all — only in All view */}
+      {activeTab === 'all' && currentComments.length > 0 && (
+        <div className="px-4 py-2 border-b border-border shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleAnswerAll}
+            disabled={isAnsweringAll}
+            className="h-7 px-2 text-xs gap-1.5 text-accent hover:text-accent-deep hover:bg-accent-soft"
+            title="Answer every open comment with Docsmith"
+          >
+            {isAnsweringAll ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="size-3.5" />
+            )}
+            Answer all
+          </Button>
+        </div>
+      )}
 
       {/* Comments list */}
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -746,11 +872,11 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
             <div className="text-center py-12">
               <MessageSquare className="size-12 text-muted-foreground/30 mx-auto mb-3" />
               <p className="text-sm text-muted-foreground">
-                {activeTab === 'current'
-                  ? 'No open comments'
-                  : 'No resolved comments yet'}
+                {activeTab === 'past'
+                  ? 'No resolved comments yet'
+                  : 'No open comments'}
               </p>
-              {activeTab === 'current' && (
+              {activeTab !== 'past' && (
                 <p className="text-xs text-muted-foreground mt-1">
                   Select text and right-click to add a comment
                 </p>
@@ -766,6 +892,9 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
                 onUpdate={refreshAfterChange}
                 onClick={() => onCommentCardClick?.(comment.id)}
                 getMarkdown={getMarkdown}
+                focusMode={activeTab === 'focus'}
+                regionContent={regionsMap?.[comment.region_key]}
+                onApplyRevision={onApplyRevision}
               />
             ))
           )}

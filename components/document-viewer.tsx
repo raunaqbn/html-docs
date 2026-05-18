@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
-import { IframeDocViewer } from '@/components/iframe-doc-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
@@ -364,33 +363,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // useState declaration below — referencing it up here would hit a
   // temporal dead zone and crash the entire page on hydration.)
 
-  // Renderer choice. Blank docs always use shadow DOM because their
-  // editing UX (caret, hover handles, slash menu) only exists there.
-  // Imported docs keep the Standard/Block edit toggle and persisted
-  // preference because arbitrary imported HTML may need iframe fidelity.
-  const initialRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : 'iframe'
-  const [renderMode, setRenderMode] = useState<'iframe' | 'shadow'>(initialRenderMode)
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (document.is_blank) {
-      setRenderMode('shadow')
-      window.localStorage.setItem('html-docs:render-mode:blank', 'shadow')
-      return
-    }
-    const saved = window.localStorage.getItem('html-docs:render-mode:imported')
-    setRenderMode(saved === 'iframe' || saved === 'shadow' ? saved : 'iframe')
-  }, [document.is_blank])
-  const updateRenderMode = useCallback((mode: 'iframe' | 'shadow') => {
-    const nextMode = document.is_blank ? 'shadow' : mode
-    setRenderMode(nextMode)
-    if (typeof window !== 'undefined') {
-      const key = document.is_blank
-        ? 'html-docs:render-mode:blank'
-        : 'html-docs:render-mode:imported'
-      window.localStorage.setItem(key, nextMode)
-    }
-  }, [document.is_blank])
-  const effectiveRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : renderMode
+  const isReviewing = false
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   // BlockMenu (the "⋮" popover on hover handles) — null when closed.
   // Stores the regionKey + the screen-space rect of the trigger button so
@@ -538,7 +511,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [document.id])
 
   useEffect(() => {
-    if (!document.is_blank || isShared || effectiveRenderMode !== 'shadow') return
+    if (!document.is_blank || isShared || isReviewing) return
     if (blankAutofocusDoneRef.current) return
     const root = shadowRootRef.current ?? shadowRoot
     if (!root) return
@@ -561,7 +534,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       sel.removeAllRanges()
       sel.addRange(range)
     }
-  }, [document.id, document.is_blank, isShared, effectiveRenderMode, shadowRoot])
+  }, [document.id, document.is_blank, isShared, isReviewing, shadowRoot])
 
   // Guards the one-shot "open the comments panel if the doc already has
   // open threads" behavior below. Once flipped, later refreshes (realtime
@@ -818,13 +791,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       return
     }
 
-    // Optimistically push the new comment into local state from the action
-    // response. This makes the originator's experience instant — the
-    // yellow <mark> appears in the doc and the count badge bumps immediately,
-    // no waiting for the Realtime round-trip. The Realtime event arrives a
-    // moment later and re-fetches; idempotent, no double-render mark issue
-    // because the highlight effect dedupes via the existing
-    // shadowRoot.querySelectorAll('mark.comment-highlight') strip step.
     if (result.comment.selected_text) {
       setCommentHighlights((prev) => [
         ...prev,
@@ -843,18 +809,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       return next
     })
 
-    // Bump the panel refresh trigger so CommentPanel re-fetches and shows
-    // the new comment in its list. Cheaper than lifting all comment state
-    // into document-viewer; the panel is its own component with its own
-    // local cache and we just signal "data changed, please re-pull".
     setCommentRefreshKey((k) => k + 1)
-
     setCommentDialog(null)
     setActivePanel('comments')
-
-    // Final reconcile via the server. Catches anything we missed
-    // optimistically (e.g. server-assigned fields) and is fast since we
-    // use the admin client. Not awaited because the UI is already correct.
     refreshCommentsEverywhere()
   }, [commentDialog, document.id, refreshCommentsEverywhere])
 
@@ -1116,7 +1073,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
       setDocument(result.document)
       setHasEdited(false)
-      updateRenderMode('iframe')
       setShowBeautifyDialog(false)
       setActivePanel('versions')
       toast.success(
@@ -1132,7 +1088,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     } finally {
       setIsBeautifying(false)
     }
-  }, [document.id, isShared, updateRenderMode, user])
+  }, [document.id, isShared, user])
 
   const togglePanel = (panel: PanelType) => {
     setActivePanel((current) => {
@@ -2136,9 +2092,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   // Slash-command trigger. Opens a popover when the user types "/" at
   // the start of (or in an empty) editable region in the shadow root.
-  // Disabled in shared/read-only mode and when the doc is rendered in
-  // iframe mode (the hook only operates on the shadow root).
-  const slashEnabled = !isShared && effectiveRenderMode === 'shadow'
+  // Disabled in shared/read-only mode and when in reviewing mode.
+  const slashEnabled = !isShared && !isReviewing
   const { slashState, closeMenu: closeSlashMenu, handleSelect: handleSlashSelect } =
     useSlashTrigger({
       shadowRoot,
@@ -2548,6 +2503,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           onDelete={handleDeleteBlock}
           onMoveUp={handleMoveBlockUp}
           onMoveDown={handleMoveBlockDown}
+          onAddBlockBelow={() => {
+            handleAddBlockBelow(blockMenu.regionKey)
+            setBlockMenu(null)
+          }}
         />
       )}
 
@@ -2912,6 +2871,48 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                         </span>
                       </div>
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => togglePanel('versions')} className="gap-2">
+                      <Clock className="size-4" />
+                      <span>Version history</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => togglePanel('appendix')} className="gap-2">
+                      <Paperclip className="size-4" />
+                      <span>Sources</span>
+                    </DropdownMenuItem>
+                    {!isShared && (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          if (isBeautifying) return
+                          if (user) setShowBeautifyDialog(true)
+                          else setShowSignInPrompt(true)
+                        }}
+                        disabled={isBeautifying}
+                        className="gap-2"
+                      >
+                        <Wand2 className="size-4" />
+                        <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={handlePresent} className="gap-2">
+                      <Presentation className="size-4" />
+                      <span>Present</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
+                      <Download className="size-4" />
+                      <span>Export HTML</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
+                      <Download className="size-4" />
+                      <span>Export PDF</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
+                      <FileText className="size-4" />
+                      <span>Export Markdown</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
+                      <FileText className="size-4" />
+                      <span>Export for Google Docs</span>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -2919,28 +2920,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           </div>
 
           {/* Right side actions */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* History - hidden on small mobile */}
-            <button
-              onClick={() => togglePanel('versions')}
-              className={`p-2 rounded-full transition-colors hidden sm:block ${
-                activePanel === 'versions' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Version history"
-            >
-              <Clock className="size-5" />
-            </button>
-
-            {/* Appendix - hidden on small mobile */}
-            <button
-              onClick={() => togglePanel('appendix')}
-              className={`p-2 rounded-full transition-colors hidden sm:block ${
-                activePanel === 'appendix' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Appendix files"
-            >
-              <Paperclip className="size-5" />
-            </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Collaborators */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="flex items-center -space-x-2">
+                  <Avatars />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-64">
+                <CollaboratorsList />
+              </PopoverContent>
+            </Popover>
 
             {/* Comments */}
             <button
@@ -2948,82 +2939,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               className={`p-2 rounded-full transition-colors ${
                 activePanel === 'comments' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
-              title="Open comment history"
+              title="Comments"
             >
-              <MessageSquare className="size-5" />
+              <MessageSquare className="size-4" />
             </button>
 
             {/* Docsmith chat */}
             <button
               onClick={() => togglePanel('chat')}
               className={`p-2 rounded-full transition-colors ${
-                activePanel === 'chat'
-                  ? 'bg-accent-soft text-accent'
-                  : 'hover:bg-secondary text-muted-foreground'
+                activePanel === 'chat' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
               title="Chat with Docsmith"
             >
-              <Sparkles className="size-5" />
+              <Sparkles className="size-4" />
             </button>
 
-            {/* Collaborators - hidden on mobile */}
-            <div className="hidden sm:block">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="flex items-center -space-x-2 px-2">
-                    <Avatars />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-64">
-                  <CollaboratorsList />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            {/* Publish button — owner only, hidden in shared/read-only mode.
-                Lets the user host this doc as a public page at /site/<slug>. */}
-            {!isShared && user && document.owner_id === user.id && (
-              <PublishPopover
-                documentId={document.id}
-                documentTitle={document.title}
-                publishedSlug={document.published_slug}
-                publishedAt={document.published_at}
-                onPublishedChange={(slug, publishedAt) =>
-                  setDocument((prev) => ({
-                    ...prev,
-                    published_slug: slug,
-                    published_at: publishedAt,
-                  }))
-                }
-                autoOpen={autoOpenPublish}
-              />
-            )}
-
-            {/* Beautify with AI — quick action beside publish/share. */}
-            {!isShared && (
-              <button
-                onClick={() => {
-                  if (isBeautifying) return
-                  if (user) {
-                    setShowBeautifyDialog(true)
-                  } else {
-                    setShowSignInPrompt(true)
-                  }
-                }}
-                disabled={isBeautifying}
-                className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                title={isBeautifying ? 'Beautifying document...' : 'Beautify with AI'}
-                aria-label={isBeautifying ? 'Beautifying document' : 'Beautify with AI'}
-              >
-                {isBeautifying ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Wand2 className="size-4" />
-                )}
-              </button>
-            )}
-
-            {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
+            {/* Share button */}
             <button
               onClick={() => {
                 if (user) {
@@ -3131,8 +3063,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             {user ? (
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className="hidden sm:flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-accent/30 transition-all">
-                    {user.email?.[0].toUpperCase() || 'U'}
+                  <button className="flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-accent/30 transition-all overflow-hidden">
+                    {user.user_metadata?.avatar_url ? (
+                      <img
+                        src={user.user_metadata.avatar_url}
+                        alt=""
+                        className="size-8 rounded-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      (user.user_metadata?.full_name?.[0] || user.email?.[0] || 'U').toUpperCase()
+                    )}
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-56 p-2">
@@ -3152,7 +3093,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             ) : (
               <a
                 href={`/auth/login?redirect=${encodeURIComponent(claimRedirectPath)}`}
-                className="hidden sm:flex items-center gap-1 px-3 py-1.5 text-sm text-foreground hover:bg-secondary rounded-full transition-colors"
+                className="flex items-center gap-1 px-3 py-1.5 text-sm text-foreground hover:bg-secondary rounded-full transition-colors"
               >
                 Sign in
               </a>
@@ -3194,111 +3135,52 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-muted">
           <div className="w-full min-w-0 p-2 sm:p-6">
-            {/* Renderer toggle. Renamed from "Iframe / Shadow" to user-
-                facing labels so import users discover that block editing
-                is one click away. Tooltip carries the technical detail. */}
-            <div className="mb-2 flex justify-end items-center gap-2 text-xs">
-              <span className="text-muted-foreground hidden sm:inline">
-                View mode:
-              </span>
-              <div className="flex gap-1">
-                {!document.is_blank && (
-                  <button
-                    onClick={() => updateRenderMode('iframe')}
-                    className={`rounded px-2 py-1 transition-colors ${
-                      effectiveRenderMode === 'iframe'
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-secondary'
-                    }`}
-                    title="Faithful render — uses an iframe so imported scripts (Tailwind, Chart.js, etc.) run as authored. Block editing is disabled in this mode."
-                  >
-                    Standard
-                  </button>
-                )}
-                <button
-                  onClick={() => updateRenderMode('shadow')}
-                  className={`rounded px-2 py-1 transition-colors ${
-                    effectiveRenderMode === 'shadow'
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:bg-secondary'
-                  }`}
-                  title="Block editing — Notion-style hover handles, slash menu, add/delete/move blocks. Some heavily-scripted imported docs may render imperfectly in this mode."
-                >
-                  Block edit
-                </button>
-              </div>
-            </div>
-            {effectiveRenderMode === 'iframe' ? (
-              <IframeDocViewer
-                documentId={document.id}
-                html={document.html_content}
-                regions={regionsMap}
-                onRegionChange={isShared ? undefined : handleRegionChange}
-                onRegionFocus={handleRegionFocus}
-                activeRegion={showRegionOutlines ? activeRegion : null}
-                readOnly={isShared}
-                regionsWithComments={regionsWithComments}
-                commentHighlights={commentHighlights}
-                onContextMenu={handleContextMenu}
-                onCommentHighlightClick={(commentId) => {
-                  setActiveCommentId(commentId)
-                  setActivePanel('comments')
-                }}
-                onSelectionChange={setCurrentSelection}
-                activeHighlightCommentId={activeCommentId}
-                isBlank={document.is_blank ?? false}
-              />
-            ) : (
-              <>
-                <ShadowDomViewer
-                  documentId={document.id}
-                  html={document.html_content}
-                  regions={regionsMap}
-                  onRegionChange={isShared ? undefined : handleRegionChange}
-                  onRegionFocus={handleRegionFocus}
-                  activeRegion={showRegionOutlines ? activeRegion : null}
-                  readOnly={isShared}
-                  regionsWithComments={regionsWithComments}
-                  commentHighlights={commentHighlights}
-                  onContextMenu={handleContextMenu}
-                  onCommentHighlightClick={(commentId) => {
-                    setActiveCommentId(commentId)
-                    setActivePanel('comments')
-                  }}
-                  onSelectionChange={setCurrentSelection}
-                  activeHighlightCommentId={activeCommentId}
-                  onShadowRootReady={handleShadowRootReady}
-                  isBlank={document.is_blank ?? false}
-                  onOrphanPlaceholder={handleOrphanPlaceholder}
-                  onPasteImage={handlePasteImage}
-                  onDropImages={handleDropImages}
-                />
+            <ShadowDomViewer
+              documentId={document.id}
+              html={document.html_content}
+              regions={regionsMap}
+              onRegionChange={isShared || isReviewing ? undefined : handleRegionChange}
+              onRegionFocus={handleRegionFocus}
+              activeRegion={showRegionOutlines ? activeRegion : null}
+              readOnly={isShared || isReviewing}
+              regionsWithComments={regionsWithComments}
+              commentHighlights={commentHighlights}
+              onContextMenu={handleContextMenu}
+              onCommentHighlightClick={(commentId) => {
+                setActiveCommentId(commentId)
+                setActivePanel('comments')
+              }}
+              onSelectionChange={setCurrentSelection}
+              activeHighlightCommentId={activeCommentId}
+              onShadowRootReady={handleShadowRootReady}
+              isBlank={document.is_blank ?? false}
+              onOrphanPlaceholder={handleOrphanPlaceholder}
+              onPasteImage={handlePasteImage}
+              onDropImages={handleDropImages}
+            />
 
-                {/* Block controls for Notion-like editing experience (Phase 1).
-                    Only available in shadow-DOM mode — they read element
-                    bounds from the same document tree, which the iframe
-                    renderer doesn't expose to React. */}
-                {!isShared && (
-                  <BlockControls
-                    regionKey={hoveredRegion || activeRegion}
-                    bounds={hoveredBounds}
-                    isActive={activeRegion === hoveredRegion}
-                    onDragStart={(key) => {
-                      // True drag-and-drop reorder lives in PR3-B
-                      // (needs @dnd-kit + cross-shadow-DOM coord
-                      // translation). Until then, treat the drag
-                      // handle as a second affordance for the block
-                      // menu — at least it does something visible
-                      // and discoverable instead of silently failing.
-                      handleMenuOpen(key)
-                    }}
-                    onMenuOpen={handleMenuOpen}
-                    onAddBlockBelow={handleAddBlockBelow}
-                    onMouseEnter={pinHover}
-                    onMouseLeave={unpinHover}
-                  />
-                )}
-              </>
+            {/* Block controls — only in editing mode */}
+            {!isShared && !isReviewing && (
+              <BlockControls
+                regionKey={hoveredRegion || activeRegion}
+                bounds={hoveredBounds}
+                isActive={!!(activeRegion && activeRegion === hoveredRegion)}
+                onDragStart={(key) => {
+                  handleMenuOpen(key)
+                }}
+                onMenuOpen={handleMenuOpen}
+                onAddBlockBelow={handleAddBlockBelow}
+                onComment={(key) => {
+                  setCommentDialog({
+                    x: (hoveredBounds?.right ?? 0) + 20,
+                    y: hoveredBounds?.top ?? 0,
+                    regionKey: key,
+                    selectedText: '',
+                  })
+                }}
+                onMouseEnter={pinHover}
+                onMouseLeave={unpinHover}
+              />
             )}
           </div>
         </div>
@@ -3327,6 +3209,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               refreshKey={commentRefreshKey}
               onCommentCardClick={(commentId) => {
                 setActiveCommentId(commentId)
+              }}
+              regionsMap={regionsMap}
+              onApplyRevision={async (regionKey, content) => {
+                await updateRegion(document.id, regionKey, content)
+                setDocument((prev) => ({
+                  ...prev,
+                  regions: prev.regions.map((r) =>
+                    r.region_key === regionKey ? { ...r, content } : r,
+                  ),
+                }))
               }}
             />
           </aside>

@@ -18,7 +18,7 @@ import {
   IndentDecrease,
   RemoveFormatting,
   ChevronDown,
-  Check
+  Check,
 } from 'lucide-react'
 import {
   DropdownMenu,
