@@ -361,10 +361,10 @@ export function ShadowDomViewer({
            was visually overwhelming and made the editor feel like a
            form, not a doc. */
         [data-editable-region] {
-          outline: 1px solid transparent;
-          outline-offset: 1px;
-          transition: outline-color 0.12s ease, background-color 0.12s ease;
-          border-radius: 3px;
+          outline: 2px solid transparent;
+          outline-offset: 2px;
+          transition: outline-color 0.15s ease, background-color 0.15s ease;
+          border-radius: 4px;
           min-height: 1em;
           cursor: text;
           caret-color: hsl(20 20% 9%);
@@ -387,19 +387,22 @@ export function ShadowDomViewer({
           background-color: rgba(55, 53, 47, 0.04);
         }
 
-        /* Focused / actively editing — slightly stronger background +
-           a hairline outline for keyboard-focus discoverability.
-           Pulls in the same warm cream palette so it doesn't read as
-           "this is a form input". */
+        /* Focused / actively editing — blue ring matching the active
+           state so clicking and typing feel continuous. */
         [data-editable-region]:focus {
-          outline-color: rgba(55, 53, 47, 0.18);
-          background-color: rgba(55, 53, 47, 0.05);
+          outline: 2px solid hsl(217 91% 60%);
+          outline-offset: 2px;
+          background-color: hsl(217 91% 60% / 0.06);
+          border-radius: 4px;
         }
 
-        /* Active region (clicked but not focused) — same as focus. */
+        /* Active region — salient highlight so the user clearly sees
+           which block is selected and where the action buttons apply. */
         [data-editable-region].active {
-          outline-color: rgba(55, 53, 47, 0.18);
-          background-color: rgba(55, 53, 47, 0.05);
+          outline: 2px solid hsl(217 91% 60%);
+          outline-offset: 2px;
+          background-color: hsl(217 91% 60% / 0.06);
+          border-radius: 4px;
         }
         
         /* Saving indicator */

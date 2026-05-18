@@ -292,6 +292,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
+  const [activeBounds, setActiveBounds] = useState<DOMRect | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
 
   // Auto-open the right surface for whichever deep-link param landed.
@@ -780,7 +781,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const handleRegionFocus = useCallback((regionKey: string | null) => {
     setActiveRegion(regionKey)
+    if (regionKey && shadowRootRef.current) {
+      const el = shadowRootRef.current.querySelector(
+        `[data-editable-region="${CSS.escape(regionKey)}"]`,
+      ) as HTMLElement | null
+      setActiveBounds(el ? el.getBoundingClientRect() : null)
+    } else {
+      setActiveBounds(null)
+    }
   }, [])
+
+  // Keep activeBounds fresh on scroll so BlockControls stays glued.
+  useEffect(() => {
+    if (!activeRegion) return
+    const refresh = () => {
+      const root = shadowRootRef.current
+      if (!root) return
+      const el = root.querySelector(
+        `[data-editable-region="${CSS.escape(activeRegion)}"]`,
+      ) as HTMLElement | null
+      if (el) setActiveBounds(el.getBoundingClientRect())
+    }
+    window.addEventListener('scroll', refresh, { passive: true, capture: true })
+    return () => window.removeEventListener('scroll', refresh, { capture: true } as EventListenerOptions)
+  }, [activeRegion])
 
   const handleContextMenu = useCallback((e: {
     x: number
@@ -3302,25 +3326,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             {!isShared && !isReviewing && (
               <BlockControls
                 regionKey={hoveredRegion || activeRegion}
-                bounds={hoveredBounds}
-                isActive={!!(activeRegion && activeRegion === hoveredRegion)}
+                bounds={hoveredBounds || activeBounds}
+                isActive={!!(activeRegion && (activeRegion === hoveredRegion || !hoveredRegion))}
                 onDragStart={(key) => {
                   handleMenuOpen(key)
                 }}
                 onMenuOpen={handleMenuOpen}
                 onAddBlockBelow={handleAddBlockBelow}
                 onComment={(key) => {
+                  const b = hoveredBounds || activeBounds
                   setCommentDialog({
-                    x: (hoveredBounds?.right ?? 0) + 20,
-                    y: hoveredBounds?.top ?? 0,
+                    x: (b?.right ?? 0) + 20,
+                    y: b?.top ?? 0,
                     regionKey: key,
                     selectedText: '',
                   })
                 }}
                 onRefine={(key) => {
+                  const b = hoveredBounds || activeBounds
                   setRefineDialog({
-                    x: (hoveredBounds?.right ?? 0) + 20,
-                    y: hoveredBounds?.top ?? 0,
+                    x: (b?.right ?? 0) + 20,
+                    y: b?.top ?? 0,
                     regionKey: key,
                     originalContent: regionsMap[key] || '',
                     selectedText: '',
