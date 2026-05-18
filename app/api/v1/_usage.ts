@@ -38,6 +38,34 @@ export const USAGE = {
     'GET    /api/v1/docs/:id/versions': 'List version history.',
     'POST   /api/v1/docs/:id/versions': 'Capture a (optionally named) version.',
     'POST   /api/v1/docs/:id/versions/:versionId/restore': 'Restore a previous version.',
+    'GET    /api/v1/docs/:id/activity':
+      'Recent activity (comments, versions, edits). ?since=, ?type=, ?limit=.',
+    'POST   /api/v1/docs/:id/webhooks': 'Subscribe a callback URL to this doc (doc token ok).',
+    'GET    /api/v1/docs/:id/webhooks': "List this document's webhooks.",
+    'DELETE /api/v1/docs/:id/webhooks/:webhookId': 'Revoke a per-doc webhook.',
+    'POST   /api/v1/webhooks':
+      'Register a webhook (agent key). Omit document_id to watch every doc you own.',
+    'GET    /api/v1/webhooks': 'List your webhooks.',
+    'DELETE /api/v1/webhooks/:webhookId': 'Revoke a webhook.',
+  },
+  webhooks: {
+    about:
+      'Register a callback URL to be notified of changes — new comments, ' +
+      'replies, resolves, versions, content edits. The activity feed ' +
+      '(GET .../activity) is the pull-based equivalent.',
+    delivery:
+      'On an event the server POSTs a JSON payload to the URL. Verify it ' +
+      'with HMAC-SHA256 over the raw body, keyed by the signing_secret ' +
+      'returned once at registration — header X-HtmlDocs-Signature.',
+    event_types: [
+      'comment.created',
+      'comment.updated',
+      'comment.deleted',
+      'comment.resolved',
+      'comment.unresolved',
+      'version.created',
+      'document.updated',
+    ],
   },
   notes: [
     'A PUT replaces the document and re-derives every region key, so comments ' +
