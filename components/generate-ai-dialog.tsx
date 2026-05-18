@@ -53,16 +53,6 @@ const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
 
-const PAGE_FORMATS = [
-  { id: 'doc', label: 'Document', description: 'Long-form with sidebar navigation' },
-  { id: 'one-pager', label: 'One-pager', description: 'Single-page, no sidebar' },
-  { id: 'report', label: 'Report', description: 'Data-rich with charts and tables' },
-  { id: 'guide', label: 'Guide', description: 'Step-by-step with callouts' },
-  { id: 'presentation', label: 'Presentation', description: 'Slide-style sections' },
-] as const
-
-type PageFormatId = (typeof PAGE_FORMATS)[number]['id']
-
 type ModalStep = 'form' | 'analyzing' | 'asking' | 'refining' | 'review'
 
 interface QAEntry {
@@ -95,7 +85,6 @@ export function GenerateAiDialog({
   const [error, setError] = useState('')
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
   const [progressStep, setProgressStep] = useState(0)
-  const [format, setFormat] = useState<PageFormatId>('doc')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Multi-step refine state
@@ -139,7 +128,6 @@ export function GenerateAiDialog({
     onOpenChange(false)
     setTitle('')
     setPrompt('')
-    setFormat('doc')
     setAppendix([])
     setError('')
     setProgressStep(0)
@@ -289,11 +277,7 @@ export function GenerateAiDialog({
         mimeType,
         content,
       }))
-      const selectedFormat = PAGE_FORMATS.find((f) => f.id === format)
-      const formatPrefix = selectedFormat && format !== 'doc'
-        ? `[Page format: ${selectedFormat.label} — ${selectedFormat.description}]\n\n`
-        : ''
-      const document = await generateDocumentWithAi(formatPrefix + prompt, title, payload)
+      const document = await generateDocumentWithAi(prompt, title, payload)
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -365,30 +349,6 @@ export function GenerateAiDialog({
                     disabled={isLoading}
                     className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm"
                   />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[13px] font-medium">Format</label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PAGE_FORMATS.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setFormat(f.id)}
-                        disabled={isLoading}
-                        className={`text-xs px-2.5 py-1 rounded-full border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                          format === f.id
-                            ? 'border-accent bg-accent/10 text-accent font-medium'
-                            : 'border-border text-muted-foreground hover:text-foreground hover:border-foreground/30'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {PAGE_FORMATS.find((f) => f.id === format)?.description}
-                  </p>
                 </div>
 
                 <div className="space-y-1">
