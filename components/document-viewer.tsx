@@ -23,9 +23,7 @@ import { SidePanelResizer } from '@/components/side-panel-resizer'
 import { LoadingFallback } from '@/components/collaboration/room'
 import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { ContextMenu } from '@/components/context-menu'
-import { CommentInputDialog, type CommentAction } from '@/components/comment-input-dialog'
-import { refineRegionWithComment, answerSingleComment } from '@/lib/actions/comment-ai'
-import { getDocumentMarkdown } from '@/lib/ai/document-context'
+import { CommentInputDialog } from '@/components/comment-input-dialog'
 // SuggestionPanel removed — Suggest Edits was non-functional and confused
 // users. Re-introduce when there's an actual suggest-edits flow worth
 // shipping, including server actions for accept/reject and a real auth
@@ -743,73 +741,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setContextMenu(e)
   }, [])
 
-  const handleCommentSubmit = useCallback(async (content: string, action: CommentAction) => {
+  const handleCommentSubmit = useCallback(async (content: string) => {
     if (!commentDialog) return
 
-    if (action === 'refine') {
-      const regionContent = regionsMap[commentDialog.regionKey] || ''
-      const markdown = await getDocumentMarkdown(document.id, document.title)
-      const result = await refineRegionWithComment(
-        document.id,
-        commentDialog.regionKey,
-        regionContent,
-        content,
-        markdown,
-      )
-      setCommentDialog(null)
-      if (!result.ok) {
-        toast.error(result.error)
-        return
-      }
-      await updateRegion(document.id, commentDialog.regionKey, result.content)
-      setDocument((prev) => ({
-        ...prev,
-        regions: prev.regions.map((r) =>
-          r.region_key === commentDialog.regionKey ? { ...r, content: result.content } : r,
-        ),
-      }))
-      toast.success('Section refined based on your feedback.')
-      return
-    }
-
-    if (action === 'answer') {
-      const markdown = await getDocumentMarkdown(document.id, document.title)
-      const result = await answerSingleComment(
-        document.id,
-        commentDialog.regionKey,
-        content,
-        markdown,
-      )
-      setCommentDialog(null)
-      if (!result.ok) {
-        toast.error(result.error)
-        return
-      }
-      // Create comment with the question, then add AI reply
-      const commentResult = await createComment(
-        document.id,
-        commentDialog.regionKey,
-        content,
-        undefined,
-        commentDialog.selectedText,
-        commentDialog.anchorOffset,
-      )
-      if (commentResult.ok) {
-        // Create the AI reply as a child comment
-        await createComment(
-          document.id,
-          commentDialog.regionKey,
-          result.answer,
-          commentResult.comment.id,
-        )
-        setCommentRefreshKey((k) => k + 1)
-        refreshCommentsEverywhere()
-      }
-      toast.success('Question answered.')
-      return
-    }
-
-    // Default: just leave a comment
     const result = await createComment(
       document.id,
       commentDialog.regionKey,
@@ -844,8 +778,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
     setCommentRefreshKey((k) => k + 1)
     setCommentDialog(null)
+    setActivePanel('comments')
     refreshCommentsEverywhere()
-  }, [commentDialog, document.id, document.title, regionsMap, refreshCommentsEverywhere])
+  }, [commentDialog, document.id, refreshCommentsEverywhere])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
     // Disable editing for shared documents
