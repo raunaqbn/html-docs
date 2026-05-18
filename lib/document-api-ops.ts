@@ -1,0 +1,178 @@
+/**
+ * Document operations for the agent-facing API (`/api/v1/docs`).
+ *
+ * This is a PLAIN module — deliberately NOT a `'use server'` file. Everything
+ * here runs with the Supabase admin client and performs NO per-user auth
+ * check; the API routes that import it do their own token-gating first.
+ * Exporting these from `lib/actions/documents.ts` (a `'use server'` module)
+ * would turn them into unauthenticated RPC endpoints reachable from the
+ * browser — a security hole. Keeping them in a non-action module means they
+ * can only ever be called from server code (the API route handlers).
+ */
+
+import type { createAdminClient } from '@/lib/supabase/admin'
+import { parseHtml } from '@/lib/html-parser'
+import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
+import { bustDocumentCache } from '@/lib/actions/documents'
+
+type AdminClient = ReturnType<typeof createAdminClient>
+
+const REGIONS_PAGE_SIZE = 1000
+const REGIONS_INSERT_BATCH = 500
+
+/** Page through `editable_regions` (Supabase caps a single query at 1000 rows). */
+async function fetchAllRegionsAdmin(
+  admin: AdminClient,
+  documentId: string,
+): Promise<Array<{ region_key: string; content: string }>> {
+  const all: Array<{ region_key: string; content: string }> = []
+  let from = 0
+  while (true) {
+    const { data, error } = await admin
+      .from('editable_regions')
+      .select('region_key, content')
+      .eq('document_id', documentId)
+      .order('region_key', { ascending: true })
+      .range(from, from + REGIONS_PAGE_SIZE - 1)
+    if (error) throw error
+    if (!data || data.length === 0) break
+    all.push(...(data as Array<{ region_key: string; content: string }>))
+    if (data.length < REGIONS_PAGE_SIZE) break
+    from += REGIONS_PAGE_SIZE
+  }
+  return all
+}
+
+/** Insert region rows in chunks to stay under the ~1 MB request body limit. */
+async function insertRegionsBatched(
+  admin: AdminClient,
+  rows: Array<{ document_id: string; region_key: string; content: string }>,
+) {
+  for (let i = 0; i < rows.length; i += REGIONS_INSERT_BATCH) {
+    const chunk = rows.slice(i, i + REGIONS_INSERT_BATCH)
+    const { error } = await admin.from('editable_regions').insert(chunk)
+    if (error) throw error
+  }
+}
+
+/**
+ * Capture the document's CURRENT state as a new `document_versions` row.
+ *
+ * Call this BEFORE replacing content so an API-driven update is restorable
+ * from the version history panel, exactly like a manual edit. The snapshot is
+ * auto-style: `name` is null (the UI shows a timestamp label) and `created_by`
+ * is null (no user session — the caller is an API token).
+ */
+export async function snapshotDocumentVersion(
+  admin: AdminClient,
+  documentId: string,
+): Promise<number | null> {
+  const { data: document, error: docError } = await admin
+    .from('documents')
+    .select('id, title, html_content')
+    .eq('id', documentId)
+    .single()
+
+  if (docError || !document) {
+    console.error('[document-api-ops] snapshot document read error:', docError)
+    return null
+  }
+
+  let regions: Array<{ region_key: string; content: string }> = []
+  try {
+    regions = await fetchAllRegionsAdmin(admin, documentId)
+  } catch (error) {
+    console.error('[document-api-ops] snapshot regions read error:', error)
+    return null
+  }
+
+  const { data: versionData, error: versionError } = await admin
+    .from('document_versions')
+    .select('version_number')
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+    .limit(1)
+
+  if (versionError) {
+    console.error('[document-api-ops] snapshot version lookup error:', versionError)
+    return null
+  }
+
+  const nextVersion = (versionData?.[0]?.version_number || 0) + 1
+  const { error: insertError } = await admin
+    .from('document_versions')
+    .insert({
+      document_id: documentId,
+      version_number: nextVersion,
+      snapshot: {
+        title: document.title,
+        html_content: document.html_content,
+        regions: regions.map((region) => ({
+          region_key: region.region_key,
+          content: region.content,
+        })),
+      },
+      name: null,
+      created_by: null,
+    })
+
+  if (insertError) {
+    console.error('[document-api-ops] snapshot insert error:', insertError)
+    return null
+  }
+
+  return nextVersion
+}
+
+/**
+ * Replace a document's entire content with freshly-parsed HTML.
+ *
+ * Reruns the Tailwind precompile + region parser on `rawHtml`, overwrites the
+ * shell, then deletes and re-inserts every `editable_regions` row.
+ *
+ * NOTE: a full replace re-derives every `region_key`, so any comments anchored
+ * to the old keys become orphaned — the same trade-off as `redetectRegions`.
+ * That is acceptable for API-created docs (the API caller owns the content).
+ */
+export async function replaceDocumentContent(
+  admin: AdminClient,
+  documentId: string,
+  rawHtml: string,
+  title?: string,
+): Promise<void> {
+  const preparedHtml = await precompileTailwindForHtml(rawHtml)
+  // Trust existing content's inline scripts — the doc already lives in our DB
+  // and the API caller is token-authorized (same posture as redetectRegions).
+  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+
+  const update: { html_content: string; updated_at: string; title?: string } = {
+    html_content: shellHtml,
+    updated_at: new Date().toISOString(),
+  }
+  if (typeof title === 'string' && title.trim()) {
+    update.title = title.trim()
+  }
+
+  const { error: updateError } = await admin
+    .from('documents')
+    .update(update)
+    .eq('id', documentId)
+  if (updateError) throw updateError
+
+  const { error: deleteError } = await admin
+    .from('editable_regions')
+    .delete()
+    .eq('document_id', documentId)
+  if (deleteError) throw deleteError
+
+  const regionInserts = Object.entries(regions).map(([regionKey, content]) => ({
+    document_id: documentId,
+    region_key: regionKey,
+    content,
+  }))
+  if (regionInserts.length > 0) {
+    await insertRegionsBatched(admin, regionInserts)
+  }
+
+  await bustDocumentCache(documentId)
+}
