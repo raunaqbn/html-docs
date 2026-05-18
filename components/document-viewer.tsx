@@ -29,6 +29,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 // shipping, including server actions for accept/reject and a real auth
 // model. The component still exists at components/suggestions/suggestion-panel.tsx.
 // import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
+import { RefinePanel } from '@/components/refine-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { AppendixPanel } from '@/components/appendix/appendix-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
@@ -454,6 +455,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     regionKey: string
     selectedText: string
     anchorOffset?: number
+  } | null>(null)
+  const [refinePanel, setRefinePanel] = useState<{
+    regionKey: string
+    originalContent: string
+    selectedText: string
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -2491,6 +2497,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             })
             setContextMenu(null)
           }}
+          onRefine={() => {
+            setRefinePanel({
+              regionKey: contextMenu.regionKey,
+              originalContent: regionsMap[contextMenu.regionKey] || '',
+              selectedText: contextMenu.selectedText,
+            })
+            setContextMenu(null)
+          }}
         />
       )}
 
@@ -2526,6 +2540,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
           onSubmit={handleCommentSubmit}
           onCancel={() => setCommentDialog(null)}
         />
+      )}
+
+      {refinePanel && (
+        <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/20">
+          <div className="w-[480px] max-h-[80vh] rounded-lg border bg-card shadow-xl overflow-hidden flex flex-col" style={{ borderColor: 'var(--border)' }}>
+            <RefinePanel
+              regionKey={refinePanel.regionKey}
+              originalContent={refinePanel.originalContent}
+              selectedText={refinePanel.selectedText}
+              onClose={() => setRefinePanel(null)}
+              onAccept={(regionKey, newContent) => {
+                handleRegionChange(regionKey, newContent)
+              }}
+            />
+          </div>
+        </div>
       )}
 
       <ShareDialog
