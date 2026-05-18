@@ -1,0 +1,211 @@
+/**
+ * Auth resolver for the v1 collaboration API.
+ *
+ * Every v1 route calls `resolveDocAuth` first. It resolves a request to
+ * an authorization context against one document, supporting two modes:
+ *
+ *  1. Agent API key — `Authorization: Bearer hdk_…` (or `x-api-key`).
+ *     The key is bound to a user account; the agent acts AS that user
+ *     and may touch any doc the user owns or collaborates on.
+ *  2. Per-doc share token — `x-doc-token` header or `?token=`. Grants
+ *     access to the single doc whose share_token / share_code matches.
+ *
+ * Both modes carry a named agent identity (default 'Agent', or the
+ * key's agent_name, overridable per request with `x-agent-name`) so
+ * comments and versions made via the API are attributed to the agent.
+ *
+ * This is a plain module — not 'use server'. It is imported only by API
+ * route handlers, which run server-side.
+ */
+
+import { NextRequest } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { hashApiKey } from '@/lib/agent-keys'
+
+type AdminClient = ReturnType<typeof createAdminClient>
+
+/** Agent name length cap — it is attacker-controlled (header / key field). */
+const MAX_AGENT_NAME_LEN = 60
+
+export interface ApiDocument {
+  id: string
+  owner_id: string | null
+  share_token: string | null
+  share_code: string | null
+  share_can_edit: boolean | null
+  title: string | null
+  visibility: string | null
+}
+
+export type ApiAuthContext =
+  | {
+      ok: true
+      /** 'doc-token' = per-doc share token; 'agent-key' = account key. */
+      mode: 'doc-token' | 'agent-key'
+      admin: AdminClient
+      document: ApiDocument
+      /** The key owner's user id, or null for token auth. */
+      userId: string | null
+      /** Named agent identity for attributing comments / versions. */
+      agentName: string
+      /** Stable per-caller id for rate-limiting (never the raw secret). */
+      credentialId: string
+    }
+  | { ok: false; status: number; error: string }
+
+/** Sanitize an attacker-supplied agent name: trim, collapse, length-cap. */
+function cleanAgentName(raw: string | null | undefined, fallback: string): string {
+  const trimmed = (raw || '').replace(/\s+/g, ' ').trim()
+  if (!trimmed) return fallback
+  return trimmed.slice(0, MAX_AGENT_NAME_LEN)
+}
+
+function bearerToken(req: NextRequest): string {
+  const auth = req.headers.get('authorization') || ''
+  const m = auth.match(/^Bearer\s+(.+)$/i)
+  if (m) return m[1].trim()
+  return (req.headers.get('x-api-key') || '').trim()
+}
+
+function docToken(req: NextRequest): string {
+  return (
+    req.headers.get('x-doc-token')?.trim() ||
+    req.nextUrl.searchParams.get('token')?.trim() ||
+    ''
+  )
+}
+
+const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility'
+
+/**
+ * Resolve a request to an authorization context for one document.
+ *
+ * `need` is the access level the calling route requires — 'read' for
+ * GETs, 'write' for mutations. Returns `{ ok: false, status, error }`
+ * with the HTTP status the route should send on any failure.
+ */
+export async function resolveDocAuth(
+  req: NextRequest,
+  documentId: string,
+  need: 'read' | 'write',
+): Promise<ApiAuthContext> {
+  const admin = createAdminClient()
+  const key = bearerToken(req)
+  const token = docToken(req)
+
+  if (!key && !token) {
+    return {
+      ok: false,
+      status: 401,
+      error:
+        'Missing credentials. Send an agent key as `Authorization: Bearer hdk_…` ' +
+        'or a doc share token as the `x-doc-token` header / `?token=` query param.',
+    }
+  }
+
+  const headerAgentName = req.headers.get('x-agent-name')
+
+  // --- Mode 1: agent API key (takes precedence when both are present) ---
+  if (key) {
+    const { data: keyRow } = await admin
+      .from('agent_api_keys')
+      .select('id, user_id, agent_name, revoked_at')
+      .eq('key_hash', hashApiKey(key))
+      .maybeSingle()
+
+    if (!keyRow || keyRow.revoked_at) {
+      return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
+    }
+
+    // Best-effort usage timestamp — never blocks the request.
+    void admin
+      .from('agent_api_keys')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', keyRow.id)
+
+    const { data: doc } = await admin
+      .from('documents')
+      .select(DOC_COLUMNS)
+      .eq('id', documentId)
+      .maybeSingle()
+
+    // 404 (not 403) for a doc the key can't reach — don't leak existence.
+    if (!doc) {
+      return { ok: false, status: 404, error: 'Document not found.' }
+    }
+
+    const document = doc as ApiDocument
+    let authorized = document.owner_id === keyRow.user_id
+
+    if (!authorized) {
+      // Fall back to an explicit collaborator grant.
+      const { data: collab } = await admin
+        .from('document_collaborators')
+        .select('role')
+        .eq('document_id', documentId)
+        .eq('user_id', keyRow.user_id)
+        .maybeSingle()
+      if (collab) {
+        authorized =
+          need === 'read' || collab.role === 'editor' || collab.role === 'admin'
+      }
+    }
+
+    if (!authorized) {
+      return { ok: false, status: 404, error: 'Document not found.' }
+    }
+
+    return {
+      ok: true,
+      mode: 'agent-key',
+      admin,
+      document,
+      userId: keyRow.user_id,
+      agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
+      credentialId: `key:${keyRow.id}`,
+    }
+  }
+
+  // --- Mode 2: per-doc share token ---
+  const { data: doc } = await admin
+    .from('documents')
+    .select(DOC_COLUMNS)
+    .eq('id', documentId)
+    .maybeSingle()
+
+  if (!doc) {
+    return { ok: false, status: 404, error: 'Document not found.' }
+  }
+
+  const document = doc as ApiDocument
+  const tokenMatches =
+    token === document.share_token || token === document.share_code
+  if (!tokenMatches) {
+    return { ok: false, status: 403, error: 'Invalid token for this document.' }
+  }
+
+  // A share token always grants read. For writes: anonymous docs (no
+  // owner) treat the token as an edit grant — the same posture the
+  // create/replace API has always had. For a human-owned doc, a token
+  // write is allowed only when the owner has enabled link editing
+  // (`share_can_edit`), so a view-only share link stays view-only.
+  if (need === 'write' && document.owner_id != null && !document.share_can_edit) {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        'This document is shared read-only. The owner must enable link editing ' +
+        '(share_can_edit) before it can be modified with a share token.',
+    }
+  }
+
+  return {
+    ok: true,
+    mode: 'doc-token',
+    admin,
+    document,
+    userId: null,
+    agentName: cleanAgentName(headerAgentName, 'Agent'),
+    credentialId: `token:${document.id}`,
+  }
+}

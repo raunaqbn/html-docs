@@ -46,12 +46,15 @@ import { getDocumentMarkdown } from '@/lib/ai/document-context'
 
 const DOCSMITH_NAME = 'Docsmith'
 
-// True for replies authored by the AI: NULL author_id (admin
-// inserted the row) AND the reserved name. Don't simplify to a
-// name-only check — a future user could in theory type "Docsmith"
-// and we don't want to special-case theirs.
-function isDocsmithReply(c: Comment): boolean {
-  return c.author_id === null && c.author_name === DOCSMITH_NAME
+// True for comments authored by an AI agent — both the built-in
+// "Docsmith" assistant and external agents acting via the v1 API.
+// `author_type` is the explicit signal; the name check is a fallback
+// for legacy Docsmith rows created before the column existed.
+function isAgentAuthor(c: Comment): boolean {
+  return (
+    c.author_type === 'agent' ||
+    (c.author_id === null && c.author_name === DOCSMITH_NAME)
+  )
 }
 
 interface CommentPanelProps {
@@ -233,14 +236,30 @@ function CommentCard({
         {/* Header with avatar, name, date, and actions */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-full text-white text-sm font-medium shrink-0',
-              getAvatarColor(comment.author_name)
-            )}>
-              {comment.author_name.slice(0, 2).toUpperCase()}
-            </div>
+            {isAgentAuthor(comment) ? (
+              <div
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent shrink-0"
+                title="AI agent"
+              >
+                <Sparkles className="size-4" />
+              </div>
+            ) : (
+              <div className={cn(
+                'flex h-8 w-8 items-center justify-center rounded-full text-white text-sm font-medium shrink-0',
+                getAvatarColor(comment.author_name)
+              )}>
+                {comment.author_name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
             <div>
-              <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium text-foreground">{comment.author_name}</p>
+                {isAgentAuthor(comment) && (
+                  <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-accent-soft text-accent-deep">
+                    Agent
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground">
                 {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
               </p>
@@ -284,10 +303,12 @@ function CommentCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setIsEditing(true)}>
-                  <Pencil className="size-4" />
-                  Edit
-                </DropdownMenuItem>
+                {!isAgentAuthor(comment) && (
+                  <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                    <Pencil className="size-4" />
+                    Edit
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={handleCopyContext}>
                   <ClipboardCopy className="size-4" />
                   Copy context for ChatGPT/Claude
@@ -355,7 +376,7 @@ function CommentCard({
               key={reply.id}
               reply={reply}
               onUpdate={onUpdate}
-              isDocsmith={isDocsmithReply(reply)}
+              isDocsmith={isAgentAuthor(reply)}
             />
           ))}
         </div>
@@ -449,7 +470,10 @@ function ReplyItem({
 
   const handleDelete = async () => {
     setIsLoading(true)
-    if (isDocsmith) {
+    // Agent replies with a null author (Docsmith, or a token-mode API
+    // agent) go through the admin-path delete; an agent-key reply carries
+    // a real user_id and deletes like a normal comment.
+    if (isDocsmith && reply.author_id === null) {
       const ok = await deleteAiReply(reply.id)
       if (!ok) toast.error("Couldn't delete AI reply.")
     } else {

@@ -1,23 +1,63 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import {
   replaceDocumentContent,
   snapshotDocumentVersion,
+  fetchAllRegionsAdmin,
 } from '@/lib/document-api-ops'
+import { guardDocRequest, jsonError } from '../../_helpers'
 import { parseDocPayload, buildDocUrl } from '../_shared'
 
 /**
- * Agent-facing document update API.
+ * Agent-facing document read + update API.
  *
- * `PUT /api/v1/docs/:id` (and `PATCH`, an alias) replaces the content of a
- * doc created via `POST /api/v1/docs`. It is token-gated: the caller must
- * present the doc's secret share token — returned by the original POST — as
- * the `x-doc-token` header or a `?token=` query param.
+ * `GET  /api/v1/docs/:id` — read a doc's content, regions, and metadata.
+ * `PUT  /api/v1/docs/:id` — replace a doc's content wholesale.
+ * `PATCH` — alias of `PUT`.
  *
- * Only anonymous docs (`owner_id` null — the kind the create endpoint makes)
- * are updatable this way; a doc that has been claimed by a signed-in owner is
- * managed through the editor, not the API.
+ * Auth (see app/api/v1/_auth.ts): either an agent API key
+ * (`Authorization: Bearer hdk_…`) or a per-doc share token (`x-doc-token`
+ * header / `?token=`). For a human-owned doc, a token write additionally
+ * requires the owner to have enabled link editing.
+ *
+ * A `PUT` re-derives every region key, so comments anchored to the old
+ * content are orphaned — prefer `PATCH /api/v1/docs/:id/regions/:key` for
+ * targeted edits. The pre-update state is always snapshotted to version
+ * history, so a `PUT` is restorable.
  */
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id } = await params
+    const guard = await guardDocRequest(req, id, 'read')
+    if ('error' in guard) return guard.error
+    const { admin, document } = guard.ctx
+
+    const { data: full } = await admin
+      .from('documents')
+      .select('html_content, updated_at')
+      .eq('id', id)
+      .maybeSingle()
+    if (!full) return jsonError(404, 'Document not found.')
+
+    const regions = await fetchAllRegionsAdmin(admin, id)
+
+    return NextResponse.json({
+      id,
+      title: document.title,
+      visibility: document.visibility,
+      share_can_edit: Boolean(document.share_can_edit),
+      html_content: full.html_content,
+      regions,
+      updated_at: full.updated_at,
+    })
+  } catch (error) {
+    console.error('[v1/docs/:id] read failed:', error)
+    return jsonError(500, 'Failed to read document.')
+  }
+}
 
 export async function PUT(
   req: NextRequest,
@@ -25,59 +65,26 @@ export async function PUT(
 ) {
   try {
     const { id } = await params
-
-    const token =
-      req.headers.get('x-doc-token')?.trim() ||
-      req.nextUrl.searchParams.get('token')?.trim() ||
-      ''
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Missing doc token. Send it as the x-doc-token header or ?token=.' },
-        { status: 403 },
-      )
-    }
-
-    const admin = createAdminClient()
-    const { data: doc, error: lookupError } = await admin
-      .from('documents')
-      .select('id, owner_id, share_token, share_code')
-      .eq('id', id)
-      .single()
-
-    if (lookupError || !doc) {
-      return NextResponse.json({ error: 'Document not found.' }, { status: 404 })
-    }
-
-    // Mirror deleteDocumentAuthorized: only anonymous docs are token-updatable,
-    // and the token must match either the share_token or the share_code.
-    const authorized =
-      doc.owner_id == null &&
-      (token === doc.share_token || token === doc.share_code)
-    if (!authorized) {
-      return NextResponse.json(
-        { error: 'Invalid token for this document.' },
-        { status: 403 },
-      )
-    }
+    const guard = await guardDocRequest(req, id, 'write')
+    if ('error' in guard) return guard.error
+    const { admin, document, agentName } = guard.ctx
 
     const payload = await parseDocPayload(req)
-    if (!payload.ok) {
-      return NextResponse.json({ error: payload.error }, { status: payload.status })
-    }
+    if (!payload.ok) return jsonError(payload.status, payload.error)
 
-    // Snapshot the PRE-update state so an API change is restorable from the
-    // version history panel, just like a manual edit. Best-effort: a snapshot
-    // failure is logged inside the helper but does not block the update.
-    await snapshotDocumentVersion(admin, id)
+    // Snapshot the PRE-update state so the change is restorable from the
+    // version history panel. Best-effort — a snapshot failure is logged
+    // inside the helper and does not block the update.
+    await snapshotDocumentVersion(admin, id, agentName)
 
     await replaceDocumentContent(admin, id, payload.html, payload.title)
 
-    const url = buildDocUrl(req, id, doc.share_code ?? null, doc.share_token ?? null)
+    const url = buildDocUrl(req, id, document.share_code, document.share_token)
     return NextResponse.json({ id, url }, { status: 200 })
   } catch (error) {
     console.error('[v1/docs/:id] update failed:', error)
     const message = error instanceof Error ? error.message : 'Failed to update document.'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return jsonError(500, message)
   }
 }
 
