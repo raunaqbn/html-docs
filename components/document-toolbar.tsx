@@ -19,8 +19,6 @@ import {
   RemoveFormatting,
   ChevronDown,
   Check,
-  MessageSquare,
-  Sparkles,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -132,13 +130,9 @@ const HIGHLIGHT_COLORS: ToolbarColor[] = [
 interface DocumentToolbarProps {
   onUndo?: () => void
   onRedo?: () => void
-  onToggleComments?: () => void
-  onToggleChat?: () => void
-  commentsActive?: boolean
-  chatActive?: boolean
 }
 
-export function DocumentToolbar({ onUndo, onRedo, onToggleComments, onToggleChat, commentsActive, chatActive }: DocumentToolbarProps) {
+export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
   // Track the most recently picked font so the trigger button reflects
   // the user's choice. We don't try to read the current selection's
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
@@ -345,7 +339,7 @@ export function DocumentToolbar({ onUndo, onRedo, onToggleComments, onToggleChat
   return (
     <div className="overflow-x-auto scrollbar-hide">
       <div
-        className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b border-border bg-muted"
+        className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b border-border bg-muted min-w-max"
         onPointerDownCapture={saveSelection}
       >
         {/* Undo/Redo */}
@@ -612,18 +606,6 @@ export function DocumentToolbar({ onUndo, onRedo, onToggleComments, onToggleChat
         {/* Clear formatting */}
         <ToolbarButton onClick={() => handleFormat('removeFormat')} title="Clear formatting" className="hidden sm:flex">
           <RemoveFormatting className="size-4" />
-        </ToolbarButton>
-
-        {/* Spacer to push comments/chat to the right */}
-        <div className="flex-1" />
-
-        {/* Comments */}
-        <ToolbarButton onClick={onToggleComments} title="Comments" active={commentsActive}>
-          <MessageSquare className="size-4" />
-        </ToolbarButton>
-        {/* Docsmith chat */}
-        <ToolbarButton onClick={onToggleChat} title="Chat with Docsmith" active={chatActive}>
-          <Sparkles className="size-4" />
         </ToolbarButton>
       </div>
     </div>
