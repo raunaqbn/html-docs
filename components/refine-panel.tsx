@@ -8,6 +8,7 @@ interface RefinePanelProps {
   regionKey: string
   originalContent: string
   selectedText: string
+  instruction: string
   onClose: () => void
   onAccept: (regionKey: string, newContent: string) => void
 }
@@ -23,7 +24,6 @@ function computeTextDiff(original: string, refined: string): DiffLine[] {
 
   const result: DiffLine[] = []
 
-  // Simple line-by-line diff
   let oi = 0
   let ni = 0
 
@@ -39,24 +39,20 @@ function computeTextDiff(original: string, refined: string): DiffLine[] {
       oi++
       ni++
     } else {
-      // Look ahead to find if this line exists later
       const futureNew = newLines.indexOf(origLines[oi], ni)
       const futureOrig = origLines.indexOf(newLines[ni], oi)
 
       if (futureNew !== -1 && (futureOrig === -1 || futureNew - ni <= futureOrig - oi)) {
-        // Lines were added before the current original line
         while (ni < futureNew) {
           result.push({ type: 'added', text: newLines[ni] })
           ni++
         }
       } else if (futureOrig !== -1) {
-        // Lines were removed before the current new line
         while (oi < futureOrig) {
           result.push({ type: 'removed', text: origLines[oi] })
           oi++
         }
       } else {
-        // Line was changed
         result.push({ type: 'removed', text: origLines[oi] })
         result.push({ type: 'added', text: newLines[ni] })
         oi++
@@ -84,29 +80,29 @@ export function RefinePanel({
   regionKey,
   originalContent,
   selectedText,
+  instruction: initialInstruction,
   onClose,
   onAccept,
 }: RefinePanelProps) {
-  const [instruction, setInstruction] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
+  const [currentInstruction, setCurrentInstruction] = useState(initialInstruction)
+  const [isLoading, setIsLoading] = useState(true)
   const [refinedContent, setRefinedContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    textareaRef.current?.focus()
-  }, [])
+  const [retryInstruction, setRetryInstruction] = useState('')
+  const [showRetryInput, setShowRetryInput] = useState(false)
+  const retryRef = useRef<HTMLTextAreaElement>(null)
+  const hasCalledRef = useRef(false)
 
   const diff = useMemo(() => {
     if (!refinedContent) return null
     return computeTextDiff(originalContent, refinedContent)
   }, [originalContent, refinedContent])
 
-  const handleSubmit = async () => {
-    if (!instruction.trim()) return
+  const callRefine = async (instr: string) => {
     setIsLoading(true)
     setError(null)
     setRefinedContent(null)
+    setCurrentInstruction(instr)
 
     try {
       const res = await fetch('/api/refine', {
@@ -115,7 +111,7 @@ export function RefinePanel({
         body: JSON.stringify({
           regionContent: originalContent,
           selectedText,
-          instruction: instruction.trim(),
+          instruction: instr,
         }),
       })
 
@@ -133,12 +129,16 @@ export function RefinePanel({
     }
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      handleSubmit()
-    }
-  }
+  useEffect(() => {
+    if (hasCalledRef.current) return
+    hasCalledRef.current = true
+    callRefine(initialInstruction)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (showRetryInput) retryRef.current?.focus()
+  }, [showRetryInput])
 
   const handleAccept = () => {
     if (refinedContent) {
@@ -148,9 +148,14 @@ export function RefinePanel({
   }
 
   const handleRetry = () => {
-    setRefinedContent(null)
-    setError(null)
-    textareaRef.current?.focus()
+    setShowRetryInput(true)
+    setRetryInstruction(currentInstruction)
+  }
+
+  const handleRetrySubmit = () => {
+    if (!retryInstruction.trim()) return
+    setShowRetryInput(false)
+    callRefine(retryInstruction.trim())
   }
 
   return (
@@ -169,47 +174,24 @@ export function RefinePanel({
         </button>
       </div>
 
-      {/* Selected text preview */}
-      {selectedText && (
-        <div className="px-4 pt-3 pb-2 border-b shrink-0" style={{ borderColor: 'var(--border)' }}>
-          <p className="text-xs text-muted-foreground mb-1">Selected text:</p>
-          <p className="text-sm italic text-foreground/80 line-clamp-3">
-            &ldquo;{selectedText}&rdquo;
-          </p>
-        </div>
-      )}
+      {/* Instruction display */}
+      <div className="px-4 pt-3 pb-2 border-b shrink-0" style={{ borderColor: 'var(--border)' }}>
+        {selectedText && (
+          <div className="mb-2">
+            <p className="text-xs text-muted-foreground line-clamp-2 italic">
+              &ldquo;{selectedText}&rdquo;
+            </p>
+          </div>
+        )}
+        <p className="text-sm text-foreground">{currentInstruction}</p>
+      </div>
 
-      {/* Input area (shown when no result yet) */}
-      {!refinedContent && (
-        <div className="px-4 pt-3 pb-3 border-b shrink-0" style={{ borderColor: 'var(--border)' }}>
-          <Textarea
-            ref={textareaRef}
-            placeholder="How should this be refined? e.g. &quot;Make it more concise&quot;, &quot;Fix grammar&quot;, &quot;Make it more professional&quot;..."
-            value={instruction}
-            onChange={(e) => setInstruction(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={isLoading}
-            className="min-h-[80px] resize-none text-sm"
-          />
-          <div className="flex items-center justify-between mt-2">
-            <span className="text-xs text-muted-foreground">⌘+Enter to submit</span>
-            <button
-              onClick={handleSubmit}
-              disabled={!instruction.trim() || isLoading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-foreground text-background text-sm hover:bg-foreground/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Refining…</span>
-                </>
-              ) : (
-                <>
-                  <Send className="size-3.5" />
-                  <span>Refine</span>
-                </>
-              )}
-            </button>
+      {/* Loading state */}
+      {isLoading && (
+        <div className="flex-1 flex items-center justify-center py-12">
+          <div className="flex flex-col items-center gap-2">
+            <Loader2 className="size-5 animate-spin text-accent" />
+            <p className="text-sm text-muted-foreground">Refining...</p>
           </div>
         </div>
       )}
@@ -246,15 +228,50 @@ export function RefinePanel({
                 <span className="select-none mr-2 text-muted-foreground/50">
                   {line.type === 'added' ? '+' : line.type === 'removed' ? '−' : ' '}
                 </span>
-                {line.text || ' '}
+                {line.text || ' '}
               </div>
             ))}
           </div>
         </div>
       )}
 
+      {/* Retry input */}
+      {showRetryInput && (
+        <div className="px-4 py-3 border-t shrink-0" style={{ borderColor: 'var(--border)' }}>
+          <Textarea
+            ref={retryRef}
+            placeholder="How should this be refined?"
+            value={retryInstruction}
+            onChange={(e) => setRetryInstruction(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                handleRetrySubmit()
+              }
+            }}
+            className="min-h-[60px] resize-none text-sm"
+          />
+          <div className="flex items-center justify-between mt-2">
+            <button
+              onClick={() => setShowRetryInput(false)}
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleRetrySubmit}
+              disabled={!retryInstruction.trim()}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-foreground text-background text-sm hover:bg-foreground/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Send className="size-3.5" />
+              <span>Refine</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Accept / Reject buttons */}
-      {refinedContent && (
+      {refinedContent && !showRetryInput && (
         <div className="flex items-center gap-2 px-4 py-3 border-t shrink-0" style={{ borderColor: 'var(--border)' }}>
           <button
             onClick={handleAccept}

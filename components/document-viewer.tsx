@@ -29,6 +29,7 @@ import { CommentInputDialog } from '@/components/comment-input-dialog'
 // shipping, including server actions for accept/reject and a real auth
 // model. The component still exists at components/suggestions/suggestion-panel.tsx.
 // import { SuggestionPanel } from '@/components/suggestions/suggestion-panel'
+import { RefineInputDialog } from '@/components/refine-input-dialog'
 import { RefinePanel } from '@/components/refine-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { AppendixPanel } from '@/components/appendix/appendix-panel'
@@ -103,7 +104,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix'
+type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -403,12 +404,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     versions: 384,
     chat: 384,
     appendix: 384,
+    refine: 400,
   })
   useEffect(() => {
     if (typeof window === 'undefined') return
     const next: Record<PanelType, number> = { ...panelWidths }
     let changed = false
-    for (const type of ['comments', 'versions', 'chat', 'appendix'] as const) {
+    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine'] as const) {
       const raw = window.localStorage.getItem(`html-docs:panel-width:${type}`)
       const parsed = raw ? parseInt(raw, 10) : NaN
       if (Number.isFinite(parsed) && parsed >= 320 && parsed <= 720) {
@@ -457,10 +459,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     selectedText: string
     anchorOffset?: number
   } | null>(null)
-  const [refinePanel, setRefinePanel] = useState<{
+  const [refineDialog, setRefineDialog] = useState<{
+    x: number
+    y: number
     regionKey: string
     originalContent: string
     selectedText: string
+  } | null>(null)
+  const [refinePanelData, setRefinePanelData] = useState<{
+    regionKey: string
+    originalContent: string
+    selectedText: string
+    instruction: string
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -2499,7 +2509,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             setContextMenu(null)
           }}
           onRefine={() => {
-            setRefinePanel({
+            setRefineDialog({
+              x: contextMenu.x,
+              y: contextMenu.y,
               regionKey: contextMenu.regionKey,
               originalContent: regionsMap[contextMenu.regionKey] || '',
               selectedText: contextMenu.selectedText,
@@ -2543,20 +2555,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         />
       )}
 
-      {refinePanel && (
-        <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/20">
-          <div className="w-[480px] max-h-[80vh] rounded-lg border bg-card shadow-xl overflow-hidden flex flex-col" style={{ borderColor: 'var(--border)' }}>
-            <RefinePanel
-              regionKey={refinePanel.regionKey}
-              originalContent={refinePanel.originalContent}
-              selectedText={refinePanel.selectedText}
-              onClose={() => setRefinePanel(null)}
-              onAccept={(regionKey, newContent) => {
-                handleRegionChange(regionKey, newContent)
-              }}
-            />
-          </div>
-        </div>
+      {refineDialog && (
+        <RefineInputDialog
+          selectedText={refineDialog.selectedText}
+          position={{ x: refineDialog.x, y: refineDialog.y }}
+          onSubmit={(instruction) => {
+            setRefinePanelData({
+              regionKey: refineDialog.regionKey,
+              originalContent: refineDialog.originalContent,
+              selectedText: refineDialog.selectedText,
+              instruction,
+            })
+            setRefineDialog(null)
+            setActivePanel('refine')
+          }}
+          onCancel={() => setRefineDialog(null)}
+        />
       )}
 
       <ShareDialog
@@ -3134,7 +3148,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   })
                 }}
                 onRefine={(key) => {
-                  setRefinePanel({
+                  setRefineDialog({
+                    x: (hoveredBounds?.right ?? 0) + 20,
+                    y: hoveredBounds?.top ?? 0,
                     regionKey: key,
                     originalContent: regionsMap[key] || '',
                     selectedText: '',
@@ -3236,6 +3252,32 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               documentId={document.id}
               canEdit={!isShared}
               onClose={() => setActivePanel('none')}
+            />
+          </aside>
+        )}
+
+        {activePanel === 'refine' && refinePanelData && (
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.refine}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.refine}
+              onWidthChange={(w) => setPanelWidth('refine', w)}
+            />
+            <RefinePanel
+              key={refinePanelData.instruction}
+              regionKey={refinePanelData.regionKey}
+              originalContent={refinePanelData.originalContent}
+              selectedText={refinePanelData.selectedText}
+              instruction={refinePanelData.instruction}
+              onClose={() => {
+                setActivePanel('none')
+                setRefinePanelData(null)
+              }}
+              onAccept={(regionKey, newContent) => {
+                handleRegionChange(regionKey, newContent)
+              }}
             />
           </aside>
         )}
