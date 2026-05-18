@@ -3025,6 +3025,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               onCommentCardClick={(commentId) => {
                 setActiveCommentId(commentId)
               }}
+              regionsMap={regionsMap}
+              onApplyRevision={async (regionKey, content) => {
+                await updateRegion(document.id, regionKey, content)
+                setDocument((prev) => ({
+                  ...prev,
+                  regions: prev.regions.map((r) =>
+                    r.region_key === regionKey ? { ...r, content } : r,
+                  ),
+                }))
+              }}
             />
           </aside>
         )}
