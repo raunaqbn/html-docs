@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2 } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -257,6 +257,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   const [isSavingShared, setIsSavingShared] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
+  // Publishing — opened from the Tools menu (and the `?publish=1` deep link).
+  // slug/published-at mirror the document so the popover and the Tools-menu
+  // label reflect a publish/unpublish without needing a reload.
+  const [publishOpen, setPublishOpen] = useState(autoOpenPublish)
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(
+    document.published_slug ?? null,
+  )
+  const [publishedAt, setPublishedAt] = useState<string | null>(
+    document.published_at ?? null,
+  )
   // Google Docs export dialog. The dialog opens IMMEDIATELY on click
   // (so the user has explicit context for the wait — no silent
   // background work) and shows a loading state until the LLM
@@ -3092,6 +3102,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-64">
                     <DropdownMenuItem
+                      onClick={() => {
+                        if (user) setPublishOpen(true)
+                        else setShowSignInPrompt(true)
+                      }}
+                      disabled={isShared}
+                      className="gap-2"
+                    >
+                      <Globe className="size-4" />
+                      <span>
+                        {publishedSlug ? 'Published page settings' : 'Publish to the web'}
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
                       onClick={handleRedetectRegions}
                       disabled={isRedetecting || isShared}
                       className="gap-2"
@@ -3190,6 +3213,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             >
               <Sparkles className="size-4" />
             </button>
+
+            {/* Publish — no visible trigger here; opened from the Tools
+                menu (and the ?publish=1 deep link). The popover anchors to
+                this point in the header. */}
+            {!isShared && (
+              <PublishPopover
+                hideTrigger
+                open={publishOpen}
+                onOpenChange={setPublishOpen}
+                documentId={document.id}
+                documentTitle={document.title}
+                publishedSlug={publishedSlug}
+                publishedAt={publishedAt}
+                onPublishedChange={(slug, at) => {
+                  setPublishedSlug(slug)
+                  setPublishedAt(at)
+                }}
+              />
+            )}
 
             {/* Share button */}
             <button

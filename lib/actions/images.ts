@@ -125,3 +125,46 @@ export async function uploadDocImage(
 
   return { ok: true, url: pub.publicUrl, path }
 }
+
+/**
+ * Upload a PNG produced during an import (e.g. a figure pulled out of a
+ * PDF) into the doc-images bucket and return its public URL.
+ *
+ * Unlike uploadDocImage this runs *before* the document exists — the PDF
+ * import extracts and hosts figures, builds source HTML that references
+ * them, then hands that HTML to the AI redesign + importDocument pipeline.
+ * So there is no doc id to scope the path or check ownership against; the
+ * gate is simply "signed in". Files land under `imports/{userId}/…` and are
+ * publicly readable like every other doc image.
+ */
+export async function uploadImportImage(
+  png: Buffer | Uint8Array,
+): Promise<UploadDocImageResult> {
+  const userClient = await createClient()
+  const {
+    data: { user },
+  } = await userClient.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to import documents' }
+
+  if (png.byteLength > MAX_BYTES) {
+    return { ok: false, error: 'Extracted image exceeds the 5MB limit' }
+  }
+
+  const admin = createAdminClient()
+  const path = `imports/${user.id}/${randomUUID()}.png`
+  const { error: uploadErr } = await admin.storage.from(BUCKET).upload(path, png, {
+    contentType: 'image/png',
+    upsert: false,
+    cacheControl: 'public, max-age=31536000, immutable',
+  })
+  if (uploadErr) {
+    console.error('[uploadImportImage] upload error:', uploadErr)
+    return { ok: false, error: uploadErr.message ?? 'Upload failed' }
+  }
+
+  const { data: pub } = admin.storage.from(BUCKET).getPublicUrl(path)
+  if (!pub?.publicUrl) {
+    return { ok: false, error: 'Upload succeeded but URL unavailable' }
+  }
+  return { ok: true, url: pub.publicUrl, path }
+}

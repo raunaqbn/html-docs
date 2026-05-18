@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
@@ -44,6 +45,18 @@ interface PublishPopoverProps {
    * Fired once per mount; subsequent open/close is user-controlled.
    */
   autoOpen?: boolean
+  /**
+   * Controlled open state. When provided, the parent owns open/close — used
+   * by the editor's Tools menu, which opens publishing from a menu item
+   * rather than the built-in pill trigger.
+   */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /**
+   * Hide the built-in "Publish" pill. The popover then anchors to a zero-size
+   * element at this component's position; pair it with controlled `open`.
+   */
+  hideTrigger?: boolean
 }
 
 /**
@@ -67,9 +80,18 @@ export function PublishPopover({
   publishedAt,
   onPublishedChange,
   autoOpen,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger,
 }: PublishPopoverProps) {
   const isPublished = !!publishedSlug && !!publishedAt
-  const [open, setOpen] = useState(!!autoOpen)
+  const isControlled = controlledOpen !== undefined
+  const [internalOpen, setInternalOpen] = useState(!!autoOpen)
+  const open = isControlled ? controlledOpen : internalOpen
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next)
+    onOpenChange?.(next)
+  }
   const [editing, setEditing] = useState(false)
   const [slugInput, setSlugInput] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -210,19 +232,28 @@ export function PublishPopover({
   return (
     <>
       <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditing(false) }}>
-        <PopoverTrigger asChild>
-          <button
-            className={
-              isPublished
-                ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition-colors text-sm font-medium'
-                : 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium'
-            }
-            title={isPublished ? 'Page is live' : 'Publish as a public page'}
-          >
-            <Globe className="size-3.5" />
-            <span>{isPublished ? 'Live' : 'Publish'}</span>
-          </button>
-        </PopoverTrigger>
+        {hideTrigger ? (
+          // Out-of-flow anchor: sr-only is position:absolute, so dropping
+          // this into a flex row adds no gap. The popover still anchors to
+          // the header where the component is rendered.
+          <PopoverAnchor asChild>
+            <span className="sr-only" aria-hidden="true" />
+          </PopoverAnchor>
+        ) : (
+          <PopoverTrigger asChild>
+            <button
+              className={
+                isPublished
+                  ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition-colors text-sm font-medium'
+                  : 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium'
+              }
+              title={isPublished ? 'Page is live' : 'Publish as a public page'}
+            >
+              <Globe className="size-3.5" />
+              <span>{isPublished ? 'Live' : 'Publish'}</span>
+            </button>
+          </PopoverTrigger>
+        )}
         <PopoverContent align="end" className="w-96 p-4 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
