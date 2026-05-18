@@ -2895,8 +2895,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             {user ? (
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className="hidden sm:flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-accent/30 transition-all">
-                    {user.email?.[0].toUpperCase() || 'U'}
+                  <button className="flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-accent/30 transition-all overflow-hidden">
+                    {user.user_metadata?.avatar_url ? (
+                      <img
+                        src={user.user_metadata.avatar_url}
+                        alt=""
+                        className="size-8 rounded-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      (user.user_metadata?.full_name?.[0] || user.email?.[0] || 'U').toUpperCase()
+                    )}
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-56 p-2">
@@ -2916,7 +2925,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             ) : (
               <a
                 href={`/auth/login?redirect=${encodeURIComponent(claimRedirectPath)}`}
-                className="hidden sm:flex items-center gap-1 px-3 py-1.5 text-sm text-foreground hover:bg-secondary rounded-full transition-colors"
+                className="flex items-center gap-1 px-3 py-1.5 text-sm text-foreground hover:bg-secondary rounded-full transition-colors"
               >
                 Sign in
               </a>
