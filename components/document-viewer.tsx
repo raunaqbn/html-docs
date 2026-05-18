@@ -2944,7 +2944,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 title="Desktop view"
               >
                 <Monitor className="size-3.5" />
-                Desktop
+                <span className="hidden sm:inline">Desktop</span>
               </button>
               <button
                 onClick={() => setPresentMode('mobile')}
@@ -2956,7 +2956,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 title="Mobile view"
               >
                 <Smartphone className="size-3.5" />
-                Mobile
+                <span className="hidden sm:inline">Mobile</span>
               </button>
             </div>
             <div className="flex items-center gap-2">
@@ -2979,7 +2979,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   title="Delete this page"
                 >
                   <Trash2 className="size-3.5" />
-                  Delete page
+                  <span className="hidden sm:inline">Delete page</span>
                 </button>
               )}
               {/* Leaves presentation and drops the viewer back into the
@@ -2991,7 +2991,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 title={isShared ? 'Open the document' : 'Edit the document'}
               >
                 <Pencil className="size-3.5" />
-                {isShared ? 'View doc' : 'Edit doc'}
+                <span className="hidden sm:inline">{isShared ? 'View doc' : 'Edit doc'}</span>
               </button>
               <button
                 onClick={() => setShowPresentDialog(false)}
