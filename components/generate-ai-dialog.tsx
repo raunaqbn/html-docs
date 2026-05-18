@@ -2,7 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { FileText, Loader2, Paperclip, Sparkles, X, SkipForward, ArrowRight, RotateCcw } from 'lucide-react'
+import {
+  ArrowRight,
+  FileText,
+  Loader2,
+  Paperclip,
+  RotateCcw,
+  SkipForward,
+  Sparkles,
+  X,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,6 +28,10 @@ import {
   refineGeneratePrompt,
 } from '@/lib/actions/documents'
 import type { GenerateAppendixFile, RefineQuestion } from '@/lib/types'
+
+/* ------------------------------------------------------------------ */
+/*  Types & constants                                                  */
+/* ------------------------------------------------------------------ */
 
 interface GenerateAiDialogProps {
   open: boolean
@@ -39,12 +52,7 @@ const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
 
-type RefinePhase =
-  | 'idle'
-  | 'analyzing'
-  | 'asking'
-  | 'refining'
-  | 'review'
+type RefinePhase = 'idle' | 'analyzing' | 'asking' | 'refining' | 'review'
 
 interface QAEntry {
   question: string
@@ -57,6 +65,274 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+/* ------------------------------------------------------------------ */
+/*  Full-screen refine overlay                                         */
+/* ------------------------------------------------------------------ */
+
+function RefineOverlay({
+  phase,
+  questions,
+  currentIndex,
+  qaHistory,
+  refinedPrompt,
+  originalPrompt,
+  error,
+  onAnswer,
+  onSkip,
+  onAccept,
+  onDismiss,
+  onRetry,
+  onCancel,
+}: {
+  phase: RefinePhase
+  questions: RefineQuestion[]
+  currentIndex: number
+  qaHistory: QAEntry[]
+  refinedPrompt: string | null
+  originalPrompt: string
+  error: string
+  onAnswer: (answer: string) => void
+  onSkip: () => void
+  onAccept: () => void
+  onDismiss: () => void
+  onRetry: () => void
+  onCancel: () => void
+}) {
+  const [answer, setAnswer] = useState('')
+  const inputRef = useRef<HTMLTextAreaElement | null>(null)
+
+  useEffect(() => {
+    setAnswer('')
+    inputRef.current?.focus()
+  }, [currentIndex])
+
+  const handleSubmit = () => {
+    if (!answer.trim()) return
+    onAnswer(answer.trim())
+    setAnswer('')
+  }
+
+  return (
+    <div className="fixed inset-0 z-[90] bg-background flex flex-col">
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-4 text-accent" />
+          <span className="text-sm font-medium">Refine your brief</span>
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <X className="size-4" />
+          Cancel
+        </button>
+      </div>
+
+      {/* Main content — vertically centered */}
+      <div className="flex-1 flex items-center justify-center overflow-y-auto">
+        <div className="w-full max-w-2xl mx-auto px-6 py-12">
+
+          {/* Analyzing state */}
+          {phase === 'analyzing' && (
+            <div className="text-center space-y-4">
+              <div className="inline-flex items-center justify-center size-16 rounded-full bg-accent/10">
+                <Loader2 className="size-7 animate-spin text-accent" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-xl font-serif">Analyzing your brief</h2>
+                <p className="text-muted-foreground">
+                  Looking for ways to make your prompt more specific...
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Q&A phase */}
+          {phase === 'asking' && questions[currentIndex] && (
+            <div className="space-y-8">
+              {/* Progress dots */}
+              <div className="flex items-center justify-center gap-2">
+                {questions.map((_, i) => (
+                  <div
+                    key={i}
+                    className={`size-2 rounded-full transition-colors ${
+                      i < currentIndex
+                        ? 'bg-accent'
+                        : i === currentIndex
+                          ? 'bg-accent'
+                          : 'bg-border'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {/* Question */}
+              <div className="text-center space-y-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  Question {currentIndex + 1} of {questions.length}
+                </p>
+                <h2 className="text-2xl font-serif leading-snug">
+                  {questions[currentIndex].question}
+                </h2>
+              </div>
+
+              {/* Answer input */}
+              <div className="space-y-3">
+                <Textarea
+                  ref={inputRef}
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && answer.trim()) {
+                      e.preventDefault()
+                      handleSubmit()
+                    }
+                  }}
+                  placeholder="Type your answer..."
+                  className="min-h-[100px] text-base bg-muted/30 border border-border focus-visible:ring-1 focus-visible:ring-accent resize-none rounded-xl px-4 py-3"
+                />
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={onSkip}
+                    className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  >
+                    <SkipForward className="size-4" />
+                    I&apos;m not sure, skip this
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={!answer.trim()}
+                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Next
+                    <ArrowRight className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Completed answers summary */}
+              {qaHistory.length > 0 && (
+                <div className="border-t pt-6 space-y-3" style={{ borderColor: 'var(--border)' }}>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Your answers so far
+                  </p>
+                  <div className="space-y-2">
+                    {qaHistory.map((entry, i) => (
+                      <div key={i} className="flex gap-3 text-sm">
+                        <span className="text-muted-foreground shrink-0 w-5 text-right">{i + 1}.</span>
+                        {entry.skipped ? (
+                          <span className="text-muted-foreground italic">Skipped</span>
+                        ) : (
+                          <span className="text-foreground">{entry.answer}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Refining state */}
+          {phase === 'refining' && (
+            <div className="text-center space-y-4">
+              <div className="inline-flex items-center justify-center size-16 rounded-full bg-accent/10">
+                <Loader2 className="size-7 animate-spin text-accent" />
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-xl font-serif">Writing your refined brief</h2>
+                <p className="text-muted-foreground">
+                  Incorporating your answers into a stronger prompt...
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Review phase — side by side */}
+          {phase === 'review' && refinedPrompt && (
+            <div className="space-y-6">
+              <div className="text-center space-y-2">
+                <h2 className="text-2xl font-serif">Here&apos;s your refined brief</h2>
+                <p className="text-muted-foreground">
+                  Accept to use the refined version, or dismiss to keep your original.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Original */}
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Original
+                  </p>
+                  <div className="rounded-xl border bg-muted/20 p-4 h-full" style={{ borderColor: 'var(--border)' }}>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                      {originalPrompt}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Refined */}
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-accent uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="size-3" />
+                    Refined
+                  </p>
+                  <div className="rounded-xl border-2 border-accent/30 bg-accent/5 p-4 h-full">
+                    <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                      {refinedPrompt}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={onAccept}
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium"
+                >
+                  <Sparkles className="size-4" />
+                  Accept refined brief
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismiss}
+                  className="px-6 py-2.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
+                >
+                  Keep original
+                </button>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  <RotateCcw className="size-3.5" />
+                  Try again
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Error */}
+          {error && (
+            <div className="text-center mt-6">
+              <p className="text-sm text-destructive">{error}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Main dialog                                                        */
+/* ------------------------------------------------------------------ */
 
 export function GenerateAiDialog({
   open,
@@ -74,16 +350,14 @@ export function GenerateAiDialog({
   const [progressStep, setProgressStep] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Refine chat state
+  // Refine state
   const [refinePhase, setRefinePhase] = useState<RefinePhase>('idle')
   const [questions, setQuestions] = useState<RefineQuestion[]>([])
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [qaHistory, setQaHistory] = useState<QAEntry[]>([])
-  const [currentAnswer, setCurrentAnswer] = useState('')
   const [refinedPrompt, setRefinedPrompt] = useState<string | null>(null)
   const [originalPrompt, setOriginalPrompt] = useState('')
-  const answerInputRef = useRef<HTMLInputElement | null>(null)
-  const chatEndRef = useRef<HTMLDivElement | null>(null)
+  const [refineError, setRefineError] = useState('')
 
   useEffect(() => {
     if (!isLoading) return
@@ -94,24 +368,14 @@ export function GenerateAiDialog({
     return () => window.clearInterval(interval)
   }, [isLoading])
 
-  useEffect(() => {
-    if (refinePhase === 'asking') {
-      answerInputRef.current?.focus()
-    }
-  }, [refinePhase, currentQuestionIndex])
-
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [qaHistory, refinePhase, currentQuestionIndex])
-
   const resetRefineState = () => {
     setRefinePhase('idle')
     setQuestions([])
     setCurrentQuestionIndex(0)
     setQaHistory([])
-    setCurrentAnswer('')
     setRefinedPrompt(null)
     setOriginalPrompt('')
+    setRefineError('')
   }
 
   const handleClose = () => {
@@ -126,7 +390,7 @@ export function GenerateAiDialog({
 
   const handleStartRefine = async () => {
     if (!prompt.trim() || isLoading) return
-    setError('')
+    setRefineError('')
     setOriginalPrompt(prompt)
     setRefinePhase('analyzing')
     try {
@@ -135,7 +399,6 @@ export function GenerateAiDialog({
         title: title.trim() || undefined,
       })
       if (result.length === 0) {
-        // Brief is already detailed — skip to direct refinement
         setRefinePhase('refining')
         const refined = await refineGeneratePrompt({
           prompt: prompt.trim(),
@@ -146,40 +409,36 @@ export function GenerateAiDialog({
       } else {
         setQuestions(result)
         setCurrentQuestionIndex(0)
+        setQaHistory([])
         setRefinePhase('asking')
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to analyze prompt.')
+      setRefineError(e instanceof Error ? e.message : 'Failed to analyze prompt.')
       setRefinePhase('idle')
     }
   }
 
-  const submitAnswer = () => {
-    const answer = currentAnswer.trim()
-    if (!answer) return
+  const handleRefineAnswer = (answer: string) => {
     const q = questions[currentQuestionIndex]
     const entry: QAEntry = { question: q.question, answer, skipped: false }
-    const updatedHistory = [...qaHistory, entry]
-    setQaHistory(updatedHistory)
-    setCurrentAnswer('')
-    advanceOrFinish(updatedHistory)
+    const updated = [...qaHistory, entry]
+    setQaHistory(updated)
+    advanceOrFinish(updated)
   }
 
-  const skipQuestion = () => {
+  const handleRefineSkip = () => {
     const q = questions[currentQuestionIndex]
     const entry: QAEntry = { question: q.question, answer: '', skipped: true }
-    const updatedHistory = [...qaHistory, entry]
-    setQaHistory(updatedHistory)
-    setCurrentAnswer('')
-    advanceOrFinish(updatedHistory)
+    const updated = [...qaHistory, entry]
+    setQaHistory(updated)
+    advanceOrFinish(updated)
   }
 
   const advanceOrFinish = async (history: QAEntry[]) => {
-    const nextIndex = currentQuestionIndex + 1
-    if (nextIndex < questions.length) {
-      setCurrentQuestionIndex(nextIndex)
+    const next = currentQuestionIndex + 1
+    if (next < questions.length) {
+      setCurrentQuestionIndex(next)
     } else {
-      // All questions answered/skipped — generate refined prompt
       setRefinePhase('refining')
       try {
         const answers = history
@@ -193,22 +452,26 @@ export function GenerateAiDialog({
         setRefinedPrompt(refined)
         setRefinePhase('review')
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Failed to refine prompt.')
+        setRefineError(e instanceof Error ? e.message : 'Failed to refine prompt.')
         setRefinePhase('idle')
       }
     }
   }
 
   const acceptRefinement = () => {
-    if (refinedPrompt) {
-      setPrompt(refinedPrompt)
-    }
+    if (refinedPrompt) setPrompt(refinedPrompt)
     resetRefineState()
   }
 
   const dismissRefinement = () => {
     setPrompt(originalPrompt)
     resetRefineState()
+  }
+
+  const handleRetry = () => {
+    resetRefineState()
+    // Re-trigger after state reset
+    setTimeout(() => handleStartRefine(), 0)
   }
 
   const handleFilesSelected = async (files: FileList | null) => {
@@ -280,8 +543,9 @@ export function GenerateAiDialog({
 
   return (
     <>
+      {/* Modal — hidden when refine overlay is active */}
       <Dialog
-        open={open}
+        open={open && !isInRefineFlow}
         onOpenChange={(o) => {
           if (!o) handleClose()
           else onOpenChange(true)
@@ -329,7 +593,7 @@ export function GenerateAiDialog({
                 placeholder="Give your document a title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                disabled={isLoading || isInRefineFlow}
+                disabled={isLoading}
                 className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
               />
             </div>
@@ -344,10 +608,10 @@ export function GenerateAiDialog({
                 placeholder="Describe the document you want. The more specific you are about sections, audience, and tone, the closer the draft will land."
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                disabled={isLoading || isInRefineFlow}
+                disabled={isLoading}
                 className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
               />
-              {!isInRefineFlow && !isLoading && (
+              {!isLoading && (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -364,156 +628,6 @@ export function GenerateAiDialog({
                 </div>
               )}
             </div>
-
-            {/* Refine chat flow */}
-            {isInRefineFlow && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <Sparkles className="size-3.5 text-accent" />
-                  <span className="text-xs font-medium text-accent">Refining your brief</span>
-                  {refinePhase !== 'review' && (
-                    <button
-                      type="button"
-                      onClick={dismissRefinement}
-                      className="ml-auto text-[10px] text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2.5">
-                  {/* Completed Q&A entries */}
-                  {qaHistory.map((entry, i) => (
-                    <div key={i} className="space-y-1.5">
-                      <div className="flex items-start gap-2">
-                        <div className="size-5 shrink-0 rounded-full bg-accent/10 flex items-center justify-center mt-0.5">
-                          <Sparkles className="size-2.5 text-accent" />
-                        </div>
-                        <p className="text-sm text-foreground">{entry.question}</p>
-                      </div>
-                      <div className="ml-7">
-                        {entry.skipped ? (
-                          <span className="text-xs text-muted-foreground italic">Skipped</span>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">{entry.answer}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Current question */}
-                  {refinePhase === 'asking' && questions[currentQuestionIndex] && (
-                    <div className="space-y-2">
-                      <div className="flex items-start gap-2">
-                        <div className="size-5 shrink-0 rounded-full bg-accent/10 flex items-center justify-center mt-0.5">
-                          <Sparkles className="size-2.5 text-accent" />
-                        </div>
-                        <p className="text-sm text-foreground">
-                          {questions[currentQuestionIndex].question}
-                        </p>
-                      </div>
-                      <div className="ml-7 flex items-center gap-2">
-                        <Input
-                          ref={answerInputRef}
-                          value={currentAnswer}
-                          onChange={(e) => setCurrentAnswer(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && currentAnswer.trim()) {
-                              e.preventDefault()
-                              submitAnswer()
-                            }
-                          }}
-                          placeholder="Type your answer..."
-                          className="h-8 text-sm bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent flex-1"
-                        />
-                        <button
-                          type="button"
-                          onClick={submitAnswer}
-                          disabled={!currentAnswer.trim()}
-                          className="size-8 shrink-0 flex items-center justify-center rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          aria-label="Submit answer"
-                        >
-                          <ArrowRight className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={skipQuestion}
-                          className="flex items-center gap-1 text-xs px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
-                        >
-                          <SkipForward className="size-3" />
-                          Skip
-                        </button>
-                      </div>
-                      <div className="ml-7">
-                        <span className="text-[10px] text-muted-foreground">
-                          Question {currentQuestionIndex + 1} of {questions.length}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Loading states */}
-                  {refinePhase === 'analyzing' && (
-                    <div className="flex items-center gap-2 py-2">
-                      <Loader2 className="size-4 animate-spin text-accent" />
-                      <span className="text-sm text-muted-foreground">Analyzing your brief...</span>
-                    </div>
-                  )}
-
-                  {refinePhase === 'refining' && (
-                    <div className="flex items-center gap-2 py-2">
-                      <Loader2 className="size-4 animate-spin text-accent" />
-                      <span className="text-sm text-muted-foreground">Writing a refined brief...</span>
-                    </div>
-                  )}
-
-                  {/* Refined prompt review */}
-                  {refinePhase === 'review' && refinedPrompt && (
-                    <div className="space-y-3">
-                      <div className="rounded-lg border-l-4 border-l-accent bg-accent/5 p-3">
-                        <p className="text-xs font-medium text-accent mb-2 flex items-center gap-1.5">
-                          <Sparkles className="size-3" />
-                          Refined brief
-                        </p>
-                        <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                          {refinedPrompt}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={acceptRefinement}
-                          className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors font-medium"
-                        >
-                          Accept
-                        </button>
-                        <button
-                          type="button"
-                          onClick={dismissRefinement}
-                          className="text-xs px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
-                        >
-                          Dismiss
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            resetRefineState()
-                            handleStartRefine()
-                          }}
-                          className="flex items-center gap-1 text-xs px-2 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ml-auto"
-                        >
-                          <RotateCcw className="size-3" />
-                          Try again
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div ref={chatEndRef} />
-                </div>
-              </div>
-            )}
 
             {/* Appendix */}
             <div className="space-y-2">
@@ -586,7 +700,7 @@ export function GenerateAiDialog({
             </Button>
             <button
               onClick={handleSubmit}
-              disabled={!title.trim() || !prompt.trim() || isLoading || (isInRefineFlow && refinePhase !== 'review')}
+              disabled={!title.trim() || !prompt.trim() || isLoading}
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
@@ -605,6 +719,26 @@ export function GenerateAiDialog({
         </DialogContent>
       </Dialog>
 
+      {/* Full-screen refine overlay */}
+      {isInRefineFlow && (
+        <RefineOverlay
+          phase={refinePhase}
+          questions={questions}
+          currentIndex={currentQuestionIndex}
+          qaHistory={qaHistory}
+          refinedPrompt={refinedPrompt}
+          originalPrompt={originalPrompt}
+          error={refineError}
+          onAnswer={handleRefineAnswer}
+          onSkip={handleRefineSkip}
+          onAccept={acceptRefinement}
+          onDismiss={dismissRefinement}
+          onRetry={handleRetry}
+          onCancel={dismissRefinement}
+        />
+      )}
+
+      {/* Post-generation loading screen */}
       {showLoadingScreen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center">
           <div className="bg-background rounded-2xl shadow-2xl p-8 flex flex-col items-center gap-6 max-w-sm mx-4">
