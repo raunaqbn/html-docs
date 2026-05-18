@@ -20,8 +20,21 @@ type AdminClient = ReturnType<typeof createAdminClient>
 const REGIONS_PAGE_SIZE = 1000
 const REGIONS_INSERT_BATCH = 500
 
+/**
+ * Remove `<mark class="comment-highlight">…</mark>` wrappers, keeping inner
+ * content. Comment highlights are a UI-only annotation; they must never be
+ * persisted. Mirrors `stripCommentHighlights` in lib/actions/documents.ts —
+ * duplicated here so this plain module stays free of 'use server' imports.
+ */
+function stripCommentHighlights(html: string): string {
+  return html.replace(
+    /<mark\b[^>]*\bclass\s*=\s*["'][^"']*\bcomment-highlight\b[^"']*["'][^>]*>([\s\S]*?)<\/mark>/gi,
+    '$1',
+  )
+}
+
 /** Page through `editable_regions` (Supabase caps a single query at 1000 rows). */
-async function fetchAllRegionsAdmin(
+export async function fetchAllRegionsAdmin(
   admin: AdminClient,
   documentId: string,
 ): Promise<Array<{ region_key: string; content: string }>> {
@@ -66,6 +79,7 @@ async function insertRegionsBatched(
 export async function snapshotDocumentVersion(
   admin: AdminClient,
   documentId: string,
+  agentName?: string,
 ): Promise<number | null> {
   const { data: document, error: docError } = await admin
     .from('documents')
@@ -114,6 +128,8 @@ export async function snapshotDocumentVersion(
       },
       name: null,
       created_by: null,
+      author_type: agentName ? 'agent' : 'human',
+      agent_name: agentName || null,
     })
 
   if (insertError) {
@@ -175,4 +191,54 @@ export async function replaceDocumentContent(
   }
 
   await bustDocumentCache(documentId)
+}
+
+export type UpdateRegionResult =
+  | { ok: true }
+  | { ok: false; reason: 'not_found' }
+
+/**
+ * Replace the content of a SINGLE editable region, addressed by its
+ * `region_key`. Unlike `replaceDocumentContent` (a full re-parse that
+ * re-derives every key and orphans comments), this leaves the shell HTML
+ * and every other region — and their anchored comments — untouched. It is
+ * the precise, anchor-preserving edit path for API callers.
+ *
+ * Returns `{ ok: false, reason: 'not_found' }` if no region with that key
+ * exists on the doc — the caller should surface a 404 rather than letting
+ * a stray `editable_regions` row (a key absent from the shell) be created.
+ */
+export async function updateRegionContentAdmin(
+  admin: AdminClient,
+  documentId: string,
+  regionKey: string,
+  content: string,
+): Promise<UpdateRegionResult> {
+  const { data: existing, error: lookupError } = await admin
+    .from('editable_regions')
+    .select('id')
+    .eq('document_id', documentId)
+    .eq('region_key', regionKey)
+    .maybeSingle()
+
+  if (lookupError) throw lookupError
+  if (!existing) return { ok: false, reason: 'not_found' }
+
+  const { error: updateError } = await admin
+    .from('editable_regions')
+    .update({
+      content: stripCommentHighlights(content),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('document_id', documentId)
+    .eq('region_key', regionKey)
+  if (updateError) throw updateError
+
+  await admin
+    .from('documents')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+
+  await bustDocumentCache(documentId)
+  return { ok: true }
 }

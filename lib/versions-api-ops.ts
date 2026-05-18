@@ -1,0 +1,296 @@
+/**
+ * Version operations for the v1 collaboration API.
+ *
+ * A plain module — NOT 'use server' — mirroring lib/document-api-ops.ts.
+ * Runs with the Supabase admin client and does NO per-user auth check;
+ * the API routes that import it run `resolveDocAuth` first. The
+ * session-gated equivalents live in lib/actions/versions.ts.
+ *
+ * Snapshot helpers (dedup, region paging, prune) are shared via
+ * lib/version-shape.ts so this module and versions.ts stay in lockstep.
+ */
+
+import type { createAdminClient } from '@/lib/supabase/admin'
+import {
+  type DocumentVersion,
+  type VersionSnapshot,
+  snapshotsEqual,
+  fetchAllVersionRegions,
+  insertVersionRegions,
+  pruneAutoVersions,
+} from '@/lib/version-shape'
+import { bustDocumentCache } from '@/lib/actions/documents'
+
+type AdminClient = ReturnType<typeof createAdminClient>
+
+/** Agent identity attributed to a version captured via the API. */
+export interface ApiVersionAuthor {
+  name: string
+}
+
+/** List a document's versions, newest first. */
+export async function listVersionsAdmin(
+  admin: AdminClient,
+  documentId: string,
+): Promise<DocumentVersion[]> {
+  const { data, error } = await admin
+    .from('document_versions')
+    .select(
+      'id, document_id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
+    )
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+
+  if (error || !data) {
+    console.error('[versions-api-ops] list error:', error)
+    return []
+  }
+
+  const rows = data as Array<{
+    id: string
+    document_id: string
+    version_number: number
+    name: string | null
+    snapshot: VersionSnapshot
+    created_by: string | null
+    created_at: string
+    author_type: 'human' | 'agent' | null
+    agent_name: string | null
+  }>
+
+  // Resolve display names for human creators.
+  const userIds = Array.from(
+    new Set(rows.map((r) => r.created_by).filter(Boolean)),
+  ) as string[]
+  let userMap: Record<string, string> = {}
+  if (userIds.length > 0) {
+    const { data: users } = await admin
+      .from('users')
+      .select('id, display_name, email')
+      .in('id', userIds)
+    if (users) {
+      userMap = (users as Array<{ id: string; display_name: string | null; email: string | null }>).reduce(
+        (acc, u) => {
+          acc[u.id] = u.display_name || u.email?.split('@')[0] || 'Unknown'
+          return acc
+        },
+        {} as Record<string, string>,
+      )
+    }
+  }
+
+  return rows.map((v) => ({
+    id: v.id,
+    document_id: v.document_id,
+    version_number: v.version_number,
+    name: v.name,
+    snapshot: v.snapshot,
+    created_by: v.created_by,
+    created_at: v.created_at,
+    author_type: v.author_type === 'agent' ? 'agent' : 'human',
+    agent_name: v.agent_name ?? null,
+    created_by_name:
+      v.author_type === 'agent'
+        ? v.agent_name || 'Agent'
+        : v.created_by
+          ? userMap[v.created_by] || 'Unknown User'
+          : 'Anonymous',
+  }))
+}
+
+/** Build a snapshot of the document's current state. */
+async function buildSnapshot(
+  admin: AdminClient,
+  documentId: string,
+): Promise<VersionSnapshot | null> {
+  const { data: document } = await admin
+    .from('documents')
+    .select('title, html_content')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (!document) return null
+
+  const regions = await fetchAllVersionRegions(admin, documentId)
+  return {
+    title: document.title,
+    html_content: document.html_content,
+    regions: regions.map((r) => ({ region_key: r.region_key, content: r.content })),
+  }
+}
+
+/**
+ * Capture a version of the document's current state, attributed to an
+ * agent. Skips a duplicate auto-capture when nothing changed since the
+ * latest version (matching `createVersion` in versions.ts); naming an
+ * unchanged document renames the latest version in place.
+ */
+export async function createVersionAdmin(
+  admin: AdminClient,
+  documentId: string,
+  opts: { name?: string; author: ApiVersionAuthor },
+): Promise<DocumentVersion | null> {
+  const snapshot = await buildSnapshot(admin, documentId)
+  if (!snapshot) return null
+
+  const trimmedName = opts.name?.trim() || null
+  const agentName = opts.author.name
+
+  const { data: latestRows } = await admin
+    .from('document_versions')
+    .select(
+      'id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
+    )
+    .eq('document_id', documentId)
+    .order('version_number', { ascending: false })
+    .limit(1)
+
+  const latest = latestRows?.[0] as
+    | {
+        id: string
+        version_number: number
+        name: string | null
+        snapshot: VersionSnapshot
+        created_by: string | null
+        created_at: string
+        author_type: 'human' | 'agent' | null
+        agent_name: string | null
+      }
+    | undefined
+
+  if (latest && snapshotsEqual(latest.snapshot, snapshot)) {
+    if (trimmedName && trimmedName !== latest.name) {
+      const { data: renamed } = await admin
+        .from('document_versions')
+        .update({ name: trimmedName })
+        .eq('id', latest.id)
+        .select(
+          'id, document_id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
+        )
+        .single()
+      if (renamed) return toDocumentVersion(renamed)
+    }
+    return toDocumentVersion({ ...latest, document_id: documentId })
+  }
+
+  const nextVersion = (latest?.version_number || 0) + 1
+  const { data: created, error } = await admin
+    .from('document_versions')
+    .insert({
+      document_id: documentId,
+      version_number: nextVersion,
+      name: trimmedName,
+      snapshot,
+      created_by: null,
+      author_type: 'agent',
+      agent_name: agentName,
+    })
+    .select(
+      'id, document_id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
+    )
+    .single()
+
+  if (error || !created) {
+    console.error('[versions-api-ops] create error:', error)
+    return null
+  }
+
+  if (!trimmedName) {
+    void pruneAutoVersions(documentId, admin).catch((e) =>
+      console.error('[versions-api-ops] prune error:', e),
+    )
+  }
+  return toDocumentVersion(created)
+}
+
+/**
+ * Restore the document to a version. Captures the current state as a new
+ * version first (so the restore itself is undoable), then overwrites the
+ * document + its regions from the target snapshot.
+ */
+export async function restoreVersionAdmin(
+  admin: AdminClient,
+  documentId: string,
+  versionId: string,
+  author: ApiVersionAuthor,
+): Promise<boolean> {
+  // Checkpoint the current state before overwriting it.
+  await createVersionAdmin(admin, documentId, { author })
+
+  const { data: version } = await admin
+    .from('document_versions')
+    .select('snapshot')
+    .eq('id', versionId)
+    .eq('document_id', documentId)
+    .maybeSingle()
+  if (!version) return false
+
+  const snapshot = version.snapshot as VersionSnapshot
+
+  const { error: updateError } = await admin
+    .from('documents')
+    .update({
+      title: snapshot.title,
+      html_content: snapshot.html_content,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', documentId)
+  if (updateError) {
+    console.error('[versions-api-ops] restore document error:', updateError)
+    return false
+  }
+
+  const { error: deleteError } = await admin
+    .from('editable_regions')
+    .delete()
+    .eq('document_id', documentId)
+  if (deleteError) {
+    console.error('[versions-api-ops] restore delete regions error:', deleteError)
+    return false
+  }
+
+  if (snapshot.regions.length > 0) {
+    try {
+      await insertVersionRegions(
+        admin,
+        snapshot.regions.map((r) => ({
+          document_id: documentId,
+          region_key: r.region_key,
+          content: r.content,
+        })),
+      )
+    } catch (error) {
+      console.error('[versions-api-ops] restore insert regions error:', error)
+      return false
+    }
+  }
+
+  await bustDocumentCache(documentId)
+  return true
+}
+
+/** Shape a raw version row into the UI `DocumentVersion`. */
+function toDocumentVersion(row: {
+  id: string
+  document_id: string
+  version_number: number
+  name: string | null
+  snapshot: VersionSnapshot
+  created_by: string | null
+  created_at: string
+  author_type: 'human' | 'agent' | null
+  agent_name: string | null
+}): DocumentVersion {
+  const authorType: 'human' | 'agent' = row.author_type === 'agent' ? 'agent' : 'human'
+  return {
+    id: row.id,
+    document_id: row.document_id,
+    version_number: row.version_number,
+    name: row.name,
+    snapshot: row.snapshot,
+    created_by: row.created_by,
+    created_at: row.created_at,
+    author_type: authorType,
+    agent_name: row.agent_name ?? null,
+    created_by_name: authorType === 'agent' ? row.agent_name || 'Agent' : 'Anonymous',
+  }
+}

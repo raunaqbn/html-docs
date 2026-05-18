@@ -177,6 +177,8 @@ export async function answerCommentsWithAI(
         user_id: null as string | null,
         user_name: DOCSMITH_NAME,
         content: a.answer.trim(),
+        author_type: 'agent',
+        agent_name: DOCSMITH_NAME,
       }
     })
     .filter(<T>(r: T | null): r is T => r !== null)
