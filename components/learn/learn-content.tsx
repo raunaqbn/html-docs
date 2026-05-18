@@ -63,6 +63,12 @@ export function LearnContent() {
             >
               Guide
             </Link>
+            <Link
+              href="/agents"
+              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+            >
+              For agents
+            </Link>
             {user ? (
               <>
                 <Link
