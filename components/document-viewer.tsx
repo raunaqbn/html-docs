@@ -2841,30 +2841,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Comments */}
-            <button
-              onClick={() => togglePanel('comments')}
-              className={`p-2 rounded-full transition-colors ${
-                activePanel === 'comments' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Open comment history"
-            >
-              <MessageSquare className="size-5" />
-            </button>
-
-            {/* Docsmith chat */}
-            <button
-              onClick={() => togglePanel('chat')}
-              className={`p-2 rounded-full transition-colors ${
-                activePanel === 'chat'
-                  ? 'bg-accent-soft text-accent'
-                  : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Chat with Docsmith"
-            >
-              <Sparkles className="size-5" />
-            </button>
-
             {/* Collaborators */}
             <Popover>
               <PopoverTrigger asChild>
@@ -2935,7 +2911,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         </div>
 
         {/* Toolbar - scrollable on mobile */}
-        <DocumentToolbar />
+        <DocumentToolbar
+          onToggleComments={() => togglePanel('comments')}
+          onToggleChat={() => togglePanel('chat')}
+          commentsActive={activePanel === 'comments'}
+          chatActive={activePanel === 'chat'}
+        />
       </header>
 
       {/* Guest banner — shown only on shared docs viewed without an account.
