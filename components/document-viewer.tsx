@@ -330,9 +330,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // useState declaration below — referencing it up here would hit a
   // temporal dead zone and crash the entire page on hydration.)
 
-  // Editor mode: Editing allows content changes, Reviewing is read-only.
-  const [editorMode, setEditorMode] = useState<'editing' | 'reviewing'>('editing')
-  const isReviewing = editorMode === 'reviewing'
+  const isReviewing = false
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   // BlockMenu (the "⋮" popover on hover handles) — null when closed.
   // Stores the regionKey + the screen-space rect of the trigger button so
@@ -2877,31 +2875,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               </Popover>
             </div>
 
-            {/* Editor mode toggle: Editing / Reviewing */}
-            {!isShared && (
-              <div className="flex gap-0.5 rounded-full border border-border p-0.5">
-                <button
-                  onClick={() => setEditorMode('editing')}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                    editorMode === 'editing'
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Editing
-                </button>
-                <button
-                  onClick={() => setEditorMode('reviewing')}
-                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
-                    editorMode === 'reviewing'
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Reviewing
-                </button>
-              </div>
-            )}
 
             {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
             <button
