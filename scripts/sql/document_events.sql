@@ -47,9 +47,10 @@ comment on table document_events is
 -- Trigger functions. Each does a single INSERT and nothing that can
 -- raise, so a trigger can never roll back the write that fired it.
 --
--- author_type / agent_name are columns added by later migrations; the
--- functions read them via `to_jsonb(NEW)->>'col'` so they keep working
--- (degrading to 'human') even if those migrations haven't been applied.
+-- author_type / agent_name / name are columns added by later migrations;
+-- the functions read them via `to_jsonb(NEW)->>'col'` so they keep working
+-- even on a database where those migrations haven't been applied. A direct
+-- `NEW.name` would raise there and roll back the write that fired it.
 -- ----------------------------------------------------------------------
 
 create or replace function document_events_on_comment()
@@ -115,7 +116,13 @@ begin
     coalesce(to_jsonb(new)->>'author_type', 'human'),
     a_name, new.id,
     'Version ' || new.version_number || ' captured',
-    jsonb_build_object('version_number', new.version_number, 'name', new.name)
+    -- `name` is a migration-added column; read it via to_jsonb so this
+    -- trigger never raises (which would roll back the version INSERT) on
+    -- a database where document_versions_name.sql hasn't been applied.
+    jsonb_build_object(
+      'version_number', new.version_number,
+      'name', to_jsonb(new)->>'name'
+    )
   );
   return null;
 end;
