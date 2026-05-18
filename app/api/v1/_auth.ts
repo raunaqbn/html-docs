@@ -209,3 +209,59 @@ export async function resolveDocAuth(
     credentialId: `token:${document.id}`,
   }
 }
+
+export type AccountAuthContext =
+  | {
+      ok: true
+      admin: AdminClient
+      /** The agent key's owner. */
+      userId: string
+      agentName: string
+      credentialId: string
+    }
+  | { ok: false; status: number; error: string }
+
+/**
+ * Resolve a request to an ACCOUNT-level context — no document.
+ *
+ * Used by endpoints that aren't scoped to one doc (account-wide webhook
+ * registration). Only an agent API key is accepted; a per-doc share
+ * token can't grant account-wide scope.
+ */
+export async function resolveAccountAuth(
+  req: NextRequest,
+): Promise<AccountAuthContext> {
+  const key = bearerToken(req)
+  if (!key) {
+    return {
+      ok: false,
+      status: 401,
+      error:
+        'This endpoint requires an agent API key (Authorization: Bearer hdk_…).',
+    }
+  }
+
+  const admin = createAdminClient()
+  const { data: keyRow } = await admin
+    .from('agent_api_keys')
+    .select('id, user_id, agent_name, revoked_at')
+    .eq('key_hash', hashApiKey(key))
+    .maybeSingle()
+
+  if (!keyRow || keyRow.revoked_at) {
+    return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
+  }
+
+  void admin
+    .from('agent_api_keys')
+    .update({ last_used_at: new Date().toISOString() })
+    .eq('id', keyRow.id)
+
+  return {
+    ok: true,
+    admin,
+    userId: keyRow.user_id,
+    agentName: cleanAgentName(req.headers.get('x-agent-name'), keyRow.agent_name || 'Agent'),
+    credentialId: `key:${keyRow.id}`,
+  }
+}

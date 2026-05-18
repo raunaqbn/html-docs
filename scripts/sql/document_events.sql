@@ -1,0 +1,156 @@
+-- Append-only activity log for a document.
+--
+-- Why: an agent (or a human) collaborating through the v1 API has no way
+-- to learn that the other side acted — a reply was posted, a thread
+-- resolved, the content edited. `document_events` is the single event
+-- log that powers both the activity feed (GET /api/v1/docs/:id/activity)
+-- and webhook delivery.
+--
+-- It is populated by TRIGGERS, not application code, so it captures
+-- in-app human activity and API agent activity uniformly and completely —
+-- there is no write path that can forget to log.
+--
+-- Event types:
+--   comment.created / comment.updated / comment.deleted
+--   comment.resolved / comment.unresolved
+--   version.created
+--   document.updated   (content changed; actorless — a trigger can't know
+--                        the caller)
+--
+-- Idempotent: safe to re-run.
+
+create table if not exists document_events (
+  id          uuid primary key default gen_random_uuid(),
+  document_id uuid not null references documents (id) on delete cascade,
+  type        text not null,
+  -- 'human' | 'agent' | null (null for actorless events like document.updated)
+  actor_type  text,
+  actor_name  text,
+  -- The comment / version this event is about; null for document.updated.
+  target_id   uuid,
+  summary     text,
+  payload     jsonb,
+  created_at  timestamptz not null default now()
+);
+
+-- Activity-feed query: "events for this doc, newest first".
+create index if not exists document_events_doc_idx
+  on document_events (document_id, created_at desc);
+-- Webhook fan-out sweep scans by time.
+create index if not exists document_events_created_idx
+  on document_events (created_at);
+
+comment on table document_events is
+  'Append-only activity log. Trigger-populated. Powers the activity feed and webhooks.';
+
+-- ----------------------------------------------------------------------
+-- Trigger functions. Each does a single INSERT and nothing that can
+-- raise, so a trigger can never roll back the write that fired it.
+--
+-- author_type / agent_name are columns added by later migrations; the
+-- functions read them via `to_jsonb(NEW)->>'col'` so they keep working
+-- (degrading to 'human') even if those migrations haven't been applied.
+-- ----------------------------------------------------------------------
+
+create or replace function document_events_on_comment()
+returns trigger language plpgsql as $$
+declare
+  ev_type text;
+  a_type  text;
+  a_name  text;
+  rec     record;
+begin
+  if tg_op = 'INSERT' then
+    ev_type := 'comment.created';
+  elsif tg_op = 'DELETE' then
+    ev_type := 'comment.deleted';
+  else -- UPDATE
+    if new.resolved is distinct from old.resolved then
+      ev_type := case when new.resolved then 'comment.resolved'
+                      else 'comment.unresolved' end;
+    elsif new.content is distinct from old.content then
+      ev_type := 'comment.updated';
+    else
+      return null; -- nothing event-worthy changed
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then rec := old; else rec := new; end if;
+
+  a_type := coalesce(to_jsonb(rec)->>'author_type', 'human');
+  a_name := coalesce(to_jsonb(rec)->>'agent_name', rec.user_name, 'Someone');
+
+  insert into document_events
+    (document_id, type, actor_type, actor_name, target_id, summary, payload)
+  values (
+    rec.document_id, ev_type, a_type, a_name, rec.id,
+    a_name || ' ' || case ev_type
+      when 'comment.created'    then 'left a comment'
+      when 'comment.updated'    then 'edited a comment'
+      when 'comment.deleted'    then 'deleted a comment'
+      when 'comment.resolved'   then 'resolved a comment'
+      when 'comment.unresolved' then 'reopened a comment'
+    end,
+    jsonb_build_object(
+      'region_key', rec.region_key,
+      'parent_id',  rec.parent_id,
+      'resolved',   rec.resolved,
+      'content',    rec.content
+    )
+  );
+  return null;
+end;
+$$;
+
+create or replace function document_events_on_version()
+returns trigger language plpgsql as $$
+declare
+  a_name text;
+begin
+  a_name := nullif(coalesce(to_jsonb(new)->>'agent_name', ''), '');
+  insert into document_events
+    (document_id, type, actor_type, actor_name, target_id, summary, payload)
+  values (
+    new.document_id, 'version.created',
+    coalesce(to_jsonb(new)->>'author_type', 'human'),
+    a_name, new.id,
+    'Version ' || new.version_number || ' captured',
+    jsonb_build_object('version_number', new.version_number, 'name', new.name)
+  );
+  return null;
+end;
+$$;
+
+create or replace function document_events_on_document()
+returns trigger language plpgsql as $$
+begin
+  -- Region edits and full replaces both bump documents.updated_at, so this
+  -- one trigger catches every content change. Fire only when it moved.
+  if new.updated_at is distinct from old.updated_at then
+    insert into document_events
+      (document_id, type, actor_type, actor_name, target_id, summary, payload)
+    values (
+      new.id, 'document.updated', null, null, null,
+      'Document content changed',
+      jsonb_build_object('title', new.title)
+    );
+  end if;
+  return null;
+end;
+$$;
+
+-- Triggers (drop-then-create keeps this idempotent).
+drop trigger if exists trg_document_events_comment on document_comments;
+create trigger trg_document_events_comment
+  after insert or update or delete on document_comments
+  for each row execute function document_events_on_comment();
+
+drop trigger if exists trg_document_events_version on document_versions;
+create trigger trg_document_events_version
+  after insert on document_versions
+  for each row execute function document_events_on_version();
+
+drop trigger if exists trg_document_events_document on documents;
+create trigger trg_document_events_document
+  after update on documents
+  for each row execute function document_events_on_document();
