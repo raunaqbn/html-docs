@@ -35,7 +35,9 @@ import {
   applyChatEdit,
   clearChatMessages,
   getChatMessages,
+  getEditResolutions,
   insertChatBlocks,
+  recordEditResolution,
   type ChatMessageRow,
 } from '@/lib/actions/chat'
 import { getDocumentForChat } from '@/lib/ai/document-context'
@@ -170,14 +172,26 @@ export function ChatPanel({
     error,
   } = useChat({ transport })
 
-  // Seed history on mount.
+  // Seed history on mount — both the messages and the accept/reject
+  // state of any suggested-edit cards. Without seeding the resolutions,
+  // an already-applied edit rehydrates as a pending card with
+  // Accept/Reject buttons, as if it had never been inserted.
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const rows = await getChatMessages(documentId)
+      const [rows, resolutions] = await Promise.all([
+        getChatMessages(documentId),
+        getEditResolutions(documentId),
+      ])
       if (cancelled) return
       const seeded = rowsToMessages(rows)
       if (seeded.length) setMessages(seeded)
+      if (resolutions.accepted.length) {
+        setAcceptedToolIds(new Set(resolutions.accepted))
+      }
+      if (resolutions.rejected.length) {
+        setRejectedToolIds(new Set(resolutions.rejected))
+      }
       setHistoryLoaded(true)
     })()
     return () => {
@@ -260,6 +274,8 @@ export function ChatPanel({
           next.add(toolCallId)
           return next
         })
+        // Persist so the card stays "Applied" after a page reload.
+        void recordEditResolution(documentId, toolCallId, 'accepted')
         toast.success('Edit applied.')
       }
     },
@@ -282,6 +298,8 @@ export function ChatPanel({
         next.add(toolCallId)
         return next
       })
+      // Persist so the card stays "Applied" after a page reload.
+      void recordEditResolution(documentId, toolCallId, 'accepted')
       toast.success(
         result.insertedKeys.length === 1
           ? 'Added to the doc.'
@@ -295,13 +313,18 @@ export function ChatPanel({
     [documentId, onBlocksInserted],
   )
 
-  const handleReject = useCallback((toolCallId: string) => {
-    setRejectedToolIds((prev) => {
-      const next = new Set(prev)
-      next.add(toolCallId)
-      return next
-    })
-  }, [])
+  const handleReject = useCallback(
+    (toolCallId: string) => {
+      setRejectedToolIds((prev) => {
+        const next = new Set(prev)
+        next.add(toolCallId)
+        return next
+      })
+      // Persist so the card stays "Dismissed" after a page reload.
+      void recordEditResolution(documentId, toolCallId, 'rejected')
+    },
+    [documentId],
+  )
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">

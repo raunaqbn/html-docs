@@ -94,7 +94,83 @@ export async function clearChatMessages(
     console.error('[chat] clearChatMessages failed:', error)
     return { ok: false, error: 'Could not clear chat.' }
   }
+  // The accept/reject resolutions point at tool calls in the messages
+  // we just deleted — drop them too so they don't outlive the thread.
+  const { error: resErr } = await admin
+    .from('ai_chat_edit_resolutions')
+    .delete()
+    .eq('document_id', documentId)
+  if (resErr) {
+    console.error('[chat] clearChatMessages resolution cleanup failed:', resErr)
+  }
   return { ok: true }
+}
+
+/** Accepted / rejected tool-call ids for a document's chat thread. */
+export type EditResolutions = {
+  accepted: string[]
+  rejected: string[]
+}
+
+/**
+ * Load which Docsmith suggested-edit cards in this doc have already
+ * been accepted or rejected. The panel uses this on mount to render
+ * settled cards as "Applied" / "Dismissed" instead of pending — the
+ * decision otherwise lived only in React state and was lost on reload.
+ */
+export async function getEditResolutions(
+  documentId: string,
+): Promise<EditResolutions> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('ai_chat_edit_resolutions')
+    .select('tool_call_id, status')
+    .eq('document_id', documentId)
+  if (error) {
+    console.error('[chat] getEditResolutions failed:', error)
+    return { accepted: [], rejected: [] }
+  }
+  const accepted: string[] = []
+  const rejected: string[] = []
+  for (const row of data ?? []) {
+    const r = row as { tool_call_id: string; status: string }
+    if (r.status === 'accepted') accepted.push(r.tool_call_id)
+    else if (r.status === 'rejected') rejected.push(r.tool_call_id)
+  }
+  return { accepted, rejected }
+}
+
+/**
+ * Record that the user accepted or rejected a suggested-edit card.
+ * Upsert on (document_id, tool_call_id) — a card can be re-decided
+ * and the latest choice wins. Best-effort: the edit itself was
+ * already applied by applyChatEdit / insertChatBlocks, so a failure
+ * here only costs the persisted card state, never the document edit.
+ */
+export async function recordEditResolution(
+  documentId: string,
+  toolCallId: string,
+  status: 'accepted' | 'rejected',
+): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const admin = createAdminClient()
+  const { error } = await admin.from('ai_chat_edit_resolutions').upsert(
+    {
+      document_id: documentId,
+      tool_call_id: toolCallId,
+      status,
+      resolved_by: user?.id ?? null,
+      resolved_at: new Date().toISOString(),
+    },
+    { onConflict: 'document_id,tool_call_id' },
+  )
+  if (error) {
+    console.error('[chat] recordEditResolution failed:', error)
+  }
 }
 
 /**
