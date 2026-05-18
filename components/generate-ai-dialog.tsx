@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
+  ArrowLeft,
   ArrowRight,
   FileText,
   Loader2,
@@ -52,7 +53,7 @@ const MAX_APPENDIX_FILES = 10
 const MAX_APPENDIX_FILE_BYTES = 1_000_000
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
 
-type RefinePhase = 'idle' | 'analyzing' | 'asking' | 'refining' | 'review'
+type ModalStep = 'form' | 'analyzing' | 'asking' | 'refining' | 'review'
 
 interface QAEntry {
   question: string
@@ -64,270 +65,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-/* ------------------------------------------------------------------ */
-/*  Full-screen refine overlay                                         */
-/* ------------------------------------------------------------------ */
-
-function RefineOverlay({
-  phase,
-  questions,
-  currentIndex,
-  qaHistory,
-  refinedPrompt,
-  originalPrompt,
-  error,
-  onAnswer,
-  onSkip,
-  onAccept,
-  onDismiss,
-  onRetry,
-  onCancel,
-}: {
-  phase: RefinePhase
-  questions: RefineQuestion[]
-  currentIndex: number
-  qaHistory: QAEntry[]
-  refinedPrompt: string | null
-  originalPrompt: string
-  error: string
-  onAnswer: (answer: string) => void
-  onSkip: () => void
-  onAccept: () => void
-  onDismiss: () => void
-  onRetry: () => void
-  onCancel: () => void
-}) {
-  const [answer, setAnswer] = useState('')
-  const inputRef = useRef<HTMLTextAreaElement | null>(null)
-
-  useEffect(() => {
-    setAnswer('')
-    inputRef.current?.focus()
-  }, [currentIndex])
-
-  const handleSubmit = () => {
-    if (!answer.trim()) return
-    onAnswer(answer.trim())
-    setAnswer('')
-  }
-
-  return (
-    <div className="fixed inset-0 z-[90] bg-background flex flex-col">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-4 text-accent" />
-          <span className="text-sm font-medium">Refine your brief</span>
-        </div>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <X className="size-4" />
-          Cancel
-        </button>
-      </div>
-
-      {/* Main content — vertically centered */}
-      <div className="flex-1 flex items-center justify-center overflow-y-auto">
-        <div className="w-full max-w-2xl mx-auto px-6 py-12">
-
-          {/* Analyzing state */}
-          {phase === 'analyzing' && (
-            <div className="text-center space-y-4">
-              <div className="inline-flex items-center justify-center size-16 rounded-full bg-accent/10">
-                <Loader2 className="size-7 animate-spin text-accent" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-xl font-serif">Analyzing your brief</h2>
-                <p className="text-muted-foreground">
-                  Looking for ways to make your prompt more specific...
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Q&A phase */}
-          {phase === 'asking' && questions[currentIndex] && (
-            <div className="space-y-8">
-              {/* Progress dots */}
-              <div className="flex items-center justify-center gap-2">
-                {questions.map((_, i) => (
-                  <div
-                    key={i}
-                    className={`size-2 rounded-full transition-colors ${
-                      i < currentIndex
-                        ? 'bg-accent'
-                        : i === currentIndex
-                          ? 'bg-accent'
-                          : 'bg-border'
-                    }`}
-                  />
-                ))}
-              </div>
-
-              {/* Question */}
-              <div className="text-center space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Question {currentIndex + 1} of {questions.length}
-                </p>
-                <h2 className="text-2xl font-serif leading-snug">
-                  {questions[currentIndex].question}
-                </h2>
-              </div>
-
-              {/* Answer input */}
-              <div className="space-y-3">
-                <Textarea
-                  ref={inputRef}
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && answer.trim()) {
-                      e.preventDefault()
-                      handleSubmit()
-                    }
-                  }}
-                  placeholder="Type your answer..."
-                  className="min-h-[100px] text-base bg-muted/30 border border-border focus-visible:ring-1 focus-visible:ring-accent resize-none rounded-xl px-4 py-3"
-                />
-                <div className="flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={onSkip}
-                    className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  >
-                    <SkipForward className="size-4" />
-                    I&apos;m not sure, skip this
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={!answer.trim()}
-                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    Next
-                    <ArrowRight className="size-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Completed answers summary */}
-              {qaHistory.length > 0 && (
-                <div className="border-t pt-6 space-y-3" style={{ borderColor: 'var(--border)' }}>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Your answers so far
-                  </p>
-                  <div className="space-y-2">
-                    {qaHistory.map((entry, i) => (
-                      <div key={i} className="flex gap-3 text-sm">
-                        <span className="text-muted-foreground shrink-0 w-5 text-right">{i + 1}.</span>
-                        {entry.skipped ? (
-                          <span className="text-muted-foreground italic">Skipped</span>
-                        ) : (
-                          <span className="text-foreground">{entry.answer}</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Refining state */}
-          {phase === 'refining' && (
-            <div className="text-center space-y-4">
-              <div className="inline-flex items-center justify-center size-16 rounded-full bg-accent/10">
-                <Loader2 className="size-7 animate-spin text-accent" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-xl font-serif">Writing your refined brief</h2>
-                <p className="text-muted-foreground">
-                  Incorporating your answers into a stronger prompt...
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Review phase — side by side */}
-          {phase === 'review' && refinedPrompt && (
-            <div className="space-y-6">
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-serif">Here&apos;s your refined brief</h2>
-                <p className="text-muted-foreground">
-                  Accept to use the refined version, or dismiss to keep your original.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Original */}
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Original
-                  </p>
-                  <div className="rounded-xl border bg-muted/20 p-4 h-full" style={{ borderColor: 'var(--border)' }}>
-                    <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                      {originalPrompt}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Refined */}
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-accent uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles className="size-3" />
-                    Refined
-                  </p>
-                  <div className="rounded-xl border-2 border-accent/30 bg-accent/5 p-4 h-full">
-                    <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                      {refinedPrompt}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={onAccept}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium"
-                >
-                  <Sparkles className="size-4" />
-                  Accept refined brief
-                </button>
-                <button
-                  type="button"
-                  onClick={onDismiss}
-                  className="px-6 py-2.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
-                >
-                  Keep original
-                </button>
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                >
-                  <RotateCcw className="size-3.5" />
-                  Try again
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Error */}
-          {error && (
-            <div className="text-center mt-6">
-              <p className="text-sm text-destructive">{error}</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -350,29 +87,38 @@ export function GenerateAiDialog({
   const [progressStep, setProgressStep] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-  // Refine state
-  const [refinePhase, setRefinePhase] = useState<RefinePhase>('idle')
+  // Multi-step refine state
+  const [step, setStep] = useState<ModalStep>('form')
   const [questions, setQuestions] = useState<RefineQuestion[]>([])
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [qaHistory, setQaHistory] = useState<QAEntry[]>([])
+  const [currentAnswer, setCurrentAnswer] = useState('')
   const [refinedPrompt, setRefinedPrompt] = useState<string | null>(null)
   const [originalPrompt, setOriginalPrompt] = useState('')
   const [refineError, setRefineError] = useState('')
+  const answerRef = useRef<HTMLTextAreaElement | null>(null)
 
   useEffect(() => {
     if (!isLoading) return
     setProgressStep(0)
     const interval = window.setInterval(() => {
-      setProgressStep((step) => Math.min(step + 1, GENERATION_STEPS.length - 1))
+      setProgressStep((s) => Math.min(s + 1, GENERATION_STEPS.length - 1))
     }, 18_000)
     return () => window.clearInterval(interval)
   }, [isLoading])
 
-  const resetRefineState = () => {
-    setRefinePhase('idle')
+  useEffect(() => {
+    if (step === 'asking') {
+      setTimeout(() => answerRef.current?.focus(), 50)
+    }
+  }, [step, currentQuestionIndex])
+
+  const resetRefine = () => {
+    setStep('form')
     setQuestions([])
     setCurrentQuestionIndex(0)
     setQaHistory([])
+    setCurrentAnswer('')
     setRefinedPrompt(null)
     setOriginalPrompt('')
     setRefineError('')
@@ -385,52 +131,56 @@ export function GenerateAiDialog({
     setAppendix([])
     setError('')
     setProgressStep(0)
-    resetRefineState()
+    resetRefine()
   }
 
-  const handleStartRefine = async () => {
+  /* ---- Refine flow ---- */
+
+  const startRefine = async () => {
     if (!prompt.trim() || isLoading) return
     setRefineError('')
     setOriginalPrompt(prompt)
-    setRefinePhase('analyzing')
+    setStep('analyzing')
     try {
       const result = await analyzePromptForQuestions({
         prompt: prompt.trim(),
         title: title.trim() || undefined,
       })
       if (result.length === 0) {
-        setRefinePhase('refining')
+        setStep('refining')
         const refined = await refineGeneratePrompt({
           prompt: prompt.trim(),
           title: title.trim() || undefined,
         })
         setRefinedPrompt(refined)
-        setRefinePhase('review')
+        setStep('review')
       } else {
         setQuestions(result)
         setCurrentQuestionIndex(0)
         setQaHistory([])
-        setRefinePhase('asking')
+        setStep('asking')
       }
     } catch (e) {
       setRefineError(e instanceof Error ? e.message : 'Failed to analyze prompt.')
-      setRefinePhase('idle')
+      setStep('form')
     }
   }
 
-  const handleRefineAnswer = (answer: string) => {
+  const submitAnswer = () => {
+    const answer = currentAnswer.trim()
+    if (!answer) return
     const q = questions[currentQuestionIndex]
-    const entry: QAEntry = { question: q.question, answer, skipped: false }
-    const updated = [...qaHistory, entry]
+    const updated = [...qaHistory, { question: q.question, answer, skipped: false }]
     setQaHistory(updated)
+    setCurrentAnswer('')
     advanceOrFinish(updated)
   }
 
-  const handleRefineSkip = () => {
+  const skipQuestion = () => {
     const q = questions[currentQuestionIndex]
-    const entry: QAEntry = { question: q.question, answer: '', skipped: true }
-    const updated = [...qaHistory, entry]
+    const updated = [...qaHistory, { question: q.question, answer: '', skipped: true }]
     setQaHistory(updated)
+    setCurrentAnswer('')
     advanceOrFinish(updated)
   }
 
@@ -439,7 +189,7 @@ export function GenerateAiDialog({
     if (next < questions.length) {
       setCurrentQuestionIndex(next)
     } else {
-      setRefinePhase('refining')
+      setStep('refining')
       try {
         const answers = history
           .filter((e) => !e.skipped)
@@ -450,29 +200,33 @@ export function GenerateAiDialog({
           answers,
         })
         setRefinedPrompt(refined)
-        setRefinePhase('review')
+        setStep('review')
       } catch (e) {
         setRefineError(e instanceof Error ? e.message : 'Failed to refine prompt.')
-        setRefinePhase('idle')
+        setStep('form')
       }
     }
   }
 
   const acceptRefinement = () => {
     if (refinedPrompt) setPrompt(refinedPrompt)
-    resetRefineState()
+    resetRefine()
   }
 
   const dismissRefinement = () => {
     setPrompt(originalPrompt)
-    resetRefineState()
+    resetRefine()
   }
 
-  const handleRetry = () => {
-    resetRefineState()
-    // Re-trigger after state reset
-    setTimeout(() => handleStartRefine(), 0)
+  const retryRefine = () => {
+    const savedPrompt = originalPrompt
+    resetRefine()
+    setPrompt(savedPrompt)
+    setOriginalPrompt(savedPrompt)
+    setTimeout(() => startRefine(), 0)
   }
+
+  /* ---- File handling ---- */
 
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -510,11 +264,13 @@ export function GenerateAiDialog({
     setAppendix((prev) => prev.filter((f) => f.id !== id))
   }
 
+  /* ---- Generate ---- */
+
   const handleSubmit = async () => {
     if (!title.trim() || !prompt.trim() || isLoading) return
     setIsLoading(true)
     setError('')
-    resetRefineState()
+    resetRefine()
     try {
       const payload = appendix.map(({ name, mimeType, content }) => ({
         name,
@@ -539,204 +295,369 @@ export function GenerateAiDialog({
     }
   }
 
-  const isInRefineFlow = refinePhase !== 'idle'
+  /* ---- Render ---- */
 
   return (
     <>
-      {/* Modal — hidden when refine overlay is active */}
       <Dialog
-        open={open && !isInRefineFlow}
+        open={open}
         onOpenChange={(o) => {
           if (!o) handleClose()
           else onOpenChange(true)
         }}
       >
         <DialogContent className="sm:max-w-xl border-0 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader className="pb-4">
-            <p className="eyebrow mb-1">New Document</p>
-            <DialogTitle className="font-serif text-2xl">Generate with AI</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Describe what you want and let AI create the first draft as a polished HTML page that you can edit.
-            </DialogDescription>
-          </DialogHeader>
 
-          <div className="space-y-5 py-2 flex-1 overflow-y-auto">
-            {isLoading && (
-              <div
-                className="rounded-xl border bg-background p-4"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5 size-9 shrink-0 rounded-full bg-accent/10 flex items-center justify-center">
-                    <Loader2 className="size-5 animate-spin text-accent" />
-                  </div>
-                  <div className="min-w-0 space-y-2">
-                    <div>
-                      <p className="text-sm font-medium">Drafting your document</p>
-                      <p className="text-xs text-muted-foreground">
-                        Generation can take 1-3 minutes. You can leave this open.
-                      </p>
+          {/* ============ STEP: FORM ============ */}
+          {step === 'form' && (
+            <>
+              <DialogHeader className="pb-4">
+                <p className="eyebrow mb-1">New Document</p>
+                <DialogTitle className="font-serif text-2xl">Generate with AI</DialogTitle>
+                <DialogDescription className="text-muted-foreground">
+                  Describe what you want and let AI create the first draft as a polished HTML page that you can edit.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5 py-2 flex-1 overflow-y-auto">
+                {isLoading && (
+                  <div className="rounded-xl border bg-background p-4" style={{ borderColor: 'var(--border)' }}>
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 size-9 shrink-0 rounded-full bg-accent/10 flex items-center justify-center">
+                        <Loader2 className="size-5 animate-spin text-accent" />
+                      </div>
+                      <div className="min-w-0 space-y-2">
+                        <div>
+                          <p className="text-sm font-medium">Drafting your document</p>
+                          <p className="text-xs text-muted-foreground">
+                            Generation can take 1-3 minutes. You can leave this open.
+                          </p>
+                        </div>
+                        <p className="text-sm text-foreground">{GENERATION_STEPS[progressStep]}</p>
+                      </div>
                     </div>
-                    <p className="text-sm text-foreground">{GENERATION_STEPS[progressStep]}</p>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <label htmlFor="ai-title" className="text-sm font-medium">Title</label>
+                  <Input
+                    id="ai-title"
+                    placeholder="Give your document a title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    disabled={isLoading}
+                    className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="ai-prompt" className="text-sm font-medium">Brief</label>
+                  <Textarea
+                    id="ai-prompt"
+                    placeholder="Describe the document you want. The more specific you are about sections, audience, and tone, the closer the draft will land."
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    disabled={isLoading}
+                    className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
+                  />
+                  {!isLoading && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={startRefine}
+                        disabled={!prompt.trim()}
+                        className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Sparkles className="size-3" />
+                        Refine with AI
+                      </button>
+                      <span className="text-[10px] text-muted-foreground">
+                        Answer a few quick questions to improve your brief
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Appendix */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-sm font-medium">
+                      Appendix <span className="font-normal text-muted-foreground">(optional)</span>
+                    </label>
+                    <span className="text-xs text-muted-foreground">{appendix.length}/{MAX_APPENDIX_FILES}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    Attach files to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
+                  </p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="*/*"
+                    onChange={(e) => handleFilesSelected(e.target.files)}
+                    disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-sm text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Paperclip className="size-4" />
+                    {appendix.length === 0 ? 'Attach files' : 'Attach more files'}
+                  </button>
+                  {appendix.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {appendix.map((file) => (
+                        <li key={file.id} className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-1.5">
+                          <FileText className="size-4 shrink-0 text-muted-foreground" />
+                          <div className="flex-1 min-w-0">
+                            <div className="truncate text-xs font-medium">{file.name}</div>
+                            <div className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeAppendix(file.id)}
+                            disabled={isLoading}
+                            className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50"
+                            aria-label={`Remove ${file.name}`}
+                          >
+                            <X className="size-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+                {error && <p className="mr-auto max-w-[320px] text-xs text-destructive">{error}</p>}
+                <Button variant="ghost" onClick={handleClose} disabled={isLoading}>Cancel</Button>
+                <button
+                  onClick={handleSubmit}
+                  disabled={!title.trim() || !prompt.trim() || isLoading}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <><Loader2 className="size-4 animate-spin" />Generating...</>
+                  ) : (
+                    <><Sparkles className="size-4" />Generate</>
+                  )}
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* ============ STEP: ANALYZING ============ */}
+          {step === 'analyzing' && (
+            <div className="flex flex-col items-center justify-center py-16 gap-5">
+              <div className="size-14 rounded-full bg-accent/10 flex items-center justify-center">
+                <Loader2 className="size-6 animate-spin text-accent" />
+              </div>
+              <div className="text-center space-y-1.5">
+                <p className="text-lg font-serif">Analyzing your brief</p>
+                <p className="text-sm text-muted-foreground">
+                  Looking for ways to make your prompt more specific...
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ============ STEP: ASKING ============ */}
+          {step === 'asking' && questions[currentQuestionIndex] && (
+            <>
+              {/* Header with back + progress */}
+              <div className="flex items-center gap-3 pb-4">
+                <button
+                  type="button"
+                  onClick={dismissRefinement}
+                  className="size-8 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  aria-label="Back to form"
+                >
+                  <ArrowLeft className="size-4" />
+                </button>
+                <div className="flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="size-3.5 text-accent" />
+                    <span className="text-xs font-medium text-accent">Refining your brief</span>
+                  </div>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {currentQuestionIndex + 1} / {questions.length}
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                {/* Progress bar */}
+                <div className="h-1 rounded-full bg-muted mb-8">
+                  <div
+                    className="h-1 rounded-full bg-accent transition-all duration-300"
+                    style={{ width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }}
+                  />
+                </div>
+
+                {/* Question */}
+                <div className="space-y-6">
+                  <h2 className="text-xl font-serif leading-snug">
+                    {questions[currentQuestionIndex].question}
+                  </h2>
+
+                  <Textarea
+                    ref={answerRef}
+                    value={currentAnswer}
+                    onChange={(e) => setCurrentAnswer(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && currentAnswer.trim()) {
+                        e.preventDefault()
+                        submitAnswer()
+                      }
+                    }}
+                    placeholder="Type your answer..."
+                    className="min-h-[100px] text-sm bg-muted/30 border border-border focus-visible:ring-1 focus-visible:ring-accent resize-none rounded-xl px-4 py-3"
+                  />
+                </div>
+
+                {/* Previous answers */}
+                {qaHistory.length > 0 && (
+                  <div className="mt-8 pt-5 border-t space-y-2.5" style={{ borderColor: 'var(--border)' }}>
+                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                      Previous answers
+                    </p>
+                    {qaHistory.map((entry, i) => (
+                      <div key={i} className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground/70">{i + 1}.</span>{' '}
+                        {entry.skipped ? (
+                          <span className="italic">Skipped</span>
+                        ) : (
+                          <span>{entry.answer}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-between pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+                <button
+                  type="button"
+                  onClick={skipQuestion}
+                  className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <SkipForward className="size-3.5" />
+                  Not sure, skip
+                </button>
+                <button
+                  type="button"
+                  onClick={submitAnswer}
+                  disabled={!currentAnswer.trim()}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {currentQuestionIndex < questions.length - 1 ? 'Next' : 'Finish'}
+                  <ArrowRight className="size-4" />
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* ============ STEP: REFINING ============ */}
+          {step === 'refining' && (
+            <div className="flex flex-col items-center justify-center py-16 gap-5">
+              <div className="size-14 rounded-full bg-accent/10 flex items-center justify-center">
+                <Loader2 className="size-6 animate-spin text-accent" />
+              </div>
+              <div className="text-center space-y-1.5">
+                <p className="text-lg font-serif">Writing your refined brief</p>
+                <p className="text-sm text-muted-foreground">
+                  Incorporating your answers into a stronger prompt...
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ============ STEP: REVIEW ============ */}
+          {step === 'review' && refinedPrompt && (
+            <>
+              <div className="pb-4">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Sparkles className="size-3.5 text-accent" />
+                  <span className="text-xs font-medium text-accent">Refinement complete</span>
+                </div>
+                <DialogTitle className="font-serif text-xl">Here&apos;s your refined brief</DialogTitle>
+                <DialogDescription className="text-muted-foreground text-sm mt-1">
+                  Compare the two versions and choose which to use.
+                </DialogDescription>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-4">
+                {/* Refined */}
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-accent uppercase tracking-wider flex items-center gap-1">
+                    <Sparkles className="size-2.5" />
+                    Refined
+                  </p>
+                  <div className="rounded-xl border-2 border-accent/30 bg-accent/5 p-4">
+                    <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                      {refinedPrompt}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Original */}
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Original
+                  </p>
+                  <div className="rounded-xl border bg-muted/20 p-4" style={{ borderColor: 'var(--border)' }}>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                      {originalPrompt}
+                    </p>
                   </div>
                 </div>
               </div>
-            )}
 
-            {/* Title */}
-            <div className="space-y-2">
-              <label htmlFor="ai-title" className="text-sm font-medium">
-                Title
-              </label>
-              <Input
-                id="ai-title"
-                placeholder="Give your document a title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                disabled={isLoading}
-                className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
-              />
-            </div>
-
-            {/* Brief */}
-            <div className="space-y-2">
-              <label htmlFor="ai-prompt" className="text-sm font-medium">
-                Brief
-              </label>
-              <Textarea
-                id="ai-prompt"
-                placeholder="Describe the document you want. The more specific you are about sections, audience, and tone, the closer the draft will land."
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                disabled={isLoading}
-                className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
-              />
-              {!isLoading && (
+              <div className="flex items-center justify-between pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+                <button
+                  type="button"
+                  onClick={retryRefine}
+                  className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <RotateCcw className="size-3.5" />
+                  Try again
+                </button>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={handleStartRefine}
-                    disabled={!prompt.trim()}
-                    className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    onClick={dismissRefinement}
+                    className="px-4 py-2 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
                   >
-                    <Sparkles className="size-3" />
-                    Refine with AI
+                    Keep original
                   </button>
-                  <span className="text-[10px] text-muted-foreground">
-                    Answer a few quick questions to improve your brief
-                  </span>
+                  <button
+                    type="button"
+                    onClick={acceptRefinement}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium"
+                  >
+                    <Sparkles className="size-4" />
+                    Use refined brief
+                  </button>
                 </div>
-              )}
-            </div>
-
-            {/* Appendix */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-sm font-medium">
-                  Appendix <span className="font-normal text-muted-foreground">(optional)</span>
-                </label>
-                <span className="text-xs text-muted-foreground">
-                  {appendix.length}/{MAX_APPENDIX_FILES}
-                </span>
               </div>
-              <p className="text-xs text-muted-foreground leading-snug">
-                Attach files to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="*/*"
-                onChange={(e) => handleFilesSelected(e.target.files)}
-                disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-sm text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Paperclip className="size-4" />
-                {appendix.length === 0 ? 'Attach files' : 'Attach more files'}
-              </button>
-              {appendix.length > 0 && (
-                <ul className="space-y-1.5">
-                  {appendix.map((file) => (
-                    <li
-                      key={file.id}
-                      className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-1.5"
-                    >
-                      <FileText className="size-4 shrink-0 text-muted-foreground" />
-                      <div className="flex-1 min-w-0">
-                        <div className="truncate text-xs font-medium">{file.name}</div>
-                        <div className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeAppendix(file.id)}
-                        disabled={isLoading}
-                        className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50"
-                        aria-label={`Remove ${file.name}`}
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
+            </>
+          )}
 
-          <div
-            className="flex items-center justify-end gap-3 pt-4 border-t"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            {error && (
-              <p className="mr-auto max-w-[320px] text-xs text-destructive">{error}</p>
-            )}
-            <Button variant="ghost" onClick={handleClose} disabled={isLoading}>
-              Cancel
-            </Button>
-            <button
-              onClick={handleSubmit}
-              disabled={!title.trim() || !prompt.trim() || isLoading}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="size-4" />
-                  Generate
-                </>
-              )}
-            </button>
-          </div>
+          {/* Refine error (shown in non-form steps) */}
+          {step !== 'form' && refineError && (
+            <div className="pt-3">
+              <p className="text-xs text-destructive text-center">{refineError}</p>
+            </div>
+          )}
+
         </DialogContent>
       </Dialog>
-
-      {/* Full-screen refine overlay */}
-      {isInRefineFlow && (
-        <RefineOverlay
-          phase={refinePhase}
-          questions={questions}
-          currentIndex={currentQuestionIndex}
-          qaHistory={qaHistory}
-          refinedPrompt={refinedPrompt}
-          originalPrompt={originalPrompt}
-          error={refineError}
-          onAnswer={handleRefineAnswer}
-          onSkip={handleRefineSkip}
-          onAccept={acceptRefinement}
-          onDismiss={dismissRefinement}
-          onRetry={handleRetry}
-          onCancel={dismissRefinement}
-        />
-      )}
 
       {/* Post-generation loading screen */}
       {showLoadingScreen && (
