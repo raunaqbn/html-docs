@@ -4,6 +4,7 @@ import { importDocument } from '@/lib/actions/documents'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateShareCode } from '@/lib/share-url'
 import { parseDocPayload, buildDocUrl } from './_shared'
+import { USAGE } from '../_usage'
 
 /**
  * Agent-facing document API.
@@ -16,54 +17,6 @@ import { parseDocPayload, buildDocUrl } from './_shared'
  * The response includes a `token` — the doc's secret share token. Hold onto
  * it: `PUT /api/v1/docs/:id` requires it to update the doc later.
  */
-
-const USAGE = {
-  description:
-    'HTML Docs collaboration API — lets agents create, read, edit, comment ' +
-    'on, and version documents alongside human collaborators.',
-  auth: {
-    'agent-key':
-      'Account-level key. Send as `Authorization: Bearer hdk_…` (or the ' +
-      '`x-api-key` header). Acts on every doc the key owner owns or ' +
-      'collaborates on. Mint keys at /settings/api-keys.',
-    'doc-token':
-      'Per-doc share token. Send as the `x-doc-token` header or `?token=` ' +
-      'query param. POST /api/v1/docs returns one. Writes to a human-owned ' +
-      'doc also require the owner to have enabled link editing.',
-    'agent-name':
-      'Optional `x-agent-name` header — names the agent on comments and ' +
-      'versions it creates (e.g. "Claude Code"). Defaults to the key name.',
-  },
-  endpoints: {
-    'POST   /api/v1/docs': 'Create a doc from HTML/markdown. → { id, url, token }',
-    'GET    /api/v1/docs/:id': 'Read a doc: title, html_content, regions, metadata.',
-    'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias).',
-    'PATCH  /api/v1/docs/:id/regions/:regionKey':
-      'Edit one region in place — preserves comment anchors.',
-    'GET    /api/v1/docs/:id/comments': 'List comment threads (?resolved=, ?region_key=).',
-    'POST   /api/v1/docs/:id/comments': 'Add a comment (root, region-, or text-anchored; or a reply).',
-    'PATCH  /api/v1/docs/:id/comments/:commentId': 'Edit an agent-authored comment.',
-    'DELETE /api/v1/docs/:id/comments/:commentId': 'Delete an agent-authored comment.',
-    'POST   /api/v1/docs/:id/comments/:commentId/resolve': 'Resolve/unresolve a thread.',
-    'GET    /api/v1/docs/:id/versions': 'List version history.',
-    'POST   /api/v1/docs/:id/versions': 'Capture a (optionally named) version.',
-    'POST   /api/v1/docs/:id/versions/:versionId/restore': 'Restore a previous version.',
-  },
-  notes: [
-    'A PUT replaces the document and re-derives every region key, so comments ' +
-      'anchored to the old content are orphaned — prefer PATCH .../regions/:key ' +
-      'for targeted edits. Every API write snapshots the pre-update state to ' +
-      'version history, so it stays restorable.',
-    'Comments and versions created via the API are attributed to the agent and ' +
-      'rendered distinctly from human contributions in the editor.',
-  ],
-  examples: [
-    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @doc.html",
-    "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
-    "curl -X PATCH <host>/api/v1/docs/<id>/regions/<key> -H 'x-doc-token: <token>' -H 'Content-Type: application/json' -d '{\"content\":\"<p>New text</p>\"}'",
-    "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",
-  ],
-}
 
 export async function GET() {
   return NextResponse.json(USAGE)
