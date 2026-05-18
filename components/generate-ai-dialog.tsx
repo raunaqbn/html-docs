@@ -362,20 +362,15 @@ export function GenerateAiDialog({
                     className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
                   />
                   {!isLoading && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={startRefine}
-                        disabled={!prompt.trim()}
-                        className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <Sparkles className="size-3" />
-                        Refine with AI
-                      </button>
-                      <span className="text-[10px] text-muted-foreground">
-                        Answer a few quick questions to improve your brief
-                      </span>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={startRefine}
+                      disabled={!prompt.trim()}
+                      className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Sparkles className="size-3" />
+                      Refine with AI
+                    </button>
                   )}
                 </div>
 
@@ -383,12 +378,12 @@ export function GenerateAiDialog({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-sm font-medium">
-                      Appendix <span className="font-normal text-muted-foreground">(optional)</span>
+                      Sources <span className="font-normal text-muted-foreground">(optional)</span>
                     </label>
                     <span className="text-xs text-muted-foreground">{appendix.length}/{MAX_APPENDIX_FILES}</span>
                   </div>
                   <p className="text-xs text-muted-foreground leading-snug">
-                    Attach files to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
+                    Attach files to use as context.
                   </p>
                   <input
                     ref={fileInputRef}
