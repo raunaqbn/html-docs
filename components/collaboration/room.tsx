@@ -25,7 +25,6 @@ export function LoadingFallback({ title }: { title?: string }) {
             <p className="font-medium text-foreground">
               {title ? `Opening "${title}"` : 'Loading document…'}
             </p>
-            <p className="text-sm text-muted-foreground">Connecting to collaboration server</p>
           </div>
         </div>
       </div>
