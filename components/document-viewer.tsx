@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
-import { IframeDocViewer } from '@/components/iframe-doc-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
@@ -331,33 +330,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // useState declaration below — referencing it up here would hit a
   // temporal dead zone and crash the entire page on hydration.)
 
-  // Renderer choice. Blank docs always use shadow DOM because their
-  // editing UX (caret, hover handles, slash menu) only exists there.
-  // Imported docs keep the Standard/Block edit toggle and persisted
-  // preference because arbitrary imported HTML may need iframe fidelity.
-  const initialRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : 'iframe'
-  const [renderMode, setRenderMode] = useState<'iframe' | 'shadow'>(initialRenderMode)
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    if (document.is_blank) {
-      setRenderMode('shadow')
-      window.localStorage.setItem('html-docs:render-mode:blank', 'shadow')
-      return
-    }
-    const saved = window.localStorage.getItem('html-docs:render-mode:imported')
-    setRenderMode(saved === 'iframe' || saved === 'shadow' ? saved : 'iframe')
-  }, [document.is_blank])
-  const updateRenderMode = useCallback((mode: 'iframe' | 'shadow') => {
-    const nextMode = document.is_blank ? 'shadow' : mode
-    setRenderMode(nextMode)
-    if (typeof window !== 'undefined') {
-      const key = document.is_blank
-        ? 'html-docs:render-mode:blank'
-        : 'html-docs:render-mode:imported'
-      window.localStorage.setItem(key, nextMode)
-    }
-  }, [document.is_blank])
-  const effectiveRenderMode: 'iframe' | 'shadow' = document.is_blank ? 'shadow' : renderMode
+  // Editor mode: Editing allows content changes, Reviewing is read-only.
+  const [editorMode, setEditorMode] = useState<'editing' | 'reviewing'>('editing')
+  const isReviewing = editorMode === 'reviewing'
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   // BlockMenu (the "⋮" popover on hover handles) — null when closed.
   // Stores the regionKey + the screen-space rect of the trigger button so
@@ -505,7 +480,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [document.id])
 
   useEffect(() => {
-    if (!document.is_blank || isShared || effectiveRenderMode !== 'shadow') return
+    if (!document.is_blank || isShared || isReviewing) return
     if (blankAutofocusDoneRef.current) return
     const root = shadowRootRef.current ?? shadowRoot
     if (!root) return
@@ -528,7 +503,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
       sel.removeAllRanges()
       sel.addRange(range)
     }
-  }, [document.id, document.is_blank, isShared, effectiveRenderMode, shadowRoot])
+  }, [document.id, document.is_blank, isShared, isReviewing, shadowRoot])
 
   // Guards the one-shot "open the comments panel if the doc already has
   // open threads" behavior below. Once flipped, later refreshes (realtime
@@ -1065,7 +1040,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
       setDocument(result.document)
       setHasEdited(false)
-      updateRenderMode('iframe')
       setShowBeautifyDialog(false)
       setActivePanel('versions')
       toast.success(
@@ -1081,7 +1055,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     } finally {
       setIsBeautifying(false)
     }
-  }, [document.id, isShared, updateRenderMode, user])
+  }, [document.id, isShared, user])
 
   const togglePanel = (panel: PanelType) => {
     setActivePanel((current) => {
@@ -2085,9 +2059,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   // Slash-command trigger. Opens a popover when the user types "/" at
   // the start of (or in an empty) editable region in the shadow root.
-  // Disabled in shared/read-only mode and when the doc is rendered in
-  // iframe mode (the hook only operates on the shadow root).
-  const slashEnabled = !isShared && effectiveRenderMode === 'shadow'
+  // Disabled in shared/read-only mode and when in reviewing mode.
+  const slashEnabled = !isShared && !isReviewing
   const { slashState, closeMenu: closeSlashMenu, handleSelect: handleSlashSelect } =
     useSlashTrigger({
       shadowRoot,
@@ -3073,111 +3046,71 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-muted">
           <div className="w-full min-w-0 p-2 sm:p-6">
-            {/* Renderer toggle. Renamed from "Iframe / Shadow" to user-
-                facing labels so import users discover that block editing
-                is one click away. Tooltip carries the technical detail. */}
-            <div className="mb-2 flex justify-end items-center gap-2 text-xs">
-              <span className="text-muted-foreground hidden sm:inline">
-                View mode:
-              </span>
-              <div className="flex gap-1">
-                {!document.is_blank && (
+            {/* Editor mode toggle: Editing / Reviewing */}
+            {!isShared && (
+              <div className="mb-2 flex justify-end items-center gap-2 text-xs">
+                <div className="flex gap-1">
                   <button
-                    onClick={() => updateRenderMode('iframe')}
+                    onClick={() => setEditorMode('editing')}
                     className={`rounded px-2 py-1 transition-colors ${
-                      effectiveRenderMode === 'iframe'
+                      editorMode === 'editing'
                         ? 'bg-foreground text-background'
                         : 'text-muted-foreground hover:bg-secondary'
                     }`}
-                    title="Faithful render — uses an iframe so imported scripts (Tailwind, Chart.js, etc.) run as authored. Block editing is disabled in this mode."
                   >
-                    Standard
+                    Editing
                   </button>
-                )}
-                <button
-                  onClick={() => updateRenderMode('shadow')}
-                  className={`rounded px-2 py-1 transition-colors ${
-                    effectiveRenderMode === 'shadow'
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:bg-secondary'
-                  }`}
-                  title="Block editing — Notion-style hover handles, slash menu, add/delete/move blocks. Some heavily-scripted imported docs may render imperfectly in this mode."
-                >
-                  Block edit
-                </button>
+                  <button
+                    onClick={() => setEditorMode('reviewing')}
+                    className={`rounded px-2 py-1 transition-colors ${
+                      editorMode === 'reviewing'
+                        ? 'bg-foreground text-background'
+                        : 'text-muted-foreground hover:bg-secondary'
+                    }`}
+                  >
+                    Reviewing
+                  </button>
+                </div>
               </div>
-            </div>
-            {effectiveRenderMode === 'iframe' ? (
-              <IframeDocViewer
-                documentId={document.id}
-                html={document.html_content}
-                regions={regionsMap}
-                onRegionChange={isShared ? undefined : handleRegionChange}
-                onRegionFocus={handleRegionFocus}
-                activeRegion={showRegionOutlines ? activeRegion : null}
-                readOnly={isShared}
-                regionsWithComments={regionsWithComments}
-                commentHighlights={commentHighlights}
-                onContextMenu={handleContextMenu}
-                onCommentHighlightClick={(commentId) => {
-                  setActiveCommentId(commentId)
-                  setActivePanel('comments')
-                }}
-                onSelectionChange={setCurrentSelection}
-                activeHighlightCommentId={activeCommentId}
-                isBlank={document.is_blank ?? false}
-              />
-            ) : (
-              <>
-                <ShadowDomViewer
-                  documentId={document.id}
-                  html={document.html_content}
-                  regions={regionsMap}
-                  onRegionChange={isShared ? undefined : handleRegionChange}
-                  onRegionFocus={handleRegionFocus}
-                  activeRegion={showRegionOutlines ? activeRegion : null}
-                  readOnly={isShared}
-                  regionsWithComments={regionsWithComments}
-                  commentHighlights={commentHighlights}
-                  onContextMenu={handleContextMenu}
-                  onCommentHighlightClick={(commentId) => {
-                    setActiveCommentId(commentId)
-                    setActivePanel('comments')
-                  }}
-                  onSelectionChange={setCurrentSelection}
-                  activeHighlightCommentId={activeCommentId}
-                  onShadowRootReady={handleShadowRootReady}
-                  isBlank={document.is_blank ?? false}
-                  onOrphanPlaceholder={handleOrphanPlaceholder}
-                  onPasteImage={handlePasteImage}
-                  onDropImages={handleDropImages}
-                />
+            )}
+            <ShadowDomViewer
+              documentId={document.id}
+              html={document.html_content}
+              regions={regionsMap}
+              onRegionChange={isShared || isReviewing ? undefined : handleRegionChange}
+              onRegionFocus={handleRegionFocus}
+              activeRegion={showRegionOutlines ? activeRegion : null}
+              readOnly={isShared || isReviewing}
+              regionsWithComments={regionsWithComments}
+              commentHighlights={commentHighlights}
+              onContextMenu={handleContextMenu}
+              onCommentHighlightClick={(commentId) => {
+                setActiveCommentId(commentId)
+                setActivePanel('comments')
+              }}
+              onSelectionChange={setCurrentSelection}
+              activeHighlightCommentId={activeCommentId}
+              onShadowRootReady={handleShadowRootReady}
+              isBlank={document.is_blank ?? false}
+              onOrphanPlaceholder={handleOrphanPlaceholder}
+              onPasteImage={handlePasteImage}
+              onDropImages={handleDropImages}
+            />
 
-                {/* Block controls for Notion-like editing experience (Phase 1).
-                    Only available in shadow-DOM mode — they read element
-                    bounds from the same document tree, which the iframe
-                    renderer doesn't expose to React. */}
-                {!isShared && (
-                  <BlockControls
-                    regionKey={hoveredRegion || activeRegion}
-                    bounds={hoveredBounds}
-                    isActive={activeRegion === hoveredRegion}
-                    onDragStart={(key) => {
-                      // True drag-and-drop reorder lives in PR3-B
-                      // (needs @dnd-kit + cross-shadow-DOM coord
-                      // translation). Until then, treat the drag
-                      // handle as a second affordance for the block
-                      // menu — at least it does something visible
-                      // and discoverable instead of silently failing.
-                      handleMenuOpen(key)
-                    }}
-                    onMenuOpen={handleMenuOpen}
-                    onAddBlockBelow={handleAddBlockBelow}
-                    onMouseEnter={pinHover}
-                    onMouseLeave={unpinHover}
-                  />
-                )}
-              </>
+            {/* Block controls — only in editing mode */}
+            {!isShared && !isReviewing && (
+              <BlockControls
+                regionKey={hoveredRegion || activeRegion}
+                bounds={hoveredBounds}
+                isActive={activeRegion === hoveredRegion}
+                onDragStart={(key) => {
+                  handleMenuOpen(key)
+                }}
+                onMenuOpen={handleMenuOpen}
+                onAddBlockBelow={handleAddBlockBelow}
+                onMouseEnter={pinHover}
+                onMouseLeave={unpinHover}
+              />
             )}
           </div>
         </div>
