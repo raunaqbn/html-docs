@@ -730,12 +730,6 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   }, [initialComments])
 
   // When a comment highlight is clicked in the document, switch to Current
-  // (resolved comments don't have highlights, so it must be open).
-  useEffect(() => {
-    if (activeCommentId) {
-      setActiveTab('all')
-    }
-  }, [activeCommentId])
 
   // Get root comments (no parent)
   const rootComments = comments.filter(c => !c.parent_id)
