@@ -31,7 +31,7 @@ interface ShadowDomViewerProps {
   /** Fired (debounced) whenever the user's text selection changes
    *  inside the shadow DOM. text === '' / null means the selection
    *  collapsed. Used by the chat panel to surface a "selected:" chip. */
-  onSelectionChange?: (selection: { regionKey: string; text: string } | null) => void
+  onSelectionChange?: (selection: { regionKey: string; text: string; rect?: DOMRect } | null) => void
   /** When set, scroll the matching comment highlight mark into view. */
   activeHighlightCommentId?: string | null
   /** Callback when Shadow DOM root is created and ready for use. */
@@ -1490,7 +1490,12 @@ export function ShadowDomViewer({
           onSelectionChangeRef.current?.(null)
           return
         }
-        onSelectionChangeRef.current?.({ regionKey: key, text })
+        // Get the bounding rect of the selection for positioning floating UI
+        const sel =
+          (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+          window.getSelection()
+        const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : undefined
+        onSelectionChangeRef.current?.({ regionKey: key, text, rect: rect || undefined })
       }, 120)
     }
 

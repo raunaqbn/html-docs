@@ -389,7 +389,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // The user's current text selection inside the editor — fed by the
   // viewers via onSelectionChange and consumed by ChatPanel so Docsmith
   // knows what the user is looking at without us having to ask.
-  const [currentSelection, setCurrentSelection] = useState<{ regionKey: string; text: string } | null>(null)
+  const [currentSelection, setCurrentSelection] = useState<{ regionKey: string; text: string; rect?: DOMRect } | null>(null)
 
   // Per-panel widths so each side panel remembers how wide the user
   // dragged it. Persisted to localStorage with `html-docs:panel-width:<type>`
@@ -2506,6 +2506,49 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             setContextMenu(null)
           }}
         />
+      )}
+
+      {/* Floating selection toolbar — comment + refine */}
+      {currentSelection?.rect && !contextMenu && !refinePanel && !isShared && (
+        <div
+          className="fixed z-[9990] flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-lg"
+          style={{
+            top: currentSelection.rect.top - 44,
+            left: currentSelection.rect.left + currentSelection.rect.width / 2,
+            transform: 'translateX(-50%)',
+            borderColor: 'var(--border)',
+          }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <button
+            onClick={() => {
+              setCommentDialog({
+                x: currentSelection.rect!.left + currentSelection.rect!.width / 2,
+                y: currentSelection.rect!.top,
+                regionKey: currentSelection.regionKey,
+                selectedText: currentSelection.text,
+                anchorOffset: undefined,
+              })
+            }}
+            className="p-1.5 rounded-md hover:bg-secondary transition-colors"
+            title="Comment"
+          >
+            <MessageSquare className="size-4 text-muted-foreground" />
+          </button>
+          <button
+            onClick={() => {
+              setRefinePanel({
+                regionKey: currentSelection.regionKey,
+                originalContent: regionsMap[currentSelection.regionKey] || '',
+                selectedText: currentSelection.text,
+              })
+            }}
+            className="p-1.5 rounded-md hover:bg-secondary transition-colors"
+            title="Refine with AI"
+          >
+            <Wand2 className="size-4 text-muted-foreground" />
+          </button>
+        </div>
       )}
 
       {blockMenu && (
