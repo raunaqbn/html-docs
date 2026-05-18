@@ -20,6 +20,7 @@ import {
   pruneAutoVersions,
 } from '@/lib/version-shape'
 import { bustDocumentCache } from '@/lib/actions/documents'
+import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -33,11 +34,12 @@ export async function listVersionsAdmin(
   admin: AdminClient,
   documentId: string,
 ): Promise<DocumentVersion[]> {
+  // `select('*')` rather than an explicit column list so a deployment
+  // that hasn't run the author_type migration still returns rows
+  // (the missing fields just read back undefined and default to 'human').
   const { data, error } = await admin
     .from('document_versions')
-    .select(
-      'id, document_id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
-    )
+    .select('*')
     .eq('document_id', documentId)
     .order('version_number', { ascending: false })
 
@@ -137,9 +139,7 @@ export async function createVersionAdmin(
 
   const { data: latestRows } = await admin
     .from('document_versions')
-    .select(
-      'id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
-    )
+    .select('*')
     .eq('document_id', documentId)
     .order('version_number', { ascending: false })
     .limit(1)
@@ -163,9 +163,7 @@ export async function createVersionAdmin(
         .from('document_versions')
         .update({ name: trimmedName })
         .eq('id', latest.id)
-        .select(
-          'id, document_id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
-        )
+        .select('*')
         .single()
       if (renamed) return toDocumentVersion(renamed)
     }
@@ -173,9 +171,22 @@ export async function createVersionAdmin(
   }
 
   const nextVersion = (latest?.version_number || 0) + 1
-  const { data: created, error } = await admin
-    .from('document_versions')
-    .insert({
+  // name / author_type / agent_name are added by later migrations; drop
+  // any the deployed schema is missing rather than failing the capture.
+  const { data: created, error, droppedColumns } = await insertRowWithFallback<{
+    id: string
+    document_id: string
+    version_number: number
+    name: string | null
+    snapshot: VersionSnapshot
+    created_by: string | null
+    created_at: string
+    author_type: 'human' | 'agent' | null
+    agent_name: string | null
+  }>(
+    admin,
+    'document_versions',
+    {
       document_id: documentId,
       version_number: nextVersion,
       name: trimmedName,
@@ -183,12 +194,15 @@ export async function createVersionAdmin(
       created_by: null,
       author_type: 'agent',
       agent_name: agentName,
-    })
-    .select(
-      'id, document_id, version_number, name, snapshot, created_by, created_at, author_type, agent_name',
+    },
+    ['name', 'author_type', 'agent_name'],
+  )
+  if (droppedColumns.length > 0) {
+    console.warn(
+      `[versions-api-ops] document_versions is missing column(s): ${droppedColumns.join(', ')} — ` +
+        'version saved without them. Run the pending scripts/sql migration.',
     )
-    .single()
-
+  }
   if (error || !created) {
     console.error('[versions-api-ops] create error:', error)
     return null
