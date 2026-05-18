@@ -315,11 +315,11 @@ export function GenerateAiDialog({
                 <p className="eyebrow mb-1">New Document</p>
                 <DialogTitle className="font-serif text-2xl">Generate with AI</DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Describe what you want and let AI create the first draft as a polished HTML page that you can edit.
+                  Describe what you want and AI will draft a polished HTML page you can edit.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-5 py-2 flex-1 overflow-y-auto">
+              <div className="space-y-4 py-2 flex-1 overflow-y-auto">
                 {isLoading && (
                   <div className="rounded-xl border bg-background p-4" style={{ borderColor: 'var(--border)' }}>
                     <div className="flex items-start gap-3">
@@ -339,57 +339,52 @@ export function GenerateAiDialog({
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <label htmlFor="ai-title" className="text-sm font-medium">Title</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="ai-title" className="text-[13px] font-medium">Title</label>
                   <Input
                     id="ai-title"
-                    placeholder="Give your document a title"
+                    placeholder="Q3 contractor onboarding guide"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     disabled={isLoading}
-                    className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <label htmlFor="ai-prompt" className="text-sm font-medium">Brief</label>
-                  <Textarea
-                    id="ai-prompt"
-                    placeholder="Describe the document you want. The more specific you are about sections, audience, and tone, the closer the draft will land."
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    disabled={isLoading}
-                    className="h-[180px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm resize-none overflow-auto"
-                  />
-                  {!isLoading && (
-                    <div className="flex items-center gap-2">
+                <div className="space-y-1">
+                  <label htmlFor="ai-prompt" className="text-[13px] font-medium">Brief</label>
+                  <div className="relative">
+                    <Textarea
+                      id="ai-prompt"
+                      placeholder="A two-page onboarding guide for new contractors. Friendly but professional tone. Include a welcome section, first-week checklist, and key contacts."
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                      disabled={isLoading}
+                      className="min-h-[96px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-[13px] leading-relaxed resize-y overflow-auto pr-20"
+                    />
+                    {!isLoading && (
                       <button
                         type="button"
                         onClick={startRefine}
                         disabled={!prompt.trim()}
-                        className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        title="Use AI to expand and sharpen your brief"
+                        className="absolute bottom-2 right-2 flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-background border border-border text-muted-foreground hover:text-accent hover:border-accent/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Sparkles className="size-3" />
-                        Refine with AI
+                        Refine
                       </button>
-                      <span className="text-[10px] text-muted-foreground">
-                        Answer a few quick questions to improve your brief
-                      </span>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
 
-                {/* Appendix */}
-                <div className="space-y-2">
+                {/* Sources */}
+                <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-sm font-medium">
-                      Appendix <span className="font-normal text-muted-foreground">(optional)</span>
+                    <label className="text-[13px] font-medium">
+                      Sources <span className="font-normal text-muted-foreground">(optional)</span>
                     </label>
-                    <span className="text-xs text-muted-foreground">{appendix.length}/{MAX_APPENDIX_FILES}</span>
+                    <span className="text-[11px] text-muted-foreground">{appendix.length} / {MAX_APPENDIX_FILES}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground leading-snug">
-                    Attach files to use as context. Max {MAX_APPENDIX_FILES} files, 1MB each.
-                  </p>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -403,11 +398,14 @@ export function GenerateAiDialog({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isLoading || appendix.length >= MAX_APPENDIX_FILES}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-sm text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2.5 text-[13px] text-muted-foreground hover:text-foreground hover:border-accent/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Paperclip className="size-4" />
-                    {appendix.length === 0 ? 'Attach files' : 'Attach more files'}
+                    <Paperclip className="size-3.5" />
+                    Attach files
                   </button>
+                  <p className="text-[11px] text-muted-foreground">
+                    PDF, DOCX, TXT, MD &middot; 25 MB max each
+                  </p>
                   {appendix.length > 0 && (
                     <ul className="space-y-1.5">
                       {appendix.map((file) => (
