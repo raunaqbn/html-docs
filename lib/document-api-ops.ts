@@ -14,6 +14,7 @@ import type { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { bustDocumentCache } from '@/lib/actions/documents'
+import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -113,9 +114,12 @@ export async function snapshotDocumentVersion(
   }
 
   const nextVersion = (versionData?.[0]?.version_number || 0) + 1
-  const { error: insertError } = await admin
-    .from('document_versions')
-    .insert({
+  // name / author_type / agent_name are added by later migrations; drop
+  // any the deployed schema is missing rather than failing the snapshot.
+  const { error: insertError, droppedColumns } = await insertRowWithFallback(
+    admin,
+    'document_versions',
+    {
       document_id: documentId,
       version_number: nextVersion,
       snapshot: {
@@ -130,7 +134,16 @@ export async function snapshotDocumentVersion(
       created_by: null,
       author_type: agentName ? 'agent' : 'human',
       agent_name: agentName || null,
-    })
+    },
+    ['name', 'author_type', 'agent_name'],
+    'id',
+  )
+  if (droppedColumns.length > 0) {
+    console.warn(
+      `[document-api-ops] document_versions is missing column(s): ${droppedColumns.join(', ')} — ` +
+        'snapshot saved without them. Run the pending scripts/sql migration.',
+    )
+  }
 
   if (insertError) {
     console.error('[document-api-ops] snapshot insert error:', insertError)

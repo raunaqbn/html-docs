@@ -13,6 +13,7 @@
 import type { createAdminClient } from '@/lib/supabase/admin'
 import type { Comment, DbCommentRow } from '@/lib/comment-shape'
 import { buildCommentTree, rowToComment } from '@/lib/comment-shape'
+import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -146,17 +147,26 @@ export async function createCommentAdmin(
     insertRow.anchor_offset = input.anchorOffset
   }
 
-  const { data, error } = await admin
-    .from('document_comments')
-    .insert(insertRow)
-    .select('*')
-    .single()
-
+  // anchor_offset / author_type / agent_name are added by later
+  // migrations; if a deployment hasn't run one yet, drop that column and
+  // still post the comment rather than failing the request.
+  const { data, error, droppedColumns } = await insertRowWithFallback<DbCommentRow>(
+    admin,
+    'document_comments',
+    insertRow,
+    ['anchor_offset', 'author_type', 'agent_name'],
+  )
+  if (droppedColumns.length > 0) {
+    console.warn(
+      `[comments-api-ops] document_comments is missing column(s): ${droppedColumns.join(', ')} — ` +
+        'comment saved without them. Run the pending scripts/sql migration.',
+    )
+  }
   if (error || !data) {
     console.error('[comments-api-ops] create error:', error)
     return null
   }
-  return rowToComment(data as DbCommentRow)
+  return rowToComment(data)
 }
 
 /** Update a comment's content. */
