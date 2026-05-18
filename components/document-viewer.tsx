@@ -3000,7 +3000,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               <BlockControls
                 regionKey={hoveredRegion || activeRegion}
                 bounds={hoveredBounds}
-                isActive={activeRegion === (hoveredRegion || activeRegion)}
+                isActive={!!(activeRegion && activeRegion === hoveredRegion)}
                 onDragStart={(key) => {
                   handleMenuOpen(key)
                 }}

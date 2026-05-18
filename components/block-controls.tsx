@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { GripVertical, MessageSquare, MoreVertical, Plus } from 'lucide-react';
+import { GripVertical, MessageSquare, MoreVertical } from 'lucide-react';
 
 interface BlockControlsProps {
   regionKey: string | null;
@@ -82,27 +82,15 @@ export function BlockControls({
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
-        {isActive ? (
-          <button
-            type="button"
-            className="p-1 rounded hover:bg-accent/10 transition-colors"
-            onClick={() => onComment?.(regionKey)}
-            aria-label="Add comment"
-            title="Add comment"
-          >
-            <MessageSquare className="size-4 text-muted-foreground" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="p-1 rounded hover:bg-accent/10 transition-colors"
-            onClick={() => onAddBlockBelow?.(regionKey)}
-            aria-label="Add block below"
-            title="Add block below"
-          >
-            <Plus className="size-4 text-muted-foreground" />
-          </button>
-        )}
+        <button
+          type="button"
+          className="p-1 rounded hover:bg-accent/10 transition-colors"
+          onClick={() => onComment?.(regionKey)}
+          aria-label="Add comment"
+          title="Add comment"
+        >
+          <MessageSquare className="size-4 text-muted-foreground" />
+        </button>
         <button
           type="button"
           className="p-1 rounded hover:bg-accent/10 transition-colors"
