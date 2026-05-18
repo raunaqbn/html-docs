@@ -21,17 +21,27 @@ const INK = '#2A2723'
 const INK_SOFT = '#5C574F'
 const INK_FAINT = '#8A847A'
 const ACCENT = '#CC785C'
-const BAR = '#DCD7C9'
 
 function titleFontSize(len: number): number {
-  if (len <= 28) return 66
+  if (len <= 28) return 68
   if (len <= 52) return 54
   if (len <= 84) return 44
   return 36
 }
 
-function card(opts: { title: string; subtitle: string; showBars: boolean }) {
-  const { title, subtitle, showBars } = opts
+/**
+ * The card is 1200x630 (the standard large-image ratio), but link
+ * unfurlers don't all render it that way — WhatsApp & co. crop it down
+ * to a small SQUARE thumbnail. The old layout put the logo top-left,
+ * the title across the full width and a footer in the corners, so the
+ * square crop sliced straight through everything.
+ *
+ * Fix: stack the logo + title + subtitle in one column, centred both
+ * ways, with the title width-capped so it stays near the middle. A
+ * centre-square crop of that still shows a coherent, on-brand card.
+ */
+function card(opts: { title: string; subtitle: string }) {
+  const { title, subtitle } = opts
   return (
     <div
       style={{
@@ -44,17 +54,19 @@ function card(opts: { title: string; subtitle: string; showBars: boolean }) {
       }}
     >
       {/* brand stripe */}
-      <div style={{ display: 'flex', width: '100%', height: 12, backgroundColor: ACCENT }} />
+      <div style={{ display: 'flex', width: '100%', height: 14, backgroundColor: ACCENT }} />
 
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
           flexGrow: 1,
-          padding: '60px 80px',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '56px 110px',
         }}
       >
-        {/* header */}
+        {/* brand */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div
             style={{
@@ -75,10 +87,10 @@ function card(opts: { title: string; subtitle: string; showBars: boolean }) {
           <div
             style={{
               display: 'flex',
-              marginLeft: 18,
-              fontSize: 22,
+              marginLeft: 16,
+              fontSize: 24,
               fontWeight: 700,
-              letterSpacing: 4,
+              letterSpacing: 5,
               color: INK_FAINT,
             }}
           >
@@ -86,65 +98,34 @@ function card(opts: { title: string; subtitle: string; showBars: boolean }) {
           </div>
         </div>
 
-        {/* body */}
+        {/* title */}
         <div
           style={{
             display: 'flex',
-            flexDirection: 'column',
-            flexGrow: 1,
-            justifyContent: 'center',
+            marginTop: 44,
+            maxWidth: 760,
+            fontSize: titleFontSize(title.length),
+            fontWeight: 700,
+            color: INK,
+            lineHeight: 1.15,
+            letterSpacing: -1,
+            textAlign: 'center',
           }}
         >
-          <div
-            style={{
-              display: 'flex',
-              fontSize: titleFontSize(title.length),
-              fontWeight: 700,
-              color: INK,
-              lineHeight: 1.15,
-              letterSpacing: -1,
-            }}
-          >
-            {title}
-          </div>
-          {showBars ? (
-            <div style={{ display: 'flex', flexDirection: 'column', marginTop: 42 }}>
-              <div
-                style={{ display: 'flex', width: 540, height: 16, borderRadius: 8, backgroundColor: BAR }}
-              />
-              <div
-                style={{
-                  display: 'flex',
-                  width: 440,
-                  height: 16,
-                  borderRadius: 8,
-                  backgroundColor: BAR,
-                  marginTop: 18,
-                }}
-              />
-              <div
-                style={{
-                  display: 'flex',
-                  width: 330,
-                  height: 16,
-                  borderRadius: 8,
-                  backgroundColor: BAR,
-                  marginTop: 18,
-                }}
-              />
-            </div>
-          ) : null}
+          {title}
         </div>
 
-        {/* footer */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', fontSize: 24, color: INK_SOFT }}>{subtitle}</div>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 6, backgroundColor: ACCENT }} />
-            <div style={{ display: 'flex', marginLeft: 10, fontSize: 22, fontWeight: 600, color: ACCENT }}>
-              html-docs.com
-            </div>
-          </div>
+        {/* subtitle */}
+        <div
+          style={{
+            display: 'flex',
+            marginTop: 30,
+            fontSize: 26,
+            color: INK_SOFT,
+            textAlign: 'center',
+          }}
+        >
+          {subtitle}
         </div>
       </div>
     </div>
@@ -155,7 +136,6 @@ function genericCard() {
   return card({
     title: 'Build beautiful docs with the richness of HTML.',
     subtitle: 'Import, edit, collaborate, and publish',
-    showBars: false,
   })
 }
 
@@ -182,7 +162,7 @@ export async function GET(
     if (title.length > 140) title = `${title.slice(0, 137)}…`
 
     return new ImageResponse(
-      card({ title, subtitle: 'View & collaborate in HTML Docs', showBars: true }),
+      card({ title, subtitle: 'View & collaborate in HTML Docs' }),
       {
         width: WIDTH,
         height: HEIGHT,
