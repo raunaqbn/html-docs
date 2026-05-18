@@ -18,6 +18,8 @@ import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 import { persistGenerationAppendix } from '@/lib/actions/appendix'
+import { uploadImportImage } from '@/lib/actions/images'
+import { extractPdf, type ExtractedImage, type ExtractedPage } from '@/lib/pdf/extract'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -28,7 +30,7 @@ function docCacheTag(id: string): string {
   return `doc:${id}`
 }
 
-type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc' | 'google-slides'
+type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc' | 'google-slides' | 'pdf'
 type GoogleDocImportResult =
   | { ok: true; document: Document }
   | { ok: false; error: string }
@@ -776,7 +778,7 @@ function extractOpenAIErrorMessage(details: string): string {
   }
 }
 
-type RedesignSourceLabel = 'Google Doc' | 'Google Slides' | 'Pasted document' | 'Existing document'
+type RedesignSourceLabel = 'Google Doc' | 'Google Slides' | 'Pasted document' | 'Existing document' | 'PDF document'
 
 async function redesignSourceWithOpenAI(
   sourceHtml: string,
@@ -958,6 +960,160 @@ export async function importGoogleSlides(
       error: googleImportErrorMessage('Google Slides', error),
     }
   }
+}
+
+// PDF imports go through the AI redesign pipeline. The byte cap protects the
+// server-action body limit (see next.config.mjs serverActions.bodySizeLimit);
+// the char cap keeps the assembled source inside the model's context window.
+const PDF_IMPORT_MAX_BYTES = 25 * 1024 * 1024
+const PDF_MAX_SOURCE_CHARS = 90_000
+
+type PdfImportResult =
+  | { ok: true; document: Document }
+  | { ok: false; error: string }
+
+/**
+ * Convert an uploaded PDF — typically an academic paper — into a polished,
+ * editable HTML doc.
+ *
+ * Pipeline: parse the PDF server-side (lib/pdf/extract.ts) into per-page text
+ * plus embedded figures, host each figure in the doc-images bucket, assemble a
+ * plain source HTML document that references them, then hand that to the same
+ * AI redesign + importDocument pipeline the Google Docs import uses. The
+ * redesign step is told the source is academic so it keeps the abstract,
+ * numbered sections, in-text citations, and reference list intact.
+ *
+ * Requires a signed-in user: the redesign step has real AI cost and figure
+ * hosting needs an authenticated upload — same gate as the Google import.
+ */
+export async function importPdfDocument(formData: FormData): Promise<PdfImportResult> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
+
+    const file = formData.get('file')
+    if (!(file instanceof File)) throw new Error('No PDF file was provided.')
+    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+      throw new Error('That file is not a PDF.')
+    }
+    if (file.size === 0) throw new Error('The PDF file is empty.')
+    if (file.size > PDF_IMPORT_MAX_BYTES) {
+      throw new Error(
+        `This PDF is too large. The limit is ${Math.round(PDF_IMPORT_MAX_BYTES / 1024 / 1024)}MB.`,
+      )
+    }
+
+    const rawTitle = (formData.get('title') as string | null)?.trim()
+    const data = new Uint8Array(await file.arrayBuffer())
+
+    let extracted
+    try {
+      extracted = await extractPdf(data)
+    } catch (error) {
+      console.error('[v0] PDF parse failed:', error)
+      throw new Error('Could not read this PDF. It may be corrupt or password-protected.')
+    }
+
+    const hasText = extracted.pages.some((page) => page.paragraphs.length > 0)
+    const hasImages = extracted.pages.some((page) => page.images.length > 0)
+    if (!hasText && !hasImages) {
+      throw new Error(
+        'No selectable text was found in this PDF. Scanned or image-only PDFs are not supported yet.',
+      )
+    }
+
+    const title =
+      rawTitle ||
+      extracted.title ||
+      file.name.replace(/\.pdf$/i, '').trim() ||
+      'Imported PDF'
+
+    // Host every extracted figure first, then assemble a source document that
+    // interleaves each page's text and figures in reading order. Failed
+    // uploads are dropped — a missing figure shouldn't fail the whole import.
+    const allImages = extracted.pages.flatMap((page) => page.images)
+    const urlByImage = new Map<ExtractedImage, string>()
+    const uploads = await Promise.all(
+      allImages.map(async (image) => {
+        try {
+          const result = await uploadImportImage(image.png)
+          return result.ok ? { image, url: result.url } : null
+        } catch (error) {
+          console.error('[v0] PDF figure upload failed:', error)
+          return null
+        }
+      }),
+    )
+    for (const upload of uploads) {
+      if (upload) urlByImage.set(upload.image, upload.url)
+    }
+
+    const sourceHtml = buildPdfSourceHtml(title, extracted.pages, urlByImage)
+    const redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, title, 'PDF document', {
+      instructions:
+        'The source is a PDF, most likely an academic paper or report. Preserve the scholarly structure: the title, any authors and affiliations, the abstract, numbered section headings, body prose, tables, figure captions, and the complete reference or bibliography list. Keep in-text citations and numeric data verbatim. Treat each <figure> image as a paper figure and keep it near its caption. Do not summarise, shorten, or drop the references.',
+    })
+    const document = await importDocument(redesignedHtml, title, 'pdf')
+    return { ok: true, document: document as Document }
+  } catch (error) {
+    console.error('[v0] PDF import failed:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Failed to import this PDF.',
+    }
+  }
+}
+
+/**
+ * Assemble a plain HTML source document from extracted PDF pages. The AI
+ * redesign step turns this into the final polished doc — this just needs to
+ * carry the text and figure URLs in reading order, capped so the source stays
+ * inside the model context window.
+ */
+function buildPdfSourceHtml(
+  title: string,
+  pages: ExtractedPage[],
+  urlByImage: Map<ExtractedImage, string>,
+): string {
+  const esc = (value: string) =>
+    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const parts: string[] = []
+  let charCount = 0
+  let truncated = false
+
+  for (const page of pages) {
+    if (truncated) break
+    for (const paragraph of page.paragraphs) {
+      if (charCount >= PDF_MAX_SOURCE_CHARS) {
+        truncated = true
+        break
+      }
+      parts.push(`<p>${esc(paragraph)}</p>`)
+      charCount += paragraph.length
+    }
+    for (const image of page.images) {
+      const url = urlByImage.get(image)
+      if (url) {
+        parts.push(
+          `<figure><img src="${esc(url)}" width="${image.width}" height="${image.height}" alt="Figure from page ${image.page}"></figure>`,
+        )
+      }
+    }
+  }
+  if (truncated) {
+    parts.push('<p>[The remainder of this PDF was truncated during import.]</p>')
+  }
+
+  return [
+    '<!doctype html>',
+    '<html><head><meta charset="utf-8">',
+    `<title>${esc(title)}</title>`,
+    '</head><body>',
+    `<h1>${esc(title)}</h1>`,
+    parts.join('\n'),
+    '</body></html>',
+  ].join('\n')
 }
 
 export async function importFromLink(

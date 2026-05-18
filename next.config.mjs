@@ -6,6 +6,13 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    // PDF imports POST the raw file to the importPdfDocument server action.
+    // The default server-action body limit is 1MB — far too small for a PDF.
+    serverActions: {
+      bodySizeLimit: '25mb',
+    },
+  },
   // Tailwind v4's PostCSS plugin pulls in `@tailwindcss/oxide` and
   // `lightningcss`, both of which ship native Rust binaries. Turbopack can't
   // bundle native `.node` files into ESM chunks, so leave them external and
@@ -15,6 +22,10 @@ const nextConfig = {
     '@tailwindcss/node',
     '@tailwindcss/oxide',
     'lightningcss',
+    // pdfjs-dist ships its own ESM build plus a worker file. Keep it external
+    // so the bundler doesn't try to chase the worker chunk — the PDF import
+    // runs it worker-less on the server (see lib/pdf/extract.ts).
+    'pdfjs-dist',
   ],
 }
 

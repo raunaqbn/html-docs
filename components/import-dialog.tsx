@@ -19,6 +19,7 @@ import {
   getGoogleSlidesTitle,
   importFromLink,
   importDocument,
+  importPdfDocument,
 } from '@/lib/actions/documents'
 import {
   buildClipboardImportHtml,
@@ -65,6 +66,13 @@ const WEB_PAGE_IMPORT_STEPS = [
   'Detected web page link.',
   'Fetching the page HTML.',
   'Importing the page into editable regions.',
+  'Finishing setup and preparing the editor.',
+]
+const PDF_IMPORT_STEPS = [
+  'Reading the PDF and extracting its text.',
+  'Pulling out figures and images.',
+  'Redesigning the document with AI. This can take 1-3 minutes.',
+  'Importing the generated HTML into editable regions.',
   'Finishing setup and preparing the editor.',
 ]
 
@@ -135,6 +143,7 @@ export function ImportDialog({
   const [mode, setMode] = useState<ImportMode>(initialMode)
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [url, setUrl] = useState('')
   const [isDragging, setIsDragging] = useState(false)
   const [fileName, setFileName] = useState('')
@@ -189,22 +198,43 @@ export function ImportDialog({
   }, [mode, isOpen, url, titleTouched])
 
   useEffect(() => {
-    if (!isLoading || mode !== 'link') return
+    // The progress steps run for the two slow, AI-backed imports: a Google
+    // link and a PDF upload. A plain HTML upload/paste is instant.
+    const steps = pdfFile
+      ? PDF_IMPORT_STEPS
+      : mode === 'link'
+        ? getLinkImportSteps(detectedLinkType)
+        : null
+    if (!isLoading || !steps) return
 
     setGoogleProgressStep(0)
-    const steps = getLinkImportSteps(detectedLinkType)
     const interval = window.setInterval(() => {
       setGoogleProgressStep((step) => Math.min(step + 1, steps.length - 1))
     }, 18_000)
 
     return () => window.clearInterval(interval)
-  }, [isLoading, mode, detectedLinkType])
+  }, [isLoading, mode, detectedLinkType, pdfFile])
 
-  const handleFileRead = useCallback((file: File) => {
+  const isPdfFile = (file: File) =>
+    file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+
+  const handleFileSelected = useCallback((file: File) => {
+    // PDFs go to the server as-is (parsed there); HTML files are read into
+    // the textarea-backed htmlContent state like before.
+    if (isPdfFile(file)) {
+      setPdfFile(file)
+      setHtmlContent('')
+      setFileName(file.name)
+      if (!title) {
+        setTitle(file.name.replace(/\.pdf$/i, ''))
+      }
+      return
+    }
     const reader = new FileReader()
     reader.onload = (e) => {
       const content = e.target?.result as string
       setHtmlContent(content)
+      setPdfFile(null)
       setFileName(file.name)
       if (!title) {
         setTitle(file.name.replace(/\.html?$/i, ''))
@@ -216,36 +246,51 @@ export function ImportDialog({
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    
+
     const file = e.dataTransfer.files[0]
-    if (file && (file.type === 'text/html' || file.name.endsWith('.html') || file.name.endsWith('.htm'))) {
-      handleFileRead(file)
+    if (
+      file &&
+      (file.type === 'text/html' ||
+        file.type === 'application/pdf' ||
+        /\.(html?|pdf)$/i.test(file.name))
+    ) {
+      handleFileSelected(file)
     }
-  }, [handleFileRead])
+  }, [handleFileSelected])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
-      handleFileRead(file)
+      handleFileSelected(file)
     }
-  }, [handleFileRead])
+  }, [handleFileSelected])
 
   const handleSubmit = async () => {
     if (mode === 'link' && !detectedLinkType) {
       setSubmitError('Paste a Google Doc, Google Slides, or web page link.')
       return
     }
-    if (mode !== 'link' && !htmlContent) return
-    
+    if (mode !== 'link' && !htmlContent && !pdfFile) return
+
     setIsLoading(true)
     setSubmitError('')
     try {
-      const document = mode === 'link'
-        ? await importFromLink(url, title || undefined).then((result) => {
-            if (!result.ok) throw new Error(result.error)
-            return result.document
-          })
-        : await importDocument(htmlContent, title || undefined, mode)
+      let document
+      if (pdfFile) {
+        // PDF upload — parsed and AI-redesigned server-side.
+        const formData = new FormData()
+        formData.append('file', pdfFile)
+        if (title.trim()) formData.append('title', title.trim())
+        const result = await importPdfDocument(formData)
+        if (!result.ok) throw new Error(result.error)
+        document = result.document
+      } else if (mode === 'link') {
+        const result = await importFromLink(url, title || undefined)
+        if (!result.ok) throw new Error(result.error)
+        document = result.document
+      } else {
+        document = await importDocument(htmlContent, title || undefined, mode)
+      }
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)
       // Show loading screen before redirect
@@ -272,6 +317,7 @@ export function ImportDialog({
 
   const handleReset = () => {
     setHtmlContent('')
+    setPdfFile(null)
     setFileName('')
     setUrl('')
     setUrlError('')
@@ -285,6 +331,7 @@ export function ImportDialog({
     setIsOpen(false)
     setTitle('')
     setHtmlContent('')
+    setPdfFile(null)
     setFileName('')
     setUrl('')
     setUrlError('')
@@ -344,7 +391,7 @@ export function ImportDialog({
           <p className="eyebrow mb-1">New Document</p>
           <DialogTitle className="font-serif text-2xl">Import Document</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Paste a link, upload an HTML file, or paste document text, images, or HTML.
+            Paste a link, upload an HTML or PDF file, or paste document text, images, or HTML.
           </DialogDescription>
         </DialogHeader>
         
@@ -411,11 +458,31 @@ export function ImportDialog({
           {/* Upload Mode */}
           {mode === 'upload' && (
             <>
-              {!htmlContent ? (
+              {isLoading && pdfFile && (
+                <div className="rounded-xl border bg-background p-4" style={{ borderColor: 'var(--border)' }}>
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 size-9 shrink-0 rounded-full bg-accent/10 flex items-center justify-center">
+                      <Loader2 className="size-5 animate-spin text-accent" />
+                    </div>
+                    <div className="min-w-0 space-y-2">
+                      <div>
+                        <p className="text-sm font-medium">Converting PDF</p>
+                        <p className="text-xs text-muted-foreground">
+                          PDFs are redesigned with AI. This can take 1-3 minutes.
+                        </p>
+                      </div>
+                      <p className="text-sm text-foreground">
+                        {PDF_IMPORT_STEPS[googleProgressStep]}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {!htmlContent && !pdfFile ? (
                 <div
                   className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
-                    isDragging 
-                      ? 'border-accent bg-accent/5' 
+                    isDragging
+                      ? 'border-accent bg-accent/5'
                       : 'border-muted-foreground/20 hover:border-accent/50 hover:bg-muted/50'
                   }`}
                   onDragOver={(e) => {
@@ -429,7 +496,7 @@ export function ImportDialog({
                   <input
                     id="file-upload"
                     type="file"
-                    accept=".html,.htm,text/html"
+                    accept=".html,.htm,.pdf,text/html,application/pdf"
                     className="hidden"
                     onChange={handleFileInput}
                   />
@@ -437,31 +504,49 @@ export function ImportDialog({
                     <FileCode2 className="size-7 text-muted-foreground" />
                   </div>
                   <p className="text-sm font-medium mb-1">
-                    Drop your HTML file here
+                    Drop your HTML or PDF file here
                   </p>
                   <p className="text-xs text-muted-foreground">
                     or click to browse your files
                   </p>
                 </div>
               ) : (
-                <div className="flex items-center justify-between rounded-xl bg-muted p-4">
-                  <div className="flex items-center gap-4">
-                    <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
-                      <FileCode2 className="size-6 text-accent" />
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between rounded-xl bg-muted p-4">
+                    <div className="flex items-center gap-4">
+                      <div className="size-12 rounded-lg bg-accent/10 flex items-center justify-center">
+                        {pdfFile ? (
+                          <FileText className="size-6 text-accent" />
+                        ) : (
+                          <FileCode2 className="size-6 text-accent" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{fileName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {pdfFile
+                            ? pdfFile.size < 1024 * 1024
+                              ? `${(pdfFile.size / 1024).toFixed(1)} KB`
+                              : `${(pdfFile.size / 1024 / 1024).toFixed(1)} MB`
+                            : `${(htmlContent.length / 1024).toFixed(1)} KB`}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium">{fileName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {(htmlContent.length / 1024).toFixed(1)} KB
-                      </p>
-                    </div>
+                    {!isLoading && (
+                      <button
+                        onClick={handleReset}
+                        className="size-8 rounded-lg hover:bg-background flex items-center justify-center transition-colors"
+                      >
+                        <X className="size-4 text-muted-foreground" />
+                      </button>
+                    )}
                   </div>
-                  <button 
-                    onClick={handleReset}
-                    className="size-8 rounded-lg hover:bg-background flex items-center justify-center transition-colors"
-                  >
-                    <X className="size-4 text-muted-foreground" />
-                  </button>
+                  {pdfFile && (
+                    <p className="text-xs text-muted-foreground px-1">
+                      The PDF is converted into an editable page with AI — text, headings,
+                      and figures are extracted. You&apos;ll need to be signed in.
+                    </p>
+                  )}
                 </div>
               )}
             </>
@@ -598,8 +683,8 @@ Or paste screenshots and full HTML markup."
             Cancel
           </Button>
           <button
-            onClick={handleSubmit} 
-            disabled={mode === 'link' ? !url || isLoading : !htmlContent || isLoading}
+            onClick={handleSubmit}
+            disabled={mode === 'link' ? !url || isLoading : (!htmlContent && !pdfFile) || isLoading}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
