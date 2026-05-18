@@ -2508,49 +2508,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         />
       )}
 
-      {/* Floating selection toolbar — comment + refine */}
-      {currentSelection?.rect && !contextMenu && !refinePanel && !isShared && (
-        <div
-          className="fixed z-[9990] flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-lg"
-          style={{
-            top: currentSelection.rect.top - 44,
-            left: currentSelection.rect.left + currentSelection.rect.width / 2,
-            transform: 'translateX(-50%)',
-            borderColor: 'var(--border)',
-          }}
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          <button
-            onClick={() => {
-              setCommentDialog({
-                x: currentSelection.rect!.left + currentSelection.rect!.width / 2,
-                y: currentSelection.rect!.top,
-                regionKey: currentSelection.regionKey,
-                selectedText: currentSelection.text,
-                anchorOffset: undefined,
-              })
-            }}
-            className="p-1.5 rounded-md hover:bg-secondary transition-colors"
-            title="Comment"
-          >
-            <MessageSquare className="size-4 text-muted-foreground" />
-          </button>
-          <button
-            onClick={() => {
-              setRefinePanel({
-                regionKey: currentSelection.regionKey,
-                originalContent: regionsMap[currentSelection.regionKey] || '',
-                selectedText: currentSelection.text,
-              })
-            }}
-            className="p-1.5 rounded-md hover:bg-secondary transition-colors"
-            title="Refine with AI"
-          >
-            <Wand2 className="size-4 text-muted-foreground" />
-          </button>
-        </div>
-      )}
-
       {blockMenu && (
         <BlockMenu
           anchorRect={blockMenu.anchorRect}
@@ -3248,6 +3205,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     x: (hoveredBounds?.right ?? 0) + 20,
                     y: hoveredBounds?.top ?? 0,
                     regionKey: key,
+                    selectedText: '',
+                  })
+                }}
+                onRefine={(key) => {
+                  setRefinePanel({
+                    regionKey: key,
+                    originalContent: regionsMap[key] || '',
                     selectedText: '',
                   })
                 }}

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { GripVertical, MessageSquare, MoreVertical } from 'lucide-react';
+import { GripVertical, MessageSquare, MoreVertical, Wand2 } from 'lucide-react';
 
 interface BlockControlsProps {
   regionKey: string | null;
@@ -11,6 +11,7 @@ interface BlockControlsProps {
   onMenuOpen?: (regionKey: string) => void;
   onAddBlockBelow?: (regionKey: string) => void;
   onComment?: (regionKey: string) => void;
+  onRefine?: (regionKey: string) => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }
@@ -23,6 +24,7 @@ export function BlockControls({
   onMenuOpen,
   onAddBlockBelow,
   onComment,
+  onRefine,
   onMouseEnter,
   onMouseLeave,
 }: BlockControlsProps) {
@@ -30,7 +32,7 @@ export function BlockControls({
 
   const HIT_PAD = 96;
   const GAP = 16;
-  const RIGHT_CLUSTER_WIDTH = 56;
+  const RIGHT_CLUSTER_WIDTH = 84;
 
   return (
     <motion.div
@@ -90,6 +92,15 @@ export function BlockControls({
           title="Add comment"
         >
           <MessageSquare className="size-4 text-muted-foreground" />
+        </button>
+        <button
+          type="button"
+          className="p-1 rounded hover:bg-accent/10 transition-colors"
+          onClick={() => onRefine?.(regionKey)}
+          aria-label="Refine with AI"
+          title="Refine with AI"
+        >
+          <Wand2 className="size-4 text-muted-foreground" />
         </button>
         <button
           type="button"
