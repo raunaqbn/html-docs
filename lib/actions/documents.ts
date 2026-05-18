@@ -2098,6 +2098,88 @@ export async function deleteDocument(id: string) {
 }
 
 /**
+ * Admin-only: completely delete a document and every row tied to it.
+ *
+ * `deleteDocument` only removes the `documents` row. Depending on how
+ * each child table's FK is configured, that either cascades or orphans
+ * the children — so this explicitly clears every doc-referencing table
+ * first, then removes the document, then the uploaded images in
+ * storage. Belt-and-suspenders: deleting child rows that a cascade
+ * would also remove is harmless, and it makes the purge correct
+ * regardless of the live DB's FK setup.
+ *
+ * page_views is intentionally left alone — it keys on user_id / path,
+ * not document_id, and is analytics history.
+ */
+export async function deleteDocumentCompletely(
+  documentId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!isAdmin(user)) {
+    return { ok: false, error: 'Admin access required.' }
+  }
+
+  const admin = createAdminClient()
+
+  // Every table that carries a document_id. Cleared before the
+  // `documents` row so a non-cascading FK can't block the delete and
+  // a non-existent FK can't orphan the rows.
+  const childTables = [
+    'editable_regions',
+    'document_comments',
+    'document_collaborators',
+    'document_suggestions',
+    'document_versions',
+    'ai_chat_messages',
+    'ai_chat_edit_resolutions',
+    'shared_documents',
+    'document_appendix_files',
+  ]
+  for (const table of childTables) {
+    const { error } = await admin
+      .from(table)
+      .delete()
+      .eq('document_id', documentId)
+    if (error) {
+      // Log and keep going — a missing table or edge error shouldn't
+      // block the rest of the purge. The documents delete below is the
+      // one that must succeed.
+      console.error(`[admin] purge ${table} failed:`, error)
+    }
+  }
+
+  // Remove uploaded images stored under doc-images/<id>/… — a DB
+  // delete never touches the storage bucket.
+  try {
+    const { data: files } = await admin.storage
+      .from('doc-images')
+      .list(documentId)
+    if (files && files.length > 0) {
+      await admin.storage
+        .from('doc-images')
+        .remove(files.map((f) => `${documentId}/${f.name}`))
+    }
+  } catch (e) {
+    console.error('[admin] purge doc-images failed:', e)
+  }
+
+  const { error } = await admin
+    .from('documents')
+    .delete()
+    .eq('id', documentId)
+  if (error) {
+    console.error('[admin] deleteDocumentCompletely failed:', error)
+    return { ok: false, error: 'Could not delete the document.' }
+  }
+
+  await bustDocumentCache(documentId)
+  return { ok: true }
+}
+
+/**
  * Get rendered HTML for a document. Always uses the service-role admin
  * client because callers are responsible for their own auth gating:
  *   • /site/[slug]   — already verified the slug is published
