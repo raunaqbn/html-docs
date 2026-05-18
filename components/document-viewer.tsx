@@ -2789,6 +2789,48 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                         </span>
                       </div>
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => togglePanel('versions')} className="gap-2">
+                      <Clock className="size-4" />
+                      <span>Version history</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => togglePanel('appendix')} className="gap-2">
+                      <Paperclip className="size-4" />
+                      <span>Sources</span>
+                    </DropdownMenuItem>
+                    {!isShared && (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          if (isBeautifying) return
+                          if (user) setShowBeautifyDialog(true)
+                          else setShowSignInPrompt(true)
+                        }}
+                        disabled={isBeautifying}
+                        className="gap-2"
+                      >
+                        <Wand2 className="size-4" />
+                        <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={handlePresent} className="gap-2">
+                      <Presentation className="size-4" />
+                      <span>Present</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
+                      <Download className="size-4" />
+                      <span>Export HTML</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
+                      <Download className="size-4" />
+                      <span>Export PDF</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
+                      <FileText className="size-4" />
+                      <span>Export Markdown</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
+                      <FileText className="size-4" />
+                      <span>Export for Google Docs</span>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -2797,28 +2839,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
           {/* Right side actions */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* History - hidden on small mobile */}
-            <button
-              onClick={() => togglePanel('versions')}
-              className={`p-2 rounded-full transition-colors hidden sm:block ${
-                activePanel === 'versions' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Version history"
-            >
-              <Clock className="size-5" />
-            </button>
-
-            {/* Appendix - hidden on small mobile */}
-            <button
-              onClick={() => togglePanel('appendix')}
-              className={`p-2 rounded-full transition-colors hidden sm:block ${
-                activePanel === 'appendix' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Appendix files"
-            >
-              <Paperclip className="size-5" />
-            </button>
-
             {/* Comments */}
             <button
               onClick={() => togglePanel('comments')}
@@ -2857,47 +2877,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               </Popover>
             </div>
 
-            {/* Publish button — owner only, hidden in shared/read-only mode.
-                Lets the user host this doc as a public page at /site/<slug>. */}
-            {!isShared && user && document.owner_id === user.id && (
-              <PublishPopover
-                documentId={document.id}
-                documentTitle={document.title}
-                publishedSlug={document.published_slug}
-                publishedAt={document.published_at}
-                onPublishedChange={(slug, publishedAt) =>
-                  setDocument((prev) => ({
-                    ...prev,
-                    published_slug: slug,
-                    published_at: publishedAt,
-                  }))
-                }
-                autoOpen={autoOpenPublish}
-              />
-            )}
-
-            {/* Beautify with AI — quick action beside publish/share. */}
+            {/* Editor mode toggle: Editing / Reviewing */}
             {!isShared && (
-              <button
-                onClick={() => {
-                  if (isBeautifying) return
-                  if (user) {
-                    setShowBeautifyDialog(true)
-                  } else {
-                    setShowSignInPrompt(true)
-                  }
-                }}
-                disabled={isBeautifying}
-                className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                title={isBeautifying ? 'Beautifying document...' : 'Beautify with AI'}
-                aria-label={isBeautifying ? 'Beautifying document' : 'Beautify with AI'}
-              >
-                {isBeautifying ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Wand2 className="size-4" />
-                )}
-              </button>
+              <div className="flex gap-0.5 rounded-full border border-border p-0.5">
+                <button
+                  onClick={() => setEditorMode('editing')}
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                    editorMode === 'editing'
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Editing
+                </button>
+                <button
+                  onClick={() => setEditorMode('reviewing')}
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                    editorMode === 'reviewing'
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Reviewing
+                </button>
+              </div>
             )}
 
             {/* Share button - visible for everyone, prompts sign-in if not authenticated */}
@@ -2914,70 +2917,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
             >
               <Share2 className="size-4" />
             </button>
-
-            {/* Present button */}
-            <button
-              onClick={handlePresent}
-              className="p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
-              title="Open in presentation view"
-            >
-              <Presentation className="size-4" />
-            </button>
-
-            {/* Export menu */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                  title="Export document"
-                >
-                  <Download className="size-4" />
-                  Export
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
-                  <FileText className="size-4" />
-                  <div className="flex flex-col">
-                    <span>HTML</span>
-                    <span className="text-xs text-muted-foreground">
-                      Full fidelity web document
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
-                  <Download className="size-4" />
-                  <div className="flex flex-col">
-                    <span>PDF</span>
-                    <span className="text-xs text-muted-foreground">
-                      Print-ready visual copy
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
-                  <FileText className="size-4" />
-                  <div className="flex flex-col">
-                    <span>Markdown</span>
-                    <span className="text-xs text-muted-foreground">
-                      Structured text for AI agents
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleExportForGoogleDocs}
-                  disabled={gdocsDialogOpen}
-                  className="gap-2"
-                >
-                  <FileText className="size-4" />
-                  <div className="flex flex-col">
-                    <span>Google Docs (HTML)</span>
-                    <span className="text-xs text-muted-foreground">
-                      AI re-authors the doc (~1 min) — opens a preview
-                    </span>
-                  </div>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
 
             {/* User menu */}
             {user ? (
@@ -3046,33 +2985,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-muted">
           <div className="w-full min-w-0 p-2 sm:p-6">
-            {/* Editor mode toggle: Editing / Reviewing */}
-            {!isShared && (
-              <div className="mb-2 flex justify-end items-center gap-2 text-xs">
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => setEditorMode('editing')}
-                    className={`rounded px-2 py-1 transition-colors ${
-                      editorMode === 'editing'
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-secondary'
-                    }`}
-                  >
-                    Editing
-                  </button>
-                  <button
-                    onClick={() => setEditorMode('reviewing')}
-                    className={`rounded px-2 py-1 transition-colors ${
-                      editorMode === 'reviewing'
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-secondary'
-                    }`}
-                  >
-                    Reviewing
-                  </button>
-                </div>
-              </div>
-            )}
             <ShadowDomViewer
               documentId={document.id}
               html={document.html_content}
