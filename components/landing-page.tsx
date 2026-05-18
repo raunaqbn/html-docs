@@ -616,6 +616,35 @@ export function LandingPage() {
               body="Collaborate with comments and live edits, then publish as a public website."
             />
           </div>
+
+          {/* Agent path — a coding agent can drive all three steps. */}
+          <div
+            className="mt-8 flex flex-col gap-3 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10">
+                <Sparkles className="size-4 text-accent" />
+              </div>
+              <div>
+                <p className="eyebrow mb-0.5">For agents</p>
+                <h3 className="font-serif text-lg font-semibold tracking-tight">
+                  Or let your coding agent do all three.
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Claude Code, Codex, or any agent can build, edit, and review these
+                  docs for you — through one skill you install in seconds.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/agents"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+            >
+              Set up your agent
+              <ArrowRight className="size-4" />
+            </Link>
+          </div>
         </div>
       </section>
 
