@@ -4,6 +4,7 @@ import { useEffect, useRef, useCallback, useState } from 'react'
 import { updateRegion } from '@/lib/actions/documents'
 import { initializeInteractivePatterns, type PatternCleanup } from '@/lib/interactive-patterns'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
+import { linkifyElement, isUrl, anchorHtml } from '@/lib/linkify'
 
 interface CommentHighlight {
   regionKey: string
@@ -672,6 +673,10 @@ export function ShadowDomViewer({
 
       // Handle blur - save on blur
       element.addEventListener('blur', () => {
+        // Turn any bare URLs (typed, pasted, or imported as plain text)
+        // into real links before snapshotting the content. Blur is a
+        // safe moment — the caret is leaving the region anyway.
+        if (!readOnly) linkifyElement(element)
         const content = element.innerHTML
         if (lastSavedContentRef.current[regionKey] !== content) {
           saveRegion(regionKey, content)
@@ -700,6 +705,28 @@ export function ShadowDomViewer({
         if ((e.metaKey || e.ctrlKey) && e.key === 'u') {
           e.preventDefault()
           document.execCommand('underline', false)
+        }
+        // Cmd/Ctrl + K to turn the selection into a link
+        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+          e.preventDefault()
+          const sel =
+            (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+            window.getSelection()
+          const selectedText = sel?.toString() ?? ''
+          const url = window.prompt(
+            'Link URL:',
+            isUrl(selectedText) ? selectedText.trim() : 'https://',
+          )
+          if (url && url.trim()) {
+            const href = url.trim()
+            if (selectedText) {
+              // Wrap the selected text in <a href=…>.
+              document.execCommand('createLink', false, href)
+            } else {
+              // Nothing selected — drop in the URL as its own link.
+              document.execCommand('insertHTML', false, anchorHtml(href))
+            }
+          }
         }
         // Cmd/Ctrl + Alt + M for comment
         if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === 'm') {
@@ -887,6 +914,24 @@ export function ShadowDomViewer({
 
     shadowRoot.addEventListener('click', handleBlankCanvasClick)
 
+    // Follow links on click. In read-only mode any click opens the
+    // link; in edit mode a plain click edits the link text (so it
+    // stays editable) and Cmd/Ctrl-click opens it. Always a new tab so
+    // the doc isn't navigated away from.
+    const handleLinkClick = (e: Event) => {
+      const target = e.target as Element | null
+      const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!anchor) return
+      const href = anchor.getAttribute('href') || ''
+      if (!/^(https?:|mailto:)/i.test(href)) return
+      const mouse = e as MouseEvent
+      if (readOnly || mouse.metaKey || mouse.ctrlKey) {
+        e.preventDefault()
+        window.open(href, '_blank', 'noopener,noreferrer')
+      }
+    }
+    shadowRoot.addEventListener('click', handleLinkClick)
+
     // Initialize interactive patterns (countdown, tabs, accordions, etc.)
     // Clean up previous patterns first
     interactivePatternsRef.current.forEach(p => p.cleanup())
@@ -908,6 +953,7 @@ export function ShadowDomViewer({
 
     return () => {
       shadowRoot.removeEventListener('click', handleBlankCanvasClick)
+      shadowRoot.removeEventListener('click', handleLinkClick)
     }
 
   // Only rebuild Shadow DOM when html changes (not on every regions update)

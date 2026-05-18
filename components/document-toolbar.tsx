@@ -303,6 +303,35 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
     }
   }
 
+  const handleLink = () => {
+    // The selection is captured into savedSelectionRef as the user
+    // works the toolbar — read the selected text from there.
+    const selectedText = savedSelectionRef.current?.range.toString() ?? ''
+    const url = window.prompt(
+      'Link URL:',
+      /^https?:\/\/\S+$/i.test(selectedText.trim())
+        ? selectedText.trim()
+        : 'https://',
+    )
+    if (!url || !url.trim()) return
+    const href = url.trim()
+    if (selectedText) {
+      // Wrap the selected text in a link.
+      handleFormat('createLink', href)
+    } else {
+      // No selection — insert the URL as its own link.
+      const safe = href
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+      handleFormat(
+        'insertHTML',
+        `<a href="${safe}" target="_blank" rel="noopener noreferrer">${safe}</a>`,
+      )
+    }
+  }
+
   const applyFont = (label: string, value: string) => {
     if (value === 'inherit') {
       // "Default" — wipe any previous fontName attribute by removing the
@@ -560,7 +589,7 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
         <ToolbarDivider />
 
         {/* Link */}
-        <ToolbarButton title="Insert link (Ctrl+K)">
+        <ToolbarButton onClick={handleLink} title="Insert link (Ctrl+K)">
           <Link2 className="size-4" />
         </ToolbarButton>
 
