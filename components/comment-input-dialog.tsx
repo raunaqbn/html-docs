@@ -92,7 +92,7 @@ export function CommentInputDialog({
         </div>
 
         <div className="flex items-center justify-between px-3 py-2 border-t" style={{ borderColor: 'var(--border)' }}>
-          <span className="text-[10px] text-muted-foreground">⌘ Enter</span>
+          <span />
           <button
             onClick={handleSubmit}
             disabled={!comment.trim()}

@@ -790,7 +790,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setCommentRefreshKey((k) => k + 1)
 
     setCommentDialog(null)
-    setActivePanel('comments')
 
     // Final reconcile via the server. Catches anything we missed
     // optimistically (e.g. server-assigned fields) and is fast since we
