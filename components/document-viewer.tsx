@@ -162,16 +162,19 @@ function validateImageForUpload(file: File): string | null {
 
 /**
  * Build the `/p/<id>` URL the presentation overlay's iframe loads.
- * Preserves a `?token=` (present on /d/[id]?token=… share links) so
- * unlisted docs stay viewable inside the iframe.
+ *
+ * The `/p` route requires a `?token=` for unlisted docs. The token may
+ * be in the current URL (/d/[id]?token=… links) — but NOT on /s/<code>
+ * short links, which carry no token. So fall back to the doc's own
+ * `share_token`; without it the iframe would 403 ("Access denied").
  */
-function buildPresentUrl(id: string): string {
-  let presentUrl = `/p/${id}`
+function buildPresentUrl(id: string, fallbackToken?: string | null): string {
+  let token: string | null = fallbackToken ?? null
   if (typeof window !== 'undefined') {
-    const token = new URLSearchParams(window.location.search).get('token')
-    if (token) presentUrl += `?token=${encodeURIComponent(token)}`
+    const fromUrl = new URLSearchParams(window.location.search).get('token')
+    if (fromUrl) token = fromUrl
   }
-  return presentUrl
+  return token ? `/p/${id}?token=${encodeURIComponent(token)}` : `/p/${id}`
 }
 
 /** True when the viewport is phone-sized — used to default the
@@ -285,7 +288,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     if (autoOpenPresent) {
       // Open straight into the presentation overlay, defaulting to the
       // Mobile frame on phones.
-      setPresentHtml(buildPresentUrl(document.id))
+      setPresentHtml(buildPresentUrl(document.id, document.share_token))
       setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
       setShowPresentDialog(true)
     }
@@ -875,11 +878,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   }, [document.id, hasEdited, isShared])
 
   const handlePresent = useCallback(() => {
-    setPresentHtml(buildPresentUrl(document.id))
+    setPresentHtml(buildPresentUrl(document.id, document.share_token))
     // Match the frame to the device — Mobile on a phone, Desktop otherwise.
     setPresentMode(prefersMobilePresent() ? 'mobile' : 'desktop')
     setShowPresentDialog(true)
-  }, [document.id])
+  }, [document.id, document.share_token])
 
   const handleSaveAsPdf = useCallback(() => {
     // Browsers don't expose a direct "save as PDF" API — the print dialog

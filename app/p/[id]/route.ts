@@ -49,11 +49,17 @@ export async function GET(
 
   const isOwner = !!user?.id && doc.owner_id === user.id
   const isPublic = doc.visibility === 'public'
-  const isUnlistedWithToken =
-    doc.visibility === 'unlisted' && !!token && token === doc.share_token
+  // Unlisted docs are reachable with the matching ?token=… — or with no
+  // token at all when the doc never got one. This mirrors /d/[id],
+  // which only enforces the token when share_token is set; without this
+  // the presentation overlay 403s on a doc the share viewer happily
+  // shows.
+  const isUnlistedAllowed =
+    doc.visibility === 'unlisted' &&
+    (!doc.share_token || token === doc.share_token)
   const isAdminViewer = isAdmin(user)
 
-  if (!isOwner && !isPublic && !isUnlistedWithToken && !isAdminViewer) {
+  if (!isOwner && !isPublic && !isUnlistedAllowed && !isAdminViewer) {
     if (!user) {
       const returnTo = `/p/${id}${token ? `?token=${token}` : ''}`
       return new Response(

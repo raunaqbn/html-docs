@@ -4,7 +4,7 @@ import { importDocument } from '@/lib/actions/documents'
 import { extractTitle } from '@/lib/html-parser'
 import { markdownToHtmlDoc } from '@/lib/markdown-to-html'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getShareBaseUrl } from '@/lib/share-url'
+import { getShareBaseUrl, generateShareCode } from '@/lib/share-url'
 
 /**
  * Agent-facing document API.
@@ -89,23 +89,36 @@ export async function POST(req: NextRequest) {
       throw new Error('Document creation returned no id.')
     }
 
-    // Anonymous imports land as 'unlisted' but without a share token. Mint one
-    // so the returned link is stable and intentional.
+    // Anonymous imports land as 'unlisted' but without share metadata.
+    // Mint a share_code (for the clean short /s/<code> link we hand
+    // back) and a share_token (for the long /d/<id>?token=… fallback,
+    // and so the /p presentation route accepts the doc).
     let shareToken: string | null = doc.share_token ?? null
+    let shareCode: string | null = doc.share_code ?? null
+    const patch: { share_token?: string; share_code?: string } = {}
     if (!shareToken) {
       shareToken = randomUUID().slice(0, 8)
+      patch.share_token = shareToken
+    }
+    if (!shareCode) {
+      shareCode = generateShareCode()
+      patch.share_code = shareCode
+    }
+    if (Object.keys(patch).length > 0) {
       const admin = createAdminClient()
       const { error } = await admin
         .from('documents')
-        .update({ share_token: shareToken })
+        .update(patch)
         .eq('id', doc.id)
       if (error) {
-        console.error('[v1/docs] share token update failed:', error)
-        shareToken = null
+        console.error('[v1/docs] share metadata update failed:', error)
+        // Nothing persisted — fall back to whatever the doc already had.
+        shareToken = doc.share_token ?? null
+        shareCode = doc.share_code ?? null
       }
     }
 
-    const url = buildDocUrl(req, doc.id, shareToken)
+    const url = buildDocUrl(req, doc.id, shareCode, shareToken)
     return NextResponse.json({ id: doc.id, url }, { status: 201 })
   } catch (error) {
     console.error('[v1/docs] create failed:', error)
@@ -137,7 +150,12 @@ function cleanTitle(value: string): string {
   return value.replace(/[*_`#>]/g, '').trim().slice(0, 120) || 'Untitled Document'
 }
 
-function buildDocUrl(req: NextRequest, id: string, token: string | null): string {
+function buildDocUrl(
+  req: NextRequest,
+  id: string,
+  code: string | null,
+  token: string | null,
+): string {
   let base = getShareBaseUrl()
   if (!base) {
     const proto = req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '')
@@ -147,6 +165,12 @@ function buildDocUrl(req: NextRequest, id: string, token: string | null): string
   // `present=1` makes the recipient land in the distraction-free
   // presentation overlay (mobile frame on phones) instead of the full
   // editor — a much friendlier first view of an agent-created doc.
+  //
+  // Prefer the clean short /s/<code> link; fall back to the long
+  // /d/<id>?token=… form only if a code couldn't be minted.
+  if (code) {
+    return `${base}/s/${code}?present=1`
+  }
   const query = new URLSearchParams()
   if (token) query.set('token', token)
   query.set('present', '1')
