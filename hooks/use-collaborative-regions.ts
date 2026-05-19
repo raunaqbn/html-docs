@@ -11,6 +11,9 @@ interface UseCollaborativeRegionsProps {
 export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollaborativeRegionsProps) {
   const isLocalChange = useRef(false)
   const lastLocalUpdate = useRef<Record<string, number>>({})
+  // Whether we've reconciled Liveblocks storage against the server-loaded
+  // regions yet. One-shot per mount — see the sync effect below.
+  const didReconcile = useRef(false)
 
   // Get the shared storage - useStorage with LiveMap returns an immutable Map snapshot
   // We need to convert it to a plain object
@@ -75,12 +78,45 @@ export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollabor
   const regionsRef = useRef(regions)
   regionsRef.current = regions
   useEffect(() => {
-    if (!sharedRegions || isLocalChange.current) {
+    if (!sharedRegions) return
+    const localRegions = regionsRef.current
+
+    // First storage snapshot after mount: reconcile, don't blindly pull.
+    //
+    // `localRegions` comes from `getDocument`, which is force-dynamic and is
+    // therefore the freshest *persisted* state of the doc — it includes edits
+    // made through paths that never touch Liveblocks (the document API,
+    // version restores, server-side migrations). Liveblocks storage, by
+    // contrast, persists in Liveblocks' own backend: it is seeded once when
+    // the room is first created and is only ever updated by live editor
+    // sessions. So storage can be arbitrarily stale.
+    //
+    // The old behaviour pulled that stale storage DOWN over the fresh local
+    // state, which made any non-Liveblocks edit invisible in the editor
+    // forever (present mode reads the DB and looked correct; the editor did
+    // not). Instead, on the first snapshot we push the DB value UP into
+    // storage wherever the two disagree — the DB wins — which fixes the
+    // editor and heals storage for whoever joins next.
+    if (!didReconcile.current) {
+      didReconcile.current = true
+      let corrected = false
+      for (const [key, content] of Object.entries(localRegions)) {
+        if (sharedRegions[key] !== content) {
+          updateSharedRegion(key, content)
+          corrected = true
+        }
+      }
+      // We just mutated storage; the snapshot in hand is pre-correction.
+      // Skip the pull this tick and let the next (consistent) snapshot flow.
+      if (corrected) return
+    }
+
+    if (isLocalChange.current) {
       isLocalChange.current = false
       return
     }
-    const localRegions = regionsRef.current
-    // Check for differences and apply remote changes
+
+    // Steady state: apply genuine remote changes from other live sessions.
     Object.entries(sharedRegions).forEach(([key, content]) => {
       if (localRegions[key] !== content) {
         const lastLocal = lastLocalUpdate.current[key] || 0
@@ -90,7 +126,7 @@ export function useCollaborativeRegions({ regions, onRemoteChange }: UseCollabor
         }
       }
     })
-  }, [sharedRegions, onRemoteChange])
+  }, [sharedRegions, onRemoteChange, updateSharedRegion])
 
   // Function to broadcast a local change
   const broadcastChange = useCallback(
