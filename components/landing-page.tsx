@@ -313,6 +313,12 @@ export function LandingPage() {
             >
               For agents
             </Link>
+            <Link
+              href="/developers"
+              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+            >
+              Developers
+            </Link>
             <UserMenu />
           </nav>
         </div>
