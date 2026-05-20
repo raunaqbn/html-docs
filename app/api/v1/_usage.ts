@@ -26,9 +26,11 @@ export const USAGE = {
   },
   endpoints: {
     'POST   /api/v1/docs':
-      'Create a doc from HTML/markdown. Returns { id, url, token }. ' +
-      'No auth = anonymous (unlisted, token-updatable). ' +
-      'Agent key = owned (private, permanent, in dashboard). ' +
+      'Create and publish a doc from HTML/markdown. Returns { id, url, slug, editUrl, token }. ' +
+      'The `url` is the hosted page at /site/<slug> (raw HTML, no editor). ' +
+      'The `editUrl` is the editor view for converting to a collaborative doc. ' +
+      'No auth = anonymous (random slug). Agent key = owned (slug from title). ' +
+      'Pass ?slug=custom-slug or X-Slug header to choose your own slug. ' +
       'Inline scripts are preserved for interactive content (dashboards, charts, SPAs).',
     'GET    /api/v1/docs/:id': 'Read a doc: title, html_content, regions, metadata.',
     'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias).',
@@ -80,8 +82,9 @@ export const USAGE = {
       'rendered distinctly from human contributions in the editor.',
   ],
   examples: [
-    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html",
-    "curl -X POST <host>/api/v1/docs -H 'Authorization: Bearer hdk_…' -H 'Content-Type: text/html' --data-binary @dashboard.html",
+    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html  →  { id, url: '/site/<slug>', slug, editUrl, token }",
+    "curl -X POST <host>/api/v1/docs?slug=my-dashboard -H 'Authorization: Bearer hdk_…' -H 'Content-Type: text/html' --data-binary @dashboard.html",
+    "curl -X POST <host>/api/v1/docs -H 'X-Slug: quarterly-report' -H 'Content-Type: text/html' --data-binary @report.html",
     "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
     "curl -X PATCH <host>/api/v1/docs/<id>/regions/<key> -H 'x-doc-token: <token>' -H 'Content-Type: application/json' -d '{\"content\":\"<p>New text</p>\"}'",
     "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",

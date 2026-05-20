@@ -71,16 +71,17 @@ curl '${BASE}/docs/<id>?token=<token>'`,
 Retry-After: 42
 
 { "error": "Rate limit exceeded. Slow down and retry." }`,
-  quickstart: `# 1 — publish a doc from an HTML file (no auth — instant, zero friction)
+  quickstart: `# 1 — publish a page (no auth — hosted at /site/<slug>)
 curl -sS -X POST ${BASE}/docs \\
   -H 'Content-Type: text/html' --data-binary @page.html
-# → { "id": "d3f…", "url": "${HOST}/s/ab12cd34", "token": "ab12cd34" }
+# → { "url": "${HOST}/site/page-a7k2b9f1", "slug": "page-a7k2b9f1",
+#     "editUrl": "${HOST}/s/ab12cd34?present=1", "token": "ab12cd34" }
 
-# 1b — or publish with an agent key (permanent, owned, in your dashboard)
-curl -sS -X POST ${BASE}/docs \\
+# 1b — or publish with an agent key + custom slug (permanent, owned)
+curl -sS -X POST '${BASE}/docs?slug=my-dashboard' \\
   -H 'Authorization: Bearer hdk_live_xxx' \\
   -H 'Content-Type: text/html' --data-binary @dashboard.html
-# → { "id": "e7a…", "url": "${HOST}/s/cd56ef78", "token": "cd56ef78", "owned": true }
+# → { "url": "${HOST}/site/my-dashboard", "slug": "my-dashboard", "owned": true }
 
 # 2 — read it back: title, html_content, and editable regions
 curl -sS ${BASE}/docs/d3f… -H 'x-doc-token: ab12cd34'
@@ -94,17 +95,19 @@ curl -sS -X PATCH ${BASE}/docs/d3f…/regions/region-7a1c \\
 curl -sS -X POST ${BASE}/docs/d3f…/comments \\
   -H 'x-doc-token: ab12cd34' -H 'Content-Type: application/json' \\
   -d '{"content":"Tighten this claim.","region_key":"region-7a1c","selected_text":"revised opening"}'`,
-  createDoc: `# Anonymous — no auth, expires in spirit (unlisted, token-gated)
+  createDoc: `# Anonymous — zero friction, auto-published at /site/<slug>
 curl -sS -X POST ${BASE}/docs \\
   -H 'Content-Type: text/html' \\
   -H 'x-agent-name: Claude Code' \\
   --data-binary @page.html`,
   createDocResp: `{
   "id": "d3f8a1c2-…",
-  "url": "${HOST}/s/ab12cd34",
+  "url": "${HOST}/site/page-a7k2b9f1",
+  "slug": "page-a7k2b9f1",
+  "editUrl": "${HOST}/s/ab12cd34?present=1",
   "token": "ab12cd34"
 }`,
-  createDocAuth: `# Authenticated — permanent, owned, shows in dashboard
+  createDocAuth: `# Authenticated — permanent, owned, slug derived from title
 curl -sS -X POST ${BASE}/docs \\
   -H 'Authorization: Bearer hdk_live_xxx' \\
   -H 'Content-Type: text/html' \\
@@ -112,11 +115,25 @@ curl -sS -X POST ${BASE}/docs \\
   --data-binary @dashboard.html`,
   createDocAuthResp: `{
   "id": "e7a4b2d1-…",
-  "url": "${HOST}/s/cd56ef78",
+  "url": "${HOST}/site/launch-plan-c8d2",
+  "slug": "launch-plan-c8d2",
+  "editUrl": "${HOST}/s/cd56ef78?present=1",
   "token": "cd56ef78",
   "owned": true,
   "visibility": "private"
 }`,
+  createDocSlug: `# Custom slug — choose your own URL
+curl -sS -X POST '${BASE}/docs?slug=my-dashboard' \\
+  -H 'Authorization: Bearer hdk_live_xxx' \\
+  -H 'Content-Type: text/html' \\
+  --data-binary @dashboard.html
+
+# or via header:
+curl -sS -X POST ${BASE}/docs \\
+  -H 'Authorization: Bearer hdk_live_xxx' \\
+  -H 'X-Slug: my-dashboard' \\
+  -H 'Content-Type: text/html' \\
+  --data-binary @dashboard.html`,
   getDoc: `curl -sS ${BASE}/docs/d3f8a1c2-… \\
   -H 'x-doc-token: ab12cd34'`,
   getDocResp: `{
@@ -783,14 +800,17 @@ export function DevelopersContent() {
             rows={[
               { name: 'html / markdown', type: 'string', required: true, desc: 'The document source. Raw body, or a JSON field. One or the other.' },
               { name: 'title', type: 'string', desc: 'Optional title. Also accepted as a ?title= query param. Inferred from the HTML when omitted.' },
+              { name: 'slug', type: 'string', desc: 'Optional custom slug for the hosted URL. Pass as ?slug= query param or X-Slug header. Auto-generated when omitted.' },
             ]}
           />
           <Params
             caption="Response fields"
             rows={[
               { name: 'id', type: 'string', desc: 'Document UUID.' },
-              { name: 'url', type: 'string', desc: 'Live shareable URL (the /s/code link with ?present=1).' },
-              { name: 'token', type: 'string', desc: 'Share token for later reads and edits.' },
+              { name: 'url', type: 'string', desc: 'Hosted page URL at /site/<slug> — raw HTML, no editor chrome.' },
+              { name: 'slug', type: 'string', desc: 'The published slug. Use for updates or custom URLs.' },
+              { name: 'editUrl', type: 'string', desc: 'Editor URL (/s/<code>) for converting to a collaborative doc.' },
+              { name: 'token', type: 'string', desc: 'Share token for later reads and edits via the API.' },
               { name: 'owned', type: 'boolean', desc: 'Present and true when created with an agent key.' },
               { name: 'visibility', type: 'string', desc: 'Present on owned docs. "private" by default.' },
             ]}
@@ -808,6 +828,12 @@ export function DevelopersContent() {
           <div className="mt-1 grid gap-3 lg:grid-cols-2">
             <Code title="Request" code={SAMPLES.createDocAuth} />
             <Code title="201 Response" code={SAMPLES.createDocAuthResp} />
+          </div>
+          <p className="mt-4 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            Custom slug
+          </p>
+          <div className="mt-1">
+            <Code title="Request" code={SAMPLES.createDocSlug} />
           </div>
 
           <Endpoint method="GET" path="/api/v1/docs/:id" />
