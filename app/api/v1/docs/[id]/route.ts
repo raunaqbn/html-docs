@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import {
   replaceDocumentContent,
   snapshotDocumentVersion,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/document-api-ops'
 import { guardDocRequest, jsonError } from '../../_helpers'
 import { parseDocPayload, buildDocUrl } from '../_shared'
+import { getShareBaseUrl } from '@/lib/share-url'
 
 /**
  * Agent-facing document read + update API.
@@ -79,8 +81,28 @@ export async function PUT(
 
     await replaceDocumentContent(admin, id, payload.html, payload.title)
 
+    // If the doc is published, revalidate the /site/<slug> edge cache
+    // so the updated content appears immediately (not after 60s TTL).
+    const { data: pubInfo } = await admin
+      .from('documents')
+      .select('published_slug, published_at')
+      .eq('id', id)
+      .maybeSingle()
+
+    let siteUrl: string | undefined
+    if (pubInfo?.published_slug && pubInfo?.published_at) {
+      revalidatePath(`/site/${pubInfo.published_slug}`)
+      const base = getShareBaseUrl(req)
+      siteUrl = `${base}/site/${pubInfo.published_slug}`
+    }
+
     const url = buildDocUrl(req, id, document.share_code, document.share_token)
-    return NextResponse.json({ id, url }, { status: 200 })
+    const body: Record<string, unknown> = { id, url }
+    if (siteUrl) {
+      body.siteUrl = siteUrl
+      body.slug = pubInfo!.published_slug
+    }
+    return NextResponse.json(body, { status: 200 })
   } catch (error) {
     console.error('[v1/docs/:id] update failed:', error)
     const message = error instanceof Error ? error.message : 'Failed to update document.'
