@@ -63,7 +63,13 @@ import { perf } from '@/lib/perf'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
 import { EditableTitle, type EditableTitleHandle } from '@/components/editable-title'
-import { Sparkles } from 'lucide-react'
+import { Sparkles, MoreVertical } from 'lucide-react'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -261,6 +267,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   // slug/published-at mirror the document so the popover and the Tools-menu
   // label reflect a publish/unpublish without needing a reload.
   const [publishOpen, setPublishOpen] = useState(autoOpenPublish)
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
   const [publishedSlug, setPublishedSlug] = useState<string | null>(
     document.published_slug ?? null,
   )
@@ -3180,6 +3187,181 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* Mobile Tools drawer trigger — visible only below md */}
+            <button
+              onClick={() => setMobileToolsOpen(true)}
+              className="md:hidden p-2 rounded-full hover:bg-secondary text-muted-foreground transition-colors"
+              title="Tools"
+              aria-label="Tools menu"
+            >
+              <MoreVertical className="size-4" />
+            </button>
+
+            {/* Mobile Tools Drawer */}
+            <Drawer open={mobileToolsOpen} onOpenChange={setMobileToolsOpen}>
+              <DrawerContent className="max-h-[80vh]">
+                <DrawerHeader className="border-b border-border pb-3">
+                  <DrawerTitle className="text-base font-semibold text-foreground">Tools</DrawerTitle>
+                </DrawerHeader>
+                <div className="overflow-y-auto px-4 py-3 flex flex-col gap-1">
+                  {/* Rename */}
+                  {!isShared && (
+                    <button
+                      className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                      onClick={() => {
+                        setMobileToolsOpen(false)
+                        setTimeout(() => titleRef.current?.startEditing(), 150)
+                      }}
+                    >
+                      <Pencil className="size-4 text-muted-foreground shrink-0" />
+                      <span>Rename</span>
+                    </button>
+                  )}
+
+                  {/* Publish */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
+                    disabled={isShared}
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => {
+                        if (user) setPublishOpen(true)
+                        else setShowSignInPrompt(true)
+                      }, 150)
+                    }}
+                  >
+                    <Globe className="size-4 text-muted-foreground shrink-0" />
+                    <span>{publishedSlug ? 'Published page settings' : 'Publish to the web'}</span>
+                  </button>
+
+                  <div className="h-px bg-border my-1" />
+
+                  {/* Present */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handlePresent(), 150)
+                    }}
+                  >
+                    <Presentation className="size-4 text-muted-foreground shrink-0" />
+                    <span>Present</span>
+                  </button>
+
+                  {/* Version history */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => togglePanel('versions'), 150)
+                    }}
+                  >
+                    <Clock className="size-4 text-muted-foreground shrink-0" />
+                    <span>Version history</span>
+                  </button>
+
+                  {/* Sources */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => togglePanel('appendix'), 150)
+                    }}
+                  >
+                    <Paperclip className="size-4 text-muted-foreground shrink-0" />
+                    <span>Sources</span>
+                  </button>
+
+                  {/* Beautify with AI */}
+                  {!isShared && (
+                    <button
+                      className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
+                      disabled={isBeautifying}
+                      onClick={() => {
+                        setMobileToolsOpen(false)
+                        setTimeout(() => {
+                          if (user) setShowBeautifyDialog(true)
+                          else setShowSignInPrompt(true)
+                        }, 150)
+                      }}
+                    >
+                      <Wand2 className="size-4 text-muted-foreground shrink-0" />
+                      <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
+                    </button>
+                  )}
+
+                  {/* Re-detect editable regions */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
+                    disabled={isRedetecting || isShared}
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handleRedetectRegions(), 150)
+                    }}
+                  >
+                    <Sparkles className="size-4 text-muted-foreground shrink-0" />
+                    <div className="flex flex-col">
+                      <span>{isRedetecting ? 'Re-detecting…' : 'Re-detect editable regions'}</span>
+                      <span className="text-xs text-muted-foreground">
+                        Find new editable areas in the document
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="h-px bg-border my-1" />
+
+                  {/* Export HTML */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handleExportHtml(), 150)
+                    }}
+                  >
+                    <Download className="size-4 text-muted-foreground shrink-0" />
+                    <span>Export HTML</span>
+                  </button>
+
+                  {/* Export PDF */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handleExportPdf(), 150)
+                    }}
+                  >
+                    <Download className="size-4 text-muted-foreground shrink-0" />
+                    <span>Export PDF</span>
+                  </button>
+
+                  {/* Export Markdown */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handleExportMarkdown(), 150)
+                    }}
+                  >
+                    <FileText className="size-4 text-muted-foreground shrink-0" />
+                    <span>Export Markdown</span>
+                  </button>
+
+                  {/* Export for Google Docs */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
+                    disabled={gdocsDialogOpen}
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handleExportForGoogleDocs(), 150)
+                    }}
+                  >
+                    <FileText className="size-4 text-muted-foreground shrink-0" />
+                    <span>Export for Google Docs</span>
+                  </button>
+                </div>
+              </DrawerContent>
+            </Drawer>
+
             {/* Collaborators */}
             <Popover>
               <PopoverTrigger asChild>
