@@ -19,6 +19,7 @@ import {
   RemoveFormatting,
   ChevronDown,
   Check,
+  MoreHorizontal,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -29,6 +30,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from '@/components/ui/drawer'
 
 /**
  * Font picker — expanded from the original 4-item Arial/TNR/Georgia/
@@ -143,6 +150,7 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
   const [activeTextColor, setActiveTextColor] = useState<string>(DEFAULT_TEXT_COLOR)
   const [activeHighlightColor, setActiveHighlightColor] = useState<string>(DEFAULT_HIGHLIGHT_COLOR)
   const savedSelectionRef = useRef<SavedEditorSelection | null>(null)
+  const [moreDrawerOpen, setMoreDrawerOpen] = useState(false)
 
   const getEditableRegion = (node: Node | null): HTMLElement | null => {
     const element = node instanceof Element ? node : node?.parentElement
@@ -400,6 +408,17 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
 
   const applyZoom = (zoom: string) => {
     setActiveZoom(zoom)
+  }
+
+  /** Re-focus the saved editable region before applying a format from the
+   *  mobile drawer. Without this the shadow-DOM selection API is inactive
+   *  and restoreSelection / execCommand silently no-op. */
+  const withDrawerFocus = (fn: () => void) => {
+    const saved = savedSelectionRef.current
+    if (saved?.regionElement) {
+      saved.regionElement.focus({ preventScroll: true })
+    }
+    fn()
   }
 
   return (
@@ -691,7 +710,138 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
         <ToolbarButton onClick={() => handleFormat('removeFormat')} title="Clear formatting" className="hidden sm:flex">
           <RemoveFormatting className="size-4" />
         </ToolbarButton>
+
+        {/* More — mobile only */}
+        <ToolbarDivider className="sm:hidden" />
+        <ToolbarButton
+          onClick={() => setMoreDrawerOpen(true)}
+          title="More formatting"
+          className="sm:hidden"
+        >
+          <MoreHorizontal className="size-4" />
+        </ToolbarButton>
       </div>
+
+      {/* ── Mobile formatting drawer ────────────────────────────── */}
+      <Drawer open={moreDrawerOpen} onOpenChange={setMoreDrawerOpen}>
+        <DrawerContent className="max-h-[70vh]">
+          <DrawerHeader className="pb-1">
+            <DrawerTitle className="text-sm font-medium">Formatting</DrawerTitle>
+          </DrawerHeader>
+          <div className="overflow-y-auto px-4 pb-6 space-y-5">
+            {/* ── Text ─────────────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Text</h4>
+              <div className="grid grid-cols-4 gap-2">
+                <DrawerToolButton icon={<Strikethrough className="size-5" />} label="Strike" onClick={() => withDrawerFocus(() => handleFormat('strikethrough'))} />
+                <DrawerToolButton icon={<RemoveFormatting className="size-5" />} label="Clear" onClick={() => withDrawerFocus(() => handleFormat('removeFormat'))} />
+              </div>
+            </section>
+
+            {/* ── Alignment ────────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Alignment</h4>
+              <div className="grid grid-cols-4 gap-2">
+                <DrawerToolButton icon={<AlignLeft className="size-5" />} label="Left" onClick={() => withDrawerFocus(() => handleFormat('justifyLeft'))} />
+                <DrawerToolButton icon={<AlignCenter className="size-5" />} label="Center" onClick={() => withDrawerFocus(() => handleFormat('justifyCenter'))} />
+                <DrawerToolButton icon={<AlignRight className="size-5" />} label="Right" onClick={() => withDrawerFocus(() => handleFormat('justifyRight'))} />
+              </div>
+            </section>
+
+            {/* ── Indentation ──────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Indentation</h4>
+              <div className="grid grid-cols-4 gap-2">
+                <DrawerToolButton icon={<IndentDecrease className="size-5" />} label="Decrease" onClick={() => withDrawerFocus(() => handleFormat('outdent'))} />
+                <DrawerToolButton icon={<IndentIncrease className="size-5" />} label="Increase" onClick={() => withDrawerFocus(() => handleFormat('indent'))} />
+              </div>
+            </section>
+
+            {/* ── Text Color ───────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Text color</h4>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="size-8 rounded-full border-2 border-dashed border-border bg-background"
+                  title="Clear"
+                  onClick={() => withDrawerFocus(() => clearTextColor())}
+                />
+                {TEXT_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    className={`size-8 rounded-full border-2 transition-colors ${activeTextColor === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
+                    style={{ backgroundColor: c.value }}
+                    title={c.label}
+                    onClick={() => withDrawerFocus(() => applyTextColor(c.value))}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* ── Highlight Color ──────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Highlight</h4>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="size-8 rounded-full border-2 border-dashed border-border bg-background"
+                  title="Clear"
+                  onClick={() => withDrawerFocus(() => clearHighlightColor())}
+                />
+                {HIGHLIGHT_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    className={`size-8 rounded-full border-2 transition-colors ${activeHighlightColor === c.value ? 'border-foreground scale-110' : 'border-transparent'}`}
+                    style={{ backgroundColor: c.value }}
+                    title={c.label}
+                    onClick={() => withDrawerFocus(() => applyHighlightColor(c.value))}
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* ── Font Family ──────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Font</h4>
+              <div className="grid grid-cols-2 gap-1">
+                {FONT_GROUPS.flatMap((g) => g.fonts).map((f) => (
+                  <button
+                    key={f.value}
+                    className={`text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                      activeFontLabel === f.label
+                        ? 'bg-accent-soft text-accent'
+                        : 'hover:bg-secondary text-foreground'
+                    }`}
+                    style={{ fontFamily: f.preview }}
+                    onClick={() => withDrawerFocus(() => applyFont(f.label, f.value))}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* ── Zoom ─────────────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Zoom</h4>
+              <div className="flex flex-wrap gap-2">
+                {['50%', '75%', '90%', '100%', '125%', '150%', '200%'].map((z) => (
+                  <button
+                    key={z}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                      activeZoom === z
+                        ? 'bg-accent-soft text-accent'
+                        : 'hover:bg-secondary text-foreground'
+                    }`}
+                    onClick={() => applyZoom(z)}
+                  >
+                    {z}
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   )
 }
@@ -724,6 +874,26 @@ function ToolbarButton({
 
 function ToolbarDivider({ className = '' }: { className?: string }) {
   return <div className={`w-px h-5 bg-border mx-1 shrink-0 ${className}`} />
+}
+
+function DrawerToolButton({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: React.ReactNode
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      className="flex flex-col items-center gap-1.5 p-2.5 rounded-lg hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+      onClick={onClick}
+    >
+      {icon}
+      <span className="text-[10px] leading-none">{label}</span>
+    </button>
+  )
 }
 
 function ToolbarMenuItem({
