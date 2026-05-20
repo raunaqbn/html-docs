@@ -497,7 +497,7 @@ export function DevelopersContent() {
           </Link>
           <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
             <Link href="/learn" className={NAV_LINK}>
-              Guide
+              For humans
             </Link>
             <Link href="/agents" className={NAV_LINK}>
               For agents
@@ -1350,7 +1350,7 @@ export function DevelopersContent() {
           </p>
           <div className="mt-2 flex justify-center gap-4 text-sm">
             <Link href="/learn" className="text-accent hover:text-accent-deep">
-              Guide
+              For humans
             </Link>
             <Link href="/agents" className="text-accent hover:text-accent-deep">
               For agents

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -8,88 +8,61 @@ import {
   ArrowLeft,
   ExternalLink,
   FileText,
-  Globe,
-  Link2,
-  MessageCircle,
-  Slash,
-  Users,
+  Sparkles,
+  Upload,
+  PenLine,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { useAuth } from '@/lib/auth-context'
-import { Button } from '@/components/ui/button'
 import { getDemoDocUrl } from '@/lib/share-url'
 
-/**
- * /learn — public feature-discovery page. Anyone (signed in or not)
- * can browse it. The big idea: every tip points the user back into
- * one curated demo doc that already has slash blocks, comments, and
- * a Live publish badge — so they see the features in their natural
- * habitat instead of staring at marketing copy.
- *
- * The "Convert from link" tip is the only one that opens an inline
- * action (ImportDialog) — every other CTA opens the demo doc in a
- * new tab so /learn stays as a hub the user can return to.
- */
+const NAV_LINK =
+  'rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
+
 export function LearnContent() {
   const { user } = useAuth()
   const router = useRouter()
   const [importOpen, setImportOpen] = useState(false)
   const demoUrl = getDemoDocUrl()
-  const slashDemoUrl = getDemoDocUrl('slash')
-  const commentsDemoUrl = getDemoDocUrl('comments')
-  const collabDemoUrl = getDemoDocUrl('collab')
-  const publishDemoUrl = getDemoDocUrl('publish')
 
   function handleImportComplete() {
-    // After a successful import the dialog navigates to the new doc.
-    // Refresh the route so any caches are warm if the user comes back.
     router.refresh()
   }
 
+  const libraryHref = user ? '/documents' : '/auth/sign-up'
+
   return (
     <main className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 min-w-0">
-            <FileText className="size-5 text-accent shrink-0" />
-            <span className="font-semibold truncate">HTML Docs</span>
+      {/* Header */}
+      <header
+        className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
+        style={{ borderColor: 'var(--border)' }}
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <FileText className="size-5 shrink-0 text-accent" />
+            <span className="truncate font-semibold">HTML Docs</span>
           </Link>
-          <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
-            <Link
-              href="/learn"
-              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-              aria-current="page"
-            >
-              Guide
+          <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
+            <Link href="/learn" className={NAV_LINK} aria-current="page">
+              For humans
             </Link>
-            <Link
-              href="/agents"
-              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
+            <Link href="/agents" className={NAV_LINK}>
               For agents
             </Link>
-            <Link
-              href="/developers"
-              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
+            <Link href="/developers" className={NAV_LINK}>
               Developers
             </Link>
             {user ? (
               <>
-                <Link
-                  href="/documents"
-                  className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-                >
+                <Link href="/documents" className={NAV_LINK}>
                   Library
                 </Link>
                 <UserMenu />
               </>
             ) : (
-              <Link
-                href="/auth/login"
-                className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-              >
+              <Link href="/auth/login" className={NAV_LINK}>
                 Sign in
               </Link>
             )}
@@ -97,6 +70,7 @@ export function LearnContent() {
         </div>
       </header>
 
+      {/* Hero */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-12">
           <Link
@@ -106,91 +80,144 @@ export function LearnContent() {
             <ArrowLeft className="size-4" />
             {user ? 'Back to library' : 'Back to home'}
           </Link>
-          <p className="eyebrow mb-2">Get oriented</p>
-          <h1 className="font-serif text-3xl md:text-5xl font-semibold tracking-tight leading-[1.05] mb-4">
-            See what HTML&nbsp;Docs can do.
+          <p className="eyebrow mb-2">For humans</p>
+          <h1 className="mb-4 font-serif text-3xl font-semibold leading-[1.05] tracking-tight md:text-5xl">
+            Create docs your way.
           </h1>
-          <p className="text-base text-muted-foreground max-w-2xl mb-6">
-            Every tip below opens the same demo page so you can poke at
-            slash commands, comments, real-time edits, and the Live
-            publish badge in their natural habitat — no signup needed.
+          <p className="max-w-2xl text-base text-muted-foreground">
+            Generate with AI, import from anywhere, or start blank. Pick your path.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg" className="gap-2">
-              <a href={demoUrl} target="_blank" rel="noopener noreferrer">
-                Open the demo doc
-                <ExternalLink className="size-4" />
-              </a>
-            </Button>
-            {!user && (
-              <Button asChild variant="outline" size="lg" className="gap-2">
-                <Link href="/auth/sign-up">
-                  Create your own
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            )}
+        </div>
+      </section>
+
+      {/* Journey cards */}
+      <section className="mx-auto max-w-[720px] space-y-5 px-6 py-12 sm:px-8">
+        {/* 1 — Generate with AI */}
+        <div
+          className="rounded-2xl border bg-card p-6 shadow-sm"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="mb-4 flex items-center gap-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm font-bold text-accent-foreground">
+              1
+            </div>
+            <div>
+              <h2 className="font-serif text-xl font-semibold tracking-tight">
+                Generate with AI
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Describe what you want. AI writes it.
+              </p>
+            </div>
+          </div>
+          <ol className="mb-5 space-y-2 pl-[52px]">
+            <Step n={1}>Click <strong>Create</strong> in your library.</Step>
+            <Step n={2}>Choose <strong>Generate with AI</strong>.</Step>
+            <Step n={3}>Describe your doc in plain English.</Step>
+            <Step n={4}>Edit, publish, or share.</Step>
+          </ol>
+          <div className="pl-[52px]">
+            <Link
+              href={libraryHref}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+            >
+              <Sparkles className="size-4" />
+              Try it
+            </Link>
+          </div>
+        </div>
+
+        {/* 2 — Import from anywhere */}
+        <div
+          className="rounded-2xl border bg-card p-6 shadow-sm"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="mb-4 flex items-center gap-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm font-bold text-accent-foreground">
+              2
+            </div>
+            <div>
+              <h2 className="font-serif text-xl font-semibold tracking-tight">
+                Import from anywhere
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Paste a link or upload a file. We convert it.
+              </p>
+            </div>
+          </div>
+          <ol className="mb-5 space-y-2 pl-[52px]">
+            <Step n={1}>Click <strong>Import</strong> in your library.</Step>
+            <Step n={2}>Paste a URL (Google Doc, web page) or upload HTML/PDF/text.</Step>
+            <Step n={3}>Review the converted page.</Step>
+            <Step n={4}>Edit and make it yours.</Step>
+          </ol>
+          <div className="pl-[52px]">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+            >
+              <Upload className="size-4" />
+              Import now
+            </button>
+          </div>
+        </div>
+
+        {/* 3 — Start blank */}
+        <div
+          className="rounded-2xl border bg-card p-6 shadow-sm"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="mb-4 flex items-center gap-4">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-sm font-bold text-accent-foreground">
+              3
+            </div>
+            <div>
+              <h2 className="font-serif text-xl font-semibold tracking-tight">
+                Start blank
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                A clean page. Just start typing.
+              </p>
+            </div>
+          </div>
+          <ol className="mb-5 space-y-2 pl-[52px]">
+            <Step n={1}>Click <strong>Create</strong> in your library.</Step>
+            <Step n={2}>Choose <strong>Blank page</strong>.</Step>
+            <Step n={3}>Use <strong>/</strong> slash commands for blocks, headings, images.</Step>
+            <Step n={4}>Publish when ready.</Step>
+          </ol>
+          <div className="pl-[52px]">
+            <Link
+              href={libraryHref}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+            >
+              <PenLine className="size-4" />
+              Create a doc
+            </Link>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-8 py-12">
-          <p className="eyebrow mb-2">Feature guide</p>
-          <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight leading-[1.1] mb-6">
-          Shortcuts worth knowing
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <TipCard
-            icon={<Slash className="size-5" />}
-            title="Slash commands"
-            body="Type / inside any block to insert headings, lists, images, callouts, and more — like Notion."
-            ctaLabel="Try it in the demo"
-            href={slashDemoUrl}
-            external
-          />
-          <TipCard
-            icon={<MessageCircle className="size-5" />}
-            title="Inline comments"
-            body="Highlight any text and leave a comment. Replies thread, mentions notify, resolves clear them out."
-            ctaLabel="Open the comments panel"
-            href={commentsDemoUrl}
-            external
-          />
-          <TipCard
-            icon={<Users className="size-5" />}
-            title="Real-time collaboration"
-            body="Cursors, presence, and live edits — share with anyone. Recipients don't need an account to view."
-            ctaLabel="Open the demo"
-            href={collabDemoUrl}
-            external
-          />
-          <TipCard
-            icon={<Globe className="size-5" />}
-            title="Publish your page"
-            body="Pick a memorable URL like /site/your-name and ship your page like a static site. Edit-then-republish anytime."
-            ctaLabel="See the publish flow"
-            href={publishDemoUrl}
-            external
-          />
-          <TipCard
-            icon={<Link2 className="size-5" />}
-            title="Convert from a link"
-            body="Paste any Google Doc, Slides deck, or web page and AI cleans it into an editable HTML page."
-            ctaLabel="Paste a link"
-            onClick={() => setImportOpen(true)}
-          />
-          <TipCard
-            icon={<FileText className="size-5" />}
-            title="Start from scratch"
-            body={
-              user
-                ? 'Open the dashboard and hit Create to spin up a blank Notion-style page in your library.'
-                : 'Sign up to create your own pages, host them at /site/<slug>, and invite collaborators.'
-            }
-            ctaLabel={user ? 'Open your library' : 'Sign up free'}
-            href={user ? '/documents' : '/auth/sign-up'}
-          />
+      {/* Demo CTA */}
+      <section className="border-t pb-16 pt-10" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-[720px] px-6 text-center sm:px-8">
+          <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
+            Want to see it in action?
+          </h2>
+          <p className="mb-6 text-sm text-muted-foreground">
+            Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
+          </p>
+          <a
+            href={demoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            Try the demo
+            <ExternalLink className="size-4" />
+          </a>
         </div>
       </section>
 
@@ -204,54 +231,13 @@ export function LearnContent() {
   )
 }
 
-interface TipCardProps {
-  icon: ReactNode
-  title: string
-  body: string
-  ctaLabel: string
-  /** External demo / page link — opens in new tab so /learn stays. */
-  href?: string
-  external?: boolean
-  /** Inline action — used for the ImportDialog trigger. */
-  onClick?: () => void
-}
-
-function TipCard({ icon, title, body, ctaLabel, href, external, onClick }: TipCardProps) {
-  const inner = (
-    <>
-      <div className="size-9 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
-        {icon}
-      </div>
-      <div className="flex-1 min-h-[80px]">
-        <div className="text-sm font-semibold mb-1">{title}</div>
-        <div className="text-xs text-muted-foreground leading-relaxed">{body}</div>
-      </div>
-      <div className="flex items-center gap-1.5 text-xs text-accent font-medium pt-1 group-hover:gap-2 transition-all">
-        {ctaLabel}
-        {external ? <ExternalLink className="size-3.5" /> : <ArrowRight className="size-3.5" />}
-      </div>
-    </>
-  )
-  const className =
-    'group flex flex-col items-start gap-3 p-5 rounded-xl border border-border bg-card hover:bg-muted/40 hover:border-border/80 transition-colors text-left'
-
-  if (onClick) {
-    return (
-      <button onClick={onClick} className={className}>
-        {inner}
-      </button>
-    )
-  }
-  if (href && external) {
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {inner}
-      </a>
-    )
-  }
+function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <Link href={href || '#'} className={className}>
-      {inner}
-    </Link>
+    <li className="flex items-start gap-3 text-sm text-muted-foreground">
+      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+        {n}
+      </span>
+      <span>{children}</span>
+    </li>
   )
 }

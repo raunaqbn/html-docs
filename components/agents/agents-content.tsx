@@ -404,7 +404,7 @@ export function AgentsContent() {
           </Link>
           <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
             <Link href="/learn" className={NAV_LINK}>
-              Guide
+              For humans
             </Link>
             <Link href="/agents" className={NAV_LINK} aria-current="page">
               For agents
@@ -741,7 +741,7 @@ export function AgentsContent() {
           </p>
           <div className="mt-2 flex justify-center gap-4 text-sm">
             <Link href="/learn" className="text-accent hover:text-accent-deep">
-              Guide
+              For humans
             </Link>
             <Link href="/developers" className="text-accent hover:text-accent-deep">
               Developers

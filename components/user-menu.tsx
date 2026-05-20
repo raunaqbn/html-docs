@@ -88,7 +88,7 @@ export function UserMenu() {
         <DropdownMenuItem asChild>
           <Link href="/learn" className="cursor-pointer">
             <BookOpen className="mr-2 h-4 w-4" />
-            Guide
+            For humans
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
