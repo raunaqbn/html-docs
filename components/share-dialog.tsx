@@ -33,6 +33,12 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getShareBaseUrl, getShortShareUrl, generateShareCode } from '@/lib/share-url'
+import {
+  getCollaborators,
+  addCollaborator,
+  removeCollaborator as removeCollaboratorAction,
+  updateCollaboratorRole as updateCollaboratorRoleAction,
+} from '@/lib/actions/collaborators'
 
 interface ShareDialogProps {
   open: boolean
@@ -65,6 +71,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [inviting, setInviting] = useState(false)
+  const [inviteError, setInviteError] = useState('')
   const [isOwner, setIsOwner] = useState(false)
   // When true, anyone who can VIEW the share link also gets EDIT
   // access. Only meaningful when visibility != 'private'. Toggle
@@ -115,14 +122,12 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
       }
     }
     
-    // Load collaborators
-    const { data: collabs } = await supabase
-      .from('document_collaborators')
-      .select('id, email, role, user_id')
-      .eq('document_id', documentId)
-    
-    if (collabs) {
+    // Load collaborators via server action (bypasses RLS)
+    try {
+      const collabs = await getCollaborators(documentId)
       setCollaborators(collabs as Collaborator[])
+    } catch (e) {
+      console.error('[share-dialog] getCollaborators failed:', e)
     }
     
     setLoading(false)
@@ -192,52 +197,43 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     if (!newEmail.trim()) return
     
     setInviting(true)
+    setInviteError('')
     
-    // Check if email is already a collaborator
+    // Check if email is already a collaborator (local fast check)
     const existing = collaborators.find(c => c.email === newEmail.trim())
     if (existing) {
+      setInviteError('This email is already a collaborator.')
       setInviting(false)
       return
     }
     
-    // Add collaborator
-    const { data, error } = await supabase
-      .from('document_collaborators')
-      .insert({
-        document_id: documentId,
-        email: newEmail.trim(),
-        role: newRole,
-        invited_by: user?.id,
-      })
-      .select()
-      .single()
+    // Add collaborator via server action (bypasses RLS)
+    const result = await addCollaborator(documentId, newEmail.trim(), newRole)
     
-    if (!error && data) {
-      setCollaborators([...collaborators, data as Collaborator])
+    if (result.ok) {
+      setCollaborators([...collaborators, result.collaborator as Collaborator])
       setNewEmail('')
+    } else {
+      setInviteError(result.error)
     }
     
     setInviting(false)
   }
 
   const handleRemoveCollaborator = async (collaboratorId: string) => {
-    await supabase
-      .from('document_collaborators')
-      .delete()
-      .eq('id', collaboratorId)
-    
-    setCollaborators(collaborators.filter(c => c.id !== collaboratorId))
+    const result = await removeCollaboratorAction(documentId, collaboratorId)
+    if (result.ok) {
+      setCollaborators(collaborators.filter(c => c.id !== collaboratorId))
+    }
   }
 
   const handleRoleChange = async (collaboratorId: string, role: 'viewer' | 'editor') => {
-    await supabase
-      .from('document_collaborators')
-      .update({ role })
-      .eq('id', collaboratorId)
-    
-    setCollaborators(collaborators.map(c => 
-      c.id === collaboratorId ? { ...c, role } : c
-    ))
+    const result = await updateCollaboratorRoleAction(documentId, collaboratorId, role)
+    if (result.ok) {
+      setCollaborators(collaborators.map(c => 
+        c.id === collaboratorId ? { ...c, role } : c
+      ))
+    }
   }
 
   const visibilityOptions = [
@@ -404,6 +400,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                   {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Invite'}
                 </Button>
               </div>
+              {inviteError && (
+                <p className="text-sm text-destructive">{inviteError}</p>
+              )}
             </div>
           )}
 

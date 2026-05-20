@@ -1930,7 +1930,20 @@ export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
     const doc = r.document
     if (!doc) continue
     if (doc.owner_id === user.id) continue
-    if (doc.visibility === 'private') continue
+    // Private docs are shown only if the user is a collaborator;
+    // otherwise they shouldn't linger in the list.
+    if (doc.visibility === 'private') {
+      const admin = createAdminClient()
+      const { data: collab } = await admin
+        .from('document_collaborators')
+        .select('id')
+        .eq('document_id', doc.id)
+        .or(
+          `user_id.eq.${user.id}${user.email ? `,email.eq.${user.email}` : ''}`
+        )
+        .maybeSingle()
+      if (!collab) continue
+    }
     out.push({ ...doc, last_opened_at: r.last_opened_at })
   }
   return out
