@@ -52,6 +52,24 @@ Returns a live URL instantly. Add a custom slug:
 
 No account, no API key, no dependencies.
 
+## MCP Server
+
+For MCP-compatible clients (Claude Code, Cursor, Windsurf, Cline), add to your
+MCP config (e.g. ~/.claude/mcp.json or .cursor/mcp.json):
+
+    {
+      "mcpServers": {
+        "html-docs": {
+          "command": "npx",
+          "args": ["@html-docs/cli", "--mcp"]
+        }
+      }
+    }
+
+Available tools: publish, publish_file, update, read, comment, list_comments.
+Auth: pass api_key in tool args, set HTMLDOCS_API_KEY env var, or run
+`npx @html-docs/cli auth` to save credentials locally.
+
 ## 1. Create a document
 
 Build a self-contained HTML page — all CSS inline, no external deps — then:

@@ -50,6 +50,7 @@ const NAV: { group: string; items: { id: string; label: string }[] }[] = [
     items: [
       { id: 'recipe-host', label: 'Instant hosting' },
       { id: 'claude-code', label: 'Using it in Claude Code' },
+      { id: 'mcp-server', label: 'MCP server' },
     ],
   },
 ]
@@ -1127,7 +1128,9 @@ export function DevelopersContent() {
                 HTML Docs skill
               </Link>{' '}
               and Claude Code can drive every endpoint above with{' '}
-              <code className="font-mono">curl</code> — no SDK, no MCP server.
+              <code className="font-mono">curl</code> — or use the{' '}
+              <a href="#mcp-server" className="font-medium text-accent hover:text-accent-deep">MCP server</a>{' '}
+              for native tool integration.
               It creates a doc, hands you the link, and then keeps editing it
               while you comment. The four patterns below are the ones that pay
               off the fastest.
@@ -1196,6 +1199,117 @@ export function DevelopersContent() {
             nothing is lost, and the comment thread gives the agent a structured
             channel to receive your feedback. The agent edits; you review in
             place; it revises from your comments. That is the loop.
+          </div>
+
+          {/* MCP Server */}
+          <SectionHead
+            id="mcp-server"
+            eyebrow="Recipes"
+            title="MCP Server"
+            sub="Use HTML Docs as a native tool in any MCP-compatible client."
+          />
+          <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-muted-foreground">
+            <p>
+              The <code className="font-mono">@html-docs/cli</code> package
+              includes a built-in{' '}
+              <a
+                href="https://modelcontextprotocol.io"
+                className="font-medium text-accent hover:text-accent-deep"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Model Context Protocol
+              </a>{' '}
+              server. MCP gives your agent native tools for publishing,
+              reading, editing, and commenting — no curl commands, no skill
+              file required.
+            </p>
+          </div>
+
+          <Code
+            title="Add to your MCP config (~/.claude/mcp.json, .cursor/mcp.json, etc.)"
+            code={`{
+  "mcpServers": {
+    "html-docs": {
+      "command": "npx",
+      "args": ["@html-docs/cli", "--mcp"]
+    }
+  }
+}`}
+          />
+
+          <div className="mt-6 space-y-3">
+            <h3 className="font-serif text-lg font-semibold">Available tools</h3>
+            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--border)' }}>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/50" style={{ borderColor: 'var(--border)' }}>
+                    <th className="px-4 py-2.5 text-left font-semibold">Tool</th>
+                    <th className="px-4 py-2.5 text-left font-semibold">Description</th>
+                    <th className="px-4 py-2.5 text-left font-semibold">Required params</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">publish</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">Publish HTML content to a live URL</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">html</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">publish_file</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">Publish a local HTML file</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">path</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">update</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">Update an existing document</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">id, html</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">read</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">Read document content and regions</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">id</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">comment</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">Add a comment anchored to text</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">id, content, region_key, selected_text</td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">list_comments</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">List all comments on a document</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">id</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              All tools also accept optional{' '}
+              <code className="font-mono text-xs">api_key</code>,{' '}
+              <code className="font-mono text-xs">token</code>,{' '}
+              <code className="font-mono text-xs">slug</code>, and{' '}
+              <code className="font-mono text-xs">title</code> params where
+              applicable. Auth falls back to the{' '}
+              <code className="font-mono text-xs">HTMLDOCS_API_KEY</code> env
+              var or <code className="font-mono text-xs">~/.htmldocs/credentials</code>{' '}
+              (saved via <code className="font-mono text-xs">npx @html-docs/cli auth</code>).
+            </p>
+          </div>
+
+          <div
+            className="mt-6 rounded-r-lg border bg-card p-4 text-sm text-muted-foreground"
+            style={{
+              borderColor: 'var(--border)',
+              borderLeftWidth: 3,
+              borderLeftColor: 'var(--accent)',
+            }}
+          >
+            <strong className="text-foreground">Three ways to integrate:</strong>{' '}
+            <strong>MCP</strong> for native tool support in Claude Code, Cursor,
+            Windsurf, and Cline. <strong>Skill file</strong> for agents that
+            read instructions and use curl. <strong>Direct API</strong> for
+            anything that can make HTTP requests. Same API underneath — pick
+            whatever fits your agent.
           </div>
 
           {/* closing CTA */}
