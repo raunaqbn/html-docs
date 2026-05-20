@@ -38,10 +38,25 @@ description: Create, edit, and comment on HTML Docs documents via the API.
 
 # HTML Docs
 
-Create and collaborate on documents at html-docs.com using \`curl\`. Four
-jobs: create a doc, host a page, edit a doc, comment on a doc.
+Create and collaborate on documents at html-docs.com. Five jobs:
+create a doc, publish & host a page, edit a doc, comment on a doc.
 
-## Create a doc
+## Quick start — CLI
+
+The fastest way to publish. No account needed:
+
+    npx html-docs publish page.html --slug my-dashboard
+    # → https://www.html-docs.com/site/my-dashboard
+
+Update an existing page:
+
+    npx html-docs update <id> page.html --token <token>
+
+Authenticate for permanent pages:
+
+    npx html-docs auth
+
+## Create a doc (API)
 
 Build a self-contained HTML page — all CSS inline, no external deps — then:
 
@@ -51,7 +66,7 @@ Build a self-contained HTML page — all CSS inline, no external deps — then:
 Response: { "id", "url", "token" }. Give the user the url. Keep the token —
 it authorizes edits and comments. (Markdown works too: text/markdown.)
 
-## Publish & host
+## Publish & host (API)
 
 One POST can also give you a live hosted page — raw HTML, no editor chrome:
 
@@ -546,12 +561,63 @@ export function AgentsContent() {
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]">
               html-docs.com/site/your-slug
             </code>
-            . Add an{' '}
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]">
-              X-Slug
-            </code>{' '}
-            header when you POST, and the page is live in seconds.
+            . One command from the terminal, or one header on a POST.
           </p>
+
+          {/* npx publish block */}
+          <div
+            className="mb-5 rounded-2xl border bg-card p-6 shadow-sm"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="mb-3 flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-accent">
+              <span className="flex size-6 items-center justify-center rounded-md bg-accent font-serif text-[13px] text-accent-foreground">
+                ▸
+              </span>
+              From the terminal
+            </div>
+            <div
+              className="overflow-hidden rounded-xl"
+              style={{ background: 'var(--code-bg)' }}
+            >
+              <div
+                className="flex items-center justify-between px-4 py-2.5"
+                style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+              >
+                <span className="font-mono text-[11px] text-white/40">bash</span>
+                <CopyButton
+                  text="npx html-docs publish page.html --slug my-dashboard"
+                  label="Copy command"
+                  className="text-white/55 hover:text-white"
+                />
+              </div>
+              <pre
+                className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
+                style={{ color: 'var(--code-ink)' }}
+              >
+                <span style={{ color: '#8FA98F' }}># Publish any HTML file to a live URL{'\n'}</span>
+                <span style={{ color: 'var(--accent)' }}>$ </span>
+                {'npx html-docs publish page.html --slug my-dashboard\n\n'}
+                <span style={{ color: '#8FA98F' }}>{'# → https://www.html-docs.com/site/my-dashboard\n'}</span>
+                <span style={{ color: '#8FA98F' }}>{'#   slug:  my-dashboard\n'}</span>
+                <span style={{ color: '#8FA98F' }}>{'#   token: abc123  (save this — authorizes updates)\n'}</span>
+                <span style={{ color: '#8FA98F' }}>{'#   id:    9f2e...  (for PUT updates)\n\n'}</span>
+                <span style={{ color: '#8FA98F' }}># Update an existing page{'\n'}</span>
+                <span style={{ color: 'var(--accent)' }}>$ </span>
+                {'npx html-docs update <id> page.html --token <token>'}
+              </pre>
+            </div>
+            <p className="mt-2 text-[11.5px] text-muted-foreground">
+              ↳ Zero config. Works in any project — your agent can run it too.
+            </p>
+          </div>
+
+          <div className="my-4 flex items-center gap-3.5">
+            <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
+            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              or via the API
+            </span>
+            <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
+          </div>
 
           <div
             className="rounded-2xl border p-6"

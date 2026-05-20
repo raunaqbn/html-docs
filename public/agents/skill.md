@@ -5,10 +5,25 @@ description: Create, edit, and comment on HTML Docs documents via the API. Insta
 
 # HTML Docs
 
-Create and collaborate on documents at html-docs.com using `curl`. Four jobs:
-create a doc, host a page, edit a doc, comment on a doc.
+Create and collaborate on documents at html-docs.com. Five jobs:
+create a doc, publish & host a page, edit a doc, comment on a doc.
 
-## Create a doc
+## Quick start — CLI
+
+The fastest way to publish. No account needed:
+
+    npx html-docs publish page.html --slug my-dashboard
+    # → https://www.html-docs.com/site/my-dashboard
+
+Update an existing page:
+
+    npx html-docs update <id> page.html --token <token>
+
+Authenticate for permanent pages:
+
+    npx html-docs auth
+
+## Create a doc (API)
 
 Build a self-contained HTML page — all CSS inline, no external dependencies — then:
 
@@ -19,7 +34,7 @@ Response: `{ "id": "...", "url": "...", "token": "..." }`. Give the user the
 `url`. Keep the `token` — it authorizes edits and comments on that doc.
 (You can also POST with `Content-Type: text/markdown`.)
 
-## Publish & host
+## Publish & host (API)
 
 One POST can also give you a live hosted page — raw HTML, no editor chrome:
 
