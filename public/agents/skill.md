@@ -31,6 +31,23 @@ Authenticate for permanent pages tied to your account:
 
     npx @html-docs/cli auth
 
+## Quick start — curl (no install)
+
+Publish any HTML file with a single copy-paste command:
+
+    curl -sS -X POST https://www.html-docs.com/api/v1/docs \
+      -H 'Content-Type: text/html' --data-binary @page.html
+
+Returns a live URL instantly. Add a custom slug:
+
+    curl -sS -X POST https://www.html-docs.com/api/v1/docs \
+      -H 'Content-Type: text/html' \
+      -H 'X-Slug: my-dashboard' \
+      --data-binary @page.html
+    # → https://www.html-docs.com/site/my-dashboard
+
+No account, no API key, no dependencies.
+
 ## 1. Create a document
 
 Build a self-contained HTML page — all CSS inline, no external deps — then:
