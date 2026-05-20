@@ -30,100 +30,145 @@ const PASTE_PROMPT = `Add the HTML Docs skill so you can create, edit, and comme
 
 const SKILL_MD = `---
 name: html-docs
-description: Create, edit, and comment on HTML Docs documents via the API.
-  Instantly host pages at /site/<slug>. Use when the user wants to turn
-  content into a shareable web doc, host a live dashboard, or gives an
-  html-docs.com link to edit or review.
+description: Create, edit, review, comment on, and publish HTML documents and
+  live websites via the HTML Docs API and CLI. Use when the user wants to
+  create a shareable document, host a live website or dashboard, review or
+  comment on a doc, or gives an html-docs.com link to work with.
 ---
 
 # HTML Docs
 
-Create and collaborate on documents at html-docs.com. Five jobs:
-create a doc, publish & host a page, edit a doc, comment on a doc.
+Create, publish, edit, review, and comment on documents and websites at html-docs.com.
 
 ## Quick start — CLI
 
-The fastest way to publish. No account needed:
+Install nothing. One command to publish:
 
-    npx html-docs publish page.html --slug my-dashboard
+    npx @html-docs/cli publish page.html
+    # → https://www.html-docs.com/site/<slug>
+
+Custom slug:
+
+    npx @html-docs/cli publish page.html --slug my-dashboard
     # → https://www.html-docs.com/site/my-dashboard
+
+Publish an entire directory (bundles into one page):
+
+    npx @html-docs/cli publish ./site/ --slug my-app
 
 Update an existing page:
 
-    npx html-docs update <id> page.html --token <token>
+    npx @html-docs/cli update <id> page.html --token <token>
 
-Authenticate for permanent pages:
+Authenticate for permanent pages tied to your account:
 
-    npx html-docs auth
+    npx @html-docs/cli auth
 
-## Create a doc (API)
+## 1. Create a document
 
 Build a self-contained HTML page — all CSS inline, no external deps — then:
 
     curl -sS -X POST https://www.html-docs.com/api/v1/docs \\
       -H 'Content-Type: text/html' --data-binary @doc.html
 
-Response: { "id", "url", "token" }. Give the user the url. Keep the token —
-it authorizes edits and comments. (Markdown works too: text/markdown.)
+Also accepts text/markdown or JSON {"html":"…","title":"…"}.
 
-## Publish & host (API)
+Response: { "id", "url", "token" }. The url is the shareable link. Keep
+the token — it authorizes all subsequent operations on that doc.
 
-One POST can also give you a live hosted page — raw HTML, no editor chrome:
+## 2. Publish as a live website
+
+One POST gives you a hosted page — raw HTML served directly, no editor chrome:
 
     curl -sS -X POST https://www.html-docs.com/api/v1/docs \\
       -H 'Content-Type: text/html' \\
       -H 'X-Slug: my-dashboard' \\
       --data-binary @page.html
 
-Instantly live at https://www.html-docs.com/site/my-dashboard. Omit X-Slug
-for a random slug.
+Instantly live at https://www.html-docs.com/site/my-dashboard.
+Omit X-Slug for an auto-generated slug.
 
-Update a published page:
+Use cases: dashboards, landing pages, interactive tools, reports, portfolios —
+anything that's a self-contained HTML page.
+
+Update a published site:
 
     curl -sS -X PUT https://www.html-docs.com/api/v1/docs/<id> \\
       -H 'Content-Type: text/html' \\
       -H 'x-doc-token: <token>' \\
       --data-binary @updated.html
 
-Returns { id, url, siteUrl, slug }. The hosted page updates automatically.
+Returns { id, url, siteUrl, slug }. The hosted page updates instantly.
 
-Forward proxy — hosted pages can route external API calls through:
+CORS proxy — hosted pages that fetch external APIs can route through:
 
     GET https://www.html-docs.com/api/proxy?url=<encoded-target-url>
 
-GET-only. 100 req/min, 10 MB max, 10 s timeout. Solves CORS for hosted
-dashboards that fetch live data.
+GET-only, 100 req/min, 10 MB max, 10 s timeout.
 
-## Open an existing doc
+## 3. Read a document
 
-From /d/<id>?token=<token> the id and token are in the URL. From
-/s/<code> the code is the token; get the id with:
-    curl -s "<link>" | grep -oE '/api/og/[0-9a-f-]{36}' | head -1
-Send -H 'x-doc-token: <token>' on every request below.
+From a link: /d/<id>?token=<token> or /s/<code> (code is the token; get
+the id with curl -s "<link>" | grep -oE '/api/og/[0-9a-f-]{36}' | head -1).
 
-## Read a doc
+Authenticate with x-doc-token: <token> or Authorization: Bearer hdk_...
 
-    curl -s https://www.html-docs.com/api/v1/docs/<id> -H 'x-doc-token: <token>'
+    curl -s https://www.html-docs.com/api/v1/docs/<id> \\
+      -H 'x-doc-token: <token>'
 
-Returns { title, html_content, regions }. regions is a list of
-{ region_key, content } — each region is an editable block.
+Returns { title, html_content, regions, visibility, updated_at }.
+regions is a list of { region_key, content } — each is an independently
+editable block of the document.
 
-## Edit a region
+## 4. Edit a document
+
+Edit one region (preserves comment anchors — preferred):
 
     curl -s -X PATCH https://www.html-docs.com/api/v1/docs/<id>/regions/<key> \\
       -H 'x-doc-token: <token>' -H 'Content-Type: application/json' \\
-      -d '{"content":"<p>New content</p>"}'
+      -d '{"content":"<p>New HTML for this region</p>"}'
 
-## Comment on a doc
+Replace the entire document:
+
+    curl -s -X PUT https://www.html-docs.com/api/v1/docs/<id> \\
+      -H 'x-doc-token: <token>' -H 'Content-Type: text/html' \\
+      --data-binary @new.html
+
+## 5. Review and comment
+
+List existing comments:
+
+    curl -s https://www.html-docs.com/api/v1/docs/<id>/comments \\
+      -H 'x-doc-token: <token>'
+
+Add a comment:
 
     curl -s -X POST https://www.html-docs.com/api/v1/docs/<id>/comments \\
       -H 'x-doc-token: <token>' -H 'Content-Type: application/json' \\
-      -d '{"content":"...","region_key":"...","selected_text":"exact snippet"}'
+      -H 'x-agent-name: YourAgent' \\
+      -d '{"content":"Your feedback","region_key":"region-abc","selected_text":"exact snippet"}'
 
-Always include selected_text — an exact short plain-text snippet from the
-region — so the comment highlights on the page.
+Always include selected_text — a short exact plain-text snippet from the
+region so the comment highlights visibly on the page.
 
-Full contract anytime: curl https://www.html-docs.com/api/v1`
+Reply to a thread: -d '{"content":"Reply","parent_id":"<comment-id>"}'
+Resolve: POST .../comments/<id>/resolve -d '{"resolved": true}'
+Edit: PATCH .../comments/<id> -d '{"content":"Updated"}'
+Delete: DELETE .../comments/<id>
+
+## 6. Version history
+
+    GET  /api/v1/docs/<id>/versions              — list versions
+    POST /api/v1/docs/<id>/versions               — capture {"name":"…"}
+    POST /api/v1/docs/<id>/versions/<vid>/restore  — roll back
+
+## Authentication
+
+Two auth methods:
+- Doc token: x-doc-token: <token> — scoped to one document
+- API key: Authorization: Bearer hdk_… — works on all your docs
+
+Full API reference anytime: curl https://www.html-docs.com/api/v1`
 
 const PROMPTS = {
   implNotes: `Implement <SPEC>. As you work, keep a running notes doc on HTML Docs that captures anything I should know about how the implementation interprets or diverges from the spec:
