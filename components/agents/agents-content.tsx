@@ -31,14 +31,15 @@ const PASTE_PROMPT = `Add the HTML Docs skill so you can create, edit, and comme
 const SKILL_MD = `---
 name: html-docs
 description: Create, edit, and comment on HTML Docs documents via the API.
-  Use when the user wants to turn content into a shareable web doc, or gives
-  an html-docs.com link to edit or review.
+  Instantly host pages at /site/<slug>. Use when the user wants to turn
+  content into a shareable web doc, host a live dashboard, or gives an
+  html-docs.com link to edit or review.
 ---
 
 # HTML Docs
 
-Create and collaborate on documents at html-docs.com using \`curl\`. Three
-jobs: create a doc, edit a doc, comment on a doc.
+Create and collaborate on documents at html-docs.com using \`curl\`. Four
+jobs: create a doc, host a page, edit a doc, comment on a doc.
 
 ## Create a doc
 
@@ -49,6 +50,34 @@ Build a self-contained HTML page — all CSS inline, no external deps — then:
 
 Response: { "id", "url", "token" }. Give the user the url. Keep the token —
 it authorizes edits and comments. (Markdown works too: text/markdown.)
+
+## Publish & host
+
+One POST can also give you a live hosted page — raw HTML, no editor chrome:
+
+    curl -sS -X POST https://www.html-docs.com/api/v1/docs \\
+      -H 'Content-Type: text/html' \\
+      -H 'X-Slug: my-dashboard' \\
+      --data-binary @page.html
+
+Instantly live at https://www.html-docs.com/site/my-dashboard. Omit X-Slug
+for a random slug.
+
+Update a published page:
+
+    curl -sS -X PUT https://www.html-docs.com/api/v1/docs/<id> \\
+      -H 'Content-Type: text/html' \\
+      -H 'x-doc-token: <token>' \\
+      --data-binary @updated.html
+
+Returns { id, url, siteUrl, slug }. The hosted page updates automatically.
+
+Forward proxy — hosted pages can route external API calls through:
+
+    GET https://www.html-docs.com/api/proxy?url=<encoded-target-url>
+
+GET-only. 100 req/min, 10 MB max, 10 s timeout. Solves CORS for hosted
+dashboards that fetch live data.
 
 ## Open an existing doc
 
@@ -250,12 +279,13 @@ export function AgentsContent() {
           <p className="eyebrow mb-3">For agents</p>
           <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
             Your coding agent can{' '}
-            <span className="text-accent">build, edit, and review</span> these docs.
+            <span className="text-accent">build, host, and review</span> these docs.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
             Add one skill to the agent you already run — Claude Code, Codex,
             anything — and it can turn what it writes into a polished HTML Docs
-            page, then keep improving it with you in a comment-driven loop.
+            page or a live hosted web app, then keep improving it with you in a
+            comment-driven loop.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a
@@ -288,9 +318,10 @@ export function AgentsContent() {
             {[
               ['s1', '1', 'Get started — two ways'],
               ['s2', '2', 'The agentic doc loop'],
-              ['s3', '3', 'The loop in action — review & edit'],
-              ['s4', '4', 'Prompts that make beautiful HTML Docs'],
-              ['s5', '5', 'The skill — copy, paste, done'],
+              ['s3', '3', 'Publish & host — instant web pages'],
+              ['s4', '4', 'The loop in action — review & edit'],
+              ['s5', '5', 'Prompts that make beautiful HTML Docs'],
+              ['s6', '6', 'The skill — copy, paste, done'],
             ].map(([id, n, label]) => (
               <li
                 key={id}
@@ -397,8 +428,8 @@ export function AgentsContent() {
             <PromptCard prompt={PASTE_PROMPT} agent label="Paste to Claude Code / Codex" />
             <p className="mt-2 text-[11.5px] text-muted-foreground">
               ↳ Or paste the whole skill from{' '}
-              <a href="#s5" className="font-medium text-accent hover:text-accent-deep">
-                section 5
+              <a href="#s6" className="font-medium text-accent hover:text-accent-deep">
+                section 6
               </a>{' '}
               and say &quot;save this as my html-docs skill.&quot;
             </p>
@@ -496,16 +527,153 @@ export function AgentsContent() {
               — drop a comment on the hero, the spacing, a section that is not
               landing — and the agent revises exactly those parts. Targeted design
               feedback, sent back through comments, with the page itself as the
-              canvas. There&apos;s a ready prompt for this in section 4.
+              canvas. There&apos;s a ready prompt for this in section 5.
             </p>
           </div>
         </section>
 
-        {/* 3. THE LOOP IN ACTION */}
+        {/* 3. PUBLISH & HOST */}
         <section id="s3" className="scroll-mt-20 py-8">
           <SectionHead
             id="s3"
             num="3"
+            title="Publish & host — instant web pages"
+            sub="One POST gives you a live hosted page. No deploy step, no infra."
+          />
+          <p className="mb-6 max-w-[740px] text-[17px] text-muted-foreground">
+            Every doc published through the API can also be served as a standalone
+            web page — raw HTML, no editor chrome — at{' '}
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]">
+              html-docs.com/site/your-slug
+            </code>
+            . Add an{' '}
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]">
+              X-Slug
+            </code>{' '}
+            header when you POST, and the page is live in seconds.
+          </p>
+
+          <div
+            className="rounded-2xl border p-6"
+            style={{
+              borderColor: 'var(--border)',
+              backgroundImage:
+                'radial-gradient(rgba(26,25,21,0.06) 1px, transparent 1px)',
+              backgroundSize: '17px 17px',
+            }}
+          >
+            <div className="grid gap-5 sm:grid-cols-3">
+              {[
+                {
+                  c: 'var(--accent)',
+                  n: '1',
+                  h: 'POST with a slug',
+                  p: 'Add X-Slug: my-page to your POST. The response includes the hosted URL — instantly live at /site/my-page.',
+                },
+                {
+                  c: 'var(--callout-blue)',
+                  n: '2',
+                  h: 'Two views, one doc',
+                  p: '/s/<code> opens the editor with comments & collaboration. /site/<slug> serves the raw HTML — a standalone web page, no chrome.',
+                },
+                {
+                  c: 'var(--callout-green)',
+                  n: '3',
+                  h: 'PUT to update',
+                  p: 'PUT /api/v1/docs/<id> with the doc token replaces the content. The hosted page at /site/<slug> updates automatically.',
+                },
+              ].map((s) => (
+                <div key={s.n}>
+                  <div
+                    className="mb-2.5 flex size-9 items-center justify-center rounded-lg font-serif text-base font-bold text-white"
+                    style={{ background: s.c }}
+                  >
+                    {s.n}
+                  </div>
+                  <h3 className="font-serif text-base font-semibold">{s.h}</h3>
+                  <p className="mt-1 text-[13px] text-muted-foreground">{s.p}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CORS proxy card */}
+          <div
+            className="mt-5 rounded-2xl border bg-card p-6 shadow-sm"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <p
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: 'var(--callout-blue)' }}
+            >
+              Key differentiator · the forward proxy
+            </p>
+            <h3 className="mt-2 font-serif text-lg font-semibold">
+              Hosted pages can fetch live data
+            </h3>
+            <p className="mt-1.5 text-[13.5px] text-muted-foreground">
+              Static hosts can&apos;t call external APIs from the browser — CORS blocks
+              them. HTML Docs includes a forward proxy at{' '}
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em]">
+                /api/proxy?url=…
+              </code>{' '}
+              so your hosted dashboard can fetch Yahoo Finance, weather APIs, or any
+              public endpoint. GET-only, 100 req/min, 10 MB max.
+            </p>
+          </div>
+
+          {/* built-tonight examples */}
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                h: 'Live stock dashboard',
+                d: 'Real-time semiconductor stock data from Yahoo Finance via the proxy, with Chart.js sparklines and auto-refresh.',
+                link: 'https://www.html-docs.com/site/semi-dashboard-live',
+              },
+              {
+                h: 'Pomodoro timer',
+                d: 'Interactive focus timer with Web Audio ambient sounds, YouTube & Spotify embeds, localStorage stats.',
+                link: 'https://www.html-docs.com/site/pomodoro',
+              },
+              {
+                h: 'Morning newspaper',
+                d: 'Broadsheet-style newspaper with live news — multi-column layout, real headlines, market data.',
+                link: 'https://www.html-docs.com/site/daily-dispatch',
+              },
+            ].map((ex) => (
+              <div
+                key={ex.h}
+                className="flex flex-col rounded-2xl border bg-card p-5 shadow-sm"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <h4 className="font-serif text-[15.5px] font-semibold">{ex.h}</h4>
+                <p className="mt-0.5 mb-3 flex-1 text-[12.5px] text-muted-foreground">
+                  {ex.d}
+                </p>
+                <a
+                  href={ex.link}
+                  className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-accent-deep hover:text-accent"
+                >
+                  See it live <ArrowRight className="size-3.5" />
+                </a>
+              </div>
+            ))}
+          </div>
+
+          {/* hosting prompt */}
+          <div className="mt-5">
+            <PromptCard
+              prompt={`Build a live dashboard that tracks [SUBJECT] and publish it to HTML Docs with the slug [SLUG]. Use the HTML Docs proxy at /api/proxy?url= for any external API calls that would otherwise be blocked by CORS.`}
+              label="Try this prompt"
+            />
+          </div>
+        </section>
+
+        {/* 4. THE LOOP IN ACTION */}
+        <section id="s4" className="scroll-mt-20 py-8">
+          <SectionHead
+            id="s4"
+            num="4"
             title="The loop in action — review & edit"
             sub="What the review and iterate phases actually look like"
           />
@@ -659,11 +827,11 @@ export function AgentsContent() {
           </div>
         </section>
 
-        {/* 4. PROMPTS */}
-        <section id="s4" className="scroll-mt-20 py-8">
+        {/* 5. PROMPTS */}
+        <section id="s5" className="scroll-mt-20 py-8">
           <SectionHead
-            id="s4"
-            num="4"
+            id="s5"
+            num="5"
             title="Prompts that make beautiful HTML Docs"
             sub="Copy a prompt, swap in your subject — each one publishes a live HTML Docs page"
           />
@@ -771,11 +939,11 @@ export function AgentsContent() {
           </div>
         </section>
 
-        {/* 5. THE SKILL */}
-        <section id="s5" className="scroll-mt-20 py-8">
+        {/* 6. THE SKILL */}
+        <section id="s6" className="scroll-mt-20 py-8">
           <SectionHead
-            id="s5"
-            num="5"
+            id="s6"
+            num="6"
             title="The skill — copy, paste, done"
             sub="The whole file. Copy it as-is — save it, or hand it straight to your agent"
           />

@@ -1,12 +1,12 @@
 ---
 name: html-docs
-description: Create, edit, and comment on HTML Docs documents via the API. Use when the user wants to turn content into a shareable web doc, or gives an html-docs.com link to edit or review.
+description: Create, edit, and comment on HTML Docs documents via the API. Instantly host pages at /site/<slug>. Use when the user wants to turn content into a shareable web doc, host a live dashboard, or gives an html-docs.com link to edit or review.
 ---
 
 # HTML Docs
 
-Create and collaborate on documents at html-docs.com using `curl`. Three jobs:
-create a doc, edit a doc, comment on a doc.
+Create and collaborate on documents at html-docs.com using `curl`. Four jobs:
+create a doc, host a page, edit a doc, comment on a doc.
 
 ## Create a doc
 
@@ -18,6 +18,40 @@ Build a self-contained HTML page — all CSS inline, no external dependencies �
 Response: `{ "id": "...", "url": "...", "token": "..." }`. Give the user the
 `url`. Keep the `token` — it authorizes edits and comments on that doc.
 (You can also POST with `Content-Type: text/markdown`.)
+
+## Publish & host
+
+One POST can also give you a live hosted page — raw HTML, no editor chrome:
+
+    curl -sS -X POST https://www.html-docs.com/api/v1/docs \
+      -H 'Content-Type: text/html' \
+      -H 'X-Slug: my-dashboard' \
+      --data-binary @page.html
+
+The page is instantly live at `https://www.html-docs.com/site/my-dashboard`.
+Omit `X-Slug` to get a random slug. The response includes the `slug` and
+hosted URL.
+
+Update a published page:
+
+    curl -sS -X PUT https://www.html-docs.com/api/v1/docs/<id> \
+      -H 'Content-Type: text/html' \
+      -H 'x-doc-token: <token>' \
+      --data-binary @updated.html
+
+Returns `{ id, url, siteUrl, slug }`. The hosted page at `/site/<slug>`
+updates automatically.
+
+**Forward proxy** — hosted pages that need external API data (stock prices,
+weather, etc.) can route through the CORS proxy:
+
+    GET https://www.html-docs.com/api/proxy?url=<encoded-target-url>
+
+GET-only. 100 req/min rate limit, 10 MB max response, 10 s timeout. Use it
+in your hosted page's JS to fetch any external API without CORS issues.
+
+Use cases: live dashboards, marketing landing pages, interactive web apps,
+utility tools — all from a single POST.
 
 ## Open an existing doc
 
