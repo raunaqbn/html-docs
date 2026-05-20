@@ -17,7 +17,7 @@ const SKILL_URL = 'https://www.html-docs.com/agents/skill.md'
 
 const INSTALL_CMD = `mkdir -p ~/.claude/skills/html-docs && curl -fsSL ${SKILL_URL} -o ~/.claude/skills/html-docs/SKILL.md`
 
-const PASTE_PROMPT = `Add the HTML Docs skill so you can create, edit, and comment on docs. Create the file ~/.claude/skills/html-docs/SKILL.md with the contents from ${SKILL_URL}, then confirm it's installed.`
+const PASTE_PROMPT = `Run this: ${INSTALL_CMD}`
 
 const MCP_CONFIG = `{
   "mcpServers": {
