@@ -1,7 +1,8 @@
 import { notFound, redirect } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
-import { claimDocument, getDocument } from '@/lib/actions/documents'
+import { claimDocument, getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // Always re-render on request. Combined with `window.location.reload()`
 // after structural mutations, this guarantees the client never sees a
@@ -23,7 +24,9 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const document = await getDocument(id)
+  // Use admin client to fetch the doc so RLS doesn't block collaborators
+  // from viewing private docs they've been invited to.
+  const document = await getDocumentCached(id)
 
   // Anonymous users who saved a doc, then signed in / signed up, are bounced
   // back here with `?claim=true`. Transfer ownership before rendering so the
@@ -41,8 +44,38 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
     notFound()
   }
 
+  // If not signed in and doc has an owner, require auth
   if (!user && document.owner_id !== null) {
     redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}`)
+  }
+
+  const isOwner = !!user?.id && document.owner_id === user.id
+
+  // For private docs, check if the user is an invited collaborator
+  if (document.visibility === 'private' && !isOwner) {
+    if (!user) {
+      redirect(`/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}`)
+    }
+    // Check collaborator access
+    const adminClient = createAdminClient()
+    let { data: collab } = await adminClient
+      .from('document_collaborators')
+      .select('role')
+      .eq('document_id', id)
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (!collab && user.email) {
+      const { data: emailCollab } = await adminClient
+        .from('document_collaborators')
+        .select('role')
+        .eq('document_id', id)
+        .eq('email', user.email)
+        .maybeSingle()
+      collab = emailCollab
+    }
+    if (!collab) {
+      notFound()
+    }
   }
 
   return <DocumentViewer document={document} />
