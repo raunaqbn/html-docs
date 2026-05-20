@@ -90,33 +90,24 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
   if (user && !isOwner && !isAdminViewer) {
     const adminClient = createAdminClient()
     // Check by user_id first
-    let { data: collab, error: collabErr } = await adminClient
+    let { data: collab } = await adminClient
       .from('document_collaborators')
       .select('role')
       .eq('document_id', id)
       .eq('user_id', user.id)
       .maybeSingle()
-    console.error('[SHARE-DEBUG] user_id lookup:', { docId: id, userId: user.id, email: user.email, collab, collabErr: collabErr?.message })
     // Fall back to email match (for pre-signup invites)
     if (!collab && user.email) {
-      const { data: emailCollab, error: emailErr } = await adminClient
+      const { data: emailCollab } = await adminClient
         .from('document_collaborators')
         .select('role')
         .eq('document_id', id)
         .eq('email', user.email)
         .maybeSingle()
-      console.error('[SHARE-DEBUG] email lookup:', { docId: id, email: user.email, emailCollab, emailErr: emailErr?.message })
       collab = emailCollab
     }
     collaboratorRole = collab?.role ?? null
-    // Also dump all collaborators for this doc to see what's actually in the table
-    const { data: allCollabs } = await adminClient
-      .from('document_collaborators')
-      .select('id, email, role, user_id')
-      .eq('document_id', id)
-    console.error('[SHARE-DEBUG] all collaborators for doc:', allCollabs)
   }
-  console.error('[SHARE-DEBUG] final:', { visibility: document.visibility, isOwner, isAdmin: isAdminViewer, collaboratorRole })
 
   if (!isAdminViewer) {
     // For unlisted documents, verify the token
