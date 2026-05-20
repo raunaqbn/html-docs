@@ -134,9 +134,18 @@ function sanitizeHtml(html: string, allowInlineScripts = false): string {
     },
   )
 
-  cleaned = cleaned.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
-  cleaned = cleaned.replace(/<iframe\b[^>]*\/>/gi, '')
-  cleaned = cleaned.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
+  // Strip <iframe> and <noscript> ONLY when we're NOT preserving inline
+  // scripts. When allowInlineScripts is true, the document's JS may
+  // dynamically create iframes (e.g. YouTube/Spotify embeds written as
+  // innerHTML template literals). The text-level regex can't distinguish
+  // between a real <iframe> element and a string literal containing
+  // "<iframe>" inside a <script>, so stripping in trusted mode silently
+  // breaks those embeds.
+  if (!allowInlineScripts) {
+    cleaned = cleaned.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '')
+    cleaned = cleaned.replace(/<iframe\b[^>]*\/>/gi, '')
+    cleaned = cleaned.replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
+  }
 
   // Strip inline event handlers (onclick, onload, etc.) ONLY when we're not
   // preserving inline scripts. If we kept the script that defines `next()`
