@@ -376,17 +376,17 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
           {isOwner && (
             <div className="space-y-3">
               <Label>Invite people</Label>
-              <div className="flex flex-wrap gap-2">
-                <div className="relative flex-1 min-w-[140px]">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Add email"
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    className="pl-9"
-                    type="email"
-                  />
-                </div>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Add email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className="pl-9"
+                  type="email"
+                />
+              </div>
+              <div className="flex gap-2">
                 <Select value={newRole} onValueChange={(v) => setNewRole(v as 'viewer' | 'editor')}>
                   <SelectTrigger className="w-28">
                     <SelectValue />
