@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   ArrowRight,
+  Code,
   FileText,
   Loader2,
   Paperclip,
@@ -27,6 +28,7 @@ import {
   generateDocumentWithAi,
   analyzePromptForQuestions,
   refineGeneratePrompt,
+  importDocument,
 } from '@/lib/actions/documents'
 import type { GenerateAppendixFile, RefineQuestion } from '@/lib/types'
 
@@ -54,6 +56,7 @@ const MAX_APPENDIX_FILE_BYTES = 1_000_000
 type AppendixUpload = GenerateAppendixFile & { id: string; size: number }
 
 type ModalStep = 'form' | 'analyzing' | 'asking' | 'refining' | 'review'
+type DialogTab = 'generate' | 'paste'
 
 interface QAEntry {
   question: string
@@ -86,6 +89,15 @@ export function GenerateAiDialog({
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
   const [progressStep, setProgressStep] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Tab state
+  const [tab, setTab] = useState<DialogTab>('generate')
+
+  // Paste state
+  const [pasteHtml, setPasteHtml] = useState('')
+  const [pasteTitle, setPasteTitle] = useState('')
+  const [pasteLoading, setPasteLoading] = useState(false)
+  const [pasteError, setPasteError] = useState('')
 
   // Multi-step refine state
   const [step, setStep] = useState<ModalStep>('form')
@@ -131,6 +143,11 @@ export function GenerateAiDialog({
     setAppendix([])
     setError('')
     setProgressStep(0)
+    setTab('generate')
+    setPasteHtml('')
+    setPasteTitle('')
+    setPasteLoading(false)
+    setPasteError('')
     resetRefine()
   }
 
@@ -295,6 +312,35 @@ export function GenerateAiDialog({
     }
   }
 
+  /* ---- Paste submit ---- */
+
+  const handlePasteSubmit = async () => {
+    if (!pasteHtml.trim() || pasteLoading) return
+    setPasteLoading(true)
+    setPasteError('')
+    try {
+      const document = await importDocument(
+        pasteHtml,
+        pasteTitle.trim() || undefined,
+        'paste',
+      )
+      setShowLoadingScreen(true)
+      handleClose()
+      onGenerated()
+      setTimeout(() => {
+        if (openInNewTab) {
+          window.open(`/documents/${document.id}`, '_blank', 'noopener')
+          setShowLoadingScreen(false)
+        } else {
+          router.push(`/documents/${document.id}`)
+        }
+      }, 500)
+    } catch (e) {
+      setPasteError(e instanceof Error ? e.message : 'Failed to create document.')
+      setPasteLoading(false)
+    }
+  }
+
   /* ---- Render ---- */
 
   return (
@@ -311,15 +357,55 @@ export function GenerateAiDialog({
           {/* ============ STEP: FORM ============ */}
           {step === 'form' && (
             <>
-              <DialogHeader className="pb-4">
+              <DialogHeader className="pb-2">
                 <p className="eyebrow mb-1">New Document</p>
-                <DialogTitle className="font-serif text-2xl">Generate with AI</DialogTitle>
+                <DialogTitle className="font-serif text-2xl">
+                  {tab === 'generate' ? 'Generate with AI' : 'Paste HTML'}
+                </DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Describe what you want and AI will draft a polished HTML page you can edit.
+                  {tab === 'generate'
+                    ? 'Describe what you want and AI will draft a polished HTML page you can edit.'
+                    : 'Paste your own HTML and create an editable document from it.'}
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 py-2 flex-1 overflow-y-auto">
+              {/* Tab switcher */}
+              <div
+                className="flex rounded-lg p-0.5 mb-1"
+                style={{ background: 'var(--muted)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setTab('generate')}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-all"
+                  style={{
+                    background: tab === 'generate' ? 'var(--background)' : 'transparent',
+                    color: tab === 'generate' ? 'var(--foreground)' : 'var(--muted-foreground)',
+                    boxShadow: tab === 'generate' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                  }}
+                >
+                  <Sparkles className="size-3.5" />
+                  Generate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('paste')}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-all"
+                  style={{
+                    background: tab === 'paste' ? 'var(--background)' : 'transparent',
+                    color: tab === 'paste' ? 'var(--foreground)' : 'var(--muted-foreground)',
+                    boxShadow: tab === 'paste' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                  }}
+                >
+                  <Code className="size-3.5" />
+                  Paste HTML
+                </button>
+              </div>
+
+              {/* ---- GENERATE TAB ---- */}
+              {tab === 'generate' && (
+                <>
+                  <div className="space-y-4 py-2 flex-1 overflow-y-auto">
                 {isLoading && (
                   <div className="rounded-xl border bg-background p-4" style={{ borderColor: 'var(--border)' }}>
                     <div className="flex items-start gap-3">
@@ -446,6 +532,65 @@ export function GenerateAiDialog({
                   )}
                 </button>
               </div>
+                </>
+              )}
+
+              {/* ---- PASTE TAB ---- */}
+              {tab === 'paste' && (
+                <>
+                  <div className="space-y-4 py-2 flex-1 overflow-y-auto">
+                    <div className="space-y-1.5">
+                      <label htmlFor="paste-title" className="text-[13px] font-medium">
+                        Title <span className="font-normal text-muted-foreground">(optional)</span>
+                      </label>
+                      <Input
+                        id="paste-title"
+                        placeholder="My landing page"
+                        value={pasteTitle}
+                        onChange={(e) => setPasteTitle(e.target.value)}
+                        disabled={pasteLoading}
+                        className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="paste-html" className="text-[13px] font-medium">HTML</label>
+                      <textarea
+                        id="paste-html"
+                        placeholder="Paste your HTML here..."
+                        value={pasteHtml}
+                        onChange={(e) => setPasteHtml(e.target.value)}
+                        disabled={pasteLoading}
+                        className="w-full min-h-[220px] rounded-lg bg-muted/50 border-0 px-3 py-2.5 text-[13px] leading-relaxed resize-y overflow-auto outline-none ring-0 focus-visible:ring-1 focus-visible:ring-accent"
+                        style={{ fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace' }}
+                      />
+                      {pasteHtml.trim() && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {new Blob([pasteHtml]).size > 1024
+                            ? `${(new Blob([pasteHtml]).size / 1024).toFixed(1)} KB`
+                            : `${new Blob([pasteHtml]).size} B`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+                    {pasteError && <p className="mr-auto max-w-[320px] text-xs text-destructive">{pasteError}</p>}
+                    <Button variant="ghost" onClick={handleClose} disabled={pasteLoading}>Cancel</Button>
+                    <button
+                      onClick={handlePasteSubmit}
+                      disabled={!pasteHtml.trim() || pasteLoading}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {pasteLoading ? (
+                        <><Loader2 className="size-4 animate-spin" />Creating...</>
+                      ) : (
+                        <><Code className="size-4" />Create</>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
             </>
           )}
 
