@@ -15,9 +15,32 @@ import { useAuth } from '@/lib/auth-context'
 
 const SKILL_URL = 'https://www.html-docs.com/agents/skill.md'
 
-const INSTALL_CMD = `mkdir -p ~/.claude/skills/html-docs && curl -fsSL ${SKILL_URL} -o ~/.claude/skills/html-docs/SKILL.md`
-
-const PASTE_PROMPT = `Run this: ${INSTALL_CMD}`
+const INSTALL_AGENTS = [
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    cmd: `mkdir -p ~/.claude/skills/html-docs && curl -fsSL ${SKILL_URL} -o ~/.claude/skills/html-docs/SKILL.md`,
+    note: 'Auto-discovered on next session.',
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    cmd: `echo '\\n---\\n' >> AGENTS.md && curl -fsSL ${SKILL_URL} >> AGENTS.md`,
+    note: 'Appends to your project AGENTS.md.',
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    cmd: `mkdir -p .cursor/rules && curl -fsSL ${SKILL_URL} -o .cursor/rules/html-docs.md`,
+    note: 'Loaded as a project rule.',
+  },
+  {
+    id: 'openclaw',
+    name: 'OpenClaw',
+    cmd: `mkdir -p ~/skills/html-docs && curl -fsSL ${SKILL_URL} -o ~/skills/html-docs/SKILL.md`,
+    note: 'Discovered from workspace skills directory.',
+  },
+]
 
 const MCP_CONFIG = `{
   "mcpServers": {
@@ -365,6 +388,7 @@ const NAV_LINK =
 export function AgentsContent() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<'documents' | 'websites'>('documents')
+  const [activeAgent, setActiveAgent] = useState('claude-code')
 
   return (
     <main className="min-h-screen bg-background">
@@ -446,73 +470,58 @@ export function AgentsContent() {
             sub="One command, or paste an instruction to your agent. Takes 30 seconds."
           />
 
-          {/* Primary: Paste to agent */}
+          {/* Agent tabs + one-liner */}
           <div
-            className="rounded-2xl border bg-card p-6 shadow-sm"
+            className="rounded-2xl border bg-card shadow-sm"
             style={{ borderColor: 'var(--border)' }}
           >
-            <p className="mb-3 text-sm text-muted-foreground">
-              Paste this to your agent and it installs itself:
-            </p>
-            <PromptCard prompt={PASTE_PROMPT} label="Paste to Claude Code / Codex / Cursor" accent="var(--accent)" />
-            <p className="mt-2 text-[11.5px] text-muted-foreground">
-              That&apos;s it. Start using the prompts below.
-            </p>
-          </div>
-
-          {/* Collapsible alternatives */}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {/* Terminal command card */}
-            <details className="group rounded-2xl border bg-card shadow-sm" style={{ borderColor: 'var(--border)' }}>
-              <summary className="flex cursor-pointer items-center gap-3 p-5">
-                <ArrowRight className="size-4 shrink-0 text-accent transition-transform group-open:rotate-90" />
-                <div>
-                  <h3 className="text-sm font-semibold">Terminal command</h3>
-                  <p className="text-[12px] text-muted-foreground">One curl command in your shell</p>
-                </div>
-              </summary>
-              <div className="px-5 pb-5">
-                <div
-                  className="overflow-hidden rounded-xl"
-                  style={{ background: 'var(--code-bg)' }}
+            {/* Tab bar */}
+            <div
+              className="flex gap-0 overflow-x-auto border-b px-1 pt-1"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {INSTALL_AGENTS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setActiveAgent(a.id)}
+                  className={`whitespace-nowrap rounded-t-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+                    activeAgent === a.id
+                      ? 'bg-background text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  style={activeAgent === a.id ? { borderBottom: '2px solid var(--accent)', marginBottom: -1 } : {}}
                 >
-                  <div
-                    className="flex items-center justify-between px-4 py-2.5"
-                    style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
-                  >
-                    <span className="font-mono text-[11px] text-white/40">bash</span>
-                    <CopyButton
-                      text={INSTALL_CMD}
-                      label="Copy"
-                      className="text-white/55 hover:text-white"
-                    />
-                  </div>
-                  <pre
-                    className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
-                    style={{ color: 'var(--code-ink)' }}
-                  >
-                    <span style={{ color: 'var(--accent)' }}>$ </span>
-                    {'mkdir -p ~/.claude/skills/html-docs && \\\n    curl -fsSL '}
-                    {SKILL_URL}
-                    {' \\\n    -o ~/.claude/skills/html-docs/SKILL.md'}
-                  </pre>
-                </div>
+                  {a.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Command display */}
+            {INSTALL_AGENTS.filter((a) => a.id === activeAgent).map((a) => (
+              <div key={a.id} className="p-5">
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Paste this to your agent:
+                </p>
+                <PromptCard prompt={`Run this: ${a.cmd}`} label={`Paste to ${a.name}`} accent="var(--accent)" />
                 <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  Auto-discovered by Claude Code on next session.
+                  {a.note} Then start using the prompts below.
                 </p>
               </div>
-            </details>
+            ))}
+          </div>
 
-            {/* MCP card */}
-            <details className="group rounded-2xl border bg-card shadow-sm" style={{ borderColor: 'var(--border)' }}>
-              <summary className="flex cursor-pointer items-center gap-3 p-5">
-                <ArrowRight className="size-4 shrink-0 text-accent transition-transform group-open:rotate-90" />
-                <div>
-                  <h3 className="text-sm font-semibold">MCP server</h3>
-                  <p className="text-[12px] text-muted-foreground">For Cursor, Windsurf, Cline</p>
-                </div>
-              </summary>
-              <div className="px-5 pb-5">
+          {/* MCP alternative */}
+          <details className="group mt-4">
+            <summary className="flex cursor-pointer items-center gap-2 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+              <ArrowRight className="size-4 transition-transform group-open:rotate-90" />
+              Or use MCP (works with all agents)
+            </summary>
+            <div className="pb-2 pt-1">
+              <div
+                className="rounded-2xl border bg-card p-5 shadow-sm"
+                style={{ borderColor: 'var(--border)' }}
+              >
                 <div
                   className="overflow-hidden rounded-xl"
                   style={{ background: 'var(--code-bg)' }}
@@ -539,8 +548,8 @@ export function AgentsContent() {
                   6 tools: publish, publish_file, update, read, comment, list_comments.
                 </p>
               </div>
-            </details>
-          </div>
+            </div>
+          </details>
         </section>
 
         {/* ── 2. USE IT ───────────────────────────────────────────── */}
