@@ -345,15 +345,52 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
   }
 
   const applyTextColor = (color: string) => {
-    if (applyInlineStyle({ color }) || handleFormat('foreColor', color)) {
-      setActiveTextColor(color)
+    const sel = savedSelectionRef.current
+    if (sel && sel.range.collapsed) {
+      // Caret only — use execCommand so the chosen colour applies to the
+      // NEXT typed character. The inline-style path would insert an empty
+      // zero-width-space span and place the caret inside it; to the user
+      // the cursor looks like it disappeared.
+      handleFormat('foreColor', color)
+    } else if (!applyInlineStyle({ color })) {
+      handleFormat('foreColor', color)
     }
+    setActiveTextColor(color)
   }
 
   const applyHighlightColor = (color: string) => {
-    if (applyInlineStyle({ 'background-color': color }) || handleFormat('hiliteColor', color) || handleFormat('backColor', color)) {
-      setActiveHighlightColor(color)
+    const sel = savedSelectionRef.current
+    if (sel && sel.range.collapsed) {
+      if (!handleFormat('hiliteColor', color)) handleFormat('backColor', color)
+    } else if (!applyInlineStyle({ 'background-color': color })) {
+      if (!handleFormat('hiliteColor', color)) handleFormat('backColor', color)
     }
+    setActiveHighlightColor(color)
+  }
+
+  const clearTextColor = () => {
+    const sel = savedSelectionRef.current
+    if (sel && !sel.range.collapsed) {
+      applyInlineStyle({ color: 'inherit' })
+    } else {
+      // No selection — clear the pending colour. execCommand with
+      // 'inherit' is a browser-dependent no-op; the active-state reset
+      // below is what the user sees regardless.
+      handleFormat('foreColor', 'inherit')
+    }
+    setActiveTextColor(DEFAULT_TEXT_COLOR)
+  }
+
+  const clearHighlightColor = () => {
+    const sel = savedSelectionRef.current
+    if (sel && !sel.range.collapsed) {
+      applyInlineStyle({ 'background-color': 'transparent' })
+    } else {
+      if (!handleFormat('hiliteColor', 'transparent')) {
+        handleFormat('backColor', 'transparent')
+      }
+    }
+    setActiveHighlightColor(DEFAULT_HIGHLIGHT_COLOR)
   }
 
   const applyBlockFormat = (label: string, value: string) => {
@@ -539,6 +576,15 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
               onCloseAutoFocus={(event) => event.preventDefault()}
             >
               <DropdownMenuLabel>Text color</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => clearTextColor()}>
+                <span className="flex size-4 items-center justify-center" />
+                <span className="size-4 rounded-sm border border-dashed border-border bg-background" />
+                <span>Clear</span>
+                <span className="ml-auto font-mono text-[10px] text-muted-foreground uppercase">
+                  none
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               {TEXT_COLORS.map((color) => (
                 <ColorMenuItem
                   key={color.value}
@@ -574,6 +620,15 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
             onCloseAutoFocus={(event) => event.preventDefault()}
           >
             <DropdownMenuLabel>Highlight color</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => clearHighlightColor()}>
+              <span className="flex size-4 items-center justify-center" />
+              <span className="size-4 rounded-sm border border-dashed border-border bg-background" />
+              <span>Clear</span>
+              <span className="ml-auto font-mono text-[10px] text-muted-foreground uppercase">
+                none
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             {HIGHLIGHT_COLORS.map((color) => (
               <ColorMenuItem
                 key={color.value}
