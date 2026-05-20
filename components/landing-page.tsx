@@ -377,7 +377,7 @@ export function LandingPage() {
             <div>
               <p className="eyebrow mb-3">For documents and AI-generated HTML</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
-                Build beautiful docs with the richness of HTML.
+                Create beautiful docs and webpages with your Agents.
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
                 Import HTML pages, documents, slides, and AI artifacts. We turn
@@ -638,7 +638,7 @@ export function LandingPage() {
                   Or let your coding agent do all three.
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Claude Code, Codex, or any agent can build, edit, and review these
+                  Claude Code, Codex, OpenClaw, or any agent can build, edit, and review these
                   docs for you — through one skill you install in seconds.
                 </p>
               </div>
