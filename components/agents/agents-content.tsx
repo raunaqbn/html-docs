@@ -30,15 +30,16 @@ const PASTE_PROMPT = `Add the HTML Docs skill so you can create, edit, and comme
 
 const SKILL_MD = `---
 name: html-docs
-description: Create, edit, review, comment on, and publish HTML documents and
-  live websites via the HTML Docs API and CLI. Use when the user wants to
-  create a shareable document, host a live website or dashboard, review or
-  comment on a doc, or gives an html-docs.com link to work with.
+description: Publish websites, dashboards, and documents to the web instantly.
+  Create, edit, review, and comment on HTML pages via the HTML Docs API and CLI.
+  Use when the user wants to host a live website, publish a dashboard or report,
+  create a shareable document, review or comment on a doc, or gives an
+  html-docs.com link to work with.
 ---
 
-# HTML Docs
+# HTML Docs — Instant Web Publishing
 
-Create, publish, edit, review, and comment on documents and websites at html-docs.com.
+Publish websites, dashboards, reports, and documents to a live URL in one command. Create, edit, review, and comment on pages at html-docs.com.
 
 ## Quick start — CLI
 
