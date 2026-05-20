@@ -455,6 +455,13 @@ export function AgentsContent() {
             >
               See example prompts
             </a>
+            <a
+              href="#collaboration"
+              className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              Agent + human workflows
+            </a>
           </div>
         </div>
       </section>
@@ -664,6 +671,80 @@ export function AgentsContent() {
               ))}
             </div>
           </div>
+        </section>
+
+        {/* ── 3. AGENT–HUMAN COLLABORATION ─────────────────────── */}
+        <section id="collaboration" className="scroll-mt-20 py-10">
+          <SectionHead
+            id="collaboration"
+            num="3"
+            title="Agent–human collaboration"
+            sub="Share a doc with your agent. Review, comment, and iterate together."
+          />
+
+          {/* Sharing methods */}
+          <div className="mb-8 grid gap-4 sm:grid-cols-2">
+            <div
+              className="rounded-2xl border bg-card p-5 shadow-sm"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div className="mb-2 text-xs font-bold uppercase tracking-wider text-accent">
+                Option A &mdash; Public link
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Set your doc&rsquo;s visibility to <strong>public</strong> in the share dialog.
+                Anyone (or any agent) with the link can read it. No API key needed.
+              </p>
+            </div>
+            <div
+              className="rounded-2xl border bg-card p-5 shadow-sm"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div className="mb-2 text-xs font-bold uppercase tracking-wider text-accent">
+                Option B &mdash; API key
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Pass your API key as <code className="rounded bg-muted px-1.5 py-0.5 text-[11px]">x-api-key</code> header.
+                The agent gets full read/write access to your docs — create, edit, comment.
+              </p>
+            </div>
+          </div>
+
+          {/* Collaboration prompts */}
+          <h3 className="mb-4 font-serif text-lg font-semibold">Prompts for every workflow</h3>
+          <div className="space-y-3">
+            <PromptCard
+              prompt="Read this doc and give me a summary with your top 3 takeaways: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
+              label="Review a doc"
+              accent="var(--accent)"
+            />
+            <PromptCard
+              prompt="Review this doc and post inline comments on anything that's unclear, incorrect, or could be stronger: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
+              label="Comment on a doc"
+              accent="var(--accent)"
+            />
+            <PromptCard
+              prompt="Edit region 'intro' of this doc to make it more concise. Keep the tone but cut the fluff: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
+              label="Edit a section"
+              accent="var(--accent)"
+            />
+            <PromptCard
+              prompt="Create a new doc titled 'Weekly Standup Notes' with sections for each team member. Publish it and give me the link."
+              label="Create a new doc"
+              accent="var(--accent)"
+            />
+            <PromptCard
+              prompt="Read this doc, then create an improved v2 that fixes the issues from your review. Publish it and share both links so I can compare: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
+              label="Review → iterate loop"
+              accent="var(--accent)"
+            />
+          </div>
+
+          <p className="mt-4 text-[12px] text-muted-foreground">
+            Replace <code className="rounded bg-muted px-1 py-0.5 text-[11px]">&lt;doc-id&gt;</code> and{' '}
+            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">&lt;doc-token&gt;</code> with values from your doc&rsquo;s
+            share URL. With an API key set up, agents can also use the doc ID directly.
+          </p>
         </section>
 
         {/* ── LEARN MORE ──────────────────────────────────────────── */}
