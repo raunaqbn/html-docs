@@ -446,126 +446,105 @@ export function AgentsContent() {
             sub="One command, or paste an instruction to your agent. Takes 30 seconds."
           />
 
-          {/* Option A: Terminal */}
+          {/* Primary: Paste to agent */}
           <div
             className="rounded-2xl border bg-card p-6 shadow-sm"
             style={{ borderColor: 'var(--border)' }}
           >
-            <div className="mb-3 flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-accent">
-              <span className="flex size-6 items-center justify-center rounded-md bg-accent font-serif text-[13px] text-accent-foreground">
-                A
-              </span>
-              Run one command
-            </div>
             <p className="mb-3 text-sm text-muted-foreground">
-              Paste this into your terminal:
+              Paste this to your agent and it installs itself:
             </p>
-            <div
-              className="overflow-hidden rounded-xl"
-              style={{ background: 'var(--code-bg)' }}
-            >
-              <div
-                className="flex items-center justify-between px-4 py-2.5"
-                style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
-              >
-                <span className="font-mono text-[11px] text-white/40">bash</span>
-                <CopyButton
-                  text={INSTALL_CMD}
-                  label="Copy command"
-                  className="text-white/55 hover:text-white"
-                />
-              </div>
-              <pre
-                className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
-                style={{ color: 'var(--code-ink)' }}
-              >
-                <span style={{ color: '#8FA98F' }}>{'# Add the HTML Docs skill to Claude Code\n'}</span>
-                <span style={{ color: 'var(--accent)' }}>$ </span>
-                {'mkdir -p ~/.claude/skills/html-docs && \\\n    curl -fsSL '}
-                {SKILL_URL}
-                {' \\\n    -o ~/.claude/skills/html-docs/SKILL.md'}
-              </pre>
-            </div>
+            <PromptCard prompt={PASTE_PROMPT} label="Paste to Claude Code / Codex / Cursor" accent="var(--accent)" />
             <p className="mt-2 text-[11.5px] text-muted-foreground">
-              Auto-discovered by Claude Code. Start a fresh session and it&apos;s live.
+              That&apos;s it. Start using the prompts below.
             </p>
           </div>
 
-          {/* OR divider */}
-          <div className="my-4 flex items-center gap-3.5">
-            <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              or
-            </span>
-            <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-          </div>
-
-          {/* Option B: Paste to agent */}
-          <div
-            className="rounded-2xl border bg-card p-6 shadow-sm"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <div className="mb-3 flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-accent">
-              <span className="flex size-6 items-center justify-center rounded-md bg-accent font-serif text-[13px] text-accent-foreground">
-                B
-              </span>
-              Paste this to your agent
-            </div>
-            <p className="mb-3 text-sm text-muted-foreground">
-              No terminal needed. Hand your agent this instruction and it installs itself:
-            </p>
-            <PromptCard prompt={PASTE_PROMPT} label="Paste to Claude Code / Codex / Cursor" accent="var(--callout-blue)" />
-          </div>
-
-          {/* OR divider */}
-          <div className="my-4 flex items-center gap-3.5">
-            <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              or
-            </span>
-            <span className="h-px flex-1" style={{ background: 'var(--border)' }} />
-          </div>
-
-          {/* Option C: MCP */}
-          <div
-            className="rounded-2xl border bg-card p-6 shadow-sm"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <div className="mb-3 flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-accent">
-              <span className="flex size-6 items-center justify-center rounded-md bg-accent font-serif text-[13px] text-accent-foreground">
-                C
-              </span>
-              MCP server
-            </div>
-            <p className="mb-3 text-sm text-muted-foreground">
-              For MCP-compatible clients (Claude Code, Cursor, Windsurf, Cline). Add to your MCP config:
-            </p>
-            <div
-              className="overflow-hidden rounded-xl"
-              style={{ background: 'var(--code-bg)' }}
-            >
+          {/* Collapsible alternatives */}
+          <details className="group mt-4">
+            <summary className="flex cursor-pointer items-center gap-2 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+              <ArrowRight className="size-4 transition-transform group-open:rotate-90" />
+              Other install methods
+            </summary>
+            <div className="space-y-4 pb-2 pt-1">
+              {/* Terminal command */}
               <div
-                className="flex items-center justify-between px-4 py-2.5"
-                style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+                className="rounded-2xl border bg-card p-6 shadow-sm"
+                style={{ borderColor: 'var(--border)' }}
               >
-                <span className="font-mono text-[11px] text-white/40">mcp.json</span>
-                <CopyButton
-                  text={MCP_CONFIG}
-                  label="Copy config"
-                  className="text-white/55 hover:text-white"
-                />
+                <div className="mb-3 text-xs font-bold uppercase tracking-wider text-accent">
+                  Terminal command
+                </div>
+                <div
+                  className="overflow-hidden rounded-xl"
+                  style={{ background: 'var(--code-bg)' }}
+                >
+                  <div
+                    className="flex items-center justify-between px-4 py-2.5"
+                    style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+                  >
+                    <span className="font-mono text-[11px] text-white/40">bash</span>
+                    <CopyButton
+                      text={INSTALL_CMD}
+                      label="Copy command"
+                      className="text-white/55 hover:text-white"
+                    />
+                  </div>
+                  <pre
+                    className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
+                    style={{ color: 'var(--code-ink)' }}
+                  >
+                    <span style={{ color: '#8FA98F' }}>{'# Add the HTML Docs skill to Claude Code\n'}</span>
+                    <span style={{ color: 'var(--accent)' }}>$ </span>
+                    {'mkdir -p ~/.claude/skills/html-docs && \\\n    curl -fsSL '}
+                    {SKILL_URL}
+                    {' \\\n    -o ~/.claude/skills/html-docs/SKILL.md'}
+                  </pre>
+                </div>
+                <p className="mt-2 text-[11.5px] text-muted-foreground">
+                  Auto-discovered by Claude Code. Start a fresh session and it&apos;s live.
+                </p>
               </div>
-              <pre
-                className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
-                style={{ color: 'var(--code-ink)' }}
+
+              {/* MCP */}
+              <div
+                className="rounded-2xl border bg-card p-6 shadow-sm"
+                style={{ borderColor: 'var(--border)' }}
               >
-                {MCP_CONFIG}
-              </pre>
+                <div className="mb-3 text-xs font-bold uppercase tracking-wider text-accent">
+                  MCP server
+                </div>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  For MCP-compatible clients (Claude Code, Cursor, Windsurf, Cline). Add to your MCP config:
+                </p>
+                <div
+                  className="overflow-hidden rounded-xl"
+                  style={{ background: 'var(--code-bg)' }}
+                >
+                  <div
+                    className="flex items-center justify-between px-4 py-2.5"
+                    style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+                  >
+                    <span className="font-mono text-[11px] text-white/40">mcp.json</span>
+                    <CopyButton
+                      text={MCP_CONFIG}
+                      label="Copy config"
+                      className="text-white/55 hover:text-white"
+                    />
+                  </div>
+                  <pre
+                    className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
+                    style={{ color: 'var(--code-ink)' }}
+                  >
+                    {MCP_CONFIG}
+                  </pre>
+                </div>
+                <p className="mt-2 text-[11.5px] text-muted-foreground">
+                  Exposes 6 tools: publish, publish_file, update, read, comment, list_comments.
+                </p>
+              </div>
             </div>
-            <p className="mt-2 text-[11.5px] text-muted-foreground">
-              Exposes 6 tools: publish, publish_file, update, read, comment, list_comments.
-            </p>
-          </div>
+          </details>
         </section>
 
         {/* ── 2. USE IT ───────────────────────────────────────────── */}
