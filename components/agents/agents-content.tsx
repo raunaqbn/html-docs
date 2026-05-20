@@ -461,20 +461,17 @@ export function AgentsContent() {
           </div>
 
           {/* Collapsible alternatives */}
-          <details className="group mt-4">
-            <summary className="flex cursor-pointer items-center gap-2 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
-              <ArrowRight className="size-4 transition-transform group-open:rotate-90" />
-              Other install methods
-            </summary>
-            <div className="space-y-4 pb-2 pt-1">
-              {/* Terminal command */}
-              <div
-                className="rounded-2xl border bg-card p-6 shadow-sm"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                <div className="mb-3 text-xs font-bold uppercase tracking-wider text-accent">
-                  Terminal command
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {/* Terminal command card */}
+            <details className="group rounded-2xl border bg-card shadow-sm" style={{ borderColor: 'var(--border)' }}>
+              <summary className="flex cursor-pointer items-center gap-3 p-5">
+                <ArrowRight className="size-4 shrink-0 text-accent transition-transform group-open:rotate-90" />
+                <div>
+                  <h3 className="text-sm font-semibold">Terminal command</h3>
+                  <p className="text-[12px] text-muted-foreground">One curl command in your shell</p>
                 </div>
+              </summary>
+              <div className="px-5 pb-5">
                 <div
                   className="overflow-hidden rounded-xl"
                   style={{ background: 'var(--code-bg)' }}
@@ -486,7 +483,7 @@ export function AgentsContent() {
                     <span className="font-mono text-[11px] text-white/40">bash</span>
                     <CopyButton
                       text={INSTALL_CMD}
-                      label="Copy command"
+                      label="Copy"
                       className="text-white/55 hover:text-white"
                     />
                   </div>
@@ -494,7 +491,6 @@ export function AgentsContent() {
                     className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
                     style={{ color: 'var(--code-ink)' }}
                   >
-                    <span style={{ color: '#8FA98F' }}>{'# Add the HTML Docs skill to Claude Code\n'}</span>
                     <span style={{ color: 'var(--accent)' }}>$ </span>
                     {'mkdir -p ~/.claude/skills/html-docs && \\\n    curl -fsSL '}
                     {SKILL_URL}
@@ -502,21 +498,21 @@ export function AgentsContent() {
                   </pre>
                 </div>
                 <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  Auto-discovered by Claude Code. Start a fresh session and it&apos;s live.
+                  Auto-discovered by Claude Code on next session.
                 </p>
               </div>
+            </details>
 
-              {/* MCP */}
-              <div
-                className="rounded-2xl border bg-card p-6 shadow-sm"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                <div className="mb-3 text-xs font-bold uppercase tracking-wider text-accent">
-                  MCP server
+            {/* MCP card */}
+            <details className="group rounded-2xl border bg-card shadow-sm" style={{ borderColor: 'var(--border)' }}>
+              <summary className="flex cursor-pointer items-center gap-3 p-5">
+                <ArrowRight className="size-4 shrink-0 text-accent transition-transform group-open:rotate-90" />
+                <div>
+                  <h3 className="text-sm font-semibold">MCP server</h3>
+                  <p className="text-[12px] text-muted-foreground">For Cursor, Windsurf, Cline</p>
                 </div>
-                <p className="mb-3 text-sm text-muted-foreground">
-                  For MCP-compatible clients (Claude Code, Cursor, Windsurf, Cline). Add to your MCP config:
-                </p>
+              </summary>
+              <div className="px-5 pb-5">
                 <div
                   className="overflow-hidden rounded-xl"
                   style={{ background: 'var(--code-bg)' }}
@@ -528,7 +524,7 @@ export function AgentsContent() {
                     <span className="font-mono text-[11px] text-white/40">mcp.json</span>
                     <CopyButton
                       text={MCP_CONFIG}
-                      label="Copy config"
+                      label="Copy"
                       className="text-white/55 hover:text-white"
                     />
                   </div>
@@ -540,11 +536,11 @@ export function AgentsContent() {
                   </pre>
                 </div>
                 <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  Exposes 6 tools: publish, publish_file, update, read, comment, list_comments.
+                  6 tools: publish, publish_file, update, read, comment, list_comments.
                 </p>
               </div>
-            </div>
-          </details>
+            </details>
+          </div>
         </section>
 
         {/* ── 2. USE IT ───────────────────────────────────────────── */}
