@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 
 interface PageProps {
@@ -80,6 +81,23 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
   const isAdminViewer = isAdmin(user)
   const isOwner = !!user?.id && document.owner_id === user.id
 
+  // Look up collaborator role if the user is logged in and not the owner.
+  // This serves double duty: gating access to private docs AND determining
+  // edit permissions for all docs (private, unlisted, public).
+  let collaboratorRole: string | null = null
+  if (user && !isOwner && !isAdminViewer) {
+    const adminClient = createAdminClient()
+    const { data: collab } = await adminClient
+      .from('document_collaborators')
+      .select('role')
+      .eq('document_id', id)
+      .or(
+        `user_id.eq.${user.id}${user.email ? `,email.eq.${user.email}` : ''}`
+      )
+      .maybeSingle()
+    collaboratorRole = collab?.role ?? null
+  }
+
   if (!isAdminViewer) {
     // For unlisted documents, verify the token
     if (document.visibility === 'unlisted' && document.share_token) {
@@ -88,24 +106,27 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
       }
     }
 
-    // For private documents, don't allow access
-    if (document.visibility === 'private') {
-      notFound()
+    // For private documents, allow access only if the user is the owner
+    // or a collaborator (viewer or editor).
+    if (document.visibility === 'private' && !isOwner) {
+      if (!user || !collaboratorRole) {
+        notFound()
+      }
     }
   }
 
   // Decide whether to mount the editor in EDIT mode or read-only:
   //   • Owner / admin always edit.
+  //   • Collaborator with 'editor' or 'admin' role can edit.
   //   • Non-owner: edit only if share_can_edit is true on the doc
-  //     AND visibility is non-private (the visibility checks above
-  //     already gated whether we even reach here).
+  //     AND visibility is non-private.
   //   • Otherwise: view-only.
-  // The collaborator-invite path (per-user role assignment) is also
-  // valid — but it's broken right now per user report. This boolean
-  // is the simpler unblock for "let anyone with the link edit".
+  const isCollaboratorEditor =
+    collaboratorRole === 'editor' || collaboratorRole === 'admin'
   const canEdit =
     isOwner ||
     isAdminViewer ||
+    isCollaboratorEditor ||
     (document.share_can_edit === true && document.visibility !== 'private')
 
   // Saving the doc to a viewer's "Shared with me" is handled in the

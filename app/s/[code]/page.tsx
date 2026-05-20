@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { DocumentViewer } from '@/components/document-viewer'
 import { getDocumentByShareCode } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 
 interface PageProps {
@@ -78,34 +79,60 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
 
   let isAdminViewer = false
   let isOwner = false
+  let collaboratorRole: string | null = null
+  let user: { id: string; email?: string | null | undefined } | null = null
+
   if (hasSupabaseSession) {
     const supabase = await createClient()
     const {
-      data: { user },
+      data: { user: authUser },
     } = await supabase.auth.getUser()
+    user = authUser
     // Admins (per ADMIN_USER_EMAILS / ADMIN_USER_IDS) bypass visibility
     // checks entirely so they can support users on private docs.
     isAdminViewer = isAdmin(user)
     isOwner = !!user?.id && document.owner_id === user.id
+
+    // Look up collaborator role — gates private-doc access AND
+    // determines edit permissions for invited collaborators.
+    if (user && !isOwner && !isAdminViewer) {
+      const adminClient = createAdminClient()
+      const { data: collab } = await adminClient
+        .from('document_collaborators')
+        .select('role')
+        .eq('document_id', document.id)
+        .or(
+          `user_id.eq.${user.id}${user.email ? `,email.eq.${user.email}` : ''}`
+        )
+        .maybeSingle()
+      collaboratorRole = collab?.role ?? null
+    }
   }
 
   // Possessing a valid share_code is the proof-of-access for unlisted
   // docs (the code plays the role of share_token here) — no separate
-  // `?token=` check needed. Private docs stay gated regardless of code:
-  // a doc flipped back to private must stop being reachable even if an
-  // old short link is still floating around.
+  // `?token=` check needed. Private docs are gated to the owner and
+  // invited collaborators only — a doc flipped back to private must
+  // stop being reachable even if an old short link is still floating
+  // around.
   if (!isAdminViewer && !isOwner && document.visibility === 'private') {
-    notFound()
+    if (!user || !collaboratorRole) {
+      notFound()
+    }
   }
 
-  // Mount the editor in EDIT mode or read-only — same rule as /d/<id>:
+  // Mount the editor in EDIT mode or read-only:
   //   • Owner / admin always edit.
+  //   • Collaborator with 'editor' or 'admin' role can edit.
   //   • Non-owner: edit only if share_can_edit is true AND the doc is
-  //     non-private (the check above already gated private docs).
+  //     non-private.
   //   • Otherwise: view-only.
+  const isCollaboratorEditor =
+    collaboratorRole === 'editor' || collaboratorRole === 'admin'
   const canEdit =
     isOwner ||
     isAdminViewer ||
+    isCollaboratorEditor ||
     (document.share_can_edit === true && document.visibility !== 'private')
 
   // Saving the doc to a viewer's "Shared with me" is handled in the
