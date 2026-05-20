@@ -3121,19 +3121,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                         {publishedSlug ? 'Published page settings' : 'Publish to the web'}
                       </span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={handleRedetectRegions}
-                      disabled={isRedetecting || isShared}
-                      className="gap-2"
-                    >
-                      <Sparkles className="size-4" />
-                      <div className="flex flex-col">
-                        <span>{isRedetecting ? 'Re-detecting…' : 'Re-detect editable regions'}</span>
-                        <span className="text-xs text-muted-foreground">
-                          Find new editable areas in the document
-                        </span>
-                      </div>
-                    </DropdownMenuItem>
+
                     <DropdownMenuItem onClick={() => togglePanel('versions')} className="gap-2">
                       <Clock className="size-4" />
                       <span>Version history</span>
@@ -3290,25 +3278,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                     </button>
                   )}
 
-                  {/* Re-detect editable regions */}
-                  <button
-                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
-                    disabled={isRedetecting || isShared}
-                    onClick={() => {
-                      setMobileToolsOpen(false)
-                      setTimeout(() => handleRedetectRegions(), 150)
-                    }}
-                  >
-                    <Sparkles className="size-4 text-muted-foreground shrink-0" />
-                    <div className="flex flex-col">
-                      <span>{isRedetecting ? 'Re-detecting…' : 'Re-detect editable regions'}</span>
-                      <span className="text-xs text-muted-foreground">
-                        Find new editable areas in the document
-                      </span>
-                    </div>
-                  </button>
 
-                  <div className="h-px bg-border my-1" />
 
                   {/* Export HTML */}
                   <button

@@ -8,6 +8,11 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import {
+  Dialog,
+  DialogContent,
+} from '@/components/ui/dialog'
+import { useIsMobile } from '@/hooks/use-mobile'
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -32,6 +37,204 @@ import {
   type PublishedStats,
 } from '@/lib/actions/publish'
 import { getPublishedUrl } from '@/lib/share-url'
+
+interface PublishInnerProps {
+  isPublished: boolean
+  showInput: boolean
+  slugInput: string
+  setSlugInput: (v: string) => void
+  checking: boolean
+  validationError: string | null
+  availability: 'available' | 'taken' | 'unknown' | null
+  editing: boolean
+  setEditing: (v: boolean) => void
+  liveUrl: string
+  handleCopy: () => void
+  copied: boolean
+  stats: PublishedStats | null
+  statsLoading: boolean
+  submitting: boolean
+  canSubmit: boolean
+  handlePublish: () => Promise<void>
+  handleUnpublish: () => void
+  setConfirmOpen: (v: boolean) => void
+  publishedSlug: string | null | undefined
+  setValidationError: (v: string | null) => void
+  setAvailability: (v: 'available' | 'taken' | 'unknown' | null) => void
+  setSlugInputDirect: (v: string) => void
+}
+
+function PublishInner({
+  isPublished,
+  showInput,
+  slugInput,
+  setSlugInput,
+  checking,
+  validationError,
+  availability,
+  editing,
+  setEditing,
+  liveUrl,
+  handleCopy,
+  copied,
+  stats,
+  statsLoading,
+  submitting,
+  canSubmit,
+  handlePublish,
+  handleUnpublish,
+  setConfirmOpen,
+  publishedSlug,
+  setValidationError,
+  setAvailability,
+  setSlugInputDirect,
+}: PublishInnerProps) {
+  return (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-sm font-semibold">
+            {isPublished ? 'Page is live' : 'Publish as a public page'}
+          </div>
+          <div className="text-xs text-muted-foreground mt-0.5">
+            {isPublished
+              ? 'Anyone with the link can view this page.'
+              : 'Pick a memorable slug. The page will be served at /site/<slug>.'}
+          </div>
+        </div>
+      </div>
+
+      {showInput && (
+        <div className="space-y-2">
+          <Label htmlFor="publish-slug" className="text-xs">
+            URL slug
+          </Label>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground shrink-0">
+              /site/
+            </span>
+            <Input
+              id="publish-slug"
+              value={slugInput}
+              onChange={(e) =>
+                setSlugInput(e.target.value.toLowerCase())
+              }
+              placeholder="my-page"
+              autoFocus
+              className="flex-1 text-sm"
+            />
+          </div>
+          <SlugStatus
+            checking={checking}
+            error={validationError}
+            availability={availability}
+            slug={slugInput}
+          />
+        </div>
+      )}
+
+      {isPublished && !editing && (
+        <div className="space-y-2">
+          <Label className="text-xs">Live URL</Label>
+          <div className="flex gap-2">
+            <Input
+              value={liveUrl}
+              readOnly
+              className="flex-1 text-sm bg-muted"
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleCopy}
+              title="Copy URL"
+            >
+              {copied ? (
+                <Check className="size-4 text-green-600" />
+              ) : (
+                <Copy className="size-4" />
+              )}
+            </Button>
+            <Button asChild variant="outline" size="icon" title="Open in new tab">
+              <a href={liveUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-4" />
+              </a>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {isPublished && !editing && (
+        <StatsPanel stats={stats} loading={statsLoading} />
+      )}
+
+      <div className="flex items-center justify-end gap-2 pt-1">
+        {isPublished && !editing && (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setEditing(true)}
+              disabled={submitting}
+            >
+              Change slug
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleUnpublish}
+              disabled={submitting}
+              className="text-destructive hover:text-destructive"
+            >
+              {submitting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <X className="size-3.5 mr-1" />
+              )}
+              Unpublish
+            </Button>
+          </>
+        )}
+        {showInput && (
+          <>
+            {isPublished && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setEditing(false)
+                  setSlugInputDirect(publishedSlug || '')
+                  setValidationError(null)
+                  setAvailability('available')
+                }}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+            )}
+            <Button
+              size="sm"
+              onClick={() => {
+                if (isPublished) {
+                  void handlePublish()
+                } else {
+                  setConfirmOpen(true)
+                }
+              }}
+              disabled={!canSubmit}
+            >
+              {submitting ? (
+                <Loader2 className="size-3.5 animate-spin mr-1" />
+              ) : (
+                <Globe className="size-3.5 mr-1" />
+              )}
+              {isPublished ? 'Update slug' : 'Publish'}
+            </Button>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
 
 interface PublishPopoverProps {
   documentId: string
@@ -85,6 +288,7 @@ export function PublishPopover({
   hideTrigger,
 }: PublishPopoverProps) {
   const isPublished = !!publishedSlug && !!publishedAt
+  const isMobile = useIsMobile()
   const isControlled = controlledOpen !== undefined
   const [internalOpen, setInternalOpen] = useState(!!autoOpen)
   const open = isControlled ? controlledOpen : internalOpen
@@ -254,149 +458,65 @@ export function PublishPopover({
             </button>
           </PopoverTrigger>
         )}
+        {isMobile ? (
+          <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditing(false) }}>
+            <DialogContent showCloseButton={false} className="w-[calc(100%-2rem)] max-w-96 p-4 space-y-4">
+              <PublishInner
+                isPublished={isPublished}
+                showInput={showInput}
+                slugInput={slugInput}
+                setSlugInput={setSlugInput}
+                checking={checking}
+                validationError={validationError}
+                availability={availability}
+                editing={editing}
+                setEditing={setEditing}
+                liveUrl={liveUrl}
+                handleCopy={handleCopy}
+                copied={copied}
+                stats={stats}
+                statsLoading={statsLoading}
+                submitting={submitting}
+                canSubmit={canSubmit}
+                handlePublish={handlePublish}
+                handleUnpublish={handleUnpublish}
+                setConfirmOpen={setConfirmOpen}
+                publishedSlug={publishedSlug}
+                setValidationError={setValidationError}
+                setAvailability={setAvailability}
+                setSlugInputDirect={setSlugInput}
+              />
+            </DialogContent>
+          </Dialog>
+        ) : (
         <PopoverContent align="end" className="w-96 p-4 space-y-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="text-sm font-semibold">
-              {isPublished ? 'Page is live' : 'Publish as a public page'}
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {isPublished
-                ? 'Anyone with the link can view this page.'
-                : 'Pick a memorable slug. The page will be served at /site/<slug>.'}
-            </div>
-          </div>
-        </div>
-
-        {showInput && (
-          <div className="space-y-2">
-            <Label htmlFor="publish-slug" className="text-xs">
-              URL slug
-            </Label>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground shrink-0">
-                /site/
-              </span>
-              <Input
-                id="publish-slug"
-                value={slugInput}
-                onChange={(e) =>
-                  setSlugInput(e.target.value.toLowerCase())
-                }
-                placeholder="my-page"
-                autoFocus
-                className="flex-1 text-sm"
+              <PublishInner
+                isPublished={isPublished}
+                showInput={showInput}
+                slugInput={slugInput}
+                setSlugInput={setSlugInput}
+                checking={checking}
+                validationError={validationError}
+                availability={availability}
+                editing={editing}
+                setEditing={setEditing}
+                liveUrl={liveUrl}
+                handleCopy={handleCopy}
+                copied={copied}
+                stats={stats}
+                statsLoading={statsLoading}
+                submitting={submitting}
+                canSubmit={canSubmit}
+                handlePublish={handlePublish}
+                handleUnpublish={handleUnpublish}
+                setConfirmOpen={setConfirmOpen}
+                publishedSlug={publishedSlug}
+                setValidationError={setValidationError}
+                setAvailability={setAvailability}
+                setSlugInputDirect={setSlugInput}
               />
-            </div>
-            <SlugStatus
-              checking={checking}
-              error={validationError}
-              availability={availability}
-              slug={slugInput}
-            />
-          </div>
-        )}
-
-        {isPublished && !editing && (
-          <div className="space-y-2">
-            <Label className="text-xs">Live URL</Label>
-            <div className="flex gap-2">
-              <Input
-                value={liveUrl}
-                readOnly
-                className="flex-1 text-sm bg-muted"
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleCopy}
-                title="Copy URL"
-              >
-                {copied ? (
-                  <Check className="size-4 text-green-600" />
-                ) : (
-                  <Copy className="size-4" />
-                )}
-              </Button>
-              <Button asChild variant="outline" size="icon" title="Open in new tab">
-                <a href={liveUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="size-4" />
-                </a>
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {isPublished && !editing && (
-          <StatsPanel stats={stats} loading={statsLoading} />
-        )}
-
-        <div className="flex items-center justify-end gap-2 pt-1">
-          {isPublished && !editing && (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setEditing(true)}
-                disabled={submitting}
-              >
-                Change slug
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleUnpublish}
-                disabled={submitting}
-                className="text-destructive hover:text-destructive"
-              >
-                {submitting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <X className="size-3.5 mr-1" />
-                )}
-                Unpublish
-              </Button>
-            </>
-          )}
-          {showInput && (
-            <>
-              {isPublished && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setEditing(false)
-                    setSlugInput(publishedSlug || '')
-                    setValidationError(null)
-                    setAvailability('available')
-                  }}
-                  disabled={submitting}
-                >
-                  Cancel
-                </Button>
-              )}
-              <Button
-                size="sm"
-                onClick={() => {
-                  if (isPublished) {
-                    void handlePublish()
-                  } else {
-                    setConfirmOpen(true)
-                  }
-                }}
-                disabled={!canSubmit}
-              >
-                {submitting ? (
-                  <Loader2 className="size-3.5 animate-spin mr-1" />
-                ) : (
-                  <Globe className="size-3.5 mr-1" />
-                )}
-                {isPublished ? 'Update slug' : 'Publish'}
-              </Button>
-            </>
-          )}
-        </div>
         </PopoverContent>
+        )}
       </Popover>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
