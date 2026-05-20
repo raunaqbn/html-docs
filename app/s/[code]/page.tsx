@@ -99,14 +99,23 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     // determines edit permissions for invited collaborators.
     if (user && !isOwner && !isAdminViewer) {
       const adminClient = createAdminClient()
-      const { data: collab } = await adminClient
+      // Check by user_id first
+      let { data: collab } = await adminClient
         .from('document_collaborators')
         .select('role')
         .eq('document_id', document.id)
-        .or(
-          `user_id.eq.${user.id}${user.email ? `,email.eq.${user.email}` : ''}`
-        )
+        .eq('user_id', user.id)
         .maybeSingle()
+      // Fall back to email match (for pre-signup invites)
+      if (!collab && user.email) {
+        const { data: emailCollab } = await adminClient
+          .from('document_collaborators')
+          .select('role')
+          .eq('document_id', document.id)
+          .eq('email', user.email)
+          .maybeSingle()
+        collab = emailCollab
+      }
       collaboratorRole = collab?.role ?? null
     }
   }
