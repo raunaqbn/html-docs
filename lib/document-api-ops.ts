@@ -10,11 +10,13 @@
  * can only ever be called from server code (the API route handlers).
  */
 
+import { randomUUID } from 'crypto'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { bustDocumentCache } from '@/lib/actions/documents'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
+import { generateShareCode } from '@/lib/share-url'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -254,4 +256,95 @@ export async function updateRegionContentAdmin(
 
   await bustDocumentCache(documentId)
   return { ok: true }
+}
+
+// ── Agent-facing document creation ────────────────────────────────────
+
+export interface CreateDocumentFromApiResult {
+  id: string
+  title: string
+  shareToken: string
+  shareCode: string
+  ownerId: string | null
+  visibility: string
+}
+
+/**
+ * Create a new document from the agent-facing API.
+ *
+ * Unlike `importDocument` (a 'use server' action that depends on browser
+ * session cookies), this uses the admin client directly, accepts an explicit
+ * `userId` for ownership, and ALWAYS preserves inline scripts.
+ *
+ * This is the right path for agent-published content: agents building
+ * dashboards, interactive sites, and JS-driven apps need their scripts to
+ * survive the import pipeline. The shadow DOM isolation in the editor is the
+ * security boundary — not script stripping.
+ *
+ * When `userId` is provided, the doc is created as private + owned (the
+ * agent authenticated with an API key). When null, the doc is anonymous +
+ * unlisted (same as the legacy path).
+ */
+export async function createDocumentFromApi(
+  admin: AdminClient,
+  rawHtml: string,
+  title: string,
+  userId: string | null,
+): Promise<CreateDocumentFromApiResult> {
+  // Precompile Tailwind CDN → inline styles so shadow DOM renders correctly.
+  const preparedHtml = await precompileTailwindForHtml(rawHtml)
+
+  // ALWAYS allow inline scripts for API-created content. Agents intentionally
+  // include JS for dashboards, interactive sites, charts, etc. The legacy path
+  // stripped scripts because importDocument() defaults to no source — that was
+  // a bug for the API use case.
+  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+
+  // Mint share metadata up front so we don't need a second round trip.
+  const shareToken = randomUUID().slice(0, 8)
+  const shareCode = generateShareCode()
+
+  const { data: document, error: docError } = await admin
+    .from('documents')
+    .insert({
+      owner_id: userId,
+      title: title || 'Untitled Document',
+      html_content: shellHtml,
+      visibility: userId ? 'private' : 'unlisted',
+      is_blank: false,
+      share_token: shareToken,
+      share_code: shareCode,
+    })
+    .select('id, owner_id, title, visibility, share_token, share_code')
+    .single()
+
+  if (docError || !document) {
+    console.error('[document-api-ops] createDocumentFromApi insert error:', docError)
+    throw docError ?? new Error('Failed to create document.')
+  }
+
+  // Insert editable regions
+  const regionInserts = Object.entries(regions).map(([regionKey, content]) => ({
+    document_id: document.id,
+    region_key: regionKey,
+    content,
+  }))
+  if (regionInserts.length > 0) {
+    await insertRegionsBatched(admin, regionInserts)
+  }
+
+  console.log(
+    `[document-api-ops] createDocumentFromApi → doc ${document.id}, ` +
+      `${regionInserts.length} regions, html ${shellHtml.length} bytes, ` +
+      `owner=${userId ?? 'anonymous'}`,
+  )
+
+  return {
+    id: document.id,
+    title: document.title,
+    shareToken: document.share_token,
+    shareCode: document.share_code,
+    ownerId: document.owner_id,
+    visibility: document.visibility,
+  }
 }

@@ -25,7 +25,11 @@ export const USAGE = {
       'versions it creates (e.g. "Claude Code"). Defaults to the key name.',
   },
   endpoints: {
-    'POST   /api/v1/docs': 'Create a doc from HTML/markdown. → { id, url, token }',
+    'POST   /api/v1/docs':
+      'Create a doc from HTML/markdown. Returns { id, url, token }. ' +
+      'No auth = anonymous (unlisted, token-updatable). ' +
+      'Agent key = owned (private, permanent, in dashboard). ' +
+      'Inline scripts are preserved for interactive content (dashboards, charts, SPAs).',
     'GET    /api/v1/docs/:id': 'Read a doc: title, html_content, regions, metadata.',
     'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias).',
     'PATCH  /api/v1/docs/:id/regions/:regionKey':
@@ -76,7 +80,8 @@ export const USAGE = {
       'rendered distinctly from human contributions in the editor.',
   ],
   examples: [
-    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @doc.html",
+    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html",
+    "curl -X POST <host>/api/v1/docs -H 'Authorization: Bearer hdk_…' -H 'Content-Type: text/html' --data-binary @dashboard.html",
     "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
     "curl -X PATCH <host>/api/v1/docs/<id>/regions/<key> -H 'x-doc-token: <token>' -H 'Content-Type: application/json' -d '{\"content\":\"<p>New text</p>\"}'",
     "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",
