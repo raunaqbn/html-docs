@@ -562,7 +562,7 @@ export function GenerateAiDialog({
                         onChange={(e) => setPasteHtml(e.target.value)}
                         disabled={pasteLoading}
                         className="w-full min-h-[220px] rounded-lg bg-muted/50 border-0 px-3 py-2.5 text-[13px] leading-relaxed resize-y overflow-auto outline-none ring-0 focus-visible:ring-1 focus-visible:ring-accent"
-                        style={{ fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace' }}
+                        style={{ fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" }}
                       />
                       {pasteHtml.trim() && (
                         <p className="text-[11px] text-muted-foreground">
