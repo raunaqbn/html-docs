@@ -1339,29 +1339,52 @@ export function ShadowDomViewer({
           `[data-editable-region="${regionKey}"]`,
         ) as HTMLElement | null
         if (!el) return
+
+        // Build a flat text representation of the region together with
+        // each text node's offset into it, so we can match snippets that
+        // span inline elements (<code>, <strong>, <a>, …). The previous
+        // per-text-node indexOf silently dropped the highlight whenever
+        // a user's selection crossed an inline boundary, even though
+        // selected_text was captured correctly.
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null)
-        let node: Text | null
-        while ((node = walker.nextNode() as Text | null)) {
-          const index = node.textContent?.indexOf(selectedText) ?? -1
-          if (index !== -1 && node.textContent) {
-            const before = node.textContent.slice(0, index)
-            const after = node.textContent.slice(index + selectedText.length)
-            const mark = document.createElement('mark')
-            mark.className = 'comment-highlight'
-            mark.setAttribute('data-comment-id', commentId)
-            mark.textContent = selectedText
-            mark.addEventListener('click', (e) => {
-              e.stopPropagation()
-              onCommentHighlightClickRef.current?.(commentId)
-            })
-            const parent = node.parentNode
-            if (parent) {
-              if (before) parent.insertBefore(document.createTextNode(before), node)
-              parent.insertBefore(mark, node)
-              if (after) parent.insertBefore(document.createTextNode(after), node)
-              parent.removeChild(node)
-            }
-            break // only first occurrence
+        const segments: Array<{ node: Text; start: number; end: number }> = []
+        let flat = ''
+        let n: Text | null
+        while ((n = walker.nextNode() as Text | null)) {
+          const text = n.textContent || ''
+          const start = flat.length
+          flat += text
+          segments.push({ node: n, start, end: flat.length })
+        }
+        const matchStart = flat.indexOf(selectedText)
+        if (matchStart < 0) return
+        const matchEnd = matchStart + selectedText.length
+
+        // Wrap each overlapping text-node slice in its own <mark>.
+        // Adjacent marks render as a single continuous highlight, so a
+        // selection that crosses <code>, <strong>, <a>, etc. is still
+        // visibly highlighted end-to-end. splitText only shortens the
+        // current node, so the other entries in `segments` stay valid.
+        for (const seg of segments) {
+          if (seg.end <= matchStart) continue
+          if (seg.start >= matchEnd) break
+          const localStart = Math.max(0, matchStart - seg.start)
+          const localEnd = Math.min(seg.end - seg.start, matchEnd - seg.start)
+          let target = seg.node
+          if (localStart > 0) target = target.splitText(localStart)
+          const matchLen = localEnd - localStart
+          if (target.length > matchLen) target.splitText(matchLen)
+          const mark = document.createElement('mark')
+          mark.className = 'comment-highlight'
+          mark.setAttribute('data-comment-id', commentId)
+          mark.addEventListener('click', (e) => {
+            e.stopPropagation()
+            onCommentHighlightClickRef.current?.(commentId)
+          })
+          const parent = target.parentNode
+          if (parent) {
+            parent.insertBefore(mark, target)
+            mark.appendChild(target)
           }
         }
       })

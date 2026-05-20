@@ -508,7 +508,14 @@ function makeBootstrap(readOnly: boolean): string {
     var occurrencesSeen=0;
     for(var r=0;r<roots.length;r++){
       var root=roots[r];
+      // Build a flat text representation of the root together with each
+      // text node's offset into it, so we can match snippets that span
+      // inline elements (<code>, <strong>, <a>, …). The previous
+      // per-text-node indexOf silently dropped the highlight whenever a
+      // user's selection crossed an inline boundary.
       var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+      var segments=[];
+      var flat='';
       var node;
       while((node=walker.nextNode())){
         // Skip text inside an existing highlight (don't double-wrap).
@@ -519,32 +526,41 @@ function makeBootstrap(readOnly: boolean): string {
           anc=anc.parentNode;
         }
         if(inMark)continue;
-        var content=node.textContent;
-        var idx=content.indexOf(selectedText);
-        if(idx===-1)continue;
-        // Walk all matches in this text node so we count occurrences
-        // accurately when the same text appears more than once in one
-        // node (rare but possible).
-        while(idx!==-1){
-          if(occurrencesSeen===targetOccurrence){
-            var before=content.slice(0,idx);
-            var after=content.slice(idx+selectedText.length);
-            var mark=document.createElement('mark');
-            mark.className='html-docs-comment-highlight';
-            mark.setAttribute('data-comment-id',commentId);
-            mark.textContent=selectedText;
-            var p=node.parentNode;
-            if(!p)return false;
-            if(before)p.insertBefore(document.createTextNode(before),node);
-            p.insertBefore(mark,node);
-            if(after)p.insertBefore(document.createTextNode(after),node);
-            p.removeChild(node);
-            return true;
-          }
-          occurrencesSeen++;
-          idx=content.indexOf(selectedText,idx+1);
-        }
+        var text=node.textContent||'';
+        var start=flat.length;
+        flat+=text;
+        segments.push({node:node,start:start,end:flat.length});
       }
+      // Find the targetOccurrence-th occurrence in this root's flat text.
+      var matchStart=-1;
+      var pos=flat.indexOf(selectedText);
+      while(pos!==-1){
+        if(occurrencesSeen===targetOccurrence){matchStart=pos;break;}
+        occurrencesSeen++;
+        pos=flat.indexOf(selectedText,pos+1);
+      }
+      if(matchStart<0)continue;
+      var matchEnd=matchStart+selectedText.length;
+      // Wrap each overlapping text-node slice in its own <mark>; adjacent
+      // marks render as one continuous highlight. splitText only shortens
+      // the current node, so other entries in `segments` stay valid.
+      for(var s=0;s<segments.length;s++){
+        var seg=segments[s];
+        if(seg.end<=matchStart)continue;
+        if(seg.start>=matchEnd)break;
+        var localStart=Math.max(0,matchStart-seg.start);
+        var localEnd=Math.min(seg.end-seg.start,matchEnd-seg.start);
+        var target=seg.node;
+        if(localStart>0)target=target.splitText(localStart);
+        var matchLen=localEnd-localStart;
+        if(target.length>matchLen)target.splitText(matchLen);
+        var mark=document.createElement('mark');
+        mark.className='html-docs-comment-highlight';
+        mark.setAttribute('data-comment-id',commentId);
+        var p=target.parentNode;
+        if(p){p.insertBefore(mark,target);mark.appendChild(target);}
+      }
+      return true;
     }
     return false;
   }
