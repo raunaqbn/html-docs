@@ -47,7 +47,10 @@ const NAV: { group: string; items: { id: string; label: string }[] }[] = [
   },
   {
     group: 'Recipes',
-    items: [{ id: 'claude-code', label: 'Using it in Claude Code' }],
+    items: [
+      { id: 'recipe-host', label: 'Instant hosting' },
+      { id: 'claude-code', label: 'Using it in Claude Code' },
+    ],
   },
 ]
 
@@ -68,10 +71,16 @@ curl '${BASE}/docs/<id>?token=<token>'`,
 Retry-After: 42
 
 { "error": "Rate limit exceeded. Slow down and retry." }`,
-  quickstart: `# 1 — create a doc from an HTML file (no auth needed)
+  quickstart: `# 1 — publish a doc from an HTML file (no auth — instant, zero friction)
 curl -sS -X POST ${BASE}/docs \\
   -H 'Content-Type: text/html' --data-binary @page.html
 # → { "id": "d3f…", "url": "${HOST}/s/ab12cd34", "token": "ab12cd34" }
+
+# 1b — or publish with an agent key (permanent, owned, in your dashboard)
+curl -sS -X POST ${BASE}/docs \\
+  -H 'Authorization: Bearer hdk_live_xxx' \\
+  -H 'Content-Type: text/html' --data-binary @dashboard.html
+# → { "id": "e7a…", "url": "${HOST}/s/cd56ef78", "token": "cd56ef78", "owned": true }
 
 # 2 — read it back: title, html_content, and editable regions
 curl -sS ${BASE}/docs/d3f… -H 'x-doc-token: ab12cd34'
@@ -85,7 +94,8 @@ curl -sS -X PATCH ${BASE}/docs/d3f…/regions/region-7a1c \\
 curl -sS -X POST ${BASE}/docs/d3f…/comments \\
   -H 'x-doc-token: ab12cd34' -H 'Content-Type: application/json' \\
   -d '{"content":"Tighten this claim.","region_key":"region-7a1c","selected_text":"revised opening"}'`,
-  createDoc: `curl -sS -X POST ${BASE}/docs \\
+  createDoc: `# Anonymous — no auth, expires in spirit (unlisted, token-gated)
+curl -sS -X POST ${BASE}/docs \\
   -H 'Content-Type: text/html' \\
   -H 'x-agent-name: Claude Code' \\
   --data-binary @page.html`,
@@ -93,6 +103,19 @@ curl -sS -X POST ${BASE}/docs/d3f…/comments \\
   "id": "d3f8a1c2-…",
   "url": "${HOST}/s/ab12cd34",
   "token": "ab12cd34"
+}`,
+  createDocAuth: `# Authenticated — permanent, owned, shows in dashboard
+curl -sS -X POST ${BASE}/docs \\
+  -H 'Authorization: Bearer hdk_live_xxx' \\
+  -H 'Content-Type: text/html' \\
+  -H 'x-agent-name: Claude Code' \\
+  --data-binary @dashboard.html`,
+  createDocAuthResp: `{
+  "id": "e7a4b2d1-…",
+  "url": "${HOST}/s/cd56ef78",
+  "token": "cd56ef78",
+  "owned": true,
+  "visibility": "private"
 }`,
   getDoc: `curl -sS ${BASE}/docs/d3f8a1c2-… \\
   -H 'x-doc-token: ab12cd34'`,
@@ -232,6 +255,12 @@ function isValid(rawBody: string, signature: string, secret: string) {
 
 // Use-case prompts you can paste straight into Claude Code.
 const RECIPES = [
+  {
+    id: 'recipe-host',
+    title: 'Instant web hosting for agents',
+    body: 'Publish any HTML — a dashboard, a chart, an interactive app — and get a live URL in seconds. Inline scripts survive, so Chart.js, D3, Plotly, and SPAs all work. One curl, one URL, done.',
+    prompt: `Build an interactive dashboard showing <TOPIC> with Chart.js charts and publish it to HTML Docs. Use the API: curl -X POST https://www.html-docs.com/api/v1/docs -H 'Content-Type: text/html' --data-binary @dashboard.html. Give me the live URL.`,
+  },
   {
     id: 'recipe-notes',
     title: 'A living implementation log',
@@ -712,15 +741,43 @@ export function DevelopersContent() {
 
           <Endpoint method="POST" path="/api/v1/docs" />
           <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-            Turn an HTML or Markdown payload into a shareable document. No auth
-            required — the document is created anonymous and{' '}
-            <em>unlisted</em>. The response <code className="font-mono">token</code>{' '}
-            is the document&apos;s share token; keep it — every later edit needs
-            it. Send the body as raw{' '}
+            Turn an HTML or Markdown payload into a shareable document with a
+            live URL in one call. Two auth modes:
+          </p>
+          <ul className="mt-2 space-y-1.5 text-[15px] leading-relaxed text-muted-foreground">
+            <li>
+              <strong className="text-foreground">No auth</strong> — anonymous,
+              unlisted. The response{' '}
+              <code className="font-mono">token</code> is the doc&apos;s share
+              token; keep it for later updates.
+            </li>
+            <li>
+              <strong className="text-foreground">Agent key</strong> (
+              <code className="font-mono">Authorization: Bearer hdk_…</code>) —
+              permanent, private, owned by your account. Shows in your dashboard.
+            </li>
+          </ul>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+            Send the body as raw{' '}
             <code className="font-mono">text/html</code> /{' '}
             <code className="font-mono">text/markdown</code>, or as JSON{' '}
             <code className="font-mono">{'{ html | markdown, title }'}</code>.
           </p>
+          <div
+            className="mt-3 rounded-r-lg border bg-card p-4 text-sm text-muted-foreground"
+            style={{
+              borderColor: 'var(--border)',
+              borderLeftWidth: 3,
+              borderLeftColor: 'var(--callout-blue, #3b6fb0)',
+            }}
+          >
+            <strong className="text-foreground">Inline scripts are preserved.</strong>{' '}
+            Agents publishing dashboards, charts (Chart.js, D3, Plotly), SPAs,
+            and interactive sites get their{' '}
+            <code className="font-mono">&lt;script&gt;</code> tags through
+            untouched. This is the instant-hosting path — publish once, get a
+            live URL with working JavaScript.
+          </div>
           <Params
             caption="Body"
             rows={[
@@ -728,9 +785,29 @@ export function DevelopersContent() {
               { name: 'title', type: 'string', desc: 'Optional title. Also accepted as a ?title= query param. Inferred from the HTML when omitted.' },
             ]}
           />
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <Params
+            caption="Response fields"
+            rows={[
+              { name: 'id', type: 'string', desc: 'Document UUID.' },
+              { name: 'url', type: 'string', desc: 'Live shareable URL (the /s/code link with ?present=1).' },
+              { name: 'token', type: 'string', desc: 'Share token for later reads and edits.' },
+              { name: 'owned', type: 'boolean', desc: 'Present and true when created with an agent key.' },
+              { name: 'visibility', type: 'string', desc: 'Present on owned docs. "private" by default.' },
+            ]}
+          />
+          <p className="mt-4 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            Anonymous (zero friction)
+          </p>
+          <div className="mt-1 grid gap-3 lg:grid-cols-2">
             <Code title="Request" code={SAMPLES.createDoc} />
             <Code title="201 Response" code={SAMPLES.createDocResp} />
+          </div>
+          <p className="mt-4 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            Authenticated (permanent, owned)
+          </p>
+          <div className="mt-1 grid gap-3 lg:grid-cols-2">
+            <Code title="Request" code={SAMPLES.createDocAuth} />
+            <Code title="201 Response" code={SAMPLES.createDocAuthResp} />
           </div>
 
           <Endpoint method="GET" path="/api/v1/docs/:id" />
