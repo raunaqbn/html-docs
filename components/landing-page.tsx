@@ -623,6 +623,13 @@ export function LandingPage() {
             />
           </div>
 
+          {/* Or divider */}
+          <div className="mt-8 flex items-center gap-4">
+            <div className="h-px flex-1" style={{ background: 'var(--border)' }} />
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">or</span>
+            <div className="h-px flex-1" style={{ background: 'var(--border)' }} />
+          </div>
+
           {/* Agent path — a coding agent can drive all three steps. */}
           <div
             className="mt-8 flex flex-col gap-3 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"

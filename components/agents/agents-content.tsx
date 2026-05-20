@@ -9,6 +9,11 @@ import {
   Sparkles,
   ArrowRight,
   ExternalLink,
+  MessageSquare,
+  Pencil,
+  FilePlus,
+  RotateCcw,
+  Search,
 } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
 import { useAuth } from '@/lib/auth-context'
@@ -710,34 +715,141 @@ export function AgentsContent() {
             </div>
           </div>
 
-          {/* Collaboration prompts */}
-          <h3 className="mb-4 font-serif text-lg font-semibold">Prompts for every workflow</h3>
-          <div className="space-y-3">
-            <PromptCard
+          {/* Collaboration workflows — visual cards */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Review a doc */}
+            <WorkflowCard
+              icon={<Search className="size-4" />}
+              title="Review a doc"
               prompt="Read this doc and give me a summary with your top 3 takeaways: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
-              label="Review a doc"
-              accent="var(--accent)"
-            />
-            <PromptCard
+            >
+              <MockDoc>
+                <MockLine bold>Q3 Product Launch Plan</MockLine>
+                <MockLine>Ship redesigned dashboard, roll out inline comments...</MockLine>
+                <MockLine muted>Target ship date: end of next sprint.</MockLine>
+                <div className="mt-2 rounded border bg-background/80 px-2.5 py-2" style={{ borderColor: 'var(--border)' }}>
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="size-3 text-accent" />
+                    <span className="text-[10px] font-semibold text-accent">Agent summary</span>
+                  </div>
+                  <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                    1. Dashboard redesign is the critical path<br/>
+                    2. Comments feature unblocks collaboration<br/>
+                    3. Timeline is aggressive — needs scope check
+                  </p>
+                </div>
+              </MockDoc>
+            </WorkflowCard>
+
+            {/* Comment on a doc */}
+            <WorkflowCard
+              icon={<MessageSquare className="size-4" />}
+              title="Comment on a doc"
               prompt="Review this doc and post inline comments on anything that's unclear, incorrect, or could be stronger: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
-              label="Comment on a doc"
-              accent="var(--accent)"
-            />
-            <PromptCard
+            >
+              <MockDoc>
+                <MockLine bold>API Design Proposal</MockLine>
+                <div className="relative">
+                  <MockLine highlight>All endpoints return JSON with a status field.</MockLine>
+                  <div className="absolute -right-1 top-0 rounded-lg border bg-background px-2 py-1.5 shadow-sm" style={{ borderColor: 'var(--border)', fontSize: 9, maxWidth: 150 }}>
+                    <span className="font-semibold text-accent">Agent</span>
+                    <p className="mt-0.5 text-muted-foreground leading-tight">&ldquo;Should this be a top-level field or nested under meta?&rdquo;</p>
+                  </div>
+                </div>
+                <MockLine>Authentication uses bearer tokens...</MockLine>
+                <div className="relative mt-1">
+                  <MockLine highlight>Rate limiting is set to 1000 req/min.</MockLine>
+                  <div className="absolute -right-1 top-0 rounded-lg border bg-background px-2 py-1.5 shadow-sm" style={{ borderColor: 'var(--border)', fontSize: 9, maxWidth: 150 }}>
+                    <span className="font-semibold text-accent">Agent</span>
+                    <p className="mt-0.5 text-muted-foreground leading-tight">&ldquo;Too high for public API — consider 100/min default.&rdquo;</p>
+                  </div>
+                </div>
+              </MockDoc>
+            </WorkflowCard>
+
+            {/* Edit a section */}
+            <WorkflowCard
+              icon={<Pencil className="size-4" />}
+              title="Edit a section"
               prompt="Edit region 'intro' of this doc to make it more concise. Keep the tone but cut the fluff: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
-              label="Edit a section"
-              accent="var(--accent)"
-            />
-            <PromptCard
+            >
+              <MockDoc>
+                <MockLine bold>Introduction</MockLine>
+                <div className="relative rounded bg-red-500/5 px-1.5 py-0.5">
+                  <MockLine strikethrough>Our company has been working very hard over the past several months to develop what we believe is a truly revolutionary...</MockLine>
+                </div>
+                <div className="relative rounded bg-green-500/8 px-1.5 py-0.5">
+                  <MockLine green>We built a faster way to publish docs. Here&rsquo;s how it works.</MockLine>
+                </div>
+              </MockDoc>
+            </WorkflowCard>
+
+            {/* Create a new doc */}
+            <WorkflowCard
+              icon={<FilePlus className="size-4" />}
+              title="Create a new doc"
               prompt="Create a new doc titled 'Weekly Standup Notes' with sections for each team member. Publish it and give me the link."
-              label="Create a new doc"
-              accent="var(--accent)"
-            />
-            <PromptCard
-              prompt="Read this doc, then create an improved v2 that fixes the issues from your review. Publish it and share both links so I can compare: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
-              label="Review → iterate loop"
-              accent="var(--accent)"
-            />
+            >
+              <MockDoc>
+                <MockLine bold>Weekly Standup Notes</MockLine>
+                <div className="space-y-1.5 mt-1">
+                  {['Alice — Frontend', 'Bob — Backend', 'Carol — Design'].map((name) => (
+                    <div key={name} className="rounded border bg-background/80 px-2 py-1" style={{ borderColor: 'var(--border)' }}>
+                      <span className="text-[10px] font-semibold text-foreground">{name}</span>
+                      <div className="mt-0.5 flex gap-1">
+                        {['Done', 'Doing', 'Blocked'].map((col) => (
+                          <span key={col} className="rounded bg-muted px-1.5 py-0.5 text-[8px] text-muted-foreground">{col}</span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex items-center gap-1">
+                  <span className="rounded-full bg-green-600/15 px-2 py-0.5 text-[8px] font-bold text-green-700">Published</span>
+                  <span className="text-[8px] text-muted-foreground">/site/standup-notes</span>
+                </div>
+              </MockDoc>
+            </WorkflowCard>
+
+            {/* Review → iterate loop — full width */}
+            <div className="sm:col-span-2">
+              <WorkflowCard
+                icon={<RotateCcw className="size-4" />}
+                title="Review → iterate loop"
+                prompt="Read this doc, then create an improved v2 that fixes the issues from your review. Publish it and share both links so I can compare: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
+              >
+                <div className="flex gap-3">
+                  <div className="flex-1 rounded-lg border bg-background/80 p-2" style={{ borderColor: 'var(--border)' }}>
+                    <div className="mb-1 flex items-center gap-1">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[8px] font-bold text-muted-foreground">v1</span>
+                      <span className="text-[9px] text-muted-foreground">Original</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="h-1.5 w-full rounded bg-muted" />
+                      <div className="h-1.5 w-4/5 rounded bg-muted" />
+                      <div className="h-1.5 w-full rounded bg-red-400/20" />
+                      <div className="h-1.5 w-3/5 rounded bg-muted" />
+                    </div>
+                  </div>
+                  <div className="flex items-center">
+                    <ArrowRight className="size-3.5 text-accent" />
+                  </div>
+                  <div className="flex-1 rounded-lg border bg-background/80 p-2" style={{ borderColor: 'var(--border)' }}>
+                    <div className="mb-1 flex items-center gap-1">
+                      <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[8px] font-bold text-accent">v2</span>
+                      <span className="text-[9px] text-muted-foreground">Improved</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="h-1.5 w-full rounded bg-muted" />
+                      <div className="h-1.5 w-4/5 rounded bg-muted" />
+                      <div className="h-1.5 w-full rounded bg-green-400/25" />
+                      <div className="h-1.5 w-3/5 rounded bg-muted" />
+                      <div className="h-1.5 w-4/5 rounded bg-green-400/25" />
+                    </div>
+                  </div>
+                </div>
+              </WorkflowCard>
+            </div>
           </div>
 
           <p className="mt-4 text-[12px] text-muted-foreground">
@@ -835,4 +947,85 @@ export function AgentsContent() {
       </footer>
     </main>
   )
+}
+
+
+function WorkflowCard({
+  icon,
+  title,
+  prompt,
+  children,
+}: {
+  icon: React.ReactNode
+  title: string
+  prompt: string
+  children: React.ReactNode
+}) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div
+      className="flex flex-col rounded-2xl border bg-card shadow-sm"
+      style={{ borderColor: 'var(--border)' }}
+    >
+      {/* Mockup area */}
+      <div className="flex-1 rounded-t-2xl p-4" style={{ background: 'var(--muted)' }}>
+        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-accent">
+          {title}
+        </div>
+        {children}
+      </div>
+      {/* Copy prompt footer */}
+      <div className="flex items-center justify-between border-t px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
+        <span className="text-[11px] text-muted-foreground">Prompt ready to paste</span>
+        <button
+          type="button"
+          onClick={() => {
+            navigator.clipboard.writeText(prompt)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          }}
+          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/10"
+        >
+          {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+          {copied ? 'Copied' : 'Copy prompt'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function MockDoc({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      className="rounded-lg border bg-background p-3"
+      style={{ borderColor: 'var(--border)' }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function MockLine({
+  children,
+  bold,
+  muted,
+  highlight,
+  strikethrough,
+  green,
+}: {
+  children: React.ReactNode
+  bold?: boolean
+  muted?: boolean
+  highlight?: boolean
+  strikethrough?: boolean
+  green?: boolean
+}) {
+  let className = 'text-[11px] leading-relaxed'
+  if (bold) className += ' font-semibold text-foreground text-[12px]'
+  else if (muted) className += ' text-muted-foreground'
+  else if (green) className += ' text-green-700'
+  else className += ' text-foreground/80'
+  if (strikethrough) className += ' line-through opacity-50'
+  if (highlight) className += ' bg-accent/10 rounded px-1 -mx-1'
+  return <p className={className}>{children}</p>
 }
