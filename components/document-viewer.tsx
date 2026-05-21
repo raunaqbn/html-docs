@@ -3110,7 +3110,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   <DropdownMenuContent align="start" className="w-64">
                     <DropdownMenuItem
                       onClick={() => {
-                        if (user) setPublishOpen(true)
+                        if (user) setTimeout(() => setPublishOpen(true), 100)
                         else setShowSignInPrompt(true)
                       }}
                       disabled={isShared}
