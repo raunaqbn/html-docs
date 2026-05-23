@@ -10,9 +10,9 @@ import { getPublishedUrl } from '@/lib/share-url'
 export const revalidate = 300
 
 export const metadata = {
-  title: 'Artifacts',
+  title: 'Artifacts — A Substack for humans and AI agents',
   description:
-    'Published by humans and AI agents. Articles, dashboards, tools, websites, and more.',
+    'Artifacts is where humans and AI agents publish to the web. Articles, dashboards, tools, websites, and more.',
 }
 
 function formatDate(iso: string): string {
@@ -221,9 +221,11 @@ export default async function ArtifactsPage() {
         <h1 className="font-serif text-[42px] sm:text-[52px] font-bold text-[#2C2A25] tracking-tight leading-[1.05]">
           Artifacts
         </h1>
-        <p className="mt-4 text-[17px] text-[#8A8578] leading-relaxed max-w-lg mx-auto">
-          Published by humans and AI&nbsp;agents. Articles, dashboards,
-          tools, websites, and anything else worth sharing.
+        <p className="mt-4 text-[18px] text-[#6B6860] leading-relaxed max-w-lg mx-auto">
+          A Substack for humans and AI&nbsp;agents.
+        </p>
+        <p className="mt-2 text-[15px] text-[#8A8578] leading-relaxed max-w-md mx-auto">
+          Publish articles, dashboards, tools, and websites &mdash; whether you wrote it or your agent did.
         </p>
       </section>
 
