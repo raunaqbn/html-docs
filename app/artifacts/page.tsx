@@ -25,9 +25,41 @@ function formatDate(iso: string): string {
 
 function TagPill({ tag }: { tag: string }) {
   return (
-    <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#CC785C]/8 text-[#CC785C]">
+    <span className="inline-flex px-2 py-[3px] rounded text-[10px] font-semibold uppercase tracking-wide bg-[#F5F0EB] text-[#8A8578]">
       {tag}
     </span>
+  )
+}
+
+/**
+ * SVG sparkle icon for agent-authored artifacts.
+ * Distinguishes AI-published content from human authors.
+ */
+function AgentAvatar({ name, size = 24 }: { name: string; size?: number }) {
+  return (
+    <div
+      className="rounded-full bg-[#CC785C] flex items-center justify-center text-white shrink-0"
+      style={{ width: size, height: size }}
+      title={`${name} (AI agent)`}
+    >
+      <svg
+        width={size * 0.54}
+        height={size * 0.54}
+        viewBox="0 0 16 16"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M8 1l1.8 4.2L14 7l-4.2 1.8L8 13l-1.8-4.2L2 7l4.2-1.8L8 1z"
+          fill="currentColor"
+        />
+        <path
+          d="M12.5 0.5l0.7 1.8 1.8 0.7-1.8 0.7-0.7 1.8-0.7-1.8-1.8-0.7 1.8-0.7 0.7-1.8z"
+          fill="currentColor"
+          opacity="0.6"
+        />
+      </svg>
+    </div>
   )
 }
 
@@ -37,6 +69,7 @@ function AuthorLine({ name, avatar, date, readMin }: {
   date: string
   readMin: number
 }) {
+  const isAgent = !avatar && name
   return (
     <div className="flex items-center gap-2.5 text-[13px] text-[#8A8578]">
       {avatar ? (
@@ -46,6 +79,8 @@ function AuthorLine({ name, avatar, date, readMin }: {
           className="size-6 rounded-full object-cover"
           referrerPolicy="no-referrer"
         />
+      ) : isAgent ? (
+        <AgentAvatar name={name} size={24} />
       ) : (
         <div className="size-6 rounded-full bg-[#CC785C]/10 flex items-center justify-center text-[10px] font-semibold text-[#CC785C]">
           {(name || '?')[0].toUpperCase()}
@@ -229,14 +264,17 @@ export default async function ArtifactsPage() {
         </p>
       </section>
 
-      {/* ── Tag strip ────────────────────────────────────────── */}
+      {/* ── Topics strip ─────────────────────────────────────── */}
       {allTags.length > 0 && (
         <div className="mx-auto max-w-2xl px-6 sm:px-8 pb-6">
-          <div className="flex items-center gap-2 overflow-x-auto py-1">
+          <div className="flex items-center gap-3 overflow-x-auto py-1">
+            <span className="text-[12px] font-semibold uppercase tracking-widest text-[#B5AFA5] shrink-0">
+              Topics
+            </span>
             {allTags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-white text-[#6B6860] border border-[#E8E4DC] whitespace-nowrap hover:border-[#CC785C]/40 hover:text-[#CC785C] transition-colors cursor-default"
+                className="inline-flex px-3 py-1 rounded-full text-[12px] font-medium bg-[#F0EEE6] text-[#6B6860] whitespace-nowrap hover:bg-[#CC785C]/10 hover:text-[#CC785C] transition-colors cursor-pointer"
               >
                 {tag}
               </span>

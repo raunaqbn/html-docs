@@ -85,12 +85,16 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     console.error('[articles] author lookup failed (non-fatal):', e)
   }
 
-  return docs.map((doc) => ({
-    ...doc,
-    article_tags: tagsMap.get(doc.id) ?? [],
-    author_name: authorOverrides.get(doc.id) || (doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null),
-    author_avatar: doc.owner_id ? authorMap.get(doc.owner_id)?.avatar ?? null : null,
-  }))
+  return docs.map((doc) => {
+    const isAgentAuthor = !!authorOverrides.get(doc.id)
+    return {
+      ...doc,
+      article_tags: tagsMap.get(doc.id) ?? [],
+      author_name: authorOverrides.get(doc.id) || (doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null),
+      // Don't leak the human owner's avatar for agent-published articles
+      author_avatar: isAgentAuthor ? null : (doc.owner_id ? authorMap.get(doc.owner_id)?.avatar ?? null : null),
+    }
+  })
 }
 
 // Pure helpers (extractDescription, estimateReadingTime, etc.) live in
