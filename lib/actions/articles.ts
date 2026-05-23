@@ -25,7 +25,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('documents')
-    .select('id, title, html_content, published_slug, published_at, updated_at, owner_id')
+    .select('id, title, html_content, published_slug, published_at, updated_at, owner_id, custom_author_name')
     .eq('shared_to_articles', true)
     .not('published_slug', 'is', null)
     .not('published_at', 'is', null)
@@ -60,6 +60,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     published_at: string
     updated_at: string
     owner_id: string | null
+    custom_author_name?: string | null
   }>
 
   // Fetch author info from auth.users for each unique owner.
@@ -86,7 +87,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
   return docs.map((doc) => ({
     ...doc,
     article_tags: tagsMap.get(doc.id) ?? [],
-    author_name: doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null,
+    author_name: doc.custom_author_name || (doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null),
     author_avatar: doc.owner_id ? authorMap.get(doc.owner_id)?.avatar ?? null : null,
   }))
 }

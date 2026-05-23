@@ -409,7 +409,7 @@ export async function toggleArticleSharing(
     return { ok: false, error: 'Failed to update. Try again.' }
   }
 
-  revalidatePath('/articles')
+  revalidatePath('/artifacts')
   return { ok: true }
 }
 
@@ -469,7 +469,7 @@ export async function updateArticleTags(
     return { ok: false, error: 'Failed to update tags.' }
   }
 
-  revalidatePath('/articles')
+  revalidatePath('/artifacts')
   return { ok: true }
 }
 
