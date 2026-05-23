@@ -30,7 +30,39 @@ import { getShareBaseUrl } from '@/lib/share-url'
  * interactive sites, and JS-driven apps need their scripts to survive.
  */
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // If ?slug= is provided, look up the document by published slug
+  const slug = req.nextUrl.searchParams.get('slug')?.trim()
+  if (slug) {
+    try {
+      const admin = createAdminClient()
+      const { data: doc } = await admin
+        .from('documents')
+        .select('id, title, published_slug, published_at, updated_at, visibility, share_token, share_code')
+        .eq('published_slug', slug)
+        .maybeSingle()
+
+      if (!doc) {
+        return NextResponse.json({ error: `No document found with slug "${slug}".` }, { status: 404 })
+      }
+
+      const base = getShareBaseUrl() || inferBaseUrl(req)
+      return NextResponse.json({
+        id: doc.id,
+        title: doc.title,
+        slug: doc.published_slug,
+        url: `${base}/site/${doc.published_slug}`,
+        editUrl: buildDocUrl(req, doc.id, doc.share_code, doc.share_token),
+        token: doc.share_token,
+        published_at: doc.published_at,
+        updated_at: doc.updated_at,
+      })
+    } catch (error) {
+      console.error('[v1/docs] slug lookup failed:', error)
+      return NextResponse.json({ error: 'Failed to look up document.' }, { status: 500 })
+    }
+  }
+
   return NextResponse.json(USAGE)
 }
 
@@ -252,4 +284,123 @@ async function findAvailableSlug(
   // Fallback: fully random slug
   const fallback = `page-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`
   return fallback
+}
+
+
+/**
+ * PUT /api/v1/docs?slug=<slug>
+ *
+ * Update a published document by its slug. Agents know slugs — they're the
+ * human-readable identifier in the URL. This resolves the slug to a doc ID
+ * and performs the same content replacement as PUT /api/v1/docs/:id.
+ *
+ * Requires auth: agent API key (Authorization: Bearer) or doc token (x-doc-token).
+ * Supports all the same artifact headers: X-Share-To-Artifacts, X-Author-Name, X-Article-Tags.
+ */
+export async function PUT(req: NextRequest) {
+  const slug = req.nextUrl.searchParams.get('slug')?.trim()
+  if (!slug) {
+    return NextResponse.json(
+      { error: 'PUT /api/v1/docs requires ?slug=<slug> to identify the document. Use POST to create a new doc.' },
+      { status: 400 },
+    )
+  }
+
+  try {
+    const admin = createAdminClient()
+
+    // Resolve slug → doc
+    const { data: doc } = await admin
+      .from('documents')
+      .select('id, title, owner_id, published_slug, share_token, share_code')
+      .eq('published_slug', slug)
+      .maybeSingle()
+
+    if (!doc) {
+      return NextResponse.json({ error: `No document found with slug "${slug}".` }, { status: 404 })
+    }
+
+    // Auth check: agent API key must match the doc owner, or use doc token
+    const bearerKey = extractBearerKey(req)
+    const docToken = req.headers.get('x-doc-token')?.trim()
+    let authorized = false
+
+    if (bearerKey) {
+      const { data: keyRow } = await admin
+        .from('agent_api_keys')
+        .select('user_id, revoked_at')
+        .eq('key_hash', hashApiKey(bearerKey))
+        .maybeSingle()
+
+      if (keyRow && !keyRow.revoked_at && keyRow.user_id === doc.owner_id) {
+        authorized = true
+      }
+    }
+
+    if (!authorized && docToken && docToken === doc.share_token) {
+      authorized = true
+    }
+
+    if (!authorized) {
+      return NextResponse.json({ error: 'Unauthorized. Provide a valid API key or doc token.' }, { status: 403 })
+    }
+
+    // Parse the new content
+    const payload = await parseDocPayload(req)
+    if (!payload.ok) {
+      return NextResponse.json({ error: payload.error }, { status: payload.status })
+    }
+
+    // Update the document content
+    const { error: updateError } = await admin
+      .from('documents')
+      .update({
+        html_content: payload.html,
+        title: payload.title || doc.title,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', doc.id)
+
+    if (updateError) {
+      console.error('[v1/docs] slug update content failed:', updateError)
+      return NextResponse.json({ error: 'Failed to update document content.' }, { status: 500 })
+    }
+
+    // Apply artifact metadata
+    const { artifactMeta } = payload
+    const artifactFields: Record<string, unknown> = {}
+    if (artifactMeta.shareToArtifacts) artifactFields.shared_to_articles = true
+    if (artifactMeta.authorName) artifactFields.custom_author_name = artifactMeta.authorName
+    if (artifactMeta.tags.length > 0) artifactFields.article_tags = artifactMeta.tags
+
+    if (Object.keys(artifactFields).length > 0) {
+      await admin.from('documents').update(artifactFields).eq('id', doc.id)
+    }
+
+    // Revalidate the site page cache
+    const { revalidatePath } = await import('next/cache')
+    revalidatePath(`/site/${slug}`)
+    revalidatePath('/artifacts')
+
+    const base = getShareBaseUrl() || inferBaseUrl(req)
+    const response: Record<string, unknown> = {
+      id: doc.id,
+      url: `${base}/site/${slug}`,
+      slug,
+      editUrl: buildDocUrl(req, doc.id, doc.share_code, doc.share_token),
+      token: doc.share_token,
+      updated: true,
+    }
+
+    if (artifactMeta.shareToArtifacts) {
+      response.shared_to_artifacts = true
+      response.artifacts_url = `${base}/artifacts`
+    }
+
+    return NextResponse.json(response, { status: 200 })
+  } catch (error) {
+    console.error('[v1/docs] slug update failed:', error)
+    const message = error instanceof Error ? error.message : 'Failed to update document.'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
 }
