@@ -20,11 +20,14 @@ import {
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
+import { MobileNav } from '@/components/mobile-nav'
 import { useAuth } from '@/lib/auth-context'
 import { getDemoDocUrl } from '@/lib/share-url'
 
 const NAV_LINK =
-  'rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
+  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
+const NAV_LINK_ACTIVE =
+  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent bg-accent/10 transition-colors hover:text-accent-deep'
 
 export function LearnContent() {
   const { user } = useAuth()
@@ -46,12 +49,15 @@ export function LearnContent() {
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2">
-            <FileText className="size-5 shrink-0 text-accent" />
-            <span className="truncate font-semibold">HTML Docs</span>
-          </Link>
+          <div className="flex items-center gap-2 min-w-0">
+            <MobileNav />
+            <Link href="/" className="flex min-w-0 items-center gap-2">
+              <FileText className="size-5 shrink-0 text-accent" />
+              <span className="truncate font-semibold">HTML Docs</span>
+            </Link>
+          </div>
           <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <Link href="/learn" className={NAV_LINK} aria-current="page">
+            <Link href="/learn" className={NAV_LINK_ACTIVE} aria-current="page">
               For humans
             </Link>
             <Link href="/agents" className={NAV_LINK}>

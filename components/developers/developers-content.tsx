@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { FileText, Copy, Check, ArrowRight, Terminal } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
+import { MobileNav } from '@/components/mobile-nav'
 import { useAuth } from '@/lib/auth-context'
 
 /**
@@ -476,7 +477,9 @@ function SectionHead({
 }
 
 const NAV_LINK =
-  'rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
+  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
+const NAV_LINK_ACTIVE =
+  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent bg-accent/10 transition-colors hover:text-accent-deep'
 
 // --- page ------------------------------------------------------------------
 
@@ -491,10 +494,13 @@ export function DevelopersContent() {
         style={{ borderColor: 'var(--border)' }}
       >
         <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2">
-            <FileText className="size-5 shrink-0 text-accent" />
-            <span className="truncate font-semibold">HTML Docs</span>
-          </Link>
+          <div className="flex items-center gap-2 min-w-0">
+            <MobileNav />
+            <Link href="/" className="flex min-w-0 items-center gap-2">
+              <FileText className="size-5 shrink-0 text-accent" />
+              <span className="truncate font-semibold">HTML Docs</span>
+            </Link>
+          </div>
           <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
             <Link href="/learn" className={NAV_LINK}>
               For humans
@@ -505,7 +511,7 @@ export function DevelopersContent() {
             <Link href="/articles" className={NAV_LINK}>
               Articles
             </Link>
-            <Link href="/developers" className={NAV_LINK} aria-current="page">
+            <Link href="/developers" className={NAV_LINK_ACTIVE} aria-current="page">
               Developers
             </Link>
             {user ? (

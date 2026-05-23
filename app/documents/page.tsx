@@ -10,6 +10,7 @@ import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { PublishedSitesList } from '@/components/dashboard/published-sites'
 import { UserMenu } from '@/components/user-menu'
+import { MobileNav } from '@/components/mobile-nav'
 
 export const metadata = {
   title: 'My Pages',
@@ -51,32 +52,35 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
     <main className="min-h-screen bg-background flex flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-full px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <Link href="/documents" className="flex items-center gap-2 min-w-0">
-            <FileText className="size-5 text-accent shrink-0" />
-            <span className="font-semibold truncate">HTML Docs</span>
-          </Link>
+          <div className="flex items-center gap-2 min-w-0">
+            <MobileNav />
+            <Link href="/documents" className="flex items-center gap-2 min-w-0">
+              <FileText className="size-5 text-accent shrink-0" />
+              <span className="font-semibold truncate">HTML Docs</span>
+            </Link>
+          </div>
           <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
             <Link
               href="/learn"
-              className="hidden sm:inline-flex rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
               For humans
             </Link>
             <Link
               href="/agents"
-              className="rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
               For agents
             </Link>
             <Link
               href="/articles"
-              className="hidden sm:inline-flex rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
               Articles
             </Link>
             <Link
               href="/developers"
-              className="hidden sm:inline-flex rounded-md px-2 sm:px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
               Developers
             </Link>
