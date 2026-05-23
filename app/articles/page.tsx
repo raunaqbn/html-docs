@@ -6,7 +6,7 @@ import {
   getArticles,
   type ArticleItem,
 } from '@/lib/actions/articles'
-import { extractDescription, estimateReadingTime } from '@/lib/article-utils'
+import { extractDescription, estimateReadingTime, extractCoverImage } from '@/lib/article-utils'
 import { getPublishedUrl } from '@/lib/share-url'
 
 export const revalidate = 300 // 5 minutes
@@ -19,16 +19,57 @@ export const metadata = {
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
-    month: 'long',
+    month: 'short',
     day: 'numeric',
     year: 'numeric',
   })
 }
 
+function TagPill({ tag }: { tag: string }) {
+  return (
+    <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent/10 text-accent">
+      {tag}
+    </span>
+  )
+}
+
+function AuthorLine({ name, avatar, date, readMin }: {
+  name: string | null
+  avatar: string | null
+  date: string
+  readMin: number
+}) {
+  return (
+    <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+      {avatar ? (
+        <img
+          src={avatar}
+          alt=""
+          className="size-6 rounded-full object-cover"
+          referrerPolicy="no-referrer"
+        />
+      ) : (
+        <div className="size-6 rounded-full bg-accent/10 flex items-center justify-center text-[10px] font-medium text-accent">
+          {(name || '?')[0].toUpperCase()}
+        </div>
+      )}
+      {name && <span className="font-medium text-foreground">{name}</span>}
+      <span className="text-border">·</span>
+      <span>{formatDate(date)}</span>
+      <span className="text-border">·</span>
+      <span className="flex items-center gap-1">
+        <Clock className="size-3" />
+        {readMin} min
+      </span>
+    </div>
+  )
+}
+
 function ArticleCard({ article }: { article: ArticleItem }) {
-  const desc = extractDescription(article.html_content)
+  const desc = extractDescription(article.html_content, 180, article.title)
   const readMin = estimateReadingTime(article.html_content)
   const url = getPublishedUrl(article.published_slug)
+  const cover = extractCoverImage(article.html_content)
 
   return (
     <a
@@ -39,6 +80,13 @@ function ArticleCard({ article }: { article: ArticleItem }) {
     >
       <div className="flex items-start justify-between gap-6">
         <div className="flex-1 min-w-0">
+          {article.article_tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {article.article_tags.map((tag) => (
+                <TagPill key={tag} tag={tag} />
+              ))}
+            </div>
+          )}
           <h3 className="font-source-serif text-xl font-semibold text-foreground group-hover:text-accent transition-colors leading-snug">
             {article.title || 'Untitled'}
           </h3>
@@ -47,53 +95,82 @@ function ArticleCard({ article }: { article: ArticleItem }) {
               {desc}
             </p>
           )}
-          <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
-            <span>{formatDate(article.published_at)}</span>
-            <span className="text-border">·</span>
-            <span className="flex items-center gap-1">
-              <Clock className="size-3" />
-              {readMin} min read
-            </span>
+          <div className="mt-3">
+            <AuthorLine
+              name={article.author_name}
+              avatar={article.author_avatar}
+              date={article.published_at}
+              readMin={readMin}
+            />
           </div>
         </div>
-        <div className="hidden sm:flex items-center justify-center size-10 rounded-lg bg-muted text-muted-foreground group-hover:bg-accent/10 group-hover:text-accent transition-colors shrink-0 mt-1">
-          <ArrowRight className="size-4" />
-        </div>
+        {cover && (
+          <div className="hidden sm:block shrink-0 w-32 h-20 rounded-lg overflow-hidden bg-muted">
+            <img
+              src={cover}
+              alt=""
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        )}
       </div>
     </a>
   )
 }
 
 function FeaturedArticle({ article }: { article: ArticleItem }) {
-  const desc = extractDescription(article.html_content, 240)
+  const desc = extractDescription(article.html_content, 280, article.title)
   const readMin = estimateReadingTime(article.html_content)
   const url = getPublishedUrl(article.published_slug)
+  const cover = extractCoverImage(article.html_content)
 
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group block rounded-2xl border border-border bg-card p-8 transition-all hover:border-accent/50 hover:shadow-md"
+      className="group block rounded-2xl border border-border bg-card overflow-hidden transition-all hover:border-accent/50 hover:shadow-md"
     >
-      <div className="text-xs font-medium uppercase tracking-wider text-accent mb-3">
-        Latest
-      </div>
-      <h2 className="font-source-serif text-2xl sm:text-3xl font-bold text-foreground group-hover:text-accent transition-colors leading-tight">
-        {article.title || 'Untitled'}
-      </h2>
-      {desc && (
-        <p className="mt-3 text-base text-muted-foreground leading-relaxed line-clamp-3">
-          {desc}
-        </p>
+      {cover && (
+        <div className="w-full h-48 sm:h-56 bg-muted overflow-hidden">
+          <img
+            src={cover}
+            alt=""
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            referrerPolicy="no-referrer"
+          />
+        </div>
       )}
-      <div className="mt-4 flex items-center gap-3 text-sm text-muted-foreground">
-        <span>{formatDate(article.published_at)}</span>
-        <span className="text-border">·</span>
-        <span className="flex items-center gap-1">
-          <Clock className="size-3.5" />
-          {readMin} min read
-        </span>
+      <div className="p-6 sm:p-8">
+        {article.article_tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {article.article_tags.map((tag) => (
+              <TagPill key={tag} tag={tag} />
+            ))}
+          </div>
+        )}
+        {!article.article_tags.length && (
+          <div className="text-xs font-medium uppercase tracking-wider text-accent mb-3">
+            Latest
+          </div>
+        )}
+        <h2 className="font-source-serif text-2xl sm:text-3xl font-bold text-foreground group-hover:text-accent transition-colors leading-tight">
+          {article.title || 'Untitled'}
+        </h2>
+        {desc && (
+          <p className="mt-3 text-base text-muted-foreground leading-relaxed line-clamp-3">
+            {desc}
+          </p>
+        )}
+        <div className="mt-4">
+          <AuthorLine
+            name={article.author_name}
+            avatar={article.author_avatar}
+            date={article.published_at}
+            readMin={readMin}
+          />
+        </div>
       </div>
     </a>
   )
@@ -101,6 +178,9 @@ function FeaturedArticle({ article }: { article: ArticleItem }) {
 
 export default async function ArticlesPage() {
   const articles = await getArticles()
+
+  // Collect all tags for the filter strip
+  const allTags = [...new Set(articles.flatMap((a) => a.article_tags))].sort()
 
   const featured = articles[0] ?? null
   const rest = articles.slice(1)
@@ -161,6 +241,23 @@ export default async function ArticlesPage() {
           </p>
         </div>
       </section>
+
+      {/* Tag filter strip */}
+      {allTags.length > 0 && (
+        <div className="border-b" style={{ borderColor: 'var(--border)' }}>
+          <div className="mx-auto max-w-3xl px-8 py-3 flex items-center gap-2 overflow-x-auto">
+            <span className="text-xs font-medium text-muted-foreground shrink-0 uppercase tracking-wider">Topics</span>
+            {allTags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground whitespace-nowrap"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Content */}
       <div className="mx-auto max-w-3xl px-8 py-10">

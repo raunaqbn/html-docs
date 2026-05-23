@@ -3110,7 +3110,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                   <DropdownMenuContent align="start" className="w-64">
                     <DropdownMenuItem
                       onClick={() => {
-                        if (user) setTimeout(() => setPublishOpen(true), 100)
+                        if (user) setTimeout(() => setPublishOpen(true), 200)
                         else setShowSignInPrompt(true)
                       }}
                       disabled={isShared}
@@ -3376,6 +3376,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 onOpenChange={setPublishOpen}
                 documentId={document.id}
                 documentTitle={document.title}
+                documentContent={document.html_content}
                 publishedSlug={publishedSlug}
                 publishedAt={publishedAt}
                 onPublishedChange={(slug, at) => {

@@ -429,3 +429,62 @@ export async function getArticleSharingState(
   if (error || !data) return false
   return !!(data as { shared_to_articles?: boolean }).shared_to_articles
 }
+
+
+/**
+ * Update article tags for a document.
+ * Tags are stored as a text[] on the documents table.
+ */
+export async function updateArticleTags(
+  documentId: string,
+  tags: string[],
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const userClient = await createClient()
+  const {
+    data: { user },
+  } = await userClient.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to manage tags.' }
+
+  const admin = createAdminClient()
+  const { data: doc } = await admin
+    .from('documents')
+    .select('id, owner_id')
+    .eq('id', documentId)
+    .single()
+  if (!doc) return { ok: false, error: 'Document not found.' }
+  if (doc.owner_id !== user.id && !isAdmin(user)) {
+    return { ok: false, error: 'You do not own this document.' }
+  }
+
+  // Sanitize: lowercase, trim, dedupe, max 5
+  const cleaned = [...new Set(tags.map((t) => t.trim()).filter(Boolean))].slice(0, 5)
+
+  const { error } = await admin
+    .from('documents')
+    .update({ article_tags: cleaned })
+    .eq('id', documentId)
+
+  if (error) {
+    console.error('[publish] updateArticleTags error:', error)
+    return { ok: false, error: 'Failed to update tags.' }
+  }
+
+  revalidatePath('/articles')
+  return { ok: true }
+}
+
+/**
+ * Read the current article_tags for a document.
+ */
+export async function getArticleTags(
+  documentId: string,
+): Promise<string[]> {
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('documents')
+    .select('article_tags')
+    .eq('id', documentId)
+    .single()
+  if (!data) return []
+  return ((data as { article_tags?: string[] }).article_tags) || []
+}
