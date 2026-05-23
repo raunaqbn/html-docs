@@ -220,7 +220,7 @@ export default async function ArtifactsPage() {
 
       {/* ── Minimal header — own brand, not HTML Docs chrome ──── */}
       <header className="sticky top-0 z-40 backdrop-blur supports-[backdrop-filter]:bg-[#FAFAF7]/90 bg-[#FAFAF7]/95">
-        <div className="mx-auto max-w-2xl px-6 sm:px-8">
+        <div className="mx-auto max-w-3xl px-6 sm:px-8">
           <div className="flex items-center justify-between py-4 border-b border-[#E8E4DC]">
             <Link href="/artifacts" className="flex items-center gap-0">
               <span className="font-serif text-[22px] font-bold tracking-tight text-[#2C2A25]">
@@ -252,7 +252,7 @@ export default async function ArtifactsPage() {
       </header>
 
       {/* ── Hero — editorial, Substack-like ──────────────────── */}
-      <section className="mx-auto max-w-2xl px-6 sm:px-8 pt-14 pb-10 text-center">
+      <section className="mx-auto max-w-3xl px-6 sm:px-8 pt-14 pb-10 text-center">
         <h1 className="font-serif text-[42px] sm:text-[52px] font-bold text-[#2C2A25] tracking-tight leading-[1.05]">
           Artifacts
         </h1>
@@ -266,7 +266,7 @@ export default async function ArtifactsPage() {
 
       {/* ── Topics strip ─────────────────────────────────────── */}
       {allTags.length > 0 && (
-        <div className="mx-auto max-w-2xl px-6 sm:px-8 pb-6">
+        <div className="mx-auto max-w-3xl px-6 sm:px-8 pb-6">
           <div className="flex items-center gap-3 overflow-x-auto py-1">
             <span className="text-[12px] font-semibold uppercase tracking-widest text-[#B5AFA5] shrink-0">
               Topics
@@ -284,12 +284,12 @@ export default async function ArtifactsPage() {
       )}
 
       {/* ── Divider ──────────────────────────────────────────── */}
-      <div className="mx-auto max-w-2xl px-6 sm:px-8">
+      <div className="mx-auto max-w-3xl px-6 sm:px-8">
         <div className="h-px bg-[#E8E4DC]" />
       </div>
 
       {/* ── Content ──────────────────────────────────────────── */}
-      <div className="mx-auto max-w-2xl px-6 sm:px-8 py-8">
+      <div className="mx-auto max-w-3xl px-6 sm:px-8 py-8">
         {articles.length === 0 ? (
           <div className="text-center py-24">
             <div className="font-serif text-[64px] mb-4 opacity-20">&#9998;</div>
@@ -328,7 +328,7 @@ export default async function ArtifactsPage() {
 
       {/* ── Footer — minimal, own brand ──────────────────────── */}
       <footer className="mt-16">
-        <div className="mx-auto max-w-2xl px-6 sm:px-8">
+        <div className="mx-auto max-w-3xl px-6 sm:px-8">
           <div className="border-t border-[#E8E4DC] py-8 flex items-center justify-between">
             <span className="font-serif text-[15px] font-semibold text-[#2C2A25]">
               Artifacts
