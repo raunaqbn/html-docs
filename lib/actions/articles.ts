@@ -25,7 +25,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('documents')
-    .select('id, title, html_content, published_slug, published_at, updated_at, owner_id, article_tags')
+    .select('id, title, html_content, published_slug, published_at, updated_at, owner_id')
     .eq('shared_to_articles', true)
     .not('published_slug', 'is', null)
     .not('published_at', 'is', null)
@@ -37,6 +37,21 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     return []
   }
 
+  // article_tags may not exist yet (pre-migration) — query separately
+  let tagsMap = new Map<string, string[]>()
+  const docIds = (data ?? []).map((d: { id: string }) => d.id)
+  if (docIds.length > 0) {
+    const { data: tagsData } = await admin
+      .from('documents')
+      .select('id, article_tags')
+      .in('id', docIds)
+    if (tagsData) {
+      for (const row of tagsData as Array<{ id: string; article_tags?: string[] }>) {
+        if (row.article_tags) tagsMap.set(row.id, row.article_tags)
+      }
+    }
+  }
+
   const docs = (data ?? []) as Array<{
     id: string
     title: string
@@ -45,7 +60,6 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     published_at: string
     updated_at: string
     owner_id: string | null
-    article_tags?: string[]
   }>
 
   // Fetch author info from auth.users for each unique owner
@@ -65,7 +79,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
 
   return docs.map((doc) => ({
     ...doc,
-    article_tags: doc.article_tags ?? [],
+    article_tags: tagsMap.get(doc.id) ?? [],
     author_name: doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null,
     author_avatar: doc.owner_id ? authorMap.get(doc.owner_id)?.avatar ?? null : null,
   }))
