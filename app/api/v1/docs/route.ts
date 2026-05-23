@@ -83,13 +83,27 @@ export async function POST(req: NextRequest) {
     const slug = await resolveSlug(req, admin, payload.title, doc.id)
 
     const now = new Date().toISOString()
+    const publishFields: Record<string, unknown> = {
+      published_slug: slug,
+      published_at: now,
+      updated_at: now,
+    }
+
+    // Apply artifact metadata if provided
+    const { artifactMeta } = payload
+    if (artifactMeta.shareToArtifacts) {
+      publishFields.shared_to_articles = true
+    }
+    if (artifactMeta.authorName) {
+      publishFields.custom_author_name = artifactMeta.authorName
+    }
+    if (artifactMeta.tags.length > 0) {
+      publishFields.article_tags = artifactMeta.tags
+    }
+
     const { error: publishError } = await admin
       .from('documents')
-      .update({
-        published_slug: slug,
-        published_at: now,
-        updated_at: now,
-      })
+      .update(publishFields)
       .eq('id', doc.id)
 
     if (publishError) {
@@ -124,6 +138,12 @@ export async function POST(req: NextRequest) {
       slug,
       editUrl,
       token: doc.shareToken,
+    }
+
+    if (artifactMeta.shareToArtifacts) {
+      response.shared_to_artifacts = true
+      response.artifacts_url = `${base}/artifacts`
+      if (artifactMeta.authorName) response.author_name = artifactMeta.authorName
     }
 
     if (userId) {

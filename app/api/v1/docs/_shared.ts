@@ -15,8 +15,15 @@ export const MAX_BODY_BYTES = 2 * 1024 * 1024 // 2 MB
 
 /** Parsed, validated document payload ready to import or replace. */
 export type ParsedDocPayload =
-  | { ok: true; html: string; title: string }
+  | { ok: true; html: string; title: string; artifactMeta: ArtifactMeta }
   | { ok: false; status: number; error: string }
+
+/** Optional metadata for sharing to the Artifacts feed. */
+export interface ArtifactMeta {
+  shareToArtifacts: boolean
+  authorName: string | null
+  tags: string[]
+}
 
 /**
  * Negotiate the request body into final HTML + a title.
@@ -35,14 +42,26 @@ export async function parseDocPayload(req: NextRequest): Promise<ParsedDocPayloa
   let title = req.nextUrl.searchParams.get('title')?.trim() || ''
   if (!title) title = req.headers.get('x-doc-title')?.trim() || ''
 
+  // Artifact metadata — headers take priority, JSON body as fallback
+  let shareToArtifacts = headerBool(req, 'x-share-to-artifacts')
+  let authorName = req.headers.get('x-author-name')?.trim() || null
+  let tags: string[] = parseHeaderTags(req.headers.get('x-article-tags'))
+
   if (contentType.includes('application/json')) {
-    let body: { html?: string; markdown?: string; title?: string }
+    let body: {
+      html?: string; markdown?: string; title?: string
+      share_to_artifacts?: boolean; author_name?: string; tags?: string[]
+    }
     try {
       body = await req.json()
     } catch {
       return { ok: false, status: 400, error: 'Invalid JSON body.' }
     }
     if (!title && typeof body.title === 'string') title = body.title.trim()
+    // JSON body fills in anything not set by headers
+    if (shareToArtifacts === false && body.share_to_artifacts === true) shareToArtifacts = true
+    if (!authorName && typeof body.author_name === 'string') authorName = body.author_name.trim() || null
+    if (!tags.length && Array.isArray(body.tags)) tags = body.tags.filter((t): t is string => typeof t === 'string').slice(0, 5)
     if (typeof body.html === 'string' && body.html.trim()) {
       rawContent = body.html
       explicitHtml = true
@@ -75,7 +94,8 @@ export async function parseDocPayload(req: NextRequest): Promise<ParsedDocPayloa
   }
 
   const html = isHtml ? rawContent : markdownToHtmlDoc(rawContent, title)
-  return { ok: true, html, title }
+  const artifactMeta: ArtifactMeta = { shareToArtifacts, authorName, tags }
+  return { ok: true, html, title, artifactMeta }
 }
 
 export function looksLikeHtmlMarkup(value: string): boolean {
@@ -128,4 +148,21 @@ export function buildDocUrl(
   if (token) query.set('token', token)
   query.set('present', '1')
   return `${base}/d/${id}?${query.toString()}`
+}
+
+
+/** Parse a boolean header value (truthy: "true", "1", "yes"). */
+function headerBool(req: NextRequest, name: string): boolean {
+  const val = (req.headers.get(name) || '').trim().toLowerCase()
+  return val === 'true' || val === '1' || val === 'yes'
+}
+
+/** Parse comma-separated tags from a header value. */
+function parseHeaderTags(value: string | null): string[] {
+  if (!value) return []
+  return value
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 5)
 }

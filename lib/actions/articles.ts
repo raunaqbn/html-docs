@@ -25,7 +25,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('documents')
-    .select('id, title, html_content, published_slug, published_at, updated_at, owner_id, custom_author_name')
+    .select('id, title, html_content, published_slug, published_at, updated_at, owner_id')
     .eq('shared_to_articles', true)
     .not('published_slug', 'is', null)
     .not('published_at', 'is', null)
@@ -37,17 +37,19 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     return []
   }
 
-  // article_tags may not exist yet (pre-migration) — query separately
+  // article_tags + custom_author_name may not exist yet (pre-migration) — query separately
   let tagsMap = new Map<string, string[]>()
+  let authorOverrides = new Map<string, string>()
   const docIds = (data ?? []).map((d: { id: string }) => d.id)
   if (docIds.length > 0) {
-    const { data: tagsData } = await admin
+    const { data: metaData } = await admin
       .from('documents')
-      .select('id, article_tags')
+      .select('id, article_tags, custom_author_name')
       .in('id', docIds)
-    if (tagsData) {
-      for (const row of tagsData as Array<{ id: string; article_tags?: string[] }>) {
+    if (metaData) {
+      for (const row of metaData as Array<{ id: string; article_tags?: string[]; custom_author_name?: string | null }>) {
         if (row.article_tags) tagsMap.set(row.id, row.article_tags)
+        if (row.custom_author_name) authorOverrides.set(row.id, row.custom_author_name)
       }
     }
   }
@@ -60,7 +62,6 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     published_at: string
     updated_at: string
     owner_id: string | null
-    custom_author_name?: string | null
   }>
 
   // Fetch author info from auth.users for each unique owner.
@@ -87,7 +88,7 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
   return docs.map((doc) => ({
     ...doc,
     article_tags: tagsMap.get(doc.id) ?? [],
-    author_name: doc.custom_author_name || (doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null),
+    author_name: authorOverrides.get(doc.id) || (doc.owner_id ? authorMap.get(doc.owner_id)?.name ?? null : null),
     author_avatar: doc.owner_id ? authorMap.get(doc.owner_id)?.avatar ?? null : null,
   }))
 }

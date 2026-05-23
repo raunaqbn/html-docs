@@ -81,6 +81,17 @@ export async function PUT(
 
     await replaceDocumentContent(admin, id, payload.html, payload.title)
 
+    // Apply artifact metadata if provided via headers or JSON body
+    const { artifactMeta } = payload
+    const artifactFields: Record<string, unknown> = {}
+    if (artifactMeta.shareToArtifacts) artifactFields.shared_to_articles = true
+    if (artifactMeta.authorName) artifactFields.custom_author_name = artifactMeta.authorName
+    if (artifactMeta.tags.length > 0) artifactFields.article_tags = artifactMeta.tags
+
+    if (Object.keys(artifactFields).length > 0) {
+      await admin.from('documents').update(artifactFields).eq('id', id)
+    }
+
     // If the doc is published, revalidate the /site/<slug> edge cache
     // so the updated content appears immediately (not after 60s TTL).
     const { data: pubInfo } = await admin
