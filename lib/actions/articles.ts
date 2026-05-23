@@ -62,19 +62,25 @@ export async function getArticles(limit = 50): Promise<ArticleItem[]> {
     owner_id: string | null
   }>
 
-  // Fetch author info from auth.users for each unique owner
+  // Fetch author info from auth.users for each unique owner.
+  // Wrapped in try/catch — auth admin API may not be available in all
+  // Supabase configurations; articles should still load without author info.
   const ownerIds = [...new Set(docs.map((d) => d.owner_id).filter(Boolean))] as string[]
   const authorMap = new Map<string, { name: string | null; avatar: string | null }>()
 
-  for (const ownerId of ownerIds) {
-    const { data: userData } = await admin.auth.admin.getUserById(ownerId)
-    if (userData?.user) {
-      const meta = userData.user.user_metadata ?? {}
-      authorMap.set(ownerId, {
-        name: meta.display_name || meta.full_name || meta.name || userData.user.email?.split('@')[0] || null,
-        avatar: meta.avatar_url || meta.picture || null,
-      })
+  try {
+    for (const ownerId of ownerIds) {
+      const { data: userData } = await admin.auth.admin.getUserById(ownerId)
+      if (userData?.user) {
+        const meta = userData.user.user_metadata ?? {}
+        authorMap.set(ownerId, {
+          name: meta.display_name || meta.full_name || meta.name || userData.user.email?.split('@')[0] || null,
+          avatar: meta.avatar_url || meta.picture || null,
+        })
+      }
     }
+  } catch (e) {
+    console.error('[articles] author lookup failed (non-fatal):', e)
   }
 
   return docs.map((doc) => ({
