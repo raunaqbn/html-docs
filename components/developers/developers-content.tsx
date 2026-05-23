@@ -502,11 +502,8 @@ export function DevelopersContent() {
             </Link>
           </div>
           <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <Link href="/learn" className={NAV_LINK}>
-              For humans
-            </Link>
-            <Link href="/agents" className={NAV_LINK}>
-              For agents
+            <Link href="/create" className={NAV_LINK}>
+              Create
             </Link>
             <Link href="/artifacts" className={NAV_LINK}>
               Artifacts
@@ -1131,7 +1128,7 @@ export function DevelopersContent() {
             <p>
               Install the one-file{' '}
               <Link
-                href="/agents"
+                href="/create#install"
                 className="font-medium text-accent hover:text-accent-deep"
               >
                 HTML Docs skill
@@ -1341,7 +1338,7 @@ export function DevelopersContent() {
                 Quickstart <ArrowRight className="size-4" />
               </a>
               <Link
-                href="/agents"
+                href="/create#install"
                 className="inline-flex items-center gap-2 rounded-lg border bg-background px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
                 style={{ borderColor: 'var(--border)' }}
               >
@@ -1358,11 +1355,8 @@ export function DevelopersContent() {
             HTML Docs — the shared canvas for you and your agents.
           </p>
           <div className="mt-2 flex justify-center gap-4 text-sm">
-            <Link href="/learn" className="text-accent hover:text-accent-deep">
-              For humans
-            </Link>
-            <Link href="/agents" className="text-accent hover:text-accent-deep">
-              For agents
+            <Link href="/create" className="text-accent hover:text-accent-deep">
+              Create
             </Link>
             <Link href="/artifacts" className="text-accent hover:text-accent-deep">
               Artifacts

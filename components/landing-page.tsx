@@ -306,16 +306,10 @@ export function LandingPage() {
           </div>
           <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
             <Link
-              href="/learn"
+              href="/create"
               className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
-              For humans
-            </Link>
-            <Link
-              href="/agents"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              For agents
+              Create
             </Link>
             <Link
               href="/artifacts"
@@ -661,7 +655,7 @@ export function LandingPage() {
               </div>
             </div>
             <Link
-              href="/agents"
+              href="/create#install"
               className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
             >
               Set up your agent
