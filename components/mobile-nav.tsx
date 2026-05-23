@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { href: '/documents', label: 'My documents', icon: FolderOpen },
   { href: '/learn', label: 'For humans', icon: BookOpen },
   { href: '/agents', label: 'For agents', icon: Bot },
-  { href: '/articles', label: 'Articles', icon: Newspaper },
+  { href: '/articles', label: 'Artifacts', icon: Newspaper },
   { href: '/developers', label: 'Developers', icon: Code },
 ]
 

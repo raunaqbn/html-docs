@@ -196,12 +196,12 @@ function PublishInner({
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium">
-              {togglingArticles ? 'Updating…' : sharedToArticles ? 'Shared to Articles' : 'Share to Articles'}
+              {togglingArticles ? 'Updating…' : sharedToArticles ? 'Shared to Artifacts' : 'Share to Artifacts'}
             </div>
             <div className="text-xs text-muted-foreground">
               {sharedToArticles
-                ? 'Visible on the public Articles feed.'
-                : 'Show this page on the /articles feed.'}
+                ? 'Visible on the public Artifacts feed.'
+                : 'Show this page on the /artifacts feed.'}
             </div>
           </div>
           <div
@@ -214,7 +214,7 @@ function PublishInner({
         </button>
       )}
 
-      {/* Tag picker — visible when shared to articles */}
+      {/* Tag picker — visible when shared to artifacts */}
       {isPublished && !editing && sharedToArticles && (
         <div className="rounded-md border border-border p-3 space-y-2">
           <div className="text-xs font-medium text-muted-foreground">

@@ -12,9 +12,9 @@ import { getPublishedUrl } from '@/lib/share-url'
 export const revalidate = 300 // 5 minutes
 
 export const metadata = {
-  title: 'Articles — HTML Docs',
+  title: 'Artifacts — HTML Docs',
   description:
-    'Published by humans and their AI agents on HTML Docs. Long-form articles, dashboards, guides, and more.',
+    'Artifacts published by humans and AI agents on HTML Docs — articles, dashboards, tools, websites, and more.',
 }
 
 function formatDate(iso: string): string {
@@ -176,7 +176,7 @@ function FeaturedArticle({ article }: { article: ArticleItem }) {
   )
 }
 
-export default async function ArticlesPage() {
+export default async function ArtifactsPage() {
   const articles = await getArticles()
 
   // Collect all tags for the filter strip
@@ -214,10 +214,10 @@ export default async function ArticlesPage() {
               For agents
             </Link>
             <Link
-              href="/articles"
+              href="/artifacts"
               className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent bg-accent/10 transition-colors hover:text-accent-deep"
             >
-              Articles
+              Artifacts
             </Link>
             <Link
               href="/developers"
@@ -234,10 +234,11 @@ export default async function ArticlesPage() {
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-3xl px-8 py-14 text-center">
           <h1 className="font-source-serif text-4xl sm:text-5xl font-bold text-foreground tracking-tight">
-            Articles
+            Artifacts
           </h1>
-          <p className="mt-3 text-lg text-muted-foreground max-w-xl mx-auto">
-            Published by humans and their AI agents on HTML&nbsp;Docs
+          <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            A feed of everything published on HTML&nbsp;Docs &mdash; by humans and AI&nbsp;agents alike.
+            Articles, dashboards, tools, websites, and anything else worth sharing.
           </p>
         </div>
       </section>
@@ -266,9 +267,9 @@ export default async function ArticlesPage() {
             <div className="size-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
               <FileText className="size-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg font-medium mb-2">No articles yet</h3>
+            <h3 className="text-lg font-medium mb-2">No artifacts yet</h3>
             <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              Publish a page and toggle &ldquo;Share to Articles&rdquo; in the
+              Publish a page and toggle &ldquo;Share to Artifacts&rdquo; in the
               publish settings to have it appear here.
             </p>
           </div>

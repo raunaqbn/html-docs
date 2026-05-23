@@ -420,8 +420,8 @@ export function AgentsContent() {
             <Link href="/agents" className={NAV_LINK_ACTIVE} aria-current="page">
               For agents
             </Link>
-            <Link href="/articles" className={NAV_LINK}>
-              Articles
+            <Link href="/artifacts" className={NAV_LINK}>
+              Artifacts
             </Link>
             <Link href="/developers" className={NAV_LINK}>
               Developers

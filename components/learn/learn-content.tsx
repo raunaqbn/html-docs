@@ -63,8 +63,8 @@ export function LearnContent() {
             <Link href="/agents" className={NAV_LINK}>
               For agents
             </Link>
-            <Link href="/articles" className={NAV_LINK}>
-              Articles
+            <Link href="/artifacts" className={NAV_LINK}>
+              Artifacts
             </Link>
             <Link href="/developers" className={NAV_LINK}>
               Developers
