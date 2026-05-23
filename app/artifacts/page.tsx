@@ -6,6 +6,7 @@ import {
 } from '@/lib/actions/articles'
 import { extractDescription, estimateReadingTime, extractCoverImage } from '@/lib/article-utils'
 import { getPublishedUrl } from '@/lib/share-url'
+import { ArtifactsHeader } from '@/components/artifacts/artifacts-header'
 
 export const revalidate = 300
 
@@ -218,38 +219,8 @@ export default async function ArtifactsPage() {
   return (
     <main className="min-h-screen" style={{ background: '#FAFAF7' }}>
 
-      {/* ── Minimal header — own brand, not HTML Docs chrome ──── */}
-      <header className="sticky top-0 z-40 backdrop-blur supports-[backdrop-filter]:bg-[#FAFAF7]/90 bg-[#FAFAF7]/95">
-        <div className="mx-auto max-w-3xl px-6 sm:px-8">
-          <div className="flex items-center justify-between py-4 border-b border-[#E8E4DC]">
-            <Link href="/artifacts" className="flex items-center gap-0">
-              <span className="font-serif text-[22px] font-bold tracking-tight text-[#2C2A25]">
-                Artifacts
-              </span>
-            </Link>
-            <div className="flex items-center gap-3">
-              <Link
-                href="/create"
-                className="text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
-              >
-                Create
-              </Link>
-              <Link
-                href="/auth/login"
-                className="text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/auth/sign-up"
-                className="inline-flex items-center rounded-full bg-[#CC785C] px-4 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#B5684E]"
-              >
-                Start writing
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      {/* ── Auth-aware header — uses shared UserMenu ──────────── */}
+      <ArtifactsHeader />
 
       {/* ── Hero — editorial, Substack-like ──────────────────── */}
       <section className="mx-auto max-w-3xl px-6 sm:px-8 pt-14 pb-10 text-center">
