@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { LogOut, Loader2, BookOpen, KeyRound } from 'lucide-react'
+import { LogOut, Loader2, BookOpen, KeyRound, Bot, Newspaper, Code } from 'lucide-react'
 import Link from 'next/link'
 
 export function UserMenu() {
@@ -85,7 +85,31 @@ export function UserMenu() {
           </div>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
+        <DropdownMenuItem asChild className="sm:hidden">
+          <Link href="/learn" className="cursor-pointer">
+            <BookOpen className="mr-2 h-4 w-4" />
+            For humans
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="sm:hidden">
+          <Link href="/agents" className="cursor-pointer">
+            <Bot className="mr-2 h-4 w-4" />
+            For agents
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="sm:hidden">
+          <Link href="/articles" className="cursor-pointer">
+            <Newspaper className="mr-2 h-4 w-4" />
+            Articles
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="sm:hidden">
+          <Link href="/developers" className="cursor-pointer">
+            <Code className="mr-2 h-4 w-4" />
+            Developers
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="hidden sm:flex">
           <Link href="/learn" className="cursor-pointer">
             <BookOpen className="mr-2 h-4 w-4" />
             For humans
