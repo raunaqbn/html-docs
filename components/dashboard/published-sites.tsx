@@ -1,9 +1,17 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Globe, Search } from 'lucide-react'
+import { useMemo, useState, useTransition } from 'react'
+import { Globe, Search, EllipsisVertical, Unplug } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { LivePill } from '@/components/dashboard/live-pill'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { unpublishDocument } from '@/lib/actions/publish'
+import { useRouter } from 'next/navigation'
 import type { Document } from '@/lib/types'
 
 interface PublishedSitesListProps {
@@ -99,47 +107,101 @@ export function PublishedSitesList({ sites }: PublishedSitesListProps) {
 function SiteCard({ doc }: { doc: Document }) {
   const slug = doc.published_slug!
   const gradient = GRADIENTS[hashString(doc.title) % GRADIENTS.length]
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+
+  const handleUnpublish = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!confirm(`Unpublish "${doc.title || 'Untitled'}"? The live URL /site/${slug} will stop working.`)) return
+    startTransition(async () => {
+      const result = await unpublishDocument(doc.id)
+      if (result.ok) {
+        router.refresh()
+      } else {
+        alert(result.error)
+      }
+    })
+  }
 
   return (
-    <a
-      href={`/documents/${doc.id}`}
-      target="_blank"
-      rel="noopener"
-      className="group block rounded-xl border border-border bg-card overflow-hidden transition-all hover:border-accent/40 hover:shadow-md hover:-translate-y-0.5"
-    >
-      {/* Preview area */}
-      <div className={`relative h-[152px] bg-gradient-to-br ${gradient} overflow-hidden`}>
-        {/* Mini browser chrome */}
-        <div className="absolute inset-2 rounded-md bg-card shadow-sm overflow-hidden border border-border/50">
-          {/* Title bar */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-muted/60 border-b border-border/50">
-            <span className="size-[6px] rounded-full bg-red-400" />
-            <span className="size-[6px] rounded-full bg-amber-400" />
-            <span className="size-[6px] rounded-full bg-emerald-400" />
-            <span className="ml-2 text-[8px] font-mono text-muted-foreground truncate">
-              html-docs.com/site/{slug}
-            </span>
-          </div>
-          {/* Fake page content */}
-          <div className="p-2.5 space-y-1.5">
-            <div className="h-[5px] rounded-full bg-muted w-[55%]" />
-            <div className="h-[3px] rounded-full bg-muted/70 w-[85%]" />
-            <div className="h-[3px] rounded-full bg-muted/70 w-[70%]" />
-            <div className="h-[3px] rounded-full bg-muted/70 w-[90%]" />
-            <div className="mt-2 grid grid-cols-3 gap-1">
-              <div className="h-[14px] rounded bg-muted/50 border border-border/30" />
-              <div className="h-[14px] rounded bg-muted/50 border border-border/30" />
-              <div className="h-[14px] rounded bg-muted/50 border border-border/30" />
+    <div className="group relative rounded-xl border border-border bg-card overflow-hidden transition-all hover:border-accent/40 hover:shadow-md hover:-translate-y-0.5">
+      {/* Preview area with real iframe */}
+      <a
+        href={`/documents/${doc.id}`}
+        target="_blank"
+        rel="noopener"
+        className="block"
+      >
+        <div className={`relative h-[152px] bg-gradient-to-br ${gradient} overflow-hidden`}>
+          <div className="absolute inset-2 rounded-md bg-card shadow-sm overflow-hidden border border-border/50">
+            {/* Title bar */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-muted/60 border-b border-border/50">
+              <span className="size-[6px] rounded-full bg-red-400" />
+              <span className="size-[6px] rounded-full bg-amber-400" />
+              <span className="size-[6px] rounded-full bg-emerald-400" />
+              <span className="ml-2 text-[8px] font-mono text-muted-foreground truncate">
+                html-docs.com/site/{slug}
+              </span>
+            </div>
+            {/* Live iframe preview */}
+            <div className="relative w-full" style={{ height: 'calc(100% - 24px)' }}>
+              <iframe
+                src={`/site/${slug}`}
+                title={doc.title || 'Preview'}
+                className="absolute top-0 left-0 border-0"
+                style={{
+                  width: '400%',
+                  height: '400%',
+                  transform: 'scale(0.25)',
+                  transformOrigin: 'top left',
+                  pointerEvents: 'none',
+                }}
+                loading="lazy"
+                sandbox="allow-same-origin"
+                tabIndex={-1}
+              />
             </div>
           </div>
         </div>
-      </div>
+      </a>
 
       {/* Card body */}
       <div className="px-4 py-3 space-y-2">
-        <h3 className="font-serif text-[15px] font-semibold text-foreground leading-snug truncate group-hover:text-accent transition-colors">
-          {doc.title || 'Untitled'}
-        </h3>
+        <div className="flex items-start justify-between gap-2">
+          <a
+            href={`/documents/${doc.id}`}
+            target="_blank"
+            rel="noopener"
+            className="flex-1 min-w-0"
+          >
+            <h3 className="font-serif text-[15px] font-semibold text-foreground leading-snug truncate group-hover:text-accent transition-colors">
+              {doc.title || 'Untitled'}
+            </h3>
+          </a>
+
+          {/* Actions menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="shrink-0 size-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors opacity-0 group-hover:opacity-100"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <EllipsisVertical className="size-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                onClick={handleUnpublish}
+                disabled={isPending}
+                className="cursor-pointer text-destructive focus:text-destructive"
+              >
+                <Unplug className="mr-2 size-4" />
+                {isPending ? 'Unpublishing...' : 'Unpublish'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
 
         <div className="flex items-center gap-2">
           <LivePill slug={slug} />
@@ -157,6 +219,6 @@ function SiteCard({ doc }: { doc: Document }) {
           })}
         </p>
       </div>
-    </a>
+    </div>
   )
 }
