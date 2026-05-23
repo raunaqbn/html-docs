@@ -3,10 +3,9 @@ import { FileText, Clock, ArrowRight } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
 import {
   getArticles,
-  extractDescription,
-  estimateReadingTime,
   type ArticleItem,
 } from '@/lib/actions/articles'
+import { extractDescription, estimateReadingTime } from '@/lib/article-utils'
 import { getPublishedUrl } from '@/lib/share-url'
 
 export const revalidate = 300 // 5 minutes
