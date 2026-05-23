@@ -56,6 +56,7 @@ const RESERVED_SLUGS = new Set([
   'sign-in',
   'sign-up',
   'about',
+  'articles',
   'pricing',
   'terms',
   'privacy',
@@ -360,4 +361,71 @@ export async function getPublishedDocStats(
     viewsLast7d,
     viewsLast24h,
   }
+}
+
+/**
+ * Toggle whether a published doc appears on the public Articles feed
+ * at /articles. The doc must already be published (published_slug +
+ * published_at set); callers should guard the toggle in the UI.
+ *
+ * Owner-gated with the standard admin override.
+ */
+export async function toggleArticleSharing(
+  documentId: string,
+  enabled: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const userClient = await createClient()
+  const {
+    data: { user },
+  } = await userClient.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to manage article sharing.' }
+
+  const admin = createAdminClient()
+  const { data: doc, error: loadError } = await admin
+    .from('documents')
+    .select('id, owner_id, published_slug, published_at')
+    .eq('id', documentId)
+    .single()
+  if (loadError || !doc) {
+    return { ok: false, error: 'Document not found.' }
+  }
+  if (doc.owner_id !== user.id && !isAdmin(user)) {
+    return { ok: false, error: 'You do not own this document.' }
+  }
+  if (enabled && (!doc.published_slug || !doc.published_at)) {
+    return { ok: false, error: 'Publish the page first before sharing to the Articles feed.' }
+  }
+
+  const { error } = await admin
+    .from('documents')
+    .update({
+      shared_to_articles: enabled,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', documentId)
+
+  if (error) {
+    console.error('[publish] toggleArticleSharing error:', error)
+    return { ok: false, error: 'Failed to update. Try again.' }
+  }
+
+  revalidatePath('/articles')
+  return { ok: true }
+}
+
+/**
+ * Read the current shared_to_articles state for a document.
+ * Used by the publish popover to show the toggle state.
+ */
+export async function getArticleSharingState(
+  documentId: string,
+): Promise<boolean> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('documents')
+    .select('shared_to_articles')
+    .eq('id', documentId)
+    .single()
+  if (error || !data) return false
+  return !!(data as { shared_to_articles?: boolean }).shared_to_articles
 }

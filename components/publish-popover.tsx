@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Check, Copy, ExternalLink, Globe, Loader2, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, Globe, Loader2, Newspaper, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   checkSlugAvailable,
@@ -34,6 +34,8 @@ import {
   suggestSlugFromTitle,
   unpublishDocument,
   validateSlug,
+  toggleArticleSharing,
+  getArticleSharingState,
   type PublishedStats,
 } from '@/lib/actions/publish'
 import { getPublishedUrl } from '@/lib/share-url'
@@ -62,6 +64,9 @@ interface PublishInnerProps {
   setValidationError: (v: string | null) => void
   setAvailability: (v: 'available' | 'taken' | 'unknown' | null) => void
   setSlugInputDirect: (v: string) => void
+  sharedToArticles: boolean
+  togglingArticles: boolean
+  handleToggleArticles: () => void
 }
 
 function PublishInner({
@@ -88,6 +93,9 @@ function PublishInner({
   setValidationError,
   setAvailability,
   setSlugInputDirect,
+  sharedToArticles,
+  togglingArticles,
+  handleToggleArticles,
 }: PublishInnerProps) {
   return (
     <>
@@ -165,6 +173,36 @@ function PublishInner({
 
       {isPublished && !editing && (
         <StatsPanel stats={stats} loading={statsLoading} />
+      )}
+
+      {isPublished && !editing && (
+        <button
+          type="button"
+          onClick={handleToggleArticles}
+          disabled={togglingArticles}
+          className="flex items-center gap-3 w-full rounded-md border border-border p-3 text-left transition-colors hover:bg-muted/50 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <div className={`flex items-center justify-center size-8 rounded-lg transition-colors ${sharedToArticles ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground'}`}>
+            <Newspaper className="size-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium">
+              {togglingArticles ? 'Updating…' : sharedToArticles ? 'Shared to Articles' : 'Share to Articles'}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {sharedToArticles
+                ? 'Visible on the public Articles feed.'
+                : 'Show this page on the /articles feed.'}
+            </div>
+          </div>
+          <div
+            className={`relative w-9 h-5 rounded-full transition-colors ${sharedToArticles ? 'bg-accent' : 'bg-secondary'}`}
+          >
+            <div
+              className={`absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${sharedToArticles ? 'translate-x-4' : 'translate-x-0.5'}`}
+            />
+          </div>
+        </button>
       )}
 
       <div className="flex items-center justify-end gap-2 pt-1">
@@ -307,6 +345,8 @@ export function PublishPopover({
   const [copied, setCopied] = useState(false)
   const [stats, setStats] = useState<PublishedStats | null>(null)
   const [statsLoading, setStatsLoading] = useState(false)
+  const [sharedToArticles, setSharedToArticles] = useState(false)
+  const [togglingArticles, setTogglingArticles] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Initialise the slug input. If the doc is already published, prefill
@@ -387,6 +427,34 @@ export function PublishPopover({
       cancelled = true
     }
   }, [open, isPublished, documentId, publishedAt])
+
+  // Load articles sharing state when popover opens on a published doc.
+  useEffect(() => {
+    if (!open || !isPublished) {
+      setSharedToArticles(false)
+      return
+    }
+    let cancelled = false
+    getArticleSharingState(documentId).then((enabled) => {
+      if (!cancelled) setSharedToArticles(enabled)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, isPublished, documentId, publishedAt])
+
+  async function handleToggleArticles() {
+    const next = !sharedToArticles
+    setTogglingArticles(true)
+    const result = await toggleArticleSharing(documentId, next)
+    setTogglingArticles(false)
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+    setSharedToArticles(next)
+    toast.success(next ? 'Added to Articles feed.' : 'Removed from Articles feed.')
+  }
 
   async function handlePublish() {
     setSubmitting(true)
@@ -485,6 +553,9 @@ export function PublishPopover({
                 setValidationError={setValidationError}
                 setAvailability={setAvailability}
                 setSlugInputDirect={setSlugInput}
+                sharedToArticles={sharedToArticles}
+                togglingArticles={togglingArticles}
+                handleToggleArticles={handleToggleArticles}
               />
             </DialogContent>
           </Dialog>
@@ -514,6 +585,9 @@ export function PublishPopover({
                 setValidationError={setValidationError}
                 setAvailability={setAvailability}
                 setSlugInputDirect={setSlugInput}
+                sharedToArticles={sharedToArticles}
+                togglingArticles={togglingArticles}
+                handleToggleArticles={handleToggleArticles}
               />
         </PopoverContent>
         )}

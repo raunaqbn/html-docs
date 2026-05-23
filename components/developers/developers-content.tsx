@@ -502,6 +502,9 @@ export function DevelopersContent() {
             <Link href="/agents" className={NAV_LINK}>
               For agents
             </Link>
+            <Link href="/articles" className={NAV_LINK}>
+              Articles
+            </Link>
             <Link href="/developers" className={NAV_LINK} aria-current="page">
               Developers
             </Link>
@@ -1354,6 +1357,9 @@ export function DevelopersContent() {
             </Link>
             <Link href="/agents" className="text-accent hover:text-accent-deep">
               For agents
+            </Link>
+            <Link href="/articles" className="text-accent hover:text-accent-deep">
+              Articles
             </Link>
             <a href="/api/v1" className="text-accent hover:text-accent-deep">
               JSON contract

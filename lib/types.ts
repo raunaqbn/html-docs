@@ -24,6 +24,10 @@ export interface Document {
   // mounted with isShared=false). Owner-only setter. See
   // scripts/sql/documents_share_can_edit.sql for the rationale.
   share_can_edit?: boolean
+  // When true AND the doc is published, the doc appears on the public
+  // Articles feed at /articles. Owner-only setter. See
+  // scripts/sql/documents_shared_to_articles.sql.
+  shared_to_articles?: boolean
   // Short, unguessable code for the clean share link at /s/<share_code>.
   // Stands in for the doc id + share_token pair. Null until the owner
   // opens the share dialog on a non-private doc. See
