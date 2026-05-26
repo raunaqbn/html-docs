@@ -12,6 +12,12 @@ const nextConfig = {
     bodySizeLimit: '25mb',
   },
   experimental: {
+    // pdfjs-dist internally does `import('./pdf.worker.mjs')` at runtime.
+    // Vercel's file tracer doesn't follow this relative dynamic import,
+    // so the worker file is missing from the deployment. Force-include it.
+    outputFileTracingIncludes: {
+      '/**': ['./node_modules/pdfjs-dist/**/*'],
+    },
   },
   // Tailwind v4's PostCSS plugin pulls in `@tailwindcss/oxide` and
   // `lightningcss`, both of which ship native Rust binaries. Turbopack can't
