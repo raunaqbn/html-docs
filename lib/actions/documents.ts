@@ -973,6 +973,40 @@ type PdfImportResult =
   | { ok: true; document: Document }
   | { ok: false; error: string }
 
+type SignedUploadResult =
+  | { ok: true; signedUrl: string; token: string; path: string }
+  | { ok: false; error: string }
+
+/**
+ * Return a signed upload URL that lets the browser push a PDF directly to
+ * Supabase Storage — bypassing the Vercel 4.5 MB serverless body-size limit.
+ *
+ * The client calls this first, uploads the file to the returned URL, then
+ * calls importPdfDocument with just the `storagePath`.
+ */
+export async function getSignedPdfUploadUrl(
+  fileName: string,
+): Promise<SignedUploadResult> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Sign in to import documents' }
+
+  const safeName = (fileName || 'upload.pdf')
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(0, 100)
+  const path = `pdf-uploads/${user.id}/${randomUUID()}-${safeName}`
+
+  const admin = createAdminClient()
+  const { data, error } = await admin.storage
+    .from('doc-images')
+    .createSignedUploadUrl(path)
+  if (error) {
+    console.error('[getSignedPdfUploadUrl] error:', error)
+    return { ok: false, error: error.message }
+  }
+  return { ok: true, signedUrl: data.signedUrl, token: data.token, path }
+}
+
 /**
  * Convert an uploaded PDF — typically an academic paper — into a polished,
  * editable HTML doc.
@@ -986,36 +1020,73 @@ type PdfImportResult =
  *
  * Requires a signed-in user: the redesign step has real AI cost and figure
  * hosting needs an authenticated upload — same gate as the Google import.
+ *
+ * Accepts either:
+ *  - `FormData` with a `file` entry (legacy path, limited to ~4.5 MB by Vercel)
+ *  - `{ storagePath: string; title?: string }` after the client uploaded the
+ *    PDF to Supabase Storage via a signed URL from getSignedPdfUploadUrl()
  */
-export async function importPdfDocument(formData: FormData): Promise<PdfImportResult> {
+export async function importPdfDocument(
+  input: FormData | { storagePath: string; title?: string },
+): Promise<PdfImportResult> {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
 
-    const file = formData.get('file')
-    if (!(file instanceof File)) throw new Error('No PDF file was provided.')
-    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
-      throw new Error('That file is not a PDF.')
-    }
-    if (file.size === 0) throw new Error('The PDF file is empty.')
-    if (file.size > PDF_IMPORT_MAX_BYTES) {
-      throw new Error(
-        `This PDF is too large. The limit is ${Math.round(PDF_IMPORT_MAX_BYTES / 1024 / 1024)}MB.`,
-      )
-    }
+    let data: Uint8Array
+    let rawTitle: string | undefined
+    let fileName: string
 
-    const rawTitle = (formData.get('title') as string | null)?.trim()
-    const data = new Uint8Array(await file.arrayBuffer())
+    if (input instanceof FormData) {
+      // Legacy FormData path (works for small PDFs under ~4.5 MB)
+      const file = input.get('file')
+      if (!(file instanceof File)) throw new Error('No PDF file was provided.')
+      if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+        throw new Error('That file is not a PDF.')
+      }
+      if (file.size === 0) throw new Error('The PDF file is empty.')
+      if (file.size > PDF_IMPORT_MAX_BYTES) {
+        throw new Error(
+          `This PDF is too large. The limit is ${Math.round(PDF_IMPORT_MAX_BYTES / 1024 / 1024)}MB.`,
+        )
+      }
+      rawTitle = (input.get('title') as string | null)?.trim() || undefined
+      fileName = file.name
+      data = new Uint8Array(await file.arrayBuffer())
+    } else {
+      // Storage-path mode: PDF was uploaded directly to Supabase Storage
+      const { storagePath, title: inputTitle } = input
+      if (!storagePath) throw new Error('No storage path provided.')
+      rawTitle = inputTitle?.trim() || undefined
+      fileName = storagePath.split('/').pop() || 'upload.pdf'
+
+      const admin = createAdminClient()
+      const { data: blob, error: dlError } = await admin.storage
+        .from('doc-images')
+        .download(storagePath)
+      if (dlError || !blob) {
+        console.error('[pdf] Storage download failed:', dlError)
+        throw new Error('Could not retrieve uploaded PDF from storage.')
+      }
+      data = new Uint8Array(await blob.arrayBuffer())
+
+      if (data.byteLength === 0) throw new Error('The PDF file is empty.')
+      if (data.byteLength > PDF_IMPORT_MAX_BYTES) {
+        throw new Error(
+          `This PDF is too large. The limit is ${Math.round(PDF_IMPORT_MAX_BYTES / 1024 / 1024)}MB.`,
+        )
+      }
+    }
 
     // --- Try the new vision pipeline first ---
     // It renders pages to images and uses GPT-4o vision for faithful
     // HTML reproduction.  Falls back to the legacy text-extraction
     // pipeline if vision is unavailable (e.g. @napi-rs/canvas missing).
     try {
-      console.log('[pdf] Attempting vision pipeline for', file.name, `(${(file.size / 1024 / 1024).toFixed(1)} MB)`)
+      console.log('[pdf] Attempting vision pipeline for', fileName, `(${(data.byteLength / 1024 / 1024).toFixed(1)} MB)`)
       const result = await visionPdfPipeline(data, {
-        customTitle: rawTitle || file.name.replace(/\.pdf$/i, '').trim(),
+        customTitle: rawTitle || fileName.replace(/\.pdf$/i, '').trim(),
         uploadImage: async (png) => uploadImportImage(png),
         onProgress: (step, detail) => {
           console.log(`[pdf-vision] ${step}: ${detail ?? ''}`)
@@ -1051,7 +1122,7 @@ export async function importPdfDocument(formData: FormData): Promise<PdfImportRe
     const title =
       rawTitle ||
       extracted.title ||
-      file.name.replace(/\.pdf$/i, '').trim() ||
+      fileName.replace(/\.pdf$/i, '').trim() ||
       'Imported PDF'
 
     const allImages = extracted.pages.flatMap((page) => page.images)

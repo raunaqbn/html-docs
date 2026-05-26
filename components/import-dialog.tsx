@@ -20,6 +20,7 @@ import {
   importFromLink,
   importDocument,
   importPdfDocument,
+  getSignedPdfUploadUrl,
 } from '@/lib/actions/documents'
 import {
   buildClipboardImportHtml,
@@ -277,11 +278,25 @@ export function ImportDialog({
     try {
       let document
       if (pdfFile) {
-        // PDF upload — parsed and AI-redesigned server-side.
-        const formData = new FormData()
-        formData.append('file', pdfFile)
-        if (title.trim()) formData.append('title', title.trim())
-        const result = await importPdfDocument(formData)
+        // Upload PDF directly to Supabase Storage via a signed URL,
+        // bypassing Vercel's ~4.5 MB serverless body-size limit.
+        // Step 1: get a signed upload URL from the server
+        const uploadResult = await getSignedPdfUploadUrl(pdfFile.name)
+        if (!uploadResult.ok) throw new Error(uploadResult.error)
+
+        // Step 2: upload the PDF directly from the browser to Supabase Storage
+        const uploadResponse = await fetch(uploadResult.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/pdf' },
+          body: pdfFile,
+        })
+        if (!uploadResponse.ok) {
+          const detail = await uploadResponse.text().catch(() => '')
+          throw new Error(`PDF upload failed (${uploadResponse.status}): ${detail || 'unknown error'}`)
+        }
+
+        // Step 3: process the uploaded PDF server-side (vision + AI pipeline)
+        const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined })
         if (!result.ok) throw new Error(result.error)
         document = result.document
       } else if (mode === 'link') {
