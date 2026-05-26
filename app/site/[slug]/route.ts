@@ -2,6 +2,103 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
 
 /**
+ * Inject Open Graph + Twitter Card meta tags into the HTML <head> so
+ * link unfurlers (WhatsApp, Telegram, Signal, iMessage, Slack, X, etc.)
+ * render a rich preview card instead of a bare URL.
+ *
+ * Extracts a description from the first paragraph of body text (strips
+ * tags, trims to ~160 chars). Points og:image at /api/og/site/<slug>
+ * which generates a branded 1200×630 card dynamically.
+ */
+function injectOpenGraphTags(
+  html: string,
+  slug: string,
+  title: string,
+  requestUrl: URL,
+): string {
+  // Build canonical URL from the request origin
+  const origin = requestUrl.origin
+  const canonicalUrl = `${origin}/site/${encodeURIComponent(slug)}`
+  const ogImageUrl = `${origin}/api/og/site/${encodeURIComponent(slug)}`
+
+  // Extract a description from the HTML body text
+  const description = extractDescription(html, title)
+
+  const safeTitle = escapeHtml(title)
+  const safeDesc = escapeHtml(description)
+
+  const ogTags = `
+    <meta property="og:title" content="${safeTitle}" />
+    <meta property="og:description" content="${safeDesc}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="${canonicalUrl}" />
+    <meta property="og:site_name" content="HTML Docs" />
+    <meta property="og:image" content="${ogImageUrl}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${safeTitle} — HTML Docs" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${safeTitle}" />
+    <meta name="twitter:description" content="${safeDesc}" />
+    <meta name="twitter:image" content="${ogImageUrl}" />
+    <meta name="description" content="${safeDesc}" />
+  `
+
+  // Inject into <head> if present; otherwise prepend
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head([^>]*)>/i, `<head$1>${ogTags}`)
+  }
+  if (/<html[^>]*>/i.test(html)) {
+    return html.replace(/<html([^>]*)>/i, `<html$1><head>${ogTags}</head>`)
+  }
+  return `<head>${ogTags}</head>\n${html}`
+}
+
+/**
+ * Pull a ~160-char description from the visible text of the HTML body.
+ * Strips all tags, collapses whitespace, and takes the first paragraph-ish
+ * chunk. Falls back to a generic description if the body is empty or
+ * script-heavy.
+ */
+function extractDescription(html: string, title: string): string {
+  // Remove <script>, <style>, and <noscript> blocks entirely
+  let text = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
+  // Strip remaining tags
+  text = text.replace(/<[^>]+>/g, ' ')
+  // Decode common HTML entities
+  text = text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+  // Collapse whitespace
+  text = text.replace(/\s+/g, ' ').trim()
+
+  if (text.length < 10) {
+    return `${title} — Published on HTML Docs`
+  }
+
+  // Trim to ~160 chars at a word boundary
+  if (text.length <= 160) return text
+  const trimmed = text.slice(0, 160)
+  const lastSpace = trimmed.lastIndexOf(' ')
+  return (lastSpace > 100 ? trimmed.slice(0, lastSpace) : trimmed) + '…'
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+/**
  * Hosted-page route — serves a published doc as a standalone HTML page at
  * /site/<slug>. The slug → document_id mapping lives in
  * documents.published_slug (unique partial index). A doc is "live" iff
@@ -30,7 +127,7 @@ export async function GET(
   const admin = createAdminClient()
   const { data: doc, error } = await admin
     .from('documents')
-    .select('id, published_at')
+    .select('id, title, published_at')
     .eq('published_slug', slug)
     .maybeSingle()
 
@@ -60,7 +157,8 @@ export async function GET(
   // human visit). Also skip when explicitly requested via ?notrack=1
   // for owner-side previews.
   const skipTracker = isPrint || url.searchParams.get('notrack') === '1'
-  const withTracker = skipTracker ? html : injectViewTracker(html, slug)
+  const withOg = injectOpenGraphTags(html, slug, doc.title || 'Untitled Document', url)
+  const withTracker = skipTracker ? withOg : injectViewTracker(withOg, slug)
   const responseHtml = isPrint ? withPrintHelpers(html) : withTracker
 
   return new Response(responseHtml, {

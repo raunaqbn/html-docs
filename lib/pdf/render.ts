@@ -58,6 +58,15 @@ export async function renderPdfPages(
     )
   }
 
+  // Pre-load pdfjs worker — same workaround as extract.ts.
+  if (!(globalThis as Record<string, unknown>).pdfjsWorker) {
+    try {
+      ;(globalThis as Record<string, unknown>).pdfjsWorker = await import(
+        'pdfjs-dist/legacy/build/pdf.worker.mjs'
+      )
+    } catch {}
+  }
+
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
 
   const loadingTask = pdfjs.getDocument({
