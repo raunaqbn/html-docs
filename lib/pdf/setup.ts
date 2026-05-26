@@ -55,26 +55,21 @@ export async function ensurePdfjsEnv(): Promise<void> {
     }
   }
 
-  // --- Fix 2: patch structuredClone for transfer failures ---
+  // --- Fix 2: strip transfer from structuredClone ---
+  // pdfjs's LoopbackPort (fake worker) calls structuredClone(obj, { transfer }).
+  // In a real web worker, transfer moves ArrayBuffer ownership across threads.
+  // In the same-thread fake worker, it detaches the ArrayBuffer then tries to
+  // clone the detached buffer, which throws DataCloneError.
+  // Fix: always clone without transfer. Slightly more memory (copy vs move)
+  // but functionally identical and avoids the detachment trap.
   const orig = globalThis.structuredClone
   if (typeof orig === 'function') {
     globalThis.structuredClone = function patchedStructuredClone<T>(
       value: T,
-      options?: StructuredSerializeOptions,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      _options?: StructuredSerializeOptions,
     ): T {
-      try {
-        return orig(value, options)
-      } catch (err: unknown) {
-        // Only retry without transfer on DataCloneError
-        if (
-          err instanceof DOMException &&
-          err.name === 'DataCloneError' &&
-          options?.transfer
-        ) {
-          return orig(value)
-        }
-        throw err
-      }
+      return orig(value)
     } as typeof structuredClone
   }
 }
