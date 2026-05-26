@@ -1,11 +1,5 @@
 'use server'
 
-// Vercel serverless maxDuration — PDF imports and AI redesigns can take
-// several minutes for large documents.  Without this, the default function
-// timeout (often 10-60 s depending on plan) causes "unexpected response"
-// errors for anything non-trivial.
-export const maxDuration = 300
-
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
