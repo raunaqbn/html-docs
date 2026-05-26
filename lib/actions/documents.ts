@@ -1,5 +1,11 @@
 'use server'
 
+// Vercel serverless maxDuration — PDF imports and AI redesigns can take
+// several minutes for large documents.  Without this, the default function
+// timeout (often 10-60 s depending on plan) causes "unexpected response"
+// errors for anything non-trivial.
+export const maxDuration = 300
+
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
@@ -1058,6 +1064,22 @@ export async function importPdfDocument(formData: FormData): Promise<PdfImportRe
     return { ok: true, document: document as Document }
   } catch (error) {
     console.error('[v0] PDF import failed:', error)
+    // Detect timeout errors specifically so the user gets actionable advice.
+    const isTimeout =
+      error instanceof DOMException && error.name === 'TimeoutError' ||
+      error instanceof Error && (
+        error.name === 'AbortError' ||
+        error.message.toLowerCase().includes('timeout') ||
+        error.message.toLowerCase().includes('timed out') ||
+        error.message.toLowerCase().includes('504') ||
+        error.message.toLowerCase().includes('function invocation')
+      )
+    if (isTimeout) {
+      return {
+        ok: false,
+        error: 'PDF conversion timed out — this document is too large or complex for the current pipeline. Try a shorter PDF, or split it into sections.',
+      }
+    }
     return {
       ok: false,
       error: error instanceof Error ? error.message : 'Failed to import this PDF.',
