@@ -2,21 +2,6 @@ import 'server-only'
 import { PNG } from 'pngjs'
 import { ensurePdfjsEnv } from './setup'
 
-// pdfjs-dist 4.x calls Promise.withResolvers, which only landed in Node 22.
-// Vercel still provisions Node 20 on some runtimes — polyfill defensively
-// before the library is imported.
-if (typeof (Promise as { withResolvers?: unknown }).withResolvers !== 'function') {
-  ;(Promise as unknown as { withResolvers: <T>() => unknown }).withResolvers = function withResolvers<T>() {
-    let resolve!: (value: T | PromiseLike<T>) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((res, rej) => {
-      resolve = res
-      reject = rej
-    })
-    return { promise, resolve, reject }
-  }
-}
-
 export interface ExtractedImage {
   /** Encoded PNG bytes, ready to upload. */
   png: Buffer

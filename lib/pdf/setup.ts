@@ -3,12 +3,16 @@ import 'server-only'
 /**
  * One-time pdfjs environment setup for Vercel serverless.
  *
- * Two problems and their fixes:
+ * Three problems and their fixes:
+ *
+ * 0. **Promise.withResolvers** — pdfjs 4.x calls Promise.withResolvers, which
+ *    only landed in Node 22. Vercel may still provision Node 20. Polyfill
+ *    defensively before any pdfjs code loads.
  *
  * 1. **Missing worker file** — pdfjs does `import('./pdf.worker.mjs')` with a
- *    relative path. Vercel's file tracer doesn't follow it, so the file is
- *    absent at runtime. pdfjs checks `globalThis.pdfjsWorker` first; we
- *    pre-import the worker via a bare specifier the bundler *does* trace.
+ *    relative path. When pdfjs-dist is bundled by Turbopack the import is
+ *    resolved at build time. As a belt-and-suspenders fallback, we also
+ *    pre-import the worker and set `globalThis.pdfjsWorker`.
  *
  * 2. **DataCloneError** — pdfjs's in-process "fake worker" uses
  *    `structuredClone(obj, { transfer })` in its LoopbackPort. Node.js's
@@ -25,6 +29,20 @@ export async function ensurePdfjsEnv(): Promise<void> {
   if (_setup) return
   _setup = true
 
+  // --- Fix 0: Promise.withResolvers polyfill (Node < 22) ---
+  if (typeof (Promise as { withResolvers?: unknown }).withResolvers !== 'function') {
+    ;(Promise as unknown as { withResolvers: <T>() => unknown }).withResolvers =
+      function withResolvers<T>() {
+        let resolve!: (value: T | PromiseLike<T>) => void
+        let reject!: (reason?: unknown) => void
+        const promise = new Promise<T>((res, rej) => {
+          resolve = res
+          reject = rej
+        })
+        return { promise, resolve, reject }
+      }
+  }
+
   // --- Fix 1: pre-load the worker module ---
   if (!(globalThis as Record<string, unknown>).pdfjsWorker) {
     try {
@@ -32,7 +50,8 @@ export async function ensurePdfjsEnv(): Promise<void> {
         'pdfjs-dist/legacy/build/pdf.worker.mjs'
       )
     } catch {
-      // Fall through — pdfjs will attempt its own import.
+      // When pdfjs-dist is bundled by Turbopack, the worker is already
+      // inlined in the chunk, so this failing is fine.
     }
   }
 

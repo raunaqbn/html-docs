@@ -22,10 +22,6 @@ const nextConfig = {
     '@tailwindcss/node',
     '@tailwindcss/oxide',
     'lightningcss',
-    // pdfjs-dist ships its own ESM build plus a worker file. Keep it external
-    // so the bundler doesn't try to chase the worker chunk — the PDF import
-    // runs it worker-less on the server (see lib/pdf/extract.ts).
-    'pdfjs-dist',
     // @napi-rs/canvas ships prebuilt native binaries for server-side canvas
     // rendering (used by the PDF vision pipeline to render pages as PNGs).
     '@napi-rs/canvas',
