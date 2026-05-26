@@ -1,5 +1,6 @@
 import 'server-only'
 import { PNG } from 'pngjs'
+import { ensurePdfjsEnv } from './setup'
 
 // pdfjs-dist 4.x calls Promise.withResolvers, which only landed in Node 22.
 // Vercel still provisions Node 20 on some runtimes — polyfill defensively
@@ -72,20 +73,7 @@ type PdfImageObject = {
  * loses the figures rather than failing the whole import.
  */
 export async function extractPdf(data: Uint8Array): Promise<ExtractedPdf> {
-  // pdfjs internally does `import('./pdf.worker.mjs')` via a relative path.
-  // On Vercel the file tracer doesn't include that file, so the import fails.
-  // pdfjs checks `globalThis.pdfjsWorker` first — pre-load the worker here
-  // using a bare specifier that the bundler *does* trace correctly.
-  if (!(globalThis as Record<string, unknown>).pdfjsWorker) {
-    try {
-      ;(globalThis as Record<string, unknown>).pdfjsWorker = await import(
-        'pdfjs-dist/legacy/build/pdf.worker.mjs'
-      )
-    } catch {
-      // If this also fails, pdfjs will attempt its own import and throw
-      // a more specific error — let it.
-    }
-  }
+  await ensurePdfjsEnv()
 
   // Imported lazily: pdfjs is heavy and only the PDF-import path needs it.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')

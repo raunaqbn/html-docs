@@ -1,6 +1,7 @@
 
+import { ensurePdfjsEnv } from './setup'
+
 /**
- * Render PDF pages to PNG images using pdfjs-dist + @napi-rs/canvas.
  *
  * This module handles the visual rendering step of the PDF vision pipeline.
  * Each page is rendered at 2x scale (for GPT-4o vision quality) and returned
@@ -58,14 +59,7 @@ export async function renderPdfPages(
     )
   }
 
-  // Pre-load pdfjs worker — same workaround as extract.ts.
-  if (!(globalThis as Record<string, unknown>).pdfjsWorker) {
-    try {
-      ;(globalThis as Record<string, unknown>).pdfjsWorker = await import(
-        'pdfjs-dist/legacy/build/pdf.worker.mjs'
-      )
-    } catch {}
-  }
+  await ensurePdfjsEnv()
 
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
 
