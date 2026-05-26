@@ -19,8 +19,14 @@ const VISION_MODEL = 'gpt-4o'
 /** Timeout per page conversion (2 minutes should be plenty for one page). */
 const PAGE_TIMEOUT_MS = 120_000
 
-/** Maximum pages to process in parallel. Balances speed vs rate limits. */
-const PARALLEL_BATCH_SIZE = 4
+/** Maximum pages to process in parallel. Keep low to stay under TPM limits. */
+const PARALLEL_BATCH_SIZE = 2
+
+/** Delay between batches to stay under rate limits (ms). */
+const BATCH_DELAY_MS = 8_000
+
+/** Maximum retries on rate-limit (429) or server error (5xx). */
+const MAX_RETRIES = 3
 
 /**
  * System prompt for the vision model. This is the core of the pipeline —
@@ -67,11 +73,14 @@ export async function convertPagesToHtml(
   const results: (VisionPageResult | null)[] = new Array(renderedPages.length).fill(null)
   let processed = 0
 
-  // Process in batches
+  // Process in batches with delay between each to respect rate limits
   for (let i = 0; i < renderedPages.length; i += PARALLEL_BATCH_SIZE) {
+    // Delay between batches (skip before the first batch)
+    if (i > 0) await sleep(BATCH_DELAY_MS)
+
     const batch = renderedPages.slice(i, i + PARALLEL_BATCH_SIZE)
     const batchResults = await Promise.allSettled(
-      batch.map(page => convertSinglePage(page, textByPage.get(page.number) ?? [], totalPages, apiKey))
+      batch.map(page => convertSinglePage(page, textByPage.get(page.number) ?? [], totalPages, apiKey, 0))
     )
 
     for (let j = 0; j < batchResults.length; j++) {
@@ -98,6 +107,7 @@ async function convertSinglePage(
   textParagraphs: string[],
   totalPages: number,
   apiKey: string,
+  attempt = 0,
 ): Promise<VisionPageResult | null> {
   const pageSize = classifyPageSize(page.widthPt, page.heightPt)
   const pageSizeLabel = pageSize === 'custom'
@@ -146,10 +156,12 @@ async function convertSinglePage(
   if (!response.ok) {
     const details = await response.text().catch(() => '')
     console.error(`[pdf-vision] OpenAI error for page ${page.number}:`, response.status, details.slice(0, 500))
-    // Retry once on 429 (rate limit) or 500+
-    if (response.status === 429 || response.status >= 500) {
-      await sleep(3000)
-      return convertSinglePage(page, textParagraphs, totalPages, apiKey)
+    // Retry with exponential backoff on 429 (rate limit) or 500+
+    if ((response.status === 429 || response.status >= 500) && attempt < MAX_RETRIES) {
+      const backoff = Math.min(5000 * Math.pow(2, attempt), 30_000)
+      console.log(`[pdf-vision] Page ${page.number} retry ${attempt + 1}/${MAX_RETRIES} after ${backoff}ms`)
+      await sleep(backoff)
+      return convertSinglePage(page, textParagraphs, totalPages, apiKey, attempt + 1)
     }
     return null
   }
