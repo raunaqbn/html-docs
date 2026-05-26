@@ -26,6 +26,9 @@ const nextConfig = {
     // so the bundler doesn't try to chase the worker chunk — the PDF import
     // runs it worker-less on the server (see lib/pdf/extract.ts).
     'pdfjs-dist',
+    // @napi-rs/canvas ships prebuilt native binaries for server-side canvas
+    // rendering (used by the PDF vision pipeline to render pages as PNGs).
+    '@napi-rs/canvas',
   ],
 }
 

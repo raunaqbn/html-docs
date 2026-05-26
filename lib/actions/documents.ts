@@ -26,6 +26,7 @@ import { randomUUID } from 'crypto'
 import { persistGenerationAppendix } from '@/lib/actions/appendix'
 import { uploadImportImage } from '@/lib/actions/images'
 import { extractPdf, type ExtractedImage, type ExtractedPage } from '@/lib/pdf/extract'
+import { visionPdfPipeline } from '@/lib/pdf/pipeline'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -1013,6 +1014,30 @@ export async function importPdfDocument(formData: FormData): Promise<PdfImportRe
     const rawTitle = (formData.get('title') as string | null)?.trim()
     const data = new Uint8Array(await file.arrayBuffer())
 
+    // --- Try the new vision pipeline first ---
+    // It renders pages to images and uses GPT-4o vision for faithful
+    // HTML reproduction.  Falls back to the legacy text-extraction
+    // pipeline if vision is unavailable (e.g. @napi-rs/canvas missing).
+    try {
+      console.log('[pdf] Attempting vision pipeline for', file.name, `(${(file.size / 1024 / 1024).toFixed(1)} MB)`)
+      const result = await visionPdfPipeline(data, {
+        customTitle: rawTitle || file.name.replace(/\.pdf$/i, '').trim(),
+        uploadImage: async (png) => uploadImportImage(png),
+        onProgress: (step, detail) => {
+          console.log(`[pdf-vision] ${step}: ${detail ?? ''}`)
+        },
+      })
+
+      console.log(`[pdf] Vision pipeline complete: ${result.visionPages} vision, ${result.fallbackPages} fallback, ${result.totalPages} total`)
+
+      const document = await importDocument(result.html, result.title, 'pdf')
+      return { ok: true, document: document as Document }
+    } catch (visionError) {
+      // If the vision pipeline fails entirely, fall through to legacy
+      console.warn('[pdf] Vision pipeline failed, falling back to legacy text pipeline:', visionError)
+    }
+
+    // --- Legacy fallback: text extraction + AI redesign ---
     let extracted
     try {
       extracted = await extractPdf(data)
@@ -1035,9 +1060,6 @@ export async function importPdfDocument(formData: FormData): Promise<PdfImportRe
       file.name.replace(/\.pdf$/i, '').trim() ||
       'Imported PDF'
 
-    // Host every extracted figure first, then assemble a source document that
-    // interleaves each page's text and figures in reading order. Failed
-    // uploads are dropped — a missing figure shouldn't fail the whole import.
     const allImages = extracted.pages.flatMap((page) => page.images)
     const urlByImage = new Map<ExtractedImage, string>()
     const uploads = await Promise.all(
