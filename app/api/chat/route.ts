@@ -194,10 +194,11 @@ export async function POST(req: Request) {
     sourcesBlock,
     knowledgeBlock,
     'How to behave:',
-    '- You have THREE tools:',
+    '- You have FOUR tools:',
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
+    '  • addComments — ADD review comments that highlight specific text passages. Use when the user asks you to "review", "critique", "give feedback", "check", "proofread", or "comment on" the document. For each comment, pick a specific text passage (verbatim substring from a block) and write a constructive comment. Aim for 3-8 comments covering different aspects (clarity, accuracy, tone, structure, missing info). Each comment must reference a real regionKey and a real substring of that block\'s content.',
     '- When ATTACHED SOURCES are present above, use them to inform your responses and edits. Reference specific content from attached sources when relevant. If the user asks you to incorporate content from an attached source, use proposeEdits or insertBlocks to add it to the document.',
     '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
     '- Picking the anchor for insertBlocks: if the user has a current selection, insert AFTER its region. Otherwise pick the most plausible spot (end of relevant section, or end of document).',
@@ -315,6 +316,35 @@ export async function POST(req: Request) {
             .describe('One short sentence (max 12 words) explaining what is being added.')
             .optional(),
         }),
+      }),
+      addComments: tool({
+        description:
+          'Add review comments to specific parts of the document. Use when the user asks you to review, critique, give feedback, check, or proofread the document. Each comment highlights a specific text passage and adds a review note. Comments appear in the document\'s comments panel. Pick 3-8 specific passages and write constructive, actionable feedback for each.',
+        inputSchema: z.object({
+          comments: z
+            .array(
+              z.object({
+                regionKey: z
+                  .string()
+                  .describe(
+                    'The region_key of the block containing the text to comment on. Must match a key from the keyed document above.',
+                  ),
+                selectedText: z
+                  .string()
+                  .describe(
+                    'The exact text to highlight within that block. Must be a verbatim substring of the block\'s visible text content (strip HTML tags when matching). Keep it to a phrase or sentence — enough to identify the passage.',
+                  ),
+                comment: z
+                  .string()
+                  .describe(
+                    'The review comment/feedback about the selected text. Be specific and constructive — suggest improvements, flag issues, or ask clarifying questions.',
+                  ),
+              }),
+            )
+            .min(1),
+        }),
+        // Client tool — the chat panel creates the comments via server
+        // action and renders a summary card.
       }),
     },
   })

@@ -3385,24 +3385,35 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <Sparkles className="size-4" />
             </button>
 
-            {/* Publish — no visible trigger here; opened from the Tools
-                menu (and the ?publish=1 deep link). The popover anchors to
-                this point in the header. */}
+            {/* Publish to web */}
             {!isShared && (
-              <PublishPopover
-                hideTrigger
-                open={publishOpen}
-                onOpenChange={setPublishOpen}
-                documentId={document.id}
-                documentTitle={document.title}
-                documentContent={document.html_content}
-                publishedSlug={publishedSlug}
-                publishedAt={publishedAt}
-                onPublishedChange={(slug, at) => {
-                  setPublishedSlug(slug)
-                  setPublishedAt(at)
-                }}
-              />
+              <>
+                <button
+                  onClick={() => setPublishOpen(true)}
+                  className={`p-2 rounded-full transition-colors ${
+                    publishedSlug
+                      ? 'text-emerald-600 hover:bg-emerald-50'
+                      : 'hover:bg-secondary text-muted-foreground'
+                  }`}
+                  title={publishedSlug ? 'Published — manage' : 'Publish to the web'}
+                >
+                  <Globe className="size-4" />
+                </button>
+                <PublishPopover
+                  hideTrigger
+                  open={publishOpen}
+                  onOpenChange={setPublishOpen}
+                  documentId={document.id}
+                  documentTitle={document.title}
+                  documentContent={document.html_content}
+                  publishedSlug={publishedSlug}
+                  publishedAt={publishedAt}
+                  onPublishedChange={(slug, at) => {
+                    setPublishedSlug(slug)
+                    setPublishedAt(at)
+                  }}
+                />
+              </>
             )}
 
             {/* Share button */}
@@ -3644,6 +3655,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 } catch (e) {
                   console.error('[document-viewer] post-insert refetch failed:', e)
                 }
+              }}
+              onCommentsAdded={() => {
+                // Refresh comments and open the comments panel
+                fetchCommentData()
+                setActivePanel('comments')
               }}
             />
           </aside>

@@ -33,6 +33,8 @@ import {
   AtSign,
   BookOpen,
   Hash,
+  Eye,
+  MessageSquare,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -50,6 +52,7 @@ import { getDocumentForChat } from '@/lib/ai/document-context'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
+import { createComment } from '@/lib/actions/comments'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -63,6 +66,14 @@ type InsertBlocksInput = {
   afterRegionKey: string
   blocks: Array<{ tag: string; html: string }>
   rationale?: string
+}
+
+type AddCommentsInput = {
+  comments: Array<{
+    regionKey: string
+    selectedText: string
+    comment: string
+  }>
 }
 
 type ToolPart = {
@@ -96,6 +107,9 @@ interface ChatPanelProps {
    *  not just region content, so we can't optimistically patch like
    *  edits — easiest correct path is to reload the doc once. */
   onBlocksInserted?: () => void
+  /** Called after addComments tool creates review comments. The parent
+   *  should refetch comments and open the comments panel. */
+  onCommentsAdded?: () => void
 }
 
 export function ChatPanel({
@@ -105,6 +119,7 @@ export function ChatPanel({
   onClose,
   onEditApplied,
   onBlocksInserted,
+  onCommentsAdded,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -621,9 +636,39 @@ export function ChatPanel({
             </Button>
           )}
         </div>
-        <p className="text-[10px] text-muted-foreground mt-1.5 px-1">
-          Suggestions land as accept/reject cards — Docsmith never edits the doc directly.
-        </p>
+        <div className="flex items-center gap-2 mt-1.5 px-1">
+          <button
+            onClick={async () => {
+              if (isStreaming) return
+              const reviewPrompt = 'Review this document and add comments on areas that could be improved — focus on clarity, structure, tone, and any gaps.'
+              try {
+                contextPromiseRef.current = null
+                const documentContext = await getContext()
+                sendMessage(
+                  { text: reviewPrompt },
+                  {
+                    body: {
+                      documentId,
+                      documentContext,
+                      selection: activeSelection,
+                    },
+                  },
+                )
+              } catch (e) {
+                console.error('[chat-panel] review send failed:', e)
+              }
+            }}
+            disabled={isStreaming}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-50"
+            title="Ask Docsmith to review the document and add comments"
+          >
+            <Eye className="size-3" />
+            Review doc
+          </button>
+          <p className="text-[10px] text-muted-foreground flex-1">
+            Suggestions land as accept/reject cards — Docsmith never edits the doc directly.
+          </p>
+        </div>
       </div>
     </div>
   )
@@ -722,6 +767,25 @@ function MessageView({
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAcceptInsert(toolCallId, input)}
                 onReject={() => onReject(toolCallId)}
+              />
+            )
+          }
+          if (part.type === 'tool-addComments') {
+            const tp = part as ToolPart
+            const input = tp.input as AddCommentsInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.comments?.length) return null
+            return (
+              <AddCommentsCard
+                key={i}
+                toolCallId={toolCallId}
+                input={input}
+                documentId={documentId}
+                applied={acceptedToolIds.has(toolCallId)}
+                onApplied={() => {
+                  setAcceptedToolIds((s) => new Set(s).add(toolCallId))
+                  onCommentsAdded?.()
+                }}
               />
             )
           }
@@ -906,6 +970,105 @@ function InsertBlocksCard({
       ) : (
         <p className="text-[11px] font-medium text-muted-foreground">
           {accepted ? 'Added' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function AddCommentsCard({
+  toolCallId,
+  input,
+  documentId,
+  applied,
+  onApplied,
+}: {
+  toolCallId: string
+  input: AddCommentsInput
+  documentId: string
+  applied: boolean
+  onApplied: () => void
+}) {
+  const [applying, setApplying] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [addedCount, setAddedCount] = useState(0)
+
+  const handleApply = useCallback(async () => {
+    setApplying(true)
+    setError(null)
+    let successCount = 0
+    for (const c of input.comments) {
+      try {
+        await createComment(
+          documentId,
+          c.regionKey,
+          c.comment,
+          undefined, // no parentId
+          c.selectedText,
+        )
+        successCount++
+      } catch (e) {
+        console.error('[addComments] failed to create comment:', e)
+      }
+    }
+    setAddedCount(successCount)
+    if (successCount === 0) {
+      setError('Failed to add comments')
+      setApplying(false)
+      return
+    }
+    setApplying(false)
+    onApplied()
+  }, [input, documentId, onApplied])
+
+  return (
+    <div className="rounded-lg border border-border bg-card p-3 space-y-2">
+      <div className="flex items-center gap-2">
+        <MessageSquare className="size-4 text-accent" />
+        <span className="text-xs font-medium">
+          {applied
+            ? `Added ${addedCount} review comment${addedCount === 1 ? '' : 's'}`
+            : `${input.comments.length} review comment${input.comments.length === 1 ? '' : 's'}`}
+        </span>
+      </div>
+
+      {/* Preview of comments */}
+      <div className="space-y-1.5 max-h-40 overflow-y-auto">
+        {input.comments.map((c, i) => (
+          <div key={i} className="text-[11px] rounded bg-muted/50 px-2 py-1.5 space-y-0.5">
+            {c.selectedText && (
+              <p className="text-muted-foreground italic truncate">
+                &ldquo;{c.selectedText.length > 60 ? c.selectedText.slice(0, 57) + '…' : c.selectedText}&rdquo;
+              </p>
+            )}
+            <p className="text-foreground">{c.comment}</p>
+          </div>
+        ))}
+      </div>
+
+      {error && (
+        <p className="text-[11px] text-destructive">{error}</p>
+      )}
+
+      {!applied ? (
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            onClick={handleApply}
+            disabled={applying}
+            className="h-7 px-3 gap-1 bg-accent text-white hover:bg-accent-deep"
+          >
+            {applying ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Check className="size-3" />
+            )}
+            {applying ? 'Adding…' : 'Add comments'}
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-emerald-600">
+          Comments added — open the Comments panel to see them.
         </p>
       )}
     </div>

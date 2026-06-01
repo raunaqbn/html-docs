@@ -559,6 +559,16 @@ export function ShadowDomViewer({
     if (needsMermaidInjection) {
       shadowContent += '\n<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"><\/script>'
     }
+    // Strip inline mermaid.initialize() scripts — they execute before the
+    // CDN loads (reactivated scripts don't preserve parser-blocking order)
+    // causing "mermaid is not defined" errors. We call mermaid.run()
+    // explicitly after the CDN loads in the DCL handler below.
+    if (hasMermaidBlocks || hasMermaidScript || needsMermaidInjection) {
+      shadowContent = shadowContent.replace(
+        /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?mermaid\.initialize[\s\S]*?<\/script>/gi,
+        '<!-- mermaid.initialize stripped by html-docs (handled by shadow DOM shim) -->'
+      )
+    }
     const needsShim = hasInlineScripts || hasExternalCdnScripts || needsMermaidInjection
     // Detect the Tailwind Play CDN script. If it survived to render time,
     // the server-side precompile didn't replace it (either it failed or the
@@ -661,6 +671,30 @@ export function ShadowDomViewer({
     if (needsShim) {
       const fire = () => {
         ;(window as Record<string, unknown>).__fireShadowDCL__?.()
+
+        // Explicitly render mermaid diagrams after all scripts have loaded.
+        // Mermaid's startOnLoad relies on DOMContentLoaded + querySelectorAll
+        // which can fail in shadow DOM due to timing (inline mermaid.initialize()
+        // runs before the CDN loads) and scoping issues. Instead, we call
+        // mermaid.run() directly with the actual shadow DOM elements.
+        if (hasMermaidBlocks || needsMermaidInjection) {
+          const mermaidGlobal = (window as Record<string, any>).mermaid
+          if (mermaidGlobal) {
+            try {
+              // Disable auto-init to prevent double-rendering
+              mermaidGlobal.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' })
+              const mermaidEls = shadowRoot.querySelectorAll('.mermaid')
+              if (mermaidEls.length > 0) {
+                // mermaid v11+ uses run({ nodes }), v10 uses run({ querySelector })
+                mermaidGlobal.run({ nodes: Array.from(mermaidEls) }).catch((e: unknown) => {
+                  console.warn('[html-docs] mermaid.run() failed, trying init fallback:', e)
+                })
+              }
+            } catch (e) {
+              console.warn('[html-docs] mermaid rendering failed:', e)
+            }
+          }
+        }
       }
       if (extScriptLoads.length === 0) {
         setTimeout(fire, 0)
