@@ -359,6 +359,28 @@ export function PdfViewer({
     }
   }, [onSelectionChange, onContextMenu])
 
+  // Re-apply comment highlights when they change (new comment added,
+  // active comment changed, etc.). Runs across all rendered pages.
+  useEffect(() => {
+    if (!commentHighlights || !pdfDoc) return
+
+    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+      const textLayerDiv = textLayerRefs.current.get(pageNum)
+      if (!textLayerDiv) continue
+
+      // Clear existing highlights
+      textLayerDiv.querySelectorAll('.pdf-comment-highlight').forEach((el) => {
+        el.classList.remove('pdf-comment-highlight', 'active')
+        // Remove old click handlers by cloning
+        const clone = el.cloneNode(true)
+        el.parentNode?.replaceChild(clone, el)
+      })
+
+      // Apply fresh highlights
+      applyHighlights(textLayerDiv, pageNum, commentHighlights, onCommentHighlightClick, activeHighlightCommentId)
+    }
+  }, [commentHighlights, activeHighlightCommentId, onCommentHighlightClick, pdfDoc, totalPages])
+
   // Zoom controls
   const handleZoomIn = () => {
     setFitWidth(false)
@@ -514,7 +536,6 @@ export function PdfViewer({
       {/* Text layer styles */}
       <style jsx global>{`
         .pdf-text-layer {
-          opacity: 0.25;
           line-height: 1;
         }
         .pdf-text-layer span {
@@ -524,20 +545,21 @@ export function PdfViewer({
           color: transparent;
         }
         .pdf-text-layer span::selection {
-          background: rgba(59, 130, 246, 0.4);
+          background: rgba(59, 130, 246, 0.3);
           color: transparent;
         }
         .pdf-text-layer span::-moz-selection {
-          background: rgba(59, 130, 246, 0.4);
+          background: rgba(59, 130, 246, 0.3);
           color: transparent;
         }
         .pdf-text-layer .pdf-comment-highlight {
-          background: rgba(250, 204, 21, 0.35);
+          background: rgba(250, 204, 21, 0.4) !important;
           border-radius: 2px;
           cursor: pointer;
+          mix-blend-mode: multiply;
         }
         .pdf-text-layer .pdf-comment-highlight.active {
-          background: rgba(250, 204, 21, 0.6);
+          background: rgba(250, 204, 21, 0.65) !important;
         }
       `}</style>
     </div>
