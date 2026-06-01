@@ -4,7 +4,11 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
-import { preRenderMermaidForHtml } from '@/lib/mermaid-prerender'
+// Mermaid diagrams render client-side via the allowlisted CDN script.
+// The server-side Kroki pre-render (preRenderMermaidForHtml) was removed
+// because Kroki silently fails on many valid diagrams, leaving raw syntax
+// as text. The mermaid CDN is on SCRIPT_SRC_ALLOWLIST so the <script>
+// survives sanitization and renders in the shadow DOM / iframe viewer.
 import { isAdmin } from '@/lib/auth/admin'
 import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
@@ -1322,14 +1326,12 @@ export async function importDocument(
       }
     }
 
-    // Pre-render Mermaid diagrams to inline SVGs before sanitization strips
-    // the Mermaid CDN script tag.
-    const mermaidRendered = await preRenderMermaidForHtml(importHtml)
+    // Mermaid CDN script is allowlisted — renders client-side in the viewer.
 
     // Replace Tailwind CDN <script> with a precompiled <style> block before
     // parsing — shadow DOM is invisible to the CDN's runtime class scanner,
     // so without this the imported doc loses every Tailwind utility.
-    const preparedHtml = await precompileTailwindForHtml(mermaidRendered)
+    const preparedHtml = await precompileTailwindForHtml(importHtml)
 
     const { shellHtml, regions } = parseHtml(preparedHtml, {
       // Preserve inline <script> blocks for user-supplied HTML (paste/upload)
@@ -1887,8 +1889,7 @@ export async function generateDocumentWithAi(
   // <title>/<h1> so generated docs land on the dashboard with a useful
   // name instead of "Untitled".
   const title = customTitle?.trim() || extractTitle(generatedHtml)
-  const mermaidRendered = await preRenderMermaidForHtml(generatedHtml)
-  const preparedHtml = await precompileTailwindForHtml(mermaidRendered)
+  const preparedHtml = await precompileTailwindForHtml(generatedHtml)
   // The injected scroll-spy script is the only inline script we ship in
   // generated docs; allowInlineScripts preserves it through the parser.
   const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
@@ -2148,31 +2149,9 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
     }
   }
 
-  // Lazy migration: pre-render Mermaid diagrams for docs imported before
-  // the preRenderMermaidForHtml step existed. Same pattern as Tailwind.
-  if (
-    typeof document.html_content === 'string' &&
-    /class\s*=\s*["'][^"']*\bmermaid\b/i.test(document.html_content)
-  ) {
-    try {
-      const migrated = await preRenderMermaidForHtml(document.html_content)
-      if (migrated !== document.html_content) {
-        const admin = createAdminClient()
-        const { error: writeError } = await admin
-          .from('documents')
-          .update({ html_content: migrated })
-          .eq('id', id)
-        if (writeError) {
-          console.error('[v0] mermaid auto-migration persist failed:', writeError)
-        } else {
-          console.log(`[v0] auto-migrated mermaid for doc ${id}`)
-        }
-        document.html_content = migrated
-      }
-    } catch (e) {
-      console.error('[v0] mermaid auto-migration failed:', e)
-    }
-  }
+  // Mermaid diagrams now render client-side via the allowlisted CDN script.
+  // No lazy migration needed — the original <script> + <div class="mermaid">
+  // pattern works as-is once the sanitizer passes the CDN src through.
 
   let regions: EditableRegion[] = []
   try {
@@ -2784,8 +2763,7 @@ export async function redetectRegions(documentId: string) {
   // "redetect regions" on an old broken doc rebuilds the shell but leaves
   // the unprocessed CDN script intact, so the doc still renders unstyled.
   // No-op if the script's already been replaced.
-  const mermaidRendered2 = await preRenderMermaidForHtml(fullHtml)
-  const preparedHtml = await precompileTailwindForHtml(mermaidRendered2)
+  const preparedHtml = await precompileTailwindForHtml(fullHtml)
 
   // Re-parse with latest parser. Preserve inline scripts — the document
   // already lives in our database, so we trust its existing content
@@ -3050,8 +3028,7 @@ export async function beautifyDocument(
       redesignedHtml = injectTrustedSlideNavigation(redesignedHtml)
     }
 
-    const mermaidRendered3 = await preRenderMermaidForHtml(redesignedHtml)
-    const preparedHtml = await precompileTailwindForHtml(mermaidRendered3)
+    const preparedHtml = await precompileTailwindForHtml(redesignedHtml)
     const { shellHtml, regions: newRegions } = parseHtml(preparedHtml, {
       allowInlineScripts: template === 'slide-deck',
     })

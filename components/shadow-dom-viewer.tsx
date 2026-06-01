@@ -529,6 +529,22 @@ export function ShadowDomViewer({
     // scripts (Chart.js, Tailwind, etc.) have finished loading — otherwise
     // initChart() runs before `Chart` is defined and throws.
     const hasInlineScripts = /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(fullHtml)
+    // Detect external CDN scripts that need shadow-root DOM access (e.g.
+    // Mermaid auto-init scans for .mermaid elements via querySelectorAll).
+    // The shim must be present even if there are no inline scripts.
+    const hasExternalCdnScripts = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*(?:mermaid|chart\.js|alpine)/i.test(fullHtml)
+    // Legacy docs imported while Kroki pre-render was active had their
+    // mermaid CDN <script> stripped. If we detect .mermaid blocks but no
+    // mermaid script, inject the CDN tag so diagrams render client-side.
+    const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(fullHtml)
+    const hasMermaidScript = /mermaid/i.test(
+      (fullHtml.match(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*["']/gi) || []).join('')
+    )
+    const needsMermaidInjection = hasMermaidBlocks && !hasMermaidScript
+    if (needsMermaidInjection) {
+      shadowContent += '\n<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"><\/script>'
+    }
+    const needsShim = hasInlineScripts || hasExternalCdnScripts || needsMermaidInjection
     // Detect the Tailwind Play CDN script. If it survived to render time,
     // the server-side precompile didn't replace it (either it failed or the
     // doc was imported before the precompile existed). The runtime fallback
@@ -537,7 +553,7 @@ export function ShadowDomViewer({
     // need to flag it so we can strip the inert script from the shadow tree.
     const hasTailwindCdn = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i.test(fullHtml)
     needsTailwindBridgeRef.current = hasTailwindCdn
-    if (hasInlineScripts) {
+    if (needsShim) {
       ;(document as Record<string, unknown>).__currentShadowRoot__ = shadowRoot
 
       shadowContent =
@@ -597,7 +613,7 @@ export function ShadowDomViewer({
       if (oldScript.textContent) newScript.textContent = oldScript.textContent
 
       // Track async load of external CDN scripts so we know when to fire DCL.
-      if (hasInlineScripts && newScript.src && !newScript.hasAttribute('data-html-docs-shim')) {
+      if (needsShim && newScript.src && !newScript.hasAttribute('data-html-docs-shim')) {
         extScriptLoads.push(
           new Promise<void>(resolve => {
             newScript.addEventListener('load', () => resolve())
@@ -627,7 +643,7 @@ export function ShadowDomViewer({
     // Once all external CDN scripts have loaded, fire the deferred
     // DOMContentLoaded callbacks collected by the shim. A 10 s safety
     // timeout fires it anyway in case a load event never comes.
-    if (hasInlineScripts) {
+    if (needsShim) {
       const fire = () => {
         ;(window as Record<string, unknown>).__fireShadowDCL__?.()
       }
