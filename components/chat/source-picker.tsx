@@ -93,7 +93,7 @@ export function SourcePicker({
             // Fetch preview asynchronously; don't block selection
             const preview = await getDocumentPreview(doc.id).catch(() => '')
             onSelect({ type: 'document', documentId: doc.id, title: doc.title, preview })
-          }}}
+          }}
           onBack={() => setMode('menu')}
         />
       )}
