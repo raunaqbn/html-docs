@@ -265,6 +265,29 @@ article[data-blank-doc] figure:has(img[src=""])::before {
   font-size: 0.9em;
 }
 
+/* Tables */
+article[data-blank-doc] table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 12px 0;
+  font-size: 0.92em;
+}
+article[data-blank-doc] th,
+article[data-blank-doc] td {
+  padding: 10px 14px;
+  border: 1px solid rgba(55, 53, 47, 0.12);
+  vertical-align: top;
+  min-width: 80px;
+  text-align: left;
+}
+article[data-blank-doc] th {
+  font-weight: 600;
+  background: rgba(55, 53, 47, 0.04);
+}
+article[data-blank-doc] tr:hover td {
+  background: rgba(55, 53, 47, 0.02);
+}
 article[data-blank-doc] iframe {
   width: 100%;
   border: 1px solid rgba(55, 53, 47, 0.12);

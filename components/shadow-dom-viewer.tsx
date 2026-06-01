@@ -322,10 +322,28 @@ export function ShadowDomViewer({
           
           /* Tables scroll horizontally */
           .shadow-content table {
-            display: block;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            max-width: 100%;
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+          }
+          /* Horizontal scroll wrapper for tables that overflow */
+          @media (max-width: 768px) {
+            .shadow-content table {
+              display: block;
+              overflow-x: auto;
+              -webkit-overflow-scrolling: touch;
+            }
+          }
+          .shadow-content th,
+          .shadow-content td {
+            padding: 8px 12px;
+            vertical-align: top;
+            min-width: 80px;
+          }
+          .shadow-content th {
+            text-align: left;
+            font-weight: 600;
           }
           
           /* Code blocks scroll */
