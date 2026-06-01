@@ -688,6 +688,16 @@ export function ShadowDomViewer({
               mermaidGlobal.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' })
               const mermaidEls = shadowRoot.querySelectorAll('.mermaid')
               if (mermaidEls.length > 0) {
+                // Strip editable region wiring from mermaid blocks — existing
+                // documents may have them stored as regions. Mermaid replaces
+                // the inner content with SVG which conflicts with contenteditable.
+                mermaidEls.forEach((el) => {
+                  const htmlEl = el as HTMLElement
+                  htmlEl.removeAttribute('contenteditable')
+                  htmlEl.removeAttribute('data-editable-region')
+                  // Remove the editing outline/hover styles
+                  htmlEl.style.cursor = 'default'
+                })
                 // mermaid v11+ uses run({ nodes }), v10 uses run({ querySelector })
                 mermaidGlobal.run({ nodes: Array.from(mermaidEls) }).catch((e: unknown) => {
                   console.warn('[html-docs] mermaid.run() failed, trying init fallback:', e)

@@ -206,6 +206,8 @@ export function parseHtml(
     const $el = $(el)
     if ($el.attr('data-editable-region')) return
     if (isInsideSkipParent($el)) return
+    // Skip mermaid diagram blocks — rendered by the mermaid library at runtime
+    if (/\bmermaid\b/.test(($el.attr('class') || '').toLowerCase())) return
 
     const innerHtml = $el.html() ?? ''
     if (!innerHtml.trim()) return
@@ -255,6 +257,12 @@ export function parseHtml(
 
     // Skip if any ancestor is a skip-parent (script/style/head/etc.)
     if (isInsideSkipParent($el)) continue
+
+    // Skip mermaid diagram blocks — they contain diagram definitions that
+    // the mermaid library renders into SVG at runtime. Making them editable
+    // regions interferes with the SVG replacement and shows blank boxes.
+    const elClasses = ($el.attr('class') || '').toLowerCase()
+    if (/\bmermaid\b/.test(elClasses)) continue
 
     // Skip if any ancestor is already an editable region
     if ($el.parents('[data-editable-region]').length > 0) continue
