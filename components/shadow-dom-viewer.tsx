@@ -552,27 +552,23 @@ export function ShadowDomViewer({
       )
     }
     const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(shadowContent)
-    // Check shadowContent (not fullHtml) — the mermaid CDN script may be in
-    // <head> which is stripped when we extract body content. If the script
-    // isn't in shadowContent, we must inject it regardless of fullHtml.
-    const hasMermaidScript = /mermaid/i.test(
-      (shadowContent.match(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*["']/gi) || []).join('')
-    )
-    const needsMermaidInjection = hasMermaidBlocks && !hasMermaidScript
-    if (needsMermaidInjection) {
-      shadowContent += '\n<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"><\/script>'
-    }
-    // Strip inline mermaid.initialize() scripts — they execute before the
-    // CDN loads (reactivated scripts don't preserve parser-blocking order)
-    // causing "mermaid is not defined" errors. We call mermaid.run()
-    // explicitly after the CDN loads in the DCL handler below.
-    if (hasMermaidBlocks || hasMermaidScript || needsMermaidInjection) {
+    // Mermaid rendering in shadow DOM uses a hidden iframe approach (see
+    // the fire() callback below), so we DON'T inject the mermaid CDN into
+    // the shadow DOM. Instead, strip any mermaid scripts from shadowContent
+    // to prevent broken auto-init attempts.
+    if (hasMermaidBlocks) {
+      // Strip mermaid CDN script tags (if they ended up in body content)
+      shadowContent = shadowContent.replace(
+        /<script\b[^>]*\bsrc\s*=\s*["'][^"']*mermaid[^"']*["'][^>]*>[\s\S]*?<\/script>/gi,
+        '<!-- mermaid CDN stripped (rendered via iframe) -->'
+      )
+      // Strip inline mermaid.initialize() scripts
       shadowContent = shadowContent.replace(
         /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?mermaid\.initialize[\s\S]*?<\/script>/gi,
-        '<!-- mermaid.initialize stripped by html-docs (handled by shadow DOM shim) -->'
+        '<!-- mermaid.initialize stripped (rendered via iframe) -->'
       )
     }
-    const needsShim = hasInlineScripts || hasExternalCdnScripts || needsMermaidInjection
+    const needsShim = hasInlineScripts || hasExternalCdnScripts
     // Detect the Tailwind Play CDN script. If it survived to render time,
     // the server-side precompile didn't replace it (either it failed or the
     // doc was imported before the precompile existed). The runtime fallback
@@ -674,46 +670,96 @@ export function ShadowDomViewer({
     if (needsShim) {
       const fire = () => {
         ;(window as Record<string, unknown>).__fireShadowDCL__?.()
-
-        // Explicitly render mermaid diagrams after all scripts have loaded.
-        // Mermaid's startOnLoad relies on DOMContentLoaded + querySelectorAll
-        // which can fail in shadow DOM due to timing (inline mermaid.initialize()
-        // runs before the CDN loads) and scoping issues. Instead, we call
-        // mermaid.run() directly with the actual shadow DOM elements.
-        if (hasMermaidBlocks || needsMermaidInjection) {
-          const mermaidGlobal = (window as Record<string, any>).mermaid
-          if (mermaidGlobal) {
-            try {
-              // Disable auto-init to prevent double-rendering
-              mermaidGlobal.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' })
-              const mermaidEls = shadowRoot.querySelectorAll('.mermaid')
-              if (mermaidEls.length > 0) {
-                // Strip editable region wiring from mermaid blocks — existing
-                // documents may have them stored as regions. Mermaid replaces
-                // the inner content with SVG which conflicts with contenteditable.
-                mermaidEls.forEach((el) => {
-                  const htmlEl = el as HTMLElement
-                  htmlEl.removeAttribute('contenteditable')
-                  htmlEl.removeAttribute('data-editable-region')
-                  // Remove the editing outline/hover styles
-                  htmlEl.style.cursor = 'default'
-                })
-                // mermaid v11+ uses run({ nodes }), v10 uses run({ querySelector })
-                mermaidGlobal.run({ nodes: Array.from(mermaidEls) }).catch((e: unknown) => {
-                  console.warn('[html-docs] mermaid.run() failed, trying init fallback:', e)
-                })
-              }
-            } catch (e) {
-              console.warn('[html-docs] mermaid rendering failed:', e)
-            }
-          }
-        }
       }
       if (extScriptLoads.length === 0) {
         setTimeout(fire, 0)
       } else {
         Promise.all(extScriptLoads).then(fire)
         setTimeout(fire, 10_000) // safety fallback
+      }
+    }
+
+    // Render mermaid diagrams via a hidden iframe. Mermaid's SVG renderer
+    // uses document.body for text measurement which doesn't work inside a
+    // shadow DOM. The iframe gives mermaid a clean document context; we
+    // extract the rendered SVG and inject it into the shadow DOM elements.
+    if (hasMermaidBlocks) {
+      const mermaidEls = shadowRoot.querySelectorAll('.mermaid')
+      if (mermaidEls.length > 0) {
+        // Strip editable region wiring from mermaid blocks — existing
+        // documents may have them stored as regions.
+        mermaidEls.forEach((el) => {
+          const htmlEl = el as HTMLElement
+          htmlEl.removeAttribute('contenteditable')
+          htmlEl.removeAttribute('data-editable-region')
+          htmlEl.style.cursor = 'default'
+        })
+
+        const renderMermaidViaIframe = async () => {
+          const iframe = document.createElement('iframe')
+          iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1200px;height:800px;visibility:hidden;'
+          document.body.appendChild(iframe)
+
+          try {
+            const iframeDoc = iframe.contentDocument!
+            iframeDoc.open()
+            iframeDoc.write(`<!DOCTYPE html><html><head>
+              <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"><\/script>
+            </head><body>
+              <script>
+                mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+                window.__renderMermaid = async function(id, definition) {
+                  try {
+                    const { svg } = await mermaid.render(id, definition);
+                    return svg;
+                  } catch(e) {
+                    console.warn('[mermaid-iframe]', e);
+                    return null;
+                  }
+                };
+              <\/script>
+            </body></html>`)
+            iframeDoc.close()
+
+            // Wait for mermaid CDN to load in the iframe
+            await new Promise<void>((resolve) => {
+              const check = () => {
+                if ((iframe.contentWindow as any)?.mermaid) {
+                  resolve()
+                } else {
+                  setTimeout(check, 50)
+                }
+              }
+              check()
+              setTimeout(resolve, 8000) // safety timeout
+            })
+
+            const renderFn = (iframe.contentWindow as any)?.__renderMermaid
+            if (renderFn) {
+              let idx = 0
+              for (const el of Array.from(mermaidEls)) {
+                const definition = el.textContent?.trim()
+                if (!definition) continue
+                try {
+                  const svg = await renderFn(`mermaid-shadow-${idx++}`, definition)
+                  if (svg) {
+                    ;(el as HTMLElement).innerHTML = svg
+                    el.classList.add('mermaid-rendered')
+                    el.classList.remove('mermaid')
+                  }
+                } catch (e) {
+                  console.warn('[html-docs] mermaid iframe render failed for element:', e)
+                }
+              }
+            }
+          } finally {
+            document.body.removeChild(iframe)
+          }
+        }
+
+        renderMermaidViaIframe().catch((e) => {
+          console.warn('[html-docs] mermaid iframe pipeline failed:', e)
+        })
       }
     }
 
