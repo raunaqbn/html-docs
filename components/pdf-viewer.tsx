@@ -507,15 +507,6 @@ export function PdfViewer({
                   else textLayerRefs.current.delete(pageNum)
                 }}
                 className="pdf-text-layer"
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  right: 0,
-                  bottom: 0,
-                  overflow: 'hidden',
-                  lineHeight: 1,
-                }}
               />
               {/* Page loading placeholder */}
               {!pageStates.get(pageNum)?.rendered && !pageStates.get(pageNum)?.rendering && (
@@ -533,20 +524,31 @@ export function PdfViewer({
         </div>
       </div>
 
-      {/* Text layer styles */}
+      {/* Text layer styles -- matches pdfjs official .textLayer CSS */}
       <style jsx global>{`
         .pdf-text-layer {
-          /* pdfjs TextLayer positions spans itself via transforms.
-             We only set color and pointer-events here. */
-          line-height: 1;
+          position: absolute;
+          text-align: initial;
+          inset: 0;
+          overflow: clip;
           opacity: 1;
+          line-height: 1;
+          -webkit-text-size-adjust: none;
+          -moz-text-size-adjust: none;
+          text-size-adjust: none;
+          forced-color-adjust: none;
+          transform-origin: 0 0;
+          z-index: 0;
         }
-        .pdf-text-layer span {
-          pointer-events: all;
+        .pdf-text-layer :is(span, br) {
           color: transparent;
+          position: absolute;
+          white-space: pre;
+          cursor: text;
+          transform-origin: 0% 0%;
+          pointer-events: all;
         }
         .pdf-text-layer br {
-          /* pdfjs inserts <br> elements that can disrupt layout */
           display: none;
         }
         .pdf-text-layer span::selection {
