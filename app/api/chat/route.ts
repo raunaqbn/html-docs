@@ -28,6 +28,10 @@ import {
   getDocumentContentForContext,
   fetchUrlContent,
 } from '@/lib/actions/sources'
+import {
+  getDocumentKnowledge,
+  getAccountKnowledge,
+} from '@/lib/actions/knowledge'
 
 export const runtime = 'nodejs'
 // Allow longer streaming windows than the Vercel default — a multi-tool
@@ -49,11 +53,13 @@ type ChatRequestBody = {
   // When present, we tell the model to default its actions to this
   // region. Cleared on the client when the chip is dismissed.
   selection?: { text: string; regionKey: string } | null
-  // Optional: attached context sources (other documents, URLs).
+  // Optional: attached context sources (other documents, URLs, sections).
   // Content is resolved server-side and injected into the system prompt.
+  // Section content is pre-resolved client-side and sent inline.
   sources?: Array<
     | { type: 'document'; documentId: string; title: string }
     | { type: 'url'; url: string; title?: string }
+    | { type: 'section'; heading: string; content: string }
   >
 }
 
@@ -115,6 +121,10 @@ export async function POST(req: Request) {
             return `[Source ${num}: URL "${src.url}"] (fetch failed)`
           }
         }
+        if (src.type === 'section') {
+          if (!src.content) return `[Source ${num}: Section "${src.heading}"] (empty)`
+          return `[Source ${num}: Section "${src.heading}"]\n${src.content}`
+        }
         return null
       }),
     )
@@ -149,6 +159,30 @@ export async function POST(req: Request) {
       ].join('\n')
     : ''
 
+  // ── Fetch persistent knowledge ──────────────────────────────────
+  // Both fetches are cheap single-row lookups; run them in parallel.
+  const [docKnowledge, accountKnowledge] = await Promise.all([
+    getDocumentKnowledge(documentId),
+    userId ? getAccountKnowledge() : Promise.resolve(''),
+  ])
+
+  let knowledgeBlock = ''
+  if (accountKnowledge || docKnowledge) {
+    const parts: string[] = [
+      '',
+      '═══ PERSISTENT INSTRUCTIONS ═══',
+      'These are standing instructions set by the document owner. Follow them on EVERY response unless they directly conflict with the user\'s explicit request in this message.',
+    ]
+    if (accountKnowledge) {
+      parts.push('', '## Global writing rules (apply to all documents):', accountKnowledge)
+    }
+    if (docKnowledge) {
+      parts.push('', '## Document-specific instructions:', docKnowledge)
+    }
+    parts.push('', '═══════════════════════════════', '')
+    knowledgeBlock = parts.join('\n')
+  }
+
   const systemPrompt = [
     `You are ${DOCSMITH_NAME} — a writing collaborator embedded in a live document editor.`,
     '',
@@ -158,6 +192,7 @@ export async function POST(req: Request) {
     '---',
     selectionBlock,
     sourcesBlock,
+    knowledgeBlock,
     'How to behave:',
     '- You have THREE tools:',
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',

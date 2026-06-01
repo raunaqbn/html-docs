@@ -24,6 +24,9 @@ export interface Document {
   // mounted with isShared=false). Owner-only setter. See
   // scripts/sql/documents_share_can_edit.sql for the rationale.
   share_can_edit?: boolean
+  // Persistent instructions for the Docsmith AI chat panel. Injected
+  // into every system prompt when chatting about this document.
+  knowledge?: string | null
   // When true AND the doc is published, the doc appears on the public
   // Articles feed at /articles. Owner-only setter. See
   // scripts/sql/documents_shared_to_articles.sql.

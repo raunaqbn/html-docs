@@ -3,9 +3,10 @@
 /**
  * Server actions for the Docsmith chat source-attachment system.
  *
- * Two source types supported:
+ * Three source types supported:
  *   • @Document — search the user's documents, fetch one as context
  *   • @URL — fetch a URL and extract its text content
+ *   • @Section — handled by lib/actions/sections.ts
  */
 
 import * as cheerio from 'cheerio'
@@ -213,4 +214,22 @@ function htmlToPlainText(html: string): string {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+
+/**
+ * Fetch a short preview of a document's content (first ~200 chars).
+ * Used for hover tooltips on context pills.
+ */
+export async function getDocumentPreview(
+  documentId: string,
+): Promise<string> {
+  const html = await getRenderedHtml(documentId)
+  if (!html) return ''
+
+  const text = htmlToPlainText(html)
+  if (text.length <= 200) return text
+  const slice = text.slice(0, 200)
+  const lastSpace = slice.lastIndexOf(' ')
+  return (lastSpace > 150 ? slice.slice(0, lastSpace) : slice) + '…'
 }

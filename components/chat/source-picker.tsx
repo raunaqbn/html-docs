@@ -25,14 +25,17 @@ import {
   Search,
   ArrowLeft,
   Loader2,
+  Hash,
 } from 'lucide-react'
-import { searchUserDocuments, type DocumentSummary } from '@/lib/actions/sources'
+import { searchUserDocuments, getDocumentPreview, type DocumentSummary } from '@/lib/actions/sources'
+import { getSectionHeadings, getSectionContent, type SectionHeading } from '@/lib/actions/sections'
 
 export type AttachedSource =
-  | { type: 'document'; documentId: string; title: string }
-  | { type: 'url'; url: string; title?: string }
+  | { type: 'document'; documentId: string; title: string; preview?: string }
+  | { type: 'url'; url: string; title?: string; preview?: string }
+  | { type: 'section'; heading: string; content: string }
 
-type PickerMode = 'menu' | 'document' | 'url'
+type PickerMode = 'menu' | 'document' | 'url' | 'section'
 
 interface SourcePickerProps {
   /** Exclude the current document from the picker */
@@ -86,9 +89,11 @@ export function SourcePicker({
       {mode === 'document' && (
         <DocumentSearchView
           currentDocumentId={currentDocumentId}
-          onSelect={(doc) => {
-            onSelect({ type: 'document', documentId: doc.id, title: doc.title })
-          }}
+          onSelect={async (doc) => {
+            // Fetch preview asynchronously; don't block selection
+            const preview = await getDocumentPreview(doc.id).catch(() => '')
+            onSelect({ type: 'document', documentId: doc.id, title: doc.title, preview })
+          }}}
           onBack={() => setMode('menu')}
         />
       )}
@@ -96,6 +101,15 @@ export function SourcePicker({
         <UrlInputView
           onSelect={(url) => {
             onSelect({ type: 'url', url })
+          }}
+          onBack={() => setMode('menu')}
+        />
+      )}
+      {mode === 'section' && (
+        <SectionPickerView
+          documentId={currentDocumentId}
+          onSelect={(heading, content) => {
+            onSelect({ type: 'section', heading, content })
           }}
           onBack={() => setMode('menu')}
         />
@@ -110,13 +124,14 @@ function MenuView({
   onSelectType,
   onClose,
 }: {
-  onSelectType: (type: 'document' | 'url') => void
+  onSelectType: (type: 'document' | 'url' | 'section') => void
   onClose: () => void
 }) {
   const [focusIdx, setFocusIdx] = useState(0)
   const items = useMemo(
     () => [
       { type: 'document' as const, label: 'Document', icon: FileText, desc: 'Attach another document as context' },
+      { type: 'section' as const, label: 'Section', icon: Hash, desc: 'Attach a section from this document' },
       { type: 'url' as const, label: 'URL', icon: LinkIcon, desc: 'Fetch a web page as context' },
     ],
     [],
@@ -384,3 +399,102 @@ function formatRelativeDate(iso: string): string {
   if (diffDays < 7) return `${diffDays}d ago`
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
+
+// ── Section Picker View ─────────────────────────────────────────────
+
+function SectionPickerView({
+  documentId,
+  onSelect,
+  onBack,
+}: {
+  documentId: string
+  onSelect: (heading: string, content: string) => void
+  onBack: () => void
+}) {
+  const [headings, setHeadings] = useState<SectionHeading[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadingSection, setLoadingSection] = useState<number | null>(null)
+  const [focusIdx, setFocusIdx] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const h = await getSectionHeadings(documentId)
+      if (!cancelled) {
+        setHeadings(h)
+        setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [documentId])
+
+  const handleSelect = useCallback(async (heading: SectionHeading) => {
+    setLoadingSection(heading.index)
+    const content = await getSectionContent(documentId, heading.index)
+    onSelect(heading.text, content)
+  }, [documentId, onSelect])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setFocusIdx((i) => Math.min(i + 1, headings.length - 1))
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setFocusIdx((i) => Math.max(i - 1, 0))
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        if (headings[focusIdx]) handleSelect(headings[focusIdx])
+      } else if (e.key === 'Backspace' || e.key === 'Escape') {
+        onBack()
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [headings, focusIdx, handleSelect, onBack])
+
+  return (
+    <div className="p-2">
+      <button
+        onClick={onBack}
+        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-2 cursor-pointer"
+      >
+        <ArrowLeft className="size-3" />
+        Back
+      </button>
+      <p className="text-[11px] text-muted-foreground px-1 mb-1.5">
+        Select a section from this document
+      </p>
+      {loading ? (
+        <div className="flex items-center justify-center py-6">
+          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+        </div>
+      ) : headings.length === 0 ? (
+        <p className="text-xs text-muted-foreground text-center py-4">
+          No headings found in this document.
+        </p>
+      ) : (
+        <div className="max-h-52 overflow-y-auto">
+          {headings.map((h, i) => (
+            <button
+              key={i}
+              onClick={() => handleSelect(h)}
+              disabled={loadingSection !== null}
+              className={`w-full text-left px-2 py-1.5 rounded-md text-xs transition-colors cursor-pointer flex items-center gap-2 ${
+                focusIdx === i ? 'bg-accent-soft text-accent' : 'hover:bg-muted text-foreground'
+              }`}
+              style={{ paddingLeft: `${(h.level - 1) * 12 + 8}px` }}
+            >
+              <Hash className="size-3 shrink-0 text-muted-foreground" />
+              <span className="truncate">{h.text}</span>
+              {loadingSection === h.index && (
+                <Loader2 className="size-3 animate-spin ml-auto shrink-0" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+

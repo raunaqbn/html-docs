@@ -31,8 +31,11 @@ import {
   FileText,
   Link as LinkIcon,
   AtSign,
+  BookOpen,
+  Hash,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
   applyChatEdit,
@@ -46,6 +49,7 @@ import {
 import { getDocumentForChat } from '@/lib/ai/document-context'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
+import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -138,6 +142,12 @@ export function ChatPanel({
   // ── Source attachment state ──────────────────────────────────────
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
   const [showSourcePicker, setShowSourcePicker] = useState(false)
+  const [showKnowledge, setShowKnowledge] = useState(false)
+  // Track which sources were used for each assistant response.
+  // Key: user message index (position in messages array), value: sources.
+  // When a user message is sent with sources, the following assistant
+  // message inherits them for display.
+  const [sourcesUsed, setSourcesUsed] = useState<Map<number, AttachedSource[]>>(new Map())
 
   const handleSourceSelect = useCallback((source: AttachedSource) => {
     setAttachedSources((prev) => {
@@ -147,6 +157,8 @@ export function ChatPanel({
           return s.documentId === source.documentId
         if (s.type === 'url' && source.type === 'url')
           return s.url === source.url
+        if (s.type === 'section' && source.type === 'section')
+          return s.heading === source.heading
         return false
       })
       return isDupe ? prev : [...prev, source]
@@ -251,6 +263,15 @@ export function ChatPanel({
     const sourcesForSend = attachedSources.length > 0 ? [...attachedSources] : undefined
     setInput('')
     setAttachedSources([])
+    // Record sources so we can show "Sources used" on the assistant reply
+    if (sourcesForSend) {
+      // messages.length is the index where the new user message will land
+      setSourcesUsed((prev) => {
+        const next = new Map(prev)
+        next.set(messages.length, sourcesForSend)
+        return next
+      })
+    }
     try {
       // Bust the cache so the model sees the latest doc shape (the
       // user may have edited blocks since the last send).
@@ -377,6 +398,20 @@ export function ChatPanel({
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowKnowledge((v) => !v)}
+            className={cn(
+              'h-8 w-8',
+              showKnowledge
+                ? 'text-accent bg-accent-soft'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+            title="Knowledge &amp; instructions"
+          >
+            <BookOpen className="size-4" />
+          </Button>
           {messages.length > 0 && (
             <Button
               variant="ghost"
@@ -397,6 +432,14 @@ export function ChatPanel({
         </div>
       </div>
 
+      {/* Knowledge editor — slides in below the header */}
+      {showKnowledge && (
+        <KnowledgeEditor
+          documentId={documentId}
+          onClose={() => setShowKnowledge(false)}
+        />
+      )}
+
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
         <div className="p-4 space-y-4">
@@ -407,17 +450,25 @@ export function ChatPanel({
           ) : messages.length === 0 ? (
             <EmptyState />
           ) : (
-            (messages as AnyMessage[]).map((m) => (
-              <MessageView
-                key={m.id}
-                message={m}
-                acceptedToolIds={acceptedToolIds}
-                rejectedToolIds={rejectedToolIds}
-                onAccept={handleAccept}
-                onAcceptInsert={handleAcceptInsert}
-                onReject={handleReject}
-              />
-            ))
+            (messages as AnyMessage[]).map((m, idx) => {
+              // If this is an assistant message, check if the preceding
+              // user message had sources attached
+              const msgSources = m.role === 'assistant' && idx > 0
+                ? sourcesUsed.get(idx - 1)
+                : undefined
+              return (
+                <MessageView
+                  key={m.id}
+                  message={m}
+                  acceptedToolIds={acceptedToolIds}
+                  rejectedToolIds={rejectedToolIds}
+                  onAccept={handleAccept}
+                  onAcceptInsert={handleAcceptInsert}
+                  onReject={handleReject}
+                  sourcesUsed={msgSources}
+                />
+              )
+            })
           )}
           {isStreaming && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -453,30 +504,51 @@ export function ChatPanel({
         {/* Context pills for attached sources */}
         {attachedSources.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
-            {attachedSources.map((source, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-xs"
-              >
-                {source.type === 'document' ? (
-                  <FileText className="size-3 text-accent shrink-0" />
-                ) : (
-                  <LinkIcon className="size-3 text-accent shrink-0" />
-                )}
-                <span className="truncate max-w-[140px] text-foreground/80">
-                  {source.type === 'document'
-                    ? source.title || 'Untitled'
-                    : source.title || truncateUrl(source.url)}
-                </span>
-                <button
-                  onClick={() => handleRemoveSource(i)}
-                  className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                  title="Remove source"
+            {attachedSources.map((source, i) => {
+              const preview = source.type === 'section'
+                ? source.content.slice(0, 200) + (source.content.length > 200 ? '…' : '')
+                : source.type === 'document'
+                  ? source.preview
+                  : undefined
+              const pill = (
+                <div
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-xs"
                 >
-                  <X className="size-2.5" />
-                </button>
-              </div>
-            ))}
+                  {source.type === 'document' ? (
+                    <FileText className="size-3 text-accent shrink-0" />
+                  ) : source.type === 'section' ? (
+                    <Hash className="size-3 text-accent shrink-0" />
+                  ) : (
+                    <LinkIcon className="size-3 text-accent shrink-0" />
+                  )}
+                  <span className="truncate max-w-[140px] text-foreground/80">
+                    {source.type === 'document'
+                      ? source.title || 'Untitled'
+                      : source.type === 'section'
+                        ? source.heading
+                        : source.title || truncateUrl(source.url)}
+                  </span>
+                  <button
+                    onClick={() => handleRemoveSource(i)}
+                    className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    title="Remove source"
+                  >
+                    <X className="size-2.5" />
+                  </button>
+                </div>
+              )
+              if (!preview) return <span key={i}>{pill}</span>
+              return (
+                <Tooltip key={i}>
+                  <TooltipTrigger asChild>
+                    {pill}
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[280px] text-[11px] leading-relaxed">
+                    {preview}
+                  </TooltipContent>
+                </Tooltip>
+              )
+            })}
           </div>
         )}
         {/* Source picker popup */}
@@ -578,6 +650,7 @@ function MessageView({
   onAccept,
   onAcceptInsert,
   onReject,
+  sourcesUsed,
 }: {
   message: AnyMessage
   acceptedToolIds: Set<string>
@@ -585,6 +658,7 @@ function MessageView({
   onAccept: (toolCallId: string, edits: ProposeEditsInput['edits']) => void
   onAcceptInsert: (toolCallId: string, input: InsertBlocksInput) => void
   onReject: (toolCallId: string) => void
+  sourcesUsed?: AttachedSource[]
 }) {
   const isUser = message.role === 'user'
   const parts = message.parts ?? []
@@ -653,6 +727,31 @@ function MessageView({
           }
           return null
         })}
+        {/* Sources used footer */}
+        {!isUser && sourcesUsed && sourcesUsed.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 mt-1 border-t border-border/50">
+            <span className="text-[10px] text-muted-foreground">Sources:</span>
+            {sourcesUsed.map((src, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 rounded-full bg-muted/60 border border-border/50 px-2 py-0.5 text-[10px] text-muted-foreground"
+              >
+                {src.type === 'document' ? (
+                  <FileText className="size-2.5" />
+                ) : src.type === 'section' ? (
+                  <Hash className="size-2.5" />
+                ) : (
+                  <LinkIcon className="size-2.5" />
+                )}
+                {src.type === 'document'
+                  ? src.title
+                  : src.type === 'section'
+                    ? src.heading
+                    : src.title || (src as { url: string }).url}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
