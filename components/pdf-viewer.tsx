@@ -152,11 +152,12 @@ export function PdfViewer({
       const viewport = page.getViewport({ scale: 1 })
       let scale = zoom
       if (fitWidth && containerWidth > 0) {
-        // Fit to container width with some padding
-        const availableWidth = containerWidth - 48 // 24px padding on each side
+        // Fit to container width with minimal padding
+        const availableWidth = containerWidth - 16 // 8px padding on each side
         scale = availableWidth / viewport.width
-        // Apply zoom on top of fit-width
-        scale *= zoom
+      } else if (!fitWidth) {
+        // Manual zoom mode — scale is just the zoom level
+        scale = zoom
       }
 
       const scaledViewport = page.getViewport({ scale })
@@ -480,7 +481,7 @@ export function PdfViewer({
 
       {/* PDF Pages */}
       <div ref={containerRef} className="flex-1 overflow-auto bg-neutral-700">
-        <div className="flex flex-col items-center gap-2 py-4 px-2">
+        <div className="flex flex-col items-center gap-1 py-2 px-1">
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
             <div
               key={pageNum}
