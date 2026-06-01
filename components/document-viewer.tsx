@@ -613,8 +613,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     setRegionsWithComments(regionKeys)
 
     // Extract highlights from root comments that have selected text
+    // and are not yet resolved — resolved comments should not show highlights.
     const highlights = comments
-      .filter(c => c.selected_text && !c.parent_id)
+      .filter(c => c.selected_text && !c.parent_id && !c.resolved)
       .map(c => ({
         regionKey: c.region_key,
         selectedText: c.selected_text!,
