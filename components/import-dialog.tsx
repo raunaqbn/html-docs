@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, FileText, Presentation } from 'lucide-react'
+import { Upload, FileCode2, Loader2, X, ClipboardPaste, Link2, FileText, Presentation, FileIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,6 +20,7 @@ import {
   importFromLink,
   importDocument,
   importPdfDocument,
+  importPdfAsNative,
   getSignedPdfUploadUrl,
 } from '@/lib/actions/documents'
 import {
@@ -75,6 +76,11 @@ const PDF_IMPORT_STEPS = [
   'Redesigning the document with AI. This can take 1-3 minutes.',
   'Importing the generated HTML into editable regions.',
   'Finishing setup and preparing the editor.',
+]
+const PDF_NATIVE_IMPORT_STEPS = [
+  'Uploading your PDF...',
+  'Extracting text for search and chat...',
+  'Setting up your document...',
 ]
 
 function isGoogleDocsUrl(value: string): boolean {
@@ -145,6 +151,7 @@ export function ImportDialog({
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
   const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [pdfImportMode, setPdfImportMode] = useState<'keep' | 'convert' | null>(null)
   const [url, setUrl] = useState('')
   const [isDragging, setIsDragging] = useState(false)
   const [fileName, setFileName] = useState('')
@@ -202,7 +209,7 @@ export function ImportDialog({
     // The progress steps run for the two slow, AI-backed imports: a Google
     // link and a PDF upload. A plain HTML upload/paste is instant.
     const steps = pdfFile
-      ? PDF_IMPORT_STEPS
+      ? (pdfImportMode === 'keep' ? PDF_NATIVE_IMPORT_STEPS : PDF_IMPORT_STEPS)
       : mode === 'link'
         ? getLinkImportSteps(detectedLinkType)
         : null
@@ -295,10 +302,17 @@ export function ImportDialog({
           throw new Error(`PDF upload failed (${uploadResponse.status}): ${detail || 'unknown error'}`)
         }
 
-        // Step 3: process the uploaded PDF server-side (vision + AI pipeline)
-        const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined })
-        if (!result.ok) throw new Error(result.error)
-        document = result.document
+        if (pdfImportMode === 'keep') {
+          // Native PDF — store the original and extract text only
+          const result = await importPdfAsNative({ storagePath: uploadResult.path, title: title.trim() || undefined })
+          if (!result.ok) throw new Error(result.error)
+          document = result.document
+        } else {
+          // Convert to HTML — existing AI vision pipeline
+          const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined })
+          if (!result.ok) throw new Error(result.error)
+          document = result.document
+        }
       } else if (mode === 'link') {
         const result = await importFromLink(url, title || undefined)
         if (!result.ok) throw new Error(result.error)
@@ -333,6 +347,7 @@ export function ImportDialog({
   const handleReset = () => {
     setHtmlContent('')
     setPdfFile(null)
+    setPdfImportMode(null)
     setFileName('')
     setUrl('')
     setUrlError('')
@@ -347,6 +362,7 @@ export function ImportDialog({
     setTitle('')
     setHtmlContent('')
     setPdfFile(null)
+    setPdfImportMode(null)
     setFileName('')
     setUrl('')
     setUrlError('')
@@ -481,13 +497,17 @@ export function ImportDialog({
                     </div>
                     <div className="min-w-0 space-y-2">
                       <div>
-                        <p className="text-sm font-medium">Converting PDF</p>
+                        <p className="text-sm font-medium">
+                          {pdfImportMode === 'keep' ? 'Importing PDF' : 'Converting PDF'}
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          PDFs are redesigned with AI. This can take 1-3 minutes.
+                          {pdfImportMode === 'keep'
+                            ? 'Uploading and extracting text for search and chat.'
+                            : 'PDFs are redesigned with AI. This can take 1-3 minutes.'}
                         </p>
                       </div>
                       <p className="text-sm text-foreground">
-                        {PDF_IMPORT_STEPS[googleProgressStep]}
+                        {(pdfImportMode === 'keep' ? PDF_NATIVE_IMPORT_STEPS : PDF_IMPORT_STEPS)[googleProgressStep]}
                       </p>
                     </div>
                   </div>
@@ -557,10 +577,41 @@ export function ImportDialog({
                     )}
                   </div>
                   {pdfFile && (
-                    <p className="text-xs text-muted-foreground px-1">
-                      The PDF is converted into an editable page with AI — text, headings,
-                      and figures are extracted. You&apos;ll need to be signed in.
-                    </p>
+                    <div className="space-y-2 mt-2">
+                      <p className="text-xs font-medium text-foreground px-1">How do you want to import this PDF?</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPdfImportMode('keep')}
+                          className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
+                            pdfImportMode === 'keep'
+                              ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                              : 'border-border hover:border-accent/50 hover:bg-muted/50'
+                          }`}
+                        >
+                          <FileIcon className="size-5 text-red-500" />
+                          <span className="text-xs font-medium">Keep as PDF</span>
+                          <span className="text-[10px] text-muted-foreground leading-tight">
+                            View the original PDF. Select text, comment, and chat.
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPdfImportMode('convert')}
+                          className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
+                            pdfImportMode === 'convert'
+                              ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                              : 'border-border hover:border-accent/50 hover:bg-muted/50'
+                          }`}
+                        >
+                          <FileCode2 className="size-5 text-accent" />
+                          <span className="text-xs font-medium">Convert to HTML</span>
+                          <span className="text-[10px] text-muted-foreground leading-tight">
+                            AI-redesigned editable page. Takes 1-3 min.
+                          </span>
+                        </button>
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -699,7 +750,7 @@ Or paste screenshots and full HTML markup."
           </Button>
           <button
             onClick={handleSubmit}
-            disabled={mode === 'link' ? !url || isLoading : (!htmlContent && !pdfFile) || isLoading}
+            disabled={mode === 'link' ? !url || isLoading : pdfFile ? (!pdfImportMode || isLoading) : (!htmlContent || isLoading)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (

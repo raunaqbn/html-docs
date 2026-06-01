@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
+import { PdfViewer } from '@/components/pdf-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
@@ -3525,6 +3526,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       <div className="flex flex-1 overflow-hidden min-h-0">
         {/* Document preview */}
         <div className="flex-1 overflow-auto min-w-0 bg-muted">
+          {document.type === 'pdf' ? (
+            <PdfViewer
+              documentId={document.id}
+              onSelectionChange={(sel) => {
+                if (sel) {
+                  setCurrentSelection({
+                    regionKey: sel.regionKey,
+                    text: sel.text,
+                  })
+                } else {
+                  setCurrentSelection(null)
+                }
+              }}
+              commentHighlights={commentHighlights?.map(h => ({
+                regionKey: h.regionKey,
+                selectedText: h.selectedText || '',
+                commentId: h.commentId,
+              })) || []}
+              onCommentHighlightClick={(commentId) => {
+                setActiveCommentId(commentId)
+                setActivePanel('comments')
+              }}
+              activeHighlightCommentId={activeCommentId}
+            />
+          ) : (
           <div className="w-full min-w-0 p-2 sm:p-6">
             <ShadowDomViewer
               documentId={document.id}
@@ -3585,6 +3611,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               />
             )}
           </div>
+          )}
         </div>
 
         {/* Side panels - full screen on mobile */}

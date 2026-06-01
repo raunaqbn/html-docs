@@ -4389,3 +4389,176 @@ export async function deleteRegion(
     return { ok: false, error: (error as Error).message ?? 'Delete failed' }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Native PDF import — stores the original PDF and renders it as-is
+// ---------------------------------------------------------------------------
+
+interface PdfNativeImportResult {
+  ok: true
+  document: { id: string; title: string }
+}
+
+/**
+ * Import a PDF as a native document (no AI conversion). The original PDF
+ * is rendered in the browser via pdfjs-dist.
+ *
+ * 1. Downloads the PDF from Supabase Storage to extract text
+ * 2. Creates a document record with type='pdf' and pdf_storage_path
+ * 3. Stores the extracted text in a single editable_region ('pdf-text')
+ *    so Docsmith chat and search have content to work with
+ */
+export async function importPdfAsNative(
+  input: { storagePath: string; title?: string },
+): Promise<PdfNativeImportResult | { ok: false; error: string }> {
+  'use server'
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Sign in to import documents')
+
+    const { storagePath, title: inputTitle } = input
+    if (!storagePath) throw new Error('No storage path provided.')
+
+    const fileName = storagePath.split('/').pop() || 'upload.pdf'
+    const title = inputTitle?.trim() || fileName.replace(/\.pdf$/i, '').trim() || 'Imported PDF'
+
+    // Download the PDF to extract text for search/chat context
+    const admin = createAdminClient()
+    const { data: blob, error: dlError } = await admin.storage
+      .from('doc-images')
+      .download(storagePath)
+    if (dlError || !blob) {
+      console.error('[pdf-native] Storage download failed:', dlError)
+      throw new Error('Could not retrieve uploaded PDF from storage.')
+    }
+    const data = new Uint8Array(await blob.arrayBuffer())
+
+    // Extract text (lightweight — no AI, no image processing)
+    let extractedText = ''
+    try {
+      const extracted = await extractPdf(data)
+      extractedText = extracted.pages
+        .map((p) => p.paragraphs.join('\n'))
+        .filter(Boolean)
+        .join('\n\n')
+    } catch (e) {
+      console.warn('[pdf-native] Text extraction failed, continuing without text:', e)
+    }
+
+    // Create the document with type='pdf'
+    const { data: document, error: docError } = await supabase
+      .from('documents')
+      .insert({
+        owner_id: user.id,
+        title,
+        html_content: '', // No HTML content for native PDF docs
+        visibility: 'private',
+        is_blank: false,
+        type: 'pdf',
+        pdf_storage_path: storagePath,
+      })
+      .select('id, title')
+      .single()
+
+    if (docError || !document) {
+      console.error('[pdf-native] Document insert error:', docError)
+      throw new Error('Could not create document record.')
+    }
+
+    // Store extracted text as a single region for chat/search context
+    if (extractedText.trim()) {
+      await supabase.from('editable_regions').insert({
+        document_id: document.id,
+        region_key: 'pdf-text',
+        content: extractedText,
+      })
+    }
+
+    console.log(`[pdf-native] Imported ${fileName} → doc ${document.id}, ${extractedText.length} chars extracted`)
+
+    return { ok: true, document }
+  } catch (error) {
+    console.error('[pdf-native] Import failed:', error)
+    return { ok: false, error: error instanceof Error ? error.message : 'PDF import failed' }
+  }
+}
+
+/**
+ * Get a time-limited signed URL for a PDF document's original file.
+ * Used by the PdfViewer component to load the PDF into pdfjs.
+ */
+export async function getPdfUrl(
+  documentId: string,
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  'use server'
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    // Fetch the document — check access
+    const admin = createAdminClient()
+    const { data: doc, error: docError } = await admin
+      .from('documents')
+      .select('owner_id, type, pdf_storage_path, visibility, share_can_edit')
+      .eq('id', documentId)
+      .single()
+
+    if (docError || !doc) {
+      return { ok: false, error: 'Document not found' }
+    }
+    if (doc.type !== 'pdf' || !doc.pdf_storage_path) {
+      return { ok: false, error: 'Not a PDF document' }
+    }
+
+    // Access check: owner, or doc is non-private
+    const isOwner = user?.id && doc.owner_id === user.id
+    const isAccessible = doc.visibility !== 'private' || isOwner
+    if (!isAccessible) {
+      // Check collaborator access
+      if (!user) return { ok: false, error: 'Access denied' }
+      const { data: collab } = await admin
+        .from('document_collaborators')
+        .select('role')
+        .eq('document_id', documentId)
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (!collab) return { ok: false, error: 'Access denied' }
+    }
+
+    // Create a signed URL (1 hour expiry)
+    const { data: signedData, error: signError } = await admin.storage
+      .from('doc-images')
+      .createSignedUrl(doc.pdf_storage_path, 3600)
+
+    if (signError || !signedData?.signedUrl) {
+      console.error('[getPdfUrl] Signed URL error:', signError)
+      return { ok: false, error: 'Could not generate PDF URL' }
+    }
+
+    return { ok: true, url: signedData.signedUrl }
+  } catch (error) {
+    console.error('[getPdfUrl] Error:', error)
+    return { ok: false, error: 'Failed to get PDF URL' }
+  }
+}
+
+/**
+ * Get a time-limited signed URL for a published PDF document.
+ * Used by the /site/[slug] route for published PDF docs.
+ */
+export async function getPublishedPdfUrl(
+  storagePath: string,
+): Promise<string | null> {
+  'use server'
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.storage
+      .from('doc-images')
+      .createSignedUrl(storagePath, 3600)
+    if (error || !data?.signedUrl) return null
+    return data.signedUrl
+  } catch {
+    return null
+  }
+}

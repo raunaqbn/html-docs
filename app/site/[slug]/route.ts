@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getRenderedHtml } from '@/lib/actions/documents'
+import { getRenderedHtml, getPublishedPdfUrl } from '@/lib/actions/documents'
 
 /**
  * Inject Open Graph + Twitter Card meta tags into the HTML <head> so
@@ -127,7 +127,7 @@ export async function GET(
   const admin = createAdminClient()
   const { data: doc, error } = await admin
     .from('documents')
-    .select('id, title, published_at')
+    .select('id, title, published_at, type, pdf_storage_path')
     .eq('published_slug', slug)
     .maybeSingle()
 
@@ -135,6 +135,26 @@ export async function GET(
     return new Response(notFoundPage(), {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
       status: 404,
+    })
+  }
+
+  // Handle PDF documents — serve an embedded PDF viewer page
+  if (doc.type === 'pdf' && doc.pdf_storage_path) {
+    const pdfUrl = await getPublishedPdfUrl(doc.pdf_storage_path)
+    if (!pdfUrl) {
+      return new Response(notFoundPage(), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        status: 404,
+      })
+    }
+
+    const pdfViewerHtml = buildPdfViewerPage(doc.title || 'PDF Document', pdfUrl, slug, url)
+    return new Response(pdfViewerHtml, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
+        'X-Robots-Tag': 'index, follow',
+      },
     })
   }
 
@@ -255,4 +275,90 @@ function withPrintHelpers(html: string): string {
     return html.replace(/<\/head>/i, `${printStyle}</head>`)
   }
   return printStyle + html
+}
+
+/**
+ * Build a standalone HTML page that embeds a PDF viewer using pdfjs.
+ * Used for published PDF documents at /site/<slug>.
+ */
+function buildPdfViewerPage(title: string, pdfUrl: string, slug: string, requestUrl: URL): string {
+  const safeTitle = escapeHtml(title)
+  const origin = requestUrl.origin
+  const canonicalUrl = `${origin}/site/${encodeURIComponent(slug)}`
+  const ogImageUrl = `${origin}/api/og/site/${encodeURIComponent(slug)}`
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${safeTitle} — HTML Docs</title>
+  <meta property="og:title" content="${safeTitle}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="${canonicalUrl}" />
+  <meta property="og:site_name" content="HTML Docs" />
+  <meta property="og:image" content="${ogImageUrl}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${safeTitle}" />
+  <meta name="twitter:image" content="${ogImageUrl}" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; background: #525659; font-family: system-ui, -apple-system, sans-serif; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; background: #323639; color: #e8eaed; font-size: 14px; }
+    .toolbar a { color: #8ab4f8; text-decoration: none; font-size: 12px; }
+    .toolbar a:hover { text-decoration: underline; }
+    .viewer { flex: 1; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; }
+    .page-canvas { background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .loading { display: flex; align-items: center; justify-content: center; height: calc(100vh - 48px); color: #e8eaed; }
+    body { display: flex; flex-direction: column; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span id="page-info">Loading...</span>
+    <a href="/" target="_blank">HTML Docs</a>
+  </div>
+  <div class="viewer" id="viewer">
+    <div class="loading">Loading PDF...</div>
+  </div>
+  <script type="module">
+    import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+
+    const viewer = document.getElementById('viewer');
+    const pageInfo = document.getElementById('page-info');
+
+    try {
+      const doc = await pdfjsLib.getDocument(${JSON.stringify(pdfUrl)}).promise;
+      viewer.innerHTML = '';
+      pageInfo.textContent = doc.numPages + ' page' + (doc.numPages !== 1 ? 's' : '');
+
+      const containerWidth = viewer.clientWidth - 32;
+
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const vp = page.getViewport({ scale: 1 });
+        const scale = Math.min(containerWidth / vp.width, 2);
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'page-canvas';
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = viewport.width * dpr;
+        canvas.height = viewport.height * dpr;
+        canvas.style.width = viewport.width + 'px';
+        canvas.style.height = viewport.height + 'px';
+        ctx.scale(dpr, dpr);
+        viewer.appendChild(canvas);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      }
+    } catch (e) {
+      viewer.innerHTML = '<div class="loading">Failed to load PDF</div>';
+      console.error(e);
+    }
+  </script>
+</body>
+</html>`
 }

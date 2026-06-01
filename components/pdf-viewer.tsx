@@ -1,0 +1,557 @@
+'use client'
+
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { Loader2, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Maximize } from 'lucide-react'
+import { getPdfUrl } from '@/lib/actions/documents'
+
+// pdfjs-dist is imported dynamically to avoid SSR issues
+type PDFDocumentProxy = import('pdfjs-dist').PDFDocumentProxy
+type PDFPageProxy = import('pdfjs-dist/types/src/display/api').PDFPageProxy
+
+interface PdfViewerProps {
+  documentId: string
+  onSelectionChange?: (selection: { text: string; regionKey: string; anchorOffset: number } | null) => void
+  commentHighlights?: Array<{
+    regionKey: string
+    selectedText: string
+    commentId: string
+  }>
+  onCommentHighlightClick?: (commentId: string) => void
+  activeHighlightCommentId?: string | null
+}
+
+interface PageState {
+  rendered: boolean
+  rendering: boolean
+}
+
+const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5]
+const DEFAULT_ZOOM_INDEX = 2 // 1x
+const BUFFER_PAGES = 2 // render this many pages above/below viewport
+
+export function PdfViewer({
+  documentId,
+  onSelectionChange,
+  commentHighlights,
+  onCommentHighlightClick,
+  activeHighlightCommentId,
+}: PdfViewerProps) {
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(0)
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX)
+  const [fitWidth, setFitWidth] = useState(true)
+  const [containerWidth, setContainerWidth] = useState(0)
+  const [pageStates, setPageStates] = useState<Map<number, PageState>>(new Map())
+  
+  const containerRef = useRef<HTMLDivElement>(null)
+  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map())
+  const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map())
+  const textLayerRefs = useRef<Map<number, HTMLDivElement>>(new Map())
+  const renderTasks = useRef<Map<number, { cancel: () => void }>>(new Map())
+  const observerRef = useRef<IntersectionObserver | null>(null)
+
+  const zoom = ZOOM_LEVELS[zoomIndex]
+
+  // Load pdfjs and the document
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadPdf() {
+      try {
+        setLoading(true)
+        setError(null)
+
+        // Get signed URL
+        const result = await getPdfUrl(documentId)
+        if (!result.ok) {
+          setError(result.error)
+          setLoading(false)
+          return
+        }
+        if (cancelled) return
+
+        // Dynamically import pdfjs-dist
+        const pdfjs = await import('pdfjs-dist')
+        
+        // Set up worker
+        pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
+
+        // Load the document
+        const loadingTask = pdfjs.getDocument({
+          url: result.url,
+          cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/cmaps/`,
+          cMapPacked: true,
+        })
+
+        const doc = await loadingTask.promise
+        if (cancelled) {
+          doc.destroy()
+          return
+        }
+
+        setPdfDoc(doc)
+        setTotalPages(doc.numPages)
+        setLoading(false)
+      } catch (e) {
+        if (!cancelled) {
+          console.error('[PdfViewer] Load error:', e)
+          setError('Failed to load PDF')
+          setLoading(false)
+        }
+      }
+    }
+
+    loadPdf()
+    return () => { cancelled = true }
+  }, [documentId])
+
+  // Observe container width for fit-width zoom
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width)
+      }
+    })
+    ro.observe(container)
+    return () => ro.disconnect()
+  }, [])
+
+  // Render a specific page
+  const renderPage = useCallback(async (pageNum: number) => {
+    if (!pdfDoc) return
+    
+    const canvas = canvasRefs.current.get(pageNum)
+    const textLayerDiv = textLayerRefs.current.get(pageNum)
+    if (!canvas || !textLayerDiv) return
+
+    // Skip if already rendering or rendered
+    const state = pageStates.get(pageNum)
+    if (state?.rendering || state?.rendered) return
+
+    setPageStates(prev => {
+      const next = new Map(prev)
+      next.set(pageNum, { rendered: false, rendering: true })
+      return next
+    })
+
+    // Cancel any existing render task for this page
+    renderTasks.current.get(pageNum)?.cancel()
+
+    try {
+      const page: PDFPageProxy = await pdfDoc.getPage(pageNum)
+      
+      // Calculate scale
+      const viewport = page.getViewport({ scale: 1 })
+      let scale = zoom
+      if (fitWidth && containerWidth > 0) {
+        // Fit to container width with some padding
+        const availableWidth = containerWidth - 48 // 24px padding on each side
+        scale = availableWidth / viewport.width
+        // Apply zoom on top of fit-width
+        scale *= zoom
+      }
+
+      const scaledViewport = page.getViewport({ scale })
+      
+      // Set up canvas
+      const context = canvas.getContext('2d')
+      if (!context) return
+
+      // Use devicePixelRatio for crisp rendering
+      const dpr = window.devicePixelRatio || 1
+      canvas.width = scaledViewport.width * dpr
+      canvas.height = scaledViewport.height * dpr
+      canvas.style.width = `${scaledViewport.width}px`
+      canvas.style.height = `${scaledViewport.height}px`
+      context.scale(dpr, dpr)
+
+      // Set text layer dimensions
+      textLayerDiv.style.width = `${scaledViewport.width}px`
+      textLayerDiv.style.height = `${scaledViewport.height}px`
+
+      // Render the page to canvas
+      const renderTask = page.render({
+        canvasContext: context,
+        viewport: scaledViewport,
+      })
+
+      renderTasks.current.set(pageNum, renderTask)
+      await renderTask.promise
+
+      // Render text layer for selection
+      textLayerDiv.innerHTML = ''
+      const textContent = await page.getTextContent()
+
+      const pdfjs = await import('pdfjs-dist')
+      // Use the TextLayer API
+      const textLayer = new pdfjs.TextLayer({
+        textContentSource: textContent,
+        container: textLayerDiv,
+        viewport: scaledViewport,
+      })
+      await textLayer.render()
+
+      // Apply comment highlights to text layer spans
+      if (commentHighlights) {
+        applyHighlights(textLayerDiv, pageNum, commentHighlights, onCommentHighlightClick, activeHighlightCommentId)
+      }
+
+      setPageStates(prev => {
+        const next = new Map(prev)
+        next.set(pageNum, { rendered: true, rendering: false })
+        return next
+      })
+    } catch (e: unknown) {
+      if (e && typeof e === 'object' && 'name' in e && (e as { name: string }).name === 'RenderingCancelled') return
+      console.error(`[PdfViewer] Error rendering page ${pageNum}:`, e)
+      setPageStates(prev => {
+        const next = new Map(prev)
+        next.set(pageNum, { rendered: false, rendering: false })
+        return next
+      })
+    }
+  }, [pdfDoc, zoom, fitWidth, containerWidth, commentHighlights, onCommentHighlightClick, activeHighlightCommentId, pageStates])
+
+  // Reset rendered state when zoom changes
+  useEffect(() => {
+    setPageStates(new Map())
+    // Cancel all current render tasks
+    renderTasks.current.forEach(task => task.cancel())
+    renderTasks.current.clear()
+  }, [zoom, fitWidth, containerWidth])
+
+  // IntersectionObserver for virtualized rendering
+  useEffect(() => {
+    if (!pdfDoc || totalPages === 0) return
+
+    observerRef.current?.disconnect()
+    
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const pageNum = parseInt(entry.target.getAttribute('data-page') || '0')
+            if (pageNum > 0) {
+              // Update current page indicator
+              setCurrentPage(pageNum)
+              // Render this page and buffer pages
+              for (let i = Math.max(1, pageNum - BUFFER_PAGES); i <= Math.min(totalPages, pageNum + BUFFER_PAGES); i++) {
+                renderPage(i)
+              }
+            }
+          }
+        })
+      },
+      {
+        root: containerRef.current,
+        rootMargin: '200px 0px',
+        threshold: 0.1,
+      }
+    )
+    observerRef.current = observer
+
+    // Observe all page containers
+    pageRefs.current.forEach((el) => {
+      observer.observe(el)
+    })
+
+    return () => observer.disconnect()
+  }, [pdfDoc, totalPages, renderPage])
+
+  // Handle text selection for comments
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !onSelectionChange) return
+
+    const handleSelectionChange = () => {
+      const selection = window.getSelection()
+      if (!selection || selection.isCollapsed || !selection.rangeCount) {
+        onSelectionChange(null)
+        return
+      }
+
+      const range = selection.getRangeAt(0)
+      const text = selection.toString().trim()
+      if (!text) {
+        onSelectionChange(null)
+        return
+      }
+
+      // Find which page the selection is in
+      let pageEl: HTMLElement | null = range.startContainer as HTMLElement
+      while (pageEl && !pageEl.getAttribute?.('data-page')) {
+        pageEl = pageEl.parentElement
+      }
+      if (!pageEl) {
+        onSelectionChange(null)
+        return
+      }
+
+      const pageNum = parseInt(pageEl.getAttribute('data-page') || '0')
+      if (pageNum <= 0) {
+        onSelectionChange(null)
+        return
+      }
+
+      // Calculate offset within the text layer
+      const textLayer = textLayerRefs.current.get(pageNum)
+      if (!textLayer) {
+        onSelectionChange(null)
+        return
+      }
+
+      let offset = 0
+      const walker = document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT)
+      let node: Node | null
+      while ((node = walker.nextNode())) {
+        if (node === range.startContainer) {
+          offset += range.startOffset
+          break
+        }
+        offset += (node.textContent?.length || 0)
+      }
+
+      onSelectionChange({
+        text,
+        regionKey: `page-${pageNum}`,
+        anchorOffset: offset,
+      })
+    }
+
+    document.addEventListener('selectionchange', handleSelectionChange)
+    return () => document.removeEventListener('selectionchange', handleSelectionChange)
+  }, [onSelectionChange])
+
+  // Zoom controls
+  const handleZoomIn = () => {
+    setFitWidth(false)
+    setZoomIndex(prev => Math.min(prev + 1, ZOOM_LEVELS.length - 1))
+  }
+  const handleZoomOut = () => {
+    setFitWidth(false)
+    setZoomIndex(prev => Math.max(prev - 1, 0))
+  }
+  const handleFitWidth = () => {
+    setFitWidth(true)
+    setZoomIndex(DEFAULT_ZOOM_INDEX)
+  }
+
+  // Page navigation
+  const goToPage = (page: number) => {
+    const clamped = Math.max(1, Math.min(page, totalPages))
+    const pageEl = pageRefs.current.get(clamped)
+    pageEl?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-[400px]">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">Loading PDF...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-[400px]">
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-sm text-destructive">{error}</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* PDF Toolbar */}
+      <div className="flex items-center justify-between px-3 py-1.5 bg-background border-b border-border shrink-0">
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="p-1.5 rounded hover:bg-muted disabled:opacity-30 transition-colors"
+            title="Previous page"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+          <span className="text-xs text-muted-foreground tabular-nums min-w-[80px] text-center">
+            {currentPage} / {totalPages}
+          </span>
+          <button
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="p-1.5 rounded hover:bg-muted disabled:opacity-30 transition-colors"
+            title="Next page"
+          >
+            <ChevronRight className="size-4" />
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={handleZoomOut}
+            disabled={zoomIndex <= 0 && !fitWidth}
+            className="p-1.5 rounded hover:bg-muted disabled:opacity-30 transition-colors"
+            title="Zoom out"
+          >
+            <ZoomOut className="size-4" />
+          </button>
+          <span className="text-xs text-muted-foreground tabular-nums min-w-[40px] text-center">
+            {fitWidth ? 'Fit' : `${Math.round(zoom * 100)}%`}
+          </span>
+          <button
+            onClick={handleZoomIn}
+            disabled={zoomIndex >= ZOOM_LEVELS.length - 1}
+            className="p-1.5 rounded hover:bg-muted disabled:opacity-30 transition-colors"
+            title="Zoom in"
+          >
+            <ZoomIn className="size-4" />
+          </button>
+          <button
+            onClick={handleFitWidth}
+            className={`p-1.5 rounded transition-colors ${fitWidth ? 'bg-muted' : 'hover:bg-muted'}`}
+            title="Fit width"
+          >
+            <Maximize className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* PDF Pages */}
+      <div ref={containerRef} className="flex-1 overflow-auto bg-neutral-700">
+        <div className="flex flex-col items-center gap-2 py-4 px-2">
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+            <div
+              key={pageNum}
+              data-page={pageNum}
+              ref={(el) => {
+                if (el) pageRefs.current.set(pageNum, el)
+                else pageRefs.current.delete(pageNum)
+              }}
+              className="relative bg-white shadow-lg"
+              style={{ 
+                minHeight: '200px',
+                // Width is set dynamically by the canvas
+              }}
+            >
+              <canvas
+                ref={(el) => {
+                  if (el) canvasRefs.current.set(pageNum, el)
+                  else canvasRefs.current.delete(pageNum)
+                }}
+              />
+              <div
+                ref={(el) => {
+                  if (el) textLayerRefs.current.set(pageNum, el)
+                  else textLayerRefs.current.delete(pageNum)
+                }}
+                className="pdf-text-layer"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  overflow: 'hidden',
+                  lineHeight: 1,
+                }}
+              />
+              {/* Page loading placeholder */}
+              {!pageStates.get(pageNum)?.rendered && !pageStates.get(pageNum)?.rendering && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white">
+                  <span className="text-xs text-muted-foreground">Page {pageNum}</span>
+                </div>
+              )}
+              {pageStates.get(pageNum)?.rendering && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/80">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Text layer styles */}
+      <style jsx global>{`
+        .pdf-text-layer {
+          opacity: 0.25;
+          line-height: 1;
+        }
+        .pdf-text-layer span {
+          position: absolute;
+          white-space: pre;
+          pointer-events: all;
+          color: transparent;
+        }
+        .pdf-text-layer span::selection {
+          background: rgba(59, 130, 246, 0.4);
+          color: transparent;
+        }
+        .pdf-text-layer span::-moz-selection {
+          background: rgba(59, 130, 246, 0.4);
+          color: transparent;
+        }
+        .pdf-text-layer .pdf-comment-highlight {
+          background: rgba(250, 204, 21, 0.35);
+          border-radius: 2px;
+          cursor: pointer;
+        }
+        .pdf-text-layer .pdf-comment-highlight.active {
+          background: rgba(250, 204, 21, 0.6);
+        }
+      `}</style>
+    </div>
+  )
+}
+
+/**
+ * Apply comment highlight styling to text layer spans.
+ * Finds spans whose text overlaps with comment selectedText and adds
+ * highlight classes.
+ */
+function applyHighlights(
+  textLayerDiv: HTMLDivElement,
+  pageNum: number,
+  highlights: Array<{ regionKey: string; selectedText: string; commentId: string }>,
+  onClick?: (commentId: string) => void,
+  activeId?: string | null,
+) {
+  const pageHighlights = highlights.filter(h => h.regionKey === `page-${pageNum}`)
+  if (pageHighlights.length === 0) return
+
+  const spans = textLayerDiv.querySelectorAll('span')
+  const allText = Array.from(spans).map(s => s.textContent || '').join('')
+
+  for (const highlight of pageHighlights) {
+    const idx = allText.indexOf(highlight.selectedText)
+    if (idx === -1) continue
+
+    // Find which spans contain the highlighted text
+    let pos = 0
+    for (const span of spans) {
+      const spanText = span.textContent || ''
+      const spanEnd = pos + spanText.length
+
+      if (spanEnd > idx && pos < idx + highlight.selectedText.length) {
+        span.classList.add('pdf-comment-highlight')
+        if (highlight.commentId === activeId) {
+          span.classList.add('active')
+        }
+        if (onClick) {
+          span.addEventListener('click', () => onClick(highlight.commentId))
+        }
+      }
+
+      pos = spanEnd
+    }
+  }
+}

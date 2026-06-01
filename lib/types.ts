@@ -7,6 +7,12 @@ export interface Document {
   share_token: string | null
   created_at: string
   updated_at: string
+  // Document type: 'html' for standard editable HTML docs (default),
+  // 'pdf' for natively-rendered PDF documents.
+  type?: 'html' | 'pdf'
+  // Supabase Storage path for the original PDF file (doc-images bucket).
+  // Only set when type='pdf'.
+  pdf_storage_path?: string | null
   // True when the doc was created via createBlankDocument (Notion-style
   // blank page). False/undefined for imported HTML. Used by the viewer
   // to pick renderer (shadow-DOM vs iframe) and to apply Notion-style
