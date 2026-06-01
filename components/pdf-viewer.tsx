@@ -11,6 +11,7 @@ type PDFPageProxy = import('pdfjs-dist/types/src/display/api').PDFPageProxy
 interface PdfViewerProps {
   documentId: string
   onSelectionChange?: (selection: { text: string; regionKey: string; anchorOffset: number } | null) => void
+  onContextMenu?: (e: { x: number; y: number; regionKey: string; selectedText: string; anchorOffset: number }) => void
   commentHighlights?: Array<{
     regionKey: string
     selectedText: string
@@ -32,6 +33,7 @@ const BUFFER_PAGES = 2 // render this many pages above/below viewport
 export function PdfViewer({
   documentId,
   onSelectionChange,
+  onContextMenu,
   commentHighlights,
   onCommentHighlightClick,
   activeHighlightCommentId,
@@ -264,48 +266,26 @@ export function PdfViewer({
     return () => observer.disconnect()
   }, [pdfDoc, totalPages, renderPage])
 
-  // Handle text selection for comments
+  // Handle text selection for comments and Docsmith context
   useEffect(() => {
     const container = containerRef.current
-    if (!container || !onSelectionChange) return
+    if (!container) return
 
-    const handleSelectionChange = () => {
-      const selection = window.getSelection()
-      if (!selection || selection.isCollapsed || !selection.rangeCount) {
-        onSelectionChange(null)
-        return
+    // Helper: find the page number from a DOM node by walking up to [data-page]
+    const pageNumFromNode = (node: Node | null): number => {
+      let el: HTMLElement | null = node instanceof HTMLElement ? node : node?.parentElement ?? null
+      while (el && el !== container) {
+        const attr = el.getAttribute('data-page')
+        if (attr) return parseInt(attr, 10) || 0
+        el = el.parentElement
       }
+      return 0
+    }
 
-      const range = selection.getRangeAt(0)
-      const text = selection.toString().trim()
-      if (!text) {
-        onSelectionChange(null)
-        return
-      }
-
-      // Find which page the selection is in
-      let pageEl: HTMLElement | null = range.startContainer as HTMLElement
-      while (pageEl && !pageEl.getAttribute?.('data-page')) {
-        pageEl = pageEl.parentElement
-      }
-      if (!pageEl) {
-        onSelectionChange(null)
-        return
-      }
-
-      const pageNum = parseInt(pageEl.getAttribute('data-page') || '0')
-      if (pageNum <= 0) {
-        onSelectionChange(null)
-        return
-      }
-
-      // Calculate offset within the text layer
+    // Helper: compute offset within the text layer for the selection start
+    const computeOffset = (range: Range, pageNum: number): number => {
       const textLayer = textLayerRefs.current.get(pageNum)
-      if (!textLayer) {
-        onSelectionChange(null)
-        return
-      }
-
+      if (!textLayer) return 0
       let offset = 0
       const walker = document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT)
       let node: Node | null
@@ -316,17 +296,68 @@ export function PdfViewer({
         }
         offset += (node.textContent?.length || 0)
       }
+      return offset
+    }
 
-      onSelectionChange({
-        text,
-        regionKey: `page-${pageNum}`,
-        anchorOffset: offset,
-      })
+    // Helper: extract selection data if valid
+    const getSelectionData = () => {
+      const selection = window.getSelection()
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return null
+      
+      const range = selection.getRangeAt(0)
+      const text = selection.toString().trim()
+      if (!text) return null
+
+      const pageNum = pageNumFromNode(range.startContainer)
+      if (pageNum <= 0) return null
+
+      const offset = computeOffset(range, pageNum)
+      return { text, regionKey: `page-${pageNum}`, anchorOffset: offset }
+    }
+
+    // Feed selection changes to Docsmith chat panel
+    const handleSelectionChange = () => {
+      if (!onSelectionChange) return
+      const data = getSelectionData()
+      onSelectionChange(data)
+    }
+
+    // On mouseup, if there's a text selection, show the context menu
+    // (comment button + Docsmith "ask about this" option)
+    const handleMouseUp = (e: MouseEvent) => {
+      // Small delay to let the selection finalize
+      setTimeout(() => {
+        const data = getSelectionData()
+        if (!data) return
+
+        // Fire selection change for Docsmith
+        onSelectionChange?.(data)
+
+        // Fire context menu for comment/refine buttons
+        onContextMenu?.({
+          x: e.clientX,
+          y: e.clientY,
+          regionKey: data.regionKey,
+          selectedText: data.text,
+          anchorOffset: data.anchorOffset,
+        })
+      }, 10)
+    }
+
+    // Clear selection state when clicking without selecting
+    const handleMouseDown = () => {
+      onSelectionChange?.(null)
     }
 
     document.addEventListener('selectionchange', handleSelectionChange)
-    return () => document.removeEventListener('selectionchange', handleSelectionChange)
-  }, [onSelectionChange])
+    container.addEventListener('mouseup', handleMouseUp)
+    container.addEventListener('mousedown', handleMouseDown)
+    return () => {
+      document.removeEventListener('selectionchange', handleSelectionChange)
+      container.removeEventListener('mouseup', handleMouseUp)
+      container.removeEventListener('mousedown', handleMouseDown)
+    }
+  }, [onSelectionChange, onContextMenu])
 
   // Zoom controls
   const handleZoomIn = () => {

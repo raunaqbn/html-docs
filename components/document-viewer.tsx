@@ -3539,6 +3539,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   setCurrentSelection(null)
                 }
               }}
+              onContextMenu={handleContextMenu}
               commentHighlights={commentHighlights?.map(h => ({
                 regionKey: h.regionKey,
                 selectedText: h.selectedText || '',
