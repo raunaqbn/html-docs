@@ -3707,18 +3707,13 @@ function CollaborativeCursors({ containerRef }: { containerRef: React.RefObject<
 }
 
 export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
-  // Only spin up a Liveblocks room when the document is actually shared
-  // or shareable. Private docs with no share_can_edit are solo editing
-  // sessions — no need for a WebSocket connection, cursor broadcasting,
-  // or presence indicators.
-  const needsCollaboration =
+  // Determine whether to show collaboration UI (cursors, avatars).
+  // Always wrap in Room because useCollaborativeRegions (Liveblocks
+  // storage hooks) is called unconditionally inside DocumentViewerContent.
+  const showCollabUI =
     isShared ||
     document.visibility !== 'private' ||
     document.share_can_edit === true
-
-  if (!needsCollaboration) {
-    return <DocumentViewerContent document={document} isShared={false} collaborative={false} />
-  }
 
   // Create initial regions map for collaborative storage
   const initialRegions = document.regions.reduce((acc, region) => {
@@ -3732,7 +3727,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
       initialRegions={initialRegions}
       fallback={<LoadingFallback title={document.title} />}
     >
-      <DocumentViewerContent document={document} isShared={isShared} collaborative={true} />
+      <DocumentViewerContent document={document} isShared={isShared} collaborative={showCollabUI} />
     </Room>
   )
 }
