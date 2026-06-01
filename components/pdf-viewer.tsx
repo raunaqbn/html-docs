@@ -363,22 +363,21 @@ export function PdfViewer({
   // Re-apply comment highlights when they change (new comment added,
   // active comment changed, etc.). Runs across all rendered pages.
   useEffect(() => {
-    if (!commentHighlights || !pdfDoc) return
+    if (!pdfDoc) return
 
     for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
       const textLayerDiv = textLayerRefs.current.get(pageNum)
       if (!textLayerDiv) continue
 
-      // Clear existing highlights
+      // Clear existing highlights without cloning nodes (preserves pdfjs layout)
       textLayerDiv.querySelectorAll('.pdf-comment-highlight').forEach((el) => {
         el.classList.remove('pdf-comment-highlight', 'active')
-        // Remove old click handlers by cloning
-        const clone = el.cloneNode(true)
-        el.parentNode?.replaceChild(clone, el)
       })
 
       // Apply fresh highlights
-      applyHighlights(textLayerDiv, pageNum, commentHighlights, onCommentHighlightClick, activeHighlightCommentId)
+      if (commentHighlights && commentHighlights.length > 0) {
+        applyHighlights(textLayerDiv, pageNum, commentHighlights, onCommentHighlightClick, activeHighlightCommentId)
+      }
     }
   }, [commentHighlights, activeHighlightCommentId, onCommentHighlightClick, pdfDoc, totalPages])
 
@@ -537,13 +536,18 @@ export function PdfViewer({
       {/* Text layer styles */}
       <style jsx global>{`
         .pdf-text-layer {
+          /* pdfjs TextLayer positions spans itself via transforms.
+             We only set color and pointer-events here. */
           line-height: 1;
+          opacity: 1;
         }
         .pdf-text-layer span {
-          position: absolute;
-          white-space: pre;
           pointer-events: all;
           color: transparent;
+        }
+        .pdf-text-layer br {
+          /* pdfjs inserts <br> elements that can disrupt layout */
+          display: none;
         }
         .pdf-text-layer span::selection {
           background: rgba(59, 130, 246, 0.3);
@@ -554,13 +558,12 @@ export function PdfViewer({
           color: transparent;
         }
         .pdf-text-layer .pdf-comment-highlight {
-          background: rgba(250, 204, 21, 0.4) !important;
+          background: rgba(250, 204, 21, 0.45) !important;
           border-radius: 2px;
           cursor: pointer;
-          mix-blend-mode: multiply;
         }
         .pdf-text-layer .pdf-comment-highlight.active {
-          background: rgba(250, 204, 21, 0.65) !important;
+          background: rgba(250, 204, 21, 0.7) !important;
         }
       `}</style>
     </div>
@@ -570,7 +573,8 @@ export function PdfViewer({
 /**
  * Apply comment highlight styling to text layer spans.
  * Finds spans whose text overlaps with comment selectedText and adds
- * highlight classes.
+ * highlight classes. Uses data attributes to prevent stacking click
+ * listeners on re-apply.
  */
 function applyHighlights(
   textLayerDiv: HTMLDivElement,
@@ -600,8 +604,14 @@ function applyHighlights(
         if (highlight.commentId === activeId) {
           span.classList.add('active')
         }
-        if (onClick) {
-          span.addEventListener('click', () => onClick(highlight.commentId))
+        // Only bind click once per span
+        if (onClick && !span.hasAttribute('data-highlight-bound')) {
+          span.setAttribute('data-highlight-bound', '1')
+          span.addEventListener('click', (e) => {
+            // Find the current comment id from the span's highlight state
+            const commentId = highlight.commentId
+            onClick(commentId)
+          })
         }
       }
 
