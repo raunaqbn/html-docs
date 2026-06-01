@@ -28,6 +28,18 @@ export async function getDocumentMarkdown(
 ): Promise<string> {
   const html = await getRenderedHtml(documentId)
   if (!html) return ''
+
+  // Plain text (e.g. PDF-extracted text) — return directly with a title header.
+  if (!html.includes('<') || !html.includes('>')) {
+    const headed = `# ${title}\n\n${html}`
+    if (headed.length <= MAX_MARKDOWN_CHARS) return headed
+    const slice = headed.slice(0, MAX_MARKDOWN_CHARS)
+    const lastBreak = slice.lastIndexOf('\n\n')
+    return lastBreak > MAX_MARKDOWN_CHARS - 5_000
+      ? slice.slice(0, lastBreak) + '\n\n…[truncated]'
+      : slice + '\n\n…[truncated]'
+  }
+
   const md = htmlToMarkdown(html, title)
   if (md.length <= MAX_MARKDOWN_CHARS) return md
   // Truncate at a paragraph boundary if possible so we don't cut
@@ -61,6 +73,17 @@ export async function getDocumentForChat(
 ): Promise<string> {
   const html = await getRenderedHtml(documentId)
   if (!html) return `TITLE: ${title}\n\n(empty document)`
+
+  // If the content doesn't look like HTML (e.g. plain text from a PDF),
+  // return it directly with the title header. This preserves paragraph
+  // structure that htmlToMarkdown / DOMParser would collapse.
+  if (!html.includes('<') || !html.includes('>')) {
+    const text = html.slice(0, MAX_CHAT_CONTEXT_CHARS)
+    const truncSuffix = html.length > MAX_CHAT_CONTEXT_CHARS
+      ? '\n\n…[document truncated]'
+      : ''
+    return `TITLE: ${title}\n\n${text}${truncSuffix}`
+  }
 
   let doc: Document
   try {

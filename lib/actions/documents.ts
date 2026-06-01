@@ -2553,12 +2553,26 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
 
   const { data: document, error: docError } = await client
     .from('documents')
-    .select('html_content')
+    .select('html_content, type')
     .eq('id', documentId)
     .single()
 
   if (docError || !document) {
     return ''
+  }
+
+  // For PDF documents, return the extracted text from the pdf-text region
+  // so Docsmith and comments have full document context.
+  if (document.type === 'pdf') {
+    let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
+    try {
+      regions = await fetchAllRegions(client, documentId, 'region_key, content')
+    } catch (e) {
+      console.error('[v0] getRenderedHtml pdf regions error:', e)
+      return ''
+    }
+    const pdfTextRegion = regions.find(r => r.region_key === 'pdf-text')
+    return pdfTextRegion?.content || ''
   }
 
   let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
