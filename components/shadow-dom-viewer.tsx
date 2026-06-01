@@ -968,6 +968,14 @@ export function ShadowDomViewer({
       // still works — you just can't *type* across a block boundary.
       contentHost.addEventListener('beforeinput', (evt: Event) => {
         const e = evt as InputEvent
+
+        // Always allow undo/redo — the browser's native undo stack knows
+        // exactly what to restore. Blocking these is what breaks Ctrl+Z
+        // for deleted content: the undo range often references the
+        // wrapper element (not a specific region), so the region check
+        // below would incorrectly prevent the operation.
+        if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') return
+
         const ranges =
           typeof e.getTargetRanges === 'function' ? e.getTargetRanges() : []
         if (ranges.length > 0) {
@@ -1010,7 +1018,20 @@ export function ShadowDomViewer({
       // per-region listener above) or only on this wrapper. Route the
       // wrapper's events to the right region as well — scheduleSave /
       // saveRegion dedupe, so a duplicate call is harmless.
-      contentHost.addEventListener('input', () => {
+      contentHost.addEventListener('input', (evt: Event) => {
+        const ie = evt as InputEvent
+
+        // After undo/redo, the cursor may not be inside the affected
+        // region (the browser may place it at the boundary of the
+        // restored content). Scan all regions and save any that changed.
+        if (ie.inputType === 'historyUndo' || ie.inputType === 'historyRedo') {
+          shadowRoot.querySelectorAll('[data-editable-region]').forEach((el) => {
+            const key = el.getAttribute('data-editable-region')
+            if (key) scheduleSave(key, (el as HTMLElement).innerHTML)
+          })
+          return
+        }
+
         const region = regionElFor(liveSelection()?.anchorNode ?? null)
         const regionKey = region?.getAttribute('data-editable-region')
         if (region && regionKey) scheduleSave(regionKey, region.innerHTML)
