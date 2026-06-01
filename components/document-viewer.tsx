@@ -14,6 +14,7 @@ import { useSlashTrigger } from '@/components/blocks/use-slash-trigger'
 import { useBlockKeymap } from '@/components/blocks/use-block-keymap'
 import type { BlockType } from '@/components/blocks/block-types'
 import { useBlockHover } from '@/hooks/use-block-hover'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { Room } from '@/components/collaboration/room'
 import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
@@ -374,6 +375,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   const isReviewing = false
   const [activePanel, setActivePanel] = useState<PanelType>('none')
+  const isMobile = useIsMobile()
+
+  // Auto-open Docsmith chat on desktop for owned documents. Shared/
+  // read-only views keep the panel closed so readers see the full doc.
+  // Also respects URL-driven panel overrides (e.g. ?tip=comments)
+  // by only firing when activePanel is still 'none' at mount time.
+  useEffect(() => {
+    if (isMobile || isShared) return
+    // Skip if a URL param already opened a panel (comments, publish, etc.)
+    setActivePanel((current) => (current === 'none' ? 'chat' : current))
+    // Run once after hydration when isMobile resolves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMobile])
+
   // BlockMenu (the "⋮" popover on hover handles) — null when closed.
   // Stores the regionKey + the screen-space rect of the trigger button so
   // the popover can position next to it. We don't store the BlockType

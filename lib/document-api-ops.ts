@@ -14,6 +14,7 @@ import { randomUUID } from 'crypto'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
+import { preRenderMermaidForHtml } from '@/lib/mermaid-prerender'
 import { bustDocumentCache } from '@/lib/actions/documents'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 import { generateShareCode } from '@/lib/share-url'
@@ -171,7 +172,8 @@ export async function replaceDocumentContent(
   rawHtml: string,
   title?: string,
 ): Promise<void> {
-  const preparedHtml = await precompileTailwindForHtml(rawHtml)
+  const mermaidRendered = await preRenderMermaidForHtml(rawHtml)
+  const preparedHtml = await precompileTailwindForHtml(mermaidRendered)
   // Trust existing content's inline scripts — the doc already lives in our DB
   // and the API caller is token-authorized (same posture as redetectRegions).
   const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
@@ -291,8 +293,10 @@ export async function createDocumentFromApi(
   title: string,
   userId: string | null,
 ): Promise<CreateDocumentFromApiResult> {
+  // Pre-render Mermaid diagrams to inline SVGs.
+  const mermaidRendered = await preRenderMermaidForHtml(rawHtml)
   // Precompile Tailwind CDN → inline styles so shadow DOM renders correctly.
-  const preparedHtml = await precompileTailwindForHtml(rawHtml)
+  const preparedHtml = await precompileTailwindForHtml(mermaidRendered)
 
   // ALWAYS allow inline scripts for API-created content. Agents intentionally
   // include JS for dashboards, interactive sites, charts, etc. The legacy path

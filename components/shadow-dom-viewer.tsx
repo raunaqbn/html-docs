@@ -848,15 +848,29 @@ export function ShadowDomViewer({
           typeof e.getTargetRanges === 'function' ? e.getTargetRanges() : []
         if (ranges.length > 0) {
           let region: HTMLElement | null = null
+          let targetRangesOk = true
           for (const r of ranges) {
             const a = regionElFor(r.startContainer)
             const b = regionElFor(r.endContainer)
             if (!a || a !== b || (region && region !== a)) {
-              e.preventDefault()
-              return
+              targetRangesOk = false
+              break
             }
             region = a
           }
+          if (targetRangesOk) return // edit stays within one region — allow
+
+          // Target-ranges resolution failed (containers may reference
+          // the editing host rather than the region). For delete-type
+          // operations this commonly happens when the full block text is
+          // selected: the browser reports the range relative to the
+          // wrapper, not the individual region element. Fall through to
+          // the live-selection check which resolves correctly.
+          const sel = liveSelection()
+          const sa = regionElFor(sel?.anchorNode ?? null)
+          const sb = regionElFor(sel?.focusNode ?? null)
+          if (sa && sa === sb) return // live selection is within one region — allow
+          e.preventDefault()
           return
         }
         // No target ranges (some browsers omit them for a collapsed-caret

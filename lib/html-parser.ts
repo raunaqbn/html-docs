@@ -91,6 +91,9 @@ const SCRIPT_SRC_ALLOWLIST = [
   // Syntax highlighting
   'cdnjs.cloudflare.com/ajax/libs/highlight.js',
   'cdnjs.cloudflare.com/ajax/libs/prism',
+  // Diagrams (fallback — server-side pre-render converts to inline SVG
+  // at import time, but if that fails the CDN script handles rendering)
+  'cdn.jsdelivr.net/npm/mermaid',
 ]
 
 function isAllowedScriptSrc(src: string): boolean {
