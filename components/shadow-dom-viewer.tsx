@@ -552,8 +552,11 @@ export function ShadowDomViewer({
       )
     }
     const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(shadowContent)
+    // Check shadowContent (not fullHtml) — the mermaid CDN script may be in
+    // <head> which is stripped when we extract body content. If the script
+    // isn't in shadowContent, we must inject it regardless of fullHtml.
     const hasMermaidScript = /mermaid/i.test(
-      (fullHtml.match(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*["']/gi) || []).join('')
+      (shadowContent.match(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*["']/gi) || []).join('')
     )
     const needsMermaidInjection = hasMermaidBlocks && !hasMermaidScript
     if (needsMermaidInjection) {
