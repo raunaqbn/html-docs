@@ -534,9 +534,24 @@ export function ShadowDomViewer({
     // The shim must be present even if there are no inline scripts.
     const hasExternalCdnScripts = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*(?:mermaid|chart\.js|alpine)/i.test(fullHtml)
     // Legacy docs imported while Kroki pre-render was active had their
-    // mermaid CDN <script> stripped. If we detect .mermaid blocks but no
-    // mermaid script, inject the CDN tag so diagrams render client-side.
-    const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(fullHtml)
+    // mermaid CDN <script> stripped AND failed renders became
+    // <pre class="mermaid-fallback"><code>escaped def</code></pre>.
+    // Restore fallback blocks to real .mermaid elements first.
+    const hasFallbackBlocks = /class\s*=\s*["'][^"']*\bmermaid-fallback\b/i.test(shadowContent)
+    if (hasFallbackBlocks) {
+      shadowContent = shadowContent.replace(
+        /<pre\s+class="mermaid-fallback"[^>]*>\s*<code>([\s\S]*?)<\/code>\s*<\/pre>/gi,
+        (_match: string, escaped: string) => {
+          const definition = escaped
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+          return `<pre class="mermaid">${definition}</pre>`
+        },
+      )
+    }
+    const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(shadowContent)
     const hasMermaidScript = /mermaid/i.test(
       (fullHtml.match(/<script\b[^>]*\bsrc\s*=\s*["'][^"']*["']/gi) || []).join('')
     )

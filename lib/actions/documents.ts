@@ -2577,7 +2577,7 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
   }, {} as Record<string, string>)
 
   const fullHtml = reconstructHtml(document.html_content, regionMap)
-  return wrapBlankDocStylesIfNeeded(fullHtml)
+  return injectMermaidCdnIfNeeded(wrapBlankDocStylesIfNeeded(fullHtml))
 }
 
 /**
@@ -2602,6 +2602,55 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
  * Imported docs (no data-blank-doc attribute) keep their own CSS and
  * are returned unchanged.
  */
+/**
+ * Legacy docs imported while the Kroki server-side pre-render was active
+ * had their mermaid CDN `<script>` stripped. Successful renders became
+ * `<div class="mermaid-rendered">` (inline SVGs — fine). Failed renders
+ * became `<pre class="mermaid-fallback"><code>escaped definition</code></pre>`
+ * — raw syntax in a styled box with the original `.mermaid` class AND
+ * the script both gone. Detect both the normal and fallback cases,
+ * restore fallback blocks to real `.mermaid` divs, and inject the CDN
+ * so mermaid renders them client-side.
+ */
+function injectMermaidCdnIfNeeded(html: string): string {
+  const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(html)
+  const hasFallbackBlocks = /class\s*=\s*["'][^"']*\bmermaid-fallback\b/i.test(html)
+
+  if (!hasMermaidBlocks && !hasFallbackBlocks) return html
+
+  let result = html
+
+  // Restore mermaid-fallback blocks: the pre-render escaped the mermaid
+  // syntax inside <pre class="mermaid-fallback"><code>...</code></pre>.
+  // Convert back to <pre class="mermaid">unescaped definition</pre>
+  // so the mermaid library can find and render them.
+  if (hasFallbackBlocks) {
+    result = result.replace(
+      /<pre\s+class="mermaid-fallback"[^>]*>\s*<code>([\s\S]*?)<\/code>\s*<\/pre>/gi,
+      (_match, escaped: string) => {
+        // Unescape the HTML entities the pre-render applied
+        const definition = escaped
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+        return `<pre class="mermaid">${definition}</pre>`
+      },
+    )
+  }
+
+  // Already has a mermaid script? No injection needed.
+  if (/<script\b[^>]*\bsrc\s*=\s*["'][^"']*mermaid[^"']*["']/i.test(result)) return result
+
+  const mermaidTag = `<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>`
+
+  // Inject before </body> if present, otherwise append
+  if (/<\/body>/i.test(result)) {
+    return result.replace(/<\/body>/i, `${mermaidTag}\n</body>`)
+  }
+  return result + `\n${mermaidTag}`
+}
+
 function wrapBlankDocStylesIfNeeded(html: string): string {
   if (!/data-blank-doc/i.test(html)) return html
   const styleBlock =

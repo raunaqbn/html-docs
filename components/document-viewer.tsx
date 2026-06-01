@@ -202,7 +202,7 @@ function prefersMobilePresent(): boolean {
   )
 }
 
-function DocumentViewerContent({ document: initialDocument, isShared = false }: DocumentViewerProps) {
+function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, signOut } = useAuth()
@@ -740,7 +740,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
     setPendingNavigation(null)
   }, [pendingNavigation, router])
 
-  useCursorTracking(containerRef)
+  // Cursor tracking — only active inside a Liveblocks Room (collaborative mode).
+  // Can't conditionally call hooks, so the tracking lives in its own component.
+  // When not collaborative, this is a no-op.
 
   // Anonymous docs are saved with `owner_id = null`. When the user signs in
   // from one of the prompts below, we send them back to this URL so the doc
@@ -2625,7 +2627,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
-      <Cursors />
+      {collaborative && <CollaborativeCursors containerRef={containerRef} />}
 
       {contextMenu && (
         <ContextMenu
@@ -3347,7 +3349,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
               </DrawerContent>
             </Drawer>
 
-            {/* Collaborators */}
+            {/* Collaborators — only rendered when inside a Liveblocks Room */}
+            {collaborative && (
             <Popover>
               <PopoverTrigger asChild>
                 <button className="flex items-center -space-x-2">
@@ -3358,6 +3361,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
                 <CollaboratorsList />
               </PopoverContent>
             </Popover>
+            )}
 
             {/* Comments */}
             <button
@@ -3692,7 +3696,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false }: 
   )
 }
 
+/**
+ * Wrapper that mounts Liveblocks cursor tracking + rendering.
+ * Exists as a separate component so the hooks are never called
+ * outside a RoomProvider — React hook rules forbid conditional calls.
+ */
+function CollaborativeCursors({ containerRef }: { containerRef: React.RefObject<HTMLElement | null> }) {
+  useCursorTracking(containerRef)
+  return <Cursors />
+}
+
 export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
+  // Only spin up a Liveblocks room when the document is actually shared
+  // or shareable. Private docs with no share_can_edit are solo editing
+  // sessions — no need for a WebSocket connection, cursor broadcasting,
+  // or presence indicators.
+  const needsCollaboration =
+    isShared ||
+    document.visibility !== 'private' ||
+    document.share_can_edit === true
+
+  if (!needsCollaboration) {
+    return <DocumentViewerContent document={document} isShared={false} collaborative={false} />
+  }
+
   // Create initial regions map for collaborative storage
   const initialRegions = document.regions.reduce((acc, region) => {
     acc[region.region_key] = region.content
@@ -3705,7 +3732,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
       initialRegions={initialRegions}
       fallback={<LoadingFallback title={document.title} />}
     >
-      <DocumentViewerContent document={document} isShared={isShared} />
+      <DocumentViewerContent document={document} isShared={isShared} collaborative={true} />
     </Room>
   )
 }
