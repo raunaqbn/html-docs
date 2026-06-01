@@ -11,7 +11,7 @@ import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog'
-import { useIsMobile } from '@/hooks/use-mobile'
+import { useIsMobileSafe as useIsMobile } from '@/hooks/use-mobile'
 import {
   AlertDialog,
   AlertDialogAction,

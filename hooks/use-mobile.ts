@@ -15,5 +15,13 @@ export function useIsMobile() {
     return () => mql.removeEventListener('change', onChange)
   }, [])
 
-  return !!isMobile
+  return isMobile
+}
+
+/**
+ * Like useIsMobile but returns false while the value is still resolving
+ * (SSR / first render). Use this where `undefined` would cause type issues.
+ */
+export function useIsMobileSafe(): boolean {
+  return useIsMobile() ?? false
 }

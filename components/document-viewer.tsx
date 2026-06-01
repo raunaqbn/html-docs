@@ -381,7 +381,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // read-only views keep the panel closed so readers see the full doc.
   // Also respects URL-driven panel overrides (e.g. ?tip=comments)
   // by only firing when activePanel is still 'none' at mount time.
+  // Wait for isMobile to resolve (undefined → boolean) before deciding,
+  // otherwise it fires as false on mobile before the media query runs.
   useEffect(() => {
+    if (isMobile === undefined) return  // not resolved yet
     if (isMobile || isShared) return
     // Skip if a URL param already opened a panel (comments, publish, etc.)
     setActivePanel((current) => (current === 'none' ? 'chat' : current))
