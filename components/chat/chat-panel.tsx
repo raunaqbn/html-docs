@@ -28,6 +28,9 @@ import {
   Trash2,
   Check,
   XCircle,
+  FileText,
+  Link as LinkIcon,
+  AtSign,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -42,6 +45,7 @@ import {
 } from '@/lib/actions/chat'
 import { getDocumentForChat } from '@/lib/ai/document-context'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
+import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -131,6 +135,33 @@ export function ChatPanel({
   const activeSelection =
     pinnedSelection && !selectionDismissed ? pinnedSelection : null
 
+  // ── Source attachment state ──────────────────────────────────────
+  const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
+  const [showSourcePicker, setShowSourcePicker] = useState(false)
+
+  const handleSourceSelect = useCallback((source: AttachedSource) => {
+    setAttachedSources((prev) => {
+      // Prevent duplicates
+      const isDupe = prev.some((s) => {
+        if (s.type === 'document' && source.type === 'document')
+          return s.documentId === source.documentId
+        if (s.type === 'url' && source.type === 'url')
+          return s.url === source.url
+        return false
+      })
+      return isDupe ? prev : [...prev, source]
+    })
+    setShowSourcePicker(false)
+    // Remove the trailing `@` the user typed to trigger the picker
+    setInput((prev) => prev.replace(/@$/, ''))
+  }, [])
+
+  const handleRemoveSource = useCallback((index: number) => {
+    setAttachedSources((prev) => prev.filter((_, i) => i !== index))
+  }, [])
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // The keyed-doc representation is large and computing it requires
@@ -216,7 +247,10 @@ export function ChatPanel({
     // Snapshot selection at send time so a stray selectionchange
     // between here and the network call doesn't drop it.
     const selectionForSend = activeSelection
+    // Snapshot and clear sources at send time
+    const sourcesForSend = attachedSources.length > 0 ? [...attachedSources] : undefined
     setInput('')
+    setAttachedSources([])
     try {
       // Bust the cache so the model sees the latest doc shape (the
       // user may have edited blocks since the last send).
@@ -229,6 +263,7 @@ export function ChatPanel({
             documentId,
             documentContext,
             selection: selectionForSend,
+            sources: sourcesForSend,
           },
         },
       )
@@ -239,7 +274,7 @@ export function ChatPanel({
       console.error('[chat-panel] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, getContext, sendMessage, documentId, activeSelection])
+  }, [input, isStreaming, getContext, sendMessage, documentId, activeSelection, attachedSources])
 
   const handleClear = useCallback(async () => {
     const result = await clearChatMessages(documentId)
@@ -399,7 +434,7 @@ export function ChatPanel({
       </div>
 
       {/* Composer */}
-      <div className="border-t border-border p-3 shrink-0">
+      <div className="border-t border-border p-3 shrink-0 relative">
         {activeSelection && (
           <div className="mb-2 flex items-center gap-2 rounded-md border border-border bg-muted/60 px-2 py-1.5 text-xs">
             <span className="text-muted-foreground shrink-0">↳ Re:</span>
@@ -415,20 +450,83 @@ export function ChatPanel({
             </button>
           </div>
         )}
-        <div className="flex items-end gap-2">
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                handleSend()
-              }
+        {/* Context pills for attached sources */}
+        {attachedSources.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {attachedSources.map((source, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-xs"
+              >
+                {source.type === 'document' ? (
+                  <FileText className="size-3 text-accent shrink-0" />
+                ) : (
+                  <LinkIcon className="size-3 text-accent shrink-0" />
+                )}
+                <span className="truncate max-w-[140px] text-foreground/80">
+                  {source.type === 'document'
+                    ? source.title || 'Untitled'
+                    : source.title || truncateUrl(source.url)}
+                </span>
+                <button
+                  onClick={() => handleRemoveSource(i)}
+                  className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  title="Remove source"
+                >
+                  <X className="size-2.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {/* Source picker popup */}
+        {showSourcePicker && (
+          <SourcePicker
+            currentDocumentId={documentId}
+            onSelect={handleSourceSelect}
+            onClose={() => {
+              setShowSourcePicker(false)
+              // Remove the trailing @ if the user just typed it
+              setInput((prev) => prev.replace(/@$/, ''))
+              textareaRef.current?.focus()
             }}
-            placeholder="Ask Docsmith anything about this document…"
-            rows={2}
-            className="flex-1 resize-none text-sm border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
           />
+        )}
+        <div className="flex items-end gap-2">
+          <div className="flex-1 relative">
+            <textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => {
+                const val = e.target.value
+                setInput(val)
+                // Detect @ at end of input (or after a space) to trigger picker
+                if (val.endsWith('@') && (val.length === 1 || val.charAt(val.length - 2) === ' ')) {
+                  setShowSourcePicker(true)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  handleSend()
+                }
+              }}
+              placeholder="Ask Docsmith anything… Type @ to attach context"
+              rows={2}
+              className="w-full resize-none text-sm border border-border rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+            />
+            {/* @ button inside textarea */}
+            <button
+              onClick={() => {
+                setShowSourcePicker((v) => !v)
+                textareaRef.current?.focus()
+              }}
+              className="absolute right-2 bottom-2 rounded p-0.5 text-muted-foreground hover:text-accent transition-colors cursor-pointer"
+              title="Attach context (@)"
+            >
+              <AtSign className="size-4" />
+            </button>
+          </div>
           {isStreaming ? (
             <Button
               variant="outline"
@@ -713,6 +811,21 @@ function InsertBlocksCard({
       )}
     </div>
   )
+}
+
+/**
+ * Truncate a URL for display in a context pill. Shows hostname +
+ * first path segment, capped at 40 chars total.
+ */
+function truncateUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    const path = u.pathname === '/' ? '' : u.pathname
+    const display = u.hostname + path
+    return display.length > 40 ? display.slice(0, 37) + '…' : display
+  } catch {
+    return url.length > 40 ? url.slice(0, 37) + '…' : url
+  }
 }
 
 /**

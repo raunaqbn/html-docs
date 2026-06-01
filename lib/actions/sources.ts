@@ -1,0 +1,216 @@
+'use server'
+
+/**
+ * Server actions for the Docsmith chat source-attachment system.
+ *
+ * Two source types supported:
+ *   • @Document — search the user's documents, fetch one as context
+ *   • @URL — fetch a URL and extract its text content
+ */
+
+import * as cheerio from 'cheerio'
+import { createClient } from '@/lib/supabase/server'
+import { getRenderedHtml } from '@/lib/actions/documents'
+
+const MAX_DOC_CONTEXT_CHARS = 30_000
+const MAX_URL_CONTENT_CHARS = 15_000
+
+// ── @Document ───────────────────────────────────────────────────────
+
+export type DocumentSummary = {
+  id: string
+  title: string
+  updated_at: string
+}
+
+/**
+ * Return the user's documents for the source picker. Optionally
+ * filter by a case-insensitive title substring. Returns at most 20
+ * results, sorted by most recently updated.
+ */
+export async function searchUserDocuments(
+  query: string,
+): Promise<DocumentSummary[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
+  let q = supabase
+    .from('documents')
+    .select('id, title, updated_at')
+    .eq('owner_id', user.id)
+    .order('updated_at', { ascending: false })
+    .limit(20)
+
+  if (query.trim()) {
+    q = q.ilike('title', `%${query.trim()}%`)
+  }
+
+  const { data, error } = await q
+  if (error) {
+    console.error('[sources] searchUserDocuments error:', error)
+    return []
+  }
+
+  return (data ?? []) as DocumentSummary[]
+}
+
+/**
+ * Fetch a document's rendered HTML and convert it to plain text for
+ * context injection. Uses cheerio to strip tags on the server (the
+ * browser-only `htmlToMarkdown` helper can't run here).
+ */
+export async function getDocumentContentForContext(
+  documentId: string,
+): Promise<string> {
+  const html = await getRenderedHtml(documentId)
+  if (!html) return ''
+
+  const text = htmlToPlainText(html)
+  if (text.length <= MAX_DOC_CONTEXT_CHARS) return text
+
+  // Truncate at a paragraph boundary when possible
+  const slice = text.slice(0, MAX_DOC_CONTEXT_CHARS)
+  const lastBreak = slice.lastIndexOf('\n\n')
+  return lastBreak > MAX_DOC_CONTEXT_CHARS - 3_000
+    ? slice.slice(0, lastBreak) + '\n\n…[truncated]'
+    : slice + '\n\n…[truncated]'
+}
+
+// ── @URL ────────────────────────────────────────────────────────────
+
+export type UrlFetchResult = {
+  title: string
+  content: string
+  error?: string
+}
+
+/**
+ * Fetch a URL and extract its text content. Runs server-side to
+ * avoid CORS. Returns extracted text + page title, or an error.
+ */
+export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
+  // Basic validation
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return { title: '', content: '', error: 'Invalid URL.' }
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    return { title: '', content: '', error: 'Only http/https URLs are supported.' }
+  }
+
+  try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 10_000)
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        // Polite bot-like UA so sites don't block us
+        'User-Agent':
+          'Mozilla/5.0 (compatible; DocsmithBot/1.0; +https://html-docs.com)',
+        Accept: 'text/html, application/xhtml+xml, text/plain',
+      },
+      redirect: 'follow',
+    })
+    clearTimeout(timeout)
+
+    if (!res.ok) {
+      return {
+        title: '',
+        content: '',
+        error: `Failed to fetch: ${res.status} ${res.statusText}`,
+      }
+    }
+
+    const contentType = res.headers.get('content-type') ?? ''
+    const body = await res.text()
+
+    // If it's plain text (not HTML), return directly
+    if (contentType.includes('text/plain')) {
+      const trimmed =
+        body.length > MAX_URL_CONTENT_CHARS
+          ? body.slice(0, MAX_URL_CONTENT_CHARS) + '\n…[truncated]'
+          : body
+      return { title: parsed.hostname, content: trimmed }
+    }
+
+    // HTML — extract text
+    const $ = cheerio.load(body)
+    const title =
+      $('title').first().text().trim() ||
+      $('meta[property="og:title"]').attr('content')?.trim() ||
+      parsed.hostname
+
+    // Remove non-content elements
+    $(
+      'script, style, noscript, link, meta, header, footer, nav, aside, ' +
+        'iframe, svg, form, button, [role="banner"], [role="navigation"], ' +
+        '[role="complementary"], [aria-hidden="true"]',
+    ).remove()
+
+    // Extract text from the main content area, falling back to body
+    const main = $('main, article, [role="main"]').first()
+    const textSource = main.length ? main : $('body')
+    const text = htmlToPlainText(textSource.html() ?? '')
+
+    if (!text.trim()) {
+      return { title, content: '', error: 'No readable content found.' }
+    }
+
+    const trimmed =
+      text.length > MAX_URL_CONTENT_CHARS
+        ? text.slice(0, MAX_URL_CONTENT_CHARS) + '\n…[truncated]'
+        : text
+
+    return { title, content: trimmed }
+  } catch (err) {
+    const msg =
+      err instanceof Error && err.name === 'AbortError'
+        ? 'Request timed out (10s).'
+        : 'Could not fetch URL.'
+    return { title: '', content: '', error: msg }
+  }
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────
+
+/**
+ * Convert HTML to plain text via cheerio. Handles block-level
+ * elements as paragraph breaks and collapses whitespace.
+ */
+function htmlToPlainText(html: string): string {
+  const $ = cheerio.load(html)
+  // Remove non-content elements
+  $('script, style, noscript, link, meta').remove()
+
+  // Insert newlines around block elements so they don't run together
+  const blockTags = 'p, div, h1, h2, h3, h4, h5, h6, li, tr, br, hr, blockquote, pre, section, article, header, footer, dd, dt, figcaption'
+  $(blockTags).each((_, el) => {
+    const $el = $(el)
+    const tag = (el as { tagName?: string }).tagName?.toLowerCase()
+    if (tag === 'br' || tag === 'hr') {
+      $el.replaceWith('\n')
+    } else if (tag === 'li') {
+      $el.prepend('• ')
+      $el.append('\n')
+    } else {
+      $el.prepend('\n')
+      $el.append('\n')
+    }
+  })
+
+  const raw = $.text()
+  // Collapse runs of whitespace within lines, then collapse blank lines
+  return raw
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

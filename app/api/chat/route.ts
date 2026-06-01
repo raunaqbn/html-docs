@@ -24,6 +24,10 @@ import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import {
+  getDocumentContentForContext,
+  fetchUrlContent,
+} from '@/lib/actions/sources'
 
 export const runtime = 'nodejs'
 // Allow longer streaming windows than the Vercel default — a multi-tool
@@ -45,6 +49,12 @@ type ChatRequestBody = {
   // When present, we tell the model to default its actions to this
   // region. Cleared on the client when the chip is dismissed.
   selection?: { text: string; regionKey: string } | null
+  // Optional: attached context sources (other documents, URLs).
+  // Content is resolved server-side and injected into the system prompt.
+  sources?: Array<
+    | { type: 'document'; documentId: string; title: string }
+    | { type: 'url'; url: string; title?: string }
+  >
 }
 
 export async function POST(req: Request) {
@@ -59,7 +69,7 @@ export async function POST(req: Request) {
     return new Response('Invalid JSON body.', { status: 400 })
   }
 
-  const { messages, documentId, documentContext, selection } = body
+  const { messages, documentId, documentContext, selection, sources } = body
   if (!documentId || !Array.isArray(messages) || !messages.length) {
     return new Response('Missing documentId or messages.', { status: 400 })
   }
@@ -75,6 +85,52 @@ export async function POST(req: Request) {
     userId = user?.id ?? null
   } catch {
     userId = null
+  }
+
+  // ── Resolve attached sources ──────────────────────────────────────
+  // Fetch content for each attached source in parallel. Errors are
+  // captured per-source (a failed URL fetch doesn't block the rest).
+  let sourcesBlock = ''
+  if (sources?.length) {
+    const resolved = await Promise.all(
+      sources.map(async (src, i) => {
+        const num = i + 1
+        if (src.type === 'document') {
+          try {
+            const content = await getDocumentContentForContext(src.documentId)
+            if (!content) return `[Source ${num}: Document "${src.title}"] (empty or inaccessible)`
+            return `[Source ${num}: Document "${src.title}"]\n${content}`
+          } catch {
+            return `[Source ${num}: Document "${src.title}"] (could not load)`
+          }
+        }
+        if (src.type === 'url') {
+          try {
+            const result = await fetchUrlContent(src.url)
+            if (result.error) return `[Source ${num}: URL "${src.url}"] (${result.error})`
+            if (!result.content) return `[Source ${num}: URL "${src.url}"] (no content)`
+            const label = result.title || src.url
+            return `[Source ${num}: URL "${label}"]\n${result.content}`
+          } catch {
+            return `[Source ${num}: URL "${src.url}"] (fetch failed)`
+          }
+        }
+        return null
+      }),
+    )
+    const filtered = resolved.filter(Boolean)
+    if (filtered.length) {
+      sourcesBlock = [
+        '',
+        '═══ ATTACHED SOURCES ═══',
+        'The user attached the following sources as additional context. Reference them when relevant to the user\'s question.',
+        '',
+        ...filtered,
+        '',
+        '═════════════════════════',
+        '',
+      ].join('\n')
+    }
   }
 
   const selectionBlock = selection?.text?.trim()
@@ -101,11 +157,13 @@ export async function POST(req: Request) {
     documentContext || '(empty document)',
     '---',
     selectionBlock,
+    sourcesBlock,
     'How to behave:',
     '- You have THREE tools:',
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
+    '- When ATTACHED SOURCES are present above, use them to inform your responses and edits. Reference specific content from attached sources when relevant. If the user asks you to incorporate content from an attached source, use proposeEdits or insertBlocks to add it to the document.',
     '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
     '- Picking the anchor for insertBlocks: if the user has a current selection, insert AFTER its region. Otherwise pick the most plausible spot (end of relevant section, or end of document).',
     '- For questions / brainstorming / explanations, answer in chat. Do not call any tool when the user only asked a question.',
