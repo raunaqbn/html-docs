@@ -22,7 +22,7 @@ export function LoadingFallback({ title }: { title?: string }) {
         <div className="flex w-full max-w-xs flex-col items-center gap-5 rounded-xl border border-border bg-background px-10 py-10 shadow-sm">
           <Spinner className="h-8 w-8 text-accent" />
           <div className="space-y-1 text-center">
-            <p className="font-medium text-foreground">
+            <p className="font-medium text-foreground break-all line-clamp-2">
               {title ? `Opening "${title}"` : 'Loading document…'}
             </p>
           </div>
