@@ -159,6 +159,10 @@ export function buildPageTextModel(
   // Step 2: Detect columns
   const columns = detectColumns(rawItems, viewport.width)
 
+  if (columns.length > 1) {
+    console.log(`[pdf-selection] Page ${pageNum}: detected ${columns.length} columns`, columns.map(c => `[${Math.round(c.left)}-${Math.round(c.right)}]`).join(' '))
+  }
+
   // Step 3: Assign columns to items
   for (const item of rawItems) {
     const itemCenterX = item.left + item.width / 2
@@ -233,13 +237,23 @@ function detectColumns(
     return [{ index: 0, left: 0, right: pageWidth }]
   }
 
+  // Filter out full-width items (titles, headers, footnotes) before
+  // building the histogram.  These span most of the page and pollute
+  // the gap region in multi-column layouts.
+  const widthThreshold = pageWidth * 0.6
+  const narrowItems = items.filter(item => item.width < widthThreshold)
+
+  // Use narrow items for gap detection; fall back to all items if
+  // everything is wide (single-column doc or unusual layout).
+  const histItems = narrowItems.length >= items.length * 0.3 ? narrowItems : items
+
   // Build a horizontal coverage histogram
   // Divide the page width into bins and count how many text items cover each bin
   const binCount = 200
   const binWidth = pageWidth / binCount
   const bins = new Array(binCount).fill(0)
 
-  for (const item of items) {
+  for (const item of histItems) {
     const startBin = Math.max(0, Math.floor(item.left / binWidth))
     const endBin = Math.min(binCount - 1, Math.floor((item.left + item.width) / binWidth))
     for (let b = startBin; b <= endBin; b++) {
@@ -253,13 +267,15 @@ function detectColumns(
     return [{ index: 0, left: 0, right: pageWidth }]
   }
 
-  // Find gaps: runs of bins with very low coverage (< 5% of max)
+  // Find gaps: runs of bins with low coverage
   // Only consider gaps in the middle 80% of the page (avoid margins)
   const marginBins = Math.floor(binCount * 0.1)
-  const gapThreshold = Math.max(1, maxCoverage * 0.05)
-  const minGapBins = 3 // minimum gap width (~1.5% of page width)
+  // Use 15% of max as threshold (was 5%, too tight for papers with
+  // a few full-width elements like titles/abstracts)
+  const gapThreshold = Math.max(1, maxCoverage * 0.15)
+  const minGapBins = 2 // minimum gap width (~1% of page width)
 
-  const gaps: Array<{ startBin: number; endBin: number; center: number }> = []
+  const gaps: Array<{ startBin: number; endBin: number; center: number; width: number }> = []
   let gapStart = -1
 
   for (let b = marginBins; b < binCount - marginBins; b++) {
@@ -273,6 +289,7 @@ function detectColumns(
             startBin: gapStart,
             endBin: b - 1,
             center: ((gapStart + b - 1) / 2) * binWidth,
+            width: gapLen * binWidth,
           })
         }
         gapStart = -1
@@ -287,6 +304,7 @@ function detectColumns(
         startBin: gapStart,
         endBin: binCount - marginBins - 1,
         center: ((gapStart + binCount - marginBins - 1) / 2) * binWidth,
+        width: gapLen * binWidth,
       })
     }
   }
@@ -294,6 +312,20 @@ function detectColumns(
   // No significant gaps → single column
   if (gaps.length === 0) {
     return [{ index: 0, left: 0, right: pageWidth }]
+  }
+
+  // For two-column papers, pick the strongest gap if multiple are found
+  // (e.g. one real column gap plus minor noise gaps)
+  // Sort by gap width descending, keep only gaps that are at least 30%
+  // as wide as the widest
+  if (gaps.length > 1) {
+    gaps.sort((a, b) => b.width - a.width)
+    const maxGapWidth = gaps[0].width
+    const significantGaps = gaps.filter(g => g.width >= maxGapWidth * 0.3)
+    gaps.length = 0
+    gaps.push(...significantGaps)
+    // Re-sort by center position (left to right) for correct column ordering
+    gaps.sort((a, b) => a.center - b.center)
   }
 
   // Build column regions from gaps
@@ -448,8 +480,11 @@ export function hitTestInColumn(
     if (bestIdx >= 0) return bestIdx
   }
 
-  // Cursor is outside the anchor column -- check if we've gone past
-  // the bottom of the column (allow extending to next column)
+  // Cursor is outside the anchor column -- for multi-column layouts,
+  // do NOT cross into another column during drag. Clamp to the edge
+  // item of the anchor column instead.
+  const isMultiColumn = model.columns.length > 1
+
   const anchorColBottom = colItems.reduce(
     (max, { item }) => Math.max(max, item.top + item.height),
     0,
@@ -459,15 +494,20 @@ export function hitTestInColumn(
     Infinity,
   )
 
-  if (y > anchorColBottom + 20 || y < anchorColTop - 20) {
-    // Allow crossing to the column the cursor is actually in
+  if (!isMultiColumn && (y > anchorColBottom + 20 || y < anchorColTop - 20)) {
+    // Single-column doc: allow unconstrained hit test past column bounds
     return hitTest(model, x, y)
   }
 
-  // Fallback: stay in anchor column, pick last or first item
+  // Multi-column: stay in anchor column, pick last or first item
   if (y > anchorColBottom) {
     return colItems[colItems.length - 1].idx
   }
+  if (y < anchorColTop) {
+    return colItems[0].idx
+  }
+
+  // Shouldn't reach here, but fallback to nearest in column
   return colItems[0].idx
 }
 
