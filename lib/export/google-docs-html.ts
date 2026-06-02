@@ -26,15 +26,24 @@ const OPENAI_TIMEOUT_MS = 120_000
  */
 export async function buildHtmlForGoogleDocsPaste(
   documentId: string,
-): Promise<{ html: string; plain: string } | null> {
+): Promise<{ html: string; plain: string } | { error: string } | null> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     console.error('[copy-for-gdocs] OPENAI_API_KEY not set')
-    return null
+    return { error: 'OPENAI_API_KEY is not configured on the server.' }
   }
 
-  let sourceHtml = await getRenderedHtml(documentId)
-  if (!sourceHtml) return null
+  let sourceHtml: string
+  try {
+    sourceHtml = await getRenderedHtml(documentId)
+  } catch (e) {
+    console.error('[copy-for-gdocs] getRenderedHtml threw:', e)
+    return { error: 'Failed to read document content.' }
+  }
+  if (!sourceHtml) {
+    console.error('[copy-for-gdocs] getRenderedHtml returned empty for doc:', documentId)
+    return { error: 'Document has no renderable content (empty or unsupported type).' }
+  }
 
   // Precompile Tailwind so the LLM sees real CSS rules instead of
   // utility class names floating in a vacuum. Imported docs that use
@@ -56,7 +65,7 @@ export async function buildHtmlForGoogleDocsPaste(
   const cleanedSource = preSanitize(sourceHtml)
 
   const llmHtml = await callOpenAIForGoogleDocsRewrite(cleanedSource, apiKey)
-  if (!llmHtml) return null
+  if (!llmHtml) return { error: 'LLM rewrite failed — check server logs for details.' }
 
   // Post-sanitize: belt-and-suspenders against the LLM accidentally
   // outputting anything we asked it not to (scripts, our internal
@@ -220,6 +229,7 @@ async function callOpenAIForGoogleDocsRewrite(
       signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       body: JSON.stringify({
         model,
+        max_tokens: 16384,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -227,13 +237,20 @@ async function callOpenAIForGoogleDocsRewrite(
       }),
     })
   } catch (e) {
-    console.error('[copy-for-gdocs] OpenAI request failed:', e)
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('[copy-for-gdocs] OpenAI request failed:', msg)
+    if (msg.includes('timeout') || msg.includes('aborted')) {
+      return null // caller will show generic error; timeout is expected for huge docs
+    }
     return null
   }
 
   if (!response.ok) {
     const errBody = await response.text().catch(() => '')
     console.error('[copy-for-gdocs] OpenAI non-2xx:', response.status, errBody.slice(0, 500))
+    if (response.status === 404) {
+      return null // model not found
+    }
     return null
   }
 

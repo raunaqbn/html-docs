@@ -1122,6 +1122,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           setGdocsDialogOpen(false)
           return
         }
+        if ('error' in result) {
+          toast.error(result.error)
+          setGdocsDialogOpen(false)
+          return
+        }
         // Cache the result for this document
         gdocsCacheRef.current = { docId: document.id, result }
         setGdocsExport(result)

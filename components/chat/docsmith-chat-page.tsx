@@ -229,226 +229,158 @@ export function DocsmithChatPage() {
 
   const hasMessages = messages.length > 0
 
-  return (
-    <div className="flex flex-col h-screen bg-background">
-      {/* Header bar */}
-      <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-        <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-          &larr; Library
-        </a>
-        {messages.length > 0 && (
-          <button
-            onClick={handleClear}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-          >
-            <Trash2 className="size-3" />
-            New chat
-          </button>
+  // ── Composer (shared between centered empty-state and pinned with-messages) ──
+
+  const composerJsx = (
+    <>
+      {/* Source pills */}
+      {attachedSources.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {attachedSources.map((source, i) => (
+            <div
+              key={i}
+              className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-xs"
+            >
+              {source.type === 'document' ? (
+                <FileText className="size-3 text-accent shrink-0" />
+              ) : (
+                <LinkIcon className="size-3 text-accent shrink-0" />
+              )}
+              <span className="truncate max-w-[160px] text-foreground/80">
+                {source.type === 'document'
+                  ? source.title || 'Untitled'
+                  : source.type === 'url'
+                    ? source.title || truncateUrl(source.url)
+                    : 'heading' in source ? source.heading : 'Source'}
+              </span>
+              <button
+                onClick={() => handleRemoveSource(i)}
+                className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <X className="size-2.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Source picker popup */}
+      <div className="relative">
+        {showSourcePicker && (
+          <SourcePicker
+            currentDocumentId=""
+            onSelect={handleSourceSelect}
+            onClose={() => {
+              setShowSourcePicker(false)
+              setInput((prev) => prev.replace(/@$/, ''))
+              textareaRef.current?.focus()
+            }}
+          />
         )}
-      </header>
+      </div>
 
-      {/* Scrollable content area */}
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-
-          {/* Hero / branding — shows prominently when empty, shrinks with messages */}
+      {/* Textarea + send */}
+      <div className="flex items-end gap-2">
+        <div className="flex-1 relative">
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => {
+              const val = e.target.value
+              setInput(val)
+              if (
+                val.endsWith('@') &&
+                (val.length === 1 || val.charAt(val.length - 2) === ' ')
+              ) {
+                setShowSourcePicker(true)
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                handleSend()
+              }
+            }}
+            placeholder={
+              hasMessages
+                ? 'Ask for changes or describe what else to add...'
+                : 'Describe the document you want to create... Type @ to attach context'
+            }
+            rows={1}
+            className={cn(
+              'w-full resize-none text-sm rounded-xl px-4 py-3 pr-20 focus:outline-none transition-colors',
+              hasMessages
+                ? 'border border-border focus:ring-2 focus:ring-accent/20 focus:border-accent'
+                : 'border border-border/80 bg-card shadow-sm focus:ring-2 focus:ring-accent/20 focus:border-accent',
+            )}
+            style={{ minHeight: hasMessages ? '48px' : '56px' }}
+          />
           <div className={cn(
-            'flex flex-col items-center text-center transition-all duration-300',
-            hasMessages ? 'pt-6 pb-4' : 'pt-[18vh] pb-10',
+            'absolute right-2 flex items-center gap-1',
+            hasMessages ? 'bottom-2' : 'bottom-2.5',
           )}>
-            <div className={cn(
-              'flex items-center justify-center rounded-full bg-accent-soft text-accent transition-all duration-300',
-              hasMessages ? 'size-8 mb-2' : 'size-14 mb-4',
-            )}>
-              <Sparkles className={cn(hasMessages ? 'size-4' : 'size-7')} />
-            </div>
-            <h1 className={cn(
-              'font-serif transition-all duration-300',
-              hasMessages ? 'text-lg' : 'text-3xl sm:text-4xl',
-            )}>
-              Docsmith
-            </h1>
-            {!hasMessages && (
-              <p className="text-muted-foreground mt-2 text-sm max-w-md">
-                Describe the document you want to create. I&rsquo;ll draft it, you can
-                preview and refine, then open it in the editor.
-              </p>
+            <button
+              onClick={() => {
+                setShowSourcePicker((v) => !v)
+                textareaRef.current?.focus()
+              }}
+              className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
+              title="Attach context (@)"
+            >
+              <AtSign className="size-4" />
+            </button>
+            {isStreaming ? (
+              <button
+                onClick={() => stop()}
+                className="rounded-lg p-1.5 bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors cursor-pointer"
+                title="Stop generating"
+              >
+                <Square className="size-3.5" />
+              </button>
+            ) : (
+              <button
+                onClick={handleSend}
+                disabled={!input.trim()}
+                className="rounded-lg p-1.5 bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                title="Send (Enter)"
+              >
+                <Send className="size-3.5" />
+              </button>
             )}
-          </div>
-
-          {/* Messages */}
-          {hasMessages && (
-            <div className="space-y-5 pb-6">
-              {(messages as AnyMessage[]).map((m, idx) => {
-                const msgSources =
-                  m.role === 'assistant' && idx > 0
-                    ? sourcesUsed.get(idx - 1)
-                    : undefined
-                return (
-                  <MessageView
-                    key={m.id}
-                    message={m}
-                    acceptedToolIds={acceptedToolIds}
-                    rejectedToolIds={rejectedToolIds}
-                    onAcceptCreate={handleAcceptCreate}
-                    onRejectCreate={handleRejectCreate}
-                    sourcesUsed={msgSources}
-                  />
-                )
-              })}
-              {isStreaming && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground pl-1">
-                  <Loader2 className="size-3 animate-spin" />
-                  Docsmith is thinking&hellip;
-                </div>
-              )}
-              {error && (
-                <div className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
-                  {error.message || 'Something went wrong. Please try again.'}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Pinned bottom composer */}
-      <div className="shrink-0 border-t bg-background" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-3">
-          {/* Source pills */}
-          {attachedSources.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {attachedSources.map((source, i) => (
-                <div
-                  key={i}
-                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-xs"
-                >
-                  {source.type === 'document' ? (
-                    <FileText className="size-3 text-accent shrink-0" />
-                  ) : (
-                    <LinkIcon className="size-3 text-accent shrink-0" />
-                  )}
-                  <span className="truncate max-w-[160px] text-foreground/80">
-                    {source.type === 'document'
-                      ? source.title || 'Untitled'
-                      : source.type === 'url'
-                        ? source.title || truncateUrl(source.url)
-                        : 'heading' in source ? source.heading : 'Source'}
-                  </span>
-                  <button
-                    onClick={() => handleRemoveSource(i)}
-                    className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <X className="size-2.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Source picker popup */}
-          <div className="relative">
-            {showSourcePicker && (
-              <SourcePicker
-                currentDocumentId=""
-                onSelect={handleSourceSelect}
-                onClose={() => {
-                  setShowSourcePicker(false)
-                  setInput((prev) => prev.replace(/@$/, ''))
-                  textareaRef.current?.focus()
-                }}
-              />
-            )}
-          </div>
-
-          {/* Textarea + send */}
-          <div className="flex items-end gap-2">
-            <div className="flex-1 relative">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={(e) => {
-                  const val = e.target.value
-                  setInput(val)
-                  if (
-                    val.endsWith('@') &&
-                    (val.length === 1 || val.charAt(val.length - 2) === ' ')
-                  ) {
-                    setShowSourcePicker(true)
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    handleSend()
-                  }
-                }}
-                placeholder={
-                  hasMessages
-                    ? 'Ask for changes or describe what else to add...'
-                    : 'Describe the document you want to create... Type @ to attach context'
-                }
-                rows={1}
-                className="w-full resize-none text-sm border border-border rounded-xl px-4 py-3 pr-20 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
-                style={{ minHeight: '48px' }}
-              />
-              <div className="absolute right-2 bottom-2 flex items-center gap-1">
-                <button
-                  onClick={() => {
-                    setShowSourcePicker((v) => !v)
-                    textareaRef.current?.focus()
-                  }}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
-                  title="Attach context (@)"
-                >
-                  <AtSign className="size-4" />
-                </button>
-                {isStreaming ? (
-                  <button
-                    onClick={() => stop()}
-                    className="rounded-lg p-1.5 bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors cursor-pointer"
-                    title="Stop generating"
-                  >
-                    <Square className="size-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleSend}
-                    disabled={!input.trim()}
-                    className="rounded-lg p-1.5 bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    title="Send (Enter)"
-                  >
-                    <Send className="size-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Quick actions */}
-          <div className="flex items-center gap-2 mt-3 flex-wrap">
-            <span className="text-[11px] text-muted-foreground mr-1">or</span>
-            <QuickAction
-              icon={<Code2 className="size-3" />}
-              label="Import artifact"
-              onClick={() => setArtifactOpen(true)}
-            />
-            <QuickAction
-              icon={<Download className="size-3" />}
-              label="Import a doc"
-              onClick={() => setImportOpen(true)}
-            />
-            <QuickAction
-              icon={<FilePlus2 className="size-3" />}
-              label="Blank page"
-              onClick={handleCreateBlank}
-              loading={creatingBlank}
-            />
           </div>
         </div>
       </div>
 
-      {/* Dialogs */}
+      {/* Quick actions */}
+      <div className={cn(
+        'flex items-center gap-2 mt-3 flex-wrap',
+        !hasMessages && 'justify-center',
+      )}>
+        <span className="text-[11px] text-muted-foreground mr-1">or</span>
+        <QuickAction
+          icon={<Code2 className="size-3" />}
+          label="Import artifact"
+          onClick={() => setArtifactOpen(true)}
+        />
+        <QuickAction
+          icon={<Download className="size-3" />}
+          label="Import a doc"
+          onClick={() => setImportOpen(true)}
+        />
+        <QuickAction
+          icon={<FilePlus2 className="size-3" />}
+          label="Blank page"
+          onClick={handleCreateBlank}
+          loading={creatingBlank}
+        />
+      </div>
+    </>
+  )
+
+  // ── Dialogs (always mounted) ─────────────────────────────────────
+
+  const dialogs = (
+    <>
       <ArtifactImportDialog
         open={artifactOpen}
         onOpenChange={setArtifactOpen}
@@ -463,6 +395,119 @@ export function DocsmithChatPage() {
         openInNewTab
         initialMode="link"
       />
+    </>
+  )
+
+  // ── Empty state: centered vertically like Claude ─────────────────
+
+  if (!hasMessages) {
+    return (
+      <div className="flex flex-col h-screen bg-background">
+        {/* Minimal header */}
+        <header className="shrink-0 px-4 py-3 flex items-center">
+          <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            &larr; Library
+          </a>
+        </header>
+
+        {/* Vertically centered hero + composer */}
+        <div className="flex-1 flex items-center justify-center px-4 sm:px-6 -mt-12">
+          <div className="w-full max-w-2xl">
+            {/* Branding */}
+            <div className="flex flex-col items-center text-center mb-8">
+              <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-12 mb-4">
+                <Sparkles className="size-6" />
+              </div>
+              <h1 className="font-serif text-3xl sm:text-4xl">
+                Docsmith
+              </h1>
+              <p className="text-muted-foreground mt-2 text-sm max-w-md">
+                Describe the document you want to create. I&rsquo;ll draft it, you can
+                preview and refine, then open it in the editor.
+              </p>
+            </div>
+
+            {/* Composer */}
+            {composerJsx}
+          </div>
+        </div>
+
+        {dialogs}
+      </div>
+    )
+  }
+
+  // ── With messages: scrollable area + pinned bottom composer ───────
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      {/* Header bar */}
+      <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+        <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+          &larr; Library
+        </a>
+        <button
+          onClick={handleClear}
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+        >
+          <Trash2 className="size-3" />
+          New chat
+        </button>
+      </header>
+
+      {/* Scrollable content area */}
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          {/* Compact branding */}
+          <div className="flex flex-col items-center text-center pt-6 pb-4">
+            <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-8 mb-2">
+              <Sparkles className="size-4" />
+            </div>
+            <h1 className="font-serif text-lg">Docsmith</h1>
+          </div>
+
+          {/* Messages */}
+          <div className="space-y-5 pb-6">
+            {(messages as AnyMessage[]).map((m, idx) => {
+              const msgSources =
+                m.role === 'assistant' && idx > 0
+                  ? sourcesUsed.get(idx - 1)
+                  : undefined
+              return (
+                <MessageView
+                  key={m.id}
+                  message={m}
+                  acceptedToolIds={acceptedToolIds}
+                  rejectedToolIds={rejectedToolIds}
+                  onAcceptCreate={handleAcceptCreate}
+                  onRejectCreate={handleRejectCreate}
+                  sourcesUsed={msgSources}
+                />
+              )
+            })}
+            {isStreaming && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground pl-1">
+                <Loader2 className="size-3 animate-spin" />
+                Docsmith is thinking&hellip;
+              </div>
+            )}
+            {error && (
+              <div className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                {error.message || 'Something went wrong. Please try again.'}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Pinned bottom composer */}
+      <div className="shrink-0 border-t bg-background" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-3">
+          {composerJsx}
+        </div>
+      </div>
+
+      {dialogs}
     </div>
   )
 }
