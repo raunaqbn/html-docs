@@ -155,6 +155,10 @@ export function PdfViewer({
   const renderPage = useCallback(async (pageNum: number) => {
     if (!pdfDoc) return
 
+    // Don't render until we know the container width in fit-width mode
+    // (otherwise we'd render at scale 1 then immediately re-render)
+    if (fitWidth && containerWidth === 0) return
+
     const canvas = canvasRefs.current.get(pageNum)
     const textLayerDiv = textLayerRefs.current.get(pageNum)
     if (!canvas || !textLayerDiv) return
@@ -261,6 +265,24 @@ export function PdfViewer({
     renderTasks.current.forEach(task => task.cancel())
     renderTasks.current.clear()
   }, [zoom, fitWidth, containerWidth])
+
+  // When containerWidth changes (e.g. Docsmith panel opens/closes),
+  // explicitly re-render visible pages since IntersectionObserver
+  // won't re-fire for already-visible elements.
+  const prevContainerWidth = useRef(0)
+  useEffect(() => {
+    if (containerWidth === 0 || !pdfDoc || containerWidth === prevContainerWidth.current) return
+    prevContainerWidth.current = containerWidth
+
+    // Small delay to let state clear from the effect above
+    const timer = setTimeout(() => {
+      const cp = currentPage
+      for (let i = Math.max(1, cp - BUFFER_PAGES); i <= Math.min(totalPages, cp + BUFFER_PAGES); i++) {
+        renderPage(i)
+      }
+    }, 50)
+    return () => clearTimeout(timer)
+  }, [containerWidth, pdfDoc, currentPage, totalPages, renderPage])
 
   // IntersectionObserver for virtualized rendering
   useEffect(() => {
