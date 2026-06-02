@@ -378,6 +378,99 @@ export function charIndexAtX(item: TextItemBox, x: number): number {
   return Math.max(0, Math.min(idx, item.str.length))
 }
 
+/**
+ * Column-constrained hit test.
+ *
+ * Finds the nearest item in the same column as `anchorColumn`.
+ * If the cursor is within that column's horizontal bounds, only items in
+ * that column are considered.  If the cursor is clearly in a different
+ * column AND the drag has moved past the bottom (or top) of the anchor
+ * column, the selection is allowed to extend into the next column.
+ *
+ * For the common case (dragging within a column), this prevents
+ * cross-column jumps entirely.
+ */
+export function hitTestInColumn(
+  model: PageTextModel,
+  x: number,
+  y: number,
+  anchorColumn: number,
+): number {
+  if (model.items.length === 0) return -1
+
+  // Gather items that belong to the anchor column
+  const colItems = model.items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.column === anchorColumn)
+
+  if (colItems.length === 0) return hitTest(model, x, y)
+
+  // Find the column region for the anchor
+  const colRegion = model.columns.find(c => c.index === anchorColumn)
+
+  // If the cursor X is within the anchor column's horizontal bounds
+  // (with some padding), constrain to that column
+  const colPad = 20 // px tolerance
+  const cursorInAnchorCol = colRegion
+    ? x >= colRegion.left - colPad && x <= colRegion.right + colPad
+    : true
+
+  if (cursorInAnchorCol) {
+    // Find nearest item in the anchor column only
+    let bestIdx = -1
+    let bestDist = Infinity
+
+    for (const { item, idx } of colItems) {
+      const vPad = item.height * 0.5
+      // Check if y is near this item's vertical range
+      if (y >= item.top - vPad && y <= item.top + item.height + vPad) {
+        const cx = item.left + item.width / 2
+        const dist = Math.abs(x - cx)
+        if (dist < bestDist) {
+          bestDist = dist
+          bestIdx = idx
+        }
+      }
+    }
+
+    // If no vertical match, find the closest item by Y in the column
+    if (bestIdx === -1) {
+      for (const { item, idx } of colItems) {
+        const cy = item.top + item.height / 2
+        const dist = Math.abs(y - cy)
+        if (dist < bestDist) {
+          bestDist = dist
+          bestIdx = idx
+        }
+      }
+    }
+
+    if (bestIdx >= 0) return bestIdx
+  }
+
+  // Cursor is outside the anchor column -- check if we've gone past
+  // the bottom of the column (allow extending to next column)
+  const anchorColBottom = colItems.reduce(
+    (max, { item }) => Math.max(max, item.top + item.height),
+    0,
+  )
+  const anchorColTop = colItems.reduce(
+    (min, { item }) => Math.min(min, item.top),
+    Infinity,
+  )
+
+  if (y > anchorColBottom + 20 || y < anchorColTop - 20) {
+    // Allow crossing to the column the cursor is actually in
+    return hitTest(model, x, y)
+  }
+
+  // Fallback: stay in anchor column, pick last or first item
+  if (y > anchorColBottom) {
+    return colItems[colItems.length - 1].idx
+  }
+  return colItems[0].idx
+}
+
 // ── Selection range ────────────────────────────────────────────────────
 
 /**

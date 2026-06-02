@@ -9,6 +9,7 @@ import {
   charIndexAtX,
   getSelectionRange,
   getHighlightRects,
+  hitTestInColumn,
   findCommentHighlightRanges,
   type PageTextModel,
   type HighlightRect,
@@ -79,6 +80,7 @@ export function PdfViewer({
   const dragStartPage = useRef(0)
   const dragStartItem = useRef(-1)
   const dragStartChar = useRef(0)
+  const dragStartColumn = useRef(-1)
   const dragCurrentPage = useRef(0)
   const dragCurrentItem = useRef(-1)
   const dragCurrentChar = useRef(0)
@@ -371,13 +373,14 @@ export function PdfViewer({
       const model = textModels.current.get(hit.pageNum)
       if (!model) return
 
-      const itemIdx = hitTest(model, hit.x, hit.y)
+      const itemIdx = hitTestInColumn(model, hit.x, hit.y, dragStartColumn.current)
       if (itemIdx < 0) return
 
       isDragging.current = true
       dragStartPage.current = hit.pageNum
       dragStartItem.current = itemIdx
       dragStartChar.current = charIndexAtX(model.items[itemIdx], hit.x)
+      dragStartColumn.current = model.items[itemIdx].column
       dragCurrentPage.current = hit.pageNum
       dragCurrentItem.current = itemIdx
       dragCurrentChar.current = dragStartChar.current
