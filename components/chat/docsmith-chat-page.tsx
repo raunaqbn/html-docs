@@ -26,6 +26,7 @@ import {
   AtSign,
   Code2,
   Download,
+  ExternalLink,
   FilePlus2,
   Plus,
   Square,
@@ -49,6 +50,7 @@ import {
   type ChatSessionMessage,
 } from '@/lib/actions/chat-sessions'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
+import { DocPreviewPane } from '@/components/chat/doc-preview-pane'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 
@@ -116,6 +118,9 @@ export function DocsmithChatPage() {
   const [artifactOpen, setArtifactOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [creatingBlank, setCreatingBlank] = useState(false)
+
+  // Document preview state (split pane)
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; html: string } | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -186,6 +191,25 @@ export function DocsmithChatPage() {
     if (!el) return
     el.scrollTop = el.scrollHeight
   }, [messages, status])
+
+  // Auto-open preview when a createDocument tool call appears
+  useEffect(() => {
+    if (!messages.length) return
+    const last = messages[messages.length - 1] as AnyMessage
+    if (last.role !== 'assistant') return
+    for (const part of last.parts ?? []) {
+      if ((part as ToolPart).type === 'tool-createDocument') {
+        const input = (part as ToolPart).input as CreateDocumentInput | undefined
+        if (input?.html && input?.title) {
+          const toolCallId = (part as ToolPart).toolCallId ?? ''
+          // Only auto-open if not already accepted/rejected
+          if (!acceptedToolIds.has(toolCallId) && !rejectedToolIds.has(toolCallId)) {
+            setPreviewDoc({ title: input.title, html: input.html })
+          }
+        }
+      }
+    }
+  }, [messages, acceptedToolIds, rejectedToolIds])
 
   // ── Send handler ─────────────────────────────────────────────────
 
@@ -536,6 +560,7 @@ export function DocsmithChatPage() {
                   rejectedToolIds={rejectedToolIds}
                   onAcceptCreate={handleAcceptCreate}
                   onRejectCreate={handleRejectCreate}
+                  onPreviewCreate={(input) => setPreviewDoc({ title: input.title, html: input.html })}
                   sourcesUsed={msgSources}
                 />
               )
@@ -576,39 +601,56 @@ export function DocsmithChatPage() {
         </div>
       )}
 
-      {/* Main area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Header */}
-        <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen((v) => !v)}
-              className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-              title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-            >
-              {sidebarOpen ? (
-                <PanelLeftClose className="size-4 text-muted-foreground" />
-              ) : (
-                <PanelLeft className="size-4 text-muted-foreground" />
-              )}
-            </button>
-            <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Library
-            </a>
-          </div>
-          {hasMessages && (
-            <button
-              onClick={handleNewChat}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="size-3" />
-              New chat
-            </button>
-          )}
-        </header>
+      {/* Main area -- splits into chat + preview when a doc is previewed */}
+      <div className={cn('flex-1 flex min-w-0', previewDoc ? 'flex-row' : 'flex-col')}>
+        {/* Chat column */}
+        <div className={cn(
+          'flex flex-col min-w-0',
+          previewDoc ? 'w-1/2 shrink-0' : 'flex-1',
+        )}>
+          {/* Header */}
+          <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setSidebarOpen((v) => !v)}
+                className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
+                title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+              >
+                {sidebarOpen ? (
+                  <PanelLeftClose className="size-4 text-muted-foreground" />
+                ) : (
+                  <PanelLeft className="size-4 text-muted-foreground" />
+                )}
+              </button>
+              <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                Library
+              </a>
+            </div>
+            {hasMessages && (
+              <button
+                onClick={handleNewChat}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="size-3" />
+                New chat
+              </button>
+            )}
+          </header>
 
-        {/* Chat content */}
-        {chatContent}
+          {/* Chat content */}
+          {chatContent}
+        </div>
+
+        {/* Document preview pane */}
+        {previewDoc && (
+          <div className="w-1/2 shrink-0 h-full">
+            <DocPreviewPane
+              title={previewDoc.title}
+              html={previewDoc.html}
+              onClose={() => setPreviewDoc(null)}
+            />
+          </div>
+        )}
       </div>
 
       {dialogs}
@@ -649,6 +691,7 @@ function MessageView({
   rejectedToolIds,
   onAcceptCreate,
   onRejectCreate,
+  onPreviewCreate,
   sourcesUsed,
 }: {
   message: AnyMessage
@@ -656,6 +699,7 @@ function MessageView({
   rejectedToolIds: Set<string>
   onAcceptCreate: (toolCallId: string, input: CreateDocumentInput) => void
   onRejectCreate: (toolCallId: string) => void
+  onPreviewCreate: (input: CreateDocumentInput) => void
   sourcesUsed?: AttachedSource[]
 }) {
   const isUser = message.role === 'user'
@@ -701,6 +745,7 @@ function MessageView({
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAcceptCreate(toolCallId, docInput)}
                 onReject={() => onRejectCreate(toolCallId)}
+                onPreview={() => onPreviewCreate(docInput)}
               />
             )
           }
@@ -751,6 +796,7 @@ function CreateDocumentCard({
   rejected,
   onAccept,
   onReject,
+  onPreview,
 }: {
   toolCallId: string
   input: CreateDocumentInput
@@ -758,6 +804,7 @@ function CreateDocumentCard({
   rejected: boolean
   onAccept: () => void
   onReject: () => void
+  onPreview: () => void
 }) {
   const [loading, setLoading] = useState(false)
   const resolved = accepted || rejected
@@ -790,19 +837,33 @@ function CreateDocumentCard({
         )}
       </div>
 
-      {/* Preview iframe */}
-      <div className="bg-white">
+      {/* Preview iframe -- click to open full preview */}
+      <button
+        type="button"
+        onClick={onPreview}
+        className="w-full bg-white cursor-pointer hover:opacity-90 transition-opacity"
+        title="Click to preview full document"
+      >
         <iframe
           title={`Preview: ${input.title}`}
           className="w-full pointer-events-none"
           style={{ height: '280px' }}
           srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:20px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;line-height:1.6}</style></head><body>${input.html}</body></html>`}
         />
-      </div>
+      </button>
 
       {/* Action buttons */}
       {!resolved && (
         <div className="flex items-center gap-2 px-4 py-3 border-t" style={{ borderColor: 'var(--border)' }}>
+          <Button
+            onClick={onPreview}
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+          >
+            <ExternalLink className="size-3.5" />
+            Preview
+          </Button>
           <Button
             onClick={handleAccept}
             disabled={loading}
@@ -828,7 +889,7 @@ function CreateDocumentCard({
             disabled={loading}
             className="text-muted-foreground"
           >
-            Ask for changes instead
+            Dismiss
           </Button>
         </div>
       )}
