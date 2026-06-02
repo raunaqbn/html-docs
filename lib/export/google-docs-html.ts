@@ -3,7 +3,7 @@
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 
-const OPENAI_TIMEOUT_MS = 120_000
+const OPENAI_TIMEOUT_MS = 240_000 // 4 minutes
 
 /**
  * "Copy for Google Docs" — runs the rendered doc through an LLM that
@@ -45,12 +45,15 @@ export async function buildHtmlForGoogleDocsPaste(
     return { error: 'Document has no renderable content (empty or unsupported type).' }
   }
 
-  // Precompile Tailwind so the LLM sees real CSS rules instead of
-  // utility class names floating in a vacuum. Imported docs that use
-  // the CDN get most of their visual identity from these classes;
-  // without resolving them the LLM has to guess what colors / spacing
-  // / type scale the source intended.
-  if (/<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i.test(sourceHtml)) {
+  // Precompile Tailwind for small documents so the LLM sees real CSS
+  // values instead of raw utility classes. Skip for large docs — the
+  // compiled output would blow up the token count. preSanitize() will
+  // strip any resulting style block over 4KB, so this only helps when
+  // the compiled output is reasonably sized.
+  if (
+    sourceHtml.length < 60_000 &&
+    /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i.test(sourceHtml)
+  ) {
     try {
       sourceHtml = await precompileTailwindForHtml(sourceHtml)
     } catch (e) {
@@ -58,11 +61,18 @@ export async function buildHtmlForGoogleDocsPaste(
     }
   }
 
-  // Pre-sanitize: strip our editor's internal markers + dead scripts
-  // so the LLM doesn't waste tokens on noise (and doesn't accidentally
-  // preserve attributes like `data-editable-region` that mean nothing
-  // outside the editor).
+  // Pre-sanitize: strip large style blocks, scripts, editor markers,
+  // and excess whitespace to minimize token count.
   const cleanedSource = preSanitize(sourceHtml)
+
+  // Guard against documents too large for the LLM context window.
+  // ~200KB of HTML ≈ 50-60K tokens. Beyond this the call will
+  // timeout or produce truncated output.
+  const MAX_SOURCE_BYTES = 200_000
+  if (cleanedSource.length > MAX_SOURCE_BYTES) {
+    console.warn(`[copy-for-gdocs] Source HTML too large: ${cleanedSource.length} bytes (max ${MAX_SOURCE_BYTES})`)
+    return { error: `Document is too large for Google Docs conversion (${Math.round(cleanedSource.length / 1024)}KB). Try a shorter document.` }
+  }
 
   const llmHtml = await callOpenAIForGoogleDocsRewrite(cleanedSource, apiKey)
   if (!llmHtml) return { error: 'LLM rewrite failed — check server logs for details.' }
@@ -92,17 +102,30 @@ export async function buildHtmlForGoogleDocsPaste(
 }
 
 function preSanitize(html: string): string {
-  return (
-    html
-      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
-      .replace(/\s+data-editable-region\s*=\s*("[^"]*"|'[^']*')/gi, '')
-      .replace(/\s+data-blank-doc\s*=\s*("[^"]*"|'[^']*')/gi, '')
-      .replace(
-        /<mark\b[^>]*\bclass\s*=\s*("|')[^"']*comment-highlight[^"']*\1[^>]*>([\s\S]*?)<\/mark>/gi,
-        '$2',
-      )
-      .replace(/\{\{region-[a-z0-9]+\}\}/gi, '')
-  )
+  let cleaned = html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    .replace(/<link\b[^>]*\brel\s*=\s*("|')stylesheet\1[^>]*>/gi, '')
+    .replace(/\s+data-editable-region\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/\s+data-blank-doc\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(
+      /<mark\b[^>]*\bclass\s*=\s*("|')[^"']*comment-highlight[^"']*\1[^>]*>([\s\S]*?)<\/mark>/gi,
+      '$2',
+    )
+    .replace(/\{\{region-[a-z0-9]+\}\}/gi, '')
+
+  // Strip large <style> blocks (>4KB) — these are typically generated
+  // Tailwind/framework dumps that blow up token count. Small intentional
+  // style blocks survive so the LLM can read custom CSS for design cues.
+  cleaned = cleaned.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (match, inner) => {
+    return inner.length > 4096 ? '' : match
+  })
+
+  // Collapse whitespace runs (indentation, blank lines) to save tokens
+  cleaned = cleaned
+    .replace(/\n\s*\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+
+  return cleaned
 }
 
 function postSanitize(html: string): string {
@@ -239,8 +262,8 @@ async function callOpenAIForGoogleDocsRewrite(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     console.error('[copy-for-gdocs] OpenAI request failed:', msg)
-    if (msg.includes('timeout') || msg.includes('aborted')) {
-      return null // caller will show generic error; timeout is expected for huge docs
+    if (msg.includes('timeout') || msg.includes('aborted') || msg.includes('Timeout')) {
+      return null // handled below with specific toast
     }
     return null
   }
