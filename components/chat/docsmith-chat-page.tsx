@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
 import { importDocument, createBlankDocument } from '@/lib/actions/documents'
+import { getChatMessages, migrateChatSession, type ChatMessageRow } from '@/lib/actions/chat'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 
@@ -68,7 +69,17 @@ type CreateDocumentInput = {
 export function DocsmithChatPage() {
   const router = useRouter()
   const [input, setInput] = useState('')
-  const [sessionId] = useState(() => `chat-session-${crypto.randomUUID()}`)
+
+  // Persist session ID so chat history survives page refresh.
+  // On first visit → create a new session; on return → reuse it.
+  const [sessionId] = useState(() => {
+    if (typeof window === 'undefined') return `chat-session-${crypto.randomUUID()}`
+    const stored = sessionStorage.getItem('docsmith-chat-session')
+    if (stored) return stored
+    const fresh = `chat-session-${crypto.randomUUID()}`
+    sessionStorage.setItem('docsmith-chat-session', fresh)
+    return fresh
+  })
 
   // Source attachment state
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
@@ -126,6 +137,19 @@ export function DocsmithChatPage() {
 
   const isStreaming = status === 'submitted' || status === 'streaming'
 
+  // Load persisted chat history on mount
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const rows = await getChatMessages(sessionId)
+      if (cancelled || !rows.length) return
+      const seeded = rowsToUIMessages(rows)
+      if (seeded.length) setMessages(seeded)
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId])
+
   // Auto-scroll on new messages
   useEffect(() => {
     const el = scrollRef.current
@@ -173,6 +197,8 @@ export function DocsmithChatPage() {
     setAcceptedToolIds(new Set())
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
+    // Clear persisted session so next message starts fresh
+    sessionStorage.removeItem('docsmith-chat-session')
   }, [setMessages])
 
   // ── Create document handler (from tool card) ─────────────────────
@@ -183,6 +209,13 @@ export function DocsmithChatPage() {
         const doc = await importDocument(docInput.html, docInput.title, 'paste')
         setAcceptedToolIds((prev) => new Set(prev).add(toolCallId))
         localStorage.setItem('pendingClaimDocId', doc.id)
+
+        // Migrate chat history from the session to the real doc so
+        // the Docsmith panel on the document page shows the creation
+        // conversation.
+        await migrateChatSession(sessionId, doc.id)
+        sessionStorage.removeItem('docsmith-chat-session')
+
         toast.success('Document created! Opening in editor...')
         router.push(`/documents/${doc.id}`)
       } catch (e) {
@@ -190,7 +223,7 @@ export function DocsmithChatPage() {
         toast.error('Failed to create document. Please try again.')
       }
     },
-    [router],
+    [router, sessionId],
   )
 
   const handleRejectCreate = useCallback((toolCallId: string) => {
@@ -308,10 +341,10 @@ export function DocsmithChatPage() {
             }
             rows={1}
             className={cn(
-              'w-full resize-none text-sm rounded-xl px-4 py-3 pr-20 focus:outline-none transition-colors',
+              'w-full resize-none text-sm rounded-xl px-4 py-3 pr-20 focus:outline-none transition-all',
               hasMessages
                 ? 'border border-border focus:ring-2 focus:ring-accent/20 focus:border-accent'
-                : 'border border-border/80 bg-card shadow-sm focus:ring-2 focus:ring-accent/20 focus:border-accent',
+                : 'border-2 border-border bg-card shadow-md focus:ring-2 focus:ring-accent/30 focus:border-accent focus:shadow-lg',
             )}
             style={{ minHeight: hasMessages ? '48px' : '56px' }}
           />
@@ -501,8 +534,8 @@ export function DocsmithChatPage() {
       </div>
 
       {/* Pinned bottom composer */}
-      <div className="shrink-0 border-t bg-background" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-3">
+      <div className="shrink-0 border-t bg-card/80 backdrop-blur-sm shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-4">
           {composerJsx}
         </div>
       </div>

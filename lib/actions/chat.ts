@@ -106,6 +106,25 @@ export async function clearChatMessages(
   return { ok: true }
 }
 
+/**
+ * Migrate chat messages from a creation-session ID to a real document ID.
+ * Called when the user accepts a doc created from /chat — moves the
+ * conversation so the document's Docsmith panel shows it.
+ */
+export async function migrateChatSession(
+  fromSessionId: string,
+  toDocumentId: string,
+): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('ai_chat_messages')
+    .update({ document_id: toDocumentId })
+    .eq('document_id', fromSessionId)
+  if (error) {
+    console.error('[chat] migrateChatSession failed:', error)
+  }
+}
+
 /** Accepted / rejected tool-call ids for a document's chat thread. */
 export type EditResolutions = {
   accepted: string[]

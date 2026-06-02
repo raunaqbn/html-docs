@@ -253,6 +253,7 @@ async function callOpenAIForGoogleDocsRewrite(
       body: JSON.stringify({
         model,
         max_tokens: 16384,
+        stream: true,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -261,36 +262,58 @@ async function callOpenAIForGoogleDocsRewrite(
     })
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
-    console.error('[copy-for-gdocs] OpenAI request failed:', msg)
-    if (msg.includes('timeout') || msg.includes('aborted') || msg.includes('Timeout')) {
-      return null // handled below with specific toast
-    }
+    console.error('[copy-for-gdocs] OpenAI request failed:', e)
     return null
   }
 
   if (!response.ok) {
     const errBody = await response.text().catch(() => '')
     console.error('[copy-for-gdocs] OpenAI non-2xx:', response.status, errBody.slice(0, 500))
-    if (response.status === 404) {
-      return null // model not found
-    }
     return null
   }
 
-  let json: unknown
+  // Read streamed SSE chunks and accumulate the content.
+  // Streaming keeps the Vercel function alive (active I/O) so we
+  // don't hit the serverless idle timeout that killed the blocking call.
   try {
-    json = await response.json()
-  } catch (e) {
-    console.error('[copy-for-gdocs] OpenAI body parse failed:', e)
-    return null
-  }
+    const reader = response.body?.getReader()
+    if (!reader) {
+      console.error('[copy-for-gdocs] No response body reader')
+      return null
+    }
+    const decoder = new TextDecoder()
+    let content = ''
+    let buffer = ''
 
-  const content =
-    (json as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message
-      ?.content
-  if (!content || typeof content !== 'string') {
-    console.error('[copy-for-gdocs] OpenAI returned no content:', json)
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+      for (const line of lines) {
+        const trimmed = line.trim()
+        if (!trimmed || !trimmed.startsWith('data: ')) continue
+        const data = trimmed.slice(6)
+        if (data === '[DONE]') continue
+        try {
+          const parsed = JSON.parse(data)
+          const delta = parsed.choices?.[0]?.delta?.content
+          if (delta) content += delta
+        } catch {
+          // skip malformed chunks
+        }
+      }
+    }
+
+    if (!content) {
+      console.error('[copy-for-gdocs] OpenAI stream returned no content')
+      return null
+    }
+    return content
+  } catch (e) {
+    console.error('[copy-for-gdocs] Stream read failed:', e)
     return null
   }
-  return content
 }
