@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -290,6 +290,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     plain: string
   } | null>(null)
   const gdocsRunIdRef = useRef(0)
+  // Cache the last Google Docs export for this document so re-opening
+  // the dialog doesn't burn another LLM call.
+  const gdocsCacheRef = useRef<{ docId: string; result: { html: string; plain: string } } | null>(null)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   // Default the presentation frame to Mobile on phone-sized viewports
   // (the explicit set in handlePresent / the auto-open effect keeps it
@@ -1097,7 +1100,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // back in `gdocsExport` and the dialog swaps from loading to
   // preview + buttons. The run-id ref lets us discard results from
   // cancelled runs (user closes the dialog before the LLM returns).
-  const handleExportForGoogleDocs = () => {
+  const handleExportForGoogleDocs = (forceRegenerate = false) => {
+    // Use cached result if available (same document, not forced)
+    if (!forceRegenerate && gdocsCacheRef.current?.docId === document.id) {
+      setGdocsExport(gdocsCacheRef.current.result)
+      setGdocsDialogOpen(true)
+      return
+    }
     const runId = ++gdocsRunIdRef.current
     setGdocsExport(null)
     setGdocsDialogOpen(true)
@@ -1113,6 +1122,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           setGdocsDialogOpen(false)
           return
         }
+        // Cache the result for this document
+        gdocsCacheRef.current = { docId: document.id, result }
         setGdocsExport(result)
       } catch (e) {
         if (runId !== gdocsRunIdRef.current) return
@@ -1145,8 +1156,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })
       await navigator.clipboard.write([item])
       toast.success('Copied! Open a Google Doc and paste (Cmd/Ctrl+V).', { duration: 6000 })
-      setGdocsExport(null)
-      setGdocsDialogOpen(false)
     } catch (e) {
       console.error('[copy-for-gdocs] clipboard write failed:', e)
       toast.error(
@@ -1171,8 +1180,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     toast.success('Downloaded. Drag the file into Google Drive to import.', {
       duration: 6000,
     })
-    setGdocsExport(null)
-    setGdocsDialogOpen(false)
   }
 
   // Cancel an in-flight or completed export. Bumps the run-id so any
@@ -2775,27 +2782,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </p>
             </div>
           )}
-          <DialogFooter className="gap-2 sm:justify-end">
-            <Button variant="outline" onClick={handleGdocsCancel}>
-              Cancel
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleGdocsDownload}
-              disabled={!gdocsExport}
-              className="gap-2"
-            >
-              <Download className="size-4" />
-              Download .html
-            </Button>
-            <Button
-              onClick={handleGdocsCopy}
-              disabled={!gdocsExport}
-              className="gap-2"
-            >
-              <FileText className="size-4" />
-              Copy to clipboard
-            </Button>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleGdocsCancel}>
+                {gdocsExport ? 'Close' : 'Cancel'}
+              </Button>
+              {gdocsExport && (
+                <Button
+                  variant="ghost"
+                  onClick={() => handleExportForGoogleDocs(true)}
+                  className="gap-2 text-muted-foreground"
+                >
+                  <RefreshCw className="size-4" />
+                  Regenerate
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleGdocsDownload}
+                disabled={!gdocsExport}
+                className="gap-2"
+              >
+                <Download className="size-4" />
+                Download .html
+              </Button>
+              <Button
+                onClick={handleGdocsCopy}
+                disabled={!gdocsExport}
+                className="gap-2"
+              >
+                <FileText className="size-4" />
+                Copy to clipboard
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
