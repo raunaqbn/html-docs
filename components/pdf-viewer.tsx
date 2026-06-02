@@ -74,6 +74,8 @@ export function PdfViewer({
 
   // Text model per page (built after render)
   const textModels = useRef<Map<number, PageTextModel>>(new Map())
+  // Rendering guard ref -- avoids stale closure issues with pageStates in renderPage
+  const renderingPages = useRef<Set<number>>(new Set())
 
   // Selection tracking refs (avoid stale closures in mouse handlers)
   const isDragging = useRef(false)
@@ -159,9 +161,12 @@ export function PdfViewer({
     const textLayerDiv = textLayerRefs.current.get(pageNum)
     if (!canvas || !textLayerDiv) return
 
+    // Use ref-based guard to avoid stale closure issues with pageStates
+    if (renderingPages.current.has(pageNum)) return
     const state = pageStates.get(pageNum)
-    if (state?.rendering || state?.rendered) return
+    if (state?.rendered) return
 
+    renderingPages.current.add(pageNum)
     setPageStates(prev => {
       const next = new Map(prev)
       next.set(pageNum, { rendered: false, rendering: true })
@@ -196,6 +201,8 @@ export function PdfViewer({
 
       textLayerDiv.style.width = `${scaledViewport.width}px`
       textLayerDiv.style.height = `${scaledViewport.height}px`
+      // pdfjs TextLayer uses --scale-factor for positioning text spans
+      textLayerDiv.style.setProperty('--scale-factor', String(scale))
 
       const renderTask = page.render({
         canvasContext: context,
@@ -216,6 +223,11 @@ export function PdfViewer({
         viewport: scaledViewport,
       })
       await textLayer.render()
+
+      // pdfjs setLayerDimensions overwrites width/height with calc(var(--scale-factor)*...)
+      // Re-set explicit pixel dimensions so our text layer matches the canvas exactly
+      textLayerDiv.style.width = `${scaledViewport.width}px`
+      textLayerDiv.style.height = `${scaledViewport.height}px`
 
       // Build text model for custom selection
       const model = buildPageTextModel(
@@ -242,7 +254,9 @@ export function PdfViewer({
         next.set(pageNum, { rendered: true, rendering: false })
         return next
       })
+      renderingPages.current.delete(pageNum)
     } catch (e: unknown) {
+      renderingPages.current.delete(pageNum)
       if (e && typeof e === 'object' && 'name' in e && (e as { name: string }).name === 'RenderingCancelled') return
       console.error(`[PdfViewer] Error rendering page ${pageNum}:`, e)
       setPageStates(prev => {
@@ -272,6 +286,7 @@ export function PdfViewer({
     // Clear all page state so pages re-render at the new scale
     setPageStates(new Map())
     textModels.current.clear()
+    renderingPages.current.clear()
     setSelectionRects(new Map())
     renderTasks.current.forEach(task => task.cancel())
     renderTasks.current.clear()
@@ -394,7 +409,8 @@ export function PdfViewer({
       const model = textModels.current.get(hit.pageNum)
       if (!model) return
 
-      const itemIdx = hitTestInColumn(model, hit.x, hit.y, dragStartColumn.current)
+      // Unconstrained hit test -- mouseDown doesn't know which column yet
+      const itemIdx = hitTest(model, hit.x, hit.y)
       if (itemIdx < 0) return
 
       isDragging.current = true
@@ -479,7 +495,8 @@ export function PdfViewer({
       const model = textModels.current.get(hit.pageNum)
       if (!model) return
 
-      const itemIdx = hitTest(model, hit.x, hit.y)
+      // Constrain drag to the column where the selection started
+      const itemIdx = hitTestInColumn(model, hit.x, hit.y, dragStartColumn.current)
       if (itemIdx < 0) return
 
       dragCurrentPage.current = hit.pageNum
@@ -761,7 +778,7 @@ export function PdfViewer({
           transform-origin: 0 0;
           z-index: 1;
         }
-        .pdf-text-layer :is(span, br) {
+        .pdf-text-layer :is(span, br):not(.markedContent) {
           color: transparent;
           position: absolute;
           white-space: pre;
@@ -772,6 +789,12 @@ export function PdfViewer({
           -webkit-user-select: none;
           -moz-user-select: none;
           user-select: none;
+        }
+        .pdf-text-layer .markedContent {
+          /* pdfjs accessibility wrapper -- must NOT be position:absolute
+             or it breaks percentage-based positioning of child text spans */
+          position: static;
+          display: contents;
         }
         .pdf-text-layer br {
           display: none;
