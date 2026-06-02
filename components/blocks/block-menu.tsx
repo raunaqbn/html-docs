@@ -6,9 +6,11 @@ import {
   ArrowDown,
   ArrowUp,
   Copy as CopyIcon,
+  MessageSquare,
   Plus,
   Replace,
   Trash2,
+  Wand2,
 } from 'lucide-react'
 import { BlockTypePicker } from './block-type-picker'
 import type { BlockType } from './block-types'
@@ -23,6 +25,8 @@ interface BlockMenuProps {
   onMoveUp: () => void
   onMoveDown: () => void
   onAddBlockBelow?: () => void
+  onComment?: () => void
+  onRefine?: () => void
   /** Disable Move ↑ when the block is already at the top. */
   canMoveUp?: boolean
   canMoveDown?: boolean
@@ -48,6 +52,8 @@ export function BlockMenu({
   onMoveUp,
   onMoveDown,
   onAddBlockBelow,
+  onComment,
+  onRefine,
   canMoveUp = true,
   canMoveDown = true,
 }: BlockMenuProps) {
@@ -108,6 +114,13 @@ export function BlockMenu({
           {onAddBlockBelow && (
             <MenuItem icon={Plus} label="Add block below" onClick={onAddBlockBelow} />
           )}
+          {onComment && (
+            <MenuItem icon={MessageSquare} label="Comment" onClick={onComment} />
+          )}
+          {onRefine && (
+            <MenuItem icon={Wand2} label="Refine with AI" onClick={onRefine} />
+          )}
+          <Divider />
           <MenuItem
             icon={Replace}
             label="Turn into"

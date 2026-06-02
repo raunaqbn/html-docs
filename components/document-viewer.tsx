@@ -2688,6 +2688,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             handleAddBlockBelow(blockMenu.regionKey)
             setBlockMenu(null)
           }}
+          onComment={() => {
+            const key = blockMenu.regionKey
+            setBlockMenu(null)
+            setCommentDialog({
+              x: (blockMenu.anchorRect.left ?? 0) + 20,
+              y: blockMenu.anchorRect.top ?? 0,
+              regionKey: key,
+              selectedText: '',
+            })
+          }}
+          onRefine={() => {
+            const key = blockMenu.regionKey
+            setBlockMenu(null)
+            setRefineDialog({
+              x: (blockMenu.anchorRect.left ?? 0) + 20,
+              y: blockMenu.anchorRect.top ?? 0,
+              regionKey: key,
+              originalContent: regionsMap[key] || '',
+              selectedText: '',
+            })
+          }}
         />
       )}
 
@@ -3614,26 +3635,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   handleMenuOpen(key)
                 }}
                 onMenuOpen={handleMenuOpen}
-                onAddBlockBelow={handleAddBlockBelow}
-                onComment={(key) => {
-                  const b = hoveredBounds || activeBounds
-                  setCommentDialog({
-                    x: (b?.right ?? 0) + 20,
-                    y: b?.top ?? 0,
-                    regionKey: key,
-                    selectedText: '',
-                  })
-                }}
-                onRefine={(key) => {
-                  const b = hoveredBounds || activeBounds
-                  setRefineDialog({
-                    x: (b?.right ?? 0) + 20,
-                    y: b?.top ?? 0,
-                    regionKey: key,
-                    originalContent: regionsMap[key] || '',
-                    selectedText: '',
-                  })
-                }}
                 onMouseEnter={pinHover}
                 onMouseLeave={unpinHover}
               />

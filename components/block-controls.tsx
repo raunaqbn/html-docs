@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { GripVertical, MessageSquare, MoreVertical, Wand2 } from 'lucide-react';
+import { GripVertical, MoreVertical } from 'lucide-react';
 
 interface BlockControlsProps {
   regionKey: string | null;
@@ -9,9 +9,6 @@ interface BlockControlsProps {
   isActive: boolean;
   onDragStart?: (regionKey: string) => void;
   onMenuOpen?: (regionKey: string) => void;
-  onAddBlockBelow?: (regionKey: string) => void;
-  onComment?: (regionKey: string) => void;
-  onRefine?: (regionKey: string) => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }
@@ -22,9 +19,6 @@ export function BlockControls({
   isActive,
   onDragStart,
   onMenuOpen,
-  onAddBlockBelow,
-  onComment,
-  onRefine,
   onMouseEnter,
   onMouseLeave,
 }: BlockControlsProps) {
@@ -32,7 +26,7 @@ export function BlockControls({
 
   const HIT_PAD = 96;
   const GAP = 16;
-  const RIGHT_CLUSTER_WIDTH = 84;
+  const RIGHT_CLUSTER_WIDTH = 32;
 
   return (
     <motion.div
@@ -77,31 +71,13 @@ export function BlockControls({
         <GripVertical className="size-4 text-muted-foreground" />
       </motion.button>
 
-      {/* Primary action + overflow menu */}
+      {/* Overflow menu */}
       <motion.div
         className="absolute top-1/2 -translate-y-1/2 flex gap-1 pointer-events-auto"
         style={{ left: HIT_PAD + bounds.width + GAP, width: RIGHT_CLUSTER_WIDTH }}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
-        <button
-          type="button"
-          className="p-1 rounded hover:bg-accent/10 transition-colors"
-          onClick={() => onComment?.(regionKey)}
-          aria-label="Add comment"
-          title="Add comment"
-        >
-          <MessageSquare className="size-4 text-muted-foreground" />
-        </button>
-        <button
-          type="button"
-          className="p-1 rounded hover:bg-accent/10 transition-colors"
-          onClick={() => onRefine?.(regionKey)}
-          aria-label="Refine with AI"
-          title="Refine with AI"
-        >
-          <Wand2 className="size-4 text-muted-foreground" />
-        </button>
         <button
           type="button"
           className="p-1 rounded hover:bg-accent/10 transition-colors"
