@@ -20,7 +20,6 @@ import {
   Sparkles,
   Send,
   Loader2,
-  Trash2,
   X,
   FileText,
   Link as LinkIcon,
@@ -28,10 +27,13 @@ import {
   Code2,
   Download,
   FilePlus2,
+  Plus,
   Square,
   Check,
   XCircle,
   ArrowRight,
+  PanelLeftClose,
+  PanelLeft,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -39,7 +41,14 @@ import { cn } from '@/lib/utils'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
 import { importDocument, createBlankDocument } from '@/lib/actions/documents'
-import { getChatMessages, migrateChatSession, type ChatMessageRow } from '@/lib/actions/chat'
+import {
+  createChatSession,
+  getChatSessionMessages,
+  migrateSessionToDocument,
+  updateChatSessionTitle,
+  type ChatSessionMessage,
+} from '@/lib/actions/chat-sessions'
+import { ChatSidebar } from '@/components/chat/chat-sidebar'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 
@@ -67,7 +76,7 @@ type CreateDocumentInput = {
 // ── Helpers ────────────────────────────────────────────────────────
 
 /** Convert persisted chat rows back to the shape useChat expects. */
-function rowsToUIMessages(rows: ChatMessageRow[]): AnyMessage[] {
+function rowsToUIMessages(rows: ChatSessionMessage[]): AnyMessage[] {
   return rows.map((r) => {
     const parts = Array.isArray(r.parts)
       ? (r.parts as AnyMessage['parts'])
@@ -86,16 +95,11 @@ export function DocsmithChatPage() {
   const router = useRouter()
   const [input, setInput] = useState('')
 
-  // Persist session ID so chat history survives page refresh.
-  // On first visit → create a new session; on return → reuse it.
-  const [sessionId] = useState(() => {
-    if (typeof window === 'undefined') return `chat-session-${crypto.randomUUID()}`
-    const stored = sessionStorage.getItem('docsmith-chat-session')
-    if (stored) return stored
-    const fresh = `chat-session-${crypto.randomUUID()}`
-    sessionStorage.setItem('docsmith-chat-session', fresh)
-    return fresh
-  })
+  // Session management -- null means "new chat" (empty state).
+  // When the user sends their first message, a session is created in the DB.
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [sidebarRefreshKey, setSidebarRefreshKey] = useState(0)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   // Source attachment state
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
@@ -137,13 +141,21 @@ export function DocsmithChatPage() {
   }, [])
 
   // ── Chat transport ───────────────────────────────────────────────
+  // We need a stable sessionId for the transport. When sessionId is null
+  // (new chat), we use a placeholder that gets replaced on first send.
+  const transportSessionId = useRef<string>(sessionId ?? '')
+
+  useEffect(() => {
+    if (sessionId) transportSessionId.current = sessionId
+  }, [sessionId])
 
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
         api: '/api/chat/create',
-        body: { sessionId },
+        body: { sessionId: transportSessionId.current },
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessionId],
   )
 
@@ -153,14 +165,16 @@ export function DocsmithChatPage() {
 
   const isStreaming = status === 'submitted' || status === 'streaming'
 
-  // Load persisted chat history on mount
+  // Load persisted chat history when switching sessions
   useEffect(() => {
+    if (!sessionId) return
     let cancelled = false
     ;(async () => {
-      const rows = await getChatMessages(sessionId)
-      if (cancelled || !rows.length) return
-      const seeded = rowsToUIMessages(rows)
-      if (seeded.length) setMessages(seeded)
+      const rows = await getChatSessionMessages(sessionId)
+      if (cancelled) return
+      if (rows.length) {
+        setMessages(rowsToUIMessages(rows))
+      }
     })()
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,6 +192,20 @@ export function DocsmithChatPage() {
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
     if (!trimmed || isStreaming) return
+
+    // Create a session on first message if we don't have one
+    let activeSessionId = sessionId
+    if (!activeSessionId) {
+      const session = await createChatSession(trimmed.slice(0, 100))
+      if (!session) {
+        toast.error('Could not start chat session.')
+        return
+      }
+      activeSessionId = session.id
+      setSessionId(activeSessionId)
+      transportSessionId.current = activeSessionId
+      setSidebarRefreshKey((k) => k + 1)
+    }
 
     const sourcesForSend =
       attachedSources.length > 0 ? [...attachedSources] : undefined
@@ -197,7 +225,7 @@ export function DocsmithChatPage() {
         { text: trimmed },
         {
           body: {
-            sessionId,
+            sessionId: activeSessionId,
             sources: sourcesForSend,
           },
         },
@@ -208,14 +236,25 @@ export function DocsmithChatPage() {
     }
   }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length])
 
-  const handleClear = useCallback(() => {
+  const handleNewChat = useCallback(() => {
     setMessages([])
     setAcceptedToolIds(new Set())
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
-    // Clear persisted session so next message starts fresh
-    sessionStorage.removeItem('docsmith-chat-session')
+    setSessionId(null)
+    transportSessionId.current = ''
   }, [setMessages])
+
+  // Session switching from sidebar
+  const handleSelectSession = useCallback((id: string) => {
+    if (id === sessionId) return
+    setMessages([])
+    setAcceptedToolIds(new Set())
+    setRejectedToolIds(new Set())
+    setSourcesUsed(new Map())
+    setSessionId(id)
+    transportSessionId.current = id
+  }, [sessionId, setMessages])
 
   // ── Create document handler (from tool card) ─────────────────────
 
@@ -229,8 +268,10 @@ export function DocsmithChatPage() {
         // Migrate chat history from the session to the real doc so
         // the Docsmith panel on the document page shows the creation
         // conversation.
-        await migrateChatSession(sessionId, doc.id)
-        sessionStorage.removeItem('docsmith-chat-session')
+        if (sessionId) {
+          await migrateSessionToDocument(sessionId, doc.id)
+          setSidebarRefreshKey((k) => k + 1)
+        }
 
         toast.success('Document created! Opening in editor...')
         router.push(`/documents/${doc.id}`)
@@ -447,75 +488,40 @@ export function DocsmithChatPage() {
     </>
   )
 
-  // ── Empty state: centered vertically like Claude ─────────────────
+  // ── Sidebar + main content layout ─────────────────────────────────
 
-  if (!hasMessages) {
-    return (
-      <div className="flex flex-col h-screen bg-background">
-        {/* Minimal header */}
-        <header className="shrink-0 px-4 py-3 flex items-center">
-          <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            &larr; Library
-          </a>
-        </header>
-
-        {/* Vertically centered hero + composer */}
-        <div className="flex-1 flex items-center justify-center px-4 sm:px-6 -mt-12">
-          <div className="w-full max-w-2xl">
-            {/* Branding */}
-            <div className="flex flex-col items-center text-center mb-8">
-              <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-12 mb-4">
-                <Sparkles className="size-6" />
-              </div>
-              <h1 className="font-serif text-3xl sm:text-4xl">
-                Docsmith
-              </h1>
-              <p className="text-muted-foreground mt-2 text-sm max-w-md">
-                Describe the document you want to create. I&rsquo;ll draft it, you can
-                preview and refine, then open it in the editor.
-              </p>
+  const chatContent = !hasMessages ? (
+    // Empty state: centered vertically
+    <div className="flex flex-col h-full">
+      <div className="flex-1 flex items-center justify-center px-4 sm:px-6 -mt-12">
+        <div className="w-full max-w-2xl">
+          <div className="flex flex-col items-center text-center mb-8">
+            <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-12 mb-4">
+              <Sparkles className="size-6" />
             </div>
-
-            {/* Composer */}
-            {composerJsx}
+            <h1 className="font-serif text-3xl sm:text-4xl">
+              Docsmith
+            </h1>
+            <p className="text-muted-foreground mt-2 text-sm max-w-md">
+              Describe the document you want to create. I&rsquo;ll draft it, you can
+              preview and refine, then open it in the editor.
+            </p>
           </div>
+          {composerJsx}
         </div>
-
-        {dialogs}
       </div>
-    )
-  }
-
-  // ── With messages: scrollable area + pinned bottom composer ───────
-
-  return (
-    <div className="flex flex-col h-screen bg-background">
-      {/* Header bar */}
-      <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-        <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-          &larr; Library
-        </a>
-        <button
-          onClick={handleClear}
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-        >
-          <Trash2 className="size-3" />
-          New chat
-        </button>
-      </header>
-
-      {/* Scrollable content area */}
+    </div>
+  ) : (
+    // With messages: scrollable + pinned composer
+    <div className="flex flex-col h-full">
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          {/* Compact branding */}
           <div className="flex flex-col items-center text-center pt-6 pb-4">
             <div className="flex items-center justify-center rounded-full bg-accent-soft text-accent size-8 mb-2">
               <Sparkles className="size-4" />
             </div>
             <h1 className="font-serif text-lg">Docsmith</h1>
           </div>
-
-          {/* Messages */}
           <div className="space-y-5 pb-6">
             {(messages as AnyMessage[]).map((m, idx) => {
               const msgSources =
@@ -548,12 +554,61 @@ export function DocsmithChatPage() {
           </div>
         </div>
       </div>
-
-      {/* Pinned bottom composer */}
       <div className="shrink-0 border-t bg-card/80 backdrop-blur-sm shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-3xl px-4 sm:px-6 py-4">
           {composerJsx}
         </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="flex h-screen bg-background">
+      {/* Sidebar */}
+      {sidebarOpen && (
+        <div className="shrink-0 w-64 h-full">
+          <ChatSidebar
+            activeSessionId={sessionId}
+            onSelectSession={handleSelectSession}
+            onNewChat={handleNewChat}
+            refreshKey={sidebarRefreshKey}
+          />
+        </div>
+      )}
+
+      {/* Main area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen((v) => !v)}
+              className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
+              title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="size-4 text-muted-foreground" />
+              ) : (
+                <PanelLeft className="size-4 text-muted-foreground" />
+              )}
+            </button>
+            <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+              Library
+            </a>
+          </div>
+          {hasMessages && (
+            <button
+              onClick={handleNewChat}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="size-3" />
+              New chat
+            </button>
+          )}
+        </header>
+
+        {/* Chat content */}
+        {chatContent}
       </div>
 
       {dialogs}

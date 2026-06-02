@@ -1,0 +1,206 @@
+'use server'
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+
+// ── Types ──────────────────────────────────────────────────────────
+
+export type ChatSession = {
+  id: string
+  user_id: string | null
+  title: string
+  document_id: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ChatSessionMessage = {
+  id: string
+  session_id: string
+  role: 'user' | 'assistant'
+  content: string
+  parts: unknown
+  user_id: string | null
+  created_at: string
+}
+
+// ── Session CRUD ───────────────────────────────────────────────────
+
+/** List the user's chat sessions, most recent first. */
+export async function listChatSessions(
+  limit = 50,
+): Promise<ChatSession[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('chat_sessions')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+    .limit(limit)
+  if (error) {
+    console.error('[chat-sessions] listChatSessions failed:', error)
+    return []
+  }
+  return (data ?? []) as ChatSession[]
+}
+
+/** Create a new chat session. Returns the session. */
+export async function createChatSession(
+  title?: string,
+): Promise<ChatSession | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('chat_sessions')
+    .insert({
+      user_id: user?.id ?? null,
+      title: title || 'New chat',
+    })
+    .select()
+    .single()
+  if (error) {
+    console.error('[chat-sessions] createChatSession failed:', error)
+    return null
+  }
+  return data as ChatSession
+}
+
+/** Update session title. */
+export async function updateChatSessionTitle(
+  sessionId: string,
+  title: string,
+): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('chat_sessions')
+    .update({ title, updated_at: new Date().toISOString() })
+    .eq('id', sessionId)
+  if (error) {
+    console.error('[chat-sessions] updateChatSessionTitle failed:', error)
+  }
+}
+
+/** Link a session to a created document. */
+export async function linkSessionToDocument(
+  sessionId: string,
+  documentId: string,
+): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('chat_sessions')
+    .update({
+      document_id: documentId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', sessionId)
+  if (error) {
+    console.error('[chat-sessions] linkSessionToDocument failed:', error)
+  }
+}
+
+/** Delete a chat session and its messages (cascade). */
+export async function deleteChatSession(
+  sessionId: string,
+): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('chat_sessions')
+    .delete()
+    .eq('id', sessionId)
+  if (error) {
+    console.error('[chat-sessions] deleteChatSession failed:', error)
+  }
+}
+
+// ── Messages ───────────────────────────────────────────────────────
+
+/** Get all messages for a session. */
+export async function getChatSessionMessages(
+  sessionId: string,
+): Promise<ChatSessionMessage[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('chat_session_messages')
+    .select('*')
+    .eq('session_id', sessionId)
+    .order('created_at', { ascending: true })
+  if (error) {
+    console.error('[chat-sessions] getChatSessionMessages failed:', error)
+    return []
+  }
+  return (data ?? []) as ChatSessionMessage[]
+}
+
+/** Persist messages for a session. Called from the API route onFinish. */
+export async function saveChatSessionMessages(
+  sessionId: string,
+  messages: Array<{
+    role: 'user' | 'assistant'
+    content: string
+    parts: unknown
+    user_id: string | null
+  }>,
+): Promise<void> {
+  if (!messages.length) return
+  const admin = createAdminClient()
+  const rows = messages.map((m) => ({
+    session_id: sessionId,
+    ...m,
+  }))
+  const { error } = await admin
+    .from('chat_session_messages')
+    .insert(rows)
+  if (error) {
+    console.error('[chat-sessions] saveChatSessionMessages failed:', error)
+  }
+
+  // Touch the session's updated_at so it floats to the top of the list.
+  await admin
+    .from('chat_sessions')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('id', sessionId)
+}
+
+/** Copy session messages into ai_chat_messages for a document. */
+export async function migrateSessionToDocument(
+  sessionId: string,
+  documentId: string,
+): Promise<void> {
+  const admin = createAdminClient()
+
+  // Get session messages
+  const { data: msgs, error: fetchErr } = await admin
+    .from('chat_session_messages')
+    .select('role, content, parts, user_id')
+    .eq('session_id', sessionId)
+    .order('created_at', { ascending: true })
+  if (fetchErr || !msgs?.length) return
+
+  // Insert into the document's chat history
+  const rows = msgs.map((m: { role: string; content: string; parts: unknown; user_id: string | null }) => ({
+    document_id: documentId,
+    role: m.role,
+    content: m.content,
+    parts: m.parts,
+    user_id: m.user_id,
+  }))
+  const { error: insertErr } = await admin
+    .from('ai_chat_messages')
+    .insert(rows)
+  if (insertErr) {
+    console.error('[chat-sessions] migrateSessionToDocument insert failed:', insertErr)
+  }
+
+  // Link session to document
+  await linkSessionToDocument(sessionId, documentId)
+}

@@ -178,7 +178,7 @@ export async function POST(req: Request) {
         const fresh = finalMessages.slice(sanitizedMessages.length - 1)
         if (!fresh.length) return
         const rows: Array<{
-          document_id: string
+          session_id: string
           role: 'user' | 'assistant'
           content: string
           parts: unknown
@@ -187,7 +187,7 @@ export async function POST(req: Request) {
         for (const m of fresh) {
           if (m.role !== 'user' && m.role !== 'assistant') continue
           rows.push({
-            document_id: sessionId,
+            session_id: sessionId,
             role: m.role,
             content: extractText(m),
             parts: m.parts ?? null,
@@ -195,8 +195,21 @@ export async function POST(req: Request) {
           })
         }
         if (rows.length) {
-          const { error } = await admin.from('ai_chat_messages').insert(rows)
+          const { error } = await admin.from('chat_session_messages').insert(rows)
           if (error) console.error('[chat/create] persist failed:', error)
+        }
+
+        // Auto-title the session from the first user message
+        if (sanitizedMessages.length <= 1) {
+          const firstUser = finalMessages.find((m) => m.role === 'user')
+          if (firstUser) {
+            const title = extractText(firstUser).slice(0, 100) || 'New chat'
+            await admin
+              .from('chat_sessions')
+              .update({ title, updated_at: new Date().toISOString() })
+              .eq('id', sessionId)
+          }
+        }
         }
       } catch (e) {
         console.error('[chat/create] onFinish persistence threw:', e)
