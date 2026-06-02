@@ -64,6 +64,22 @@ type CreateDocumentInput = {
   html: string
 }
 
+// ── Helpers ────────────────────────────────────────────────────────
+
+/** Convert persisted chat rows back to the shape useChat expects. */
+function rowsToUIMessages(rows: ChatMessageRow[]): AnyMessage[] {
+  return rows.map((r) => {
+    const parts = Array.isArray(r.parts)
+      ? (r.parts as AnyMessage['parts'])
+      : [{ type: 'text' as const, text: r.content }]
+    return {
+      id: r.id,
+      role: r.role,
+      parts,
+    }
+  })
+}
+
 // ── Main Component ─────────────────────────────────────────────────
 
 export function DocsmithChatPage() {
