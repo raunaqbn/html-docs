@@ -1,0 +1,239 @@
+/**
+ * Streaming chat endpoint for Docsmith document CREATION mode.
+ *
+ * Unlike the in-document `/api/chat` route, this one has no existing
+ * document context. Instead of proposeEdits / insertBlocks, it
+ * exposes a single `createDocument` client tool that generates a
+ * complete HTML document from the conversation.
+ *
+ * Persistence: messages are written to `ai_chat_messages` keyed by a
+ * client-generated session ID (format: `chat-session-{uuid}`). When
+ * the user accepts and the document is created, the chat history can
+ * optionally be migrated to the real document ID.
+ */
+
+import { openai } from '@ai-sdk/openai'
+import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
+import { z } from 'zod'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import {
+  getDocumentContentForContext,
+  fetchUrlContent,
+} from '@/lib/actions/sources'
+
+export const runtime = 'nodejs'
+export const maxDuration = 120
+
+type ChatRequestBody = {
+  messages: UIMessage[]
+  sessionId: string
+  sources?: Array<
+    | { type: 'document'; documentId: string; title: string }
+    | { type: 'url'; url: string; title?: string }
+  >
+}
+
+export async function POST(req: Request) {
+  if (!process.env.OPENAI_API_KEY) {
+    return new Response('OPENAI_API_KEY is not configured.', { status: 500 })
+  }
+
+  let body: ChatRequestBody
+  try {
+    body = (await req.json()) as ChatRequestBody
+  } catch {
+    return new Response('Invalid JSON body.', { status: 400 })
+  }
+
+  const { messages, sessionId, sources } = body
+  if (!sessionId || !Array.isArray(messages) || !messages.length) {
+    return new Response('Missing sessionId or messages.', { status: 400 })
+  }
+
+  // Auth — best-effort, same as editing route.
+  let userId: string | null = null
+  try {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    userId = user?.id ?? null
+  } catch {
+    userId = null
+  }
+
+  // ── Resolve attached sources ──────────────────────────────────────
+  let sourcesBlock = ''
+  if (sources?.length) {
+    const resolved = await Promise.all(
+      sources.map(async (src, i) => {
+        const num = i + 1
+        if (src.type === 'document') {
+          try {
+            const content = await getDocumentContentForContext(src.documentId)
+            if (!content)
+              return `[Source ${num}: Document "${src.title}"] (empty or inaccessible)`
+            return `[Source ${num}: Document "${src.title}"]\n${content}`
+          } catch {
+            return `[Source ${num}: Document "${src.title}"] (could not load)`
+          }
+        }
+        if (src.type === 'url') {
+          try {
+            const result = await fetchUrlContent(src.url)
+            if (result.error)
+              return `[Source ${num}: URL "${src.url}"] (${result.error})`
+            if (!result.content)
+              return `[Source ${num}: URL "${src.url}"] (no content)`
+            const label = result.title || src.url
+            return `[Source ${num}: URL "${label}"]\n${result.content}`
+          } catch {
+            return `[Source ${num}: URL "${src.url}"] (fetch failed)`
+          }
+        }
+        return null
+      }),
+    )
+    const filtered = resolved.filter(Boolean)
+    if (filtered.length) {
+      sourcesBlock = [
+        '',
+        '═══ ATTACHED SOURCES ═══',
+        'The user attached the following sources as additional context for the document they want to create. Use them to inform the content, structure, and tone of the generated document.',
+        '',
+        ...filtered,
+        '',
+        '═════════════════════════',
+        '',
+      ].join('\n')
+    }
+  }
+
+  const systemPrompt = [
+    'You are Docsmith — a document creation assistant on HTML Docs.',
+    '',
+    'The user wants to create a new document. Help them figure out what they want, then generate it.',
+    sourcesBlock,
+    'How to behave:',
+    '- Ask 1-2 clarifying questions if the request is vague (audience, tone, length, structure).',
+    '- For clear, specific requests, go straight to creating the document — do not describe what you will create first.',
+    '- You have TWO tools:',
+    '  • createDocument — generates a complete HTML document. Call this when you have enough info to build what the user wants.',
+    '  • webSearch — look something up on the internet. Use when the user asks about current events, facts, or data you need for the document. Search BEFORE creating rather than guessing.',
+    '',
+    'Document quality rules:',
+    '- The HTML should be rich, well-structured, and styled with inline CSS on every element.',
+    '- Use semantic HTML: h1-h4 for headings, p for paragraphs, ul/ol for lists, table for data, blockquote for callouts, pre/code for code blocks.',
+    '- Style attractively: use a cohesive color palette, good typography (font-family, sizes, weights, line-height), spacing (margin, padding), and visual hierarchy.',
+    '- Do NOT use external CSS files, <style> blocks, scripts, or frameworks like Tailwind. Everything is inline styles.',
+    '- Do NOT include <html>, <head>, or <body> wrappers — just the body content.',
+    '- For structure-heavy docs (reports, PRDs, proposals): use section headings, eyebrow labels, cards with borders/bg, and clear visual hierarchy.',
+    '- For simple docs (notes, letters, short pages): keep it clean and minimal.',
+    '- Images: use placeholder divs with bg color and descriptive text if the user mentions images/diagrams.',
+    '',
+    'Reply style:',
+    '- Brief and direct. No preamble ("Great idea!", "Sure thing!") or filler.',
+    '- When creating, call createDocument immediately — the user sees a preview card.',
+    '- After creating, ask briefly if they want changes. One sentence max.',
+  ].join('\n')
+
+  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+
+  // Backfill tool results for client tools (same pattern as editing route).
+  const sanitizedMessages = backfillToolResults(messages)
+
+  const result = streamText({
+    model: openai(model),
+    system: systemPrompt,
+    messages: convertToModelMessages(sanitizedMessages),
+    tools: {
+      webSearch: openai.tools.webSearch({}),
+      createDocument: tool({
+        description:
+          'Create a new HTML document based on the conversation. The document will be previewed in a card and the user can accept to open it in the editor.',
+        inputSchema: z.object({
+          title: z
+            .string()
+            .describe('Document title — concise and descriptive.'),
+          html: z
+            .string()
+            .describe(
+              'Complete HTML content for the document body. Use semantic HTML with inline styles for attractive presentation. No external dependencies, no <html>/<head>/<body> wrappers.',
+            ),
+        }),
+        // Client tool — no execute. The chat page renders a preview
+        // card; on accept, the client calls importDocument.
+      }),
+    },
+  })
+
+  return result.toUIMessageStreamResponse({
+    originalMessages: sanitizedMessages,
+    onFinish: async ({ messages: finalMessages }) => {
+      try {
+        const admin = createAdminClient()
+        const fresh = finalMessages.slice(sanitizedMessages.length - 1)
+        if (!fresh.length) return
+        const rows: Array<{
+          document_id: string
+          role: 'user' | 'assistant'
+          content: string
+          parts: unknown
+          user_id: string | null
+        }> = []
+        for (const m of fresh) {
+          if (m.role !== 'user' && m.role !== 'assistant') continue
+          rows.push({
+            document_id: sessionId,
+            role: m.role,
+            content: extractText(m),
+            parts: m.parts ?? null,
+            user_id: m.role === 'user' ? userId : null,
+          })
+        }
+        if (rows.length) {
+          const { error } = await admin.from('ai_chat_messages').insert(rows)
+          if (error) console.error('[chat/create] persist failed:', error)
+        }
+      } catch (e) {
+        console.error('[chat/create] onFinish persistence threw:', e)
+      }
+    },
+  })
+}
+
+function extractText(msg: UIMessage): string {
+  if (!Array.isArray(msg.parts)) return ''
+  return msg.parts
+    .map((p) => (p.type === 'text' ? p.text : ''))
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, 8_000)
+}
+
+function backfillToolResults(messages: UIMessage[]): UIMessage[] {
+  return messages.map((m) => {
+    if (m.role !== 'assistant' || !Array.isArray(m.parts)) return m
+    let touched = false
+    const newParts = m.parts.map((p) => {
+      const part = p as { type?: string; state?: string; output?: unknown }
+      if (
+        typeof part.type === 'string' &&
+        part.type.startsWith('tool-') &&
+        part.state !== 'output-available' &&
+        part.state !== 'output-error' &&
+        part.output === undefined
+      ) {
+        touched = true
+        return {
+          ...part,
+          state: 'output-available',
+          output: { delivered: true },
+        }
+      }
+      return p
+    })
+    return touched ? ({ ...m, parts: newParts } as UIMessage) : m
+  })
+}

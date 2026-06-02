@@ -1,0 +1,700 @@
+'use client'
+
+/**
+ * Full-page Docsmith chat for creating documents from scratch.
+ *
+ * Layout: centered chat area (max-w-3xl), Docsmith branding at top,
+ * scrollable message area in the middle, pinned composer at bottom
+ * with source attachment, and quick-action pills below.
+ *
+ * Uses the `/api/chat/create` route which has a `createDocument`
+ * client tool instead of proposeEdits/insertBlocks.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { useChat } from '@ai-sdk/react'
+import { DefaultChatTransport } from 'ai'
+import {
+  Sparkles,
+  Send,
+  Loader2,
+  Trash2,
+  X,
+  FileText,
+  Link as LinkIcon,
+  AtSign,
+  Code2,
+  Download,
+  FilePlus2,
+  Square,
+  Check,
+  XCircle,
+  ArrowRight,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import { renderChatMarkdown } from '@/lib/chat-markdown'
+import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
+import { importDocument, createBlankDocument } from '@/lib/actions/documents'
+import { ImportDialog } from '@/components/import-dialog'
+import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
+
+// ── Types ──────────────────────────────────────────────────────────
+
+type ToolPart = {
+  type: string
+  toolCallId?: string
+  state?: string
+  input?: unknown
+  output?: unknown
+}
+
+type AnyMessage = {
+  id: string
+  role: 'user' | 'assistant' | 'system'
+  parts?: Array<{ type: string; text?: string } | ToolPart>
+}
+
+type CreateDocumentInput = {
+  title: string
+  html: string
+}
+
+// ── Main Component ─────────────────────────────────────────────────
+
+export function DocsmithChatPage() {
+  const router = useRouter()
+  const [input, setInput] = useState('')
+  const [sessionId] = useState(() => `chat-session-${crypto.randomUUID()}`)
+
+  // Source attachment state
+  const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
+  const [showSourcePicker, setShowSourcePicker] = useState(false)
+
+  // Track sources used per assistant message
+  const [sourcesUsed, setSourcesUsed] = useState<Map<number, AttachedSource[]>>(new Map())
+
+  // Tool card state
+  const [acceptedToolIds, setAcceptedToolIds] = useState<Set<string>>(() => new Set())
+  const [rejectedToolIds, setRejectedToolIds] = useState<Set<string>>(() => new Set())
+
+  // Quick action dialogs
+  const [artifactOpen, setArtifactOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const [creatingBlank, setCreatingBlank] = useState(false)
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  const handleSourceSelect = useCallback((source: AttachedSource) => {
+    setAttachedSources((prev) => {
+      const isDupe = prev.some((s) => {
+        if (s.type === 'document' && source.type === 'document')
+          return s.documentId === source.documentId
+        if (s.type === 'url' && source.type === 'url') return s.url === source.url
+        if (s.type === 'section' && source.type === 'section')
+          return s.heading === source.heading
+        return false
+      })
+      return isDupe ? prev : [...prev, source]
+    })
+    setShowSourcePicker(false)
+    setInput((prev) => prev.replace(/@$/, ''))
+  }, [])
+
+  const handleRemoveSource = useCallback((index: number) => {
+    setAttachedSources((prev) => prev.filter((_, i) => i !== index))
+  }, [])
+
+  // ── Chat transport ───────────────────────────────────────────────
+
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: '/api/chat/create',
+        body: { sessionId },
+      }),
+    [sessionId],
+  )
+
+  const { messages, sendMessage, setMessages, status, stop, error } = useChat({
+    transport,
+  })
+
+  const isStreaming = status === 'submitted' || status === 'streaming'
+
+  // Auto-scroll on new messages
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollTop = el.scrollHeight
+  }, [messages, status])
+
+  // ── Send handler ─────────────────────────────────────────────────
+
+  const handleSend = useCallback(async () => {
+    const trimmed = input.trim()
+    if (!trimmed || isStreaming) return
+
+    const sourcesForSend =
+      attachedSources.length > 0 ? [...attachedSources] : undefined
+    setInput('')
+    setAttachedSources([])
+
+    if (sourcesForSend) {
+      setSourcesUsed((prev) => {
+        const next = new Map(prev)
+        next.set(messages.length, sourcesForSend)
+        return next
+      })
+    }
+
+    try {
+      sendMessage(
+        { text: trimmed },
+        {
+          body: {
+            sessionId,
+            sources: sourcesForSend,
+          },
+        },
+      )
+    } catch (e) {
+      console.error('[docsmith-chat] send failed:', e)
+      toast.error('Could not send message — please try again.')
+    }
+  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length])
+
+  const handleClear = useCallback(() => {
+    setMessages([])
+    setAcceptedToolIds(new Set())
+    setRejectedToolIds(new Set())
+    setSourcesUsed(new Map())
+  }, [setMessages])
+
+  // ── Create document handler (from tool card) ─────────────────────
+
+  const handleAcceptCreate = useCallback(
+    async (toolCallId: string, docInput: CreateDocumentInput) => {
+      try {
+        const doc = await importDocument(docInput.html, docInput.title, 'paste')
+        setAcceptedToolIds((prev) => new Set(prev).add(toolCallId))
+        localStorage.setItem('pendingClaimDocId', doc.id)
+        toast.success('Document created! Opening in editor...')
+        router.push(`/documents/${doc.id}`)
+      } catch (e) {
+        console.error('[docsmith-chat] create failed:', e)
+        toast.error('Failed to create document. Please try again.')
+      }
+    },
+    [router],
+  )
+
+  const handleRejectCreate = useCallback((toolCallId: string) => {
+    setRejectedToolIds((prev) => new Set(prev).add(toolCallId))
+  }, [])
+
+  // ── Quick actions ────────────────────────────────────────────────
+
+  const handleCreateBlank = useCallback(async () => {
+    if (creatingBlank) return
+    setCreatingBlank(true)
+    try {
+      const doc = await createBlankDocument()
+      window.open(`/documents/${doc.id}`, '_blank', 'noopener')
+    } catch {
+      toast.error('Could not create blank page.')
+    } finally {
+      setCreatingBlank(false)
+    }
+  }, [creatingBlank])
+
+  // ── Auto-resize textarea ─────────────────────────────────────────
+
+  const adjustTextarea = useCallback(() => {
+    const ta = textareaRef.current
+    if (!ta) return
+    ta.style.height = 'auto'
+    ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`
+  }, [])
+
+  useEffect(() => {
+    adjustTextarea()
+  }, [input, adjustTextarea])
+
+  // ── Render ───────────────────────────────────────────────────────
+
+  const hasMessages = messages.length > 0
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      {/* Header bar */}
+      <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+        <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+          &larr; Library
+        </a>
+        {messages.length > 0 && (
+          <button
+            onClick={handleClear}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+          >
+            <Trash2 className="size-3" />
+            New chat
+          </button>
+        )}
+      </header>
+
+      {/* Scrollable content area */}
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+
+          {/* Hero / branding — shows prominently when empty, shrinks with messages */}
+          <div className={cn(
+            'flex flex-col items-center text-center transition-all duration-300',
+            hasMessages ? 'pt-6 pb-4' : 'pt-[18vh] pb-10',
+          )}>
+            <div className={cn(
+              'flex items-center justify-center rounded-full bg-accent-soft text-accent transition-all duration-300',
+              hasMessages ? 'size-8 mb-2' : 'size-14 mb-4',
+            )}>
+              <Sparkles className={cn(hasMessages ? 'size-4' : 'size-7')} />
+            </div>
+            <h1 className={cn(
+              'font-serif transition-all duration-300',
+              hasMessages ? 'text-lg' : 'text-3xl sm:text-4xl',
+            )}>
+              Docsmith
+            </h1>
+            {!hasMessages && (
+              <p className="text-muted-foreground mt-2 text-sm max-w-md">
+                Describe the document you want to create. I&rsquo;ll draft it, you can
+                preview and refine, then open it in the editor.
+              </p>
+            )}
+          </div>
+
+          {/* Messages */}
+          {hasMessages && (
+            <div className="space-y-5 pb-6">
+              {(messages as AnyMessage[]).map((m, idx) => {
+                const msgSources =
+                  m.role === 'assistant' && idx > 0
+                    ? sourcesUsed.get(idx - 1)
+                    : undefined
+                return (
+                  <MessageView
+                    key={m.id}
+                    message={m}
+                    acceptedToolIds={acceptedToolIds}
+                    rejectedToolIds={rejectedToolIds}
+                    onAcceptCreate={handleAcceptCreate}
+                    onRejectCreate={handleRejectCreate}
+                    sourcesUsed={msgSources}
+                  />
+                )
+              })}
+              {isStreaming && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground pl-1">
+                  <Loader2 className="size-3 animate-spin" />
+                  Docsmith is thinking&hellip;
+                </div>
+              )}
+              {error && (
+                <div className="text-sm text-destructive bg-destructive/10 rounded-lg px-3 py-2">
+                  {error.message || 'Something went wrong. Please try again.'}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Pinned bottom composer */}
+      <div className="shrink-0 border-t bg-background" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-3">
+          {/* Source pills */}
+          {attachedSources.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {attachedSources.map((source, i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-xs"
+                >
+                  {source.type === 'document' ? (
+                    <FileText className="size-3 text-accent shrink-0" />
+                  ) : (
+                    <LinkIcon className="size-3 text-accent shrink-0" />
+                  )}
+                  <span className="truncate max-w-[160px] text-foreground/80">
+                    {source.type === 'document'
+                      ? source.title || 'Untitled'
+                      : source.type === 'url'
+                        ? source.title || truncateUrl(source.url)
+                        : 'heading' in source ? source.heading : 'Source'}
+                  </span>
+                  <button
+                    onClick={() => handleRemoveSource(i)}
+                    className="shrink-0 rounded-full p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    <X className="size-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Source picker popup */}
+          <div className="relative">
+            {showSourcePicker && (
+              <SourcePicker
+                currentDocumentId=""
+                onSelect={handleSourceSelect}
+                onClose={() => {
+                  setShowSourcePicker(false)
+                  setInput((prev) => prev.replace(/@$/, ''))
+                  textareaRef.current?.focus()
+                }}
+              />
+            )}
+          </div>
+
+          {/* Textarea + send */}
+          <div className="flex items-end gap-2">
+            <div className="flex-1 relative">
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setInput(val)
+                  if (
+                    val.endsWith('@') &&
+                    (val.length === 1 || val.charAt(val.length - 2) === ' ')
+                  ) {
+                    setShowSourcePicker(true)
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    handleSend()
+                  }
+                }}
+                placeholder={
+                  hasMessages
+                    ? 'Ask for changes or describe what else to add...'
+                    : 'Describe the document you want to create... Type @ to attach context'
+                }
+                rows={1}
+                className="w-full resize-none text-sm border border-border rounded-xl px-4 py-3 pr-20 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+                style={{ minHeight: '48px' }}
+              />
+              <div className="absolute right-2 bottom-2 flex items-center gap-1">
+                <button
+                  onClick={() => {
+                    setShowSourcePicker((v) => !v)
+                    textareaRef.current?.focus()
+                  }}
+                  className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
+                  title="Attach context (@)"
+                >
+                  <AtSign className="size-4" />
+                </button>
+                {isStreaming ? (
+                  <button
+                    onClick={() => stop()}
+                    className="rounded-lg p-1.5 bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors cursor-pointer"
+                    title="Stop generating"
+                  >
+                    <Square className="size-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleSend}
+                    disabled={!input.trim()}
+                    className="rounded-lg p-1.5 bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                    title="Send (Enter)"
+                  >
+                    <Send className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Quick actions */}
+          <div className="flex items-center gap-2 mt-3 flex-wrap">
+            <span className="text-[11px] text-muted-foreground mr-1">or</span>
+            <QuickAction
+              icon={<Code2 className="size-3" />}
+              label="Import artifact"
+              onClick={() => setArtifactOpen(true)}
+            />
+            <QuickAction
+              icon={<Download className="size-3" />}
+              label="Import a doc"
+              onClick={() => setImportOpen(true)}
+            />
+            <QuickAction
+              icon={<FilePlus2 className="size-3" />}
+              label="Blank page"
+              onClick={handleCreateBlank}
+              loading={creatingBlank}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Dialogs */}
+      <ArtifactImportDialog
+        open={artifactOpen}
+        onOpenChange={setArtifactOpen}
+        onImport={() => router.refresh()}
+        openInNewTab
+      />
+      <ImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImport={() => router.refresh()}
+        hideTrigger
+        openInNewTab
+        initialMode="link"
+      />
+    </div>
+  )
+}
+
+// ── Quick Action Pill ──────────────────────────────────────────────
+
+function QuickAction({
+  icon,
+  label,
+  onClick,
+  loading,
+}: {
+  icon: React.ReactNode
+  label: string
+  onClick: () => void
+  loading?: boolean
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={loading}
+      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+    >
+      {loading ? <Loader2 className="size-3 animate-spin" /> : icon}
+      {label}
+    </button>
+  )
+}
+
+// ── Message View ───────────────────────────────────────────────────
+
+function MessageView({
+  message,
+  acceptedToolIds,
+  rejectedToolIds,
+  onAcceptCreate,
+  onRejectCreate,
+  sourcesUsed,
+}: {
+  message: AnyMessage
+  acceptedToolIds: Set<string>
+  rejectedToolIds: Set<string>
+  onAcceptCreate: (toolCallId: string, input: CreateDocumentInput) => void
+  onRejectCreate: (toolCallId: string) => void
+  sourcesUsed?: AttachedSource[]
+}) {
+  const isUser = message.role === 'user'
+  const parts = message.parts ?? []
+
+  return (
+    <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
+      <div
+        className={cn(
+          'max-w-[85%] space-y-2',
+          isUser
+            ? 'bg-accent text-white rounded-2xl rounded-br-md px-3.5 py-2.5'
+            : 'text-foreground',
+        )}
+      >
+        {parts.map((part, i) => {
+          if (part.type === 'text') {
+            const text = (part as { text?: string }).text ?? ''
+            if (isUser) {
+              return (
+                <p key={i} className="text-sm whitespace-pre-wrap">
+                  {text}
+                </p>
+              )
+            }
+            return (
+              <div key={i} className="text-sm leading-relaxed space-y-1.5">
+                {renderChatMarkdown(text)}
+              </div>
+            )
+          }
+          if (part.type === 'tool-createDocument') {
+            const tp = part as ToolPart
+            const docInput = tp.input as CreateDocumentInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!docInput?.html) return null
+            return (
+              <CreateDocumentCard
+                key={i}
+                toolCallId={toolCallId}
+                input={docInput}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={() => onAcceptCreate(toolCallId, docInput)}
+                onReject={() => onRejectCreate(toolCallId)}
+              />
+            )
+          }
+          // webSearch tool results — just show a subtle indicator
+          if (typeof part.type === 'string' && part.type === 'tool-webSearch') {
+            return (
+              <div key={i} className="text-xs text-muted-foreground flex items-center gap-1.5 py-1">
+                <Sparkles className="size-3" />
+                Searched the web
+              </div>
+            )
+          }
+          return null
+        })}
+        {/* Sources used indicator */}
+        {sourcesUsed && sourcesUsed.length > 0 && !isUser && (
+          <div className="flex flex-wrap gap-1 pt-1">
+            {sourcesUsed.map((s, i) => (
+              <span
+                key={i}
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+              >
+                {s.type === 'document' ? (
+                  <FileText className="size-2.5" />
+                ) : (
+                  <LinkIcon className="size-2.5" />
+                )}
+                {s.type === 'document'
+                  ? s.title || 'Untitled'
+                  : s.type === 'url'
+                    ? truncateUrl(s.url)
+                    : 'heading' in s ? s.heading : 'Source'}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Create Document Card ───────────────────────────────────────────
+
+function CreateDocumentCard({
+  toolCallId,
+  input,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  toolCallId: string
+  input: CreateDocumentInput
+  accepted: boolean
+  rejected: boolean
+  onAccept: () => void
+  onReject: () => void
+}) {
+  const [loading, setLoading] = useState(false)
+  const resolved = accepted || rejected
+
+  const handleAccept = async () => {
+    setLoading(true)
+    await onAccept()
+    // If onAccept navigates away, loading stays true — that's fine
+  }
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm my-2">
+      {/* Title bar */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="flex items-center gap-2">
+          <FileText className="size-4 text-accent" />
+          <span className="text-sm font-semibold">{input.title}</span>
+        </div>
+        {accepted && (
+          <span className="text-xs text-green-600 flex items-center gap-1">
+            <Check className="size-3" />
+            Created
+          </span>
+        )}
+        {rejected && (
+          <span className="text-xs text-muted-foreground flex items-center gap-1">
+            <XCircle className="size-3" />
+            Dismissed
+          </span>
+        )}
+      </div>
+
+      {/* Preview iframe */}
+      <div className="bg-white">
+        <iframe
+          title={`Preview: ${input.title}`}
+          className="w-full pointer-events-none"
+          style={{ height: '280px' }}
+          srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:20px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;line-height:1.6}</style></head><body>${input.html}</body></html>`}
+        />
+      </div>
+
+      {/* Action buttons */}
+      {!resolved && (
+        <div className="flex items-center gap-2 px-4 py-3 border-t" style={{ borderColor: 'var(--border)' }}>
+          <Button
+            onClick={handleAccept}
+            disabled={loading}
+            size="sm"
+            className="gap-1.5"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                Creating&hellip;
+              </>
+            ) : (
+              <>
+                <ArrowRight className="size-3.5" />
+                Open in editor
+              </>
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onReject}
+            disabled={loading}
+            className="text-muted-foreground"
+          >
+            Ask for changes instead
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Helpers ────────────────────────────────────────────────────────
+
+function truncateUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    const path = u.pathname.length > 20 ? u.pathname.slice(0, 20) + '…' : u.pathname
+    return u.hostname + path
+  } catch {
+    return url.length > 30 ? url.slice(0, 30) + '…' : url
+  }
+}

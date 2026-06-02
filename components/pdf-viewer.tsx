@@ -253,33 +253,35 @@ export function PdfViewer({
     }
   }, [pdfDoc, zoom, fitWidth, containerWidth, pageStates])
 
-  // Reset rendered state when zoom changes
+  // Reset rendered state when zoom/fit changes, and force re-render of
+  // visible pages when containerWidth changes.
+  const prevContainerWidth = useRef(0)
+  const prevZoom = useRef(zoom)
+  const prevFitWidth = useRef(fitWidth)
   useEffect(() => {
+    const zoomChanged = zoom !== prevZoom.current
+    const fitChanged = fitWidth !== prevFitWidth.current
+    const widthChanged = containerWidth !== prevContainerWidth.current && containerWidth > 0
+    prevZoom.current = zoom
+    prevFitWidth.current = fitWidth
+
+    if (!zoomChanged && !fitChanged && !widthChanged) return
+
+    prevContainerWidth.current = containerWidth
+
+    // Clear all page state so pages re-render at the new scale
     setPageStates(new Map())
     textModels.current.clear()
     setSelectionRects(new Map())
     renderTasks.current.forEach(task => task.cancel())
     renderTasks.current.clear()
+
+    // The IntersectionObserver will re-fire because it depends on
+    // renderPage which depends on pageStates. But as a safety net,
+    // also explicitly disconnect + reconnect the observer so it
+    // re-evaluates all visible pages.
+    observerRef.current?.disconnect()
   }, [zoom, fitWidth, containerWidth])
-
-  // When containerWidth changes (e.g. Docsmith panel opens/closes, or
-  // initial measurement), explicitly re-render visible pages. The
-  // state-clearing effect above resets pageStates; this effect then
-  // triggers fresh renders for pages in view.
-  const prevContainerWidth = useRef(0)
-  useEffect(() => {
-    if (containerWidth === 0 || !pdfDoc) return
-    if (containerWidth === prevContainerWidth.current) return
-    prevContainerWidth.current = containerWidth
-
-    // Use a microtask to let the pageStates clear settle first
-    requestAnimationFrame(() => {
-      const cp = currentPage || 1
-      for (let i = Math.max(1, cp - BUFFER_PAGES); i <= Math.min(totalPages, cp + BUFFER_PAGES); i++) {
-        renderPage(i)
-      }
-    })
-  }, [containerWidth, pdfDoc, currentPage, totalPages, renderPage])
 
   // IntersectionObserver for virtualized rendering
   useEffect(() => {
