@@ -3,6 +3,16 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Loader2, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Maximize } from 'lucide-react'
 import { getPdfUrl } from '@/lib/actions/documents'
+import {
+  buildPageTextModel,
+  hitTest,
+  charIndexAtX,
+  getSelectionRange,
+  getHighlightRects,
+  findCommentHighlightRanges,
+  type PageTextModel,
+  type HighlightRect,
+} from '@/lib/pdf/text-selection'
 
 // pdfjs-dist is imported dynamically to avoid SSR issues
 type PDFDocumentProxy = import('pdfjs-dist').PDFDocumentProxy
@@ -47,13 +57,33 @@ export function PdfViewer({
   const [fitWidth, setFitWidth] = useState(true)
   const [containerWidth, setContainerWidth] = useState(0)
   const [pageStates, setPageStates] = useState<Map<number, PageState>>(new Map())
-  
+
+  // Custom selection state
+  const [selectionRects, setSelectionRects] = useState<Map<number, HighlightRect[]>>(new Map())
+  const [commentHighlightRects, setCommentHighlightRects] = useState<
+    Map<number, Array<{ rects: HighlightRect[]; commentId: string; active: boolean }>>
+  >(new Map())
+
   const containerRef = useRef<HTMLDivElement>(null)
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map())
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map())
   const textLayerRefs = useRef<Map<number, HTMLDivElement>>(new Map())
   const renderTasks = useRef<Map<number, { cancel: () => void }>>(new Map())
   const observerRef = useRef<IntersectionObserver | null>(null)
+
+  // Text model per page (built after render)
+  const textModels = useRef<Map<number, PageTextModel>>(new Map())
+
+  // Selection tracking refs (avoid stale closures in mouse handlers)
+  const isDragging = useRef(false)
+  const dragStartPage = useRef(0)
+  const dragStartItem = useRef(-1)
+  const dragStartChar = useRef(0)
+  const dragCurrentPage = useRef(0)
+  const dragCurrentItem = useRef(-1)
+  const dragCurrentChar = useRef(0)
+  // Store the current selection data so mouseup can access it
+  const currentSelectionRef = useRef<{ text: string; regionKey: string; anchorOffset: number } | null>(null)
 
   const zoom = ZOOM_LEVELS[zoomIndex]
 
@@ -66,7 +96,6 @@ export function PdfViewer({
         setLoading(true)
         setError(null)
 
-        // Get signed URL
         const result = await getPdfUrl(documentId)
         if (!result.ok) {
           setError(result.error)
@@ -75,13 +104,9 @@ export function PdfViewer({
         }
         if (cancelled) return
 
-        // Dynamically import pdfjs-dist
         const pdfjs = await import('pdfjs-dist')
-        
-        // Set up worker
         pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
 
-        // Load the document
         const loadingTask = pdfjs.getDocument({
           url: result.url,
           cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/cmaps/`,
@@ -127,12 +152,11 @@ export function PdfViewer({
   // Render a specific page
   const renderPage = useCallback(async (pageNum: number) => {
     if (!pdfDoc) return
-    
+
     const canvas = canvasRefs.current.get(pageNum)
     const textLayerDiv = textLayerRefs.current.get(pageNum)
     if (!canvas || !textLayerDiv) return
 
-    // Skip if already rendering or rendered
     const state = pageStates.get(pageNum)
     if (state?.rendering || state?.rendered) return
 
@@ -142,31 +166,25 @@ export function PdfViewer({
       return next
     })
 
-    // Cancel any existing render task for this page
     renderTasks.current.get(pageNum)?.cancel()
 
     try {
       const page: PDFPageProxy = await pdfDoc.getPage(pageNum)
-      
-      // Calculate scale
+
       const viewport = page.getViewport({ scale: 1 })
       let scale = zoom
       if (fitWidth && containerWidth > 0) {
-        // Fit to container width with minimal padding
-        const availableWidth = containerWidth - 16 // 8px padding on each side
+        const availableWidth = containerWidth - 16
         scale = availableWidth / viewport.width
       } else if (!fitWidth) {
-        // Manual zoom mode — scale is just the zoom level
         scale = zoom
       }
 
       const scaledViewport = page.getViewport({ scale })
-      
-      // Set up canvas
+
       const context = canvas.getContext('2d')
       if (!context) return
 
-      // Use devicePixelRatio for crisp rendering
       const dpr = window.devicePixelRatio || 1
       canvas.width = scaledViewport.width * dpr
       canvas.height = scaledViewport.height * dpr
@@ -174,11 +192,9 @@ export function PdfViewer({
       canvas.style.height = `${scaledViewport.height}px`
       context.scale(dpr, dpr)
 
-      // Set text layer dimensions
       textLayerDiv.style.width = `${scaledViewport.width}px`
       textLayerDiv.style.height = `${scaledViewport.height}px`
 
-      // Render the page to canvas
       const renderTask = page.render({
         canvasContext: context,
         viewport: scaledViewport,
@@ -187,12 +203,11 @@ export function PdfViewer({
       renderTasks.current.set(pageNum, renderTask)
       await renderTask.promise
 
-      // Render text layer for selection
+      // Render pdfjs text layer (for cursor styling only -- selection is custom)
       textLayerDiv.innerHTML = ''
       const textContent = await page.getTextContent()
 
       const pdfjs = await import('pdfjs-dist')
-      // Use the TextLayer API
       const textLayer = new pdfjs.TextLayer({
         textContentSource: textContent,
         container: textLayerDiv,
@@ -200,10 +215,25 @@ export function PdfViewer({
       })
       await textLayer.render()
 
-      // Apply comment highlights to text layer spans
-      if (commentHighlights) {
-        applyHighlights(textLayerDiv, pageNum, commentHighlights, onCommentHighlightClick, activeHighlightCommentId)
-      }
+      // Build text model for custom selection
+      const model = buildPageTextModel(
+        textContent.items as Array<{
+          str?: string
+          transform?: number[]
+          width?: number
+          height?: number
+          hasEOL?: boolean
+        }>,
+        {
+          scale,
+          width: scaledViewport.width,
+          height: scaledViewport.height,
+          viewBox: scaledViewport.viewBox,
+          transform: (scaledViewport as unknown as { transform: number[] }).transform,
+        },
+        pageNum,
+      )
+      textModels.current.set(pageNum, model)
 
       setPageStates(prev => {
         const next = new Map(prev)
@@ -219,12 +249,13 @@ export function PdfViewer({
         return next
       })
     }
-  }, [pdfDoc, zoom, fitWidth, containerWidth, commentHighlights, onCommentHighlightClick, activeHighlightCommentId, pageStates])
+  }, [pdfDoc, zoom, fitWidth, containerWidth, pageStates])
 
   // Reset rendered state when zoom changes
   useEffect(() => {
     setPageStates(new Map())
-    // Cancel all current render tasks
+    textModels.current.clear()
+    setSelectionRects(new Map())
     renderTasks.current.forEach(task => task.cancel())
     renderTasks.current.clear()
   }, [zoom, fitWidth, containerWidth])
@@ -234,16 +265,14 @@ export function PdfViewer({
     if (!pdfDoc || totalPages === 0) return
 
     observerRef.current?.disconnect()
-    
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
             const pageNum = parseInt(entry.target.getAttribute('data-page') || '0')
             if (pageNum > 0) {
-              // Update current page indicator
               setCurrentPage(pageNum)
-              // Render this page and buffer pages
               for (let i = Math.max(1, pageNum - BUFFER_PAGES); i <= Math.min(totalPages, pageNum + BUFFER_PAGES); i++) {
                 renderPage(i)
               }
@@ -259,7 +288,6 @@ export function PdfViewer({
     )
     observerRef.current = observer
 
-    // Observe all page containers
     pageRefs.current.forEach((el) => {
       observer.observe(el)
     })
@@ -267,119 +295,248 @@ export function PdfViewer({
     return () => observer.disconnect()
   }, [pdfDoc, totalPages, renderPage])
 
-  // Handle text selection for comments and Docsmith context
+  // ── Custom selection mouse handlers ──────────────────────────────────
+
+  /**
+   * Convert client coords to page-relative coords.
+   * Returns { pageNum, x, y } or null if not over a page.
+   */
+  const clientToPage = useCallback((clientX: number, clientY: number): { pageNum: number; x: number; y: number } | null => {
+    for (const [pageNum, el] of pageRefs.current) {
+      const rect = el.getBoundingClientRect()
+      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+        return { pageNum, x: clientX - rect.left, y: clientY - rect.top }
+      }
+    }
+    return null
+  }, [])
+
+  /** Update selection highlight rects from current drag state. */
+  const updateSelectionDisplay = useCallback(() => {
+    if (dragStartPage.current === 0 || dragStartItem.current < 0) {
+      setSelectionRects(new Map())
+      currentSelectionRef.current = null
+      return
+    }
+
+    // For now, selection is within a single page
+    const pageNum = dragStartPage.current
+    const model = textModels.current.get(pageNum)
+    if (!model) return
+
+    const range = getSelectionRange(
+      model,
+      dragStartItem.current,
+      dragStartChar.current,
+      dragCurrentItem.current,
+      dragCurrentChar.current,
+    )
+
+    if (range && range.text.trim()) {
+      const rects = getHighlightRects(model, range.charRanges)
+      setSelectionRects(new Map([[pageNum, rects]]))
+      const selData = {
+        text: range.text,
+        regionKey: `page-${pageNum}`,
+        anchorOffset: range.anchorOffset,
+      }
+      currentSelectionRef.current = selData
+      onSelectionChange?.(selData)
+    } else {
+      setSelectionRects(new Map())
+      currentSelectionRef.current = null
+      onSelectionChange?.(null)
+    }
+  }, [onSelectionChange])
+
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
 
-    // Helper: find the page number from a DOM node by walking up to [data-page]
-    const pageNumFromNode = (node: Node | null): number => {
-      let el: HTMLElement | null = node instanceof HTMLElement ? node : node?.parentElement ?? null
-      while (el && el !== container) {
-        const attr = el.getAttribute('data-page')
-        if (attr) return parseInt(attr, 10) || 0
-        el = el.parentElement
+    const handleMouseDown = (e: MouseEvent) => {
+      // Only left button
+      if (e.button !== 0) return
+
+      // Clear existing selection
+      setSelectionRects(new Map())
+      currentSelectionRef.current = null
+      onSelectionChange?.(null)
+
+      // Clear native browser selection too
+      window.getSelection()?.removeAllRanges()
+
+      const hit = clientToPage(e.clientX, e.clientY)
+      if (!hit) return
+
+      const model = textModels.current.get(hit.pageNum)
+      if (!model) return
+
+      const itemIdx = hitTest(model, hit.x, hit.y)
+      if (itemIdx < 0) return
+
+      isDragging.current = true
+      dragStartPage.current = hit.pageNum
+      dragStartItem.current = itemIdx
+      dragStartChar.current = charIndexAtX(model.items[itemIdx], hit.x)
+      dragCurrentPage.current = hit.pageNum
+      dragCurrentItem.current = itemIdx
+      dragCurrentChar.current = dragStartChar.current
+
+      // Prevent browser text selection
+      e.preventDefault()
+    }
+
+    const handleDblClick = (e: MouseEvent) => {
+      // Double-click: select entire word under cursor
+      const hit = clientToPage(e.clientX, e.clientY)
+      if (!hit) return
+
+      const model = textModels.current.get(hit.pageNum)
+      if (!model) return
+
+      const itemIdx = hitTest(model, hit.x, hit.y)
+      if (itemIdx < 0) return
+
+      const item = model.items[itemIdx]
+      const charIdx = charIndexAtX(item, hit.x)
+
+      // Find word boundaries within the item's text
+      const text = item.str
+      let wordStart = charIdx
+      let wordEnd = charIdx
+
+      // Walk backward to find word start
+      while (wordStart > 0 && /\w/.test(text[wordStart - 1])) wordStart--
+      // Walk forward to find word end
+      while (wordEnd < text.length && /\w/.test(text[wordEnd])) wordEnd++
+
+      // If no word found (clicked on space/punctuation), select the whole item
+      if (wordStart === wordEnd) {
+        wordStart = 0
+        wordEnd = text.length
       }
-      return 0
-    }
 
-    // Helper: compute offset within the text layer for the selection start
-    const computeOffset = (range: Range, pageNum: number): number => {
-      const textLayer = textLayerRefs.current.get(pageNum)
-      if (!textLayer) return 0
-      let offset = 0
-      const walker = document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT)
-      let node: Node | null
-      while ((node = walker.nextNode())) {
-        if (node === range.startContainer) {
-          offset += range.startOffset
-          break
-        }
-        offset += (node.textContent?.length || 0)
-      }
-      return offset
-    }
+      // Set selection to cover the word
+      isDragging.current = false
+      dragStartPage.current = hit.pageNum
+      dragStartItem.current = itemIdx
+      dragStartChar.current = wordStart
+      dragCurrentPage.current = hit.pageNum
+      dragCurrentItem.current = itemIdx
+      dragCurrentChar.current = wordEnd
 
-    // Helper: extract selection data if valid
-    const getSelectionData = () => {
-      const selection = window.getSelection()
-      if (!selection || selection.isCollapsed || !selection.rangeCount) return null
-      
-      const range = selection.getRangeAt(0)
-      const text = selection.toString().trim()
-      if (!text) return null
+      updateSelectionDisplay()
 
-      const pageNum = pageNumFromNode(range.startContainer)
-      if (pageNum <= 0) return null
-
-      const offset = computeOffset(range, pageNum)
-      return { text, regionKey: `page-${pageNum}`, anchorOffset: offset }
-    }
-
-    // Feed selection changes to Docsmith chat panel
-    const handleSelectionChange = () => {
-      if (!onSelectionChange) return
-      const data = getSelectionData()
-      onSelectionChange(data)
-    }
-
-    // On mouseup, if there's a text selection, show the context menu
-    // (comment button + Docsmith "ask about this" option)
-    const handleMouseUp = (e: MouseEvent) => {
-      // Small delay to let the selection finalize
-      setTimeout(() => {
-        const data = getSelectionData()
-        if (!data) return
-
-        // Fire selection change for Docsmith
-        onSelectionChange?.(data)
-
-        // Fire context menu for comment/refine buttons
+      // Show context menu
+      const selData = currentSelectionRef.current
+      if (selData && selData.text.trim()) {
         onContextMenu?.({
           x: e.clientX,
           y: e.clientY,
-          regionKey: data.regionKey,
-          selectedText: data.text,
-          anchorOffset: data.anchorOffset,
+          regionKey: selData.regionKey,
+          selectedText: selData.text,
+          anchorOffset: selData.anchorOffset,
         })
-      }, 10)
+      }
+
+      e.preventDefault()
     }
 
-    // Clear selection state when clicking without selecting
-    const handleMouseDown = () => {
-      onSelectionChange?.(null)
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDragging.current) return
+      e.preventDefault()
+
+      const hit = clientToPage(e.clientX, e.clientY)
+      if (!hit) return
+
+      // Stay within the same page for now
+      if (hit.pageNum !== dragStartPage.current) return
+
+      const model = textModels.current.get(hit.pageNum)
+      if (!model) return
+
+      const itemIdx = hitTest(model, hit.x, hit.y)
+      if (itemIdx < 0) return
+
+      dragCurrentPage.current = hit.pageNum
+      dragCurrentItem.current = itemIdx
+      dragCurrentChar.current = charIndexAtX(model.items[itemIdx], hit.x)
+
+      updateSelectionDisplay()
     }
 
-    document.addEventListener('selectionchange', handleSelectionChange)
-    container.addEventListener('mouseup', handleMouseUp)
-    container.addEventListener('mousedown', handleMouseDown)
-    return () => {
-      document.removeEventListener('selectionchange', handleSelectionChange)
-      container.removeEventListener('mouseup', handleMouseUp)
-      container.removeEventListener('mousedown', handleMouseDown)
-    }
-  }, [onSelectionChange, onContextMenu])
+    const handleMouseUp = (e: MouseEvent) => {
+      if (!isDragging.current) return
+      isDragging.current = false
 
-  // Re-apply comment highlights when they change (new comment added,
-  // active comment changed, etc.). Runs across all rendered pages.
-  useEffect(() => {
-    if (!pdfDoc) return
+      // Finalize selection display
+      updateSelectionDisplay()
 
-    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-      const textLayerDiv = textLayerRefs.current.get(pageNum)
-      if (!textLayerDiv) continue
-
-      // Clear existing highlights without cloning nodes (preserves pdfjs layout)
-      textLayerDiv.querySelectorAll('.pdf-comment-highlight').forEach((el) => {
-        el.classList.remove('pdf-comment-highlight', 'active')
-      })
-
-      // Apply fresh highlights
-      if (commentHighlights && commentHighlights.length > 0) {
-        applyHighlights(textLayerDiv, pageNum, commentHighlights, onCommentHighlightClick, activeHighlightCommentId)
+      // If we have a selection, show context menu
+      const selData = currentSelectionRef.current
+      if (selData && selData.text.trim()) {
+        onContextMenu?.({
+          x: e.clientX,
+          y: e.clientY,
+          regionKey: selData.regionKey,
+          selectedText: selData.text,
+          anchorOffset: selData.anchorOffset,
+        })
       }
     }
-  }, [commentHighlights, activeHighlightCommentId, onCommentHighlightClick, pdfDoc, totalPages])
+
+    // Also handle mouseup outside the container
+    container.addEventListener('mousedown', handleMouseDown)
+    container.addEventListener('dblclick', handleDblClick)
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+
+    return () => {
+      container.removeEventListener('mousedown', handleMouseDown)
+      container.removeEventListener('dblclick', handleDblClick)
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+  }, [clientToPage, updateSelectionDisplay, onSelectionChange, onContextMenu])
+
+  // ── Comment highlight rects ──────────────────────────────────────────
+
+  useEffect(() => {
+    if (!commentHighlights || commentHighlights.length === 0) {
+      setCommentHighlightRects(new Map())
+      return
+    }
+
+    const newRects = new Map<number, Array<{ rects: HighlightRect[]; commentId: string; active: boolean }>>()
+
+    for (const highlight of commentHighlights) {
+      // Parse page number from regionKey
+      const match = highlight.regionKey.match(/^page-(\d+)$/)
+      if (!match) continue
+      const pageNum = parseInt(match[1])
+
+      const model = textModels.current.get(pageNum)
+      if (!model) continue
+
+      const charRanges = findCommentHighlightRanges(model, highlight.selectedText)
+      if (!charRanges) continue
+
+      const rects = getHighlightRects(model, charRanges)
+      if (rects.length === 0) continue
+
+      const entry = {
+        rects,
+        commentId: highlight.commentId,
+        active: highlight.commentId === activeHighlightCommentId,
+      }
+
+      const existing = newRects.get(pageNum) || []
+      existing.push(entry)
+      newRects.set(pageNum, existing)
+    }
+
+    setCommentHighlightRects(newRects)
+  }, [commentHighlights, activeHighlightCommentId, pageStates]) // re-run when pages render (models become available)
 
   // Zoom controls
   const handleZoomIn = () => {
@@ -490,10 +647,7 @@ export function PdfViewer({
                 else pageRefs.current.delete(pageNum)
               }}
               className="relative bg-white shadow-lg"
-              style={{ 
-                minHeight: '200px',
-                // Width is set dynamically by the canvas
-              }}
+              style={{ minHeight: '200px' }}
             >
               <canvas
                 ref={(el) => {
@@ -501,6 +655,7 @@ export function PdfViewer({
                   else canvasRefs.current.delete(pageNum)
                 }}
               />
+              {/* pdfjs text layer (cursor styling only, not for selection) */}
               <div
                 ref={(el) => {
                   if (el) textLayerRefs.current.set(pageNum, el)
@@ -508,6 +663,48 @@ export function PdfViewer({
                 }}
                 className="pdf-text-layer"
               />
+              {/* Custom selection highlight overlay */}
+              <div className="pdf-highlight-overlay" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}>
+                {/* Selection highlights (blue) */}
+                {(selectionRects.get(pageNum) || []).map((rect, i) => (
+                  <div
+                    key={`sel-${i}`}
+                    className="pdf-selection-rect"
+                    style={{
+                      position: 'absolute',
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height,
+                      background: 'rgba(59, 130, 246, 0.3)',
+                      borderRadius: 2,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                ))}
+                {/* Comment highlights (yellow) */}
+                {(commentHighlightRects.get(pageNum) || []).map((highlight, hi) =>
+                  highlight.rects.map((rect, ri) => (
+                    <div
+                      key={`comment-${hi}-${ri}`}
+                      style={{
+                        position: 'absolute',
+                        left: rect.left,
+                        top: rect.top,
+                        width: rect.width,
+                        height: rect.height,
+                        background: highlight.active
+                          ? 'rgba(250, 204, 21, 0.7)'
+                          : 'rgba(250, 204, 21, 0.45)',
+                        borderRadius: 2,
+                        pointerEvents: 'auto',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => onCommentHighlightClick?.(highlight.commentId)}
+                    />
+                  ))
+                )}
+              </div>
               {/* Page loading placeholder */}
               {!pageStates.get(pageNum)?.rendered && !pageStates.get(pageNum)?.rendering && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white">
@@ -524,7 +721,7 @@ export function PdfViewer({
         </div>
       </div>
 
-      {/* Text layer styles -- matches pdfjs official .textLayer CSS */}
+      {/* Text layer styles */}
       <style jsx global>{`
         .pdf-text-layer {
           position: absolute;
@@ -538,7 +735,7 @@ export function PdfViewer({
           text-size-adjust: none;
           forced-color-adjust: none;
           transform-origin: 0 0;
-          z-index: 0;
+          z-index: 1;
         }
         .pdf-text-layer :is(span, br) {
           color: transparent;
@@ -547,77 +744,15 @@ export function PdfViewer({
           cursor: text;
           transform-origin: 0% 0%;
           pointer-events: all;
+          /* Disable browser selection -- we handle it ourselves */
+          -webkit-user-select: none;
+          -moz-user-select: none;
+          user-select: none;
         }
         .pdf-text-layer br {
           display: none;
         }
-        .pdf-text-layer span::selection {
-          background: rgba(59, 130, 246, 0.3);
-          color: transparent;
-        }
-        .pdf-text-layer span::-moz-selection {
-          background: rgba(59, 130, 246, 0.3);
-          color: transparent;
-        }
-        .pdf-text-layer .pdf-comment-highlight {
-          background: rgba(250, 204, 21, 0.45) !important;
-          border-radius: 2px;
-          cursor: pointer;
-        }
-        .pdf-text-layer .pdf-comment-highlight.active {
-          background: rgba(250, 204, 21, 0.7) !important;
-        }
       `}</style>
     </div>
   )
-}
-
-/**
- * Apply comment highlight styling to text layer spans.
- * Finds spans whose text overlaps with comment selectedText and adds
- * highlight classes. Uses data attributes to prevent stacking click
- * listeners on re-apply.
- */
-function applyHighlights(
-  textLayerDiv: HTMLDivElement,
-  pageNum: number,
-  highlights: Array<{ regionKey: string; selectedText: string; commentId: string }>,
-  onClick?: (commentId: string) => void,
-  activeId?: string | null,
-) {
-  const pageHighlights = highlights.filter(h => h.regionKey === `page-${pageNum}`)
-  if (pageHighlights.length === 0) return
-
-  const spans = textLayerDiv.querySelectorAll('span')
-  const allText = Array.from(spans).map(s => s.textContent || '').join('')
-
-  for (const highlight of pageHighlights) {
-    const idx = allText.indexOf(highlight.selectedText)
-    if (idx === -1) continue
-
-    // Find which spans contain the highlighted text
-    let pos = 0
-    for (const span of spans) {
-      const spanText = span.textContent || ''
-      const spanEnd = pos + spanText.length
-
-      if (spanEnd > idx && pos < idx + highlight.selectedText.length) {
-        span.classList.add('pdf-comment-highlight')
-        if (highlight.commentId === activeId) {
-          span.classList.add('active')
-        }
-        // Only bind click once per span
-        if (onClick && !span.hasAttribute('data-highlight-bound')) {
-          span.setAttribute('data-highlight-bound', '1')
-          span.addEventListener('click', (e) => {
-            // Find the current comment id from the span's highlight state
-            const commentId = highlight.commentId
-            onClick(commentId)
-          })
-        }
-      }
-
-      pos = spanEnd
-    }
-  }
 }
