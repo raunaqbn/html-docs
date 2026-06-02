@@ -8,6 +8,7 @@ import {
   Loader2,
   Download,
   Sparkles,
+  Code2,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { GenerateAiDialog } from '@/components/generate-ai-dialog'
@@ -17,6 +18,7 @@ export function HeroSection() {
   const router = useRouter()
   const [creatingBlank, setCreatingBlank] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [artifactImportOpen, setArtifactImportOpen] = useState(false)
   const [generateOpen, setGenerateOpen] = useState(false)
 
   async function handleCreateBlank() {
@@ -39,12 +41,18 @@ export function HeroSection() {
       <div className="mx-auto max-w-6xl px-8 py-10">
         <p className="eyebrow mb-6">Start something new</p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <HeroCard
             icon={<Sparkles className="size-6" />}
             title="Generate using AI"
             description="Describe what you want and let AI write the first draft."
             onClick={() => setGenerateOpen(true)}
+          />
+          <HeroCard
+            icon={<Code2 className="size-6" />}
+            title="Import an artifact"
+            description="Paste HTML from Claude, ChatGPT, or any AI tool."
+            onClick={() => setArtifactImportOpen(true)}
           />
           <HeroCard
             icon={<Download className="size-6" />}
@@ -68,6 +76,14 @@ export function HeroSection() {
           hideTrigger
           openInNewTab
           initialMode="link"
+        />
+        <ImportDialog
+          open={artifactImportOpen}
+          onOpenChange={setArtifactImportOpen}
+          onImport={() => router.refresh()}
+          hideTrigger
+          openInNewTab
+          initialMode="paste"
         />
         <GenerateAiDialog
           open={generateOpen}
