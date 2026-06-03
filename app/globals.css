@@ -333,3 +333,19 @@
 .dark .ProseMirror mark {
   background-color: var(--accent-deep);
 }
+
+/* Hide Liveblocks free-tier watermark badge */
+[data-liveblocks-portal] a[href*="liveblocks"],
+a[href*="liveblocks.io"][target="_blank"],
+div[style*="position: fixed"][style*="bottom"] a[href*="liveblocks"],
+div[data-liveblocks-badge],
+/* Liveblocks v3 injects a portal div with an anchor linking to liveblocks.io */
+body > div:last-of-type:not([id]):not([class]) a[href*="liveblocks"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
