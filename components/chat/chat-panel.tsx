@@ -29,11 +29,11 @@ import {
   XCircle,
   FileText,
   Link as LinkIcon,
-  AtSign,
   BookOpen,
   Hash,
   Eye,
   MessageSquare,
+  Paperclip,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -49,7 +49,8 @@ import {
 } from '@/lib/actions/chat'
 import { getDocumentForChat } from '@/lib/ai/document-context'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
-import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
+import { type AttachedSource } from '@/components/chat/source-picker'
+import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
 import { createComment } from '@/lib/actions/comments'
 
@@ -155,7 +156,7 @@ export function ChatPanel({
 
   // ── Source attachment state ──────────────────────────────────────
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
-  const [showSourcePicker, setShowSourcePicker] = useState(false)
+  const [attachMenuOpenTo, setAttachMenuOpenTo] = useState<'document' | null>(null)
   const [showKnowledge, setShowKnowledge] = useState(false)
   // Track which sources were used for each assistant response.
   // Key: user message index (position in messages array), value: sources.
@@ -177,7 +178,6 @@ export function ChatPanel({
       })
       return isDupe ? prev : [...prev, source]
     })
-    setShowSourcePicker(false)
     // Remove the trailing `@` the user typed to trigger the picker
     setInput((prev) => prev.replace(/@$/, ''))
   }, [])
@@ -189,6 +189,38 @@ export function ChatPanel({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  // Image & file attachment state for multimodal messages
+  const [pendingImages, setPendingImages] = useState<{ file: File; preview: string }[]>([])
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+
+  const addImageFiles = useCallback((files: FileList | File[]) => {
+    const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
+    if (!imageFiles.length) return
+    const newEntries = imageFiles.map(file => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }))
+    setPendingImages(prev => [...prev, ...newEntries])
+  }, [])
+
+  const removeImage = useCallback((index: number) => {
+    setPendingImages(prev => {
+      const next = [...prev]
+      URL.revokeObjectURL(next[index].preview)
+      next.splice(index, 1)
+      return next
+    })
+  }, [])
+
+  // Cleanup preview URLs on unmount
+  useEffect(() => {
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      pendingImages.forEach(img => URL.revokeObjectURL(img.preview))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // The keyed-doc representation is large and computing it requires
   // DOM access (DOMParser walks the rendered HTML). Cache one promise
@@ -269,7 +301,7 @@ export function ChatPanel({
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
-    if (!trimmed || isStreaming) return
+    if ((!trimmed && pendingImages.length === 0 && pendingFiles.length === 0) || isStreaming) return
     // Snapshot selection at send time so a stray selectionchange
     // between here and the network call doesn't drop it.
     const selectionForSend = activeSelection
@@ -277,6 +309,22 @@ export function ChatPanel({
     const sourcesForSend = attachedSources.length > 0 ? [...attachedSources] : undefined
     setInput('')
     setAttachedSources([])
+
+    // Collect pending image + document files into a DataTransfer to build a FileList
+    const allFiles = [
+      ...pendingImages.map(img => img.file),
+      ...pendingFiles,
+    ]
+    let fileList: FileList | undefined
+    if (allFiles.length > 0) {
+      const dt = new DataTransfer()
+      allFiles.forEach(f => dt.items.add(f))
+      fileList = dt.files
+      pendingImages.forEach(img => URL.revokeObjectURL(img.preview))
+      setPendingImages([])
+      setPendingFiles([])
+    }
+
     // Record sources so we can show "Sources used" on the assistant reply
     if (sourcesForSend) {
       // messages.length is the index where the new user message will land
@@ -292,7 +340,7 @@ export function ChatPanel({
       contextPromiseRef.current = null
       const documentContext = await getContext()
       sendMessage(
-        { text: trimmed },
+        { text: trimmed || 'See attached', ...(fileList ? { files: fileList } : {}) },
         {
           body: {
             documentId,
@@ -309,7 +357,7 @@ export function ChatPanel({
       console.error('[chat-panel] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, getContext, sendMessage, documentId, activeSelection, attachedSources])
+  }, [input, isStreaming, getContext, sendMessage, documentId, activeSelection, attachedSources, pendingImages, pendingFiles])
 
   const handleClear = useCallback(async () => {
     const result = await clearChatMessages(documentId)
@@ -565,30 +613,68 @@ export function ChatPanel({
             })}
           </div>
         )}
-        {/* Source picker popup */}
-        {showSourcePicker && (
-          <SourcePicker
-            currentDocumentId={documentId}
-            onSelect={handleSourceSelect}
-            onClose={() => {
-              setShowSourcePicker(false)
-              // Remove the trailing @ if the user just typed it
-              setInput((prev) => prev.replace(/@$/, ''))
-              textareaRef.current?.focus()
-            }}
-          />
+        {/* Attachment previews (images + files) */}
+        {(pendingImages.length > 0 || pendingFiles.length > 0) && (
+          <div className="flex gap-2 flex-wrap mb-1">
+            {pendingImages.map((img, i) => (
+              <div key={`img-${i}`} className="relative group">
+                <img
+                  src={img.preview}
+                  alt={img.file.name}
+                  className="h-14 w-14 rounded-lg object-cover border border-border"
+                />
+                <button
+                  onClick={() => removeImage(i)}
+                  className="absolute -top-1.5 -right-1.5 rounded-full bg-foreground/80 text-background p-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                >
+                  <X className="size-2.5" />
+                </button>
+              </div>
+            ))}
+            {pendingFiles.map((file, i) => (
+              <div
+                key={`file-${i}`}
+                className="relative group flex items-center gap-1.5 h-8 px-2 rounded-lg border border-border bg-muted/40 text-xs"
+              >
+                <Paperclip className="size-3 text-muted-foreground shrink-0" />
+                <span className="max-w-[100px] truncate">{file.name}</span>
+                <button
+                  onClick={() => setPendingFiles(prev => prev.filter((_, j) => j !== i))}
+                  className="rounded-full bg-foreground/80 text-background p-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer ml-0.5"
+                >
+                  <X className="size-2" />
+                </button>
+              </div>
+            ))}
+          </div>
         )}
         <div className="flex items-end gap-2">
           <div className="flex-1 relative">
             <textarea
               ref={textareaRef}
               value={input}
+              onPaste={(e) => {
+                const items = e.clipboardData?.items
+                if (!items) return
+                const imageFiles: File[] = []
+                for (let i = 0; i < items.length; i++) {
+                  if (items[i].type.startsWith('image/')) {
+                    const file = items[i].getAsFile()
+                    if (file) imageFiles.push(file)
+                  }
+                }
+                if (imageFiles.length > 0) {
+                  e.preventDefault()
+                  addImageFiles(imageFiles)
+                }
+              }}
               onChange={(e) => {
                 const val = e.target.value
                 setInput(val)
                 // Detect @ at end of input (or after a space) to trigger picker
                 if (val.endsWith('@') && (val.length === 1 || val.charAt(val.length - 2) === ' ')) {
-                  setShowSourcePicker(true)
+                  setAttachMenuOpenTo('document')
+                  setInput((prev) => prev.replace(/@$/, ''))
                 }
               }}
               onKeyDown={(e) => {
@@ -597,21 +683,23 @@ export function ChatPanel({
                   handleSend()
                 }
               }}
-              placeholder="Ask Docsmith anything… Type @ to attach context"
+              placeholder="Ask Docsmith anything… Type @ or + to attach"
               rows={2}
               className="w-full resize-none text-sm border border-border rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
             />
-            {/* @ button inside textarea */}
-            <button
-              onClick={() => {
-                setShowSourcePicker((v) => !v)
-                textareaRef.current?.focus()
-              }}
-              className="absolute right-2 bottom-2 rounded p-0.5 text-muted-foreground hover:text-accent transition-colors cursor-pointer"
-              title="Attach context (@)"
-            >
-              <AtSign className="size-4" />
-            </button>
+            {/* + attachment menu button inside textarea */}
+            <div className="absolute right-1.5 bottom-1.5">
+              <AttachmentMenu
+                currentDocumentId={documentId}
+                onImageFiles={(files) => addImageFiles(files)}
+                onFiles={(files) => setPendingFiles(prev => [...prev, ...Array.from(files)])}
+                onSourceSelect={handleSourceSelect}
+                openTo={attachMenuOpenTo}
+                onOpenChange={(open) => {
+                  if (!open) setAttachMenuOpenTo(null)
+                }}
+              />
+            </div>
           </div>
           {isStreaming ? (
             <Button
@@ -627,7 +715,7 @@ export function ChatPanel({
             <Button
               size="icon"
               onClick={handleSend}
-              disabled={!input.trim()}
+              disabled={!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0}
               className="h-9 w-9 shrink-0 bg-accent text-white hover:bg-accent-deep"
               title="Send"
             >
@@ -718,6 +806,18 @@ function MessageView({
         )}
       >
         {parts.map((part, i) => {
+          // Render image/file attachments
+          const filePart = part as { type: string; mediaType?: string; url?: string; filename?: string }
+          if (filePart.type === 'file' && filePart.mediaType?.startsWith('image/') && filePart.url) {
+            return (
+              <img
+                key={i}
+                src={filePart.url}
+                alt={filePart.filename || 'Attached image'}
+                className="max-w-full max-h-48 rounded-lg object-contain"
+              />
+            )
+          }
           if (part.type === 'text') {
             const text = (part as { text?: string }).text ?? ''
             // User bubbles stay plain — they typed it, no need to

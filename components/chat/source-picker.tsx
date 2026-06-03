@@ -42,18 +42,35 @@ interface SourcePickerProps {
   currentDocumentId: string
   onSelect: (source: AttachedSource) => void
   onClose: () => void
+  /** Start directly in a specific sub-view (used by AttachmentMenu). */
+  initialMode?: 'document' | 'url' | 'section'
+  /** Called when the user clicks Back from a sub-view. If provided,
+   *  replaces the default "go to menu" behaviour with a custom handler
+   *  (e.g. return to the AttachmentMenu list). */
+  onBack?: () => void
 }
 
 export function SourcePicker({
   currentDocumentId,
   onSelect,
   onClose,
+  initialMode,
+  onBack,
 }: SourcePickerProps) {
-  const [mode, setMode] = useState<PickerMode>('menu')
+  const [mode, setMode] = useState<PickerMode>(initialMode || 'menu')
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Close on outside clicks
+  const handleBack = useCallback(() => {
+    if (onBack) {
+      onBack()
+    } else {
+      setMode('menu')
+    }
+  }, [onBack])
+
+  // Close on outside clicks (skip when embedded in a Popover via initialMode)
   useEffect(() => {
+    if (initialMode) return // Popover handles this
     const handler = (e: MouseEvent) => {
       if (
         containerRef.current &&
@@ -64,23 +81,24 @@ export function SourcePicker({
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
-  }, [onClose])
+  }, [onClose, initialMode])
 
-  // Close on Escape
+  // Close on Escape (skip when embedded in a Popover via initialMode)
   useEffect(() => {
+    if (initialMode) return // Popover handles this
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [onClose])
+  }, [onClose, initialMode])
 
   return (
     <div
       ref={containerRef}
-      className="absolute bottom-full left-0 right-0 mb-1 z-20 rounded-lg border border-border bg-popover shadow-lg overflow-hidden"
+      className={initialMode ? '' : 'absolute bottom-full left-0 right-0 mb-1 z-20 rounded-lg border border-border bg-popover shadow-lg overflow-hidden'}
     >
-      {mode === 'menu' && (
+      {mode === 'menu' && !initialMode && (
         <MenuView
           onSelectType={(type) => setMode(type)}
           onClose={onClose}
@@ -94,7 +112,7 @@ export function SourcePicker({
             const preview = await getDocumentPreview(doc.id).catch(() => '')
             onSelect({ type: 'document', documentId: doc.id, title: doc.title, preview })
           }}
-          onBack={() => setMode('menu')}
+          onBack={handleBack}
         />
       )}
       {mode === 'url' && (
@@ -102,7 +120,7 @@ export function SourcePicker({
           onSelect={(url) => {
             onSelect({ type: 'url', url })
           }}
-          onBack={() => setMode('menu')}
+          onBack={handleBack}
         />
       )}
       {mode === 'section' && (
@@ -111,7 +129,7 @@ export function SourcePicker({
           onSelect={(heading, content) => {
             onSelect({ type: 'section', heading, content })
           }}
-          onBack={() => setMode('menu')}
+          onBack={handleBack}
         />
       )}
     </div>

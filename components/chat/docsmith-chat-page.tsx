@@ -22,7 +22,6 @@ import {
   X,
   FileText,
   Link as LinkIcon,
-  AtSign,
   Code2,
   Download,
   ExternalLink,
@@ -34,13 +33,14 @@ import {
   ArrowRight,
   PanelLeftClose,
   PanelLeft,
-  ImagePlus,
+  Paperclip,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
-import { SourcePicker, type AttachedSource } from '@/components/chat/source-picker'
+import { type AttachedSource } from '@/components/chat/source-picker'
+import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { importDocument, createBlankDocument } from '@/lib/actions/documents'
 import {
   createChatSession,
@@ -105,7 +105,9 @@ export function DocsmithChatPage() {
 
   // Source attachment state
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
-  const [showSourcePicker, setShowSourcePicker] = useState(false)
+
+  // Attachment menu: programmatic open-to-document (from @ keystroke)
+  const [attachMenuOpenTo, setAttachMenuOpenTo] = useState<'document' | null>(null)
 
   // Track sources used per assistant message
   const [sourcesUsed, setSourcesUsed] = useState<Map<number, AttachedSource[]>>(new Map())
@@ -124,8 +126,8 @@ export function DocsmithChatPage() {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [pendingImages, setPendingImages] = useState<{ file: File; preview: string }[]>([])
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
 
   // ── Image handling ──────────────────────────────────────────────
   const addImageFiles = useCallback((files: FileList | File[]) => {
@@ -167,7 +169,6 @@ export function DocsmithChatPage() {
       })
       return isDupe ? prev : [...prev, source]
     })
-    setShowSourcePicker(false)
     setInput((prev) => prev.replace(/@$/, ''))
   }, [])
 
@@ -245,7 +246,7 @@ export function DocsmithChatPage() {
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
-    if ((!trimmed && pendingImages.length === 0) || isStreaming) return
+    if ((!trimmed && pendingImages.length === 0 && pendingFiles.length === 0) || isStreaming) return
 
     // Create a session on first message if we don't have one
     let activeSessionId = sessionId
@@ -266,16 +267,20 @@ export function DocsmithChatPage() {
     setInput('')
     setAttachedSources([])
 
-    // Collect pending image files into a DataTransfer to build a FileList
-    const imageFiles = pendingImages.map(img => img.file)
+    // Collect pending image + document files into a DataTransfer to build a FileList
+    const allFiles = [
+      ...pendingImages.map(img => img.file),
+      ...pendingFiles,
+    ]
     let fileList: FileList | undefined
-    if (imageFiles.length > 0) {
+    if (allFiles.length > 0) {
       const dt = new DataTransfer()
-      imageFiles.forEach(f => dt.items.add(f))
+      allFiles.forEach(f => dt.items.add(f))
       fileList = dt.files
-      // Clean up previews
+      // Clean up image previews
       pendingImages.forEach(img => URL.revokeObjectURL(img.preview))
       setPendingImages([])
+      setPendingFiles([])
     }
 
     if (sourcesForSend) {
@@ -300,7 +305,7 @@ export function DocsmithChatPage() {
       console.error('[docsmith-chat] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages])
+  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles])
 
   const handleNewChat = useCallback(() => {
     setMessages([])
@@ -419,26 +424,11 @@ export function DocsmithChatPage() {
         </div>
       )}
 
-      {/* Source picker popup */}
-      <div className="relative">
-        {showSourcePicker && (
-          <SourcePicker
-            currentDocumentId=""
-            onSelect={handleSourceSelect}
-            onClose={() => {
-              setShowSourcePicker(false)
-              setInput((prev) => prev.replace(/@$/, ''))
-              textareaRef.current?.focus()
-            }}
-          />
-        )}
-      </div>
-
-      {/* Image preview strip */}
-      {pendingImages.length > 0 && (
+      {/* Attachment previews (images + files) */}
+      {(pendingImages.length > 0 || pendingFiles.length > 0) && (
         <div className="flex gap-2 flex-wrap">
           {pendingImages.map((img, i) => (
-            <div key={i} className="relative group">
+            <div key={`img-${i}`} className="relative group">
               <img
                 src={img.preview}
                 alt={img.file.name}
@@ -452,21 +442,23 @@ export function DocsmithChatPage() {
               </button>
             </div>
           ))}
+          {pendingFiles.map((file, i) => (
+            <div
+              key={`file-${i}`}
+              className="relative group flex items-center gap-1.5 h-10 px-2.5 rounded-lg border border-border bg-muted/40 text-xs"
+            >
+              <Paperclip className="size-3 text-muted-foreground shrink-0" />
+              <span className="max-w-[120px] truncate">{file.name}</span>
+              <button
+                onClick={() => setPendingFiles(prev => prev.filter((_, j) => j !== i))}
+                className="rounded-full bg-foreground/80 text-background p-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer ml-1"
+              >
+                <X className="size-2.5" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
-
-      {/* Hidden file input for images */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files) addImageFiles(e.target.files)
-          e.target.value = ''
-        }}
-      />
 
       {/* Textarea + send */}
       <div className="flex items-end gap-2">
@@ -496,7 +488,9 @@ export function DocsmithChatPage() {
                 val.endsWith('@') &&
                 (val.length === 1 || val.charAt(val.length - 2) === ' ')
               ) {
-                setShowSourcePicker(true)
+                setAttachMenuOpenTo('document')
+                // Remove the trailing @ since the menu is opening
+                setInput((prev) => prev.replace(/@$/, ''))
               }
             }}
             onKeyDown={(e) => {
@@ -508,7 +502,7 @@ export function DocsmithChatPage() {
             placeholder={
               hasMessages
                 ? 'Ask for changes or describe what else to add...'
-                : 'Describe the document you want to create... Type @ to attach context'
+                : 'Describe the document you want to create... Type @ or + to attach context'
             }
             rows={1}
             className={cn(
@@ -523,23 +517,15 @@ export function DocsmithChatPage() {
             'absolute right-2 flex items-center gap-1',
             hasMessages ? 'bottom-2' : 'bottom-2.5',
           )}>
-            <button
-              onClick={() => {
-                setShowSourcePicker((v) => !v)
-                textareaRef.current?.focus()
+            <AttachmentMenu
+              onImageFiles={(files) => addImageFiles(files)}
+              onFiles={(files) => setPendingFiles(prev => [...prev, ...Array.from(files)])}
+              onSourceSelect={handleSourceSelect}
+              openTo={attachMenuOpenTo}
+              onOpenChange={(open) => {
+                if (!open) setAttachMenuOpenTo(null)
               }}
-              className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
-              title="Attach context (@)"
-            >
-              <AtSign className="size-4" />
-            </button>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
-              title="Attach image"
-            >
-              <ImagePlus className="size-4" />
-            </button>
+            />
             {isStreaming ? (
               <button
                 onClick={() => stop()}
@@ -551,7 +537,7 @@ export function DocsmithChatPage() {
             ) : (
               <button
                 onClick={handleSend}
-                disabled={!input.trim() && pendingImages.length === 0}
+                disabled={!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0}
                 className="rounded-lg p-1.5 bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 title="Send (Enter)"
               >
