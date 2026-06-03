@@ -35,11 +35,14 @@ const db: DBAdapter = {
 
 The adapter is being introduced **incrementally**, file by file. Each PR migrates one or more `lib/actions/*.ts` files and grows the contract as needed.
 
-| File                         | Migrated | PR                          |
-|------------------------------|----------|-----------------------------|
-| `knowledge.ts`               | ✓        | phase-0-db-adapter (pilot)  |
-| `documents.ts`               | —        | next                        |
-| `comments.ts`                | —        | next                        |
+| File                         | Migrated | PR                                |
+|------------------------------|----------|-----------------------------------|
+| `knowledge.ts`               | ✓        | phase-0-db-adapter (pilot)        |
+| `documents.ts` — read paths  | ✓        | phase-0-db-documents              |
+| `documents.ts` — write paths | —        | next (updateRegion, createDocument, etc.) |
+| `documents.ts` — import paths | —       | next (importGoogleDoc, importPdf, etc.)   |
+| `documents.ts` — delete paths | —       | next                              |
+| `comments.ts`                | —        | next                              |
 | `versions.ts`                | —        | next                        |
 | `collaborators.ts`           | —        |                             |
 | `publish.ts`                 | —        |                             |
