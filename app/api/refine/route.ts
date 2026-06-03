@@ -1,5 +1,4 @@
-import { openai } from '@ai-sdk/openai'
-import { generateText } from 'ai'
+import { generateText, llm } from '@/lib/llm'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -27,8 +26,6 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Missing regionContent or instruction.' }, { status: 400 })
   }
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
-
   const systemPrompt = [
     'You are a writing assistant that refines HTML content based on user feedback.',
     'You will be given the full HTML content of an editable region, the user\'s selected text within it (if any), and their refinement instruction.',
@@ -51,7 +48,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await generateText({
-      model: openai(model),
+      model: llm.getModel('refine'),
       system: systemPrompt,
       prompt: userPrompt,
     })

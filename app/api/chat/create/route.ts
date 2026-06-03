@@ -12,8 +12,13 @@
  * optionally be migrated to the real document ID.
  */
 
-import { openai } from '@ai-sdk/openai'
-import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
+import {
+  convertToModelMessages,
+  llm,
+  streamText,
+  tool,
+  type UIMessage,
+} from '@/lib/llm'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -140,17 +145,15 @@ export async function POST(req: Request) {
     '- After creating, ask briefly if they want changes. One sentence max.',
   ].join('\n')
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-
   // Backfill tool results for client tools (same pattern as editing route).
   const sanitizedMessages = backfillToolResults(messages)
 
   const result = streamText({
-    model: openai(model),
+    model: llm.getModel('chat'),
     system: systemPrompt,
     messages: convertToModelMessages(sanitizedMessages),
     tools: {
-      webSearch: openai.tools.webSearch({}),
+      webSearch: llm.webSearchTool(),
       createDocument: tool({
         description:
           'Create a new HTML document based on the conversation. The document will be previewed in a card and the user can accept to open it in the editor.',
@@ -209,7 +212,6 @@ export async function POST(req: Request) {
               .update({ title, updated_at: new Date().toISOString() })
               .eq('id', sessionId)
           }
-        }
         }
       } catch (e) {
         console.error('[chat/create] onFinish persistence threw:', e)

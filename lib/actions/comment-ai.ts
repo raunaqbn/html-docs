@@ -1,7 +1,6 @@
 'use server'
 
-import { openai } from '@ai-sdk/openai'
-import { generateText, stepCountIs } from 'ai'
+import { generateText, llm, stepCountIs } from '@/lib/llm'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { getDocumentComments, type Comment } from '@/lib/actions/comments'
@@ -106,22 +105,18 @@ export async function answerCommentsWithAI(
 
   const userPrompt = `Document:\n\n${documentMarkdown}\n\n---\n\nAnswer the following ${targets.length} comment${targets.length === 1 ? '' : 's'}:\n\n${commentBlocks}`
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-
-  // Migrated off the raw Chat Completions fetch to the AI SDK so the
-  // model can call OpenAI's provider-defined webSearch tool — the
-  // built-in search is a Responses API feature, which `openai(model)`
-  // uses by default in @ai-sdk/openai v2. `stopWhen` lets the model
-  // run a search and then come back to write the final JSON answer;
+  // Provider-defined webSearch lets the model look up an answer when
+  // neither the doc nor priors cover it. `stopWhen` lets the model run
+  // a search and then come back to write the final JSON answer;
   // without it generateText would stop on the tool call and `text`
   // would be empty.
   let content: string
   try {
     const result = await generateText({
-      model: openai(model),
+      model: llm.getModel('chat'),
       system: systemPrompt,
       prompt: userPrompt,
-      tools: { webSearch: openai.tools.webSearch({}) },
+      tools: { webSearch: llm.webSearchTool() },
       stopWhen: stepCountIs(5),
       abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
     })
@@ -292,7 +287,7 @@ export async function refineRegionWithComment(
 
   try {
     const { text } = await generateText({
-      model: openai(process.env.OPENAI_MODEL?.trim() || 'gpt-4o'),
+      model: llm.getModel('review'),
       system: systemPrompt,
       prompt: userMessage,
       abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
@@ -347,7 +342,7 @@ export async function answerSingleComment(
 
   try {
     const { text } = await generateText({
-      model: openai(process.env.OPENAI_MODEL?.trim() || 'gpt-4o'),
+      model: llm.getModel('review'),
       system: systemPrompt,
       prompt: userMessage,
       abortSignal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
