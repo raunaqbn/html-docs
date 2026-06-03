@@ -130,7 +130,7 @@ async function convertSinglePage(
     signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
     body: JSON.stringify({
       model: VISION_MODEL,
-      max_tokens: 16000,
+      max_completion_tokens: 16000,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         {

@@ -129,6 +129,11 @@ export async function POST(req: Request) {
     '  • createDocument — generates a complete HTML document. Call this when you have enough info to build what the user wants.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, facts, or data you need for the document. Search BEFORE creating rather than guessing.',
     '',
+    'Image support:',
+    '- The user can attach screenshots and images to their messages. When you receive images, analyze them and incorporate what you see into the document.',
+    '- For example: if the user sends a screenshot of a design they like, replicate its style. If they send a photo, describe or reference it.',
+    '- If the user sends an image without much text, ask what they want done with it.',
+    '',
     'Document quality rules:',
     '- The HTML should be rich, well-structured, and styled with inline CSS on every element.',
     '- Use semantic HTML: h1-h4 for headings, p for paragraphs, ul/ol for lists, table for data, blockquote for callouts, pre/code for code blocks.',
@@ -142,6 +147,7 @@ export async function POST(req: Request) {
     'Reply style:',
     '- Brief and direct. No preamble ("Great idea!", "Sure thing!") or filler.',
     '- When you do create, call createDocument — the user sees a preview card.',
+    '- After creating, if the user asks for changes, update the HTML and call createDocument again with the revised version. Do not describe the changes — just create the updated document.',
     '- After creating, ask briefly if they want changes. One sentence max.',
   ].join('\n')
 
@@ -167,8 +173,13 @@ export async function POST(req: Request) {
               'Complete HTML content for the document body. Use semantic HTML with inline styles for attractive presentation. No external dependencies, no <html>/<head>/<body> wrappers.',
             ),
         }),
-        // Client tool — no execute. The chat page renders a preview
-        // card; on accept, the client calls importDocument.
+        // Server-side execute that returns immediately. The client
+        // renders a preview card from the tool call input (title + html).
+        // Must NOT be a client tool (no execute) because unresolved
+        // client tools block follow-up messages in the AI SDK.
+        execute: async ({ title }) => {
+          return { status: 'preview_ready', title }
+        },
       }),
     },
   })
