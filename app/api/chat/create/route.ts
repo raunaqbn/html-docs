@@ -137,6 +137,7 @@ export async function POST(req: Request) {
     'Reply style:',
     '- Brief and direct. No preamble ("Great idea!", "Sure thing!") or filler.',
     '- When you do create, call createDocument — the user sees a preview card.',
+    '- After creating, if the user asks for changes, update the HTML and call createDocument again with the revised version. Do not describe the changes — just create the updated document.',
     '- After creating, ask briefly if they want changes. One sentence max.',
   ].join('\n')
 
@@ -164,8 +165,13 @@ export async function POST(req: Request) {
               'Complete HTML content for the document body. Use semantic HTML with inline styles for attractive presentation. No external dependencies, no <html>/<head>/<body> wrappers.',
             ),
         }),
-        // Client tool — no execute. The chat page renders a preview
-        // card; on accept, the client calls importDocument.
+        // Server-side execute that returns immediately. The client
+        // renders a preview card from the tool call input (title + html).
+        // Must NOT be a client tool (no execute) because unresolved
+        // client tools block follow-up messages in the AI SDK.
+        execute: async ({ title }) => {
+          return { status: 'preview_ready', title }
+        },
       }),
     },
   })

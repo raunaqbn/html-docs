@@ -289,12 +289,11 @@ export function DocsmithChatPage() {
         setAcceptedToolIds((prev) => new Set(prev).add(toolCallId))
         localStorage.setItem('pendingClaimDocId', doc.id)
 
-        // Migrate chat history from the session to the real doc so
-        // the Docsmith panel on the document page shows the creation
-        // conversation.
+        // Migrate chat history in the background — don't block navigation
         if (sessionId) {
-          await migrateSessionToDocument(sessionId, doc.id)
-          setSidebarRefreshKey((k) => k + 1)
+          migrateSessionToDocument(sessionId, doc.id).then(() => {
+            setSidebarRefreshKey((k) => k + 1)
+          }).catch((e) => console.error('[docsmith-chat] migrate failed:', e))
         }
 
         toast.success('Document created! Opening in editor...')
