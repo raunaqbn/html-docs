@@ -210,7 +210,6 @@ export async function POST(req: Request) {
               .eq('id', sessionId)
           }
         }
-        }
       } catch (e) {
         console.error('[chat/create] onFinish persistence threw:', e)
       }
