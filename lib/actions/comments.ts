@@ -1,5 +1,6 @@
 'use server'
 
+import { getViewer } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
@@ -99,19 +100,16 @@ export async function createComment(
   selectedText?: string,
   anchorOffset?: number,
 ): Promise<CreateCommentResult> {
+  const viewer = await getViewer()
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
 
-  // Email signup stores it under `display_name`; Google OAuth populates
-  // `full_name` (and `name`) from the Google profile. Check both.
-  const meta = user?.user_metadata as Record<string, unknown> | undefined
+  // Viewer's normalized name fields cover both Supabase user_metadata
+  // shapes (display_name / full_name) and the meta target's name field;
+  // fall back to the email local-part if neither is set.
   const displayName =
-    (meta?.display_name as string | undefined) ||
-    (meta?.full_name as string | undefined) ||
-    (meta?.name as string | undefined) ||
-    user?.email?.split('@')[0] ||
+    viewer?.displayName ||
+    viewer?.fullName ||
+    viewer?.email?.split('@')[0] ||
     null
 
   // Build the insert payload. anchor_offset is only included when the
@@ -122,7 +120,7 @@ export async function createComment(
     document_id: documentId,
     region_key: regionKey,
     parent_id: parentId || null,
-    user_id: user?.id ?? null,
+    user_id: viewer?.id ?? null,
     user_name: displayName,
     content,
     selected_text: selectedText || null,
@@ -189,18 +187,15 @@ export async function updateComment(
   commentId: string,
   content: string,
 ): Promise<boolean> {
+  const viewer = await getViewer()
+  if (!viewer) return false
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return false
 
   const { error } = await supabase
     .from('document_comments')
     .update({ content, updated_at: new Date().toISOString() })
     .eq('id', commentId)
-    .eq('user_id', user.id)
+    .eq('user_id', viewer.id)
 
   return !error
 }
@@ -209,18 +204,15 @@ export async function updateComment(
  * Delete a comment (only the original author can delete).
  */
 export async function deleteComment(commentId: string): Promise<boolean> {
+  const viewer = await getViewer()
+  if (!viewer) return false
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return false
 
   const { error } = await supabase
     .from('document_comments')
     .delete()
     .eq('id', commentId)
-    .eq('user_id', user.id)
+    .eq('user_id', viewer.id)
 
   return !error
 }

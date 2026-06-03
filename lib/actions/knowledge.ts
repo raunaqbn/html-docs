@@ -10,12 +10,12 @@
  * Both are injected into the chat system prompt so the AI follows them
  * on every turn without the user having to repeat themselves.
  *
- * Data access goes through `@/lib/db` (the adapter); auth still goes
- * through `@/lib/supabase/server` until the lib/auth adapter lands.
+ * Data access goes through `@/lib/db` and auth identity through
+ * `@/lib/auth` — both adapter-routed.
  */
 
+import { getViewer } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { createClient } from '@/lib/supabase/server'
 
 // ── Document Knowledge ──────────────────────────────────────────────
 
@@ -36,15 +36,12 @@ export async function saveDocumentKnowledge(
   documentId: string,
   knowledge: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Not signed in.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Not signed in.' }
 
   const ownerId = await db.documents.getOwnerId(documentId)
   if (!ownerId) return { ok: false, error: 'Document not found.' }
-  if (ownerId !== user.id) {
+  if (ownerId !== viewer.id) {
     return { ok: false, error: 'Only the document owner can edit knowledge.' }
   }
 
@@ -63,12 +60,9 @@ export async function saveDocumentKnowledge(
  * Get the user's global writing rules.
  */
 export async function getAccountKnowledge(): Promise<string> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return ''
-  return db.accountKnowledge.get(user.id)
+  const viewer = await getViewer()
+  if (!viewer) return ''
+  return db.accountKnowledge.get(viewer.id)
 }
 
 /**
@@ -78,14 +72,11 @@ export async function getAccountKnowledge(): Promise<string> {
 export async function saveAccountKnowledge(
   content: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Not signed in.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Not signed in.' }
 
   try {
-    await db.accountKnowledge.upsert(user.id, content)
+    await db.accountKnowledge.upsert(viewer.id, content)
     return { ok: true }
   } catch (e) {
     console.error('[knowledge] saveAccountKnowledge failed:', e)

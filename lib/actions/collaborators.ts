@@ -1,6 +1,6 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 interface CollaboratorRow {
@@ -12,14 +12,11 @@ interface CollaboratorRow {
 
 /**
  * Verify the caller owns the given document. Returns the authenticated
- * user or throws.
+ * viewer or throws.
  */
 async function requireDocOwner(documentId: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  const viewer = await getViewer()
+  if (!viewer) throw new Error('Not authenticated')
 
   const admin = createAdminClient()
   const { data: doc } = await admin
@@ -28,11 +25,11 @@ async function requireDocOwner(documentId: string) {
     .eq('id', documentId)
     .single()
 
-  if (!doc || doc.owner_id !== user.id) {
+  if (!doc || doc.owner_id !== viewer.id) {
     throw new Error('Not the document owner')
   }
 
-  return user
+  return viewer
 }
 
 /**
@@ -69,7 +66,7 @@ export async function addCollaborator(
   | { ok: true; collaborator: CollaboratorRow }
   | { ok: false; error: string }
 > {
-  const user = await requireDocOwner(documentId)
+  const viewer = await requireDocOwner(documentId)
 
   const admin = createAdminClient()
 
@@ -91,7 +88,7 @@ export async function addCollaborator(
       document_id: documentId,
       email,
       role,
-      invited_by: user.id,
+      invited_by: viewer.id,
     })
     .select('id, email, role, user_id')
     .single()

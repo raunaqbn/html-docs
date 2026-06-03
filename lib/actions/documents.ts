@@ -909,9 +909,8 @@ export async function importGoogleDoc(
   customTitle?: string,
 ): Promise<GoogleDocImportResult> {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
+    const viewer = await getViewer()
+    if (!viewer) throw new Error(AI_IMPORT_AUTH_ERROR)
 
     const { exportUrl, html } = await fetchGoogleDocExport(url)
     const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(html, exportUrl)
@@ -941,9 +940,8 @@ export async function importGoogleSlides(
   customTitle?: string,
 ): Promise<GoogleSlidesImportResult> {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
+    const viewer = await getViewer()
+    if (!viewer) throw new Error(AI_IMPORT_AUTH_ERROR)
 
     const [{ text }, metadata] = await Promise.all([
       fetchGoogleSlidesExport(url),
@@ -993,14 +991,13 @@ type SignedUploadResult =
 export async function getSignedPdfUploadUrl(
   fileName: string,
 ): Promise<SignedUploadResult> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Sign in to import documents' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Sign in to import documents' }
 
   const safeName = (fileName || 'upload.pdf')
     .replace(/[^a-zA-Z0-9._-]/g, '_')
     .slice(0, 100)
-  const path = `pdf-uploads/${user.id}/${randomUUID()}-${safeName}`
+  const path = `pdf-uploads/${viewer.id}/${randomUUID()}-${safeName}`
 
   const admin = createAdminClient()
   const { data, error } = await admin.storage
@@ -1036,9 +1033,9 @@ export async function importPdfDocument(
   input: FormData | { storagePath: string; title?: string },
 ): Promise<PdfImportResult> {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error(AI_IMPORT_AUTH_ERROR)
+    const viewer = await getViewer()
+    if (!viewer) throw new Error(AI_IMPORT_AUTH_ERROR)
+    const user = viewer
 
     let data: Uint8Array
     let rawTitle: string | undefined
@@ -1301,8 +1298,7 @@ export async function importDocument(
   source?: ImportSource,
 ) {
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getViewer()
     const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
     if (isPlainTextPaste && !user) {
       throw new Error(AI_IMPORT_AUTH_ERROR)
@@ -1405,13 +1401,11 @@ export async function importDocument(
 export async function createBlankDocument(
   customTitle?: string,
 ): Promise<Document> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer()
   if (!user) {
     throw new Error('Must be signed in to create a blank document')
   }
+  const supabase = await createClient()
 
   const regionKey = newRegionKey()
   // Wrap in <article data-blank-doc> so the viewer can detect blank-doc
@@ -1877,11 +1871,11 @@ export async function generateDocumentWithAi(
         }))
     : []
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getViewer()
   if (!user) {
     throw new Error('Sign in to generate documents with AI.')
   }
+  const supabase = await createClient()
 
   const placeholderTitle = customTitle?.trim() || 'Untitled'
   const rawHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle, cleanAppendix, options)
@@ -1946,13 +1940,8 @@ export async function generateDocumentWithAi(
  * /admin, which uses the service-role client explicitly.
  */
 export async function getDocuments() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    return []
-  }
-
+  const user = await getViewer()
+  if (!user) return []
   return db.documents.listByOwner(user.id)
 }
 
@@ -1970,11 +1959,9 @@ export async function recordSharedDocument(
   documentId: string,
   accessMethod: 'link' | 'code' = 'link',
 ): Promise<void> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer()
   if (!user) return
+  const supabase = await createClient()
 
   // Don't list a user's own docs under "Shared with me".
   const { data: doc } = await supabase
@@ -2007,11 +1994,9 @@ export async function recordSharedDocument(
  * the authorizer, so a revoked doc shouldn't linger in the list.
  */
 export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer()
   if (!user) return []
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('shared_documents')
@@ -2061,11 +2046,9 @@ export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
  * share link still works if reopened.
  */
 export async function removeSharedDocument(documentId: string): Promise<void> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer()
   if (!user) return
+  const supabase = await createClient()
 
   const { error } = await supabase
     .from('shared_documents')
@@ -2317,12 +2300,11 @@ export async function updateDocumentTitle(id: string, title: string) {
  * Delete a document. Owner-only by default; admins can delete any doc.
  */
 export async function deleteDocument(id: string) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getViewer()
   if (!user) {
     throw new Error('Must be logged in to delete documents')
   }
+  const supabase = await createClient()
 
   if (isAdmin(user)) {
     const admin = createAdminClient()
@@ -2435,10 +2417,7 @@ async function purgeDocumentCompletely(
 export async function deleteDocumentCompletely(
   documentId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer()
   if (!isAdmin(user)) {
     return { ok: false, error: 'Admin access required.' }
   }
@@ -2461,10 +2440,7 @@ export async function deleteDocumentAuthorized(
   documentId: string,
   token?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getViewer()
 
   // Read with the admin client: a logged-out token holder's anon
   // client can't reliably read `documents` (see the grant note above
@@ -2664,12 +2640,11 @@ ${styleBlock}
  * doc's visibility.
  */
 export async function updateDocumentVisibility(documentId: string, visibility: 'private' | 'unlisted' | 'public') {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getViewer()
   if (!user) {
     throw new Error('Must be logged in to change visibility')
   }
+  const supabase = await createClient()
 
   if (isAdmin(user)) {
     const admin = createAdminClient()
@@ -2714,12 +2689,11 @@ export async function updateDocumentVisibility(documentId: string, visibility: '
  * just the persistence side.
  */
 export async function updateShareCanEdit(documentId: string, canEdit: boolean) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getViewer()
   if (!user) {
     throw new Error('Must be logged in to change share permissions')
   }
+  const supabase = await createClient()
 
   if (isAdmin(user)) {
     const admin = createAdminClient()
@@ -3178,10 +3152,9 @@ export async function beautifyDocument(
  * page reloads with `?claim=true` don't 500.
  */
 export async function claimDocument(documentId: string): Promise<boolean> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
+  const user = await getViewer()
   if (!user) return false
+  const supabase = await createClient()
 
   const { data: doc } = await supabase
     .from('documents')
@@ -4391,9 +4364,9 @@ export async function importPdfAsNative(
 ): Promise<PdfNativeImportResult | { ok: false; error: string }> {
   'use server'
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getViewer()
     if (!user) throw new Error('Sign in to import documents')
+    const supabase = await createClient()
 
     const { storagePath, title: inputTitle } = input
     if (!storagePath) throw new Error('No storage path provided.')
@@ -4471,8 +4444,7 @@ export async function getPdfUrl(
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   'use server'
   try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getViewer()
 
     // Fetch the document — check access
     const admin = createAdminClient()

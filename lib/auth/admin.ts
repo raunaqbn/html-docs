@@ -1,4 +1,9 @@
-import type { User } from '@supabase/supabase-js'
+/**
+ * Admin allowlist driven by env vars. Vendor-neutral identity shape:
+ * accepts anything with id + optional email, so both Supabase's User
+ * and our adapter Viewer satisfy it.
+ */
+type AdminCheckable = { id: string; email?: string | null }
 
 /**
  * Admin allowlist driven by env vars. Two valid sources:
@@ -36,7 +41,7 @@ function adminIds(): Set<string> {
   return cachedIds
 }
 
-export function isAdmin(user: Pick<User, 'id' | 'email'> | null | undefined): boolean {
+export function isAdmin(user: AdminCheckable | null | undefined): boolean {
   if (!user) return false
   if (user.id && adminIds().has(user.id.toLowerCase())) return true
   if (user.email && adminEmails().has(user.email.toLowerCase())) return true

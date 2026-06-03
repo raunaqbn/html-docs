@@ -10,6 +10,7 @@
  */
 
 import * as cheerio from 'cheerio'
+import { getViewer } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getRenderedHtml } from '@/lib/actions/documents'
 
@@ -32,16 +33,14 @@ export type DocumentSummary = {
 export async function searchUserDocuments(
   query: string,
 ): Promise<DocumentSummary[]> {
+  const viewer = await getViewer()
+  if (!viewer) return []
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return []
 
   let q = supabase
     .from('documents')
     .select('id, title, updated_at')
-    .eq('owner_id', user.id)
+    .eq('owner_id', viewer.id)
     .order('updated_at', { ascending: false })
     .limit(20)
 

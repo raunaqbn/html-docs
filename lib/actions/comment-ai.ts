@@ -1,8 +1,8 @@
 'use server'
 
 import { generateText, llm, stepCountIs } from '@/lib/llm'
+import { getViewer } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
 import { getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { revalidatePath } from 'next/cache'
 
@@ -207,11 +207,8 @@ export async function answerCommentsWithAI(
  */
 export async function deleteAiReply(replyId: string): Promise<boolean> {
   // Require an authenticated caller before doing admin writes.
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return false
+  const viewer = await getViewer()
+  if (!viewer) return false
 
   const admin = createAdminClient()
   // Look up first so we can revalidate the right document path.
@@ -257,9 +254,8 @@ export async function refineRegionWithComment(
   if (!apiKey) return { ok: false, error: 'OPENAI_API_KEY is not configured.' }
   if (!comment.trim()) return { ok: false, error: 'Comment is empty.' }
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Sign in to use this feature.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Sign in to use this feature.' }
 
   const systemPrompt = [
     `You are ${DOCSMITH_NAME}, a writing assistant inside a collaborative HTML document editor.`,
@@ -316,9 +312,8 @@ export async function answerSingleComment(
   if (!apiKey) return { ok: false, error: 'OPENAI_API_KEY is not configured.' }
   if (!comment.trim()) return { ok: false, error: 'Comment is empty.' }
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Sign in to use this feature.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Sign in to use this feature.' }
 
   const systemPrompt = [
     `You are ${DOCSMITH_NAME}, a concise reviewer-AI inside a collaborative document editor.`,

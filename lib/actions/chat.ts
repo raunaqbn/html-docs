@@ -3,7 +3,7 @@
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 // Tags Docsmith is allowed to insert as new blocks. Anything outside
@@ -79,11 +79,8 @@ export async function getChatMessages(
 export async function clearChatMessages(
   documentId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Not signed in.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Not signed in.' }
 
   const admin = createAdminClient()
   const { error } = await admin
@@ -171,10 +168,7 @@ export async function recordEditResolution(
   toolCallId: string,
   status: 'accepted' | 'rejected',
 ): Promise<void> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const viewer = await getViewer()
 
   const admin = createAdminClient()
   const { error } = await admin.from('ai_chat_edit_resolutions').upsert(
@@ -182,7 +176,7 @@ export async function recordEditResolution(
       document_id: documentId,
       tool_call_id: toolCallId,
       status,
-      resolved_by: user?.id ?? null,
+      resolved_by: viewer?.id ?? null,
       resolved_at: new Date().toISOString(),
     },
     { onConflict: 'document_id,tool_call_id' },
@@ -206,11 +200,8 @@ export async function applyChatEdit(
   regionKey: string,
   newContent: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Not signed in.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Not signed in.' }
 
   const admin = createAdminClient()
   // Confirm the region exists on this doc before writing — defends
@@ -271,11 +262,8 @@ export async function insertChatBlocks(
   | { ok: true; insertedKeys: string[] }
   | { ok: false; error: string }
 > {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Not signed in.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Not signed in.' }
   if (!blocks?.length) return { ok: false, error: 'No blocks provided.' }
 
   const admin = createAdminClient()

@@ -1,7 +1,7 @@
 'use server'
 
+import { getViewer } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -30,17 +30,14 @@ export type ChatSessionMessage = {
 export async function listChatSessions(
   limit = 50,
 ): Promise<ChatSession[]> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return []
+  const viewer = await getViewer()
+  if (!viewer) return []
 
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('chat_sessions')
     .select('*')
-    .eq('user_id', user.id)
+    .eq('user_id', viewer.id)
     .order('updated_at', { ascending: false })
     .limit(limit)
   if (error) {
@@ -54,16 +51,13 @@ export async function listChatSessions(
 export async function createChatSession(
   title?: string,
 ): Promise<ChatSession | null> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const viewer = await getViewer()
 
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('chat_sessions')
     .insert({
-      user_id: user?.id ?? null,
+      user_id: viewer?.id ?? null,
       title: title || 'New chat',
     })
     .select()

@@ -1,6 +1,6 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateApiKey } from '@/lib/agent-keys'
 import { revalidatePath } from 'next/cache'
@@ -31,11 +31,8 @@ export async function createAgentKey(
   name: string,
   agentName: string,
 ): Promise<CreateAgentKeyResult> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: 'Sign in to create API keys.' }
+  const viewer = await getViewer()
+  if (!viewer) return { ok: false, error: 'Sign in to create API keys.' }
 
   const cleanName = name.trim().slice(0, MAX_NAME_LEN)
   if (!cleanName) return { ok: false, error: 'Give the key a name.' }
@@ -45,7 +42,7 @@ export async function createAgentKey(
 
   const admin = createAdminClient()
   const { error } = await admin.from('agent_api_keys').insert({
-    user_id: user.id,
+    user_id: viewer.id,
     name: cleanName,
     key_prefix: prefix,
     key_hash: hash,
@@ -62,17 +59,14 @@ export async function createAgentKey(
 
 /** List the signed-in user's keys. Never returns the hash or plaintext. */
 export async function listAgentKeys(): Promise<AgentKeyRow[]> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return []
+  const viewer = await getViewer()
+  if (!viewer) return []
 
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('agent_api_keys')
     .select('id, name, key_prefix, agent_name, last_used_at, revoked_at, created_at')
-    .eq('user_id', user.id)
+    .eq('user_id', viewer.id)
     .order('created_at', { ascending: false })
 
   if (error || !data) {
@@ -84,18 +78,15 @@ export async function listAgentKeys(): Promise<AgentKeyRow[]> {
 
 /** Revoke a key (soft delete). Scoped to the signed-in user's own keys. */
 export async function revokeAgentKey(id: string): Promise<boolean> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return false
+  const viewer = await getViewer()
+  if (!viewer) return false
 
   const admin = createAdminClient()
   const { error } = await admin
     .from('agent_api_keys')
     .update({ revoked_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('user_id', user.id)
+    .eq('user_id', viewer.id)
 
   if (error) {
     console.error('[agent-keys] revoke error:', error)
