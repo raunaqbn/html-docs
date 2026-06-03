@@ -2768,7 +2768,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           if (!open) handleGdocsCancel()
         }}
       >
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>
               {gdocsExport ? 'Ready for Google Docs' : 'Re-authoring for Google Docs…'}
@@ -2793,14 +2793,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <iframe
                 title="Google Docs export preview"
                 className="w-full"
-                style={{ height: '40vh', background: 'white' }}
-                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;font-family:system-ui,-apple-system,sans-serif}</style></head><body>${gdocsExport.html}</body></html>`}
+                style={{ height: '60vh', minHeight: '400px', background: 'white' }}
+                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1a1a1a}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}</style></head><body>${gdocsExport.html}</body></html>`}
               />
             </div>
           ) : (
             <div
               className="my-3 flex flex-col items-center justify-center gap-3 rounded-md border bg-background"
-              style={{ borderColor: 'var(--border)', height: '40vh' }}
+              style={{ borderColor: 'var(--border)', height: '60vh', minHeight: '400px' }}
             >
               <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
               <p className="text-sm text-muted-foreground">
