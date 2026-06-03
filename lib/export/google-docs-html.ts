@@ -63,12 +63,22 @@ export async function buildHtmlForGoogleDocsPaste(
 
   // Pre-sanitize: strip large style blocks, scripts, editor markers,
   // and excess whitespace to minimize token count.
-  const cleanedSource = preSanitize(sourceHtml)
+  let cleanedSource = preSanitize(sourceHtml)
+
+  // Inline remote images as base64 data URIs so they survive the
+  // clipboard round-trip into Google Docs. Google Docs won't fetch
+  // from Supabase storage or other authenticated/private URLs.
+  try {
+    cleanedSource = await inlineRemoteImages(cleanedSource)
+  } catch (e) {
+    console.warn('[copy-for-gdocs] image inlining failed; continuing:', e)
+  }
 
   // Guard against documents too large for the LLM context window.
   // ~200KB of HTML ≈ 50-60K tokens. Beyond this the call will
-  // timeout or produce truncated output.
-  const MAX_SOURCE_BYTES = 200_000
+  // timeout or produce truncated output. Bump limit slightly to
+  // accommodate inlined base64 images.
+  const MAX_SOURCE_BYTES = 400_000
   if (cleanedSource.length > MAX_SOURCE_BYTES) {
     console.warn(`[copy-for-gdocs] Source HTML too large: ${cleanedSource.length} bytes (max ${MAX_SOURCE_BYTES})`)
     return { error: `Document is too large for Google Docs conversion (${Math.round(cleanedSource.length / 1024)}KB). Try a shorter document.` }
@@ -99,6 +109,60 @@ export async function buildHtmlForGoogleDocsPaste(
     .trim()
 
   return { html: finalHtml, plain }
+}
+
+/**
+ * Find all <img src="https://..."> tags and replace the src with an
+ * inline base64 data URI. This ensures images survive the clipboard
+ * round-trip into Google Docs (which won't fetch remote URLs).
+ *
+ * Skips images that are already data URIs or SVG markup.
+ * Fetches in parallel with a 5-second timeout per image.
+ * On failure for any individual image, leaves the original src intact.
+ */
+async function inlineRemoteImages(html: string): Promise<string> {
+  const imgRegex = /<img\b([^>]*?)src\s*=\s*(["'])(https?:\/\/[^"']+)\2([^>]*?)>/gi
+  const matches: Array<{ full: string; url: string }> = []
+
+  let match: RegExpExecArray | null
+  while ((match = imgRegex.exec(html)) !== null) {
+    matches.push({ full: match[0], url: match[3] })
+  }
+
+  if (matches.length === 0) return html
+
+  // Fetch all images in parallel, with individual timeouts
+  const results = await Promise.allSettled(
+    matches.map(async ({ url }) => {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 5_000)
+      try {
+        const res = await fetch(url, { signal: controller.signal })
+        if (!res.ok) return null
+        const contentType = res.headers.get('content-type') || 'image/png'
+        const buffer = await res.arrayBuffer()
+        // Skip images larger than 2MB to avoid bloating the HTML
+        if (buffer.byteLength > 2 * 1024 * 1024) return null
+        const base64 = Buffer.from(buffer).toString('base64')
+        return `data:${contentType};base64,${base64}`
+      } catch {
+        return null
+      } finally {
+        clearTimeout(timeout)
+      }
+    }),
+  )
+
+  let result = html
+  for (let i = 0; i < matches.length; i++) {
+    const r = results[i]
+    if (r.status === 'fulfilled' && r.value) {
+      // Replace just the URL inside the src attribute
+      result = result.replace(matches[i].full, matches[i].full.replace(matches[i].url, r.value))
+    }
+  }
+
+  return result
 }
 
 function preSanitize(html: string): string {
@@ -237,6 +301,13 @@ async function callOpenAIForGoogleDocsRewrite(
     '- If a `<table>` is already present in the source AND it\'s genuinely tabular data (not used for layout), preserve as-is with inline styles.',
     '- If the source has todos (checkboxes), keep them but render the checkbox state as a unicode glyph (☐ unchecked, ☑ checked) followed by the label text inside `<p>`. Google Docs paste handles this better than `<input type="checkbox">`.',
     '- If an image has no useful alt text, leave alt empty rather than inventing a description.',
+    '',
+    'Complex visual elements (architecture diagrams, flowcharts, positioned layouts):',
+    '- Some sections of the source use CSS positioning, flexbox/grid with many nested boxes, arrows (SVG or CSS borders/transforms), or other complex visual constructs to render diagrams, architecture diagrams, flowcharts, state machines, or similar visuals.',
+    '- These CANNOT be faithfully represented in Google Docs as tables or lists — do NOT attempt to decompose them into simplified structures.',
+    '- If the complex visual section contains an `<img>` tag (including a data URI), preserve the `<img>` tag exactly as-is. This is the screenshot of the diagram and is the correct representation.',
+    '- If the complex visual section is pure HTML/CSS (no `<img>`), wrap the entire section in a `<blockquote>` with a light border and background, starting with a bold italic label like "[Diagram: Storage Architecture]" (using the section heading or a descriptive name), followed by a plain-text description of what the diagram shows — the key components and their relationships. Keep the description concise (3-5 sentences max).',
+    '- Preserve any caption or heading associated with the diagram.',
   ].join('\n')
 
   const userPrompt = `Re-author this HTML document for Google Docs paste. Source:\n\n${sourceHtml}`
