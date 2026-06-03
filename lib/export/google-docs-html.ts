@@ -252,7 +252,7 @@ async function callOpenAIForGoogleDocsRewrite(
       signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       body: JSON.stringify({
         model,
-        max_tokens: 16384,
+        max_completion_tokens: 16384,
         stream: true,
         messages: [
           { role: 'system', content: systemPrompt },
