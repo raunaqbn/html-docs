@@ -35,6 +35,7 @@ import {
   ArrowRight,
   PanelLeftClose,
   PanelLeft,
+  ImagePlus,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -124,6 +125,36 @@ export function DocsmithChatPage() {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [pendingImages, setPendingImages] = useState<{ file: File; preview: string }[]>([])
+
+  // ── Image handling ──────────────────────────────────────────────
+  const addImageFiles = useCallback((files: FileList | File[]) => {
+    const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
+    if (!imageFiles.length) return
+    const newEntries = imageFiles.map(file => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }))
+    setPendingImages(prev => [...prev, ...newEntries])
+  }, [])
+
+  const removeImage = useCallback((index: number) => {
+    setPendingImages(prev => {
+      const next = [...prev]
+      URL.revokeObjectURL(next[index].preview)
+      next.splice(index, 1)
+      return next
+    })
+  }, [])
+
+  // Cleanup preview URLs on unmount
+  useEffect(() => {
+    return () => {
+      pendingImages.forEach(img => URL.revokeObjectURL(img.preview))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleSourceSelect = useCallback((source: AttachedSource) => {
     setAttachedSources((prev) => {
@@ -215,7 +246,7 @@ export function DocsmithChatPage() {
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
-    if (!trimmed || isStreaming) return
+    if ((!trimmed && pendingImages.length === 0) || isStreaming) return
 
     // Create a session on first message if we don't have one
     let activeSessionId = sessionId
@@ -236,6 +267,18 @@ export function DocsmithChatPage() {
     setInput('')
     setAttachedSources([])
 
+    // Collect pending image files into a DataTransfer to build a FileList
+    const imageFiles = pendingImages.map(img => img.file)
+    let fileList: FileList | undefined
+    if (imageFiles.length > 0) {
+      const dt = new DataTransfer()
+      imageFiles.forEach(f => dt.items.add(f))
+      fileList = dt.files
+      // Clean up previews
+      pendingImages.forEach(img => URL.revokeObjectURL(img.preview))
+      setPendingImages([])
+    }
+
     if (sourcesForSend) {
       setSourcesUsed((prev) => {
         const next = new Map(prev)
@@ -246,7 +289,7 @@ export function DocsmithChatPage() {
 
     try {
       sendMessage(
-        { text: trimmed },
+        { text: trimmed, ...(fileList ? { files: fileList } : {}) },
         {
           body: {
             sessionId: activeSessionId,
@@ -258,7 +301,7 @@ export function DocsmithChatPage() {
       console.error('[docsmith-chat] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length])
+  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages])
 
   const handleNewChat = useCallback(() => {
     setMessages([])
@@ -392,12 +435,61 @@ export function DocsmithChatPage() {
         )}
       </div>
 
+      {/* Image preview strip */}
+      {pendingImages.length > 0 && (
+        <div className="flex gap-2 flex-wrap">
+          {pendingImages.map((img, i) => (
+            <div key={i} className="relative group">
+              <img
+                src={img.preview}
+                alt={img.file.name}
+                className="h-16 w-16 rounded-lg object-cover border border-border"
+              />
+              <button
+                onClick={() => removeImage(i)}
+                className="absolute -top-1.5 -right-1.5 rounded-full bg-foreground/80 text-background p-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Hidden file input for images */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files) addImageFiles(e.target.files)
+          e.target.value = ''
+        }}
+      />
+
       {/* Textarea + send */}
       <div className="flex items-end gap-2">
         <div className="flex-1 relative">
           <textarea
             ref={textareaRef}
             value={input}
+            onPaste={(e) => {
+              const items = e.clipboardData?.items
+              if (!items) return
+              const imageFiles: File[] = []
+              for (let i = 0; i < items.length; i++) {
+                if (items[i].type.startsWith('image/')) {
+                  const file = items[i].getAsFile()
+                  if (file) imageFiles.push(file)
+                }
+              }
+              if (imageFiles.length > 0) {
+                e.preventDefault()
+                addImageFiles(imageFiles)
+              }
+            }}
             onChange={(e) => {
               const val = e.target.value
               setInput(val)
@@ -442,6 +534,13 @@ export function DocsmithChatPage() {
             >
               <AtSign className="size-4" />
             </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
+              title="Attach image"
+            >
+              <ImagePlus className="size-4" />
+            </button>
             {isStreaming ? (
               <button
                 onClick={() => stop()}
@@ -453,7 +552,7 @@ export function DocsmithChatPage() {
             ) : (
               <button
                 onClick={handleSend}
-                disabled={!input.trim()}
+                disabled={!input.trim() && pendingImages.length === 0}
                 className="rounded-lg p-1.5 bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 title="Send (Enter)"
               >
@@ -715,6 +814,18 @@ function MessageView({
         )}
       >
         {parts.map((part, i) => {
+          // Render image/file attachments
+          const filePart = part as { type: string; mediaType?: string; url?: string; filename?: string }
+          if (filePart.type === 'file' && filePart.mediaType?.startsWith('image/') && filePart.url) {
+            return (
+              <img
+                key={i}
+                src={filePart.url}
+                alt={filePart.filename || 'Attached image'}
+                className="max-w-full max-h-64 rounded-lg object-contain"
+              />
+            )
+          }
           if (part.type === 'text') {
             const text = (part as { text?: string }).text ?? ''
             if (isUser) {
