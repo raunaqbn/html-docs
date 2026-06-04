@@ -58,6 +58,7 @@ import {
   updateDocumentTitle,
   updateRegion,
 } from '@/lib/actions/documents'
+import type { RegionMutationResult } from '@/lib/actions/documents'
 import { createVersion } from '@/lib/actions/versions'
 import { uploadDocImage } from '@/lib/actions/images'
 import { fileToDataUrl } from '@/lib/clipboard-import'
@@ -451,7 +452,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // The user's current text selection inside the editor — fed by the
   // viewers via onSelectionChange and consumed by ChatPanel so Docsmith
   // knows what the user is looking at without us having to ask.
-  const [currentSelection, setCurrentSelection] = useState<{ regionKey: string; text: string; rect?: DOMRect } | null>(null)
+  const [currentSelection, setCurrentSelection] = useState<{ regionKey: string; regionKeys: string[]; text: string; rect?: DOMRect } | null>(null)
 
   // Per-panel widths so each side panel remembers how wide the user
   // dragged it. Persisted to localStorage with `html-docs:panel-width:<type>`
@@ -1758,6 +1759,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       const { regionKey } = blockMenu
       setBlockMenu(null)
       pushUndo()
+
+      // Determine which regions to convert. If the user had a multi-block
+      // selection when they opened the block menu, convert ALL selected
+      // regions — not just the hovered one.
+      const selectedKeys = currentSelection?.regionKeys
+      const regionKeys =
+        selectedKeys && selectedKeys.length > 1
+          ? selectedKeys
+          : [regionKey]
+
+      // For multi-block conversions, skip image/embed prompts (those are
+      // single-block-only operations).
+      if (regionKeys.length > 1 && (type.id === 'image' || type.id === 'embed')) {
+        // Fall through to single-region conversion
+        const result = await convertRegionType(document.id, regionKey, type.id)
+        if (!result.ok) {
+          toast.error(`Couldn't convert: ${result.error}`)
+          return
+        }
+        const focusKey = result.newRegionKey ?? regionKey
+        const newRegions: Array<{ region_key: string; content: string }> = []
+        if (result.newRegionKey && result.newRegionKey !== regionKey) {
+          newRegions.push({ region_key: regionKey, content: '' })
+          newRegions.push({
+            region_key: result.newRegionKey,
+            content: result.newRegionContent ?? '',
+          })
+        } else {
+          newRegions.push({
+            region_key: regionKey,
+            content: result.newRegionContent ?? '',
+          })
+        }
+        reloadDoc(focusKey, { newHtml: result.newHtml, newRegions })
+        return
+      }
+
       let mediaUrl: string | undefined
       let pendingImageFile: File | null = null
       if (type.id === 'image') {
@@ -1779,6 +1817,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         if (!entered || !entered.trim()) return
         mediaUrl = entered.trim()
       }
+
+      // ── Multi-block conversion: convert each selected region ──────
+      if (regionKeys.length > 1) {
+        // Convert all regions server-side sequentially. Each call
+        // updates the shell HTML, so we chain them and reload once
+        // at the end. We can't use the optimistic path because the
+        // HTML changes under each successive conversion.
+        let lastResult: RegionMutationResult | null = null
+        let allNewRegions: Array<{ region_key: string; content: string }> = []
+        for (const rk of regionKeys) {
+          const result = await convertRegionType(document.id, rk, type.id)
+          if (!result.ok) {
+            console.error(`[document-viewer] multi-block turn-into failed for ${rk}:`, result.error)
+            continue
+          }
+          lastResult = result
+          allNewRegions.push({
+            region_key: rk,
+            content: result.newRegionContent ?? '',
+          })
+        }
+        if (lastResult?.ok) {
+          // Reload with the final HTML (which has all conversions applied)
+          reloadDoc(regionKey, {
+            newHtml: lastResult.newHtml,
+            newRegions: allNewRegions,
+          })
+        } else {
+          // All conversions failed — refresh from server
+          const fresh = await getDocument(document.id)
+          if (fresh) setDocument(fresh)
+          toast.error("Couldn't convert blocks")
+        }
+        return
+      }
+
+      // ── Single-block conversion (original path) ───────────────────
       // Try optimistic shell rewrite first. Same helper as the slash
       // menu uses; falls back to server for insertOnly types and
       // complex list-unwrap cases.
@@ -1851,7 +1926,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         uploadImageInBackground(regionKey, pendingImageFile)
       }
     },
-    [blockMenu, document.id, reloadDoc, uploadImageInBackground, pushUndo],
+    [blockMenu, currentSelection, document.id, reloadDoc, uploadImageInBackground, pushUndo],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
@@ -3765,6 +3840,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 if (sel) {
                   setCurrentSelection({
                     regionKey: sel.regionKey,
+                    regionKeys: [sel.regionKey],
                     text: sel.text,
                   })
                 } else {
