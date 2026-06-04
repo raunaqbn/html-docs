@@ -4405,6 +4405,72 @@ export async function deleteRegion(
 }
 
 // ---------------------------------------------------------------------------
+// Restore a full document snapshot (structural undo/redo support)
+// ---------------------------------------------------------------------------
+
+/**
+ * Atomically restore a document's shell HTML and all region content.
+ * Used by the structural undo/redo stack in document-viewer — after a
+ * split, delete, or type convert, the editor captures a snapshot and
+ * can restore it here.
+ */
+export async function restoreDocumentSnapshot(
+  documentId: string,
+  htmlContent: string,
+  regions: Array<{ region_key: string; content: string }>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin } = loaded
+
+    // Save shell HTML
+    await saveShellAdmin(admin, documentId, htmlContent)
+
+    // Upsert all regions: delete any that aren't in the snapshot, then
+    // upsert the ones that are.
+    const { data: existing } = await admin
+      .from('editable_regions')
+      .select('region_key')
+      .eq('document_id', documentId)
+    const existingKeys = new Set((existing ?? []).map((r) => r.region_key))
+    const snapshotKeys = new Set(regions.map((r) => r.region_key))
+
+    // Delete regions not in snapshot
+    const toDelete = [...existingKeys].filter((k) => !snapshotKeys.has(k))
+    if (toDelete.length > 0) {
+      await admin
+        .from('editable_regions')
+        .delete()
+        .eq('document_id', documentId)
+        .in('region_key', toDelete)
+    }
+
+    // Upsert snapshot regions
+    if (regions.length > 0) {
+      const now = new Date().toISOString()
+      const rows = regions.map((r) => ({
+        document_id: documentId,
+        region_key: r.region_key,
+        content: r.content,
+        updated_at: now,
+      }))
+      // Use upsert with onConflict to handle both insert and update
+      const { error: upsertError } = await admin
+        .from('editable_regions')
+        .upsert(rows, { onConflict: 'document_id,region_key' })
+      if (upsertError) throw upsertError
+    }
+
+    await bustDocumentCache(documentId)
+    return { ok: true }
+  } catch (error) {
+    console.error('[v0] restoreDocumentSnapshot error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Restore failed' }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Native PDF import — stores the original PDF and renders it as-is
 // ---------------------------------------------------------------------------
 

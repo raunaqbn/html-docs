@@ -58,6 +58,20 @@ interface ShadowDomViewerProps {
    *  (the region the cursor was over at drop time) plus the dropped
    *  Files. Caller inserts the images inline. */
   onDropImages?: (anchorRegionKey: string, files: File[]) => void
+  /** Fired when the user performs a delete / cut / type-over that spans
+   *  multiple editable regions. The handler should: delete the listed
+   *  regions, update truncated regions with their new content, and
+   *  reload the document focusing on the specified region. */
+  onMultiBlockDelete?: (ops: {
+    deleteRegionKeys: string[]
+    truncateRegions: Array<{ regionKey: string; newContent: string }>
+    focusRegionKey?: string
+  }) => void
+  /** Structural undo (Cmd+Z after a split/delete/convert). Return true
+   *  if the undo was handled, false to let the browser do its thing. */
+  onStructuralUndo?: () => boolean
+  /** Structural redo (Cmd+Shift+Z). Same return convention. */
+  onStructuralRedo?: () => boolean
 }
 
 export function ShadowDomViewer({
@@ -79,6 +93,9 @@ export function ShadowDomViewer({
   onOrphanPlaceholder,
   onPasteImage,
   onDropImages,
+  onMultiBlockDelete,
+  onStructuralUndo,
+  onStructuralRedo,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -114,6 +131,9 @@ export function ShadowDomViewer({
   const onPasteImageRef = useRef(onPasteImage)
   const onDropImagesRef = useRef(onDropImages)
   const onSelectionChangeRef = useRef(onSelectionChange)
+  const onMultiBlockDeleteRef = useRef(onMultiBlockDelete)
+  const onStructuralUndoRef = useRef(onStructuralUndo)
+  const onStructuralRedoRef = useRef(onStructuralRedo)
 
   // Keep refs updated
   useEffect(() => {
@@ -123,7 +143,10 @@ export function ShadowDomViewer({
     onPasteImageRef.current = onPasteImage
     onDropImagesRef.current = onDropImages
     onSelectionChangeRef.current = onSelectionChange
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange])
+    onMultiBlockDeleteRef.current = onMultiBlockDelete
+    onStructuralUndoRef.current = onStructuralUndo
+    onStructuralRedoRef.current = onStructuralRedo
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo])
 
   // Reconstruct HTML with region content.
   // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
@@ -994,6 +1017,107 @@ export function ShadowDomViewer({
         // below would incorrectly prevent the operation.
         if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') return
 
+        // Helper: attempt to handle a cross-region edit via the
+        // onMultiBlockDelete callback. Returns true if handled.
+        const tryMultiBlockDelete = (): boolean => {
+          const inputType = e.inputType
+          const isDelete = inputType.startsWith('delete')
+          const isInsert = inputType === 'insertText' || inputType === 'insertParagraph' || inputType.startsWith('insertFrom')
+          if ((!isDelete && !isInsert) || !onMultiBlockDeleteRef.current) return false
+
+          const sel = liveSelection()
+          if (!sel || sel.isCollapsed) return false
+
+          const allRegions = Array.from(
+            contentHost!.querySelectorAll('[data-editable-region]')
+          ) as HTMLElement[]
+
+          const anchorRegion = regionElFor(sel.anchorNode)
+          const focusRegion = regionElFor(sel.focusNode)
+          if (!anchorRegion || !focusRegion) return false
+
+          const anchorIdx = allRegions.indexOf(anchorRegion)
+          const focusIdx = allRegions.indexOf(focusRegion)
+          if (anchorIdx === -1 || focusIdx === -1) return false
+          const startIdx = Math.min(anchorIdx, focusIdx)
+          const endIdx = Math.max(anchorIdx, focusIdx)
+
+          const startRegion = allRegions[startIdx]
+          const endRegion = allRegions[endIdx]
+
+          // Collect fully-interior regions for deletion
+          const deleteRegionKeys: string[] = []
+          for (let i = startIdx + 1; i < endIdx; i++) {
+            const key = allRegions[i].getAttribute('data-editable-region')
+            if (key) deleteRegionKeys.push(key)
+          }
+
+          const truncateRegions: Array<{ regionKey: string; newContent: string }> = []
+
+          const selRange = sel.getRangeAt(0)
+
+          if (startRegion === endRegion) {
+            // Selection within one region but beforeinput thought it
+            // crossed (target ranges resolved to the wrapper). Delete
+            // the selected content within this one region.
+            const beforeRange = document.createRange()
+            beforeRange.setStart(startRegion, 0)
+            try { beforeRange.setEnd(selRange.startContainer, selRange.startOffset) } catch { beforeRange.setEnd(startRegion, 0) }
+            const afterRange = document.createRange()
+            try { afterRange.setStart(selRange.endContainer, selRange.endOffset) } catch { afterRange.setStart(startRegion, 0) }
+            try { afterRange.setEnd(startRegion, startRegion.childNodes.length) } catch { /* noop */ }
+
+            const beforeFrag = beforeRange.cloneContents()
+            const afterFrag = afterRange.cloneContents()
+            const wrap = document.createElement('div')
+            wrap.appendChild(beforeFrag)
+            wrap.appendChild(afterFrag)
+
+            const key = startRegion.getAttribute('data-editable-region')
+            if (key) {
+              truncateRegions.push({ regionKey: key, newContent: wrap.innerHTML })
+            }
+          } else {
+            // Start region: keep everything before selection
+            const beforeRange = document.createRange()
+            beforeRange.setStart(startRegion, 0)
+            try { beforeRange.setEnd(selRange.startContainer, selRange.startOffset) } catch { beforeRange.setEnd(startRegion, 0) }
+            const beforeFrag = beforeRange.cloneContents()
+            const beforeWrap = document.createElement('div')
+            beforeWrap.appendChild(beforeFrag)
+            const startKey = startRegion.getAttribute('data-editable-region')
+
+            // End region: keep everything after selection
+            const afterRange = document.createRange()
+            try { afterRange.setStart(selRange.endContainer, selRange.endOffset) } catch { afterRange.setStart(endRegion, 0) }
+            try { afterRange.setEnd(endRegion, endRegion.childNodes.length) } catch { /* noop */ }
+            const afterFrag = afterRange.cloneContents()
+            const afterWrap = document.createElement('div')
+            afterWrap.appendChild(afterFrag)
+            const endKey = endRegion.getAttribute('data-editable-region')
+
+            // Merge: keep the start region with before + after content combined
+            if (startKey) {
+              truncateRegions.push({
+                regionKey: startKey,
+                newContent: beforeWrap.innerHTML + afterWrap.innerHTML,
+              })
+            }
+            // Delete the end region entirely (its surviving content merged into start)
+            if (endKey && endKey !== startKey) {
+              deleteRegionKeys.push(endKey)
+            }
+          }
+
+          e.preventDefault()
+          onMultiBlockDeleteRef.current!({
+            deleteRegionKeys,
+            truncateRegions,
+            focusRegionKey: startRegion.getAttribute('data-editable-region') || undefined,
+          })
+          return true
+        }
+
         const ranges =
           typeof e.getTargetRanges === 'function' ? e.getTargetRanges() : []
         if (ranges.length > 0) {
@@ -1020,6 +1144,9 @@ export function ShadowDomViewer({
           const sa = regionElFor(sel?.anchorNode ?? null)
           const sb = regionElFor(sel?.focusNode ?? null)
           if (sa && sa === sb) return // live selection is within one region — allow
+
+          // Cross-region edit detected — try multi-block delete
+          if (tryMultiBlockDelete()) return
           e.preventDefault()
           return
         }
@@ -1028,7 +1155,11 @@ export function ShadowDomViewer({
         const sel = liveSelection()
         const a = regionElFor(sel?.anchorNode ?? null)
         const b = regionElFor(sel?.focusNode ?? null)
-        if (!a || a !== b) e.preventDefault()
+        if (!a || a !== b) {
+          // Cross-region edit detected — try multi-block delete
+          if (tryMultiBlockDelete()) return
+          e.preventDefault()
+        }
       })
 
       // Save safety net: depending on the browser, the `input` event for
@@ -1131,9 +1262,32 @@ export function ShadowDomViewer({
       }
     }
 
+    // Intercept Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z for structural undo/redo.
+    // Character-level undo is handled by the browser's native historyUndo
+    // (allowed through the beforeinput guard above). Structural operations
+    // (split, delete, type convert) go through server actions that replace
+    // the DOM wholesale, breaking the browser's undo stack. This handler
+    // lets document-viewer provide a custom undo stack for those ops.
+    const handleUndoRedo = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key !== 'z') return
+      if (e.shiftKey) {
+        if (onStructuralRedoRef.current?.()) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      } else {
+        if (onStructuralUndoRef.current?.()) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }
+    }
+    shadowRoot.addEventListener('keydown', handleUndoRedo)
+
     return () => {
       shadowRoot.removeEventListener('click', handleBlankCanvasClick)
       shadowRoot.removeEventListener('click', handleLinkClick)
+      shadowRoot.removeEventListener('keydown', handleUndoRedo)
     }
 
   // Only rebuild Shadow DOM when html changes (not on every regions update)

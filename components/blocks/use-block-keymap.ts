@@ -144,6 +144,24 @@ export function useBlockKeymap({
 
       const headHtml = htmlBeforeCaret(regionEl, range)
       const tailHtml = htmlAfterCaret(regionEl, range)
+
+      // Sanity: if both head and tail are empty but the region has
+      // visible content, the caret extraction failed. Abort and let
+      // the browser handle Enter as a default <br> rather than risk
+      // losing text.
+      const regionText = (regionEl.textContent ?? '').trim()
+      const headText = headHtml.replace(/<[^>]+>/g, '').trim()
+      const tailText = tailHtml.replace(/<[^>]+>/g, '').trim()
+      if (regionText.length > 0 && headText.length === 0 && tailText.length === 0) {
+        // Can't compute split safely — unstick by reverting the
+        // preventDefault so the browser inserts a default line break.
+        // (We already called preventDefault above, so we can't truly
+        // "undo" it — but returning without calling onSplit means no
+        // data-losing split happens. The downside is the Enter is
+        // swallowed, but that's better than wiping text.)
+        return
+      }
+
       const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
       void onSplit(regionKey, { headHtml, tailHtml })
     }

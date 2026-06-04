@@ -111,6 +111,10 @@ interface ChatPanelProps {
   /** Called after addComments tool creates review comments. The parent
    *  should refetch comments and open the comments panel. */
   onCommentsAdded?: () => void
+  /** The region the user's cursor is currently in (even without a text
+   *  selection). Passed to the API so Docsmith knows where the cursor
+   *  sits and can default insertBlocks placement accordingly. */
+  activeRegionKey?: string | null
 }
 
 export function ChatPanel({
@@ -121,6 +125,7 @@ export function ChatPanel({
   onEditApplied,
   onBlocksInserted,
   onCommentsAdded,
+  activeRegionKey,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -347,6 +352,7 @@ export function ChatPanel({
             documentId,
             documentContext,
             selection: selectionForSend,
+            activeRegionKey: activeRegionKey ?? undefined,
             sources: sourcesForSend,
           },
         },
@@ -739,6 +745,7 @@ export function ChatPanel({
                       documentId,
                       documentContext,
                       selection: activeSelection,
+                      activeRegionKey: activeRegionKey ?? undefined,
                     },
                   },
                 )

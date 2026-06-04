@@ -53,6 +53,10 @@ type ChatRequestBody = {
   // When present, we tell the model to default its actions to this
   // region. Cleared on the client when the chip is dismissed.
   selection?: { text: string; regionKey: string } | null
+  // Optional: the region the user's cursor is currently in (even
+  // without a text selection). Used as fallback insertion anchor when
+  // no explicit selection exists.
+  activeRegionKey?: string | null
   // Optional: attached context sources (other documents, URLs, sections).
   // Content is resolved server-side and injected into the system prompt.
   // Section content is pre-resolved client-side and sent inline.
@@ -75,7 +79,7 @@ export async function POST(req: Request) {
     return new Response('Invalid JSON body.', { status: 400 })
   }
 
-  const { messages, documentId, documentContext, selection, sources } = body
+  const { messages, documentId, documentContext, selection, sources, activeRegionKey } = body
   if (!documentId || !Array.isArray(messages) || !messages.length) {
     return new Response('Missing documentId or messages.', { status: 400 })
   }
@@ -159,6 +163,21 @@ export async function POST(req: Request) {
       ].join('\n')
     : ''
 
+  // Cursor position fallback — when there's no text selection but we know
+  // which region the user's caret is in, tell the model so it can default
+  // insertBlocks placement to the cursor location.
+  const cursorBlock = !selection?.text?.trim() && activeRegionKey
+    ? [
+        '',
+        '═══ CURSOR POSITION ═══',
+        `The user's cursor is currently in region: ${activeRegionKey}`,
+        `• insertBlocks.afterRegionKey should default to "${activeRegionKey}" unless the user explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
+        `• proposeEdits should also default to "${activeRegionKey}" when the user asks to edit "this block" or "here" without naming a specific block.`,
+        '═════════════════════════',
+        '',
+      ].join('\n')
+    : ''
+
   // ── Fetch persistent knowledge ──────────────────────────────────
   // Both fetches are cheap single-row lookups; run them in parallel.
   const [docKnowledge, accountKnowledge] = await Promise.all([
@@ -191,6 +210,7 @@ export async function POST(req: Request) {
     documentContext || '(empty document)',
     '---',
     selectionBlock,
+    cursorBlock,
     sourcesBlock,
     knowledgeBlock,
     'How to behave:',

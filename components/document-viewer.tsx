@@ -51,6 +51,7 @@ import {
   moveRegion,
   recordSharedDocument,
   redetectRegions,
+  restoreDocumentSnapshot,
   setRegionIndent,
   splitRegion,
   touchDocumentTimestamp,
@@ -203,6 +204,12 @@ function prefersMobilePresent(): boolean {
   )
 }
 
+interface UndoEntry {
+  htmlContent: string
+  regions: Array<{ region_key: string; content: string }>
+  focusRegionKey?: string
+}
+
 function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -316,6 +323,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
   const [activeBounds, setActiveBounds] = useState<DOMRect | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
+
+  // ── Structural undo/redo stack ──────────────────────────────────────
+  // Character-level undo is handled by the browser's native historyUndo
+  // (allowed through the beforeinput guard in ShadowDomViewer). But
+  // structural operations (split, delete, type convert, multi-block
+  // delete) replace the DOM wholesale via reloadDoc, breaking the
+  // browser's undo stack. This lightweight custom stack captures
+  // snapshots before those operations so Cmd+Z can restore them.
+  const undoStackRef = useRef<UndoEntry[]>([])
+  const redoStackRef = useRef<UndoEntry[]>([])
+  const lastStructuralOpRef = useRef<number>(0)
+
+  const pushUndo = useCallback(() => {
+    undoStackRef.current.push({
+      htmlContent: document.html_content,
+      regions: document.regions.map((r) => ({
+        region_key: r.region_key,
+        content: r.content,
+      })),
+      focusRegionKey: activeRegion ?? undefined,
+    })
+    redoStackRef.current = [] // clear redo on new action
+    if (undoStackRef.current.length > 30) undoStackRef.current.shift()
+    lastStructuralOpRef.current = Date.now()
+  }, [document.html_content, document.regions, activeRegion])
 
   // Auto-open the right surface for whichever deep-link param landed.
   // The demo doc is reachable from /learn (which is public), so the
@@ -1569,6 +1601,75 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     [document.id, document.html_content, reloadDoc],
   )
 
+  // ── Structural undo/redo handlers ─────────────────────────────────
+  const handleStructuralUndo = useCallback((): boolean => {
+    // Only intercept if a structural op happened recently (within 30s).
+    // Otherwise let the browser handle Cmd+Z for character-level undo.
+    if (Date.now() - lastStructuralOpRef.current > 30_000 && undoStackRef.current.length === 0) {
+      return false
+    }
+    const entry = undoStackRef.current.pop()
+    if (!entry) return false
+
+    // Push current state to redo before restoring
+    redoStackRef.current.push({
+      htmlContent: document.html_content,
+      regions: document.regions.map((r) => ({
+        region_key: r.region_key,
+        content: r.content,
+      })),
+      focusRegionKey: activeRegion ?? undefined,
+    })
+
+    // Optimistically restore local state
+    reloadDoc(entry.focusRegionKey, {
+      newHtml: entry.htmlContent,
+      newRegions: entry.regions,
+    })
+
+    // Background server sync
+    restoreDocumentSnapshot(document.id, entry.htmlContent, entry.regions).catch((e) => {
+      console.error('[document-viewer] structural undo server sync failed:', e)
+      toast.error('Undo sync failed — refreshing')
+      void getDocument(document.id).then((fresh) => {
+        if (fresh) setDocument(fresh)
+      })
+    })
+
+    return true
+  }, [document, activeRegion, reloadDoc])
+
+  const handleStructuralRedo = useCallback((): boolean => {
+    const entry = redoStackRef.current.pop()
+    if (!entry) return false
+
+    // Push current state to undo before restoring
+    undoStackRef.current.push({
+      htmlContent: document.html_content,
+      regions: document.regions.map((r) => ({
+        region_key: r.region_key,
+        content: r.content,
+      })),
+      focusRegionKey: activeRegion ?? undefined,
+    })
+    lastStructuralOpRef.current = Date.now()
+
+    reloadDoc(entry.focusRegionKey, {
+      newHtml: entry.htmlContent,
+      newRegions: entry.regions,
+    })
+
+    restoreDocumentSnapshot(document.id, entry.htmlContent, entry.regions).catch((e) => {
+      console.error('[document-viewer] structural redo server sync failed:', e)
+      toast.error('Redo sync failed — refreshing')
+      void getDocument(document.id).then((fresh) => {
+        if (fresh) setDocument(fresh)
+      })
+    })
+
+    return true
+  }, [document, activeRegion, reloadDoc])
+
   const handleMenuOpen = useCallback(
     (regionKey: string) => {
       // The "⋮" button is positioned right:-40px relative to the region's
@@ -1656,6 +1757,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       if (!blockMenu) return
       const { regionKey } = blockMenu
       setBlockMenu(null)
+      pushUndo()
       let mediaUrl: string | undefined
       let pendingImageFile: File | null = null
       if (type.id === 'image') {
@@ -1749,7 +1851,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         uploadImageInBackground(regionKey, pendingImageFile)
       }
     },
-    [blockMenu, document.id, reloadDoc, uploadImageInBackground],
+    [blockMenu, document.id, reloadDoc, uploadImageInBackground, pushUndo],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
@@ -2069,8 +2171,75 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     if (!blockMenu) return
     const { regionKey } = blockMenu
     setBlockMenu(null)
+    pushUndo()
     optimisticDelete(regionKey, false)
-  }, [blockMenu, optimisticDelete])
+  }, [blockMenu, optimisticDelete, pushUndo])
+
+  // Multi-block delete: removes fully selected regions, truncates
+  // partially selected regions, then reloads the document.
+  const handleMultiBlockDelete = useCallback(
+    (ops: {
+      deleteRegionKeys: string[]
+      truncateRegions: Array<{ regionKey: string; newContent: string }>
+      focusRegionKey?: string
+    }) => {
+      pushUndo()
+      const { deleteRegionKeys, truncateRegions, focusRegionKey } = ops
+      // Rewrite html_content client-side via DOMParser — same pattern
+      // as optimisticDelete but for multiple regions at once.
+      const currentHtml = document.html_content
+      let newHtml = currentHtml
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(currentHtml, 'text/html')
+        for (const key of deleteRegionKeys) {
+          const el = parsed.querySelector(
+            `[data-editable-region="${CSS.escape(key)}"]`,
+          )
+          if (el) {
+            const parent = el.parentElement
+            el.remove()
+            // Drop empty ul/ol wrappers
+            if (
+              parent &&
+              (parent.tagName === 'UL' || parent.tagName === 'OL') &&
+              parent.children.length === 0
+            ) {
+              parent.remove()
+            }
+          }
+        }
+        newHtml = parsed.documentElement.outerHTML
+      } catch (e) {
+        console.warn('[document-viewer] multi-block delete shell rewrite failed:', e)
+      }
+
+      // Build optimistic region patches
+      const newRegions = truncateRegions.map((t) => ({
+        region_key: t.regionKey,
+        content: t.newContent,
+      }))
+
+      reloadDoc(focusRegionKey, {
+        newHtml,
+        newRegions,
+        removedRegionKeys: deleteRegionKeys,
+      })
+
+      // Background server sync: delete removed regions, update truncated ones
+      for (const key of deleteRegionKeys) {
+        deleteRegion(document.id, key).catch((e) => {
+          console.error('[document-viewer] multi-block deleteRegion failed:', key, e)
+        })
+      }
+      for (const t of truncateRegions) {
+        updateRegion(document.id, t.regionKey, t.newContent).catch((e) => {
+          console.error('[document-viewer] multi-block updateRegion failed:', t.regionKey, e)
+        })
+      }
+    },
+    [document.id, document.html_content, reloadDoc, pushUndo],
+  )
 
   const handleMoveBlockUp = useCallback(async () => {
     if (!blockMenu) return
@@ -2315,6 +2484,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         return
       }
 
+      // Extra guard: if head is empty but original had content, we'd
+      // wipe the current block. This commonly happens when the caret
+      // position inside a heading can't be resolved reliably.
+      if (stripTags(parts.headHtml).trim() === '' && originalText.length > 0) {
+        console.error(
+          '[document-viewer] aborting split — headHtml is empty, would wipe block content:',
+          originalText.length, 'chars',
+        )
+        toast.error('Block split failed — try placing cursor differently')
+        return
+      }
+
+      pushUndo()
       perf.start('enter')
       // Optimistic split. We compute the new region's key client-side
       // (UUID is wide enough that collisions are vanishingly unlikely),
@@ -2434,7 +2616,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })
       perf.mark('enter', 'reload-dispatched')
     },
-    [document.id, document.html_content, document.regions, reloadDoc],
+    [document.id, document.html_content, document.regions, reloadDoc, pushUndo],
   )
 
   // Backspace on an empty block deletes it AND moves cursor to the
@@ -2442,9 +2624,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // instantly and the focus jumps without waiting for the server.
   const handleDeleteEmptyBlock = useCallback(
     (regionKey: string) => {
+      pushUndo()
       optimisticDelete(regionKey, true)
     },
-    [optimisticDelete],
+    [optimisticDelete, pushUndo],
   )
 
   // Empty-bullet/todo/quote + Enter → convert to paragraph (Notion
@@ -2456,6 +2639,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // anything visible changed.
   const handleExitListOnEnter = useCallback(
     (regionKey: string) => {
+      pushUndo()
       const currentHtml = document.html_content
       let newHtml: string | null = null
       try {
@@ -2550,7 +2734,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         })
       })()
     },
-    [document.id, document.html_content, reloadDoc],
+    [document.id, document.html_content, reloadDoc, pushUndo],
   )
 
   // Tab / Shift+Tab → bump the region's indent level.
@@ -3623,6 +3807,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onOrphanPlaceholder={handleOrphanPlaceholder}
               onPasteImage={handlePasteImage}
               onDropImages={handleDropImages}
+              onMultiBlockDelete={handleMultiBlockDelete}
+              onStructuralUndo={handleStructuralUndo}
+              onStructuralRedo={handleStructuralRedo}
             />
 
             {/* Block controls — only in editing mode */}
@@ -3703,6 +3890,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               documentId={document.id}
               documentTitle={document.title}
               currentSelection={currentSelection}
+              activeRegionKey={activeRegion}
               onClose={() => setActivePanel('none')}
               onEditApplied={handleRegionChange}
               onBlocksInserted={async () => {
