@@ -34,6 +34,13 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Authenticated users hitting the landing page → redirect to /documents
+  if (request.nextUrl.pathname === '/' && user) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/documents'
+    return NextResponse.redirect(url)
+  }
+
   // Protected routes - redirect to login if not authenticated
   // For now, we allow anonymous access to documents (they can be public)
   // Only protect specific routes like /settings

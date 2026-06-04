@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter, Source_Serif_4, JetBrains_Mono, Work_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
-import { AuthProvider } from '@/lib/auth-context'
+import { LazyAuthProvider } from '@/lib/lazy-auth-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { PageViewTracker } from '@/components/page-view-tracker'
 import { getShareBaseUrl } from '@/lib/share-url'
@@ -64,11 +64,11 @@ export default function RootLayout({
       className={`${inter.variable} ${sourceSerif.variable} ${jetbrainsMono.variable} ${workSans.variable} bg-background`}
     >
       <body className="font-sans antialiased">
-        <AuthProvider>
+        <LazyAuthProvider>
           {children}
           <Toaster />
           <PageViewTracker />
-        </AuthProvider>
+        </LazyAuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
