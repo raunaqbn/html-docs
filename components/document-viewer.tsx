@@ -2978,7 +2978,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 title="Google Docs export preview"
                 className="w-full"
                 style={{ height: '60vh', minHeight: '400px', background: 'white' }}
-                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1a1a1a}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}</style></head><body>${gdocsExport.html}</body></html>`}
+                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1a1a1a;max-width:100%;overflow-x:hidden;word-wrap:break-word}*{max-width:100%;box-sizing:border-box}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}pre,code{overflow-x:auto;white-space:pre-wrap;word-wrap:break-word}</style></head><body>${gdocsExport.html}</body></html>`}
               />
             </div>
           ) : (
