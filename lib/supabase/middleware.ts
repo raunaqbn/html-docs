@@ -1,10 +1,33 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+/**
+ * Routes that need the full getUser() call (session refresh + auth check).
+ * Everything else gets a fast pass-through — the page itself can call
+ * getUser() if it needs auth, but we don't block TTFB for it.
+ */
+const AUTH_REQUIRED_PREFIXES = ['/documents', '/settings', '/chat']
+
+function needsAuth(pathname: string): boolean {
+  // Homepage needs auth check for the redirect to /documents
+  if (pathname === '/') return true
+  return AUTH_REQUIRED_PREFIXES.some((p) => pathname.startsWith(p))
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   })
+
+  const pathname = request.nextUrl.pathname
+
+  // Public routes: skip the ~200ms getUser() call entirely.
+  // Pages like /site/*, /create, /artifacts, /learn, /agents, /developers
+  // don't need auth to render. If they need the user on the client side,
+  // the lazy AuthProvider handles it after hydration.
+  if (!needsAuth(pathname)) {
+    return supabaseResponse
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -29,25 +52,19 @@ export async function updateSession(request: NextRequest) {
     },
   )
 
-  // IMPORTANT: Always call getUser() to refresh session
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
   // Authenticated users hitting the landing page → redirect to /documents
-  if (request.nextUrl.pathname === '/' && user) {
+  if (pathname === '/' && user) {
     const url = request.nextUrl.clone()
     url.pathname = '/documents'
     return NextResponse.redirect(url)
   }
 
   // Protected routes - redirect to login if not authenticated
-  // For now, we allow anonymous access to documents (they can be public)
-  // Only protect specific routes like /settings
-  if (
-    request.nextUrl.pathname.startsWith('/settings') &&
-    !user
-  ) {
+  if (pathname.startsWith('/settings') && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     return NextResponse.redirect(url)

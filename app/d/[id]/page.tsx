@@ -68,18 +68,17 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
   // admin client internally so it's user-agnostic and CDN-friendly;
   // we still apply the visibility / token checks below before
   // rendering, so no private doc ever leaks.
-  const document = await getDocumentCached(id)
+  // Run doc fetch + auth in parallel to cut ~200ms of waterfall.
+  const supabase = await createClient()
+  const [document, { data: { user } }] = await Promise.all([
+    getDocumentCached(id),
+    supabase.auth.getUser(),
+  ])
 
   if (!document) {
     notFound()
   }
 
-  // Admins (per ADMIN_USER_EMAILS / ADMIN_USER_IDS) bypass visibility
-  // checks entirely so they can support users on private docs.
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
   const isAdminViewer = isAdmin(user)
   const isOwner = !!user?.id && document.owner_id === user.id
 

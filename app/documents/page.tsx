@@ -29,20 +29,23 @@ interface PageProps {
  * The ?tab= search param drives which view is shown. Defaults to "all".
  */
 export default async function DocumentsPage({ searchParams }: PageProps) {
+  // Run auth check and data fetches in parallel instead of sequentially.
+  // Middleware already refreshed the session, so getUser() here is just
+  // reading the cookie — but it still makes a Supabase API call. Running
+  // it in parallel with the document queries saves ~200ms of waterfall.
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const [{ data: { user } }, documents, sharedDocuments, params] = await Promise.all([
+    supabase.auth.getUser(),
+    getDocuments(),
+    getSharedWithMeDocuments(),
+    searchParams,
+  ])
 
   if (!user) {
     redirect('/')
   }
 
-  const { tab } = await searchParams
-  const activeTab = tab || 'all'
-
-  const [documents, sharedDocuments] = await Promise.all([
-    getDocuments(),
-    getSharedWithMeDocuments(),
-  ])
+  const activeTab = params.tab || 'all'
 
   const publishedDocuments = documents.filter(
     (doc) => doc.published_slug && doc.published_at

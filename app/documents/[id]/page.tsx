@@ -18,15 +18,15 @@ interface PageProps {
 }
 
 export default async function DocumentPage({ params, searchParams }: PageProps) {
-  const { id } = await params
-  const { claim } = await searchParams
+  const [{ id }, { claim }] = await Promise.all([params, searchParams])
 
+  // Run auth + doc fetch in parallel. Middleware already refreshed the
+  // session, so these can safely overlap.
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  // Use admin client to fetch the doc so RLS doesn't block collaborators
-  // from viewing private docs they've been invited to.
-  const document = await getDocumentCached(id)
+  const [{ data: { user } }, document] = await Promise.all([
+    supabase.auth.getUser(),
+    getDocumentCached(id),
+  ])
 
   // Anonymous users who saved a doc, then signed in / signed up, are bounced
   // back here with `?claim=true`. Transfer ownership before rendering so the
