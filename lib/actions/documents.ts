@@ -2,7 +2,6 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { db } from '@/lib/db'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 // Mermaid diagrams render client-side via the allowlisted CDN script.
@@ -1953,7 +1952,18 @@ export async function getDocuments() {
     return []
   }
 
-  return db.documents.listByOwner(user.id)
+  const { data: documents, error } = await supabase
+    .from('documents')
+    .select('*')
+    .eq('owner_id', user.id)
+    .order('updated_at', { ascending: false })
+
+  if (error) {
+    console.error('[v0] Get documents error:', error)
+    return []
+  }
+
+  return documents as Document[]
 }
 
 /**
@@ -2099,9 +2109,16 @@ const TAILWIND_CDN_PROBE = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']
  * read path; the user just gets the same broken-looking doc as before.
  */
 export async function getDocument(id: string): Promise<DocumentWithRegions | null> {
-  const document = await db.documents.getById(id)
-  if (!document) {
-    console.error('[v0] Get document error: not found', id)
+  const supabase = await createClient()
+
+  const { data: document, error: docError } = await supabase
+    .from('documents')
+    .select('*')
+    .eq('id', id)
+    .single()
+
+  if (docError || !document) {
+    console.error('[v0] Get document error:', docError)
     return null
   }
 
@@ -2112,13 +2129,18 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
     try {
       const migrated = await precompileTailwindForHtml(document.html_content)
       if (migrated !== document.html_content) {
-        // Best-effort persist; if the write fails we still serve the
-        // migrated HTML for this read.
-        try {
-          await db.documents.updateHtmlContent(id, migrated)
-          console.log(`[v0] auto-migrated tailwind for doc ${id}`)
-        } catch (writeError) {
+        // Persist via admin client so RLS / anonymous-doc edge cases don't
+        // block the migration. Best-effort; if the write fails we still
+        // serve the migrated HTML for this read.
+        const admin = createAdminClient()
+        const { error: writeError } = await admin
+          .from('documents')
+          .update({ html_content: migrated })
+          .eq('id', id)
+        if (writeError) {
           console.error('[v0] tailwind auto-migration persist failed:', writeError)
+        } else {
+          console.log(`[v0] auto-migrated tailwind for doc ${id}`)
         }
         document.html_content = migrated
       }
@@ -2133,7 +2155,7 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
 
   let regions: EditableRegion[] = []
   try {
-    regions = await db.regions.listByDocument(id)
+    regions = await fetchAllRegions<EditableRegion>(supabase, id, '*')
   } catch (regionsError) {
     console.error('[v0] Get regions error:', regionsError)
   }
@@ -2170,12 +2192,17 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
 export async function getDocumentCached(id: string): Promise<DocumentWithRegions | null> {
   const cached = unstable_cache(
     async () => {
-      const document = await db.documents.getById(id)
-      if (!document) return null
+      const admin = createAdminClient()
+      const { data: document, error: docError } = await admin
+        .from('documents')
+        .select('*')
+        .eq('id', id)
+        .single()
+      if (docError || !document) return null
 
       let regions: EditableRegion[] = []
       try {
-        regions = await db.regions.listByDocument(id)
+        regions = await fetchAllRegions<EditableRegion>(admin, id, '*')
       } catch (regionsError) {
         console.error('[v0] getDocumentCached regions error:', regionsError)
       }
@@ -2215,7 +2242,16 @@ export async function getDocumentByShareCode(
   code: string,
 ): Promise<DocumentWithRegions | null> {
   const resolveId = unstable_cache(
-    async () => db.documents.getIdByShareCode(code),
+    async () => {
+      const admin = createAdminClient()
+      const { data, error } = await admin
+        .from('documents')
+        .select('id')
+        .eq('share_code', code)
+        .single()
+      if (error || !data) return null
+      return data.id as string
+    },
     ['doc-id-by-share-code', code],
     { revalidate: 60, tags: [`share-code:${code}`] },
   )

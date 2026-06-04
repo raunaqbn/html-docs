@@ -18,7 +18,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { DefaultChatTransport, useChat } from '@/lib/llm/client'
+import { useChat } from '@ai-sdk/react'
+import { DefaultChatTransport } from 'ai'
 import {
   Sparkles,
   X,

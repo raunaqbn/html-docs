@@ -19,13 +19,8 @@
  * a reload.
  */
 
-import {
-  convertToModelMessages,
-  llm,
-  streamText,
-  tool,
-  type UIMessage,
-} from '@/lib/llm'
+import { openai } from '@ai-sdk/openai'
+import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -221,6 +216,8 @@ export async function POST(req: Request) {
     '- Ground every claim in the document. If the answer isn\'t there, say so plainly in one sentence.',
   ].join('\n')
 
+  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+
   // proposeEdits / insertBlocks are "client tools" with no execute() —
   // they're gated by the user's accept/reject card. The AI SDK still
   // requires every tool call to have a tool result before the NEXT
@@ -250,16 +247,17 @@ export async function POST(req: Request) {
     : undefined
 
   const result = streamText({
-    model: llm.getModel('chat'),
+    model: openai(model),
     system: systemPrompt,
     messages: convertToModelMessages(sanitizedMessages),
     onStepFinish,
     tools: {
-      // Provider-defined tool: the underlying SDK runs the search
-      // server-side (OpenAI Responses API on the public build). Unlike
-      // proposeEdits/insertBlocks this one executes and returns a real
-      // result, so backfillToolResults never has to synthesize output.
-      webSearch: llm.webSearchTool(),
+      // Provider-defined tool: OpenAI runs the search server-side via
+      // the Responses API (which `openai(model)` uses by default in
+      // @ai-sdk/openai v2). Unlike proposeEdits/insertBlocks this one
+      // executes and returns a real result, so backfillToolResults
+      // never has to synthesize an output for it.
+      webSearch: openai.tools.webSearch({}),
       proposeEdits: tool({
         description:
           'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of one or more blocks. Identify the target regionKey(s) yourself by reading the keyed document in the system prompt.',

@@ -9,12 +9,9 @@
  *
  * Both are injected into the chat system prompt so the AI follows them
  * on every turn without the user having to repeat themselves.
- *
- * Data access goes through `@/lib/db` (the adapter); auth still goes
- * through `@/lib/supabase/server` until the lib/auth adapter lands.
  */
 
-import { db } from '@/lib/db'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
 // ── Document Knowledge ──────────────────────────────────────────────
@@ -25,7 +22,17 @@ import { createClient } from '@/lib/supabase/server'
 export async function getDocumentKnowledge(
   documentId: string,
 ): Promise<string> {
-  return db.documents.getKnowledge(documentId)
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('documents')
+    .select('knowledge')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (error) {
+    console.error('[knowledge] getDocumentKnowledge failed:', error)
+    return ''
+  }
+  return (data?.knowledge as string) ?? ''
 }
 
 /**
@@ -42,19 +49,33 @@ export async function saveDocumentKnowledge(
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Not signed in.' }
 
-  const ownerId = await db.documents.getOwnerId(documentId)
-  if (!ownerId) return { ok: false, error: 'Document not found.' }
-  if (ownerId !== user.id) {
+  const admin = createAdminClient()
+
+  // Verify ownership
+  const { data: doc, error: lookupErr } = await admin
+    .from('documents')
+    .select('owner_id')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (lookupErr || !doc) {
+    return { ok: false, error: 'Document not found.' }
+  }
+  if (doc.owner_id !== user.id) {
     return { ok: false, error: 'Only the document owner can edit knowledge.' }
   }
 
-  try {
-    await db.documents.updateKnowledge(documentId, knowledge)
-    return { ok: true }
-  } catch (e) {
-    console.error('[knowledge] saveDocumentKnowledge failed:', e)
+  const { error: updateErr } = await admin
+    .from('documents')
+    .update({
+      knowledge: knowledge.trim() || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', documentId)
+  if (updateErr) {
+    console.error('[knowledge] saveDocumentKnowledge failed:', updateErr)
     return { ok: false, error: 'Could not save knowledge.' }
   }
+  return { ok: true }
 }
 
 // ── Account Knowledge ───────────────────────────────────────────────
@@ -68,7 +89,18 @@ export async function getAccountKnowledge(): Promise<string> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return ''
-  return db.accountKnowledge.get(user.id)
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('account_knowledge')
+    .select('content')
+    .eq('user_id', user.id)
+    .maybeSingle()
+  if (error) {
+    console.error('[knowledge] getAccountKnowledge failed:', error)
+    return ''
+  }
+  return (data?.content as string) ?? ''
 }
 
 /**
@@ -84,11 +116,18 @@ export async function saveAccountKnowledge(
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Not signed in.' }
 
-  try {
-    await db.accountKnowledge.upsert(user.id, content)
-    return { ok: true }
-  } catch (e) {
-    console.error('[knowledge] saveAccountKnowledge failed:', e)
+  const admin = createAdminClient()
+  const { error } = await admin.from('account_knowledge').upsert(
+    {
+      user_id: user.id,
+      content: content.trim(),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' },
+  )
+  if (error) {
+    console.error('[knowledge] saveAccountKnowledge failed:', error)
     return { ok: false, error: 'Could not save account knowledge.' }
   }
+  return { ok: true }
 }
