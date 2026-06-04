@@ -1023,10 +1023,16 @@ export function ShadowDomViewer({
           const inputType = e.inputType
           const isDelete = inputType.startsWith('delete')
           const isInsert = inputType === 'insertText' || inputType === 'insertParagraph' || inputType.startsWith('insertFrom')
-          if ((!isDelete && !isInsert) || !onMultiBlockDeleteRef.current) return false
+          if ((!isDelete && !isInsert) || !onMultiBlockDeleteRef.current) {
+            console.debug('[multi-block] bail: inputType=%s isDelete=%s isInsert=%s hasCallback=%s', inputType, isDelete, isInsert, !!onMultiBlockDeleteRef.current)
+            return false
+          }
 
           const sel = liveSelection()
-          if (!sel || sel.isCollapsed) return false
+          if (!sel || sel.isCollapsed) {
+            console.debug('[multi-block] bail: sel=%s collapsed=%s', !!sel, sel?.isCollapsed)
+            return false
+          }
 
           const allRegions = Array.from(
             contentHost!.querySelectorAll('[data-editable-region]')
@@ -1034,7 +1040,10 @@ export function ShadowDomViewer({
 
           const anchorRegion = regionElFor(sel.anchorNode)
           const focusRegion = regionElFor(sel.focusNode)
-          if (!anchorRegion || !focusRegion) return false
+          if (!anchorRegion || !focusRegion) {
+            console.debug('[multi-block] bail: anchorNode=%o focusNode=%o anchorRegion=%o focusRegion=%o', sel.anchorNode, sel.focusNode, anchorRegion, focusRegion)
+            return false
+          }
 
           const anchorIdx = allRegions.indexOf(anchorRegion)
           const focusIdx = allRegions.indexOf(focusRegion)
@@ -1132,7 +1141,10 @@ export function ShadowDomViewer({
             }
             region = a
           }
-          if (targetRangesOk) return // edit stays within one region — allow
+          if (targetRangesOk) {
+            console.debug('[beforeinput] target ranges OK — single region, allowing. region=%s inputType=%s', region?.getAttribute('data-editable-region'), e.inputType)
+            return // edit stays within one region — allow
+          }
 
           // Target-ranges resolution failed (containers may reference
           // the editing host rather than the region). For delete-type
@@ -1143,9 +1155,13 @@ export function ShadowDomViewer({
           const sel = liveSelection()
           const sa = regionElFor(sel?.anchorNode ?? null)
           const sb = regionElFor(sel?.focusNode ?? null)
-          if (sa && sa === sb) return // live selection is within one region — allow
+          if (sa && sa === sb) {
+            console.debug('[beforeinput] live sel in single region, allowing. region=%s inputType=%s', sa?.getAttribute('data-editable-region'), e.inputType)
+            return // live selection is within one region — allow
+          }
 
           // Cross-region edit detected — try multi-block delete
+          console.debug('[beforeinput] cross-region detected via target ranges. sa=%s sb=%s inputType=%s', sa?.getAttribute('data-editable-region'), sb?.getAttribute('data-editable-region'), e.inputType)
           if (tryMultiBlockDelete()) return
           e.preventDefault()
           return
@@ -1270,13 +1286,16 @@ export function ShadowDomViewer({
     // lets document-viewer provide a custom undo stack for those ops.
     const handleUndoRedo = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'z') return
+      console.debug('[undo/redo] key=%s shift=%s hasUndo=%s hasRedo=%s', e.key, e.shiftKey, !!onStructuralUndoRef.current, !!onStructuralRedoRef.current)
       if (e.shiftKey) {
         if (onStructuralRedoRef.current?.()) {
+          console.debug('[undo/redo] structural redo handled')
           e.preventDefault()
           e.stopPropagation()
         }
       } else {
         if (onStructuralUndoRef.current?.()) {
+          console.debug('[undo/redo] structural undo handled')
           e.preventDefault()
           e.stopPropagation()
         }
