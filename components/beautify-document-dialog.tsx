@@ -53,7 +53,7 @@ export function BeautifyDocumentDialog({
     <Dialog open={open} onOpenChange={(next: boolean) => {
       if (!isTransforming) onOpenChange(next)
     }}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Wand2 className="size-5" />

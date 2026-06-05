@@ -20,6 +20,12 @@ export function ArtifactsHeader() {
             >
               Create
             </Link>
+            <Link
+              href="/convert"
+              className="text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
+            >
+              Convert
+            </Link>
             <UserMenu />
           </div>
         </div>

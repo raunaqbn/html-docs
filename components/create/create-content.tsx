@@ -475,6 +475,9 @@ export function CreateContent() {
             <Link href="/create" className={NAV_LINK_ACTIVE} aria-current="page">
               Create
             </Link>
+            <Link href="/convert" className={NAV_LINK}>
+              Convert
+            </Link>
             <Link href="/artifacts" className={NAV_LINK}>
               Artifacts
             </Link>

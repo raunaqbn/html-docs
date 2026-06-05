@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen } from 'lucide-react'
+import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -14,6 +14,7 @@ import {
 const NAV_ITEMS = [
   { href: '/documents', label: 'My documents', icon: FolderOpen },
   { href: '/create', label: 'Create', icon: PenLine },
+  { href: '/convert', label: 'Convert', icon: ArrowRightLeft },
   { href: '/artifacts', label: 'Artifacts', icon: Newspaper },
   { href: '/developers', label: 'Developers', icon: Code },
 ]

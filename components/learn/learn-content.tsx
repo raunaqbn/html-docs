@@ -63,6 +63,9 @@ export function LearnContent() {
             <Link href="/agents" className={NAV_LINK}>
               For agents
             </Link>
+            <Link href="/convert" className={NAV_LINK}>
+              Convert
+            </Link>
             <Link href="/artifacts" className={NAV_LINK}>
               Artifacts
             </Link>

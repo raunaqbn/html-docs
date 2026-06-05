@@ -312,6 +312,12 @@ export function LandingPage() {
               Create
             </Link>
             <Link
+              href="/convert"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+            >
+              Convert
+            </Link>
+            <Link
               href="/artifacts"
               className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
