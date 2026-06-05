@@ -3027,7 +3027,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           if (!open) handleGdocsCancel()
         }}
       >
-        <DialogContent className="max-w-7xl max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-7xl sm:max-w-7xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>
               {gdocsExport ? 'Ready for Google Docs' : 'Re-authoring for Google Docs…'}
