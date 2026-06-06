@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** How often (ms) to flush buffered audio chunks to the consumer.
- *  15 s gives Whisper enough context to produce accurate, complete
- *  sentences without eating words at chunk boundaries. */
-const FLUSH_INTERVAL_MS = 15_000
+/** How often (ms) to restart the recorder and flush a chunk.
+ *  15 s gives Whisper enough context for complete sentences. */
+const CHUNK_DURATION_MS = 15_000
 
 /** Preferred MIME types in order. Whisper accepts all of these. */
 const MIME_CANDIDATES = [
@@ -20,7 +19,7 @@ function pickMimeType(): string {
   for (const mime of MIME_CANDIDATES) {
     if (MediaRecorder.isTypeSupported(mime)) return mime
   }
-  return 'audio/webm' // last resort
+  return 'audio/webm'
 }
 
 export interface AudioRecorderState {
@@ -40,17 +39,21 @@ export interface AudioRecorderActions {
 }
 
 interface UseAudioRecorderOpts {
-  /** Called every ~7 s with a complete audio blob ready for upload. */
+  /** Called with a complete audio blob ready for upload. */
   onChunkReady: (blob: Blob, chunkIndex: number) => void
 }
 
 /**
  * React hook wrapping the browser MediaRecorder API.
  *
- * Captures microphone audio, buffers chunks internally, and flushes a
- * single blob to `onChunkReady` every ~7 seconds. Handles MIME type
- * negotiation (webm → mp4 fallback for Safari), mic permissions, and
- * cleanup on unmount.
+ * Strategy: instead of buffering ondataavailable chunks and flushing
+ * on an interval (which proved fragile — the interval dies silently
+ * in some browsers after the first cycle), we **stop and restart**
+ * the MediaRecorder every CHUNK_DURATION_MS. Each stop produces a
+ * complete, self-contained audio file via the onstop handler. The
+ * stream stays alive across restarts so the mic indicator persists.
+ *
+ * This is the same approach Otter.ai and similar tools use.
  */
 export function useAudioRecorder({
   onChunkReady,
@@ -60,27 +63,67 @@ export function useAudioRecorder({
   const [duration, setDuration] = useState(0)
   const [error, setError] = useState<string | null>(null)
 
-  const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
-  const bufferRef = useRef<Blob[]>([])
   const chunkIndexRef = useRef(0)
-  const flushTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const cycleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const mimeRef = useRef(pickMimeType())
   const onChunkReadyRef = useRef(onChunkReady)
+  const isRecordingRef = useRef(false)
+  const isPausedRef = useRef(false)
+  const activeRecorderRef = useRef<MediaRecorder | null>(null)
   onChunkReadyRef.current = onChunkReady
 
-  // Flush buffered audio chunks into a single blob and hand to consumer.
-  const flush = useCallback(() => {
-    const chunks = bufferRef.current
-    if (chunks.length === 0) return
-    const blob = new Blob(chunks, { type: mimeRef.current })
-    bufferRef.current = []
-    // Skip tiny blobs — they're usually just silence/noise and Whisper
-    // returns empty text for them. 5KB is ~0.3s of opus audio.
-    if (blob.size < 5000) return
-    const idx = chunkIndexRef.current++
-    onChunkReadyRef.current(blob, idx)
+  /**
+   * Start a single recording cycle: create a fresh MediaRecorder on
+   * the existing stream, record for CHUNK_DURATION_MS, then fire
+   * onChunkReady with the resulting blob and schedule the next cycle.
+   */
+  const runCycle = useCallback(() => {
+    const stream = streamRef.current
+    if (!stream || !isRecordingRef.current) return
+
+    const mime = mimeRef.current
+    let recorder: MediaRecorder
+    try {
+      recorder = new MediaRecorder(stream, { mimeType: mime })
+    } catch (e) {
+      console.error('[audio-recorder] failed to create MediaRecorder:', e)
+      return
+    }
+    activeRecorderRef.current = recorder
+
+    const chunks: Blob[] = []
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data)
+    }
+
+    recorder.onstop = () => {
+      activeRecorderRef.current = null
+      if (chunks.length === 0) return
+      const blob = new Blob(chunks, { type: mime })
+      // Skip tiny blobs (< 5KB) — just silence/noise
+      if (blob.size < 5000) return
+      const idx = chunkIndexRef.current++
+      onChunkReadyRef.current(blob, idx)
+    }
+
+    recorder.onerror = (e) => {
+      console.error('[audio-recorder] MediaRecorder error:', e)
+    }
+
+    recorder.start()
+
+    // Schedule stop after CHUNK_DURATION_MS → onstop fires → next cycle
+    cycleTimerRef.current = setTimeout(() => {
+      if (recorder.state === 'recording') {
+        recorder.stop()
+      }
+      // Schedule next cycle (if still recording and not paused)
+      if (isRecordingRef.current && !isPausedRef.current) {
+        runCycle()
+      }
+    }, CHUNK_DURATION_MS)
   }, [])
 
   const start = useCallback(async () => {
@@ -88,38 +131,22 @@ export function useAudioRecorder({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
-
-      const mime = pickMimeType()
-      mimeRef.current = mime
-      const recorder = new MediaRecorder(stream, { mimeType: mime })
-      recorderRef.current = recorder
-
-      bufferRef.current = []
+      mimeRef.current = pickMimeType()
       chunkIndexRef.current = 0
+      isRecordingRef.current = true
+      isPausedRef.current = false
 
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) bufferRef.current.push(e.data)
-      }
-
-      recorder.onerror = (e) => {
-        console.error('[audio-recorder] MediaRecorder error:', e)
-        setError('Recording error. Please try again.')
-      }
-
-      // Collect data every second so we have fine-grained chunks to
-      // assemble into ~15 s blobs.
-      recorder.start(1000)
       setIsRecording(true)
       setIsPaused(false)
       setDuration(0)
 
-      // Flush every FLUSH_INTERVAL_MS
-      flushTimerRef.current = setInterval(flush, FLUSH_INTERVAL_MS)
-
-      // Duration ticker — every second
+      // Duration ticker
       tickTimerRef.current = setInterval(() => {
         setDuration((d) => d + 1)
       }, 1000)
+
+      // Start the first recording cycle
+      runCycle()
     } catch (err) {
       const e = err as DOMException | Error
       if (e.name === 'NotAllowedError') {
@@ -130,62 +157,85 @@ export function useAudioRecorder({
         setError(e.message || 'Could not start recording.')
       }
     }
-  }, [flush])
+  }, [runCycle])
 
   const stop = useCallback(() => {
-    const recorder = recorderRef.current
-    if (recorder && recorder.state !== 'inactive') {
-      recorder.stop()
-    }
-    // Flush any remaining buffered audio
-    flush()
+    isRecordingRef.current = false
+    isPausedRef.current = false
 
-    // Stop all tracks to release the microphone
+    // Stop the current cycle timer
+    if (cycleTimerRef.current) {
+      clearTimeout(cycleTimerRef.current)
+      cycleTimerRef.current = null
+    }
+
+    // Stop the active recorder — this triggers onstop which flushes
+    // the final chunk
+    const rec = activeRecorderRef.current
+    if (rec && rec.state !== 'inactive') {
+      rec.stop()
+    }
+
+    // Stop the tick timer
+    if (tickTimerRef.current) {
+      clearInterval(tickTimerRef.current)
+      tickTimerRef.current = null
+    }
+
+    // Release the microphone
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
-    recorderRef.current = null
-
-    if (flushTimerRef.current) clearInterval(flushTimerRef.current)
-    if (tickTimerRef.current) clearInterval(tickTimerRef.current)
-    flushTimerRef.current = null
-    tickTimerRef.current = null
 
     setIsRecording(false)
     setIsPaused(false)
-  }, [flush])
+  }, [])
 
   const pause = useCallback(() => {
-    const recorder = recorderRef.current
-    if (recorder && recorder.state === 'recording') {
-      recorder.pause()
-      setIsPaused(true)
-      // Pause the duration ticker
-      if (tickTimerRef.current) {
-        clearInterval(tickTimerRef.current)
-        tickTimerRef.current = null
-      }
+    isPausedRef.current = true
+
+    // Stop the cycle timer — no new cycles while paused
+    if (cycleTimerRef.current) {
+      clearTimeout(cycleTimerRef.current)
+      cycleTimerRef.current = null
     }
+
+    // Stop the active recorder to flush current audio
+    const rec = activeRecorderRef.current
+    if (rec && rec.state === 'recording') {
+      rec.stop()
+    }
+
+    // Pause the duration ticker
+    if (tickTimerRef.current) {
+      clearInterval(tickTimerRef.current)
+      tickTimerRef.current = null
+    }
+
+    setIsPaused(true)
   }, [])
 
   const resume = useCallback(() => {
-    const recorder = recorderRef.current
-    if (recorder && recorder.state === 'paused') {
-      recorder.resume()
-      setIsPaused(false)
-      // Resume the duration ticker
-      tickTimerRef.current = setInterval(() => {
-        setDuration((d) => d + 1)
-      }, 1000)
-    }
-  }, [])
+    isPausedRef.current = false
+    setIsPaused(false)
 
-  // Cleanup on unmount — release mic, clear timers
+    // Restart the duration ticker
+    tickTimerRef.current = setInterval(() => {
+      setDuration((d) => d + 1)
+    }, 1000)
+
+    // Start a new recording cycle
+    runCycle()
+  }, [runCycle])
+
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      recorderRef.current?.stop()
-      streamRef.current?.getTracks().forEach((t) => t.stop())
-      if (flushTimerRef.current) clearInterval(flushTimerRef.current)
+      isRecordingRef.current = false
+      if (cycleTimerRef.current) clearTimeout(cycleTimerRef.current)
       if (tickTimerRef.current) clearInterval(tickTimerRef.current)
+      const rec = activeRecorderRef.current
+      if (rec && rec.state !== 'inactive') rec.stop()
+      streamRef.current?.getTracks().forEach((t) => t.stop())
     }
   }, [])
 
