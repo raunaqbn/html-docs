@@ -474,29 +474,64 @@ export function ShadowDomViewer({
           font-style: italic;
         }
         
-        /* Code block specific styles for editing - only pre blocks should be block-level */
+        /* Code block — monospace on a tinted surface with padding + border,
+           so it actually reads as code (GitHub / Notion style) rather than
+           plain text. */
         pre[data-editable-region] {
           white-space: pre-wrap;
           word-wrap: break-word;
           display: block;
-          min-height: 2em;
+          min-height: 2.4em;
+          font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+            "Cascadia Code", Consolas, monospace;
+          font-size: 13.5px;
+          line-height: 1.55;
+          background: hsl(30 12% 95%);
+          color: hsl(20 22% 16%);
+          padding: 14px 16px;
+          border: 1px solid rgba(55, 53, 47, 0.12);
+          border-radius: 8px;
+          overflow-x: auto;
+          tab-size: 2;
+          -moz-tab-size: 2;
         }
-        
-        /* Inline code elements should remain inline */
-        code[data-editable-region] {
+
+        /* Keep the code surface while editing — the generic blue focus/active
+           tint (higher specificity) would otherwise wash the code block out. */
+        pre[data-editable-region]:focus,
+        pre[data-editable-region].active {
+          background: hsl(30 12% 95%);
+        }
+
+        /* The <code> inside a code block fills it and inherits the mono font. */
+        pre[data-editable-region] code,
+        pre code[data-editable-region] {
+          display: block;
+          min-height: 1.55em;
+          font-family: inherit;
+          font-size: inherit;
+          background: none;
+          padding: 0;
           white-space: pre-wrap;
           word-wrap: break-word;
+        }
+
+        /* Inline code (not inside a <pre>) — a subtle chip. */
+        code[data-editable-region] {
           display: inline;
+          white-space: pre-wrap;
+          word-wrap: break-word;
         }
-        
-        /* Only pre > code should be block for code blocks */
-        pre code[data-editable-region],
-        pre[data-editable-region] code {
-          display: block;
-          min-height: 2em;
+        .shadow-content :not(pre) > code:not([data-editable-region]),
+        code[data-editable-region]:not(pre code) {
+          font-family: "SF Mono", ui-monospace, Menlo, Monaco, monospace;
+          font-size: 0.875em;
+          background: rgba(55, 53, 47, 0.06);
+          padding: 0.12em 0.34em;
+          border-radius: 4px;
         }
-        
-        /* Ensure code blocks have proper cursor */
+
+        /* Ensure code blocks have a text cursor */
         pre[data-editable-region]:hover,
         code[data-editable-region]:hover {
           cursor: text;

@@ -43,6 +43,17 @@ interface UseBlockKeymapOpts {
    * region (li, todo). Caller persists indent level via setRegionIndent.
    */
   onIndent?: (regionKey: string, direction: 'in' | 'out') => void | Promise<void>
+  /**
+   * Called when the user presses Enter on a blank trailing line inside a
+   * code block (<pre>) — Notion behavior: exit the code block and continue
+   * as a regular paragraph below. `trimmedContent` is the code block's inner
+   * HTML with the triggering blank line removed, so the caller can persist
+   * it before inserting + focusing the new paragraph.
+   */
+  onExitCodeOnEnter?: (
+    regionKey: string,
+    trimmedContent: string,
+  ) => void | Promise<void>
 }
 
 // Tags that get smart-Enter (split-into-sibling) behavior. Anything in
@@ -81,6 +92,7 @@ export function useBlockKeymap({
   onDeleteEmptyBlock,
   onExitListOnEnter,
   onIndent,
+  onExitCodeOnEnter,
 }: UseBlockKeymapOpts) {
   useEffect(() => {
     if (!enabled || !shadowRoot) return
@@ -121,6 +133,31 @@ export function useBlockKeymap({
           if (splitEl && regionEl) break
         }
         node = node.parentNode
+      }
+
+      // Code block (<pre>): Enter inserts a newline like any editor; pressing
+      // Enter again on a blank trailing line exits the code block and starts
+      // a paragraph below (Notion behavior). <pre> isn't a SPLIT_TAG, so
+      // without this it would just accumulate newlines forever.
+      if (regionEl && regionEl.tagName === 'PRE') {
+        const after = htmlAfterCaret(regionEl, range).replace(/<[^>]+>/g, '')
+        const full = regionEl.textContent ?? ''
+        const caretAtEnd = after.length === 0
+        if (caretAtEnd && /\n[ \t]*$/.test(full)) {
+          e.preventDefault()
+          e.stopPropagation()
+          // Drop the triggering blank line from the live code text.
+          const codeEl =
+            (regionEl.querySelector('code') as HTMLElement | null) ?? regionEl
+          codeEl.textContent = (codeEl.textContent ?? '').replace(
+            /[\r\n]+[ \t]*$/,
+            '',
+          )
+          const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
+          void onExitCodeOnEnter?.(regionKey, regionEl.innerHTML)
+        }
+        // Either way, never run the split path for code blocks.
+        return
       }
 
       if (!splitEl || !regionEl || splitEl !== regionEl) return
@@ -291,7 +328,7 @@ export function useBlockKeymap({
 
     shadowRoot.addEventListener('keydown', onKeyDown)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown)
-  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onExitListOnEnter, onIndent])
+  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onExitListOnEnter, onIndent, onExitCodeOnEnter])
 }
 
 // Whether arrow nav / backspace-prev should consider this region as

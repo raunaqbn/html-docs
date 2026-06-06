@@ -3178,6 +3178,52 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     [document.id],
   )
 
+  // Exit a code block on a blank trailing Enter: persist the code minus the
+  // blank line, insert an empty paragraph after, and focus it. Mirrors the
+  // optimistic insert pattern used by handleEnterSplit.
+  const handleExitCodeOnEnter = useCallback(
+    (regionKey: string, trimmedContent: string) => {
+      pushUndo()
+      const newKey = `region-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8)}`
+      const currentHtml = document.html_content
+      let newHtml: string | null = null
+      try {
+        const parsed = new window.DOMParser().parseFromString(currentHtml, 'text/html')
+        const target = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        ) as HTMLElement | null
+        if (target) {
+          const p = parsed.createElement('p')
+          p.setAttribute('data-editable-region', newKey)
+          p.innerHTML = `{{${newKey}}}`
+          target.after(p)
+          newHtml = parsed.documentElement.outerHTML
+        }
+      } catch (e) {
+        console.warn('[document-viewer] code-exit optimistic shell failed:', e)
+      }
+      if (!newHtml) return
+
+      reloadDoc(newKey, {
+        newHtml,
+        newRegions: [
+          { region_key: regionKey, content: trimmedContent },
+          { region_key: newKey, content: '' },
+        ],
+      })
+
+      // Background persistence: trim the code row + create the paragraph row
+      // (clientKey = newKey so the server matches our optimistic key).
+      void updateRegion(document.id, regionKey, trimmedContent).catch((e) =>
+        console.error('[document-viewer] code-exit updateRegion failed:', e),
+      )
+      void insertEmptyRegion(document.id, regionKey, 'p', newKey).catch((e) =>
+        console.error('[document-viewer] code-exit insertEmptyRegion failed:', e),
+      )
+    },
+    [document.id, document.html_content, reloadDoc, pushUndo],
+  )
+
   useBlockKeymap({
     shadowRoot,
     enabled: slashEnabled,
@@ -3185,6 +3231,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     onDeleteEmptyBlock: handleDeleteEmptyBlock,
     onExitListOnEnter: handleExitListOnEnter,
     onIndent: handleIndent,
+    onExitCodeOnEnter: handleExitCodeOnEnter,
   })
 
   return (
