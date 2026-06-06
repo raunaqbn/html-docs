@@ -94,6 +94,7 @@ import { BeautifyDocumentDialog } from '@/components/beautify-document-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
+import { COLLAB_BACKEND } from '@/lib/collab-backend'
 // Liveblocks broadcast/listener hooks were used for cross-session comment
 // and region sync, both of which were causing tab-process crashes via
 // self-echo. Re-import when adding back collaborative features.
@@ -850,6 +851,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   // Use collaborative sync for real-time editing
   const { broadcastChange } = useCollaborativeRegions({
+    documentId: document.id,
     regions: regionsMap,
     onRemoteChange: handleRemoteChange,
   })
@@ -4046,9 +4048,24 @@ function CollaborativeCursors({ containerRef }: { containerRef: React.RefObject<
 }
 
 export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
+  // Supabase backend: no Liveblocks Room. Region sync runs over Supabase
+  // Realtime (see useSupabaseRegions, selected by COLLAB_BACKEND). The
+  // Liveblocks-only presence UI (live cursors / avatars) is disabled by
+  // passing collaborative={false}, so none of the presence hooks — which
+  // would throw outside a Room — ever mount.
+  if (COLLAB_BACKEND === 'supabase') {
+    return (
+      <DocumentViewerContent
+        document={document}
+        isShared={isShared}
+        collaborative={false}
+      />
+    )
+  }
+
+  // Liveblocks backend: wrap in a Room so useCollaborativeRegions'
+  // Liveblocks storage hooks (and the presence UI) have a provider.
   // Determine whether to show collaboration UI (cursors, avatars).
-  // Always wrap in Room because useCollaborativeRegions (Liveblocks
-  // storage hooks) is called unconditionally inside DocumentViewerContent.
   const showCollabUI =
     isShared ||
     document.visibility !== 'private' ||

@@ -49,9 +49,14 @@ The core concept: imported HTML is split into independently editable **regions**
 - `/d/[id]` — Public/shared document view
 - `/auth/login`, `/auth/sign-up` — Auth pages (Supabase OAuth)
 
-### Real-Time Collaboration (Liveblocks)
+### Real-Time Collaboration (pluggable backend)
 
-Presence tracks cursor position, selected region, user name/color. Storage is a `LiveMap` of region_key → content. Room ID equals the document ID. Auth endpoint at `/api/liveblocks-auth`.
+Region sync has two interchangeable backends, selected at module load by `COLLAB_BACKEND` in `lib/collab-backend.ts` (env: `NEXT_PUBLIC_COLLAB_BACKEND`, default `supabase`, set to `liveblocks` to switch back):
+
+- **`supabase`** (default) — `hooks/use-supabase-regions.ts` subscribes to `postgres_changes` on `editable_regions` (filtered by `document_id`). Persistence already flows through `updateRegion`, so the DB write is what fans out to peers; the hook only suppresses the echo of its own write. No Liveblocks Room is mounted. Live cursors/avatars (Liveblocks-only today) are disabled in this mode. **Requires `editable_regions` in the `supabase_realtime` publication** — run `scripts/sql/editable_regions_realtime.sql`.
+- **`liveblocks`** — `hooks/use-liveblocks-regions.ts` uses Room + `LiveMap` storage and adds presence (cursor position, selected region, name/color). Room ID = `document-<id>`. Auth endpoint at `/api/liveblocks-auth`.
+
+`hooks/use-collaborative-regions.ts` is the dispatcher; both impls share one signature. The chosen hook is a stable binding (rules-of-hooks safe). `DocumentViewer` only mounts `<Room>` and the presence UI in liveblocks mode.
 
 ### Database (Supabase PostgreSQL)
 
@@ -69,6 +74,8 @@ Documents can have 1000+ regions. Supabase caps query results at 1000 rows. Alwa
 ## Environment Variables
 
 Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `LIVEBLOCKS_SECRET_KEY`, `POSTGRES_URL`. Stored in `.env.local` (never committed).
+
+Optional: `NEXT_PUBLIC_COLLAB_BACKEND` — `supabase` (default) or `liveblocks`. Selects the real-time region-sync backend (see Real-Time Collaboration). `LIVEBLOCKS_SECRET_KEY` is only needed when set to `liveblocks`.
 
 ## Build Notes
 
