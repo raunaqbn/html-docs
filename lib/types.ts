@@ -119,3 +119,23 @@ export interface AppendixFile {
   created_by: string | null
   created_at: string
 }
+
+export interface TranscriptionSession {
+  id: string
+  document_id: string
+  status: 'recording' | 'paused' | 'stopped' | 'cleaned'
+  started_at: string
+  stopped_at: string | null
+  user_id: string | null
+  created_at: string
+}
+
+export interface TranscriptionSegment {
+  id: string
+  session_id: string
+  document_id: string
+  segment_index: number
+  raw_text: string
+  region_key: string | null
+  created_at: string
+}

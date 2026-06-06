@@ -68,6 +68,9 @@ import { htmlToMarkdown } from '@/lib/export/markdown'
 import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
 import { EditableTitle, type EditableTitleHandle } from '@/components/editable-title'
 import { Sparkles, MoreVertical } from 'lucide-react'
+import { Mic } from 'lucide-react'
+import { TranscriptionPanel } from '@/components/transcription/transcription-panel'
+import { useAudioRecorder } from '@/hooks/use-audio-recorder'
 import {
   Drawer,
   DrawerContent,
@@ -116,7 +119,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine'
+type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine' | 'transcription'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -467,12 +470,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     chat: 384,
     appendix: 384,
     refine: 400,
+    transcription: 420,
   })
   useEffect(() => {
     if (typeof window === 'undefined') return
     const next: Record<PanelType, number> = { ...panelWidths }
     let changed = false
-    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine'] as const) {
+    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine', 'transcription'] as const) {
       const raw = window.localStorage.getItem(`html-docs:panel-width:${type}`)
       const parsed = raw ? parseInt(raw, 10) : NaN
       if (Number.isFinite(parsed) && parsed >= 320 && parsed <= 720) {
@@ -490,6 +494,189 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       window.localStorage.setItem(`html-docs:panel-width:${type}`, String(w))
     }
   }, [])
+
+  // ── Transcription ──────────────────────────────────────────────────
+  // The recorder hook lives here (not in the panel) so switching panels
+  // doesn't interrupt an active recording.
+  const [transcriptionSessionId, setTranscriptionSessionId] = useState<string | null>(null)
+  const lastTranscriptionRegionRef = useRef<string | null>(null)
+  const transcriptionQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const transcriptionPanelAddSegmentRef = useRef<((text: string, regionKey: string | null) => void) | null>(null)
+
+  const handleChunkReady = useCallback(
+    (blob: Blob, chunkIndex: number) => {
+      if (!transcriptionSessionId) return
+      const docId = document.id
+      const sessId = transcriptionSessionId
+      // Queue sequentially to avoid race conditions on optimistic inserts
+      transcriptionQueueRef.current = transcriptionQueueRef.current.then(async () => {
+        try {
+          const form = new FormData()
+          form.append('audio', blob, 'audio.webm')
+          form.append('documentId', docId)
+          form.append('sessionId', sessId)
+          form.append('segmentIndex', String(chunkIndex))
+
+          const res = await fetch('/api/transcribe', { method: 'POST', body: form })
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({})) as { error?: string }
+            console.error('[transcription] chunk failed:', data.error)
+            return
+          }
+          const { text } = (await res.json()) as { text: string }
+          if (!text) return
+
+          // Generate a region key and insert into the document
+          const newKey = `region-${crypto.randomUUID().slice(0, 8)}`
+
+          // Find the last region in the document to insert after.
+          // Use lastTranscriptionRegionRef if we have one, otherwise
+          // find the last editable region in the shell.
+          const afterKey = lastTranscriptionRegionRef.current || (() => {
+            const parser = new DOMParser()
+            const parsed = parser.parseFromString(document.html_content, 'text/html')
+            const allRegions = parsed.querySelectorAll('[data-editable-region]')
+            if (allRegions.length === 0) return null
+            return allRegions[allRegions.length - 1].getAttribute('data-editable-region')
+          })()
+
+          if (!afterKey) return
+          lastTranscriptionRegionRef.current = newKey
+
+          // Optimistic insert: append a <p> after the anchor
+          setDocument((prev) => {
+            const parser = new DOMParser()
+            const parsed = parser.parseFromString(prev.html_content, 'text/html')
+            const anchor = parsed.querySelector(`[data-editable-region="${CSS.escape(afterKey)}"]`)
+            if (!anchor) return prev
+            const newEl = parsed.createElement('p')
+            newEl.setAttribute('data-editable-region', newKey)
+            newEl.textContent = `{{${newKey}}}`
+            anchor.after(newEl)
+
+            const newHtml = parsed.documentElement.outerHTML
+            const newRegion = {
+              id: `optimistic-${newKey}`,
+              document_id: prev.id,
+              region_key: newKey,
+              content: text,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            }
+            return {
+              ...prev,
+              html_content: newHtml,
+              regions: [...prev.regions, newRegion],
+            }
+          })
+
+          // Tell the panel about the new segment
+          transcriptionPanelAddSegmentRef.current?.(text, newKey)
+
+          // Background persist
+          insertEmptyRegion(docId, afterKey, 'p', newKey).then(() => {
+            updateRegion(docId, newKey, text)
+          }).catch((e) => console.error('[transcription] persist error:', e))
+        } catch (e) {
+          console.error('[transcription] chunk handler error:', e)
+        }
+      })
+    },
+    [transcriptionSessionId, document.id, document.html_content],
+  )
+
+  const recorder = useAudioRecorder({ onChunkReady: handleChunkReady })
+
+  const handleTranscriptionReplaceRegions = useCallback(
+    (removeKeys: string[], newBlocks: Array<{ tag: string; html: string }>) => {
+      // Build new regions and HTML, then apply optimistically
+      const newRegions: Array<{ region_key: string; content: string }> = []
+
+      setDocument((prev) => {
+        const parser = new DOMParser()
+        const parsed = parser.parseFromString(prev.html_content, 'text/html')
+
+        // Find the first old region's position as the insertion anchor
+        const firstOld = removeKeys.length > 0
+          ? parsed.querySelector(`[data-editable-region="${CSS.escape(removeKeys[0])}"]`)
+          : null
+        const insertBefore = firstOld?.nextSibling ?? null
+        const parent = firstOld?.parentElement ?? parsed.body
+
+        // Remove old transcript regions
+        for (const key of removeKeys) {
+          const el = parsed.querySelector(`[data-editable-region="${CSS.escape(key)}"]`)
+          el?.remove()
+        }
+
+        // Insert new structured blocks
+        let currentListTag: string | null = null
+        let currentList: HTMLElement | null = null
+
+        for (const block of newBlocks) {
+          const newKey = `region-${crypto.randomUUID().slice(0, 8)}`
+
+          if (block.tag === 'li') {
+            // Group consecutive <li> blocks into a <ul>
+            if (!currentList) {
+              currentList = parsed.createElement('ul')
+              currentListTag = 'ul'
+              if (insertBefore) parent.insertBefore(currentList, insertBefore)
+              else parent.appendChild(currentList)
+            }
+            const li = parsed.createElement('li')
+            li.setAttribute('data-editable-region', newKey)
+            li.textContent = `{{${newKey}}}`
+            currentList.appendChild(li)
+          } else {
+            currentList = null
+            currentListTag = null
+            const el = parsed.createElement(block.tag || 'p')
+            el.setAttribute('data-editable-region', newKey)
+            el.textContent = `{{${newKey}}}`
+            if (insertBefore) parent.insertBefore(el, insertBefore)
+            else parent.appendChild(el)
+          }
+
+          newRegions.push({ region_key: newKey, content: block.html })
+        }
+
+        const newHtml = parsed.documentElement.outerHTML
+        const removed = new Set(removeKeys)
+        const kept = prev.regions.filter((r) => !removed.has(r.region_key))
+        const inserted = newRegions.map((r) => ({
+          id: `optimistic-${r.region_key}`,
+          document_id: prev.id,
+          region_key: r.region_key,
+          content: r.content,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }))
+        return {
+          ...prev,
+          html_content: newHtml,
+          regions: [...kept, ...inserted],
+        }
+      })
+
+      // Background persist: delete old regions, insert new ones
+      ;(async () => {
+        try {
+          for (const key of removeKeys) {
+            await deleteRegion(document.id, key)
+          }
+          // Find the last remaining region as insert anchor
+          const doc = await getDocument(document.id)
+          if (doc) setDocument(doc)
+        } catch (e) {
+          console.error('[transcription] replace regions persist error:', e)
+        }
+      })()
+    },
+    [document.id],
+  )
+
+  // ── End Transcription ──────────────────────────────────────────────
 
   // Demo polish: on ?tip=comments, once comments are actually loaded
   // (this state populates async via fetchCommentData below), spotlight
@@ -3698,6 +3885,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <Sparkles className="size-4" />
             </button>
 
+            {/* Meeting transcription */}
+            {!isShared && (
+              <button
+                onClick={() => togglePanel('transcription')}
+                className={`p-2 rounded-full transition-colors ${
+                  activePanel === 'transcription'
+                    ? 'bg-accent-soft text-accent'
+                    : recorder.isRecording
+                      ? 'text-red-500 hover:bg-red-50'
+                      : 'hover:bg-secondary text-muted-foreground'
+                }`}
+                title="Meeting transcription"
+              >
+                <Mic className="size-4" />
+              </button>
+            )}
+
             {/* Publish to web */}
             {!isShared && (
               <>
@@ -4029,6 +4233,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onAccept={(regionKey, newContent) => {
                 handleRegionChange(regionKey, newContent)
               }}
+            />
+          </aside>
+        )}
+
+        {activePanel === 'transcription' && (
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.transcription}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.transcription}
+              onWidthChange={(w) => setPanelWidth('transcription', w)}
+            />
+            <TranscriptionPanel
+              documentId={document.id}
+              onClose={() => setActivePanel('none')}
+              onInsertRegion={(regionKey, content) => {
+                // Handled via the chunk handler above — this is a no-op
+                // fallback. The panel calls addSegment directly.
+              }}
+              onReplaceRegions={handleTranscriptionReplaceRegions}
+              recorder={recorder}
+              sessionId={transcriptionSessionId}
+              onSessionChange={setTranscriptionSessionId}
             />
           </aside>
         )}
