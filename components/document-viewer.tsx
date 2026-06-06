@@ -492,9 +492,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // text, body, replies — get cramped and over-wrapped at 384px.
   const [panelWidths, setPanelWidths] = useState<Record<PanelType, number>>({
     none: 384,
-    comments: 460,
+    comments: 420,
     versions: 384,
-    chat: 384,
+    chat: 420,
     appendix: 384,
     refine: 400,
     transcription: 420,

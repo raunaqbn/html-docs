@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** How often (ms) to restart the recorder and flush a chunk.
- *  15 s gives Whisper enough context for complete sentences. */
-const CHUNK_DURATION_MS = 15_000
+ *  6 s keeps the transcript feeling real-time while giving Whisper
+ *  enough context for reasonable sentence boundaries. */
+const CHUNK_DURATION_MS = 6_000
 
 /** Preferred MIME types in order. Whisper accepts all of these. */
 const MIME_CANDIDATES = [
