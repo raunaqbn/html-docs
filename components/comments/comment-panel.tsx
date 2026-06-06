@@ -604,7 +604,14 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   const fetchComments = useCallback(async () => {
     setIsLoading(true)
     const data = await getDocumentComments(documentId)
-    setComments(data)
+    // Deduplicate by id — Realtime + prop sync can race and produce
+    // a brief double-render if both paths fire in the same tick.
+    const seen = new Set<string>()
+    setComments(data.filter((c) => {
+      if (seen.has(c.id)) return false
+      seen.add(c.id)
+      return true
+    }))
     setIsLoading(false)
   }, [documentId])
 
@@ -642,7 +649,12 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   // initialise local state from the prop only once.
   useEffect(() => {
     if (initialComments && initialComments.length > 0) {
-      setComments(initialComments)
+      const seen = new Set<string>()
+      setComments(initialComments.filter((c) => {
+        if (seen.has(c.id)) return false
+        seen.add(c.id)
+        return true
+      }))
       setIsLoading(false)
     }
   }, [initialComments])

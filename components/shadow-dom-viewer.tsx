@@ -451,28 +451,13 @@ export function ShadowDomViewer({
           outline-color: hsl(45 93% 47%);
           outline-style: dashed;
         }
-        
-        /* Comment indicator */
+
+        /* Comment indicator — only the highlight mark is shown now;
+           the corner dot was visually noisy and redundant. */
         [data-editable-region].has-comments {
           position: relative;
         }
-        [data-editable-region].has-comments::after {
-          content: '';
-          position: absolute;
-          top: -4px;
-          right: -4px;
-          width: 10px;
-          height: 10px;
-          background-color: hsl(45 93% 47%);
-          border-radius: 50%;
-          border: 2px solid white;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-          pointer-events: none;
-        }
-        [data-editable-region].has-comments:focus::after {
-          background-color: hsl(217 91% 60%);
-        }
-        
+
         /* Read-only mode — text cursor so users can still select/copy */
         [data-editable-region][contenteditable="false"] {
           cursor: text;
