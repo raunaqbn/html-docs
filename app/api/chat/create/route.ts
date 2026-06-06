@@ -133,6 +133,7 @@ export async function POST(req: Request) {
     '- The HTML should be rich, well-structured, and styled with inline CSS on every element.',
     '- Use semantic HTML: h1-h4 for headings, p for paragraphs, ul/ol for lists, table for data, blockquote for callouts, pre/code for code blocks.',
     '- Style attractively: use a cohesive color palette, good typography (font-family, sizes, weights, line-height), spacing (margin, padding), and visual hierarchy.',
+    '- Width: the outermost wrapper element MUST use style="max-width: 1100px; margin: 0 auto; width: 100%; padding: 0 24px;" so the document fills a comfortable reading width. Do NOT use narrow max-widths like 700px or 750px — the editor viewport is wide and the document should use it.',
     '- Do NOT use external CSS files, <style> blocks, scripts, or frameworks like Tailwind. Everything is inline styles.',
     '- Do NOT include <html>, <head>, or <body> wrappers — just the body content.',
     '- For structure-heavy docs (reports, PRDs, proposals): use section headings, eyebrow labels, cards with borders/bg, and clear visual hierarchy.',
