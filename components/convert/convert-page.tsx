@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -88,6 +88,51 @@ export function ConvertPage() {
   const [copied, setCopied] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const iframeReadyRef = useRef(false)
+
+  // Stream HTML into the iframe via DOM manipulation -- no srcDoc changes,
+  // no navigation, no white-flash flicker. The iframe document is written
+  // once with a base shell, then body.innerHTML is updated on each chunk.
+  useEffect(() => {
+    const iframe = iframeRef.current
+    if (!iframe) return
+
+    // Reset when content is cleared
+    if (!resultHtml) {
+      iframeReadyRef.current = false
+      return
+    }
+
+    // Initialize the iframe document shell once per conversion
+    if (!iframeReadyRef.current) {
+      try {
+        const doc = iframe.contentDocument
+        if (!doc) return
+        const baseStyles =
+          outputFormat === 'google-doc'
+            ? 'body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.15;color:#1a1a1a;max-width:100%;overflow-x:hidden;word-wrap:break-word}*{max-width:100%;box-sizing:border-box}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:4px 8px;text-align:left}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}pre,code{overflow-x:auto;white-space:pre-wrap;word-wrap:break-word}'
+            : 'body{margin:16px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;}'
+        doc.open()
+        doc.write(
+          `<!doctype html><html><head><meta charset="utf-8"><style>${baseStyles}</style></head><body></body></html>`,
+        )
+        doc.close()
+        iframeReadyRef.current = true
+      } catch {
+        return
+      }
+    }
+
+    // Update body content in-place -- no navigation, no flicker
+    try {
+      const doc = iframe.contentDocument
+      if (!doc?.body) return
+      doc.body.innerHTML = resultHtml
+    } catch {
+      // Sandbox restriction fallback -- shouldn't happen with allow-same-origin
+    }
+  }, [resultHtml, outputFormat])
 
   const handleConvert = useCallback(async () => {
     if (!content.trim()) return
@@ -95,6 +140,7 @@ export function ConvertPage() {
     setResultHtml('')
     setError('')
     setCopied(false)
+    iframeReadyRef.current = false
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -300,7 +346,7 @@ export function ConvertPage() {
               </div>
               <textarea
                 id="convert-input"
-                className="w-full min-h-[400px] rounded-md border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50"
+                className="w-full min-h-[700px] rounded-md border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50"
                 style={{ borderColor: 'var(--border)' }}
                 placeholder="Paste your content here — plaintext, HTML, markdown, anything."
                 value={content}
@@ -448,25 +494,32 @@ export function ConvertPage() {
 
               <div
                 className="rounded-md border bg-white overflow-hidden flex flex-col"
-                style={{ borderColor: 'var(--border)', minHeight: '400px' }}
+                style={{ borderColor: 'var(--border)', minHeight: '700px' }}
               >
                 {converting && !resultHtml ? (
+                  /* Initial spinner before any content arrives */
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
                     <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
                     <p className="text-sm">Generating…</p>
                   </div>
                 ) : resultHtml ? (
-                  <iframe
-                    title="Conversion preview"
-                    className="w-full flex-1"
-                    style={{ minHeight: '400px', border: 'none' }}
-                    sandbox="allow-same-origin"
-                    srcDoc={
-                      outputFormat === 'google-doc'
-                        ? `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1a1a1a;max-width:100%;overflow-x:hidden;word-wrap:break-word}*{max-width:100%;box-sizing:border-box}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}pre,code{overflow-x:auto;white-space:pre-wrap;word-wrap:break-word}</style></head><body>${resultHtml}</body></html>`
-                        : resultHtml
-                    }
-                  />
+                  /* Streaming / complete preview -- iframe updated via ref, no srcDoc */
+                  <div className="relative flex-1 flex flex-col" style={{ minHeight: '700px' }}>
+                    <iframe
+                      ref={iframeRef}
+                      title="Conversion preview"
+                      className="w-full flex-1"
+                      style={{ minHeight: '700px', border: 'none' }}
+                      sandbox="allow-same-origin"
+                    />
+                    {converting && (
+                      /* Subtle streaming indicator overlay */
+                      <div className="absolute top-3 right-3 flex items-center gap-2 rounded-full bg-background/90 border px-3 py-1.5 shadow-sm" style={{ borderColor: 'var(--border)' }}>
+                        <div className="size-3 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
+                        <span className="text-xs text-muted-foreground">Streaming…</span>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground/50 p-8">
                     <FileText className="size-10 stroke-[1.2]" />
