@@ -7,13 +7,14 @@ import {
   Pause,
   Play,
   Square,
-  Wand2,
   X,
   Trash2,
   AlertCircle,
   Loader2,
   FileText,
   Check,
+  Send,
+  Plus,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AudioRecorderState, AudioRecorderActions } from '@/hooks/use-audio-recorder'
@@ -35,25 +36,21 @@ export interface TranscriptionSegmentLocal {
 interface TranscriptionPanelProps {
   documentId: string
   onClose: () => void
-  /**
-   * Insert blocks into the document. Uses the same server action as
-   * Docsmith (insertChatBlocks) — the parent handles the refetch.
-   */
   onInsertBlocks: (blocks: Array<{ tag: string; html: string }>) => Promise<void>
-  /** Recorder state — lives in document-viewer so switching panels
-   *  doesn't interrupt recording. */
   recorder: AudioRecorderState & AudioRecorderActions
-  /** Segments accumulated by the parent's chunk handler. */
   segments: TranscriptionSegmentLocal[]
-  /** The session ID managed by document-viewer. */
   sessionId: string | null
   onSessionChange: (sessionId: string | null) => void
-  /** Called when the user starts a fresh recording (clears segments). */
   onStartRecording: () => void
-  /** Called when the user stops recording. */
   onStopRecording: () => void
-  /** Mark a segment as inserted. */
   onSegmentInserted: (index: number) => void
+}
+
+type Tab = 'transcript' | 'refine'
+
+interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
 }
 
 function formatDuration(seconds: number): string {
@@ -74,20 +71,37 @@ export function TranscriptionPanel({
   onStopRecording,
   onSegmentInserted,
 }: TranscriptionPanelProps) {
+  const [activeTab, setActiveTab] = useState<Tab>('transcript')
   const [isInserting, setIsInserting] = useState(false)
-  const [isCleaningUp, setIsCleaningUp] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [recovered, setRecovered] = useState(false)
-  const scrollRef = useRef<HTMLDivElement>(null)
 
-  // Auto-scroll to bottom when new segments arrive
+  // Refine chat state
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
+  const [chatInput, setChatInput] = useState('')
+  const [isChatLoading, setIsChatLoading] = useState(false)
+  const [refinedBlocks, setRefinedBlocks] = useState<Array<{ tag: string; html: string }> | null>(null)
+  const [isInsertingRefined, setIsInsertingRefined] = useState(false)
+
+  const transcriptScrollRef = useRef<HTMLDivElement>(null)
+  const chatScrollRef = useRef<HTMLDivElement>(null)
+  const chatInputRef = useRef<HTMLTextAreaElement>(null)
+
+  // Auto-scroll transcript
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
+    if (transcriptScrollRef.current) {
+      transcriptScrollRef.current.scrollTop = transcriptScrollRef.current.scrollHeight
     }
   }, [segments])
 
-  // On mount, check for an existing active session (page reload recovery)
+  // Auto-scroll chat
+  useEffect(() => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight
+    }
+  }, [chatMessages])
+
+  // Session recovery on mount
   useEffect(() => {
     if (sessionId) return
     let cancelled = false
@@ -98,15 +112,15 @@ export function TranscriptionPanel({
       setRecovered(true)
       await updateSessionStatus(active.id, 'stopped')
     })()
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleStart = useCallback(async () => {
     setActionError(null)
     setRecovered(false)
+    setRefinedBlocks(null)
+    setChatMessages([])
     const session = await createTranscriptionSession(documentId)
     onSessionChange(session.id)
     onStartRecording()
@@ -116,113 +130,131 @@ export function TranscriptionPanel({
   const handleStop = useCallback(async () => {
     recorder.stop()
     onStopRecording()
-    if (sessionId) {
-      await updateSessionStatus(sessionId, 'stopped')
-    }
+    if (sessionId) await updateSessionStatus(sessionId, 'stopped')
   }, [recorder, onStopRecording, sessionId])
 
   const handlePause = useCallback(async () => {
     recorder.pause()
-    if (sessionId) {
-      await updateSessionStatus(sessionId, 'paused')
-    }
+    if (sessionId) await updateSessionStatus(sessionId, 'paused')
   }, [recorder, sessionId])
 
   const handleResume = useCallback(async () => {
     recorder.resume()
-    if (sessionId) {
-      await updateSessionStatus(sessionId, 'recording')
-    }
+    if (sessionId) await updateSessionStatus(sessionId, 'recording')
   }, [recorder, sessionId])
 
   const handleDiscard = useCallback(async () => {
     if (recorder.isRecording) recorder.stop()
-    if (sessionId) {
-      await deleteSession(sessionId)
-    }
+    if (sessionId) await deleteSession(sessionId)
     onSessionChange(null)
-    onStartRecording() // clears segments
+    onStartRecording()
     setRecovered(false)
+    setRefinedBlocks(null)
+    setChatMessages([])
   }, [recorder, sessionId, onSessionChange, onStartRecording])
 
-  /** Insert the full transcript as raw paragraphs into the document. */
+  /** Insert raw transcript as paragraphs. */
   const handleInsertRaw = useCallback(async () => {
     const uninserted = segments.filter((s) => !s.inserted)
     if (uninserted.length === 0) return
     setIsInserting(true)
     setActionError(null)
     try {
-      const blocks = uninserted.map((s) => ({ tag: 'p', html: s.text }))
-      await onInsertBlocks(blocks)
-      for (const s of uninserted) {
-        onSegmentInserted(s.index)
-      }
-    } catch (err) {
-      console.error('[transcription] insert raw failed:', err)
+      await onInsertBlocks(uninserted.map((s) => ({ tag: 'p', html: s.text })))
+      for (const s of uninserted) onSegmentInserted(s.index)
+    } catch {
       setActionError('Insert failed. Try again.')
     } finally {
       setIsInserting(false)
     }
   }, [segments, onInsertBlocks, onSegmentInserted])
 
-  /** AI cleanup: structure the transcript, then insert as blocks. */
-  const handleCleanup = useCallback(async () => {
-    if (segments.length === 0) return
-    setIsCleaningUp(true)
-    setActionError(null)
+  /** Send a chat message to refine the transcript. */
+  const handleChatSend = useCallback(async () => {
+    const msg = chatInput.trim()
+    if (!msg || segments.length === 0) return
+    setChatInput('')
+    setRefinedBlocks(null)
 
     const rawTranscript = segments.map((s) => s.text).join('\n')
+    const newMessages: ChatMessage[] = [...chatMessages, { role: 'user', content: msg }]
+    setChatMessages(newMessages)
+    setIsChatLoading(true)
 
     try {
-      const response = await fetch('/api/transcribe/cleanup', {
+      const res = await fetch('/api/transcribe/cleanup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           documentId,
           sessionId,
           rawTranscript,
+          // Pass chat history so the AI has context of the conversation
+          chatHistory: newMessages,
+          userInstruction: msg,
         }),
       })
 
-      if (!response.ok) {
-        const data = (await response.json().catch(() => ({}))) as {
-          error?: string
-        }
-        throw new Error(data.error || `Cleanup failed (${response.status}).`)
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string }
+        throw new Error(data.error || `Failed (${res.status}).`)
       }
 
-      const { blocks } = (await response.json()) as {
+      const { blocks, summary } = (await res.json()) as {
         blocks: Array<{ tag: string; html: string }>
+        summary?: string
       }
 
       if (!blocks || blocks.length === 0) {
-        throw new Error('AI returned no structured content.')
+        throw new Error('AI returned no content.')
       }
 
-      await onInsertBlocks(blocks)
-
-      // Mark all segments as inserted
-      for (const s of segments) {
-        onSegmentInserted(s.index)
-      }
-
-      if (sessionId) {
-        await updateSessionStatus(sessionId, 'cleaned')
-      }
+      const aiResponse = summary || `Done — ${blocks.length} blocks ready to insert. Click "Insert into Document" below to add them.`
+      setChatMessages((prev) => [...prev, { role: 'assistant', content: aiResponse }])
+      setRefinedBlocks(blocks)
     } catch (err) {
-      console.error('[transcription] cleanup failed:', err)
-      setActionError(
-        err instanceof Error ? err.message : 'Cleanup failed. Try again.',
-      )
+      setChatMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: `Error: ${err instanceof Error ? err.message : 'Something went wrong.'}` },
+      ])
     } finally {
-      setIsCleaningUp(false)
+      setIsChatLoading(false)
     }
-  }, [segments, documentId, sessionId, onInsertBlocks, onSegmentInserted])
+  }, [chatInput, segments, chatMessages, documentId, sessionId])
+
+  /** Insert the refined blocks into the document. */
+  const handleInsertRefined = useCallback(async () => {
+    if (!refinedBlocks) return
+    setIsInsertingRefined(true)
+    try {
+      await onInsertBlocks(refinedBlocks)
+      for (const s of segments) onSegmentInserted(s.index)
+      setChatMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: '✓ Inserted into document.' },
+      ])
+      setRefinedBlocks(null)
+    } catch {
+      setActionError('Insert failed. Try again.')
+    } finally {
+      setIsInsertingRefined(false)
+    }
+  }, [refinedBlocks, onInsertBlocks, segments, onSegmentInserted])
+
+  const handleChatKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        handleChatSend()
+      }
+    },
+    [handleChatSend],
+  )
 
   const hasTranscript = segments.length > 0
   const uninsertedCount = segments.filter((s) => !s.inserted).length
   const allInserted = hasTranscript && uninsertedCount === 0
-  const busy = isInserting || isCleaningUp
+  const busy = isInserting || isInsertingRefined
 
   return (
     <div className="flex h-full flex-col">
@@ -259,7 +291,7 @@ export function TranscriptionPanel({
         </div>
       )}
 
-      {/* Error display */}
+      {/* Error */}
       {recorder.error && (
         <div
           className="flex items-start gap-2 border-b px-4 py-3 text-sm text-destructive"
@@ -268,10 +300,7 @@ export function TranscriptionPanel({
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <div>
             <p>{recorder.error}</p>
-            <button
-              onClick={handleStart}
-              className="mt-1 text-xs underline hover:no-underline"
-            >
+            <button onClick={handleStart} className="mt-1 text-xs underline hover:no-underline">
               Try again
             </button>
           </div>
@@ -285,12 +314,7 @@ export function TranscriptionPanel({
           style={{ borderColor: 'var(--border)' }}
         >
           <span>Recovered transcript from a previous session.</span>
-          <button
-            onClick={handleDiscard}
-            className="text-destructive hover:underline"
-          >
-            Discard
-          </button>
+          <button onClick={handleDiscard} className="text-destructive hover:underline">Discard</button>
         </div>
       )}
 
@@ -350,105 +374,225 @@ export function TranscriptionPanel({
         )}
       </div>
 
-      {/* Transcript area */}
-      <ScrollArea className="flex-1">
-        <div ref={scrollRef} className="space-y-2 p-4">
-          {segments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-muted-foreground">
-              <MicOff className="mb-3 size-8 opacity-40" />
-              <p className="font-medium">No transcript yet</p>
-              <p className="mt-1 text-xs">
-                Click Start Recording to begin transcribing your meeting.
-              </p>
-            </div>
-          ) : (
-            segments.map((seg) => (
-              <div
-                key={seg.index}
-                className={`rounded-lg border px-3 py-2.5 text-sm ${
-                  seg.inserted
-                    ? 'border-emerald-200 bg-emerald-50/40 text-muted-foreground'
-                    : ''
-                }`}
-                style={
-                  seg.inserted ? undefined : { borderColor: 'var(--border)' }
-                }
-              >
-                <div className="mb-1 flex items-center gap-2">
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {seg.timestamp}
-                  </span>
-                  {seg.inserted && (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600">
-                      <Check className="size-2.5" />
-                      in doc
-                    </span>
-                  )}
-                </div>
-                <p className="leading-relaxed">{seg.text}</p>
-              </div>
-            ))
-          )}
-          {recorder.isRecording && !recorder.isPaused && (
-            <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
-              <Loader2 className="size-3 animate-spin" />
-              Listening…
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-
-      {/* Footer actions — shown when there's un-inserted transcript */}
-      {hasTranscript && !recorder.isRecording && !allInserted && (
+      {/* Tabs — only show when there's a transcript */}
+      {hasTranscript && (
         <div
-          className="space-y-2 border-t p-4"
+          className="flex border-b"
           style={{ borderColor: 'var(--border)' }}
         >
-          {/* Insert raw transcript */}
           <button
-            onClick={handleInsertRaw}
-            disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ borderColor: 'var(--border)' }}
+            onClick={() => setActiveTab('transcript')}
+            className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
+              activeTab === 'transcript'
+                ? 'border-b-2 border-foreground text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
-            {isInserting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <FileText className="size-4" />
-            )}
-            {isInserting ? 'Inserting…' : `Insert Transcript (${uninsertedCount})`}
+            Transcript
           </button>
-
-          {/* AI cleanup + insert */}
           <button
-            onClick={handleCleanup}
-            disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent/10 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => setActiveTab('refine')}
+            className={`flex-1 px-3 py-2 text-xs font-medium transition-colors ${
+              activeTab === 'refine'
+                ? 'border-b-2 border-foreground text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
-            {isCleaningUp ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Wand2 className="size-4" />
-            )}
-            {isCleaningUp
-              ? 'Structuring meeting notes…'
-              : 'Refine & Insert as Meeting Notes'}
+            Refine
           </button>
-          {actionError && (
-            <p className="mt-1 text-xs text-destructive">{actionError}</p>
-          )}
         </div>
       )}
 
-      {/* All inserted confirmation */}
-      {allInserted && !recorder.isRecording && (
-        <div
-          className="flex items-center justify-center gap-2 border-t px-4 py-3 text-sm text-emerald-600"
-          style={{ borderColor: 'var(--border)' }}
-        >
-          <Check className="size-4" />
-          Transcript inserted into document
-        </div>
+      {/* ── Transcript tab ──────────────────────────────────────────── */}
+      {(activeTab === 'transcript' || !hasTranscript) && (
+        <>
+          <ScrollArea className="flex-1">
+            <div ref={transcriptScrollRef} className="space-y-2 p-4">
+              {segments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-muted-foreground">
+                  <MicOff className="mb-3 size-8 opacity-40" />
+                  <p className="font-medium">No transcript yet</p>
+                  <p className="mt-1 text-xs">
+                    Click Start Recording to begin transcribing your meeting.
+                  </p>
+                </div>
+              ) : (
+                segments.map((seg) => (
+                  <div
+                    key={seg.index}
+                    className={`rounded-lg border px-3 py-2.5 text-sm ${
+                      seg.inserted
+                        ? 'border-emerald-200 bg-emerald-50/40 text-muted-foreground'
+                        : ''
+                    }`}
+                    style={seg.inserted ? undefined : { borderColor: 'var(--border)' }}
+                  >
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {seg.timestamp}
+                      </span>
+                      {seg.inserted && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600">
+                          <Check className="size-2.5" />
+                          in doc
+                        </span>
+                      )}
+                    </div>
+                    <p className="leading-relaxed">{seg.text}</p>
+                  </div>
+                ))
+              )}
+              {recorder.isRecording && !recorder.isPaused && (
+                <div className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground">
+                  <Loader2 className="size-3 animate-spin" />
+                  Listening…
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+
+          {/* Transcript footer */}
+          {hasTranscript && !recorder.isRecording && !allInserted && (
+            <div className="space-y-2 border-t p-4" style={{ borderColor: 'var(--border)' }}>
+              <button
+                onClick={handleInsertRaw}
+                disabled={busy}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                {isInserting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <FileText className="size-4" />
+                )}
+                {isInserting ? 'Inserting…' : `Insert Transcript (${uninsertedCount})`}
+              </button>
+              {actionError && <p className="text-xs text-destructive">{actionError}</p>}
+            </div>
+          )}
+
+          {allInserted && !recorder.isRecording && (
+            <div
+              className="flex items-center justify-center gap-2 border-t px-4 py-3 text-sm text-emerald-600"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <Check className="size-4" />
+              Transcript inserted into document
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ── Refine tab ──────────────────────────────────────────────── */}
+      {activeTab === 'refine' && hasTranscript && (
+        <>
+          <ScrollArea className="flex-1">
+            <div ref={chatScrollRef} className="space-y-3 p-4">
+              {/* Initial context hint */}
+              {chatMessages.length === 0 && (
+                <div className="rounded-lg bg-muted/40 px-3 py-3 text-xs text-muted-foreground">
+                  <p className="font-medium text-foreground">Refine your transcript with AI</p>
+                  <p className="mt-1">
+                    Tell the AI how to structure your transcript. Examples:
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {[
+                      'Turn this into meeting notes with action items',
+                      'Summarize the key points in 3 bullets',
+                      'Clean up the grammar and organize by topic',
+                      'Extract all decisions and next steps',
+                    ].map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        onClick={() => {
+                          setChatInput(suggestion)
+                          chatInputRef.current?.focus()
+                        }}
+                        className="block w-full rounded border px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted/60"
+                        style={{ borderColor: 'var(--border)' }}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Chat messages */}
+              {chatMessages.map((msg, i) => (
+                <div
+                  key={i}
+                  className={`rounded-lg px-3 py-2.5 text-sm ${
+                    msg.role === 'user'
+                      ? 'ml-6 bg-foreground text-background'
+                      : 'mr-6 border bg-card'
+                  }`}
+                  style={msg.role === 'assistant' ? { borderColor: 'var(--border)' } : undefined}
+                >
+                  <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                </div>
+              ))}
+
+              {isChatLoading && (
+                <div className="mr-6 flex items-center gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm text-muted-foreground" style={{ borderColor: 'var(--border)' }}>
+                  <Loader2 className="size-3 animate-spin" />
+                  Thinking…
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+
+          {/* Insert refined blocks button */}
+          {refinedBlocks && (
+            <div className="border-t p-3" style={{ borderColor: 'var(--border)' }}>
+              <button
+                onClick={handleInsertRefined}
+                disabled={isInsertingRefined}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {isInsertingRefined ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Plus className="size-4" />
+                )}
+                {isInsertingRefined
+                  ? 'Inserting…'
+                  : `Insert into Document (${refinedBlocks.length} blocks)`}
+              </button>
+            </div>
+          )}
+
+          {/* Chat input */}
+          <div className="border-t p-3" style={{ borderColor: 'var(--border)' }}>
+            <div
+              className="flex items-end gap-2 rounded-lg border bg-background px-3 py-2"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <textarea
+                ref={chatInputRef}
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyDown={handleChatKeyDown}
+                placeholder="How should the transcript be structured?"
+                rows={1}
+                className="flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                style={{ maxHeight: '120px' }}
+                onInput={(e) => {
+                  const target = e.target as HTMLTextAreaElement
+                  target.style.height = 'auto'
+                  target.style.height = Math.min(target.scrollHeight, 120) + 'px'
+                }}
+              />
+              <button
+                onClick={handleChatSend}
+                disabled={!chatInput.trim() || isChatLoading || segments.length === 0}
+                className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground disabled:opacity-30"
+              >
+                <Send className="size-4" />
+              </button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   )
