@@ -379,8 +379,28 @@ article[data-blank-doc] div.todo > span:empty::before {
    their own empty-state hints. */
 article[data-blank-doc] hr[data-editable-region]:empty::before,
 article[data-blank-doc] figure[data-editable-region]:empty::before,
-article[data-blank-doc] iframe[data-editable-region]:empty::before {
+article[data-blank-doc] iframe[data-editable-region]:empty::before,
+article[data-blank-doc] table[data-editable-region]:empty::before {
   content: none;
   display: none;
+}
+
+/* ─── Table editable region chrome ──────────────────────────────────
+   Tables are insertOnly regions — the whole <table> element is the
+   region, with its innerHTML (thead + tbody) stored as region content.
+   Individual th/td cells are contenteditable so the user can type in
+   each cell, but the region key sits on the <table> wrapper. */
+article[data-blank-doc] table[data-editable-region] th,
+article[data-blank-doc] table[data-editable-region] td {
+  outline: none;
+}
+article[data-blank-doc] table[data-editable-region] th:focus,
+article[data-blank-doc] table[data-editable-region] td:focus {
+  background: rgba(201, 100, 66, 0.06);
+}
+article[data-blank-doc] table[data-editable-region] th:empty::before,
+article[data-blank-doc] table[data-editable-region] td:empty::before {
+  content: "\\00a0";
+  color: rgba(55, 53, 47, 0.25);
 }
 `

@@ -818,6 +818,46 @@ export function ShadowDomViewer({
 
       // Make contenteditable
       element.contentEditable = readOnly ? 'false' : 'true'
+
+      // Table regions: the <table> itself should NOT be contenteditable
+      // (that would let the user type outside cells and mangle the table
+      // structure). Instead, make each <th>/<td> cell individually editable
+      // and capture input events on them to persist the full table innerHTML
+      // as the region content.
+      if (element.tagName === 'TABLE') {
+        element.contentEditable = 'false'
+        if (!readOnly) {
+          element.querySelectorAll('th, td').forEach((cell) => {
+            ;(cell as HTMLElement).contentEditable = 'true'
+            cell.addEventListener('focus', () => {
+              onRegionFocusRef.current?.(regionKey)
+            })
+            cell.addEventListener('input', () => {
+              const content = element.innerHTML
+              scheduleSave(regionKey, content)
+            })
+            cell.addEventListener('blur', () => {
+              const content = element.innerHTML
+              if (lastSavedContentRef.current[regionKey] !== content) {
+                saveRegion(regionKey, content)
+              }
+            })
+            // Tab navigation between cells
+            cell.addEventListener('keydown', (e: Event) => {
+              const ke = e as KeyboardEvent
+              if (ke.key === 'Tab') {
+                ke.preventDefault()
+                const cells = Array.from(element.querySelectorAll('th, td'))
+                const idx = cells.indexOf(cell)
+                const next = ke.shiftKey
+                  ? cells[idx - 1]
+                  : cells[idx + 1]
+                if (next) (next as HTMLElement).focus()
+              }
+            })
+          })
+        }
+      }
       
       // Handle focus
       element.addEventListener('focus', () => {
@@ -1597,12 +1637,20 @@ export function ShadowDomViewer({
       
       element.innerHTML = content
       lastSavedContentRef.current[regionKey] = content
+
+      // After replacing a table region's innerHTML, re-wire cell editability.
+      // The new cells from the remote content aren't contentEditable yet.
+      if (element.tagName === 'TABLE' && !readOnly) {
+        element.contentEditable = 'false'
+        element.querySelectorAll('th, td').forEach((cell) => {
+          ;(cell as HTMLElement).contentEditable = 'true'
+        })
+      }
     })
     
     // Snapshot AFTER processing so the next sync compares against this state.
     previousRegionsRef.current = { ...regions }
-  }, [regions])
-
+  }, [regions, readOnly])
   // Update comment indicators. Tracks the previously-tagged elements
   // so the diff is O(changed) instead of O(all regions). The old code
   // ran querySelectorAll('[data-editable-region].has-comments') which

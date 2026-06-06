@@ -41,7 +41,13 @@ export function BlockTypePicker({
   compact = false,
 }: BlockTypePickerProps) {
   const query = controlledQuery ?? initialQuery ?? ''
-  const filtered = useMemo(() => filterBlockTypes(query), [query])
+  const filtered = useMemo(() => {
+    const all = filterBlockTypes(query)
+    // "Turn into" mode (compact + heading) hides block types that don't
+    // make sense as conversions — e.g. tables, which are multi-cell
+    // structures that can't be meaningfully created from a single region.
+    return heading ? all.filter((bt) => !bt.noConvert) : all
+  }, [query, heading])
   const [activeIdx, setActiveIdx] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
 

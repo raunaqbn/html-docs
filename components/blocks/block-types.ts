@@ -32,6 +32,7 @@ export type BlockTypeId =
   | 'code'
   | 'image'
   | 'embed'
+  | 'table'
 
 export interface BlockType {
   id: BlockTypeId
@@ -44,7 +45,7 @@ export interface BlockType {
   // wire the slash-menu trigger in v1, not these direct shortcuts).
   shortcut?: string
   // Tag the editable element becomes after conversion.
-  tag: 'p' | 'h1' | 'h2' | 'h3' | 'li' | 'blockquote' | 'hr' | 'aside' | 'div' | 'pre' | 'figure' | 'iframe'
+  tag: 'p' | 'h1' | 'h2' | 'h3' | 'li' | 'blockquote' | 'hr' | 'aside' | 'div' | 'pre' | 'figure' | 'iframe' | 'table'
   // For list items: the wrapping <ul>/<ol> the server action coalesces
   // adjacent siblings into. Anything else: undefined.
   wrap?: 'ul' | 'ol'
@@ -60,6 +61,12 @@ export interface BlockType {
   // (divider, image, embed). Used by the slash-menu to skip the
   // "split current region" optimization and just insert below.
   insertOnly?: boolean
+  // True for block types that should NOT appear in the "Turn into"
+  // picker — they only make sense as fresh inserts (slash menu / + button),
+  // not as conversions of an existing region. Tables are the canonical
+  // example: converting a single paragraph into a multi-cell table
+  // doesn't have a sensible mapping.
+  noConvert?: boolean
 }
 
 export const BLOCK_TYPES: BlockType[] = [
@@ -188,6 +195,19 @@ export const BLOCK_TYPES: BlockType[] = [
     tag: 'iframe',
     keywords: ['embed', 'iframe', 'video', 'youtube'],
     insertOnly: true,
+  },
+  {
+    id: 'table',
+    label: 'Table',
+    description: 'Add a simple table.',
+    icon: '▦',
+    tag: 'table',
+    keywords: ['table', 'grid', 'spreadsheet', 'rows', 'columns'],
+    insertOnly: true,
+    noConvert: true,
+    initialContent:
+      '<thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead>' +
+      '<tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody>',
   },
 ]
 
