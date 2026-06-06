@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** How often (ms) to flush buffered audio chunks to the consumer. */
-const FLUSH_INTERVAL_MS = 7_000
+/** How often (ms) to flush buffered audio chunks to the consumer.
+ *  15 s gives Whisper enough context to produce accurate, complete
+ *  sentences without eating words at chunk boundaries. */
+const FLUSH_INTERVAL_MS = 15_000
 
 /** Preferred MIME types in order. Whisper accepts all of these. */
 const MIME_CANDIDATES = [

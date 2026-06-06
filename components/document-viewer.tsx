@@ -498,7 +498,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // ── Transcription ──────────────────────────────────────────────────
   // The recorder hook lives here (not in the panel) so switching panels
   // doesn't interrupt an active recording. Transcribed text accumulates
-  // in the panel — the user explicitly inserts it into the document.
+  // in the panel — the user explicitly inserts it into the document
+  // using the same insertChatBlocks server action Docsmith uses.
   const [transcriptionSessionId, setTranscriptionSessionId] = useState<string | null>(null)
   const [transcriptionSegments, setTranscriptionSegments] = useState<
     Array<{ index: number; text: string; timestamp: string; inserted: boolean }>
@@ -510,7 +511,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       if (!transcriptionSessionId) return
       const sessId = transcriptionSessionId
       const docId = document.id
-      // Queue sequentially so segments arrive in order
+      // Queue sequentially so segments arrive in chronological order
       transcriptionQueueRef.current = transcriptionQueueRef.current.then(async () => {
         try {
           const form = new FormData()
@@ -528,7 +529,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           const { text } = (await res.json()) as { text: string }
           if (!text) return
 
-          // Add to the panel's transcript — no auto-insert into document
+          // Only add to panel segments — never touch the document
           setTranscriptionSegments((prev) => [
             ...prev,
             {
@@ -548,142 +549,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const recorder = useAudioRecorder({ onChunkReady: handleChunkReady })
 
-  /** Insert a single text block at the end of the document. */
-  const handleTranscriptionInsertText = useCallback(
-    (text: string) => {
-      const newKey = `region-${crypto.randomUUID().slice(0, 8)}`
-      setDocument((prev) => {
-        const parser = new DOMParser()
-        const parsed = parser.parseFromString(prev.html_content, 'text/html')
-        const allRegions = parsed.querySelectorAll('[data-editable-region]')
-        const lastRegion = allRegions.length > 0
-          ? allRegions[allRegions.length - 1]
-          : null
-
-        const newEl = parsed.createElement('p')
-        newEl.setAttribute('data-editable-region', newKey)
-        newEl.textContent = `{{${newKey}}}`
-
-        if (lastRegion) {
-          lastRegion.after(newEl)
-        } else {
-          parsed.body.appendChild(newEl)
-        }
-
-        const afterKey = lastRegion?.getAttribute('data-editable-region') ?? null
-        // Background persist
-        if (afterKey) {
-          insertEmptyRegion(prev.id, afterKey, 'p', newKey)
-            .then(() => updateRegion(prev.id, newKey, text))
-            .catch((e) => console.error('[transcription] insert error:', e))
-        }
-
-        return {
-          ...prev,
-          html_content: parsed.documentElement.outerHTML,
-          regions: [
-            ...prev.regions,
-            {
-              id: `optimistic-${newKey}`,
-              document_id: prev.id,
-              region_key: newKey,
-              content: text,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            },
-          ],
-        }
-      })
-    },
-    [],
-  )
-
-  /** Insert multiple blocks (raw or AI-cleaned) into the document. */
+  /** Insert blocks into the document using the proven Docsmith pattern:
+   *  server action writes shell + regions → client refetches the doc. */
   const handleTranscriptionInsertBlocks = useCallback(
-    (blocks: Array<{ tag: string; html: string }>) => {
-      setDocument((prev) => {
-        const parser = new DOMParser()
-        const parsed = parser.parseFromString(prev.html_content, 'text/html')
-        const allRegions = parsed.querySelectorAll('[data-editable-region]')
-        const lastRegion = allRegions.length > 0
-          ? allRegions[allRegions.length - 1]
-          : null
+    async (blocks: Array<{ tag: string; html: string }>) => {
+      // Find the last region in the doc to use as anchor
+      const allRegions = document.regions
+      const lastRegion = allRegions.length > 0
+        ? allRegions[allRegions.length - 1]
+        : null
+      if (!lastRegion) return
 
-        const newRegions: Array<{
-          id: string; document_id: string; region_key: string;
-          content: string; created_at: string; updated_at: string;
-        }> = []
-        let insertAfter: Element | null = lastRegion
-        let afterKey = lastRegion?.getAttribute('data-editable-region') ?? null
-
-        // We'll chain server-side inserts sequentially after the render
-        const persistOps: Array<{ afterKey: string; regionKey: string; tag: string; content: string }> = []
-
-        for (const block of blocks) {
-          const newKey = `region-${crypto.randomUUID().slice(0, 8)}`
-          const tag = ['h1', 'h2', 'h3', 'p', 'li', 'blockquote'].includes(block.tag)
-            ? block.tag
-            : 'p'
-
-          let newEl: Element
-          if (tag === 'li') {
-            // Wrap in <ul>
-            const ul = parsed.createElement('ul')
-            const li = parsed.createElement('li')
-            li.setAttribute('data-editable-region', newKey)
-            li.textContent = `{{${newKey}}}`
-            ul.appendChild(li)
-            newEl = ul
-          } else {
-            newEl = parsed.createElement(tag)
-            newEl.setAttribute('data-editable-region', newKey)
-            newEl.textContent = `{{${newKey}}}`
-          }
-
-          if (insertAfter) {
-            insertAfter.after(newEl)
-          } else {
-            parsed.body.appendChild(newEl)
-          }
-          // For <li> wrapped in <ul>, set insertAfter to the <ul> so
-          // the next block goes AFTER the list, not inside it.
-          insertAfter = newEl
-
-          if (afterKey) {
-            persistOps.push({ afterKey, regionKey: newKey, tag, content: block.html })
-          }
-          afterKey = newKey
-
-          newRegions.push({
-            id: `optimistic-${newKey}`,
-            document_id: prev.id,
-            region_key: newKey,
-            content: block.html,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          })
-        }
-
-        // Background persist
-        ;(async () => {
-          for (const op of persistOps) {
-            try {
-              await insertEmptyRegion(prev.id, op.afterKey, 'p', op.regionKey)
-              await updateRegion(prev.id, op.regionKey, op.content)
-            } catch (e) {
-              console.error('[transcription] block insert error:', e)
-            }
-          }
-        })()
-
-        return {
-          ...prev,
-          html_content: parsed.documentElement.outerHTML,
-          regions: [...prev.regions, ...newRegions],
-        }
-      })
+      const { insertChatBlocks } = await import('@/lib/actions/chat')
+      const result = await insertChatBlocks(
+        document.id,
+        lastRegion.region_key,
+        blocks,
+      )
+      if (!result.ok) {
+        console.error('[transcription] insert failed:', result.error)
+        return
+      }
+      // Refetch the document to pick up new shell + regions
+      try {
+        const fresh = await getDocument(document.id)
+        if (fresh) setDocument(fresh)
+      } catch (e) {
+        console.error('[transcription] post-insert refetch failed:', e)
+      }
     },
-    [],
+    [document.id, document.regions],
   )
 
   const handleTranscriptionSegmentInserted = useCallback((index: number) => {
@@ -4265,7 +4160,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             <TranscriptionPanel
               documentId={document.id}
               onClose={() => setActivePanel('none')}
-              onInsertText={handleTranscriptionInsertText}
               onInsertBlocks={handleTranscriptionInsertBlocks}
               recorder={recorder}
               segments={transcriptionSegments}

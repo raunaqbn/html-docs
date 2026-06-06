@@ -12,9 +12,8 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
-  Plus,
-  Check,
   FileText,
+  Check,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AudioRecorderState, AudioRecorderActions } from '@/hooks/use-audio-recorder'
@@ -30,7 +29,6 @@ export interface TranscriptionSegmentLocal {
   index: number
   text: string
   timestamp: string
-  /** True once the user has inserted this segment into the document. */
   inserted: boolean
 }
 
@@ -38,15 +36,10 @@ interface TranscriptionPanelProps {
   documentId: string
   onClose: () => void
   /**
-   * Insert text into the document at the current cursor position.
-   * The parent decides where (active region or end of doc).
+   * Insert blocks into the document. Uses the same server action as
+   * Docsmith (insertChatBlocks) — the parent handles the refetch.
    */
-  onInsertText: (text: string) => void
-  /**
-   * Insert the full transcript (or AI-cleaned version) as multiple
-   * blocks in the document.
-   */
-  onInsertBlocks: (blocks: Array<{ tag: string; html: string }>) => void
+  onInsertBlocks: (blocks: Array<{ tag: string; html: string }>) => Promise<void>
   /** Recorder state — lives in document-viewer so switching panels
    *  doesn't interrupt recording. */
   recorder: AudioRecorderState & AudioRecorderActions
@@ -72,7 +65,6 @@ function formatDuration(seconds: number): string {
 export function TranscriptionPanel({
   documentId,
   onClose,
-  onInsertText,
   onInsertBlocks,
   recorder,
   segments,
@@ -82,8 +74,9 @@ export function TranscriptionPanel({
   onStopRecording,
   onSegmentInserted,
 }: TranscriptionPanelProps) {
+  const [isInserting, setIsInserting] = useState(false)
   const [isCleaningUp, setIsCleaningUp] = useState(false)
-  const [cleanupError, setCleanupError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [recovered, setRecovered] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -101,10 +94,7 @@ export function TranscriptionPanel({
     ;(async () => {
       const active = await getActiveSession(documentId)
       if (cancelled || !active) return
-      const segs = await getSessionSegments(active.id)
-      if (cancelled) return
       onSessionChange(active.id)
-      // Recovered segments are surfaced via parent state
       setRecovered(true)
       await updateSessionStatus(active.id, 'stopped')
     })()
@@ -115,7 +105,7 @@ export function TranscriptionPanel({
   }, [])
 
   const handleStart = useCallback(async () => {
-    setCleanupError(null)
+    setActionError(null)
     setRecovered(false)
     const session = await createTranscriptionSession(documentId)
     onSessionChange(session.id)
@@ -155,27 +145,23 @@ export function TranscriptionPanel({
     setRecovered(false)
   }, [recorder, sessionId, onSessionChange, onStartRecording])
 
-  /** Insert a single segment's text into the document. */
-  const handleInsertSegment = useCallback(
-    (seg: TranscriptionSegmentLocal) => {
-      onInsertText(seg.text)
-      onSegmentInserted(seg.index)
-    },
-    [onInsertText, onSegmentInserted],
-  )
-
-  /** Insert ALL un-inserted segments as raw text paragraphs. */
-  const handleInsertAll = useCallback(() => {
+  /** Insert the full transcript as raw paragraphs into the document. */
+  const handleInsertRaw = useCallback(async () => {
     const uninserted = segments.filter((s) => !s.inserted)
     if (uninserted.length === 0) return
-    const blocks = uninserted.map((s) => ({
-      tag: 'p',
-      html: s.text,
-    }))
-    onInsertBlocks(blocks)
-    // Mark all as inserted
-    for (const s of uninserted) {
-      onSegmentInserted(s.index)
+    setIsInserting(true)
+    setActionError(null)
+    try {
+      const blocks = uninserted.map((s) => ({ tag: 'p', html: s.text }))
+      await onInsertBlocks(blocks)
+      for (const s of uninserted) {
+        onSegmentInserted(s.index)
+      }
+    } catch (err) {
+      console.error('[transcription] insert raw failed:', err)
+      setActionError('Insert failed. Try again.')
+    } finally {
+      setIsInserting(false)
     }
   }, [segments, onInsertBlocks, onSegmentInserted])
 
@@ -183,7 +169,7 @@ export function TranscriptionPanel({
   const handleCleanup = useCallback(async () => {
     if (segments.length === 0) return
     setIsCleaningUp(true)
-    setCleanupError(null)
+    setActionError(null)
 
     const rawTranscript = segments.map((s) => s.text).join('\n')
 
@@ -213,8 +199,7 @@ export function TranscriptionPanel({
         throw new Error('AI returned no structured content.')
       }
 
-      // Insert the structured meeting notes into the document
-      onInsertBlocks(blocks)
+      await onInsertBlocks(blocks)
 
       // Mark all segments as inserted
       for (const s of segments) {
@@ -226,7 +211,7 @@ export function TranscriptionPanel({
       }
     } catch (err) {
       console.error('[transcription] cleanup failed:', err)
-      setCleanupError(
+      setActionError(
         err instanceof Error ? err.message : 'Cleanup failed. Try again.',
       )
     } finally {
@@ -234,10 +219,10 @@ export function TranscriptionPanel({
     }
   }, [segments, documentId, sessionId, onInsertBlocks, onSegmentInserted])
 
-  const isStopped =
-    !recorder.isRecording && segments.length > 0
   const hasTranscript = segments.length > 0
   const uninsertedCount = segments.filter((s) => !s.inserted).length
+  const allInserted = hasTranscript && uninsertedCount === 0
+  const busy = isInserting || isCleaningUp
 
   return (
     <div className="flex h-full flex-col">
@@ -299,9 +284,7 @@ export function TranscriptionPanel({
           className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground"
           style={{ borderColor: 'var(--border)' }}
         >
-          <span>
-            Recovered {segments.length} segments from a previous session.
-          </span>
+          <span>Recovered transcript from a previous session.</span>
           <button
             onClick={handleDiscard}
             className="text-destructive hover:underline"
@@ -319,7 +302,8 @@ export function TranscriptionPanel({
         {!recorder.isRecording ? (
           <button
             onClick={handleStart}
-            className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600"
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:opacity-50"
           >
             <Mic className="size-4" />
             {hasTranscript ? 'Record Again' : 'Start Recording'}
@@ -357,7 +341,8 @@ export function TranscriptionPanel({
         {hasTranscript && !recorder.isRecording && (
           <button
             onClick={handleDiscard}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            disabled={busy}
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
             title="Discard transcript"
           >
             <Trash2 className="size-4" />
@@ -380,33 +365,24 @@ export function TranscriptionPanel({
             segments.map((seg) => (
               <div
                 key={seg.index}
-                className={`group rounded-lg border px-3 py-2.5 text-sm transition-colors ${
+                className={`rounded-lg border px-3 py-2.5 text-sm ${
                   seg.inserted
-                    ? 'border-emerald-200 bg-emerald-50/50'
-                    : 'hover:border-foreground/20'
+                    ? 'border-emerald-200 bg-emerald-50/40 text-muted-foreground'
+                    : ''
                 }`}
                 style={
                   seg.inserted ? undefined : { borderColor: 'var(--border)' }
                 }
               >
-                <div className="mb-1 flex items-center justify-between">
+                <div className="mb-1 flex items-center gap-2">
                   <span className="font-mono text-[10px] text-muted-foreground">
                     {seg.timestamp}
                   </span>
-                  {seg.inserted ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600">
-                      <Check className="size-3" />
-                      Inserted
+                  {seg.inserted && (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-600">
+                      <Check className="size-2.5" />
+                      in doc
                     </span>
-                  ) : (
-                    <button
-                      onClick={() => handleInsertSegment(seg)}
-                      className="invisible inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground group-hover:visible"
-                      title="Insert into document"
-                    >
-                      <Plus className="size-3" />
-                      Insert
-                    </button>
                   )}
                 </div>
                 <p className="leading-relaxed">{seg.text}</p>
@@ -422,29 +398,31 @@ export function TranscriptionPanel({
         </div>
       </ScrollArea>
 
-      {/* Footer actions — shown when there's a transcript and recording is stopped */}
-      {isStopped && !recorder.isRecording && (
+      {/* Footer actions — shown when there's un-inserted transcript */}
+      {hasTranscript && !recorder.isRecording && !allInserted && (
         <div
           className="space-y-2 border-t p-4"
           style={{ borderColor: 'var(--border)' }}
         >
-          {/* Insert all raw */}
-          {uninsertedCount > 0 && (
-            <button
-              onClick={handleInsertAll}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60"
-              style={{ borderColor: 'var(--border)' }}
-            >
+          {/* Insert raw transcript */}
+          <button
+            onClick={handleInsertRaw}
+            disabled={busy}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            {isInserting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
               <FileText className="size-4" />
-              Insert All ({uninsertedCount}{' '}
-              {uninsertedCount === 1 ? 'segment' : 'segments'})
-            </button>
-          )}
+            )}
+            {isInserting ? 'Inserting…' : `Insert Transcript (${uninsertedCount})`}
+          </button>
 
           {/* AI cleanup + insert */}
           <button
             onClick={handleCleanup}
-            disabled={isCleaningUp}
+            disabled={busy}
             className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent/10 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isCleaningUp ? (
@@ -456,9 +434,20 @@ export function TranscriptionPanel({
               ? 'Structuring meeting notes…'
               : 'Refine & Insert as Meeting Notes'}
           </button>
-          {cleanupError && (
-            <p className="mt-1 text-xs text-destructive">{cleanupError}</p>
+          {actionError && (
+            <p className="mt-1 text-xs text-destructive">{actionError}</p>
           )}
+        </div>
+      )}
+
+      {/* All inserted confirmation */}
+      {allInserted && !recorder.isRecording && (
+        <div
+          className="flex items-center justify-center gap-2 border-t px-4 py-3 text-sm text-emerald-600"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <Check className="size-4" />
+          Transcript inserted into document
         </div>
       )}
     </div>
