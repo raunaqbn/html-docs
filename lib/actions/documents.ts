@@ -2145,6 +2145,15 @@ export async function generateDocumentWithAi(
  * stay personal even for admins; global document visibility belongs in
  * /admin, which uses the service-role client explicitly.
  */
+// Metadata columns the dashboard / list views need — deliberately EXCLUDES
+// the heavy `html_content` (full shell HTML of every doc) and `knowledge`
+// (per-doc AI instructions). Selecting `*` here pulled the entire HTML body
+// of every document the user owns just to render a list of cards, which made
+// the dashboard (and the "back to library" navigation) take many seconds for
+// users with large or numerous docs. List views never read html_content.
+const DOCUMENT_LIST_COLUMNS =
+  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, published_slug, published_at, share_can_edit, shared_to_articles, share_code'
+
 export async function getDocuments() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -2155,7 +2164,7 @@ export async function getDocuments() {
 
   const { data: documents, error } = await supabase
     .from('documents')
-    .select('*')
+    .select(DOCUMENT_LIST_COLUMNS)
     .eq('owner_id', user.id)
     .order('updated_at', { ascending: false })
 
@@ -2164,7 +2173,7 @@ export async function getDocuments() {
     return []
   }
 
-  return documents as Document[]
+  return documents as unknown as Document[]
 }
 
 /**
@@ -2226,7 +2235,7 @@ export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
 
   const { data, error } = await supabase
     .from('shared_documents')
-    .select('last_opened_at, document:documents(*)')
+    .select(`last_opened_at, document:documents(${DOCUMENT_LIST_COLUMNS})`)
     .eq('user_id', user.id)
     .order('last_opened_at', { ascending: false })
 
@@ -2235,9 +2244,10 @@ export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
     return []
   }
 
-  const out: SharedDocument[] = []
+  // Collect candidates (drop self-owned docs).
+  const candidates: Array<{ doc: Document; last_opened_at: string }> = []
   for (const row of data ?? []) {
-    // `document:documents(*)` is a many-to-one embed, so PostgREST
+    // `document:documents(...)` is a many-to-one embed, so PostgREST
     // returns a single object — but without generated DB types the
     // Supabase client widens it to an array, hence the unknown cast.
     const r = row as unknown as {
@@ -2247,21 +2257,32 @@ export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
     const doc = r.document
     if (!doc) continue
     if (doc.owner_id === user.id) continue
-    // Private docs are shown only if the user is a collaborator;
-    // otherwise they shouldn't linger in the list.
-    if (doc.visibility === 'private') {
-      const admin = createAdminClient()
-      const { data: collab } = await admin
-        .from('document_collaborators')
-        .select('id')
-        .eq('document_id', doc.id)
-        .or(
-          `user_id.eq.${user.id}${user.email ? `,email.eq.${user.email}` : ''}`
-        )
-        .maybeSingle()
-      if (!collab) continue
-    }
-    out.push({ ...doc, last_opened_at: r.last_opened_at })
+    candidates.push({ doc, last_opened_at: r.last_opened_at })
+  }
+
+  // Private docs are shown only if the user is a collaborator. Verify ALL of
+  // them in a single query instead of one round-trip per doc (the old loop
+  // was an N+1 that serialized a Supabase call for every private shared doc).
+  const privateIds = candidates
+    .filter((c) => c.doc.visibility === 'private')
+    .map((c) => c.doc.id)
+  let allowedPrivate = new Set<string>()
+  if (privateIds.length > 0) {
+    const admin = createAdminClient()
+    const { data: collabs } = await admin
+      .from('document_collaborators')
+      .select('document_id')
+      .in('document_id', privateIds)
+      .or(`user_id.eq.${user.id}${user.email ? `,email.eq.${user.email}` : ''}`)
+    allowedPrivate = new Set(
+      (collabs ?? []).map((c: { document_id: string }) => c.document_id),
+    )
+  }
+
+  const out: SharedDocument[] = []
+  for (const { doc, last_opened_at } of candidates) {
+    if (doc.visibility === 'private' && !allowedPrivate.has(doc.id)) continue
+    out.push({ ...doc, last_opened_at })
   }
   return out
 }
