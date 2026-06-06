@@ -1,13 +1,19 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { GripVertical, MoreVertical } from 'lucide-react';
+import { ArrowUp, ArrowDown, GripVertical, MoreVertical } from 'lucide-react';
 
 interface BlockControlsProps {
   regionKey: string | null;
   bounds: DOMRect | null;
   isActive: boolean;
-  onDragStart?: (regionKey: string) => void;
+  // Pointer-down on the grip starts a drag (a plain click without dragging
+  // falls back to opening the menu — handled by the drag hook's onClick).
+  onGripPointerDown?: (regionKey: string, e: React.PointerEvent) => void;
+  onMoveUp?: (regionKey: string) => void;
+  onMoveDown?: (regionKey: string) => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
   onMenuOpen?: (regionKey: string) => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
@@ -17,7 +23,11 @@ export function BlockControls({
   regionKey,
   bounds,
   isActive,
-  onDragStart,
+  onGripPointerDown,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp = false,
+  canMoveDown = false,
   onMenuOpen,
   onMouseEnter,
   onMouseLeave,
@@ -26,7 +36,8 @@ export function BlockControls({
 
   const HIT_PAD = 96;
   const GAP = 16;
-  const RIGHT_CLUSTER_WIDTH = 32;
+  // Right cluster holds: move-up, move-down, overflow (⋮).
+  const RIGHT_CLUSTER_WIDTH = 92;
 
   return (
     <motion.div
@@ -56,28 +67,50 @@ export function BlockControls({
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       />
-      {/* Drag Handle */}
+      {/* Drag Handle — pointer-down begins a drag-to-reorder; a click without
+          movement opens the block menu (see useBlockDrag). */}
       <motion.button
         type="button"
-        className="absolute top-1/2 -translate-y-1/2 p-1 rounded hover:bg-accent/10 cursor-grab active:cursor-grabbing pointer-events-auto"
+        className="absolute top-1/2 -translate-y-1/2 p-1 rounded hover:bg-accent/10 cursor-grab active:cursor-grabbing pointer-events-auto touch-none"
         style={{ left: HIT_PAD - GAP - 24 }}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        onClick={() => onDragStart?.(regionKey)}
+        onPointerDown={(e) => onGripPointerDown?.(regionKey, e)}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
-        aria-label="Drag to reorder block"
+        aria-label="Drag to reorder block (or click for options)"
+        title="Drag to reorder"
       >
         <GripVertical className="size-4 text-muted-foreground" />
       </motion.button>
 
-      {/* Overflow menu */}
+      {/* Right cluster: move up / move down / overflow menu */}
       <motion.div
         className="absolute top-1/2 -translate-y-1/2 flex gap-1 pointer-events-auto"
         style={{ left: HIT_PAD + bounds.width + GAP, width: RIGHT_CLUSTER_WIDTH }}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
+        <button
+          type="button"
+          className="p-1 rounded hover:bg-accent/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+          onClick={() => onMoveUp?.(regionKey)}
+          disabled={!canMoveUp}
+          aria-label="Move block up"
+          title="Move up"
+        >
+          <ArrowUp className="size-4 text-muted-foreground" />
+        </button>
+        <button
+          type="button"
+          className="p-1 rounded hover:bg-accent/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+          onClick={() => onMoveDown?.(regionKey)}
+          disabled={!canMoveDown}
+          aria-label="Move block down"
+          title="Move down"
+        >
+          <ArrowDown className="size-4 text-muted-foreground" />
+        </button>
         <button
           type="button"
           className="p-1 rounded hover:bg-accent/10 transition-colors"

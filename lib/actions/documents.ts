@@ -4015,6 +4015,62 @@ export async function moveRegion(
 }
 
 /**
+ * Move a region so it sits immediately before/after another region that is
+ * its sibling. Backs drag-to-reorder and the up/down arrows on the block
+ * controls.
+ *
+ * Scope is intentionally WITHIN-SECTION: source and target must share the
+ * same parent node. Cross-container moves (into a different section / list /
+ * div) are rejected here — re-parenting needs list wrap/unwrap handling like
+ * convertRegionType and is out of scope for v1. The client only ever offers
+ * same-parent targets, so this guard is a server-side backstop.
+ */
+export async function moveRegionToSibling(
+  documentId: string,
+  regionKey: string,
+  targetRegionKey: string,
+  position: 'before' | 'after',
+): Promise<RegionMutationResult> {
+  try {
+    if (regionKey === targetRegionKey) {
+      return { ok: false, error: 'Cannot move a block relative to itself' }
+    }
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const source = $(`[data-editable-region="${regionKey}"]`).first()
+    const target = $(`[data-editable-region="${targetRegionKey}"]`).first()
+    if (source.length === 0) return { ok: false, error: 'Block not found' }
+    if (target.length === 0) return { ok: false, error: 'Target block not found' }
+
+    // Within-section only: both must hang off the same parent node. Compare
+    // the underlying DOM nodes, not the Cheerio wrappers.
+    if (source.parent().get(0) !== target.parent().get(0)) {
+      return { ok: false, error: 'Can only reorder blocks within the same section' }
+    }
+
+    // .before()/.after() with an element already in the tree MOVES it
+    // (detach + reinsert) — same primitive moveRegion relies on.
+    if (position === 'before') {
+      target.before(source)
+    } else {
+      target.after(source)
+    }
+
+    const newHtml = $.html()
+    await saveShellAdmin(admin, documentId, newHtml)
+
+    await bustDocumentCache(documentId)
+    return { ok: true, newHtml }
+  } catch (error) {
+    console.error('[v0] moveRegionToSibling error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Move failed' }
+  }
+}
+
+/**
  * Split a region at a caret position. Saves `headHtml` into the existing
  * region; creates a new region directly after with `tailHtml`. Used by
  * the smart-Enter handler in the editor.
