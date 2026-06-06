@@ -99,6 +99,12 @@ import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
 import { useBlockDrag } from '@/hooks/use-block-drag'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { COLLAB_BACKEND } from '@/lib/collab-backend'
+import { colorFor } from '@/lib/presence-colors'
+import { useSupabasePresence } from '@/hooks/use-supabase-presence'
+import {
+  SupabaseCursorLayer,
+  SupabasePresenceAvatars,
+} from '@/components/collaboration/supabase-cursors'
 // Liveblocks broadcast/listener hooks were used for cross-session comment
 // and region sync, both of which were causing tab-process crashes via
 // self-echo. Re-import when adding back collaborative features.
@@ -669,6 +675,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     instruction: string
   } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  // The scrollable document pane — anchor for Supabase presence cursors
+  // (content-space coordinates) and their positioned overlay.
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
 
   // Pending focus target — set by reloadDoc before setDocument fires,
   // consumed by a useLayoutEffect that runs AFTER ShadowDomViewer's
@@ -2557,6 +2566,44 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     onClick: handleMenuOpen,
   })
 
+  // ── Live presence (Supabase mode): cursors + who's-online avatars ──────
+  // Stable anonymous identity for signed-out viewers (public/shared docs).
+  const anonIdRef = useRef(`anon-${Math.random().toString(36).slice(2, 9)}`)
+  const selfIdentity = useMemo(() => {
+    if (user) {
+      const meta = user.user_metadata as Record<string, unknown> | undefined
+      const name =
+        (meta?.display_name as string | undefined) ||
+        (meta?.full_name as string | undefined) ||
+        (meta?.name as string | undefined) ||
+        user.email?.split('@')[0] ||
+        'You'
+      return { userId: user.id, name, color: colorFor(user.id) }
+    }
+    const anonId = anonIdRef.current
+    return {
+      userId: anonId,
+      name: `Guest ${anonId.slice(-4)}`,
+      color: colorFor(anonId),
+    }
+  }, [user])
+
+  // Presence runs only on the Supabase backend (Liveblocks has its own
+  // presence) and only for the HTML editor — the PDF viewer is a separate
+  // surface with its own coordinate space.
+  const presenceEnabled =
+    COLLAB_BACKEND === 'supabase' && document.type !== 'pdf'
+  const {
+    online: presenceOnline,
+    cursorsRef: presenceCursorsRef,
+    sendCursor: presenceSendCursor,
+    selfId: presenceSelfId,
+  } = useSupabasePresence({
+    documentId: document.id,
+    self: selfIdentity,
+    enabled: presenceEnabled,
+  })
+
   // Whether the currently-surfaced block can move up/down (i.e. has a
   // section sibling in that direction) — gates the arrow buttons.
   const activeControlKey = hoveredRegion || activeRegion
@@ -3905,6 +3952,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             </Popover>
             )}
 
+            {/* Who's online (Supabase presence) */}
+            {presenceEnabled && (
+              <SupabasePresenceAvatars
+                online={presenceOnline}
+                selfId={presenceSelfId}
+              />
+            )}
+
             {/* Comments */}
             <button
               onClick={() => togglePanel('comments')}
@@ -4080,7 +4135,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden min-h-0">
         {/* Document preview */}
-        <div className="flex-1 overflow-auto min-w-0 bg-muted">
+        <div ref={scrollContainerRef} className="relative flex-1 overflow-auto min-w-0 bg-muted">
           {document.type === 'pdf' ? (
             <PdfViewer
               documentId={document.id}
@@ -4153,6 +4208,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               />
             )}
           </div>
+          )}
+
+          {/* Live remote cursors (Supabase presence). Mounted inside the
+              scroll container so its absolutely-positioned children share the
+              document's content coordinate space and scroll with it. */}
+          {presenceEnabled && (
+            <SupabaseCursorLayer
+              online={presenceOnline}
+              cursorsRef={presenceCursorsRef}
+              scrollRef={scrollContainerRef}
+              sendCursor={presenceSendCursor}
+              selfId={presenceSelfId}
+              enabled={presenceEnabled}
+            />
           )}
         </div>
 
