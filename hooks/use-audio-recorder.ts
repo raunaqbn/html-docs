@@ -76,6 +76,9 @@ export function useAudioRecorder({
     if (chunks.length === 0) return
     const blob = new Blob(chunks, { type: mimeRef.current })
     bufferRef.current = []
+    // Skip tiny blobs — they're usually just silence/noise and Whisper
+    // returns empty text for them. 5KB is ~0.3s of opus audio.
+    if (blob.size < 5000) return
     const idx = chunkIndexRef.current++
     onChunkReadyRef.current(blob, idx)
   }, [])
@@ -98,8 +101,13 @@ export function useAudioRecorder({
         if (e.data.size > 0) bufferRef.current.push(e.data)
       }
 
+      recorder.onerror = (e) => {
+        console.error('[audio-recorder] MediaRecorder error:', e)
+        setError('Recording error. Please try again.')
+      }
+
       // Collect data every second so we have fine-grained chunks to
-      // assemble into ~7 s blobs.
+      // assemble into ~15 s blobs.
       recorder.start(1000)
       setIsRecording(true)
       setIsPaused(false)

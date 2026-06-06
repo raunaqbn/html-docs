@@ -48,7 +48,7 @@ import {
   getRenderedHtml,
   insertBlockAfter,
   insertEmptyRegion,
-  moveRegion,
+  moveRegionToSibling,
   recordSharedDocument,
   redetectRegions,
   restoreDocumentSnapshot,
@@ -96,6 +96,7 @@ import { PublishPopover } from '@/components/publish-popover'
 import { BeautifyDocumentDialog } from '@/components/beautify-document-dialog'
 import { useAuth } from '@/lib/auth-context'
 import { useCollaborativeRegions } from '@/hooks/use-collaborative-regions'
+import { useBlockDrag } from '@/hooks/use-block-drag'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { COLLAB_BACKEND } from '@/lib/collab-backend'
 // Liveblocks broadcast/listener hooks were used for cross-session comment
@@ -213,6 +214,26 @@ interface UndoEntry {
   htmlContent: string
   regions: Array<{ region_key: string; content: string }>
   focusRegionKey?: string
+}
+
+// Nearest sibling element carrying [data-editable-region] in the given
+// direction, within the same parent. Mirrors the cheerio prevAll/nextAll
+// scope used by moveRegion/moveRegionToSibling (same-section reordering).
+function regionSibling(
+  root: ShadowRoot,
+  regionKey: string,
+  direction: 'up' | 'down',
+): HTMLElement | null {
+  const el = root.querySelector(
+    `[data-editable-region="${CSS.escape(regionKey)}"]`,
+  ) as HTMLElement | null
+  if (!el) return null
+  let sib =
+    direction === 'up' ? el.previousElementSibling : el.nextElementSibling
+  while (sib && !sib.hasAttribute('data-editable-region')) {
+    sib = direction === 'up' ? sib.previousElementSibling : sib.nextElementSibling
+  }
+  return (sib as HTMLElement | null) ?? null
 }
 
 function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
@@ -505,46 +526,61 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     Array<{ index: number; text: string; timestamp: string; inserted: boolean }>
   >([])
   const transcriptionQueueRef = useRef<Promise<void>>(Promise.resolve())
+  // Use refs for values the chunk handler needs so the callback never
+  // goes stale — this is the root cause of "transcription stops after
+  // the first chunk": the useCallback closure captured a stale
+  // sessionId/docId and the re-render from state updates didn't propagate
+  // into the already-bound setInterval flush loop fast enough.
+  const transcriptionSessionIdRef = useRef<string | null>(null)
+  const documentIdRef = useRef(document.id)
+  transcriptionSessionIdRef.current = transcriptionSessionId
+  documentIdRef.current = document.id
 
   const handleChunkReady = useCallback(
     (blob: Blob, chunkIndex: number) => {
-      if (!transcriptionSessionId) return
-      const sessId = transcriptionSessionId
-      const docId = document.id
-      // Queue sequentially so segments arrive in chronological order
-      transcriptionQueueRef.current = transcriptionQueueRef.current.then(async () => {
-        try {
-          const form = new FormData()
-          form.append('audio', blob, 'audio.webm')
-          form.append('documentId', docId)
-          form.append('sessionId', sessId)
-          form.append('segmentIndex', String(chunkIndex))
+      const sessId = transcriptionSessionIdRef.current
+      const docId = documentIdRef.current
+      if (!sessId) return
+      // Queue sequentially so segments arrive in chronological order.
+      // The .catch on the outer chain is a safety net — if the inner
+      // try/catch somehow misses an error, the chain stays alive.
+      transcriptionQueueRef.current = transcriptionQueueRef.current
+        .then(async () => {
+          try {
+            const form = new FormData()
+            form.append('audio', blob, 'audio.webm')
+            form.append('documentId', docId)
+            form.append('sessionId', sessId)
+            form.append('segmentIndex', String(chunkIndex))
 
-          const res = await fetch('/api/transcribe', { method: 'POST', body: form })
-          if (!res.ok) {
-            const data = await res.json().catch(() => ({})) as { error?: string }
-            console.error('[transcription] chunk failed:', data.error)
-            return
+            const res = await fetch('/api/transcribe', { method: 'POST', body: form })
+            if (!res.ok) {
+              const data = await res.json().catch(() => ({})) as { error?: string }
+              console.error('[transcription] chunk failed:', data.error)
+              return
+            }
+            const { text } = (await res.json()) as { text: string }
+            if (!text) return
+
+            // Only add to panel segments — never touch the document
+            setTranscriptionSegments((prev) => [
+              ...prev,
+              {
+                index: prev.length,
+                text,
+                timestamp: new Date().toLocaleTimeString(),
+                inserted: false,
+              },
+            ])
+          } catch (e) {
+            console.error('[transcription] chunk handler error:', e)
           }
-          const { text } = (await res.json()) as { text: string }
-          if (!text) return
-
-          // Only add to panel segments — never touch the document
-          setTranscriptionSegments((prev) => [
-            ...prev,
-            {
-              index: prev.length,
-              text,
-              timestamp: new Date().toLocaleTimeString(),
-              inserted: false,
-            },
-          ])
-        } catch (e) {
-          console.error('[transcription] chunk handler error:', e)
-        }
-      })
+        })
+        .catch((e) => {
+          console.error('[transcription] queue chain error:', e)
+        })
     },
-    [transcriptionSessionId, document.id],
+    [], // stable — reads from refs, never goes stale
   )
 
   const recorder = useAudioRecorder({ onChunkReady: handleChunkReady })
@@ -2416,29 +2452,124 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     [document.id, document.html_content, reloadDoc, pushUndo],
   )
 
-  const handleMoveBlockUp = useCallback(async () => {
-    if (!blockMenu) return
-    const { regionKey } = blockMenu
-    setBlockMenu(null)
-    const result = await moveRegion(document.id, regionKey, 'up')
-    if (!result.ok) {
-      toast.error(`Couldn't move up: ${result.error}`)
-      return
-    }
-    reloadDoc(undefined, { newHtml: result.newHtml })
-  }, [blockMenu, document.id, reloadDoc])
+  // Rewrite the shell client-side so a reorder lands instantly; the server
+  // action then persists and we reconcile with its authoritative shell.
+  // Returns null (skip optimism, fall back to the server result) if the move
+  // isn't a clean within-section sibling move.
+  const optimisticMoveShell = useCallback(
+    (
+      currentHtml: string,
+      sourceKey: string,
+      targetKey: string,
+      position: 'before' | 'after',
+    ): string | null => {
+      try {
+        const parser = new window.DOMParser()
+        const parsed = parser.parseFromString(currentHtml, 'text/html')
+        const src = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(sourceKey)}"]`,
+        )
+        const tgt = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(targetKey)}"]`,
+        )
+        if (!src || !tgt || !tgt.parentElement) return null
+        // Within-section only — match the server guard.
+        if (src.parentElement !== tgt.parentElement) return null
+        if (position === 'before') {
+          tgt.parentElement.insertBefore(src, tgt)
+        } else {
+          tgt.parentElement.insertBefore(src, tgt.nextSibling)
+        }
+        return parsed.documentElement.outerHTML
+      } catch (e) {
+        console.warn('[document-viewer] optimisticMoveShell failed:', e)
+        return null
+      }
+    },
+    [],
+  )
 
-  const handleMoveBlockDown = useCallback(async () => {
+  // Single commit path for every reorder (drag + up/down arrows + menu).
+  const commitMove = useCallback(
+    async (
+      sourceKey: string,
+      targetKey: string,
+      position: 'before' | 'after',
+    ) => {
+      if (sourceKey === targetKey) return
+      const before = document.html_content
+      pushUndo()
+      const optimisticHtml = optimisticMoveShell(before, sourceKey, targetKey, position)
+      if (optimisticHtml) reloadDoc(undefined, { newHtml: optimisticHtml })
+
+      const result = await moveRegionToSibling(document.id, sourceKey, targetKey, position)
+      if (!result.ok) {
+        toast.error(`Couldn't move block: ${result.error}`)
+        // Roll back the optimistic shell to where we started.
+        if (optimisticHtml) reloadDoc(undefined, { newHtml: before })
+        return
+      }
+      // Reconcile with the server's authoritative shell (no-op visually when
+      // it matches the optimistic one).
+      reloadDoc(undefined, { newHtml: result.newHtml })
+    },
+    [document.id, document.html_content, reloadDoc, optimisticMoveShell, pushUndo],
+  )
+
+  // Move a block one slot up/down among its section siblings. Used by the
+  // arrow buttons and the block menu.
+  const moveByDirection = useCallback(
+    (regionKey: string, direction: 'up' | 'down') => {
+      const root = shadowRootRef.current
+      if (!root) return
+      const sib = regionSibling(root, regionKey, direction)
+      if (!sib) {
+        toast.error(`Already at the ${direction === 'up' ? 'top' : 'bottom'} of this section`)
+        return
+      }
+      const targetKey = sib.getAttribute('data-editable-region')
+      if (!targetKey) return
+      commitMove(regionKey, targetKey, direction === 'up' ? 'before' : 'after')
+    },
+    [commitMove],
+  )
+
+  const handleMoveBlockUp = useCallback(() => {
     if (!blockMenu) return
     const { regionKey } = blockMenu
     setBlockMenu(null)
-    const result = await moveRegion(document.id, regionKey, 'down')
-    if (!result.ok) {
-      toast.error(`Couldn't move down: ${result.error}`)
-      return
+    moveByDirection(regionKey, 'up')
+  }, [blockMenu, moveByDirection])
+
+  const handleMoveBlockDown = useCallback(() => {
+    if (!blockMenu) return
+    const { regionKey } = blockMenu
+    setBlockMenu(null)
+    moveByDirection(regionKey, 'down')
+  }, [blockMenu, moveByDirection])
+
+  // Drag-to-reorder within a section. A plain click on the grip (no drag)
+  // falls through to the block menu so the handle keeps both affordances.
+  const { startGrip } = useBlockDrag({
+    shadowRootRef,
+    enabled: !isShared && !isReviewing,
+    onMove: commitMove,
+    onClick: handleMenuOpen,
+  })
+
+  // Whether the currently-surfaced block can move up/down (i.e. has a
+  // section sibling in that direction) — gates the arrow buttons.
+  const activeControlKey = hoveredRegion || activeRegion
+  const { canMoveUp, canMoveDown } = useMemo(() => {
+    const root = shadowRootRef.current
+    if (!root || !activeControlKey) {
+      return { canMoveUp: false, canMoveDown: false }
     }
-    reloadDoc(undefined, { newHtml: result.newHtml })
-  }, [blockMenu, document.id, reloadDoc])
+    return {
+      canMoveUp: !!regionSibling(root, activeControlKey, 'up'),
+      canMoveDown: !!regionSibling(root, activeControlKey, 'down'),
+    }
+  }, [activeControlKey, document.html_content])
 
   // Slash-command menu insert handler. Wired into the trigger hook in
   // ShadowDomViewer. The hook has already removed the "/query" segment
@@ -4011,9 +4142,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 regionKey={hoveredRegion || activeRegion}
                 bounds={hoveredBounds || activeBounds}
                 isActive={!!(activeRegion && (activeRegion === hoveredRegion || !hoveredRegion))}
-                onDragStart={(key) => {
-                  handleMenuOpen(key)
-                }}
+                onGripPointerDown={startGrip}
+                onMoveUp={(key) => moveByDirection(key, 'up')}
+                onMoveDown={(key) => moveByDirection(key, 'down')}
+                canMoveUp={canMoveUp}
+                canMoveDown={canMoveDown}
                 onMenuOpen={handleMenuOpen}
                 onMouseEnter={pinHover}
                 onMouseLeave={unpinHover}
