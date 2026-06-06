@@ -16,8 +16,13 @@ import {
   FileCode,
   ClipboardPaste,
 } from 'lucide-react'
+import { marked } from 'marked'
 import { BEAUTIFY_TEMPLATES, type BeautifyTemplateId } from '@/lib/beautify-templates'
-import { importDocument } from '@/lib/actions/documents'
+import {
+  importDocument,
+  getSignedPdfUploadUrl,
+  extractPdfText,
+} from '@/lib/actions/documents'
 import { UserMenu } from '@/components/user-menu'
 import { MobileNav } from '@/components/mobile-nav'
 import { useAuth } from '@/lib/auth-context'
@@ -25,8 +30,40 @@ import { useAuth } from '@/lib/auth-context'
 /* ── Types ────────────────────────────────────────────────────────── */
 
 type InputFormat = 'html' | 'markdown' | 'plaintext'
-type Transformation = 'beautify' | 'keep' | 'custom'
+type Transformation = 'beautify' | 'keep' | 'custom' | 'native'
 type OutputFormat = 'html-doc' | 'google-doc' | 'html-download'
+
+/* ── Native (no-AI) HTML builder ──────────────────────────────────── */
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+const NATIVE_BASE_STYLE =
+  'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:24px;color:#1a1a1a}img{max-width:100%;height:auto}table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px 10px}pre,code{font-family:ui-monospace,Menlo,monospace}'
+
+// Build a standalone HTML doc from the input WITHOUT any LLM pass. HTML is
+// kept as-is (wrapped only if it's a fragment); Markdown is rendered with
+// marked; plaintext is paragraph-wrapped. Faithful to the source structure.
+function buildNativeHtml(content: string, fmt: InputFormat): string {
+  if (fmt === 'html') {
+    if (/<html[\s>]/i.test(content) || /<body[\s>]/i.test(content)) return content
+    return `<!doctype html><html><head><meta charset="utf-8"><style>${NATIVE_BASE_STYLE}</style></head><body>${content}</body></html>`
+  }
+  let inner: string
+  if (fmt === 'markdown') {
+    inner = marked.parse(content, { async: false }) as string
+  } else {
+    inner = content
+      .split(/\n{2,}/)
+      .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+      .join('\n')
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${NATIVE_BASE_STYLE}</style></head><body>${inner}</body></html>`
+}
 
 /* ── Styling ──────────────────────────────────────────────────────── */
 
@@ -74,6 +111,11 @@ export function ConvertPage() {
   // Input state
   const [content, setContent] = useState('')
   const detectedFormat = detectFormat(content)
+  // Title derived from an uploaded filename (used when publishing).
+  const [sourceTitle, setSourceTitle] = useState<string | undefined>(undefined)
+  const [uploading, setUploading] = useState(false)
+  const [dragActive, setDragActive] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Options state
   const [transformation, setTransformation] = useState<Transformation>('beautify')
@@ -134,8 +176,71 @@ export function ConvertPage() {
     }
   }, [resultHtml, outputFormat])
 
+  // Load a file into the input box. Text-like files are read client-side;
+  // PDFs go via signed-URL → Storage → extractPdfText (text only, no doc
+  // created) so the extracted text flows through the normal convert options.
+  const handleFile = useCallback(
+    async (file: File) => {
+      setError('')
+      const baseName = file.name.replace(/\.[^.]+$/, '')
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+
+      if (isPdf) {
+        if (!user) {
+          router.push('/auth/login?redirect=/convert')
+          return
+        }
+        setUploading(true)
+        try {
+          const signed = await getSignedPdfUploadUrl(file.name)
+          if (!signed.ok) throw new Error(signed.error)
+          const put = await fetch(signed.signedUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/pdf' },
+            body: file,
+          })
+          if (!put.ok) throw new Error('Upload failed. Please try again.')
+          const res = await extractPdfText(signed.path)
+          if (!res.ok) throw new Error(res.error)
+          setContent(res.text)
+          setSourceTitle(res.title || baseName)
+        } catch (e) {
+          setError((e as Error).message || 'Could not read that PDF.')
+        } finally {
+          setUploading(false)
+        }
+        return
+      }
+
+      const textLike =
+        /\.(html?|txt|md|markdown)$/i.test(file.name) || /^text\//.test(file.type)
+      if (!textLike) {
+        setError('Unsupported file. Upload .html, .txt, .md, or .pdf.')
+        return
+      }
+      try {
+        const text = await file.text()
+        setContent(text)
+        setSourceTitle(baseName)
+      } catch {
+        setError('Could not read that file.')
+      }
+    },
+    [user, router],
+  )
+
   const handleConvert = useCallback(async () => {
     if (!content.trim()) return
+    setError('')
+    setCopied(false)
+
+    // Native HTML: no LLM. Build the doc locally and preview it directly.
+    if (transformation === 'native') {
+      iframeReadyRef.current = false
+      setResultHtml(buildNativeHtml(content, detectedFormat))
+      return
+    }
+
     setConverting(true)
     setResultHtml('')
     setError('')
@@ -221,14 +326,21 @@ export function ConvertPage() {
     }
     setPublishing(true)
     try {
-      const doc = await importDocument(resultHtml, undefined, 'paste')
+      // Native = import as-is (source 'upload' never triggers the LLM
+      // redesign path inside importDocument); otherwise the result is
+      // already-redesigned HTML so 'paste' is fine.
+      const doc = await importDocument(
+        resultHtml,
+        sourceTitle,
+        transformation === 'native' ? 'upload' : 'paste',
+      )
       router.push(`/documents/${doc.id}`)
     } catch (e) {
       setError((e as Error).message || 'Failed to publish.')
     } finally {
       setPublishing(false)
     }
-  }, [resultHtml, user, router])
+  }, [resultHtml, user, router, sourceTitle, transformation])
 
   const handleCopyClipboard = useCallback(async () => {
     if (!resultHtml) return
@@ -297,6 +409,9 @@ export function ConvertPage() {
             <Link href="/convert" className={NAV_LINK_ACTIVE} aria-current="page">
               Convert
             </Link>
+            <Link href="/slides" className={NAV_LINK}>
+              Slides
+            </Link>
             <Link href="/artifacts" className={NAV_LINK}>
               Artifacts
             </Link>
@@ -334,24 +449,64 @@ export function ConvertPage() {
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px_1fr] gap-6">
             {/* ── Left: Input ──────────────────────────────────── */}
             <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <label className="text-sm font-medium" htmlFor="convert-input">
                   Input
                 </label>
-                {content.trim() && (
-                  <span className="text-xs text-muted-foreground">
-                    Detected: {formatLabel(detectedFormat)}
-                  </span>
-                )}
+                <div className="flex items-center gap-3">
+                  {content.trim() && (
+                    <span className="text-xs text-muted-foreground">
+                      Detected: {formatLabel(detectedFormat)}
+                    </span>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".html,.htm,.txt,.md,.markdown,.pdf,text/html,text/plain,application/pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) handleFile(f)
+                      e.target.value = ''
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/5 disabled:opacity-50"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    {uploading ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="size-3.5" />
+                    )}
+                    {uploading ? 'Reading…' : 'Upload file'}
+                  </button>
+                </div>
               </div>
               <textarea
                 id="convert-input"
-                className="w-full min-h-[700px] rounded-md border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50"
+                className={`w-full min-h-[700px] rounded-md border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50 ${
+                  dragActive ? 'ring-2 ring-accent/50 border-accent/50' : ''
+                }`}
                 style={{ borderColor: 'var(--border)' }}
-                placeholder="Paste your content here — plaintext, HTML, markdown, anything."
+                placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 spellCheck={false}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragActive(true)
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDragActive(false)
+                  const f = e.dataTransfer.files?.[0]
+                  if (f) handleFile(f)
+                }}
               />
             </div>
 
@@ -370,10 +525,18 @@ export function ConvertPage() {
                       onSelect={() => setTransformation('beautify')}
                     />
                     <TransformOption
+                      value="native"
+                      label="Native HTML doc"
+                      desc="Import as-is into an editable doc — no AI"
+                      icon={<FileCode className="size-3.5" />}
+                      selected={transformation === 'native'}
+                      onSelect={() => setTransformation('native')}
+                    />
+                    <TransformOption
                       value="keep"
                       label="Keep source format"
-                      desc="Convert to clean HTML, no redesign"
-                      icon={<FileCode className="size-3.5" />}
+                      desc="AI cleans to tidy HTML, no redesign"
+                      icon={<RefreshCw className="size-3.5" />}
                       selected={transformation === 'keep'}
                       onSelect={() => setTransformation('keep')}
                     />

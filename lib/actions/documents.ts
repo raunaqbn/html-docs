@@ -25,6 +25,7 @@ import { randomUUID } from 'crypto'
 import { persistGenerationAppendix } from '@/lib/actions/appendix'
 import { uploadImportImage } from '@/lib/actions/images'
 import { extractPdf, type ExtractedImage, type ExtractedPage } from '@/lib/pdf/extract'
+import { extractPptx } from '@/lib/pptx/extract'
 import { visionPdfPipeline } from '@/lib/pdf/pipeline'
 
 /**
@@ -1010,6 +1011,206 @@ export async function getSignedPdfUploadUrl(
     return { ok: false, error: error.message }
   }
   return { ok: true, signedUrl: data.signedUrl, token: data.token, path }
+}
+
+/**
+ * Extract plain text from a PDF already uploaded to Storage, WITHOUT creating
+ * a document. Used by the /convert page's upload option so the extracted text
+ * can be fed into the convert flow (the user then picks beautify / native /
+ * custom). Distinct from importPdfDocument, which runs the full vision/AI
+ * import and creates a doc.
+ */
+export async function extractPdfText(
+  storagePath: string,
+): Promise<{ ok: true; text: string; title: string } | { ok: false; error: string }> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { ok: false, error: AI_IMPORT_AUTH_ERROR }
+    if (!storagePath) return { ok: false, error: 'No storage path provided.' }
+
+    const admin = createAdminClient()
+    const { data: blob, error: dlError } = await admin.storage
+      .from('doc-images')
+      .download(storagePath)
+    if (dlError || !blob) {
+      return { ok: false, error: 'Could not retrieve uploaded PDF from storage.' }
+    }
+    const data = new Uint8Array(await blob.arrayBuffer())
+    if (data.byteLength === 0) return { ok: false, error: 'The PDF file is empty.' }
+    if (data.byteLength > PDF_IMPORT_MAX_BYTES) {
+      return {
+        ok: false,
+        error: `This PDF is too large. The limit is ${Math.round(PDF_IMPORT_MAX_BYTES / 1024 / 1024)}MB.`,
+      }
+    }
+
+    let extracted
+    try {
+      extracted = await extractPdf(data)
+    } catch {
+      return {
+        ok: false,
+        error: 'Could not read this PDF. It may be corrupt or password-protected.',
+      }
+    }
+
+    const text = extracted.pages
+      .map((p) => p.paragraphs.join('\n'))
+      .join('\n\n')
+      .trim()
+    if (!text) {
+      return {
+        ok: false,
+        error:
+          'No selectable text found in this PDF (scanned or image-only PDFs are not supported here).',
+      }
+    }
+
+    const title =
+      storagePath.split('/').pop()?.replace(/^[a-f0-9-]+-/, '').replace(/\.pdf$/i, '') ||
+      'PDF document'
+    return { ok: true, text, title }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message ?? 'PDF extraction failed.' }
+  }
+}
+
+/**
+ * Convert a presentation into a prettified slide deck (or a readable
+ * document) and create an editable doc from it.
+ *
+ * Inputs: pasted outline/content, a Google Slides link, a slide-export PDF,
+ * or a PowerPoint .pptx (uploaded to Storage first via getSignedPdfUploadUrl).
+ * Each is reduced to a plain source HTML outline, then run through the same
+ * AI redesign used by beautify — with the `slide-deck` template for slide
+ * output (plus injected keyboard slide navigation) or `readable-document`
+ * for document output.
+ *
+ * v1 note: PDF and PPTX are read as TEXT (titles + body lines per slide);
+ * images/charts/exact layout are reconstructed by the LLM, not preserved.
+ */
+export async function convertToSlides(input: {
+  kind: 'paste' | 'pdf' | 'pptx' | 'google-slides'
+  outputFormat: 'slides' | 'document'
+  content?: string
+  storagePath?: string
+  url?: string
+  title?: string
+}): Promise<{ ok: true; documentId: string } | { ok: false; error: string }> {
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { ok: false, error: AI_IMPORT_AUTH_ERROR }
+
+    let sourceHtml = ''
+    let title = input.title?.trim() || ''
+    let sourceLabel: RedesignSourceLabel = 'Google Slides'
+
+    if (input.kind === 'paste') {
+      const content = (input.content ?? '').trim()
+      if (!content) return { ok: false, error: 'Paste some content first.' }
+      title = title || 'Presentation'
+      sourceHtml = /<[a-z][\s\S]*>/i.test(content)
+        ? content
+        : plainTextToHtml(content, title)
+      sourceLabel = 'Pasted document'
+    } else if (input.kind === 'google-slides') {
+      if (!input.url?.trim()) return { ok: false, error: 'Provide a Google Slides link.' }
+      const [{ text }, metadata] = await Promise.all([
+        fetchGoogleSlidesExport(input.url),
+        fetchGoogleSlidesPageMetadata(input.url),
+      ])
+      const cleaned = cleanGoogleSlidesExport(text, metadata.title, metadata.slideImageUrls)
+      sourceHtml = cleaned.sourceHtml
+      title = title || cleaned.title
+      sourceLabel = 'Google Slides'
+    } else if (input.kind === 'pdf' || input.kind === 'pptx') {
+      if (!input.storagePath) return { ok: false, error: 'No uploaded file found.' }
+      const admin = createAdminClient()
+      const { data: blob, error: dlErr } = await admin.storage
+        .from('doc-images')
+        .download(input.storagePath)
+      if (dlErr || !blob) return { ok: false, error: 'Could not retrieve the uploaded file.' }
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      if (bytes.byteLength === 0) return { ok: false, error: 'The uploaded file is empty.' }
+      const fname = input.storagePath.split('/').pop()?.replace(/^[a-f0-9-]+-/, '') || ''
+
+      if (input.kind === 'pdf') {
+        if (bytes.byteLength > PDF_IMPORT_MAX_BYTES) {
+          return {
+            ok: false,
+            error: `This PDF is too large. The limit is ${Math.round(PDF_IMPORT_MAX_BYTES / 1024 / 1024)}MB.`,
+          }
+        }
+        let extracted
+        try {
+          extracted = await extractPdf(bytes)
+        } catch {
+          return { ok: false, error: 'Could not read this PDF.' }
+        }
+        const sections = extracted.pages
+          .map((p, i) => {
+            const body = p.paragraphs.map((t) => `<p>${esc(t)}</p>`).join('')
+            return `<section><h2>Slide ${i + 1}</h2>${body}</section>`
+          })
+          .join('\n')
+        if (!extracted.pages.some((p) => p.paragraphs.length > 0)) {
+          return {
+            ok: false,
+            error: 'No selectable text found in this PDF (scanned/image-only PDFs are not supported here).',
+          }
+        }
+        sourceHtml = `<div>${sections}</div>`
+        title = title || fname.replace(/\.pdf$/i, '') || 'Presentation'
+        sourceLabel = 'PDF document'
+      } else {
+        let deck
+        try {
+          deck = await extractPptx(bytes)
+        } catch {
+          return { ok: false, error: 'Could not read this PowerPoint file.' }
+        }
+        if (!deck.slides.length || !deck.slides.some((s) => s.title || s.body.length)) {
+          return { ok: false, error: 'No text was found in this PowerPoint file.' }
+        }
+        const sections = deck.slides
+          .map((s) => {
+            const head = `<h2>${esc(s.title || `Slide ${s.index}`)}</h2>`
+            const body = s.body.map((t) => `<p>${esc(t)}</p>`).join('')
+            return `<section>${head}${body}</section>`
+          })
+          .join('\n')
+        sourceHtml = `<div>${sections}</div>`
+        title = title || deck.title || fname.replace(/\.pptx$/i, '') || 'Presentation'
+        sourceLabel = 'Google Slides'
+      }
+    } else {
+      return { ok: false, error: 'Unsupported input.' }
+    }
+
+    const template: BeautifyTemplateId =
+      input.outputFormat === 'slides' ? 'slide-deck' : 'readable-document'
+    const redesigned = await redesignSourceWithOpenAI(sourceHtml, title, sourceLabel, {
+      template,
+    })
+    const finalHtml =
+      input.outputFormat === 'slides'
+        ? injectTrustedSlideNavigation(redesigned)
+        : redesigned
+
+    // 'google-slides' source lets the slide-nav inline <script> survive
+    // parseHtml's sanitizer; 'paste' is fine for the document path.
+    const importSrc: ImportSource =
+      input.outputFormat === 'slides' ? 'google-slides' : 'paste'
+    const doc = await importDocument(finalHtml, title, importSrc)
+    return { ok: true, documentId: doc.id }
+  } catch (e) {
+    console.error('[convertToSlides] error:', e)
+    return { ok: false, error: (e as Error).message ?? 'Conversion failed.' }
+  }
 }
 
 /**
