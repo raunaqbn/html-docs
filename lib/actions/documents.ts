@@ -3903,10 +3903,21 @@ export async function convertRegionType(
     // empty region, write the initialContent so subsequent renders show
     // it.
     let resultContent: string =
-      blockType.insertOnly ? '' : sourceContent || blockType.initialContent || ''
+      blockType.insertOnly
+        ? (blockType.initialContent || '')
+        : sourceContent || blockType.initialContent || ''
 
     if (blockTypeId === 'image') {
       resultContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+      await admin
+        .from('editable_regions')
+        .update({ content: resultContent, updated_at: new Date().toISOString() })
+        .eq('document_id', documentId)
+        .eq('region_key', regionKey)
+    } else if (blockType.insertOnly && blockType.initialContent) {
+      // insertOnly types WITH initialContent (table): write the initial
+      // structure so the rendered block has the thead/tbody.
+      resultContent = blockType.initialContent
       await admin
         .from('editable_regions')
         .update({ content: resultContent, updated_at: new Date().toISOString() })

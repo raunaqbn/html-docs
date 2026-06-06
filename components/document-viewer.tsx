@@ -2724,11 +2724,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         // since that's where the user wants to type next.
         const focusKey = result.newRegionKey ?? regionKey
         const newRegions: Array<{ region_key: string; content: string }> = []
-        // Original region: empty content for insertOnly conversions; for
-        // text-type conversions the server may have written initialContent
-        // back as result.newRegionContent — but for insertOnly the
-        // newRegionContent is the trail's content (''), not this one's.
-        newRegions.push({ region_key: regionKey, content: '' })
+        // Original region: for insertOnly types that have initialContent
+        // (e.g. table with its thead/tbody), use that content so the
+        // optimistic render shows the block structure immediately.
+        // For insertOnly without initialContent (divider, embed), empty.
+        newRegions.push({
+          region_key: regionKey,
+          content: type.initialContent ?? '',
+        })
         if (result.newRegionKey && result.newRegionKey !== regionKey) {
           newRegions.push({
             region_key: result.newRegionKey,
@@ -2763,6 +2766,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           newHtml: result.newHtml,
           newRegions: [
             { region_key: regionKey, content: ctx.regionInnerHtml },
+            // For insertOnly types with initialContent (table), include
+            // the media region so the optimistic render has the content.
+            ...(result.mediaRegionKey && type.initialContent
+              ? [{ region_key: result.mediaRegionKey, content: type.initialContent }]
+              : []),
             ...(result.newRegionKey
               ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
               : []),
