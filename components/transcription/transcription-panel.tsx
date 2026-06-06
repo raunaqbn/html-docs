@@ -12,6 +12,9 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
+  Plus,
+  Check,
+  FileText,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AudioRecorderState, AudioRecorderActions } from '@/hooks/use-audio-recorder'
@@ -23,29 +26,41 @@ import {
   deleteSession,
 } from '@/lib/actions/transcription'
 
-interface TranscriptionSegmentLocal {
+export interface TranscriptionSegmentLocal {
   index: number
   text: string
-  regionKey: string | null
   timestamp: string
+  /** True once the user has inserted this segment into the document. */
+  inserted: boolean
 }
 
 interface TranscriptionPanelProps {
   documentId: string
   onClose: () => void
-  /** Insert new regions into the document (optimistic path). */
-  onInsertRegion: (regionKey: string, content: string) => void
-  /** Replace a set of old regions with new structured ones. */
-  onReplaceRegions: (
-    removeKeys: string[],
-    newBlocks: Array<{ tag: string; html: string }>,
-  ) => void
+  /**
+   * Insert text into the document at the current cursor position.
+   * The parent decides where (active region or end of doc).
+   */
+  onInsertText: (text: string) => void
+  /**
+   * Insert the full transcript (or AI-cleaned version) as multiple
+   * blocks in the document.
+   */
+  onInsertBlocks: (blocks: Array<{ tag: string; html: string }>) => void
   /** Recorder state — lives in document-viewer so switching panels
    *  doesn't interrupt recording. */
   recorder: AudioRecorderState & AudioRecorderActions
+  /** Segments accumulated by the parent's chunk handler. */
+  segments: TranscriptionSegmentLocal[]
   /** The session ID managed by document-viewer. */
   sessionId: string | null
   onSessionChange: (sessionId: string | null) => void
+  /** Called when the user starts a fresh recording (clears segments). */
+  onStartRecording: () => void
+  /** Called when the user stops recording. */
+  onStopRecording: () => void
+  /** Mark a segment as inserted. */
+  onSegmentInserted: (index: number) => void
 }
 
 function formatDuration(seconds: number): string {
@@ -57,13 +72,16 @@ function formatDuration(seconds: number): string {
 export function TranscriptionPanel({
   documentId,
   onClose,
-  onInsertRegion,
-  onReplaceRegions,
+  onInsertText,
+  onInsertBlocks,
   recorder,
+  segments,
   sessionId,
   onSessionChange,
+  onStartRecording,
+  onStopRecording,
+  onSegmentInserted,
 }: TranscriptionPanelProps) {
-  const [segments, setSegments] = useState<TranscriptionSegmentLocal[]>([])
   const [isCleaningUp, setIsCleaningUp] = useState(false)
   const [cleanupError, setCleanupError] = useState<string | null>(null)
   const [recovered, setRecovered] = useState(false)
@@ -78,25 +96,16 @@ export function TranscriptionPanel({
 
   // On mount, check for an existing active session (page reload recovery)
   useEffect(() => {
-    if (sessionId) return // already have a session
+    if (sessionId) return
     let cancelled = false
     ;(async () => {
       const active = await getActiveSession(documentId)
       if (cancelled || !active) return
-      // Load segments from the recovered session
       const segs = await getSessionSegments(active.id)
       if (cancelled) return
       onSessionChange(active.id)
-      setSegments(
-        segs.map((s) => ({
-          index: s.segment_index,
-          text: s.raw_text,
-          regionKey: s.region_key,
-          timestamp: new Date(s.created_at).toLocaleTimeString(),
-        })),
-      )
+      // Recovered segments are surfaced via parent state
       setRecovered(true)
-      // Mark as stopped since we can't resume MediaRecorder after reload
       await updateSessionStatus(active.id, 'stopped')
     })()
     return () => {
@@ -110,16 +119,17 @@ export function TranscriptionPanel({
     setRecovered(false)
     const session = await createTranscriptionSession(documentId)
     onSessionChange(session.id)
-    setSegments([])
+    onStartRecording()
     await recorder.start()
-  }, [documentId, onSessionChange, recorder])
+  }, [documentId, onSessionChange, onStartRecording, recorder])
 
   const handleStop = useCallback(async () => {
     recorder.stop()
+    onStopRecording()
     if (sessionId) {
       await updateSessionStatus(sessionId, 'stopped')
     }
-  }, [recorder, sessionId])
+  }, [recorder, onStopRecording, sessionId])
 
   const handlePause = useCallback(async () => {
     recorder.pause()
@@ -141,40 +151,41 @@ export function TranscriptionPanel({
       await deleteSession(sessionId)
     }
     onSessionChange(null)
-    setSegments([])
+    onStartRecording() // clears segments
     setRecovered(false)
-  }, [recorder, sessionId, onSessionChange])
+  }, [recorder, sessionId, onSessionChange, onStartRecording])
 
-  /** Called by the parent (document-viewer) when a Whisper chunk returns. */
-  const addSegment = useCallback(
-    (text: string, regionKey: string | null) => {
-      setSegments((prev) => [
-        ...prev,
-        {
-          index: prev.length,
-          text,
-          regionKey,
-          timestamp: new Date().toLocaleTimeString(),
-        },
-      ])
+  /** Insert a single segment's text into the document. */
+  const handleInsertSegment = useCallback(
+    (seg: TranscriptionSegmentLocal) => {
+      onInsertText(seg.text)
+      onSegmentInserted(seg.index)
     },
-    [],
+    [onInsertText, onSegmentInserted],
   )
 
-  // Expose addSegment to parent via ref
-  // (This is called from document-viewer's chunk handler)
-  const addSegmentRef = useRef(addSegment)
-  addSegmentRef.current = addSegment
+  /** Insert ALL un-inserted segments as raw text paragraphs. */
+  const handleInsertAll = useCallback(() => {
+    const uninserted = segments.filter((s) => !s.inserted)
+    if (uninserted.length === 0) return
+    const blocks = uninserted.map((s) => ({
+      tag: 'p',
+      html: s.text,
+    }))
+    onInsertBlocks(blocks)
+    // Mark all as inserted
+    for (const s of uninserted) {
+      onSegmentInserted(s.index)
+    }
+  }, [segments, onInsertBlocks, onSegmentInserted])
 
+  /** AI cleanup: structure the transcript, then insert as blocks. */
   const handleCleanup = useCallback(async () => {
     if (segments.length === 0) return
     setIsCleaningUp(true)
     setCleanupError(null)
 
     const rawTranscript = segments.map((s) => s.text).join('\n')
-    const regionKeys = segments
-      .map((s) => s.regionKey)
-      .filter((k): k is string => k !== null)
 
     try {
       const response = await fetch('/api/transcribe/cleanup', {
@@ -202,8 +213,13 @@ export function TranscriptionPanel({
         throw new Error('AI returned no structured content.')
       }
 
-      // Replace raw transcript regions with structured meeting notes
-      onReplaceRegions(regionKeys, blocks)
+      // Insert the structured meeting notes into the document
+      onInsertBlocks(blocks)
+
+      // Mark all segments as inserted
+      for (const s of segments) {
+        onSegmentInserted(s.index)
+      }
 
       if (sessionId) {
         await updateSessionStatus(sessionId, 'cleaned')
@@ -216,10 +232,12 @@ export function TranscriptionPanel({
     } finally {
       setIsCleaningUp(false)
     }
-  }, [segments, documentId, sessionId, onReplaceRegions])
+  }, [segments, documentId, sessionId, onInsertBlocks, onSegmentInserted])
 
-  const isStopped = !recorder.isRecording && sessionId !== null && segments.length > 0
+  const isStopped =
+    !recorder.isRecording && segments.length > 0
   const hasTranscript = segments.length > 0
+  const uninsertedCount = segments.filter((s) => !s.inserted).length
 
   return (
     <div className="flex h-full flex-col">
@@ -258,7 +276,10 @@ export function TranscriptionPanel({
 
       {/* Error display */}
       {recorder.error && (
-        <div className="flex items-start gap-2 border-b px-4 py-3 text-sm text-destructive" style={{ borderColor: 'var(--border)' }}>
+        <div
+          className="flex items-start gap-2 border-b px-4 py-3 text-sm text-destructive"
+          style={{ borderColor: 'var(--border)' }}
+        >
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <div>
             <p>{recorder.error}</p>
@@ -274,8 +295,13 @@ export function TranscriptionPanel({
 
       {/* Recovery banner */}
       {recovered && !recorder.isRecording && (
-        <div className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground" style={{ borderColor: 'var(--border)' }}>
-          <span>Recovered {segments.length} segments from a previous session.</span>
+        <div
+          className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <span>
+            Recovered {segments.length} segments from a previous session.
+          </span>
           <button
             onClick={handleDiscard}
             className="text-destructive hover:underline"
@@ -341,7 +367,7 @@ export function TranscriptionPanel({
 
       {/* Transcript area */}
       <ScrollArea className="flex-1">
-        <div ref={scrollRef} className="space-y-1 p-4">
+        <div ref={scrollRef} className="space-y-2 p-4">
           {segments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-muted-foreground">
               <MicOff className="mb-3 size-8 opacity-40" />
@@ -354,13 +380,36 @@ export function TranscriptionPanel({
             segments.map((seg) => (
               <div
                 key={seg.index}
-                className="rounded-md border px-3 py-2 text-sm"
-                style={{ borderColor: 'var(--border)' }}
+                className={`group rounded-lg border px-3 py-2.5 text-sm transition-colors ${
+                  seg.inserted
+                    ? 'border-emerald-200 bg-emerald-50/50'
+                    : 'hover:border-foreground/20'
+                }`}
+                style={
+                  seg.inserted ? undefined : { borderColor: 'var(--border)' }
+                }
               >
-                <span className="mr-2 font-mono text-[10px] text-muted-foreground">
-                  {seg.timestamp}
-                </span>
-                {seg.text}
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {seg.timestamp}
+                  </span>
+                  {seg.inserted ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600">
+                      <Check className="size-3" />
+                      Inserted
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => handleInsertSegment(seg)}
+                      className="invisible inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground group-hover:visible"
+                      title="Insert into document"
+                    >
+                      <Plus className="size-3" />
+                      Insert
+                    </button>
+                  )}
+                </div>
+                <p className="leading-relaxed">{seg.text}</p>
               </div>
             ))
           )}
@@ -373,12 +422,26 @@ export function TranscriptionPanel({
         </div>
       </ScrollArea>
 
-      {/* AI Cleanup section */}
+      {/* Footer actions — shown when there's a transcript and recording is stopped */}
       {isStopped && !recorder.isRecording && (
         <div
-          className="border-t p-4"
+          className="space-y-2 border-t p-4"
           style={{ borderColor: 'var(--border)' }}
         >
+          {/* Insert all raw */}
+          {uninsertedCount > 0 && (
+            <button
+              onClick={handleInsertAll}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/60"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <FileText className="size-4" />
+              Insert All ({uninsertedCount}{' '}
+              {uninsertedCount === 1 ? 'segment' : 'segments'})
+            </button>
+          )}
+
+          {/* AI cleanup + insert */}
           <button
             onClick={handleCleanup}
             disabled={isCleaningUp}
@@ -391,18 +454,13 @@ export function TranscriptionPanel({
             )}
             {isCleaningUp
               ? 'Structuring meeting notes…'
-              : 'Structure as Meeting Notes'}
+              : 'Refine & Insert as Meeting Notes'}
           </button>
           {cleanupError && (
-            <p className="mt-2 text-xs text-destructive">{cleanupError}</p>
+            <p className="mt-1 text-xs text-destructive">{cleanupError}</p>
           )}
         </div>
       )}
     </div>
   )
-}
-
-// Re-export addSegment ref type for the parent
-export type TranscriptionPanelHandle = {
-  addSegment: (text: string, regionKey: string | null) => void
 }
