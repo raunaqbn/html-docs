@@ -1106,6 +1106,34 @@ export function ShadowDomViewer({
         // below would incorrectly prevent the operation.
         if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') return
 
+        // Guard: block deleteContentBackward when the caret is at the
+        // START of an editable region. Without this, the browser merges
+        // the current block into the previous one and deletes content
+        // from both — the "backspace wipes the whole component" bug on
+        // imported docs. The keydown handler in use-block-keymap.ts
+        // handles empty-block deletion; for non-empty blocks at offset 0
+        // we simply block the event to prevent cross-block merging.
+        if (e.inputType === 'deleteContentBackward') {
+          const sel = liveSelection()
+          if (sel && sel.isCollapsed && sel.rangeCount > 0) {
+            const r = sel.getRangeAt(0)
+            const region = regionElFor(r.startContainer)
+            if (region) {
+              // Check if caret is at the very start of the region
+              const walker = document.createTreeWalker(region, NodeFilter.SHOW_TEXT, null)
+              const firstText = walker.nextNode()
+              const atStart =
+                !firstText || // empty region
+                (r.startContainer === firstText && r.startOffset === 0) ||
+                (r.startContainer === region && r.startOffset === 0)
+              if (atStart) {
+                e.preventDefault()
+                return
+              }
+            }
+          }
+        }
+
         // Helper: attempt to handle a cross-region edit via the
         // onMultiBlockDelete callback. Returns true if handled.
         const tryMultiBlockDelete = (): boolean => {
