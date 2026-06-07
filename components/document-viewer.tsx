@@ -496,7 +496,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     versions: 384,
     chat: 420,
     appendix: 384,
-    refine: 400,
+    refine: 420,
     transcription: 420,
   })
   useEffect(() => {
