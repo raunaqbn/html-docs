@@ -25,6 +25,10 @@ const nextConfig = {
     // @napi-rs/canvas ships prebuilt native binaries for server-side canvas
     // rendering (used by the PDF vision pipeline to render pages as PNGs).
     '@napi-rs/canvas',
+    // Puppeteer + Chromium for server-side PDF generation. These ship
+    // native binaries that can't be bundled by webpack/turbopack.
+    'puppeteer-core',
+    '@sparticuz/chromium',
   ],
 }
 
