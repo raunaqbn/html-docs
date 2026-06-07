@@ -3610,6 +3610,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         onOpenChange={setShowBeautifyDialog}
         onTransform={handleBeautifyDocument}
         isTransforming={isBeautifying}
+        documentId={document.id}
       />
 
       {/* Unsaved changes warning for anonymous users */}

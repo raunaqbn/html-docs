@@ -3227,6 +3227,80 @@ async function canBeautifyDocument(
   return Boolean(collaborator)
 }
 
+/**
+ * Generate a preview of what a beautified document would look like,
+ * without writing anything to the database. Returns the fully rendered
+ * HTML string that can be shown in a preview iframe.
+ *
+ * The user can then decide to accept (which calls beautifyDocument
+ * to do the actual DB write) or cancel.
+ */
+export async function previewBeautify(
+  documentId: string,
+  template: BeautifyTemplateId = 'auto',
+  instructions = '',
+): Promise<{ ok: true; html: string } | { ok: false; error: string }> {
+  try {
+    const userClient = await createClient()
+    const {
+      data: { user },
+    } = await userClient.auth.getUser()
+    if (!user) return { ok: false, error: 'Sign in to preview.' }
+
+    const admin = createAdminClient()
+    const { data: doc, error: docError } = await admin
+      .from('documents')
+      .select('title, html_content, is_blank, owner_id')
+      .eq('id', documentId)
+      .single()
+    if (docError || !doc) return { ok: false, error: 'Document not found.' }
+
+    if (!(await canBeautifyDocument(admin, documentId, doc.owner_id, user))) {
+      return { ok: false, error: 'No edit access.' }
+    }
+
+    let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
+    try {
+      regions = await fetchAllRegions(admin, documentId, 'region_key, content')
+    } catch {
+      return { ok: false, error: 'Could not read regions.' }
+    }
+
+    const regionMap = regions.reduce((acc, r) => {
+      acc[r.region_key] = stripCommentHighlights(r.content)
+      return acc
+    }, {} as Record<string, string>)
+
+    const sourceHtml = wrapBlankDocStylesIfNeeded(
+      reconstructHtml(doc.html_content, regionMap),
+    )
+
+    if (sourceHtml.length > BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS) {
+      return { ok: false, error: 'Document is too large to preview.' }
+    }
+
+    let redesignedHtml = await redesignSourceWithOpenAI(
+      sourceHtml,
+      doc.title,
+      'Existing document',
+      { template, instructions },
+    )
+
+    if (template === 'slide-deck') {
+      redesignedHtml = injectTrustedSlideNavigation(redesignedHtml)
+    }
+
+    const preparedHtml = await precompileTailwindForHtml(redesignedHtml)
+    return { ok: true, html: preparedHtml }
+  } catch (error) {
+    console.error('[previewBeautify] error:', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Preview failed.',
+    }
+  }
+}
+
 export async function beautifyDocument(
   documentId: string,
   template: BeautifyTemplateId = 'auto',
