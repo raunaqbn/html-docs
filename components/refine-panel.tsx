@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { X, Check, RotateCcw, Loader2, Send, Wand2 } from 'lucide-react'
+import { X, Check, RotateCcw, Loader2, Send, Wand2, ClipboardPaste } from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
 
 interface RefinePanelProps {
@@ -88,9 +88,8 @@ export function RefinePanel({
   const [isLoading, setIsLoading] = useState(true)
   const [refinedContent, setRefinedContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [retryInstruction, setRetryInstruction] = useState('')
-  const [showRetryInput, setShowRetryInput] = useState(false)
-  const retryRef = useRef<HTMLTextAreaElement>(null)
+  const [inputValue, setInputValue] = useState('')
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const hasCalledRef = useRef(false)
 
   const diff = useMemo(() => {
@@ -136,10 +135,6 @@ export function RefinePanel({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    if (showRetryInput) retryRef.current?.focus()
-  }, [showRetryInput])
-
   const handleAccept = () => {
     if (refinedContent) {
       onAccept(regionKey, refinedContent)
@@ -147,15 +142,20 @@ export function RefinePanel({
     }
   }
 
-  const handleRetry = () => {
-    setShowRetryInput(true)
-    setRetryInstruction(currentInstruction)
+  const handleSubmit = () => {
+    const val = inputValue.trim()
+    if (!val) return
+    setInputValue('')
+    callRefine(val)
   }
 
-  const handleRetrySubmit = () => {
-    if (!retryInstruction.trim()) return
-    setShowRetryInput(false)
-    callRefine(retryInstruction.trim())
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (text) setInputValue(text)
+    } catch {
+      /* clipboard may not be available */
+    }
   }
 
   return (
@@ -200,12 +200,6 @@ export function RefinePanel({
       {error && (
         <div className="px-4 py-3">
           <p className="text-sm text-destructive">{error}</p>
-          <button
-            onClick={handleRetry}
-            className="mt-2 text-sm text-accent hover:underline"
-          >
-            Try again
-          </button>
         </div>
       )}
 
@@ -235,43 +229,8 @@ export function RefinePanel({
         </div>
       )}
 
-      {/* Retry input */}
-      {showRetryInput && (
-        <div className="px-4 py-3 border-t shrink-0" style={{ borderColor: 'var(--border)' }}>
-          <Textarea
-            ref={retryRef}
-            placeholder="How should this be refined?"
-            value={retryInstruction}
-            onChange={(e) => setRetryInstruction(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault()
-                handleRetrySubmit()
-              }
-            }}
-            className="min-h-[60px] resize-none text-sm"
-          />
-          <div className="flex items-center justify-between mt-2">
-            <button
-              onClick={() => setShowRetryInput(false)}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleRetrySubmit}
-              disabled={!retryInstruction.trim()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-foreground text-background text-sm hover:bg-foreground/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Send className="size-3.5" />
-              <span>Refine</span>
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Accept / Reject buttons */}
-      {refinedContent && !showRetryInput && (
+      {refinedContent && (
         <div className="flex items-center gap-2 px-4 py-3 border-t shrink-0" style={{ borderColor: 'var(--border)' }}>
           <button
             onClick={handleAccept}
@@ -279,14 +238,6 @@ export function RefinePanel({
           >
             <Check className="size-4" />
             Accept changes
-          </button>
-          <button
-            onClick={handleRetry}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border text-sm hover:bg-secondary transition-colors"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <RotateCcw className="size-4" />
-            Retry
           </button>
           <button
             onClick={onClose}
@@ -298,6 +249,51 @@ export function RefinePanel({
           </button>
         </div>
       )}
+
+      {/* Always-visible input — refine again, paste content, or convert */}
+      <div className="px-4 py-3 border-t shrink-0" style={{ borderColor: 'var(--border)' }}>
+        <div
+          className="flex items-end gap-2 rounded-lg border bg-background px-3 py-2"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <textarea
+            ref={inputRef}
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                handleSubmit()
+              }
+            }}
+            placeholder="Refine again, or paste content to convert…"
+            rows={1}
+            className="flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            style={{ maxHeight: '100px' }}
+            onInput={(e) => {
+              const target = e.target as HTMLTextAreaElement
+              target.style.height = 'auto'
+              target.style.height = Math.min(target.scrollHeight, 100) + 'px'
+            }}
+            disabled={isLoading}
+          />
+          <button
+            onClick={handlePaste}
+            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+            title="Paste from clipboard"
+          >
+            <ClipboardPaste className="size-3.5" />
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={!inputValue.trim() || isLoading}
+            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors disabled:opacity-30"
+            title="Refine"
+          >
+            <Send className="size-3.5" />
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

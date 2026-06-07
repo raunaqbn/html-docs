@@ -4251,19 +4251,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </button>
             )}
 
-            {/* Convert & Insert */}
-            {!isShared && (
-              <button
-                onClick={() => togglePanel('convert')}
-                className={`p-2 rounded-full transition-colors ${
-                  activePanel === 'convert' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
-                }`}
-                title="Convert & Insert"
-              >
-                <RefreshCw className="size-4" />
-              </button>
-            )}
-
             {/* Publish to web */}
             {!isShared && (
               <>
@@ -4623,23 +4610,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onStartRecording={() => setTranscriptionSegments([])}
               onStopRecording={() => {}}
               onSegmentInserted={handleTranscriptionSegmentInserted}
-            />
-          </aside>
-        )}
-
-        {activePanel === 'convert' && (
-          <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
-            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.convert}px` }}
-          >
-            <SidePanelResizer
-              width={panelWidths.convert}
-              onWidthChange={(w) => setPanelWidth('convert', w)}
-            />
-            <ConvertPanel
-              documentId={document.id}
-              onClose={() => setActivePanel('none')}
-              onInsertBlocks={handleTranscriptionInsertBlocks}
             />
           </aside>
         )}
