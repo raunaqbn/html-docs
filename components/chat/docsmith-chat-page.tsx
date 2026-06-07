@@ -944,7 +944,8 @@ function CreateDocumentCard({
           title={`Preview: ${input.title}`}
           className="w-full pointer-events-none"
           style={{ height: '280px' }}
-          srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:20px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;line-height:1.6}</style></head><body>${input.html}</body></html>`}
+          sandbox="allow-same-origin allow-scripts"
+          srcDoc={`<!doctype html><html><head><meta charset="utf-8"><script src="https://cdn.tailwindcss.com"><\/script><style>body{margin:20px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;line-height:1.6}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px}th{background:#f5f5f5;font-weight:600}</style></head><body>${input.html}</body></html>`}
         />
       </button>
 

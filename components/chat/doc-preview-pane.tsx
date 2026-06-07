@@ -17,12 +17,16 @@ interface DocPreviewPaneProps {
 export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
-  // Build a complete standalone page for the iframe
+  // Build a complete standalone page for the iframe.
+  // Include the Tailwind CDN script so Tailwind utility classes render
+  // correctly — the AI sometimes uses them despite being told not to.
+  // The CDN script processes the classes at runtime inside the iframe.
   const srcDoc = `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"><\/script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -80,7 +84,7 @@ export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
           title={`Preview: ${title}`}
           className="w-full h-full border-0"
           srcDoc={srcDoc}
-          sandbox="allow-same-origin"
+          sandbox="allow-same-origin allow-scripts"
         />
       </div>
     </div>
