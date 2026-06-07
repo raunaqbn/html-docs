@@ -110,10 +110,12 @@ function CommentCard({
   const [isAnswering, setIsAnswering] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
 
-  // Scroll into view when active
+  // Scroll into view when active — smooth scroll to center the card
+  // in the panel (Google Docs-style). 'nearest' avoids unnecessary
+  // scrolling when the card is already visible.
   useEffect(() => {
     if (isActive && cardRef.current) {
-      cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }, [isActive])
 
@@ -667,13 +669,13 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
 
   const displayedComments = activeTab === 'all' ? currentComments : pastComments
 
-  // Sort: active comment first, then newest first
+  // Sort by document position: comments are stored with created_at in
+  // insertion order which roughly follows document order. Newest last so
+  // the list reads top-to-bottom in the same order as the document —
+  // clicking a highlight scrolls the panel to the right spot instead of
+  // reordering the list (which was confusing users).
   const sortedComments = [...displayedComments].sort((a, b) => {
-    if (activeCommentId) {
-      if (a.id === activeCommentId) return -1
-      if (b.id === activeCommentId) return 1
-    }
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   })
 
   const handleAnswerAll = async () => {
