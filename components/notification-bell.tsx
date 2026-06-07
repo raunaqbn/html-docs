@@ -1,0 +1,287 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bell, Check, CheckCheck, X, UserPlus, UserX, Loader2 } from 'lucide-react'
+import {
+  getNotifications,
+  getUnreadNotificationCount,
+  markNotificationsRead,
+  approveAccessRequest,
+  denyAccessRequest,
+} from '@/lib/actions/access-requests'
+import type { Notification } from '@/lib/types'
+
+/**
+ * Notification bell — shows unread count badge, opens a dropdown
+ * with notification cards. Access request notifications have inline
+ * Approve/Deny buttons.
+ */
+export function NotificationBell() {
+  const [isOpen, setIsOpen] = useState(false)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [isLoading, setIsLoading] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
+
+  // Poll for unread count every 30 seconds
+  useEffect(() => {
+    const fetchCount = () => {
+      getUnreadNotificationCount().then(setUnreadCount).catch(() => {})
+    }
+    fetchCount()
+    const interval = setInterval(fetchCount, 30_000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Load notifications when dropdown opens
+  useEffect(() => {
+    if (!isOpen) return
+    setIsLoading(true)
+    getNotifications(20).then((data) => {
+      setNotifications(data)
+      setIsLoading(false)
+    })
+  }, [isOpen])
+
+  // Click outside to close
+  useEffect(() => {
+    if (!isOpen) return
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [isOpen])
+
+  const handleMarkAllRead = useCallback(async () => {
+    await markNotificationsRead()
+    setUnreadCount(0)
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+  }, [])
+
+  const handleApprove = useCallback(async (requestId: string, notificationId: string) => {
+    const result = await approveAccessRequest(requestId)
+    if (result.ok) {
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === notificationId
+            ? { ...n, read: true, body: (n.body || '') + ' — Approved ✓' }
+            : n,
+        ),
+      )
+      setUnreadCount((c) => Math.max(0, c - 1))
+    }
+  }, [])
+
+  const handleDeny = useCallback(async (requestId: string, notificationId: string) => {
+    const result = await denyAccessRequest(requestId)
+    if (result.ok) {
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === notificationId
+            ? { ...n, read: true, body: (n.body || '') + ' — Denied' }
+            : n,
+        ),
+      )
+      setUnreadCount((c) => Math.max(0, c - 1))
+    }
+  }, [])
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        title="Notifications"
+      >
+        <Bell className="size-4" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <div
+          className="absolute right-0 top-full mt-2 w-96 rounded-xl border bg-card shadow-xl overflow-hidden z-[9999]"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          {/* Header */}
+          <div
+            className="flex items-center justify-between border-b px-4 py-3"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <h3 className="text-sm font-semibold">Notifications</h3>
+            <div className="flex items-center gap-1">
+              {unreadCount > 0 && (
+                <button
+                  onClick={handleMarkAllRead}
+                  className="rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                >
+                  Mark all read
+                </button>
+              )}
+              <button
+                onClick={() => setIsOpen(false)}
+                className="rounded p-1 text-muted-foreground hover:bg-muted/60"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Notification list */}
+          <div className="max-h-96 overflow-y-auto">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              </div>
+            ) : notifications.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No notifications
+              </div>
+            ) : (
+              notifications.map((n) => (
+                <NotificationCard
+                  key={n.id}
+                  notification={n}
+                  onApprove={handleApprove}
+                  onDeny={handleDeny}
+                />
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function NotificationCard({
+  notification: n,
+  onApprove,
+  onDeny,
+}: {
+  notification: Notification
+  onApprove: (requestId: string, notificationId: string) => void
+  onDeny: (requestId: string, notificationId: string) => void
+}) {
+  const [acting, setActing] = useState(false)
+  const isAccessRequest = n.type === 'access_request'
+  const requesterId = (n.metadata as Record<string, unknown> | null)?.requester_id as string | undefined
+  const isResolved = n.body?.includes('— Approved') || n.body?.includes('— Denied')
+
+  const timeAgo = getTimeAgo(n.created_at)
+
+  return (
+    <div
+      className={`border-b px-4 py-3 transition-colors ${
+        n.read ? 'bg-card' : 'bg-accent/5'
+      }`}
+      style={{ borderColor: 'var(--border)' }}
+    >
+      <div className="flex items-start gap-3">
+        <div className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full ${
+          n.type === 'access_request' ? 'bg-amber-100 text-amber-600'
+          : n.type === 'access_granted' ? 'bg-emerald-100 text-emerald-600'
+          : n.type === 'access_denied' ? 'bg-red-100 text-red-600'
+          : 'bg-muted text-muted-foreground'
+        }`}>
+          {n.type === 'access_request' ? <UserPlus className="size-4" />
+          : n.type === 'access_granted' ? <Check className="size-4" />
+          : n.type === 'access_denied' ? <UserX className="size-4" />
+          : <Bell className="size-4" />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium">{n.title}</p>
+          {n.body && (
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+              {n.body}
+            </p>
+          )}
+          <p className="text-[10px] text-muted-foreground mt-1">{timeAgo}</p>
+
+          {/* Inline approve/deny for access requests */}
+          {isAccessRequest && !isResolved && (
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                onClick={async () => {
+                  // Find the access request ID — we need to query by requester + doc
+                  setActing(true)
+                  try {
+                    const { getAccessRequests } = await import('@/lib/actions/access-requests')
+                    const docId = (n.metadata as Record<string, unknown>)?.document_id as string
+                    const requests = await getAccessRequests(docId)
+                    const match = requests.find((r) => r.requester_id === requesterId)
+                    if (match) {
+                      await onApprove(match.id, n.id)
+                    }
+                  } finally {
+                    setActing(false)
+                  }
+                }}
+                disabled={acting}
+                className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <Check className="size-3" />
+                Approve
+              </button>
+              <button
+                onClick={async () => {
+                  setActing(true)
+                  try {
+                    const { getAccessRequests } = await import('@/lib/actions/access-requests')
+                    const docId = (n.metadata as Record<string, unknown>)?.document_id as string
+                    const requests = await getAccessRequests(docId)
+                    const match = requests.find((r) => r.requester_id === requesterId)
+                    if (match) {
+                      await onDeny(match.id, n.id)
+                    }
+                  } finally {
+                    setActing(false)
+                  }
+                }}
+                disabled={acting}
+                className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted/60 disabled:opacity-50"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <X className="size-3" />
+                Deny
+              </button>
+            </div>
+          )}
+
+          {/* Link to document */}
+          {n.href && !isAccessRequest && (
+            <a
+              href={n.href}
+              className="mt-1.5 inline-block text-xs text-accent hover:underline"
+            >
+              Open document →
+            </a>
+          )}
+        </div>
+        {!n.read && (
+          <div className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function getTimeAgo(dateStr: string): string {
+  const now = Date.now()
+  const then = new Date(dateStr).getTime()
+  const seconds = Math.floor((now - then) / 1000)
+  if (seconds < 60) return 'Just now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days}d ago`
+  return new Date(dateStr).toLocaleDateString()
+}

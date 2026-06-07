@@ -139,3 +139,28 @@ export interface TranscriptionSegment {
   region_key: string | null
   created_at: string
 }
+
+export interface AccessRequest {
+  id: string
+  document_id: string
+  requester_id: string
+  requester_email: string
+  requester_name: string | null
+  status: 'pending' | 'approved' | 'denied'
+  message: string | null
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string
+  type: string
+  title: string
+  body: string | null
+  href: string | null
+  read: boolean
+  metadata: Record<string, unknown> | null
+  created_at: string
+}

@@ -72,6 +72,7 @@ import { Mic } from 'lucide-react'
 import { TranscriptionPanel } from '@/components/transcription/transcription-panel'
 import { useAudioRecorder } from '@/hooks/use-audio-recorder'
 import { FeatureTour } from '@/components/feature-tour'
+import { NotificationBell } from '@/components/notification-bell'
 import {
   Drawer,
   DrawerContent,
@@ -4254,6 +4255,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 />
               </>
             )}
+
+            {/* Notifications */}
+            {!isShared && <NotificationBell />}
 
             {/* Share button */}
             <button
