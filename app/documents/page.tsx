@@ -11,6 +11,7 @@ import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { PublishedSitesList } from '@/components/dashboard/published-sites'
 import { UserMenu } from '@/components/user-menu'
 import { MobileNav } from '@/components/mobile-nav'
+import { NotificationBell } from '@/components/notification-bell'
 
 export const metadata = {
   title: 'My Pages',
@@ -87,6 +88,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
             >
               Developers
             </Link>
+            <NotificationBell />
             <UserMenu />
           </nav>
         </div>
