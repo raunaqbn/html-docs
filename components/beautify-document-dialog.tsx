@@ -11,13 +11,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import {
   BEAUTIFY_TEMPLATES,
@@ -29,13 +22,70 @@ import { previewBeautify } from '@/lib/actions/documents'
 interface BeautifyDocumentDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Called when the user accepts the preview and wants to apply it. */
   onTransform: (template: BeautifyTemplateId, instructions: string) => Promise<void>
   isTransforming: boolean
   documentId: string
 }
 
 type Phase = 'configure' | 'generating' | 'preview'
+
+/** Visual preview thumbnails for each template — ASCII art representations
+ *  that give a feel for the layout structure, like Google Slides' template
+ *  picker. Each is a tiny HTML snippet rendered at miniature scale. */
+const TEMPLATE_THUMBNAILS: Record<BeautifyTemplateId, { accent: string; preview: string }> = {
+  auto: {
+    accent: '#6b7280',
+    preview: `<div style="padding:8px"><div style="width:60%;height:6px;background:#374151;border-radius:2px;margin-bottom:6px"></div><div style="width:90%;height:3px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:85%;height:3px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:75%;height:3px;background:#d1d5db;border-radius:1px;margin-bottom:8px"></div><div style="display:flex;gap:4px"><div style="flex:1;height:24px;background:#f3f4f6;border-radius:3px;border:1px solid #e5e7eb"></div><div style="flex:1;height:24px;background:#f3f4f6;border-radius:3px;border:1px solid #e5e7eb"></div></div></div>`,
+  },
+  'product-spec': {
+    accent: '#0d9488',
+    preview: `<div style="padding:8px"><div style="background:#f0fdfa;border-left:3px solid #0d9488;padding:4px 6px;margin-bottom:6px;border-radius:0 2px 2px 0"><div style="width:50%;height:4px;background:#0d9488;border-radius:1px;margin-bottom:3px"></div><div style="width:80%;height:2px;background:#99f6e4;border-radius:1px"></div></div><div style="display:flex;gap:3px;margin-bottom:4px"><div style="flex:1;padding:4px;border:1px solid #e5e7eb;border-radius:3px"><div style="width:60%;height:3px;background:#374151;border-radius:1px;margin-bottom:2px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px"></div></div><div style="flex:1;padding:4px;border:1px solid #e5e7eb;border-radius:3px"><div style="width:60%;height:3px;background:#374151;border-radius:1px;margin-bottom:2px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px"></div></div></div></div>`,
+  },
+  'meeting-notes': {
+    accent: '#65a30d',
+    preview: `<div style="padding:8px"><div style="width:50%;height:5px;background:#374151;border-radius:2px;margin-bottom:6px"></div><div style="display:flex;gap:4px;margin-bottom:6px"><span style="background:#dcfce7;color:#166534;font-size:5px;padding:1px 4px;border-radius:8px">Decision</span><span style="background:#fef3c7;color:#92400e;font-size:5px;padding:1px 4px;border-radius:8px">Action</span></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:80%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="border-left:2px solid #65a30d;padding-left:6px;margin-top:6px"><div style="width:70%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:2px"></div><div style="width:55%;height:2px;background:#d1d5db;border-radius:1px"></div></div></div>`,
+  },
+  'executive-memo': {
+    accent: '#c96442',
+    preview: `<div style="padding:10px 8px"><div style="width:70%;height:7px;background:#1a1915;border-radius:1px;margin-bottom:8px;font-family:serif"></div><div style="width:40%;height:3px;background:#c96442;border-radius:1px;margin-bottom:8px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:85%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:92%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:8px"></div><div style="background:#faf5f0;border-left:3px solid #c96442;padding:4px 6px;border-radius:0 2px 2px 0"><div style="width:60%;height:3px;background:#c96442;border-radius:1px;margin-bottom:2px"></div><div style="width:80%;height:2px;background:#e8c4b0;border-radius:1px"></div></div></div>`,
+  },
+  'research-report': {
+    accent: '#4f46e5',
+    preview: `<div style="display:flex;padding:6px;gap:6px"><div style="width:28%;padding:4px;border-right:1px solid #e5e7eb"><div style="width:80%;height:3px;background:#4f46e5;border-radius:1px;margin-bottom:4px"></div><div style="width:90%;height:2px;background:#c7d2fe;border-radius:1px;margin-bottom:2px"></div><div style="width:70%;height:2px;background:#c7d2fe;border-radius:1px;margin-bottom:2px"></div><div style="width:85%;height:2px;background:#c7d2fe;border-radius:1px"></div></div><div style="flex:1;padding:4px"><div style="width:60%;height:5px;background:#374151;border-radius:1px;margin-bottom:5px"></div><div style="width:95%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:2px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:2px"></div><div style="width:88%;height:2px;background:#d1d5db;border-radius:1px"></div></div></div>`,
+  },
+  'status-report': {
+    accent: '#0284c7',
+    preview: `<div style="padding:8px"><div style="width:50%;height:5px;background:#374151;border-radius:2px;margin-bottom:6px"></div><div style="display:flex;gap:3px;margin-bottom:6px"><div style="flex:1;text-align:center;padding:3px;background:#dcfce7;border-radius:3px"><div style="width:60%;height:3px;background:#166534;border-radius:1px;margin:0 auto"></div></div><div style="flex:1;text-align:center;padding:3px;background:#fef3c7;border-radius:3px"><div style="width:60%;height:3px;background:#92400e;border-radius:1px;margin:0 auto"></div></div><div style="flex:1;text-align:center;padding:3px;background:#fee2e2;border-radius:3px"><div style="width:60%;height:3px;background:#991b1b;border-radius:1px;margin:0 auto"></div></div></div><div style="height:4px;background:#e5e7eb;border-radius:2px;margin-bottom:3px"><div style="height:4px;width:65%;background:#0284c7;border-radius:2px"></div></div></div>`,
+  },
+  'incident-postmortem': {
+    accent: '#dc2626',
+    preview: `<div style="padding:8px"><div style="background:#fef2f2;border:1px solid #fecaca;border-radius:3px;padding:4px 6px;margin-bottom:6px"><div style="width:40%;height:3px;background:#dc2626;border-radius:1px;margin-bottom:2px"></div><div style="width:70%;height:2px;background:#fca5a5;border-radius:1px"></div></div><div style="border-left:2px solid #d1d5db;padding-left:6px"><div style="display:flex;align-items:center;gap:3px;margin-bottom:4px"><div style="width:4px;height:4px;background:#dc2626;border-radius:50%"></div><div style="width:50%;height:2px;background:#d1d5db;border-radius:1px"></div></div><div style="display:flex;align-items:center;gap:3px;margin-bottom:4px"><div style="width:4px;height:4px;background:#f59e0b;border-radius:50%"></div><div style="width:60%;height:2px;background:#d1d5db;border-radius:1px"></div></div><div style="display:flex;align-items:center;gap:3px"><div style="width:4px;height:4px;background:#22c55e;border-radius:50%"></div><div style="width:45%;height:2px;background:#d1d5db;border-radius:1px"></div></div></div></div>`,
+  },
+  'options-comparison': {
+    accent: '#7c3aed',
+    preview: `<div style="padding:8px"><div style="width:50%;height:5px;background:#374151;border-radius:2px;margin-bottom:6px"></div><div style="display:flex;gap:4px"><div style="flex:1;border:1px solid #e5e7eb;border-radius:4px;padding:5px"><div style="width:60%;height:3px;background:#7c3aed;border-radius:1px;margin-bottom:4px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:2px"></div><div style="width:80%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="display:flex;align-items:center;gap:2px"><div style="width:3px;height:3px;background:#22c55e;border-radius:50%"></div><div style="width:50%;height:2px;background:#d1d5db;border-radius:1px"></div></div></div><div style="flex:1;border:1px solid #e5e7eb;border-radius:4px;padding:5px"><div style="width:60%;height:3px;background:#7c3aed;border-radius:1px;margin-bottom:4px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:2px"></div><div style="width:85%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="display:flex;align-items:center;gap:2px"><div style="width:3px;height:3px;background:#ef4444;border-radius:50%"></div><div style="width:50%;height:2px;background:#d1d5db;border-radius:1px"></div></div></div></div></div>`,
+  },
+  'technical-artifact': {
+    accent: '#059669',
+    preview: `<div style="padding:8px"><div style="width:55%;height:5px;background:#374151;border-radius:2px;margin-bottom:6px"></div><div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:5px;margin-bottom:4px;font-family:monospace"><div style="width:70%;height:2px;background:#94a3b8;border-radius:1px;margin-bottom:2px"></div><div style="width:85%;height:2px;background:#94a3b8;border-radius:1px;margin-bottom:2px"></div><div style="width:60%;height:2px;background:#059669;border-radius:1px"></div></div><div style="display:flex;gap:3px"><span style="background:#dcfce7;font-size:4px;padding:1px 3px;border-radius:6px">nit</span><span style="background:#fef3c7;font-size:4px;padding:1px 3px;border-radius:6px">question</span><span style="background:#fee2e2;font-size:4px;padding:1px 3px;border-radius:6px">blocker</span></div></div>`,
+  },
+  'design-board': {
+    accent: '#ec4899',
+    preview: `<div style="padding:8px"><div style="width:45%;height:5px;background:#374151;border-radius:2px;margin-bottom:6px"></div><div style="display:flex;gap:3px;margin-bottom:6px"><div style="width:16px;height:16px;background:#ec4899;border-radius:3px"></div><div style="width:16px;height:16px;background:#8b5cf6;border-radius:3px"></div><div style="width:16px;height:16px;background:#06b6d4;border-radius:3px"></div><div style="width:16px;height:16px;background:#374151;border-radius:3px"></div><div style="width:16px;height:16px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:3px"></div></div><div style="margin-bottom:4px"><div style="font-size:7px;color:#374151;font-weight:700;margin-bottom:1px">Aa</div><div style="font-size:5px;color:#6b7280">Aa Bb Cc</div></div></div>`,
+  },
+  'slide-deck': {
+    accent: '#1e40af',
+    preview: `<div style="padding:6px"><div style="background:#1e3a5f;border-radius:3px;padding:8px 6px;margin-bottom:4px"><div style="width:60%;height:5px;background:white;border-radius:1px;margin-bottom:4px"></div><div style="width:40%;height:2px;background:rgba(255,255,255,0.5);border-radius:1px"></div></div><div style="display:flex;gap:3px"><div style="flex:1;background:#f1f5f9;border-radius:2px;padding:4px"><div style="width:70%;height:3px;background:#374151;border-radius:1px;margin-bottom:2px"></div><div style="width:90%;height:2px;background:#cbd5e1;border-radius:1px"></div></div><div style="flex:1;background:#f1f5f9;border-radius:2px;padding:4px"><div style="width:70%;height:3px;background:#374151;border-radius:1px;margin-bottom:2px"></div><div style="width:90%;height:2px;background:#cbd5e1;border-radius:1px"></div></div></div></div>`,
+  },
+  'one-pager': {
+    accent: '#b45309',
+    preview: `<div style="padding:8px"><div style="background:linear-gradient(135deg,#faf5f0,#f5ebe0);border-radius:4px;padding:8px 6px;margin-bottom:6px;text-align:center"><div style="width:50%;height:6px;background:#1a1915;border-radius:1px;margin:0 auto 4px"></div><div style="width:70%;height:2px;background:#b45309;border-radius:1px;margin:0 auto"></div></div><div style="display:flex;gap:4px"><div style="flex:1;text-align:center"><div style="width:12px;height:12px;background:#fed7aa;border-radius:50%;margin:0 auto 3px"></div><div style="width:80%;height:2px;background:#d1d5db;border-radius:1px;margin:0 auto"></div></div><div style="flex:1;text-align:center"><div style="width:12px;height:12px;background:#fed7aa;border-radius:50%;margin:0 auto 3px"></div><div style="width:80%;height:2px;background:#d1d5db;border-radius:1px;margin:0 auto"></div></div><div style="flex:1;text-align:center"><div style="width:12px;height:12px;background:#fed7aa;border-radius:50%;margin:0 auto 3px"></div><div style="width:80%;height:2px;background:#d1d5db;border-radius:1px;margin:0 auto"></div></div></div></div>`,
+  },
+  'readable-document': {
+    accent: '#374151',
+    preview: `<div style="padding:10px 12px"><div style="width:55%;height:6px;background:#1a1915;border-radius:1px;margin-bottom:8px"></div><div style="width:95%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:90%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:88%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:6px"></div><div style="width:40%;height:4px;background:#374151;border-radius:1px;margin-bottom:4px"></div><div style="width:92%;height:2px;background:#d1d5db;border-radius:1px;margin-bottom:3px"></div><div style="width:87%;height:2px;background:#d1d5db;border-radius:1px"></div></div>`,
+  },
+}
 
 export function BeautifyDocumentDialog({
   open,
@@ -86,11 +136,10 @@ export function BeautifyDocumentDialog({
 
   const busy = phase === 'generating' || isTransforming
 
-  // Preview phase: full-screen overlay with the beautified HTML
+  // Preview phase: full-screen overlay
   if (phase === 'preview' && previewHtml) {
     return (
       <div className="fixed inset-0 z-[9999] flex flex-col bg-background">
-        {/* Header bar */}
         <div
           className="flex items-center justify-between border-b px-6 py-3 shrink-0"
           style={{ borderColor: 'var(--border)' }}
@@ -114,49 +163,24 @@ export function BeautifyDocumentDialog({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isTransforming}
-            >
+            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isTransforming}>
               Cancel
             </Button>
-            <Button
-              onClick={handleAccept}
-              disabled={isTransforming}
-            >
+            <Button onClick={handleAccept} disabled={isTransforming}>
               {isTransforming ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Applying…
-                </>
+                <><Loader2 className="size-4 animate-spin" /> Applying…</>
               ) : (
-                <>
-                  <Check className="size-4" />
-                  Apply to Document
-                </>
+                <><Check className="size-4" /> Apply to Document</>
               )}
             </Button>
           </div>
         </div>
-
-        {/* Preview iframe — fills the rest of the screen */}
         <div className="flex-1 min-h-0 overflow-hidden bg-white">
           <iframe
             ref={iframeRef}
             title="Beautify Preview"
             className="w-full h-full border-0"
-            srcDoc={`<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body { margin: 0; }
-  </style>
-</head>
-<body>${previewHtml}</body>
-</html>`}
+            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body>${previewHtml}</body></html>`}
             sandbox="allow-same-origin allow-scripts"
           />
         </div>
@@ -164,49 +188,75 @@ export function BeautifyDocumentDialog({
     )
   }
 
-  // Configure phase: template picker + instructions
+  // Configure phase: visual template picker + instructions
   return (
-    <Dialog open={open} onOpenChange={(next: boolean) => {
-      if (!busy) onOpenChange(next)
-    }}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
+    <Dialog open={open} onOpenChange={(next: boolean) => { if (!busy) onOpenChange(next) }}>
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogHeader className="shrink-0">
           <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
             <Wand2 className="size-5" />
           </div>
           <DialogTitle>Beautify with AI</DialogTitle>
           <DialogDescription>
-            Choose a template and optionally add instructions. You&apos;ll see a
-            full preview before anything changes.
+            Choose a template style, then preview before applying.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-5 pr-1">
+          {/* Template grid — visual preview cards */}
+          <div>
+            <label className="text-sm font-medium text-foreground mb-3 block">
               Template
             </label>
-            <Select
-              value={template}
-              onValueChange={(value: string) => setTemplate(value as BeautifyTemplateId)}
-              disabled={busy}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {BEAUTIFY_TEMPLATES.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-sm text-muted-foreground">
-              {selectedTemplate.description}
-            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {BEAUTIFY_TEMPLATES.map((t) => {
+                const thumb = TEMPLATE_THUMBNAILS[t.id]
+                const isSelected = template === t.id
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTemplate(t.id)}
+                    disabled={busy}
+                    className={`group relative rounded-xl border-2 transition-all text-left overflow-hidden ${
+                      isSelected
+                        ? 'border-accent ring-2 ring-accent/20 shadow-md'
+                        : 'border-border hover:border-foreground/20 hover:shadow-sm'
+                    }`}
+                  >
+                    {/* Visual thumbnail */}
+                    <div
+                      className="h-24 bg-white overflow-hidden"
+                      dangerouslySetInnerHTML={{ __html: thumb.preview }}
+                    />
+                    {/* Accent bar */}
+                    <div
+                      className="h-0.5"
+                      style={{ background: isSelected ? thumb.accent : 'var(--border)' }}
+                    />
+                    {/* Label */}
+                    <div className="px-2.5 py-2">
+                      <p className={`text-xs font-medium truncate ${
+                        isSelected ? 'text-accent' : 'text-foreground'
+                      }`}>
+                        {t.label}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground truncate mt-0.5">
+                        {t.description}
+                      </p>
+                    </div>
+                    {/* Selected check */}
+                    {isSelected && (
+                      <div className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-accent text-white">
+                        <Check className="size-3" />
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
+          {/* Extra instructions */}
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">
               Extra instructions
@@ -215,8 +265,8 @@ export function BeautifyDocumentDialog({
               value={instructions}
               onChange={(event: ChangeEvent<HTMLTextAreaElement>) => setInstructions(event.target.value)}
               disabled={busy}
-              rows={3}
-              placeholder="Optional: make it feel like a board memo, use a quieter palette, turn it into slides…"
+              rows={2}
+              placeholder="Optional: make it feel like a board memo, use a quieter palette…"
             />
           </div>
 
@@ -224,6 +274,7 @@ export function BeautifyDocumentDialog({
             <p className="text-sm text-destructive">{previewError}</p>
           )}
 
+          {/* Rollback info */}
           <div className="flex gap-3 rounded-md border bg-muted/50 p-3 text-sm text-muted-foreground">
             <RotateCcw className="mt-0.5 size-4 shrink-0 text-accent" />
             <p>
@@ -233,30 +284,15 @@ export function BeautifyDocumentDialog({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={busy}
-          >
+        <DialogFooter className="shrink-0 pt-2">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            onClick={handleGeneratePreview}
-            disabled={busy}
-          >
+          <Button type="button" onClick={handleGeneratePreview} disabled={busy}>
             {phase === 'generating' ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Generating preview…
-              </>
+              <><Loader2 className="size-4 animate-spin" /> Generating preview…</>
             ) : (
-              <>
-                <Wand2 className="size-4" />
-                Generate Preview
-              </>
+              <><Wand2 className="size-4" /> Generate Preview</>
             )}
           </Button>
         </DialogFooter>
