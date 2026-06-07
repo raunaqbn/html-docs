@@ -73,6 +73,7 @@ import { TranscriptionPanel } from '@/components/transcription/transcription-pan
 import { useAudioRecorder } from '@/hooks/use-audio-recorder'
 import { FeatureTour } from '@/components/feature-tour'
 import { NotificationBell } from '@/components/notification-bell'
+import { ConvertPanel } from '@/components/convert/convert-panel'
 import {
   Drawer,
   DrawerContent,
@@ -129,7 +130,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
-type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine' | 'transcription'
+type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine' | 'transcription' | 'convert'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -501,12 +502,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     appendix: 384,
     refine: 420,
     transcription: 420,
+    convert: 420,
   })
   useEffect(() => {
     if (typeof window === 'undefined') return
     const next: Record<PanelType, number> = { ...panelWidths }
     let changed = false
-    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine', 'transcription'] as const) {
+    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine', 'transcription', 'convert'] as const) {
       const raw = window.localStorage.getItem(`html-docs:panel-width:${type}`)
       const parsed = raw ? parseInt(raw, 10) : NaN
       if (Number.isFinite(parsed) && parsed >= 320 && parsed <= 720) {
@@ -686,7 +688,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // consumed by a useLayoutEffect that runs AFTER ShadowDomViewer's
   // child effects have rebuilt the DOM. Replaces the prior setTimeout
   // retry loop (up to 8 × 30ms = 240ms of dead time on every Enter).
-  const pendingFocusRef = useRef<string | null>(null)
+  const pendingFocusRef = useRef<{ key: string; caret: 'start' | 'end' } | null>(null)
 
   // Orphan-placeholder reconciliation. ShadowDomViewer fires
   // onOrphanPlaceholder when it sees a {{region-...}} in the shell with
@@ -1541,6 +1543,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         newRegions?: Array<{ region_key: string; content: string }>
         removedRegionKeys?: string[]
       },
+      // Where to land the caret in the focused region. Defaults to 'end'
+      // (correct for inserts / new empty blocks). A mid-sentence split wants
+      // 'start' so the caret sits before the tail text, not after it.
+      focusCaret: 'start' | 'end' = 'end',
     ) => {
       try {
         // Stash focus FIRST so the deferred-focus effect has it ready
@@ -1548,7 +1554,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         // every call (even when focusRegionKey is undefined) so a
         // stale ref from a prior failed lookup doesn't accidentally
         // re-fire on a later unrelated state change.
-        pendingFocusRef.current = focusRegionKey ?? null
+        pendingFocusRef.current = focusRegionKey
+          ? { key: focusRegionKey, caret: focusCaret }
+          : null
 
         if (optimistic) {
           // Apply the action's returned shell + region patches directly.
@@ -1634,8 +1642,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // region element is in place. useLayoutEffect would fire BEFORE
   // child useEffects in React 18, missing the rebuild.
   useEffect(() => {
-    const focusKey = pendingFocusRef.current
-    if (!focusKey) return
+    const pending = pendingFocusRef.current
+    if (!pending) return
+    const focusKey = pending.key
     const root = shadowRootRef.current
     if (!root) return
     const el = root.querySelector(
@@ -1664,7 +1673,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         ? (el.querySelector('span') ?? el)
         : el
     range.selectNodeContents(editable)
-    range.collapse(false)
+    // collapse(true) → caret at START (split tail); collapse(false) → END.
+    range.collapse(pending.caret !== 'start')
     const sel =
       (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
       window.getSelection()
@@ -2925,13 +2935,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       if (newHtml) {
         // Optimistic apply: patch local state + focus new block. The
         // server will catch up in the background.
-        reloadDoc(newKey, {
-          newHtml,
-          newRegions: [
-            { region_key: regionKey, content: parts.headHtml },
-            { region_key: newKey, content: tailContent },
-          ],
-        })
+        reloadDoc(
+          newKey,
+          {
+            newHtml,
+            newRegions: [
+              { region_key: regionKey, content: parts.headHtml },
+              { region_key: newKey, content: tailContent },
+            ],
+          },
+          // Land the caret at the START of the tail block (before the tail
+          // text) — Notion behavior for a mid-sentence Enter — not the end.
+          'start',
+        )
         perf.mark('enter', 'optimistic-applied')
 
         // Background persist via commitSplitRegion (uses our newKey).
@@ -4211,7 +4227,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               className={`p-2 rounded-full transition-colors ${
                 activePanel === 'chat' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
-              title="Chat with Docsmith"
+              title="Docsmith"
               data-tour="toolbar-chat"
             >
               <Sparkles className="size-4" />
@@ -4232,6 +4248,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 data-tour="toolbar-transcribe"
               >
                 <Mic className="size-4" />
+              </button>
+            )}
+
+            {/* Convert & Insert */}
+            {!isShared && (
+              <button
+                onClick={() => togglePanel('convert')}
+                className={`p-2 rounded-full transition-colors ${
+                  activePanel === 'convert' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
+                }`}
+                title="Convert & Insert"
+              >
+                <RefreshCw className="size-4" />
               </button>
             )}
 
@@ -4594,6 +4623,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onStartRecording={() => setTranscriptionSegments([])}
               onStopRecording={() => {}}
               onSegmentInserted={handleTranscriptionSegmentInserted}
+            />
+          </aside>
+        )}
+
+        {activePanel === 'convert' && (
+          <aside
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.convert}px` }}
+          >
+            <SidePanelResizer
+              width={panelWidths.convert}
+              onWidthChange={(w) => setPanelWidth('convert', w)}
+            />
+            <ConvertPanel
+              documentId={document.id}
+              onClose={() => setActivePanel('none')}
+              onInsertBlocks={handleTranscriptionInsertBlocks}
             />
           </aside>
         )}
