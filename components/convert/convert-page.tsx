@@ -364,6 +364,7 @@ export function ConvertPage() {
           template: transformation === 'beautify' ? template : undefined,
           customPrompt: transformation === 'custom' ? customPrompt : undefined,
           outputFormat,
+          sourceHint: parsedFile?.format === 'pptx' ? 'presentation' : undefined,
         }),
       })
 

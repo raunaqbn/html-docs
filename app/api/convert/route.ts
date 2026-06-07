@@ -25,6 +25,7 @@ type ConvertRequest = {
   template?: BeautifyTemplateId
   customPrompt?: string
   outputFormat: 'html-doc' | 'google-doc' | 'html-download'
+  sourceHint?: 'presentation' | null
 }
 
 // ── System prompt fragments ─────────────────────────────────────────
@@ -89,6 +90,20 @@ const HTML_DOWNLOAD_OUTPUT = [
   'No markdown fences, no commentary, no scripts.',
 ]
 
+const PRESENTATION_HINT = [
+  '',
+  'SOURCE HINT: This content was extracted from a PowerPoint presentation.',
+  'Render it as a navigable slide deck:',
+  '- Each slide should be a full-viewport section (100vh, centered content).',
+  '- Add fixed prev/next arrow buttons (← →) at the bottom or sides of the viewport.',
+  '- Add a slide counter showing "Slide N of M" at the bottom center.',
+  '- Support keyboard navigation: left/right arrow keys move between slides.',
+  '- Only one slide visible at a time — hide the rest with CSS, toggle via JS.',
+  '- Keep slide content centered both vertically and horizontally within each section.',
+  '- Style the navigation controls to be minimal and unobtrusive — thin borders, muted colors, small footprint.',
+  '- This is an exception to the "no scripts" rule — include a small inline <script> for slide navigation.',
+]
+
 function buildSystemPrompt(req: ConvertRequest): string {
   const parts: string[] = []
 
@@ -113,6 +128,11 @@ function buildSystemPrompt(req: ConvertRequest): string {
         : `Template mode: ${template.label}. Apply: ${template.prompt}`
     parts.push(...BEAUTIFY_BASE)
     parts.push('', templateMode)
+  }
+
+  // Presentation navigation (from PPTX source)
+  if (req.sourceHint === 'presentation') {
+    parts.push(...PRESENTATION_HINT)
   }
 
   // Output format instructions
