@@ -46,6 +46,11 @@ export const USAGE = {
     'POST   /api/v1/docs/:id/versions/:versionId/restore': 'Restore a previous version.',
     'GET    /api/v1/docs/:id/activity':
       'Recent activity (comments, versions, edits). ?since=, ?type=, ?limit=.',
+    'GET    /api/v1/docs/:id/pdf':
+      'Export as PDF. Accept: text/html (default) returns a print-ready HTML page ' +
+      'that auto-triggers the browser print dialog. Accept: application/json returns ' +
+      '{ html, title, filename } so agents can pipe through wkhtmltopdf, Chrome ' +
+      'headless, or any HTML-to-PDF tool.',
     'POST   /api/v1/docs/:id/webhooks': 'Subscribe a callback URL to this doc (doc token ok).',
     'GET    /api/v1/docs/:id/webhooks': "List this document's webhooks.",
     'DELETE /api/v1/docs/:id/webhooks/:webhookId': 'Revoke a per-doc webhook.',
@@ -88,5 +93,7 @@ export const USAGE = {
     "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
     "curl -X PATCH <host>/api/v1/docs/<id>/regions/<key> -H 'x-doc-token: <token>' -H 'Content-Type: application/json' -d '{\"content\":\"<p>New text</p>\"}'",
     "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",
+    "curl <host>/api/v1/docs/<id>/pdf -H 'x-doc-token: <token>' -H 'Accept: application/json' | jq -r .html | wkhtmltopdf - output.pdf",
+    "open '<host>/api/v1/docs/<id>/pdf?token=<token>'  # opens print dialog in browser → Save as PDF",
   ],
 } as const
