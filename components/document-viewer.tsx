@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw, Bold, Italic, Underline, Strikethrough, Link2, Highlighter, MessageCircle, Code } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -4419,6 +4419,101 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 onMouseEnter={pinHover}
                 onMouseLeave={unpinHover}
               />
+            )}
+
+            {/* Floating selection toolbar — appears above selected text.
+                Works on both mobile (touch) and desktop (mouse).
+                Provides formatting + comment actions without needing
+                right-click which doesn't exist on mobile. */}
+            {currentSelection?.text && currentSelection.rect && !blockMenu && (
+              <div
+                className="fixed z-[9998] flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-lg"
+                style={{
+                  top: Math.max(8, currentSelection.rect.top - 48),
+                  left: Math.max(8, Math.min(
+                    currentSelection.rect.left + currentSelection.rect.width / 2 - 120,
+                    (typeof window !== 'undefined' ? window.innerWidth : 800) - 260,
+                  )),
+                  borderColor: 'var(--border)',
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+                onTouchStart={(e) => e.preventDefault()}
+              >
+                <button
+                  onClick={() => document.execCommand('bold', false)}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Bold (⌘B)"
+                >
+                  <Bold className="size-4" />
+                </button>
+                <button
+                  onClick={() => document.execCommand('italic', false)}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Italic (⌘I)"
+                >
+                  <Italic className="size-4" />
+                </button>
+                <button
+                  onClick={() => document.execCommand('underline', false)}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Underline (⌘U)"
+                >
+                  <Underline className="size-4" />
+                </button>
+                <button
+                  onClick={() => document.execCommand('strikeThrough', false)}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Strikethrough (⌘⇧X)"
+                >
+                  <Strikethrough className="size-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    const sel = window.getSelection()
+                    const text = sel?.toString()
+                    if (text) document.execCommand('insertHTML', false, `<code>${text}</code>`)
+                  }}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Code (⌘E)"
+                >
+                  <Code className="size-4" />
+                </button>
+                <div className="mx-0.5 h-5 w-px bg-border" />
+                <button
+                  onClick={() => {
+                    const url = window.prompt('Link URL:', 'https://')
+                    if (url?.trim()) document.execCommand('createLink', false, url.trim())
+                  }}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Link (⌘K)"
+                >
+                  <Link2 className="size-4" />
+                </button>
+                <button
+                  onClick={() => document.execCommand('hiliteColor', false, '#fdeba7')}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Highlight (⌘⇧H)"
+                >
+                  <Highlighter className="size-4" />
+                </button>
+                <div className="mx-0.5 h-5 w-px bg-border" />
+                <button
+                  onClick={() => {
+                    if (currentSelection) {
+                      setCommentDialog({
+                        x: currentSelection.rect!.right,
+                        y: currentSelection.rect!.top,
+                        regionKey: currentSelection.regionKey,
+                        selectedText: currentSelection.text,
+                      })
+                    }
+                  }}
+                  className="rounded p-1.5 hover:bg-muted/60"
+                  title="Comment (⌘⌥M)"
+                >
+                  <MessageCircle className="size-4" />
+                </button>
+              </div>
             )}
           </div>
           )}
