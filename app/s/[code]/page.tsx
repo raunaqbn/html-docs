@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { FileText, Lock } from 'lucide-react'
+import { RequestAccessPage } from '@/components/request-access-page'
 import { DocumentViewer } from '@/components/document-viewer'
 import { getDocumentByShareCode } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
@@ -128,12 +129,30 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
   // around.
   if (!isAdminViewer && !isOwner && document.visibility === 'private') {
     if (!user || !collaboratorRole) {
-      // If the user isn't signed in at all, show a sign-in prompt
-      // instead of 404 so invited collaborators know what to do.
-      if (!hasSupabaseSession) {
-        return <AccessRequired redirectPath={`/s/${code}`} />
+      // Show Request Access page — either sign-in prompt (if not
+      // logged in) or the request form (if logged in but not invited).
+      let ownerName: string | null = null
+      if (document.owner_id) {
+        const adminClient = createAdminClient()
+        const { data: ownerProfile } = await adminClient
+          .from('users')
+          .select('display_name, email')
+          .eq('id', document.owner_id)
+          .maybeSingle()
+        ownerName =
+          ownerProfile?.display_name ||
+          ownerProfile?.email?.split('@')[0] ||
+          null
       }
-      notFound()
+      return (
+        <RequestAccessPage
+          documentId={document.id}
+          documentTitle={document.title}
+          ownerName={ownerName}
+          user={user ? { id: user.id, email: user.email ?? null } : null}
+          returnUrl={`/s/${code}`}
+        />
+      )
     }
   }
 
@@ -154,43 +173,4 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
   // Saving the doc to a viewer's "Shared with me" is handled in the
   // editor via the exit prompt — see DocumentViewer.
   return <DocumentViewer document={document} isShared={!canEdit} />
-}
-
-/* ── Sign-in prompt for unauthenticated visitors on private docs ── */
-
-function AccessRequired({ redirectPath }: { redirectPath: string }) {
-  const loginUrl = `/auth/login?redirect=${encodeURIComponent(redirectPath)}`
-  return (
-    <main className="min-h-screen bg-background flex flex-col">
-      <header className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <FileText className="size-5 text-accent" />
-            <span className="font-semibold">HTML Docs</span>
-          </Link>
-        </div>
-      </header>
-
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-center max-w-sm">
-          <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-accent/10">
-            <Lock className="size-6 text-accent" />
-          </div>
-          <h1 className="text-xl font-serif font-semibold mb-2">
-            Sign in to access this document
-          </h1>
-          <p className="text-muted-foreground text-sm mb-8">
-            This document is private. Sign in with the email you were
-            invited with to view it.
-          </p>
-          <Link
-            href={loginUrl}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium"
-          >
-            Sign in
-          </Link>
-        </div>
-      </div>
-    </main>
-  )
 }

@@ -3,6 +3,7 @@ import { DocumentViewer } from '@/components/document-viewer'
 import { claimDocument, getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { RequestAccessPage } from '@/components/request-access-page'
 
 // Always re-render on request. Combined with `window.location.reload()`
 // after structural mutations, this guarantees the client never sees a
@@ -74,7 +75,28 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
       collab = emailCollab
     }
     if (!collab) {
-      notFound()
+      // Show Request Access page instead of 404
+      let ownerName: string | null = null
+      if (document.owner_id) {
+        const { data: ownerProfile } = await adminClient
+          .from('users')
+          .select('display_name, email')
+          .eq('id', document.owner_id)
+          .maybeSingle()
+        ownerName =
+          ownerProfile?.display_name ||
+          ownerProfile?.email?.split('@')[0] ||
+          null
+      }
+      return (
+        <RequestAccessPage
+          documentId={id}
+          documentTitle={document.title}
+          ownerName={ownerName}
+          user={{ id: user.id, email: user.email ?? null }}
+          returnUrl={`/documents/${id}`}
+        />
+      )
     }
   }
 
