@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw, Bold, Italic, Underline, Strikethrough, Link2, Highlighter, MessageCircle, Code } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -71,6 +71,7 @@ import { Sparkles, MoreVertical } from 'lucide-react'
 import { Mic } from 'lucide-react'
 import { TranscriptionPanel } from '@/components/transcription/transcription-panel'
 import { useAudioRecorder } from '@/hooks/use-audio-recorder'
+import { FeatureTour } from '@/components/feature-tour'
 import {
   Drawer,
   DrawerContent,
@@ -732,8 +733,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     blankAutofocusDoneRef.current = false
   }, [document.id])
 
+  // Auto-focus the first editable region when the editor opens.
+  // For blank docs: cursor at end (ready to type). For imported docs:
+  // cursor at beginning (ready to read/edit). Shared/review mode: skip.
   useEffect(() => {
-    if (!document.is_blank || isShared || isReviewing) return
+    if (isShared || isReviewing) return
     if (blankAutofocusDoneRef.current) return
     const root = shadowRootRef.current ?? shadowRoot
     if (!root) return
@@ -748,7 +752,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     const range = window.document.createRange()
     range.selectNodeContents(firstEditable)
-    range.collapse(false)
+    // Blank docs: cursor at end. Imported docs: cursor at start.
+    range.collapse(document.is_blank ? false : true)
     const sel =
       (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
       window.getSelection()
@@ -3396,6 +3401,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
       {collaborative && <CollaborativeCursors containerRef={containerRef} />}
 
+      {/* Feature tour for new users (OOBE) */}
+      {!isShared && <FeatureTour shadowRoot={shadowRoot} />}
+
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
@@ -4180,6 +4188,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 activePanel === 'comments' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
               title="Comments"
+              data-tour="toolbar-comment"
             >
               <MessageSquare className="size-4" />
             </button>
@@ -4191,6 +4200,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 activePanel === 'chat' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
               }`}
               title="Chat with Docsmith"
+              data-tour="toolbar-chat"
             >
               <Sparkles className="size-4" />
             </button>
@@ -4207,6 +4217,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       : 'hover:bg-secondary text-muted-foreground'
                 }`}
                 title="Meeting transcription"
+                data-tour="toolbar-transcribe"
               >
                 <Mic className="size-4" />
               </button>
@@ -4254,6 +4265,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               }}
               className="p-2 rounded-full bg-accent text-accent-foreground hover:bg-accent-deep transition-colors"
               title="Share"
+              data-tour="toolbar-share"
             >
               <Share2 className="size-4" />
             </button>
@@ -4419,101 +4431,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 onMouseEnter={pinHover}
                 onMouseLeave={unpinHover}
               />
-            )}
-
-            {/* Floating selection toolbar — appears above selected text.
-                Works on both mobile (touch) and desktop (mouse).
-                Provides formatting + comment actions without needing
-                right-click which doesn't exist on mobile. */}
-            {currentSelection?.text && currentSelection.rect && !blockMenu && (
-              <div
-                className="fixed z-[9998] flex items-center gap-0.5 rounded-lg border bg-card p-1 shadow-lg"
-                style={{
-                  top: Math.max(8, currentSelection.rect.top - 48),
-                  left: Math.max(8, Math.min(
-                    currentSelection.rect.left + currentSelection.rect.width / 2 - 120,
-                    (typeof window !== 'undefined' ? window.innerWidth : 800) - 260,
-                  )),
-                  borderColor: 'var(--border)',
-                }}
-                onMouseDown={(e) => e.preventDefault()}
-                onTouchStart={(e) => e.preventDefault()}
-              >
-                <button
-                  onClick={() => document.execCommand('bold', false)}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Bold (⌘B)"
-                >
-                  <Bold className="size-4" />
-                </button>
-                <button
-                  onClick={() => document.execCommand('italic', false)}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Italic (⌘I)"
-                >
-                  <Italic className="size-4" />
-                </button>
-                <button
-                  onClick={() => document.execCommand('underline', false)}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Underline (⌘U)"
-                >
-                  <Underline className="size-4" />
-                </button>
-                <button
-                  onClick={() => document.execCommand('strikeThrough', false)}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Strikethrough (⌘⇧X)"
-                >
-                  <Strikethrough className="size-4" />
-                </button>
-                <button
-                  onClick={() => {
-                    const sel = window.getSelection()
-                    const text = sel?.toString()
-                    if (text) document.execCommand('insertHTML', false, `<code>${text}</code>`)
-                  }}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Code (⌘E)"
-                >
-                  <Code className="size-4" />
-                </button>
-                <div className="mx-0.5 h-5 w-px bg-border" />
-                <button
-                  onClick={() => {
-                    const url = window.prompt('Link URL:', 'https://')
-                    if (url?.trim()) document.execCommand('createLink', false, url.trim())
-                  }}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Link (⌘K)"
-                >
-                  <Link2 className="size-4" />
-                </button>
-                <button
-                  onClick={() => document.execCommand('hiliteColor', false, '#fdeba7')}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Highlight (⌘⇧H)"
-                >
-                  <Highlighter className="size-4" />
-                </button>
-                <div className="mx-0.5 h-5 w-px bg-border" />
-                <button
-                  onClick={() => {
-                    if (currentSelection) {
-                      setCommentDialog({
-                        x: currentSelection.rect!.right,
-                        y: currentSelection.rect!.top,
-                        regionKey: currentSelection.regionKey,
-                        selectedText: currentSelection.text,
-                      })
-                    }
-                  }}
-                  className="rounded p-1.5 hover:bg-muted/60"
-                  title="Comment (⌘⌥M)"
-                >
-                  <MessageCircle className="size-4" />
-                </button>
-              </div>
             )}
           </div>
           )}

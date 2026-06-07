@@ -2059,21 +2059,14 @@ export function ShadowDomViewer({
       broadcastSelection()
     }
 
-    // touchend is critical for mobile — mouseup doesn't fire after a
-    // touch-based text selection on iOS/Android. The small delay lets
-    // the browser finalize the selection before we read it.
-    const touchUpdate = () => setTimeout(update, 50)
-
     shadowRoot.addEventListener('mouseup', update)
     shadowRoot.addEventListener('keyup', update)
-    shadowRoot.addEventListener('touchend', touchUpdate)
     document.addEventListener('selectionchange', clearOnCollapse)
 
     return () => {
       if (selPostTimer) clearTimeout(selPostTimer)
       shadowRoot.removeEventListener('mouseup', update)
       shadowRoot.removeEventListener('keyup', update)
-      shadowRoot.removeEventListener('touchend', touchUpdate)
       document.removeEventListener('selectionchange', clearOnCollapse)
     }
   }, [html])
