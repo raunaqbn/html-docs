@@ -3234,6 +3234,164 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     onExitCodeOnEnter: handleExitCodeOnEnter,
   })
 
+  // ── Document-level keyboard shortcuts ──────────────────────────────
+  // Block operations (duplicate, move, delete) and global actions
+  // (save, print/present) that match Google Docs / Notion conventions.
+  // These fire on `activeRegion` (the focused block), NOT on `blockMenu`.
+  useEffect(() => {
+    if (!shadowRoot || isShared) return
+    const handler = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey
+      if (!mod) return
+
+      // Cmd+S — save (touch timestamp, prevent browser save dialog)
+      if (!e.shiftKey && e.key === 's') {
+        e.preventDefault()
+        void touchDocumentTimestamp(document.id)
+        return
+      }
+
+      // Block-level shortcuts require an active region
+      if (!activeRegion) return
+
+      // Cmd+D — duplicate block
+      if (!e.shiftKey && e.key === 'd') {
+        e.preventDefault()
+        void (async () => {
+          const result = await duplicateRegion(document.id, activeRegion)
+          if (!result.ok) {
+            toast.error(`Couldn't duplicate: ${result.error}`)
+            return
+          }
+          reloadDoc(result.newRegionKey, {
+            newHtml: result.newHtml,
+            newRegions: result.newRegionKey
+              ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
+              : [],
+          })
+        })()
+        return
+      }
+
+      // Cmd+Shift+↑ — move block up
+      if (e.shiftKey && e.key === 'ArrowUp') {
+        e.preventDefault()
+        moveByDirection(activeRegion, 'up')
+        return
+      }
+
+      // Cmd+Shift+↓ — move block down
+      if (e.shiftKey && e.key === 'ArrowDown') {
+        e.preventDefault()
+        moveByDirection(activeRegion, 'down')
+        return
+      }
+
+      // Cmd+Shift+Backspace or Cmd+Shift+Delete — delete block
+      if (e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete')) {
+        e.preventDefault()
+        void (async () => {
+          const result = await deleteRegion(document.id, activeRegion)
+          if (!result.ok) {
+            toast.error(`Couldn't delete: ${result.error}`)
+            return
+          }
+          reloadDoc(undefined, { newHtml: result.newHtml })
+        })()
+        return
+      }
+
+      // ── Block type shortcuts (Notion / Google Docs style) ──────
+      // Cmd+Shift+0 — convert to plain text
+      if (e.shiftKey && (e.key === '0' || e.code === 'Digit0')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'text')
+        return
+      }
+      // Cmd+Shift+1 — convert to heading 1
+      if (e.shiftKey && (e.key === '1' || e.code === 'Digit1')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'h1')
+        return
+      }
+      // Cmd+Shift+2 — convert to heading 2
+      if (e.shiftKey && (e.key === '2' || e.code === 'Digit2')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'h2')
+        return
+      }
+      // Cmd+Shift+3 — convert to heading 3
+      if (e.shiftKey && (e.key === '3' || e.code === 'Digit3')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'h3')
+        return
+      }
+      // Cmd+Shift+7 — numbered list (Google Docs)
+      if (e.shiftKey && (e.key === '7' || e.code === 'Digit7')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'numbered')
+        return
+      }
+      // Cmd+Shift+8 — bulleted list (Google Docs)
+      if (e.shiftKey && (e.key === '8' || e.code === 'Digit8')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'bullet')
+        return
+      }
+      // Cmd+Shift+9 — checklist / todo (Google Docs)
+      if (e.shiftKey && (e.key === '9' || e.code === 'Digit9')) {
+        e.preventDefault()
+        void convertAndReload(activeRegion, 'todo')
+        return
+      }
+
+      // Cmd+Enter — toggle todo checkbox (Notion)
+      if (!e.shiftKey && e.key === 'Enter') {
+        const el = shadowRoot.querySelector(
+          `[data-editable-region="${CSS.escape(activeRegion)}"]`,
+        ) as HTMLElement | null
+        if (el?.classList.contains('todo')) {
+          e.preventDefault()
+          const checkbox = el.querySelector('input[type="checkbox"]') as HTMLInputElement | null
+          if (checkbox) {
+            checkbox.checked = !checkbox.checked
+            checkbox.dispatchEvent(new Event('change', { bubbles: true }))
+            // Persist the toggle
+            const content = el.innerHTML
+            void updateRegion(document.id, activeRegion, content)
+          }
+        }
+        return
+      }
+    }
+
+    shadowRoot.addEventListener('keydown', handler)
+    return () => shadowRoot.removeEventListener('keydown', handler)
+  }, [shadowRoot, isShared, document.id, activeRegion, reloadDoc, moveByDirection])
+
+  // Helper: convert a region type and apply optimistically
+  const convertAndReload = useCallback(
+    async (regionKey: string, blockTypeId: string) => {
+      const result = await convertRegionType(document.id, regionKey, blockTypeId as any)
+      if (!result.ok) {
+        toast.error(`Couldn't convert: ${result.error}`)
+        return
+      }
+      const focusKey = result.newRegionKey ?? regionKey
+      const newRegions: Array<{ region_key: string; content: string }> = [
+        { region_key: regionKey, content: result.newRegionContent ?? '' },
+      ]
+      if (result.newRegionKey && result.newRegionKey !== regionKey) {
+        newRegions.push({
+          region_key: result.newRegionKey,
+          content: result.newRegionContent ?? '',
+        })
+      }
+      reloadDoc(focusKey, { newHtml: result.newHtml, newRegions })
+    },
+    [document.id, reloadDoc],
+  )
+
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
       {collaborative && <CollaborativeCursors containerRef={containerRef} />}

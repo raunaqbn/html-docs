@@ -919,23 +919,52 @@ export function ShadowDomViewer({
       
       // Handle keyboard shortcuts
       element.addEventListener('keydown', (e: KeyboardEvent) => {
+        const mod = e.metaKey || e.ctrlKey
+
+        // ── Inline formatting (Google Docs / Notion standard) ──────
         // Cmd/Ctrl + B for bold
-        if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
+        if (mod && !e.shiftKey && e.key === 'b') {
           e.preventDefault()
           document.execCommand('bold', false)
         }
         // Cmd/Ctrl + I for italic
-        if ((e.metaKey || e.ctrlKey) && e.key === 'i') {
+        if (mod && !e.shiftKey && e.key === 'i') {
           e.preventDefault()
           document.execCommand('italic', false)
         }
         // Cmd/Ctrl + U for underline
-        if ((e.metaKey || e.ctrlKey) && e.key === 'u') {
+        if (mod && !e.shiftKey && e.key === 'u') {
           e.preventDefault()
           document.execCommand('underline', false)
         }
+        // Cmd/Ctrl + Shift + X for strikethrough
+        if (mod && e.shiftKey && e.key === 'X') {
+          e.preventDefault()
+          document.execCommand('strikeThrough', false)
+        }
+        // Cmd/Ctrl + Shift + H for highlight (yellow background)
+        if (mod && e.shiftKey && e.key === 'H') {
+          e.preventDefault()
+          document.execCommand('hiliteColor', false, '#fdeba7')
+        }
+        // Cmd/Ctrl + E for inline code (Notion) — wrap selection in <code>
+        if (mod && !e.shiftKey && e.key === 'e') {
+          e.preventDefault()
+          const sel =
+            (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+            window.getSelection()
+          const text = sel?.toString()
+          if (text) {
+            document.execCommand('insertHTML', false, `<code>${text}</code>`)
+          }
+        }
+        // Cmd/Ctrl + \ to clear formatting
+        if (mod && e.key === '\\') {
+          e.preventDefault()
+          document.execCommand('removeFormat', false)
+        }
         // Cmd/Ctrl + K to turn the selection into a link
-        if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        if (mod && !e.shiftKey && e.key === 'k') {
           e.preventDefault()
           const sel =
             (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
@@ -957,7 +986,7 @@ export function ShadowDomViewer({
           }
         }
         // Cmd/Ctrl + Alt + M for comment
-        if ((e.metaKey || e.ctrlKey) && e.altKey && e.key === 'm') {
+        if (mod && e.altKey && e.key === 'm') {
           e.preventDefault()
           const liveSelection =
             (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
