@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, Check, CheckCheck, X, UserPlus, UserX, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   getNotifications,
   getUnreadNotificationCount,
@@ -64,6 +65,7 @@ export function NotificationBell() {
   const handleApprove = useCallback(async (requestId: string, notificationId: string) => {
     const result = await approveAccessRequest(requestId)
     if (result.ok) {
+      toast.success('Access approved')
       setNotifications((prev) =>
         prev.map((n) =>
           n.id === notificationId
@@ -72,12 +74,15 @@ export function NotificationBell() {
         ),
       )
       setUnreadCount((c) => Math.max(0, c - 1))
+    } else {
+      toast.error(result.error)
     }
   }, [])
 
   const handleDeny = useCallback(async (requestId: string, notificationId: string) => {
     const result = await denyAccessRequest(requestId)
     if (result.ok) {
+      toast.success('Access denied')
       setNotifications((prev) =>
         prev.map((n) =>
           n.id === notificationId
@@ -86,6 +91,8 @@ export function NotificationBell() {
         ),
       )
       setUnreadCount((c) => Math.max(0, c - 1))
+    } else {
+      toast.error(result.error)
     }
   }, [])
 
@@ -209,7 +216,6 @@ function NotificationCard({
             <div className="flex items-center gap-2 mt-2">
               <button
                 onClick={async () => {
-                  // Find the access request ID — we need to query by requester + doc
                   setActing(true)
                   try {
                     const { getAccessRequests } = await import('@/lib/actions/access-requests')
@@ -218,7 +224,12 @@ function NotificationCard({
                     const match = requests.find((r) => r.requester_id === requesterId)
                     if (match) {
                       await onApprove(match.id, n.id)
+                    } else {
+                      toast.error('Access request not found — it may have already been resolved.')
                     }
+                  } catch (e) {
+                    console.error('[notification] approve error:', e)
+                    toast.error('Something went wrong. Please try again.')
                   } finally {
                     setActing(false)
                   }
@@ -226,7 +237,7 @@ function NotificationCard({
                 disabled={acting}
                 className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
               >
-                <Check className="size-3" />
+                {acting ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
                 Approve
               </button>
               <button
@@ -239,7 +250,12 @@ function NotificationCard({
                     const match = requests.find((r) => r.requester_id === requesterId)
                     if (match) {
                       await onDeny(match.id, n.id)
+                    } else {
+                      toast.error('Access request not found — it may have already been resolved.')
                     }
+                  } catch (e) {
+                    console.error('[notification] deny error:', e)
+                    toast.error('Something went wrong. Please try again.')
                   } finally {
                     setActing(false)
                   }

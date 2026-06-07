@@ -149,21 +149,34 @@ export async function approveAccessRequest(
     return { ok: false, error: 'Only the document owner can approve requests.' }
   }
 
-  // Add as collaborator
-  const { error: collabError } = await admin
+  // Add as collaborator — check for existing first to avoid
+  // constraint errors if the table lacks a unique index.
+  const { data: existingCollab } = await admin
     .from('document_collaborators')
-    .upsert(
-      {
+    .select('id')
+    .eq('document_id', request.document_id)
+    .eq('email', request.requester_email)
+    .maybeSingle()
+
+  if (existingCollab) {
+    // Already a collaborator — just update role
+    await admin
+      .from('document_collaborators')
+      .update({ role, user_id: request.requester_id })
+      .eq('id', existingCollab.id)
+  } else {
+    const { error: collabError } = await admin
+      .from('document_collaborators')
+      .insert({
         document_id: request.document_id,
         user_id: request.requester_id,
         email: request.requester_email,
         role,
-      },
-      { onConflict: 'document_id,email' },
-    )
-  if (collabError) {
-    console.error('[access-requests] collaborator insert error:', collabError)
-    return { ok: false, error: 'Could not add collaborator.' }
+      })
+    if (collabError) {
+      console.error('[access-requests] collaborator insert error:', collabError)
+      return { ok: false, error: 'Could not add collaborator.' }
+    }
   }
 
   // Update request status
