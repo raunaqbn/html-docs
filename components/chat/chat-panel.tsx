@@ -37,9 +37,17 @@ import {
   Paperclip,
   ChevronDown,
   Brain,
+  MoreVertical,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import {
   applyChatEdit,
@@ -497,17 +505,46 @@ export function ChatPanel({
           >
             <BookOpen className="size-4" />
           </Button>
-          {messages.length > 0 && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleClear}
-              className="h-8 w-8 text-muted-foreground hover:text-foreground"
-              title="Clear conversation"
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              >
+                <MoreVertical className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {messages.length > 0 && (
+                <>
+                  <DropdownMenuItem onClick={handleClear} className="gap-2">
+                    <Trash2 className="size-4" />
+                    Clear conversation
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem
+                onClick={async () => {
+                  if (!confirm('Delete this document? This cannot be undone.')) return
+                  try {
+                    const { deleteDocument } = await import('@/lib/actions/documents')
+                    await deleteDocument(documentId)
+                    toast.success('Document deleted')
+                    window.location.href = '/documents'
+                  } catch (e) {
+                    console.error('[chat-panel] delete failed:', e)
+                    toast.error('Could not delete document')
+                  }
+                }}
+                className="gap-2 text-destructive focus:text-destructive"
+              >
+                <Trash2 className="size-4" />
+                Delete document
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <button
             onClick={onClose}
             className="size-8 rounded-lg hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
