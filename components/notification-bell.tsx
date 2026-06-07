@@ -66,10 +66,13 @@ export function NotificationBell() {
     const result = await approveAccessRequest(requestId)
     if (result.ok) {
       toast.success('Access approved')
+      // Mark as read in DB
+      void markNotificationsRead([notificationId])
+      // Update local state — change type so buttons disappear
       setNotifications((prev) =>
         prev.map((n) =>
           n.id === notificationId
-            ? { ...n, read: true, body: (n.body || '') + ' — Approved ✓' }
+            ? { ...n, read: true, type: 'access_request_resolved', body: (n.body || '').replace(/ — Approved ✓$/, '') + ' — Approved ✓' }
             : n,
         ),
       )
@@ -82,11 +85,12 @@ export function NotificationBell() {
   const handleDeny = useCallback(async (requestId: string, notificationId: string) => {
     const result = await denyAccessRequest(requestId)
     if (result.ok) {
-      toast.success('Access denied')
+      toast.success('Access request denied')
+      void markNotificationsRead([notificationId])
       setNotifications((prev) =>
         prev.map((n) =>
           n.id === notificationId
-            ? { ...n, read: true, body: (n.body || '') + ' — Denied' }
+            ? { ...n, read: true, type: 'access_request_resolved', body: (n.body || '').replace(/ — Denied$/, '') + ' — Denied' }
             : n,
         ),
       )
@@ -179,7 +183,7 @@ function NotificationCard({
   const [acting, setActing] = useState(false)
   const isAccessRequest = n.type === 'access_request'
   const requesterId = (n.metadata as Record<string, unknown> | null)?.requester_id as string | undefined
-  const isResolved = n.body?.includes('— Approved') || n.body?.includes('— Denied')
+  const isResolved = n.type === 'access_request_resolved' || n.body?.includes('— Approved') || n.body?.includes('— Denied')
 
   const timeAgo = getTimeAgo(n.created_at)
 
