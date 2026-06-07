@@ -83,6 +83,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
@@ -3993,9 +3994,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       <FileText className="size-4" />
                       <span>Export for Google Docs</span>
                     </DropdownMenuItem>
-                    {/* Delete lives in the standalone header icon
-                        (works on mobile and for token holders) — no
-                        duplicate menu entry here. */}
+                    {canDelete && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => setShowDeleteDialog(true)}
+                          className="gap-2 text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="size-4" />
+                          <span>Delete document</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -4274,22 +4284,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             >
               <Share2 className="size-4" />
             </button>
-
-            {/* Delete — a standalone icon (visible on mobile and
-                desktop, unlike the Tools menu) for anyone allowed to
-                delete: the owner, an admin, or the holder of an
-                anonymous API page's token. Not gated on !isShared —
-                token holders view anonymous docs in read-only mode. */}
-            {canDelete && (
-              <button
-                onClick={() => setShowDeleteDialog(true)}
-                className="p-2 rounded-full hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors"
-                title="Delete page"
-                aria-label="Delete page"
-              >
-                <Trash2 className="size-4" />
-              </button>
-            )}
 
             {/* User menu */}
             {user ? (
