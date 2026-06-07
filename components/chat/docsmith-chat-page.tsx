@@ -334,7 +334,22 @@ export function DocsmithChatPage() {
   const handleAcceptCreate = useCallback(
     async (toolCallId: string, docInput: CreateDocumentInput) => {
       try {
-        const doc = await importDocument(docInput.html, docInput.title, 'paste')
+        if (!docInput?.html) {
+          toast.error('No document content found. The AI may still be generating.')
+          return
+        }
+
+        // Wrap in a proper HTML document if the AI output is bare body content
+        let html = docInput.html
+        if (!/<html[\s>]/i.test(html) && !/<!doctype/i.test(html)) {
+          html = `<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>${docInput.title || 'Untitled'}</title></head>
+<body>${html}</body>
+</html>`
+        }
+
+        const doc = await importDocument(html, docInput.title, 'upload')
         setAcceptedToolIds((prev) => new Set(prev).add(toolCallId))
         localStorage.setItem('pendingClaimDocId', doc.id)
 
@@ -349,7 +364,11 @@ export function DocsmithChatPage() {
         router.push(`/documents/${doc.id}`)
       } catch (e) {
         console.error('[docsmith-chat] create failed:', e)
-        toast.error('Failed to create document. Please try again.')
+        toast.error(
+          e instanceof Error
+            ? `Failed to create document: ${e.message}`
+            : 'Failed to create document. Please try again.',
+        )
       }
     },
     [router, sessionId],
