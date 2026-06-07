@@ -54,6 +54,7 @@ import { ChatSidebar } from '@/components/chat/chat-sidebar'
 import { DocPreviewPane } from '@/components/chat/doc-preview-pane'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
+import { precompileHtml } from '@/lib/actions/precompile'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -940,13 +941,7 @@ function CreateDocumentCard({
         className="w-full bg-white cursor-pointer hover:opacity-90 transition-opacity"
         title="Click to preview full document"
       >
-        <iframe
-          title={`Preview: ${input.title}`}
-          className="w-full pointer-events-none"
-          style={{ height: '280px' }}
-          sandbox="allow-same-origin allow-scripts"
-          srcDoc={`<!doctype html><html><head><meta charset="utf-8"><script src="https://cdn.tailwindcss.com"><\/script><style>body{margin:20px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;line-height:1.6}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px}th{background:#f5f5f5;font-weight:600}</style></head><body>${input.html}</body></html>`}
-        />
+        <PrecompiledPreview html={input.html} title={input.title} />
       </button>
 
       {/* Action buttons */}
@@ -1004,4 +999,38 @@ function truncateUrl(url: string): string {
   } catch {
     return url.length > 30 ? url.slice(0, 30) + '…' : url
   }
+}
+
+/**
+ * Inline preview iframe that precompiles Tailwind server-side before
+ * rendering, eliminating FOUC. Shows a loading spinner until ready.
+ */
+function PrecompiledPreview({ html, title }: { html: string; title: string }) {
+  const [compiled, setCompiled] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    precompileHtml(html).then((result) => {
+      if (!cancelled) setCompiled(result)
+    })
+    return () => { cancelled = true }
+  }, [html])
+
+  if (!compiled) {
+    return (
+      <div className="w-full flex items-center justify-center" style={{ height: '280px' }}>
+        <div className="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
+      </div>
+    )
+  }
+
+  return (
+    <iframe
+      title={`Preview: ${title}`}
+      className="w-full pointer-events-none"
+      style={{ height: '280px' }}
+      sandbox="allow-same-origin"
+      srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:20px;font-family:system-ui,-apple-system,sans-serif;color:#1a1a1a;line-height:1.6}img{max-width:100%;height:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px}th{background:#f5f5f5;font-weight:600}</style></head><body>${compiled}</body></html>`}
+    />
+  )
 }

@@ -1,7 +1,9 @@
 'use client'
 
-import { X, ExternalLink } from 'lucide-react'
-import { useRef, useEffect } from 'react'
+import { X } from 'lucide-react'
+import { useRef, useEffect, useState } from 'react'
+import { Loader2 } from 'lucide-react'
+import { precompileHtml } from '@/lib/actions/precompile'
 
 interface DocPreviewPaneProps {
   title: string
@@ -13,20 +15,38 @@ interface DocPreviewPaneProps {
  * Full-height document preview rendered in a sandboxed iframe.
  * Shown as the right pane of the split layout when Docsmith
  * generates a document.
+ *
+ * The HTML is precompiled server-side (Tailwind classes → inline
+ * <style>) before rendering so there's no FOUC from the CDN script
+ * loading asynchronously.
  */
 export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const [compiledHtml, setCompiledHtml] = useState<string | null>(null)
+  const [isCompiling, setIsCompiling] = useState(true)
 
-  // Build a complete standalone page for the iframe.
-  // Include the Tailwind CDN script so Tailwind utility classes render
-  // correctly — the AI sometimes uses them despite being told not to.
-  // The CDN script processes the classes at runtime inside the iframe.
+  // Precompile Tailwind classes server-side whenever the HTML changes
+  useEffect(() => {
+    let cancelled = false
+    setIsCompiling(true)
+
+    precompileHtml(html).then((result) => {
+      if (!cancelled) {
+        setCompiledHtml(result)
+        setIsCompiling(false)
+      }
+    })
+
+    return () => { cancelled = true }
+  }, [html])
+
+  const displayHtml = compiledHtml ?? html
+
   const srcDoc = `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="https://cdn.tailwindcss.com"><\/script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -52,7 +72,7 @@ export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
     blockquote { border-left: 3px solid #ddd; margin-left: 0; padding-left: 16px; color: #555; }
   </style>
 </head>
-<body>${html}</body>
+<body>${displayHtml}</body>
 </html>`
 
   // Auto-scroll iframe to top when content changes
@@ -61,7 +81,7 @@ export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
     if (iframe?.contentWindow) {
       iframe.contentWindow.scrollTo(0, 0)
     }
-  }, [html])
+  }, [displayHtml])
 
   return (
     <div className="flex flex-col h-full border-l bg-background" style={{ borderColor: 'var(--border)' }}>
@@ -78,13 +98,19 @@ export function DocPreviewPane({ title, html, onClose }: DocPreviewPaneProps) {
       </div>
 
       {/* Document content */}
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 relative">
+        {isCompiling && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        )}
         <iframe
           ref={iframeRef}
           title={`Preview: ${title}`}
           className="w-full h-full border-0"
+          style={{ opacity: isCompiling ? 0 : 1, transition: 'opacity 0.15s ease-in' }}
           srcDoc={srcDoc}
-          sandbox="allow-same-origin allow-scripts"
+          sandbox="allow-same-origin"
         />
       </div>
     </div>
