@@ -189,6 +189,17 @@ export async function approveAccessRequest(
     })
     .eq('id', requestId)
 
+  // Mark the owner's original access_request notification as resolved
+  // so it doesn't show Approve/Deny buttons on next page load.
+  // We match by user_id (owner) + type + metadata->document_id + metadata->requester_id.
+  await admin
+    .from('notifications')
+    .update({ read: true, type: 'access_request_resolved' })
+    .eq('user_id', user.id)
+    .eq('type', 'access_request')
+    .filter('metadata->>document_id', 'eq', request.document_id)
+    .filter('metadata->>requester_id', 'eq', request.requester_id)
+
   // Notify the requester
   await admin.from('notifications').insert({
     user_id: request.requester_id,
@@ -240,6 +251,15 @@ export async function denyAccessRequest(
       resolved_at: new Date().toISOString(),
     })
     .eq('id', requestId)
+
+  // Mark the owner's original access_request notification as resolved
+  await admin
+    .from('notifications')
+    .update({ read: true, type: 'access_request_resolved' })
+    .eq('user_id', user.id)
+    .eq('type', 'access_request')
+    .filter('metadata->>document_id', 'eq', request.document_id)
+    .filter('metadata->>requester_id', 'eq', request.requester_id)
 
   // Notify the requester
   await admin.from('notifications').insert({
