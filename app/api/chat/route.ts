@@ -65,6 +65,8 @@ type ChatRequestBody = {
     | { type: 'url'; url: string; title?: string }
     | { type: 'section'; heading: string; content: string }
   >
+  // Optional: override the AI model (from the model dropdown).
+  model?: string
 }
 
 export async function POST(req: Request) {
@@ -236,7 +238,8 @@ export async function POST(req: Request) {
     '- Ground every claim in the document. If the answer isn\'t there, say so plainly in one sentence.',
   ].join('\n')
 
-  const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const defaultModel = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const model = body.model?.trim() || defaultModel
 
   // proposeEdits / insertBlocks are "client tools" with no execute() —
   // they're gated by the user's accept/reject card. The AI SDK still

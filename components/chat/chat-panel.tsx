@@ -35,6 +35,8 @@ import {
   Eye,
   MessageSquare,
   Paperclip,
+  ChevronDown,
+  Brain,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -135,6 +137,19 @@ export function ChatPanel({
   const [rejectedToolIds, setRejectedToolIds] = useState<Set<string>>(
     () => new Set(),
   )
+
+  // ── Model selector ──────────────────────────────────────────────────
+  const AI_MODELS = [
+    { id: 'gpt-5.5', label: 'GPT-5.5', provider: 'OpenAI' },
+    { id: 'gpt-4.1', label: 'GPT-4.1', provider: 'OpenAI' },
+    { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', provider: 'OpenAI', tag: 'fast' },
+    { id: 'o3', label: 'o3', provider: 'OpenAI', tag: 'reasoning' },
+    { id: 'o4-mini', label: 'o4 Mini', provider: 'OpenAI', tag: 'reasoning' },
+  ] as const
+  const [selectedModel, setSelectedModel] = useState(AI_MODELS[0].id)
+  const [modelDropdownOpen, setModelDropdownOpen] = useState(false)
+  const selectedModelInfo = AI_MODELS.find((m) => m.id === selectedModel) ?? AI_MODELS[0]
+
   // Pinned selection — the last non-empty selection we saw from the
   // editor. We don't bind directly to `currentSelection` because the
   // browser collapses the editor's selection the moment the user
@@ -354,6 +369,7 @@ export function ChatPanel({
             selection: selectionForSend,
             activeRegionKey: activeRegionKey ?? undefined,
             sources: sourcesForSend,
+            model: selectedModel,
           },
         },
       )
@@ -542,7 +558,8 @@ export function ChatPanel({
           {isStreaming && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Loader2 className="size-3 animate-spin" />
-              Docsmith is thinking…
+              <span>Docsmith is thinking…</span>
+              <span className="font-mono text-[10px] text-muted-foreground/60">{selectedModelInfo.label}</span>
             </div>
           )}
           {error && (
@@ -555,6 +572,57 @@ export function ChatPanel({
 
       {/* Composer */}
       <div className="border-t border-border p-3 shrink-0 relative">
+        {/* Model selector */}
+        <div className="mb-2 relative">
+          <button
+            onClick={() => setModelDropdownOpen(!modelDropdownOpen)}
+            className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors w-full justify-between"
+          >
+            <span className="flex items-center gap-1.5">
+              <span className="text-[10px] text-muted-foreground/70">Model</span>
+              <span className="font-medium text-foreground">{selectedModelInfo.label}</span>
+              {(selectedModelInfo as { tag?: string }).tag && (
+                <span className="rounded-full bg-muted px-1.5 py-0 text-[9px] text-muted-foreground">
+                  {(selectedModelInfo as { tag?: string }).tag}
+                </span>
+              )}
+            </span>
+            <ChevronDown className="size-3" />
+          </button>
+          {modelDropdownOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-[9998]"
+                onClick={() => setModelDropdownOpen(false)}
+              />
+              <div className="absolute bottom-full left-0 right-0 mb-1 z-[9999] rounded-lg border bg-card shadow-lg overflow-hidden" style={{ borderColor: 'var(--border)' }}>
+                {AI_MODELS.map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => {
+                      setSelectedModel(m.id)
+                      setModelDropdownOpen(false)
+                    }}
+                    className={cn(
+                      'flex w-full items-center justify-between px-3 py-2 text-xs transition-colors hover:bg-muted/60',
+                      m.id === selectedModel && 'bg-accent/10',
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="font-medium">{m.label}</span>
+                      {m.tag && (
+                        <span className="rounded-full bg-muted px-1.5 py-0 text-[9px] text-muted-foreground">
+                          {m.tag}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">{m.provider}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
         {activeSelection && (
           <div className="mb-2 flex items-center gap-2 rounded-md border border-border bg-muted/60 px-2 py-1.5 text-xs">
             <span className="text-muted-foreground shrink-0">↳ Re:</span>
@@ -746,6 +814,7 @@ export function ChatPanel({
                       documentContext,
                       selection: activeSelection,
                       activeRegionKey: activeRegionKey ?? undefined,
+                      model: selectedModel,
                     },
                   },
                 )
@@ -803,6 +872,17 @@ function MessageView({
   const isUser = message.role === 'user'
   const parts = message.parts ?? []
 
+  // Extract timestamp from message
+  const timestamp = (message as { createdAt?: string | Date }).createdAt
+  const timeStr = timestamp
+    ? new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : null
+
+  // Extract reasoning/thinking steps from parts
+  const reasoningParts = parts.filter(
+    (p) => p.type === 'reasoning' || p.type === 'thinking' || p.type === 'step-start',
+  )
+
   return (
     <div className={cn('flex', isUser ? 'justify-end' : 'justify-start')}>
       <div
@@ -813,7 +893,22 @@ function MessageView({
             : 'text-foreground',
         )}
       >
+        {/* Thinking/reasoning log (assistant only) */}
+        {!isUser && reasoningParts.length > 0 && (
+          <div className="mb-1 rounded-md bg-muted/40 px-2.5 py-2 text-xs text-muted-foreground space-y-0.5">
+            {reasoningParts.map((p, i) => (
+              <div key={i} className="flex items-center gap-1.5 italic">
+                <Brain className="size-3 shrink-0 opacity-60" />
+                <span>{(p as { text?: string }).text || (p as { type: string }).type?.replace(/-/g, ' ')}</span>
+              </div>
+            ))}
+          </div>
+        )}
         {parts.map((part, i) => {
+          // Skip reasoning parts — already rendered above
+          if (part.type === 'reasoning' || part.type === 'thinking' || part.type === 'step-start') {
+            return null
+          }
           // Render image/file attachments
           const filePart = part as { type: string; mediaType?: string; url?: string; filename?: string }
           if (filePart.type === 'file' && filePart.mediaType?.startsWith('image/') && filePart.url) {
@@ -921,6 +1016,15 @@ function MessageView({
                     : src.title || (src as { url: string }).url}
               </span>
             ))}
+          </div>
+        )}
+        {/* Timestamp */}
+        {timeStr && (
+          <div className={cn(
+            'text-[10px] mt-1',
+            isUser ? 'text-white/60 text-right' : 'text-muted-foreground',
+          )}>
+            {timeStr}
           </div>
         )}
       </div>
