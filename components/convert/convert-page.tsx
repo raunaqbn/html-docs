@@ -15,6 +15,9 @@ import {
   Wand2,
   FileCode,
   ClipboardPaste,
+  X,
+  Table,
+  LayoutGrid,
 } from 'lucide-react'
 import { marked } from 'marked'
 import { BEAUTIFY_TEMPLATES, type BeautifyTemplateId } from '@/lib/beautify-templates'
@@ -26,16 +29,23 @@ import {
 import { UserMenu } from '@/components/user-menu'
 import { MobileNav } from '@/components/mobile-nav'
 import { useAuth } from '@/lib/auth-context'
+import {
+  parseOfficeFile,
+  isOfficeFile,
+  getAcceptString,
+  type ParseResult,
+} from '@/lib/office-parser'
 
 /* ── Types ────────────────────────────────────────────────────────── */
 
 type InputFormat = 'html' | 'markdown' | 'plaintext'
+type InputMode = 'paste' | 'file'
 type Transformation = 'beautify' | 'keep' | 'custom' | 'native'
 type OutputFormat = 'html-doc' | 'google-doc' | 'html-download'
 
 /* ── Native (no-AI) HTML builder ──────────────────────────────────── */
 
-function escapeHtml(s: string): string {
+function escapeHtmlNative(s: string): string {
   return s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -45,9 +55,6 @@ function escapeHtml(s: string): string {
 const NATIVE_BASE_STYLE =
   'body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;max-width:960px;margin:0 auto;padding:24px;color:#1a1a1a}img{max-width:100%;height:auto}table{border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px 10px}pre,code{font-family:ui-monospace,Menlo,monospace}'
 
-// Build a standalone HTML doc from the input WITHOUT any LLM pass. HTML is
-// kept as-is (wrapped only if it's a fragment); Markdown is rendered with
-// marked; plaintext is paragraph-wrapped. Faithful to the source structure.
 function buildNativeHtml(content: string, fmt: InputFormat): string {
   if (fmt === 'html') {
     if (/<html[\s>]/i.test(content) || /<body[\s>]/i.test(content)) return content
@@ -59,7 +66,7 @@ function buildNativeHtml(content: string, fmt: InputFormat): string {
   } else {
     inner = content
       .split(/\n{2,}/)
-      .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+      .map((p) => `<p>${escapeHtmlNative(p).replace(/\n/g, '<br>')}</p>`)
       .join('\n')
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>${NATIVE_BASE_STYLE}</style></head><body>${inner}</body></html>`
@@ -76,9 +83,7 @@ const NAV_LINK_ACTIVE =
 
 function detectFormat(content: string): InputFormat {
   if (!content.trim()) return 'plaintext'
-  // HTML: contains tags
   if (/<[a-z][a-z0-9]*\b[^>]*>/i.test(content)) return 'html'
-  // Markdown: headers, bold, links, bullets, code blocks
   if (
     /^#{1,6}\s/m.test(content) ||
     /\[.+?\]\(.+?\)/.test(content) ||
@@ -102,6 +107,26 @@ function formatLabel(f: InputFormat): string {
   }
 }
 
+/* ── File format icons ────────────────────────────────────────────── */
+
+function FormatIcon({ format }: { format: string }) {
+  const colors: Record<string, string> = {
+    docx: '#2b7cff',
+    xlsx: '#22c55e',
+    pptx: '#f97316',
+  }
+  const icons: Record<string, React.ReactNode> = {
+    docx: <FileText className="size-4" />,
+    xlsx: <Table className="size-4" />,
+    pptx: <LayoutGrid className="size-4" />,
+  }
+  return (
+    <span style={{ color: colors[format] || 'currentColor' }}>
+      {icons[format] || <FileText className="size-4" />}
+    </span>
+  )
+}
+
 /* ── Component ────────────────────────────────────────────────────── */
 
 export function ConvertPage() {
@@ -109,13 +134,21 @@ export function ConvertPage() {
   const router = useRouter()
 
   // Input state
+  const [inputMode, setInputMode] = useState<InputMode>('paste')
   const [content, setContent] = useState('')
   const detectedFormat = detectFormat(content)
-  // Title derived from an uploaded filename (used when publishing).
   const [sourceTitle, setSourceTitle] = useState<string | undefined>(undefined)
-  const [uploading, setUploading] = useState(false)
-  const [dragActive, setDragActive] = useState(false)
+
+  // File state (Office files)
+  const [parsedFile, setParsedFile] = useState<ParseResult | null>(null)
+  const [fileName, setFileName] = useState('')
+  const [parsing, setParsing] = useState(false)
+  const [parseError, setParseError] = useState('')
+  const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Legacy file upload state (PDF, text files via paste-mode drag)
+  const [uploading, setUploading] = useState(false)
 
   // Options state
   const [transformation, setTransformation] = useState<Transformation>('beautify')
@@ -133,20 +166,16 @@ export function ConvertPage() {
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const iframeReadyRef = useRef(false)
 
-  // Stream HTML into the iframe via DOM manipulation -- no srcDoc changes,
-  // no navigation, no white-flash flicker. The iframe document is written
-  // once with a base shell, then body.innerHTML is updated on each chunk.
+  // ── Iframe streaming ───────────────────────────────────────────
   useEffect(() => {
     const iframe = iframeRef.current
     if (!iframe) return
 
-    // Reset when content is cleared
     if (!resultHtml) {
       iframeReadyRef.current = false
       return
     }
 
-    // Initialize the iframe document shell once per conversion
     if (!iframeReadyRef.current) {
       try {
         const doc = iframe.contentDocument
@@ -166,21 +195,63 @@ export function ConvertPage() {
       }
     }
 
-    // Update body content in-place -- no navigation, no flicker
     try {
       const doc = iframe.contentDocument
       if (!doc?.body) return
       doc.body.innerHTML = resultHtml
     } catch {
-      // Sandbox restriction fallback -- shouldn't happen with allow-same-origin
+      // sandbox fallback
     }
   }, [resultHtml, outputFormat])
 
-  // Load a file into the input box. Text-like files are read client-side;
-  // PDFs go via signed-URL → Storage → extractPdfText (text only, no doc
-  // created) so the extracted text flows through the normal convert options.
-  const handleFile = useCallback(
+  // ── Office file handling ───────────────────────────────────────
+
+  const handleOfficeFile = useCallback(async (file: File) => {
+    if (!isOfficeFile(file)) {
+      setParseError('Unsupported file type. Drop a .docx, .xlsx, or .pptx file.')
+      return
+    }
+
+    setParsing(true)
+    setParseError('')
+    setParsedFile(null)
+    setFileName(file.name)
+    setInputMode('file')
+
+    try {
+      const result = await parseOfficeFile(file)
+      setParsedFile(result)
+      setContent(result.content)
+      setSourceTitle(result.title)
+      setParseError('')
+    } catch (e) {
+      setParseError((e as Error).message || 'Failed to parse file.')
+      setParsedFile(null)
+    } finally {
+      setParsing(false)
+    }
+  }, [])
+
+  const clearFile = useCallback(() => {
+    setParsedFile(null)
+    setFileName('')
+    setParseError('')
+    setContent('')
+    setSourceTitle(undefined)
+    setInputMode('paste')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }, [])
+
+  // ── Legacy file handling (PDF + text, on paste-mode textarea) ──
+
+  const handleLegacyFile = useCallback(
     async (file: File) => {
+      // Check if it's an Office file -- redirect to the Office handler
+      if (isOfficeFile(file)) {
+        handleOfficeFile(file)
+        return
+      }
+
       setError('')
       const baseName = file.name.replace(/\.[^.]+$/, '')
       const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
@@ -215,7 +286,7 @@ export function ConvertPage() {
       const textLike =
         /\.(html?|txt|md|markdown)$/i.test(file.name) || /^text\//.test(file.type)
       if (!textLike) {
-        setError('Unsupported file. Upload .html, .txt, .md, or .pdf.')
+        setError('Unsupported file type. Use the Upload tab for .docx, .xlsx, or .pptx.')
         return
       }
       try {
@@ -226,25 +297,56 @@ export function ConvertPage() {
         setError('Could not read that file.')
       }
     },
-    [user, router],
+    [user, router, handleOfficeFile],
   )
 
+  // ── Drop zone handlers ─────────────────────────────────────────
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault()
+      setDragOver(false)
+      const file = e.dataTransfer.files[0]
+      if (file) handleOfficeFile(file)
+    },
+    [handleOfficeFile],
+  )
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(true)
+  }, [])
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+  }, [])
+
+  const handleFileInput = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0]
+      if (file) handleOfficeFile(file)
+    },
+    [handleOfficeFile],
+  )
+
+  // ── Convert ────────────────────────────────────────────────────
+
   const handleConvert = useCallback(async () => {
-    if (!content.trim()) return
+    const inputContent = parsedFile ? parsedFile.content : content
+    if (!inputContent.trim()) return
     setError('')
     setCopied(false)
 
     // Native HTML: no LLM. Build the doc locally and preview it directly.
     if (transformation === 'native') {
       iframeReadyRef.current = false
-      setResultHtml(buildNativeHtml(content, detectedFormat))
+      setResultHtml(buildNativeHtml(inputContent, parsedFile ? 'html' : detectedFormat))
       return
     }
 
     setConverting(true)
     setResultHtml('')
-    setError('')
-    setCopied(false)
     iframeReadyRef.current = false
 
     const controller = new AbortController()
@@ -256,8 +358,8 @@ export function ConvertPage() {
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
-          content,
-          inputFormat: detectedFormat,
+          content: inputContent,
+          inputFormat: parsedFile ? parsedFile.inputFormat : detectedFormat,
           transformation,
           template: transformation === 'beautify' ? template : undefined,
           customPrompt: transformation === 'custom' ? customPrompt : undefined,
@@ -270,7 +372,6 @@ export function ConvertPage() {
         throw new Error(err.error || `Server error (${response.status})`)
       }
 
-      // Read the SSE stream
       const reader = response.body?.getReader()
       if (!reader) throw new Error('No response body.')
 
@@ -297,12 +398,11 @@ export function ConvertPage() {
               setResultHtml(accumulated)
             }
           } catch {
-            // skip malformed chunks
+            // skip malformed
           }
         }
       }
 
-      // Strip markdown fences if the LLM wrapped the output
       if (accumulated.startsWith('```')) {
         accumulated = accumulated
           .replace(/^```(?:html)?\s*\n?/i, '')
@@ -316,7 +416,7 @@ export function ConvertPage() {
       setConverting(false)
       abortRef.current = null
     }
-  }, [content, detectedFormat, transformation, template, customPrompt, outputFormat])
+  }, [content, parsedFile, detectedFormat, transformation, template, customPrompt, outputFormat])
 
   const handlePublish = useCallback(async () => {
     if (!resultHtml) return
@@ -326,9 +426,6 @@ export function ConvertPage() {
     }
     setPublishing(true)
     try {
-      // Native = import as-is (source 'upload' never triggers the LLM
-      // redesign path inside importDocument); otherwise the result is
-      // already-redesigned HTML so 'paste' is fine.
       const doc = await importDocument(
         resultHtml,
         sourceTitle,
@@ -363,7 +460,6 @@ export function ConvertPage() {
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      // Fallback
       try {
         await navigator.clipboard.writeText(resultHtml)
         setCopied(true)
@@ -386,6 +482,8 @@ export function ConvertPage() {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
   }, [resultHtml])
+
+  const hasContent = parsedFile ? !!parsedFile.content : !!content.trim()
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
@@ -436,85 +534,174 @@ export function ConvertPage() {
 
       {/* ── Page content ────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-8 py-8">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-10">
           {/* Title */}
-          <div className="mb-8">
+          <div className="mb-10">
             <h1 className="text-2xl font-semibold tracking-tight">Convert</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Paste anything and convert it into a polished document.
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Paste content or drop a file. Get a polished document.
             </p>
           </div>
 
           {/* 3-panel layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px_1fr] gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px_1fr] gap-8">
             {/* ── Left: Input ──────────────────────────────────── */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-sm font-medium" htmlFor="convert-input">
-                  Input
-                </label>
-                <div className="flex items-center gap-3">
-                  {content.trim() && (
-                    <span className="text-xs text-muted-foreground">
-                      Detected: {formatLabel(detectedFormat)}
+            <div className="flex flex-col gap-4">
+              {/* Input mode tabs */}
+              <div className="flex items-center gap-4">
+                <div className="flex items-center rounded-md border p-0.5" style={{ borderColor: 'var(--border)' }}>
+                  <button
+                    className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                      inputMode === 'paste'
+                        ? 'bg-accent/10 text-accent'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                    onClick={() => { if (!parsedFile) setInputMode('paste') }}
+                  >
+                    Paste
+                  </button>
+                  <button
+                    className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                      inputMode === 'file'
+                        ? 'bg-accent/10 text-accent'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                    onClick={() => setInputMode('file')}
+                  >
+                    Upload file
+                  </button>
+                </div>
+                {inputMode === 'paste' && content.trim() && (
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {formatLabel(detectedFormat)}
+                  </span>
+                )}
+                {parsedFile && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <FormatIcon format={parsedFile.format} />
+                    <span className="font-mono text-muted-foreground truncate max-w-[180px]">
+                      {fileName}
                     </span>
-                  )}
+                    <button
+                      onClick={clearFile}
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                      title="Remove file"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+                {inputMode === 'paste' && uploading && (
+                  <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <Loader2 className="size-3 animate-spin" />
+                    Reading file...
+                  </span>
+                )}
+              </div>
+
+              {/* File drop zone (Upload tab, no file yet) */}
+              {inputMode === 'file' && !parsedFile && !parsing && !parseError && (
+                <label
+                  className={`flex flex-col items-center justify-center gap-4 rounded-xl border-[1.5px] border-dashed cursor-pointer transition-all duration-150 ${
+                    dragOver
+                      ? 'border-accent/60 bg-accent/5 scale-[1.003]'
+                      : 'border-border hover:border-accent/40'
+                  }`}
+                  style={{ minHeight: '680px' }}
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                >
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".html,.htm,.txt,.md,.markdown,.pdf,text/html,text/plain,application/pdf"
+                    accept={getAcceptString()}
+                    onChange={handleFileInput}
                     className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0]
-                      if (f) handleFile(f)
-                      e.target.value = ''
-                    }}
                   />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/5 disabled:opacity-50"
-                    style={{ borderColor: 'var(--border)' }}
+                  <div
+                    className="flex items-center justify-center size-14 rounded-full border"
+                    style={{ borderColor: 'var(--border)', background: 'var(--background)' }}
                   >
-                    {uploading ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="size-3.5" />
-                    )}
-                    {uploading ? 'Reading…' : 'Upload file'}
+                    <Upload className="size-6 text-accent" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-medium">
+                      Drop a file here, or{' '}
+                      <span className="text-accent underline underline-offset-2">browse</span>
+                    </p>
+                    <p className="mt-2 font-mono text-xs text-muted-foreground/60">
+                      .docx &middot; .xlsx &middot; .pptx &mdash; processed locally, never uploaded
+                    </p>
+                  </div>
+                </label>
+              )}
+
+              {/* Parsing spinner */}
+              {parsing && (
+                <div
+                  className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-muted-foreground"
+                  style={{ minHeight: '680px', borderColor: 'var(--border)' }}
+                >
+                  <Loader2 className="size-6 animate-spin text-accent" />
+                  <p className="text-sm font-mono">Parsing {fileName}...</p>
+                </div>
+              )}
+
+              {/* Parse error */}
+              {parseError && !parsing && (
+                <div
+                  className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed"
+                  style={{ minHeight: '680px', borderColor: 'var(--border)' }}
+                >
+                  <p className="text-sm text-red-600 dark:text-red-400">{parseError}</p>
+                  <button
+                    onClick={clearFile}
+                    className="text-xs text-accent hover:underline"
+                  >
+                    Try another file
                   </button>
                 </div>
-              </div>
-              <textarea
-                id="convert-input"
-                className={`w-full min-h-[700px] rounded-md border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50 ${
-                  dragActive ? 'ring-2 ring-accent/50 border-accent/50' : ''
-                }`}
-                style={{ borderColor: 'var(--border)' }}
-                placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                spellCheck={false}
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  setDragActive(true)
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setDragActive(false)
-                  const f = e.dataTransfer.files?.[0]
-                  if (f) handleFile(f)
-                }}
-              />
+              )}
+
+              {/* Paste textarea (paste mode, or showing extracted Office content) */}
+              {(inputMode === 'paste' || (parsedFile && !parsing)) && !parseError && (
+                <textarea
+                  id="convert-input"
+                  className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/20 placeholder:text-muted-foreground/40"
+                  style={{ borderColor: 'var(--border)', minHeight: '680px' }}
+                  placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
+                  value={content}
+                  onChange={(e) => {
+                    if (!parsedFile) setContent(e.target.value)
+                  }}
+                  readOnly={!!parsedFile}
+                  spellCheck={false}
+                  onDragOver={
+                    inputMode === 'paste'
+                      ? (e) => { e.preventDefault() }
+                      : undefined
+                  }
+                  onDrop={
+                    inputMode === 'paste'
+                      ? (e) => {
+                          e.preventDefault()
+                          const f = e.dataTransfer.files?.[0]
+                          if (f) handleLegacyFile(f)
+                        }
+                      : undefined
+                  }
+                />
+              )}
             </div>
 
             {/* ── Middle: Options ──────────────────────────────── */}
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-6 pt-10 lg:pt-0">
+              <div className="flex flex-col gap-5">
                 <div>
-                  <h3 className="text-sm font-medium mb-3">Transformation</h3>
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3">
+                    Transformation
+                  </h3>
                   <div className="flex flex-col gap-1.5">
                     <TransformOption
                       value="beautify"
@@ -551,14 +738,13 @@ export function ConvertPage() {
                   </div>
                 </div>
 
-                {/* Template picker (visible when beautify selected) */}
                 {transformation === 'beautify' && (
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
                       Template
                     </label>
                     <select
-                      className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30"
+                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20"
                       style={{ borderColor: 'var(--border)' }}
                       value={template}
                       onChange={(e) => setTemplate(e.target.value as BeautifyTemplateId)}
@@ -572,14 +758,13 @@ export function ConvertPage() {
                   </div>
                 )}
 
-                {/* Custom prompt textarea */}
                 {transformation === 'custom' && (
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
                       Instructions
                     </label>
                     <textarea
-                      className="w-full min-h-[80px] rounded-md border bg-background px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50"
+                      className="w-full min-h-[80px] rounded-lg border bg-background px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-accent/20 placeholder:text-muted-foreground/40"
                       style={{ borderColor: 'var(--border)' }}
                       placeholder='e.g. "Make it a slide deck" or "Summarize as a one-pager"'
                       value={customPrompt}
@@ -590,7 +775,9 @@ export function ConvertPage() {
               </div>
 
               <div>
-                <h3 className="text-sm font-medium mb-3">Output format</h3>
+                <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3">
+                  Output format
+                </h3>
                 <div className="flex flex-col gap-1.5">
                   <OutputOption
                     value="html-doc"
@@ -621,14 +808,14 @@ export function ConvertPage() {
 
               {/* Convert button */}
               <button
-                className="w-full rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                disabled={!content.trim() || converting}
+                className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                disabled={!hasContent || converting}
                 onClick={handleConvert}
               >
                 {converting ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Converting…
+                    Converting...
                   </>
                 ) : (
                   <>
@@ -640,9 +827,11 @@ export function ConvertPage() {
             </div>
 
             {/* ── Right: Preview ───────────────────────────────── */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Preview</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Preview
+                </span>
                 {resultHtml && !converting && (
                   <button
                     className="text-xs text-muted-foreground hover:text-accent transition-colors flex items-center gap-1"
@@ -656,17 +845,15 @@ export function ConvertPage() {
               </div>
 
               <div
-                className="rounded-md border bg-white overflow-hidden flex flex-col"
+                className="rounded-lg border bg-white overflow-hidden flex flex-col"
                 style={{ borderColor: 'var(--border)', minHeight: '700px' }}
               >
                 {converting && !resultHtml ? (
-                  /* Initial spinner before any content arrives */
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-                    <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
-                    <p className="text-sm">Generating…</p>
+                    <div className="size-6 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
+                    <p className="text-xs font-mono">Generating...</p>
                   </div>
                 ) : resultHtml ? (
-                  /* Streaming / complete preview -- iframe updated via ref, no srcDoc */
                   <div className="relative flex-1 flex flex-col" style={{ minHeight: '700px' }}>
                     <iframe
                       ref={iframeRef}
@@ -676,41 +863,41 @@ export function ConvertPage() {
                       sandbox="allow-same-origin"
                     />
                     {converting && (
-                      /* Subtle streaming indicator overlay */
-                      <div className="absolute top-3 right-3 flex items-center gap-2 rounded-full bg-background/90 border px-3 py-1.5 shadow-sm" style={{ borderColor: 'var(--border)' }}>
+                      <div
+                        className="absolute top-3 right-3 flex items-center gap-2 rounded-full bg-background/90 border px-3 py-1.5 shadow-sm"
+                        style={{ borderColor: 'var(--border)' }}
+                      >
                         <div className="size-3 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
-                        <span className="text-xs text-muted-foreground">Streaming…</span>
+                        <span className="text-xs font-mono text-muted-foreground">Streaming...</span>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-2 text-muted-foreground/50 p-8">
-                    <FileText className="size-10 stroke-[1.2]" />
-                    <p className="text-sm text-center">
+                  <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground/40 p-8">
+                    <FileText className="size-8 stroke-[1.2]" />
+                    <p className="text-xs text-center">
                       Your converted document will appear here.
                     </p>
                   </div>
                 )}
               </div>
 
-              {/* Error */}
               {error && (
                 <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
               )}
 
-              {/* Action buttons */}
               {resultHtml && !converting && (
                 <div className="flex gap-2">
                   {outputFormat === 'html-doc' && (
                     <button
-                      className="flex-1 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-50 flex items-center justify-center gap-2"
+                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-40 flex items-center justify-center gap-2"
                       onClick={handlePublish}
                       disabled={publishing}
                     >
                       {publishing ? (
                         <>
                           <Loader2 className="size-4 animate-spin" />
-                          Publishing…
+                          Publishing...
                         </>
                       ) : (
                         <>
@@ -722,7 +909,7 @@ export function ConvertPage() {
                   )}
                   {outputFormat === 'google-doc' && (
                     <button
-                      className="flex-1 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
+                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
                       onClick={handleCopyClipboard}
                     >
                       {copied ? (
@@ -740,7 +927,7 @@ export function ConvertPage() {
                   )}
                   {outputFormat === 'html-download' && (
                     <button
-                      className="flex-1 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
+                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
                       onClick={handleDownload}
                     >
                       <Download className="size-4" />
@@ -776,10 +963,10 @@ function TransformOption({
 }) {
   return (
     <button
-      className={`flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors ${
+      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${
         selected
-          ? 'border-accent/40 bg-accent/5'
-          : 'border-transparent hover:bg-accent/5'
+          ? 'border-accent/30 bg-accent/5'
+          : 'border-transparent hover:bg-muted/50'
       }`}
       style={selected ? undefined : { borderColor: 'var(--border)' }}
       onClick={onSelect}
@@ -792,8 +979,8 @@ function TransformOption({
         {icon}
       </div>
       <div>
-        <div className="text-sm font-medium">{label}</div>
-        <div className="text-xs text-muted-foreground">{desc}</div>
+        <div className="text-sm font-medium leading-tight">{label}</div>
+        <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{desc}</div>
       </div>
     </button>
   )
@@ -816,10 +1003,10 @@ function OutputOption({
 }) {
   return (
     <button
-      className={`flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors ${
+      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${
         selected
-          ? 'border-accent/40 bg-accent/5'
-          : 'border-transparent hover:bg-accent/5'
+          ? 'border-accent/30 bg-accent/5'
+          : 'border-transparent hover:bg-muted/50'
       }`}
       style={selected ? undefined : { borderColor: 'var(--border)' }}
       onClick={onSelect}
@@ -832,8 +1019,8 @@ function OutputOption({
         {icon}
       </div>
       <div>
-        <div className="text-sm font-medium">{label}</div>
-        <div className="text-xs text-muted-foreground">{desc}</div>
+        <div className="text-sm font-medium leading-tight">{label}</div>
+        <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{desc}</div>
       </div>
     </button>
   )

@@ -3,7 +3,7 @@ import { ConvertPage } from '@/components/convert/convert-page'
 export const metadata = {
   title: 'Convert — HTML Docs',
   description:
-    'Paste anything — plaintext, HTML, markdown — and convert it into a polished HTML doc, Google Doc, or downloadable HTML file.',
+    'Drop a Word doc, Excel sheet, or PowerPoint — or paste plaintext, HTML, markdown — and convert it into a polished HTML doc, Google Doc, or downloadable file.',
 }
 
 export default function ConvertRoute() {
