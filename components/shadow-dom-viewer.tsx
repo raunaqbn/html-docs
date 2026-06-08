@@ -423,9 +423,27 @@ export function ShadowDomViewer({
           padding: 0 2px;
           margin: 0 -2px;
           cursor: pointer;
+          /* Keep marks inline even in flex/grid containers */
+          display: inline !important;
         }
         mark.comment-highlight:hover {
           background-color: #fde047;
+        }
+
+        /* When comment highlights are injected into a flex/grid container,
+           the mark and adjacent text nodes become separate flex items and
+           text after the highlight gets squeezed into a narrow column.
+           Force normal block flow on any element that directly contains
+           a comment-highlight mark. */
+        :has(> mark.comment-highlight) {
+          display: block !important;
+        }
+        /* Don't override the editable-region wrapper itself if the
+           highlight is nested deeper inside it. Only the direct parent
+           of the mark needs the override. Also ensure the editable
+           region stays block when it directly contains marks. */
+        [data-editable-region]:has(> mark.comment-highlight) {
+          display: block !important;
         }
 
         /* Hover — barely-there warm tint instead of a blue outline. */
@@ -1875,6 +1893,23 @@ export function ShadowDomViewer({
             parent.insertBefore(mark, target)
             mark.appendChild(target)
           }
+        }
+      })
+
+      // Post-injection fix: when a mark's direct parent is a flex or grid
+      // container, the mark and adjacent text nodes become separate flex
+      // items and text gets squeezed into a narrow column. Force `display:
+      // block` on those parents so inline content flows normally. The CSS
+      // `:has(> mark.comment-highlight)` rule handles this too, but this
+      // JS fallback covers older browsers and deeply nested cases.
+      const fixedParents = new Set<HTMLElement>()
+      shadowRoot.querySelectorAll('mark.comment-highlight').forEach((m) => {
+        const p = m.parentElement
+        if (!p || fixedParents.has(p)) return
+        const d = getComputedStyle(p).display
+        if (d.includes('flex') || d.includes('grid')) {
+          fixedParents.add(p)
+          p.style.display = 'block'
         }
       })
     },
