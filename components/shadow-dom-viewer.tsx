@@ -5,6 +5,7 @@ import { updateRegion } from '@/lib/actions/documents'
 import { initializeInteractivePatterns, type PatternCleanup } from '@/lib/interactive-patterns'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 import { linkifyElement, isUrl, anchorHtml } from '@/lib/linkify'
+import { IMAGE_RESIZE_CSS, setupImageResize } from '@/lib/image-resize'
 
 interface CommentHighlight {
   regionKey: string
@@ -103,6 +104,7 @@ export function ShadowDomViewer({
   const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
   const lastSavedContentRef = useRef<Record<string, string>>({})
   const interactivePatternsRef = useRef<PatternCleanup[]>([])
+  const imageResizeCleanupRef = useRef<(() => void) | null>(null)
   // Snapshot of the last `regions` object we synced into the DOM. We use it
   // to diff against the next `regions` value so we only touch elements whose
   // stored content actually changed — preserving comment <mark> wrappers and
@@ -395,6 +397,9 @@ export function ShadowDomViewer({
         /* Import fonts */
         ${fontImports.join('\n')}
         ${fontFaceRules.join('\n')}
+
+        /* Image resize handles */
+        ${IMAGE_RESIZE_CSS}
         
         /* Editable region base styles. Notion-flavored — no surrounding
            outline at rest, soft background tint on hover, slightly
@@ -1381,6 +1386,15 @@ export function ShadowDomViewer({
     interactivePatternsRef.current.forEach(p => p.cleanup())
     interactivePatternsRef.current = initializeInteractivePatterns(shadowRoot)
 
+    // Set up image resize handles (editor mode only)
+    if (imageResizeCleanupRef.current) {
+      imageResizeCleanupRef.current()
+      imageResizeCleanupRef.current = null
+    }
+    if (!readOnly) {
+      imageResizeCleanupRef.current = setupImageResize(shadowRoot, scheduleSave)
+    }
+
     // Restore the caret to wherever it was before the rebuild. If the
     // user's region survived the new shell (most cases — e.g. an
     // optimistic apply that just added a new region elsewhere), the
@@ -2174,6 +2188,8 @@ export function ShadowDomViewer({
     return () => {
       Object.values(saveTimeoutRef.current).forEach(clearTimeout)
       interactivePatternsRef.current.forEach(p => p.cleanup())
+      imageResizeCleanupRef.current?.()
+      imageResizeCleanupRef.current = null
       tailwindBridgeCleanupRef.current?.()
       tailwindBridgeCleanupRef.current = null
     }

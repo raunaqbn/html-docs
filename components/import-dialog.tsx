@@ -143,7 +143,7 @@ export function ImportDialog({
   prefillHtml,
   hideTrigger,
   openInNewTab,
-  initialMode = 'link',
+  initialMode = 'paste',
 }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
@@ -156,6 +156,7 @@ export function ImportDialog({
   const [isDragging, setIsDragging] = useState(false)
   const [fileName, setFileName] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [abortController, setAbortController] = useState<AbortController | null>(null)
   const [isFetchingGoogleTitle, setIsFetchingGoogleTitle] = useState(false)
   const [urlError, setUrlError] = useState('')
   const [submitError, setSubmitError] = useState('')
@@ -355,6 +356,17 @@ export function ImportDialog({
     setTitleTouched(false)
     setIsFetchingGoogleTitle(false)
     setGoogleProgressStep(0)
+    setTitle('')
+  }
+
+  const handleStartOver = () => {
+    // Abort any in-flight import
+    if (abortController) {
+      abortController.abort()
+      setAbortController(null)
+    }
+    setIsLoading(false)
+    handleReset()
   }
 
   const handleClose = () => {
@@ -509,6 +521,12 @@ export function ImportDialog({
                       <p className="text-sm text-foreground">
                         {(pdfImportMode === 'keep' ? PDF_NATIVE_IMPORT_STEPS : PDF_IMPORT_STEPS)[googleProgressStep]}
                       </p>
+                      <button
+                        onClick={handleStartOver}
+                        className="text-xs text-accent hover:text-accent/80 transition-colors underline underline-offset-2 mt-1"
+                      >
+                        Start over
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -621,6 +639,13 @@ export function ImportDialog({
           {/* Paste Mode */}
           {mode === 'paste' && (
             <div className="space-y-3">
+              <div className="flex items-start gap-3 rounded-xl border bg-accent/5 p-3 text-sm text-foreground/80" style={{ borderColor: 'var(--border)' }}>
+                <span className="mt-0.5 text-base leading-none" aria-hidden="true">💡</span>
+                <p className="leading-relaxed text-xs">
+                  <span className="font-medium text-foreground">Tip:</span>{' '}
+                  Open your Google Doc or web page, select all (Ctrl+A / Cmd+A), copy, and paste here. Formatting, images, and tables carry over.
+                </p>
+              </div>
               <div className="flex items-center justify-between">
                 <label htmlFor="html-paste" className="text-sm font-medium">
                   Document Content
@@ -667,7 +692,7 @@ Or paste screenshots and full HTML markup."
                     <div className="mt-0.5 size-9 shrink-0 rounded-full bg-accent/10 flex items-center justify-center">
                       <Loader2 className="size-5 animate-spin text-accent" />
                     </div>
-                    <div className="min-w-0 space-y-2">
+                    <div className="min-w-0 space-y-2 flex-1">
                       <div>
                         <p className="text-sm font-medium">
                           Processing {getDetectedLinkLabel(detectedLinkType)}
@@ -679,6 +704,12 @@ Or paste screenshots and full HTML markup."
                       <p className="text-sm text-foreground">
                         {getLinkImportSteps(detectedLinkType)[googleProgressStep]}
                       </p>
+                      <button
+                        onClick={handleStartOver}
+                        className="text-xs text-accent hover:text-accent/80 transition-colors underline underline-offset-2 mt-1"
+                      >
+                        Start over with a different link
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -715,7 +746,6 @@ Or paste screenshots and full HTML markup."
                       setSubmitError('')
                       setTitleTouched(false)
                     }}
-                    disabled={isLoading}
                     className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
                   />
                 </div>

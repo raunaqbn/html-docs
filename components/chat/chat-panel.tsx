@@ -494,20 +494,6 @@ export function ChatPanel({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setShowKnowledge((v) => !v)}
-            className={cn(
-              'h-8 w-8',
-              showKnowledge
-                ? 'text-accent bg-accent-soft'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-            title="Knowledge &amp; instructions"
-          >
-            <BookOpen className="size-4" />
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -519,15 +505,20 @@ export function ChatPanel({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => setShowKnowledge((v) => !v)} className="gap-2">
+                <BookOpen className="size-4" />
+                Knowledge &amp; instructions
+              </DropdownMenuItem>
               {messages.length > 0 && (
                 <>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleClear} className="gap-2">
                     <Trash2 className="size-4" />
                     Clear conversation
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                 </>
               )}
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={async () => {
                   if (!confirm('Delete this document? This cannot be undone.')) return
