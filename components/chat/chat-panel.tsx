@@ -297,18 +297,22 @@ export function ChatPanel({
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const [rows, resolutions] = await Promise.all([
-        getChatMessages(documentId),
-        getEditResolutions(documentId),
-      ])
-      if (cancelled) return
-      const seeded = rowsToMessages(rows)
-      if (seeded.length) setMessages(seeded)
-      if (resolutions.accepted.length) {
-        setAcceptedToolIds(new Set(resolutions.accepted))
-      }
-      if (resolutions.rejected.length) {
-        setRejectedToolIds(new Set(resolutions.rejected))
+      try {
+        const [rows, resolutions] = await Promise.all([
+          getChatMessages(documentId),
+          getEditResolutions(documentId),
+        ])
+        if (cancelled) return
+        const seeded = rowsToMessages(rows)
+        if (seeded.length) setMessages(seeded)
+        if (resolutions.accepted.length) {
+          setAcceptedToolIds(new Set(resolutions.accepted))
+        }
+        if (resolutions.rejected.length) {
+          setRejectedToolIds(new Set(resolutions.rejected))
+        }
+      } catch (e) {
+        console.error('[chat-panel] failed to seed chat history:', e)
       }
       setHistoryLoaded(true)
     })()

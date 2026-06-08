@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
 import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
@@ -130,6 +130,62 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+
+/**
+ * Error boundary for side panels (Docsmith chat, etc.) so a crash
+ * in a panel doesn't take down the entire document page.
+ */
+class PanelErrorBoundary extends Component<
+  { children: ReactNode; onClose?: () => void },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: ReactNode; onClose?: () => void }) {
+    super(props)
+    this.state = { hasError: false, error: null }
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[PanelErrorBoundary] panel crashed:', error, info.componentStack)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center h-full p-6 text-center gap-3">
+          <p className="text-sm text-muted-foreground">
+            This panel ran into an issue.
+          </p>
+          <div className="flex gap-2">
+            <button
+              className="text-xs px-3 py-1.5 rounded-md bg-secondary hover:bg-secondary/80 text-secondary-foreground"
+              onClick={() => this.setState({ hasError: false, error: null })}
+            >
+              Retry
+            </button>
+            {this.props.onClose && (
+              <button
+                className="text-xs px-3 py-1.5 rounded-md border border-border hover:bg-muted text-muted-foreground"
+                onClick={this.props.onClose}
+              >
+                Close panel
+              </button>
+            )}
+          </div>
+          {this.state.error && (
+            <p className="text-[10px] text-muted-foreground/60 font-mono max-w-xs truncate mt-2">
+              {this.state.error.message}
+            </p>
+          )}
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 
 type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine' | 'transcription' | 'convert'
 
@@ -450,20 +506,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const isMobile = useIsMobile()
 
-  // Auto-open Docsmith chat on desktop for owned documents. Shared/
-  // read-only views keep the panel closed so readers see the full doc.
-  // Also respects URL-driven panel overrides (e.g. ?tip=comments)
-  // by only firing when activePanel is still 'none' at mount time.
-  // Wait for isMobile to resolve (undefined → boolean) before deciding,
-  // otherwise it fires as false on mobile before the media query runs.
-  useEffect(() => {
-    if (isMobile === undefined) return  // not resolved yet
-    if (isMobile || isShared) return
-    // Skip if a URL param already opened a panel (comments, publish, etc.)
-    setActivePanel((current) => (current === 'none' ? 'chat' : current))
-    // Run once after hydration when isMobile resolves.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMobile])
+  // Panel auto-open is now handled inside fetchCommentData (below).
+  // After comments load, the logic decides: unresolved comments →
+  // open comments panel; no comments → open Docsmith chat. This
+  // replaces the old eager Docsmith auto-open that always won the
+  // race and masked unresolved comments. Desktop + owned docs only.
 
   // BlockMenu (the "⋮" popover on hover handles) — null when closed.
   // Stores the regionKey + the screen-space rect of the trigger button so
@@ -791,8 +838,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       const isDesktop =
         typeof window !== 'undefined' &&
         window.matchMedia('(min-width: 640px)').matches
-      if (isDesktop && comments.some(c => !c.resolved)) {
-        setActivePanel(current => (current === 'none' ? 'comments' : current))
+      if (isDesktop && !isShared) {
+        const hasUnresolved = comments.some(c => !c.resolved)
+        setActivePanel(current => {
+          if (current !== 'none') return current  // URL param or user already picked
+          return hasUnresolved ? 'comments' : 'chat'
+        })
       }
     }
 
@@ -4522,6 +4573,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               width={panelWidths.chat}
               onWidthChange={(w) => setPanelWidth('chat', w)}
             />
+            <PanelErrorBoundary onClose={() => setActivePanel('none')}>
             <ChatPanel
               documentId={document.id}
               documentTitle={document.title}
@@ -4556,6 +4608,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 setActivePanel('comments')
               }}
             />
+            </PanelErrorBoundary>
           </aside>
         )}
 
