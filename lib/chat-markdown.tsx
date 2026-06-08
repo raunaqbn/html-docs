@@ -20,12 +20,12 @@ type Block =
   | { type: 'h'; level: 1 | 2 | 3; text: string }
   | { type: 'p'; text: string }
   | { type: 'ul'; items: string[] }
-  | { type: 'ol'; items: string[] }
+  | { type: 'ol'; items: string[]; start?: number }
   | { type: 'code'; lang: string; body: string }
   | { type: 'hr' }
 
 export function renderChatMarkdown(src: string): ReactNode {
-  const blocks = parseBlocks(src)
+  const blocks = fixOrderedListNumbering(parseBlocks(src))
   return blocks.map((b, i) => <RenderBlock key={i} block={b} />)
 }
 
@@ -57,7 +57,7 @@ function RenderBlock({ block }: { block: Block }) {
       )
     case 'ol':
       return (
-        <ol className="list-decimal pl-5 text-sm space-y-0.5 my-1">
+        <ol className="list-decimal pl-5 text-sm space-y-0.5 my-1" start={block.start}>
           {block.items.map((it, i) => (
             <li key={i}>{renderInline(it)}</li>
           ))}
@@ -157,6 +157,44 @@ function parseBlocks(src: string): Block[] {
     }
     blocks.push({ type: 'p', text: para.join('\n') })
   }
+  return blocks
+}
+
+/**
+ * Fix ordered list numbering when a single logical list is split across
+ * multiple `ol` blocks by intervening content (code blocks, paragraphs).
+ *
+ * LLMs often emit markdown like:
+ *   1. First step
+ *      ```bash
+ *      some code
+ *      ```
+ *   1. Second step
+ *
+ * The parser sees each `1.` as a separate list, so they all render as
+ * "1." This pass detects the pattern and sets `start` on subsequent
+ * `ol` blocks so they continue numbering (2, 3, 4, ...).
+ *
+ * A heading or `<hr>` resets the counter — those are strong signals of
+ * a new section, not a continuation.
+ */
+function fixOrderedListNumbering(blocks: Block[]): Block[] {
+  let runningCount = 0
+
+  for (const b of blocks) {
+    if (b.type === 'ol') {
+      if (runningCount > 0) {
+        b.start = runningCount + 1
+      }
+      runningCount = (b.start || 1) + b.items.length - 1
+    } else if (b.type === 'h' || b.type === 'hr') {
+      // Hard section break — reset numbering
+      runningCount = 0
+    }
+    // Code blocks, paragraphs, unordered lists between ol items
+    // are treated as sub-content and don't reset the counter.
+  }
+
   return blocks
 }
 
