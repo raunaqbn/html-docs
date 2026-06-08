@@ -57,6 +57,7 @@ import {
   touchDocumentTimestamp,
   updateDocumentTitle,
   updateRegion,
+  upgradeRegionToDivWrapper,
 } from '@/lib/actions/documents'
 import type { RegionMutationResult } from '@/lib/actions/documents'
 import { createVersion } from '@/lib/actions/versions'
@@ -4583,7 +4584,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 setActivePanel('none')
                 setRefinePanelData(null)
               }}
-              onAccept={(regionKey, newContent) => {
+              onAccept={async (regionKey, newContent) => {
+                // Check if the refined content has block-level elements
+                // that can't live inside a <p> wrapper.
+                const hasBlockElements = /<(ul|ol|li|table|div|blockquote|h[1-6]|pre|hr|figure|section|dl|dd|dt|nav|article|aside|details|summary|fieldset|form)\b/i.test(newContent)
+
+                if (hasBlockElements) {
+                  // Upgrade the shell wrapper from <p> to <div> so block
+                  // children render correctly, then reload the doc.
+                  const result = await upgradeRegionToDivWrapper(document.id, regionKey)
+                  if (result.ok) {
+                    // Apply both the shell upgrade and the new content.
+                    setDocument((prev) => ({
+                      ...prev,
+                      html_content: result.newHtml,
+                      regions: prev.regions.map((r) =>
+                        r.region_key === regionKey ? { ...r, content: newContent } : r
+                      ),
+                    }))
+                    // Persist the region content separately.
+                    void updateRegion(document.id, regionKey, newContent, { flush: true })
+                    return
+                  }
+                }
+
+                // Fallback: no block elements or upgrade failed — plain update.
                 handleRegionChange(regionKey, newContent)
               }}
             />

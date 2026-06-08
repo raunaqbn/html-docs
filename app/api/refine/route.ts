@@ -36,8 +36,10 @@ export async function POST(req: Request) {
     'Rules:',
     '- If selected text is provided, ONLY modify that portion of the content. Keep everything else exactly the same.',
     '- If no selected text is provided, refine the entire region content.',
-    '- Preserve the HTML structure (tags, attributes, classes). Only change the text content and minor formatting as needed.',
+    '- When the instruction requires structural changes (converting paragraphs to bullet lists, creating tables, splitting into headings, etc.), make the appropriate HTML structure changes. Use proper semantic HTML: <ul>/<ol> with <li> for lists, <table> for tables, <h1>-<h6> for headings, <blockquote> for quotes.',
+    '- For simple text edits (rewording, fixing typos, shortening), preserve the existing HTML structure.',
     '- Return ONLY the refined HTML content. No explanation, no markdown fences, no preamble.',
+    '- Never use markdown-style formatting (dashes, asterisks, indentation) as a substitute for proper HTML elements. If the user asks for bullet points, return <ul><li> elements, not lines starting with "- ".',
     '- The output must be valid HTML that can replace the original region content directly.',
   ].join('\n')
 

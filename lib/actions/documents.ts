@@ -4080,6 +4080,56 @@ export async function commitSlashInsertAfter(
  * region is currently empty, the initialContent is applied. If the
  * region has user text, that text is preserved inside the new tag.
  */
+
+/**
+ * Upgrade a region's wrapper element from <p> to <div> in the shell HTML.
+ * Used by the Refine with AI flow when the LLM returns block-level content
+ * (e.g. <ul>, <ol>, <table>, <blockquote>) that can't live inside a <p>.
+ * A <div> wrapper can hold any block-level children.
+ *
+ * No-ops silently if the wrapper is already a non-<p> element.
+ */
+export async function upgradeRegionToDivWrapper(
+  documentId: string,
+  regionKey: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const $ = cheerio.load(html, { xml: false })
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length === 0) {
+      return { ok: false, error: 'Region not found' }
+    }
+
+    // Only upgrade <p> wrappers — everything else can hold block children.
+    const tag = target.prop('tagName')?.toLowerCase()
+    if (tag !== 'p') {
+      // Already a block-friendly wrapper; return current shell as-is.
+      return { ok: true, newHtml: html }
+    }
+
+    // Build a <div> with the same attributes and inner content.
+    const attrs = target.attr() ?? {}
+    const inner = target.html() ?? ''
+    const attrStr = Object.entries(attrs)
+      .map(([k, v]) => `${k}="${v}"`)
+      .join(' ')
+    const divHtml = `<div ${attrStr}>${inner}</div>`
+    target.replaceWith(divHtml)
+
+    const newDocHtml = $.html()
+    await saveShellAdmin(admin, documentId, newDocHtml)
+
+    return { ok: true, newHtml: newDocHtml }
+  } catch (e) {
+    console.error('[upgradeRegionToDivWrapper]', e)
+    return { ok: false, error: e instanceof Error ? e.message : 'Unknown error' }
+  }
+}
+
 export async function convertRegionType(
   documentId: string,
   regionKey: string,
