@@ -117,7 +117,7 @@ interface ChatPanelProps {
    *  Insert mutates the shell HTML (new {{region-key}} placeholders),
    *  not just region content, so we can't optimistically patch like
    *  edits — easiest correct path is to reload the doc once. */
-  onBlocksInserted?: () => void
+  onBlocksInserted?: (result: { newHtml: string; newRegions: Array<{ region_key: string; content: string }> }) => void
   /** Called after addComments tool creates review comments. The parent
    *  should refetch comments and open the comments panel. */
   onCommentsAdded?: () => void
@@ -433,9 +433,13 @@ export function ChatPanel({
 
   const handleAcceptInsert = useCallback(
     async (toolCallId: string, input: InsertBlocksInput) => {
+      // Use the current cursor position (at click time) instead of the
+      // AI's original anchor (at message-send time). Falls back to the
+      // AI's anchor if no cursor is active.
+      const anchorKey = activeRegionKey || input.afterRegionKey
       const result = await insertChatBlocks(
         documentId,
-        input.afterRegionKey,
+        anchorKey,
         input.blocks,
       )
       if (!result.ok) {
@@ -454,12 +458,11 @@ export function ChatPanel({
           ? 'Added to the doc.'
           : `Added ${result.insertedKeys.length} blocks to the doc.`,
       )
-      // Insert mutated the shell HTML — ask the parent to refetch so
-      // the new placeholders + region rows render. Optimistic patching
-      // is doable but not worth the complexity for an Accept click.
-      onBlocksInserted?.()
+      // Pass optimistic data (new shell HTML + new regions) so the parent
+      // can update immediately without a refetch round-trip.
+      onBlocksInserted?.({ newHtml: result.newHtml, newRegions: result.newRegions })
     },
-    [documentId, onBlocksInserted],
+    [documentId, onBlocksInserted, activeRegionKey],
   )
 
   const handleReject = useCallback(

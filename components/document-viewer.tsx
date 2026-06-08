@@ -4529,15 +4529,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               activeRegionKey={activeRegion}
               onClose={() => setActivePanel('none')}
               onEditApplied={handleRegionChange}
-              onBlocksInserted={async () => {
-                // Insert mutated the shell HTML — reload to pick up
-                // the new placeholders + region rows.
-                try {
-                  const fresh = await getDocument(document.id)
-                  if (fresh) setDocument(fresh)
-                } catch (e) {
-                  console.error('[document-viewer] post-insert refetch failed:', e)
-                }
+              onBlocksInserted={({ newHtml, newRegions }) => {
+                // Apply the new shell + regions optimistically so the
+                // document updates instantly without a refetch round-trip.
+                setDocument((prev) => {
+                  const newKeys = new Set(newRegions.map(r => r.region_key))
+                  const kept = prev.regions.filter(r => !newKeys.has(r.region_key))
+                  const inserted = newRegions.map(r => ({
+                    id: `optimistic-${r.region_key}`,
+                    document_id: prev.id,
+                    region_key: r.region_key,
+                    content: r.content,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                  }))
+                  return {
+                    ...prev,
+                    html_content: newHtml,
+                    regions: [...kept, ...inserted],
+                  }
+                })
               }}
               onCommentsAdded={() => {
                 // Refresh comments and open the comments panel

@@ -268,7 +268,7 @@ export async function insertChatBlocks(
   anchorRegionKey: string,
   blocks: Array<{ tag: string; html: string }>,
 ): Promise<
-  | { ok: true; insertedKeys: string[] }
+  | { ok: true; insertedKeys: string[]; newHtml: string; newRegions: Array<{ region_key: string; content: string }> }
   | { ok: false; error: string }
 > {
   const supabase = await createClient()
@@ -344,5 +344,5 @@ export async function insertChatBlocks(
 
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
-  return { ok: true, insertedKeys }
+  return { ok: true, insertedKeys, newHtml, newRegions: rows.map(r => ({ region_key: r.region_key, content: r.content })) }
 }
