@@ -430,20 +430,14 @@ export function ShadowDomViewer({
           background-color: #fde047;
         }
 
-        /* When comment highlights are injected into a flex/grid container,
-           the mark and adjacent text nodes become separate flex items and
-           text after the highlight gets squeezed into a narrow column.
-           Force normal block flow on any element that directly contains
-           a comment-highlight mark. */
-        :has(> mark.comment-highlight) {
-          display: block !important;
-        }
-        /* Don't override the editable-region wrapper itself if the
-           highlight is nested deeper inside it. Only the direct parent
-           of the mark needs the override. Also ensure the editable
-           region stays block when it directly contains marks. */
-        [data-editable-region]:has(> mark.comment-highlight) {
-          display: block !important;
+        /* When comment highlights are injected into a flex/grid container
+           (e.g. a grid <li> with ::before counter), the mark and adjacent
+           text become separate grid items — text ends up in the narrow
+           number column. The JS wraps all child nodes in a .hdocs-comment-
+           flow-fix span so they form a single grid item. */
+        .hdocs-comment-flow-fix {
+          display: block;
+          min-width: 0;
         }
 
         /* Hover — barely-there warm tint instead of a blue outline. */
@@ -1829,6 +1823,14 @@ export function ShadowDomViewer({
               parent.normalize()
             }
           })
+          // Unwrap flow-fix spans so the original grid/flex layout is restored
+          el.querySelectorAll('span.hdocs-comment-flow-fix').forEach((w) => {
+            const parent = w.parentNode
+            if (parent) {
+              while (w.firstChild) parent.insertBefore(w.firstChild, w)
+              parent.removeChild(w)
+            }
+          })
         })
       } else {
         // Full rebuild — strip every mark in the tree.
@@ -1837,6 +1839,14 @@ export function ShadowDomViewer({
           if (parent) {
             parent.replaceChild(document.createTextNode(mark.textContent || ''), mark)
             parent.normalize()
+          }
+        })
+        // Unwrap flow-fix spans so the original grid/flex layout is restored
+        shadowRoot.querySelectorAll('span.hdocs-comment-flow-fix').forEach((w) => {
+          const parent = w.parentNode
+          if (parent) {
+            while (w.firstChild) parent.insertBefore(w.firstChild, w)
+            parent.removeChild(w)
           }
         })
       }
@@ -1897,11 +1907,14 @@ export function ShadowDomViewer({
       })
 
       // Post-injection fix: when a mark's direct parent is a flex or grid
-      // container, the mark and adjacent text nodes become separate flex
-      // items and text gets squeezed into a narrow column. Force `display:
-      // block` on those parents so inline content flows normally. The CSS
-      // `:has(> mark.comment-highlight)` rule handles this too, but this
-      // JS fallback covers older browsers and deeply nested cases.
+      // container (e.g. `.takeaways li` with `grid-template-columns: 34px 1fr`
+      // and a `::before` counter), the mark and adjacent text nodes become
+      // separate flex/grid items. The text ends up auto-placed into the
+      // narrow number column (~34px) and renders one syllable per line.
+      //
+      // Fix: wrap all child DOM nodes in a single <span> so they form one
+      // grid/flex item in the content column. The `::before` pseudo-element
+      // is NOT a DOM node and stays in its own grid slot unaffected.
       const fixedParents = new Set<HTMLElement>()
       shadowRoot.querySelectorAll('mark.comment-highlight').forEach((m) => {
         const p = m.parentElement
@@ -1909,7 +1922,12 @@ export function ShadowDomViewer({
         const d = getComputedStyle(p).display
         if (d.includes('flex') || d.includes('grid')) {
           fixedParents.add(p)
-          p.style.display = 'block'
+          const wrapper = document.createElement('span')
+          wrapper.className = 'hdocs-comment-flow-fix'
+          while (p.firstChild) {
+            wrapper.appendChild(p.firstChild)
+          }
+          p.appendChild(wrapper)
         }
       })
     },
