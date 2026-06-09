@@ -1,5 +1,6 @@
 export type BeautifyTemplateId =
   | 'auto'
+  | 'google-docs'
   | 'product-spec'
   | 'meeting-notes'
   | 'executive-memo'
@@ -26,6 +27,12 @@ export const BEAUTIFY_TEMPLATES: BeautifyTemplate[] = [
     label: 'Auto',
     description: 'Let AI detect the document purpose and choose the best layout.',
     prompt: 'Auto mode. Infer the document purpose from the source and apply exactly one of the listed artifact patterns.',
+  },
+  {
+    id: 'google-docs',
+    label: 'Google Docs',
+    description: 'Clean, familiar Google Docs aesthetic — elevated with beautiful formatting.',
+    prompt: 'Google Docs style -> a clean, professional document that feels like a beautifully formatted Google Doc. Pure white (#ffffff) background, Google blue (#1a73e8) as the sole accent for links, borders, and highlights. Typography: system-ui / -apple-system / "Segoe UI" sans-serif stack only — no serifs, no remote fonts. Title at 26px semibold, H1 at 22px, H2 at 18px, H3 at 16px, body at 14-15px, all in #202124 (Google dark gray). Line-height 1.5-1.6. Max content width 816px centered (matching GDocs page width). Margins: 72px top, 96px sides at desktop. Headings have 24px top margin, 8px bottom. Paragraphs have 12px spacing. Lists are indented with standard bullets/numbers, 6px between items. Tables: 1px solid #dadce0 borders, #f8f9fa header background, 8px 12px cell padding. Blockquotes: left border 3px solid #1a73e8, #f1f3f4 background, 12px padding. Code: inline gets #f1f3f4 background with 2px 6px padding in monospace; code blocks get #f8f9fa background with 16px padding. Horizontal rules: 1px solid #dadce0. Links: #1a73e8 with underline on hover. No decorative elements, no cards, no gradients, no shadows, no rounded corners beyond 4px on code blocks. The beauty comes from perfect spacing, consistent type scale, and restraint. It should look like someone who really cares about formatting made this in Google Docs.',
   },
   {
     id: 'product-spec',
