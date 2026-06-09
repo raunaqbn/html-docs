@@ -586,6 +586,11 @@ export function ChatPanel({
                   onAcceptInsert={handleAcceptInsert}
                   onReject={handleReject}
                   sourcesUsed={msgSources}
+                  documentId={documentId}
+                  onApplyComments={(toolCallId) => {
+                    setAcceptedToolIds((s) => new Set(s).add(toolCallId))
+                    onCommentsAdded?.()
+                  }}
                 />
               )
             })
@@ -895,6 +900,8 @@ function MessageView({
   onAcceptInsert,
   onReject,
   sourcesUsed,
+  documentId,
+  onApplyComments,
 }: {
   message: AnyMessage
   acceptedToolIds: Set<string>
@@ -903,6 +910,8 @@ function MessageView({
   onAcceptInsert: (toolCallId: string, input: InsertBlocksInput) => void
   onReject: (toolCallId: string) => void
   sourcesUsed?: AttachedSource[]
+  documentId: string
+  onApplyComments?: (toolCallId: string) => void
 }) {
   const isUser = message.role === 'user'
   const parts = message.parts ?? []
@@ -1019,10 +1028,7 @@ function MessageView({
                 input={input}
                 documentId={documentId}
                 applied={acceptedToolIds.has(toolCallId)}
-                onApplied={() => {
-                  setAcceptedToolIds((s) => new Set(s).add(toolCallId))
-                  onCommentsAdded?.()
-                }}
+                onApplied={() => onApplyComments?.(toolCallId)}
               />
             )
           }
