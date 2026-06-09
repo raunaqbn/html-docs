@@ -1,4 +1,43 @@
+import { sanitizeClipboardHtml, hasRichContent, type ClipboardSource } from './clipboard-sanitize'
+
+export type { ClipboardSource }
+
 const MAX_PASTED_IMAGE_BYTES = 1_500_000
+
+export interface RichPasteResult {
+  html: string
+  isRichContent: boolean
+  source: ClipboardSource | null
+}
+
+/**
+ * Extract and sanitize rich HTML from a paste event's clipboardData.
+ * Returns sanitized HTML + source detection if rich content is found,
+ * otherwise falls back to plain text.
+ */
+export function extractRichPaste(clipboardData: DataTransfer): RichPasteResult {
+  const clipboardHtml = clipboardData.getData('text/html')
+  const clipboardText = clipboardData.getData('text/plain')
+
+  if (clipboardHtml && clipboardHtml.trim().length > 0 && hasRichContent(clipboardHtml)) {
+    // Check if this looks like source code pasted from an editor.
+    // Editors put rendered HTML on the clipboard, but the user wants the raw code.
+    const trimmedPlain = clipboardText.trim()
+    const looksLikeSourceCode =
+      trimmedPlain.startsWith('<') &&
+      trimmedPlain.includes('</') &&
+      clipboardHtml.length < clipboardText.length * 3
+
+    if (looksLikeSourceCode) {
+      return { html: clipboardText, isRichContent: false, source: null }
+    }
+
+    const { html, source } = sanitizeClipboardHtml(clipboardHtml)
+    return { html, isRichContent: true, source }
+  }
+
+  return { html: clipboardText, isRichContent: false, source: null }
+}
 
 export function looksLikeHtmlMarkup(value: string): boolean {
   return /<!doctype\s+html/i.test(value) ||

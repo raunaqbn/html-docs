@@ -16,9 +16,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { importDocument } from '@/lib/actions/documents'
 import {
   buildClipboardImportHtml,
+  extractRichPaste,
   getClipboardImageFiles,
   looksLikeHtmlMarkup,
   readClipboardImportHtml,
+  type ClipboardSource,
 } from '@/lib/clipboard-import'
 
 interface ArtifactImportDialogProps {
@@ -45,6 +47,7 @@ export function ArtifactImportDialog({
   const [isDragging, setIsDragging] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [richSource, setRichSource] = useState<ClipboardSource | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleClose = () => {
@@ -56,6 +59,7 @@ export function ArtifactImportDialog({
     setIsLoading(false)
     setMode('paste')
     setIsDragging(false)
+    setRichSource(null)
   }
 
   const handleFileSelected = useCallback((file: File) => {
@@ -95,11 +99,27 @@ export function ArtifactImportDialog({
   }
 
   const handleTextareaPaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    // First, try to extract rich HTML (Google Docs, Notion, Word, etc.)
+    const richResult = extractRichPaste(e.nativeEvent.clipboardData!)
+    if (richResult.isRichContent) {
+      e.preventDefault()
+      e.stopPropagation()
+      setError('')
+      setHtmlContent(richResult.html)
+      setRichSource(richResult.source)
+      return
+    }
+
+    // Fall back to image handling
     const imageFiles = getClipboardImageFiles(e.clipboardData)
-    if (imageFiles.length === 0) return
+    if (imageFiles.length === 0) {
+      setRichSource(null)
+      return
+    }
     e.preventDefault()
     e.stopPropagation()
     setError('')
+    setRichSource(null)
     try {
       const text = e.clipboardData.getData('text') || ''
       const content = await buildClipboardImportHtml(text, imageFiles)
@@ -207,9 +227,30 @@ export function ArtifactImportDialog({
                 className="h-[180px] max-h-[180px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
-                <p className="text-xs text-muted-foreground">
-                  {(htmlContent.length / 1024).toFixed(1)} KB &middot; detected as {looksLikeHtmlMarkup(htmlContent) ? 'HTML' : 'plain text'}
-                </p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    {(htmlContent.length / 1024).toFixed(1)} KB &middot; detected as {looksLikeHtmlMarkup(htmlContent) ? 'HTML' : 'plain text'}
+                  </p>
+                  {richSource && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="rounded-md bg-accent/10 px-2 py-0.5 font-medium text-accent">
+                        {richSource === 'google-docs' ? 'Google Docs' : richSource === 'notion' ? 'Notion' : richSource === 'word' ? 'Word' : 'Rich content'}
+                      </span>
+                      <button
+                        onClick={() => {
+                          // Re-read as plain text by stripping tags
+                          const tmp = document.createElement('div')
+                          tmp.innerHTML = htmlContent
+                          setHtmlContent(tmp.textContent || tmp.innerText || '')
+                          setRichSource(null)
+                        }}
+                        className="text-muted-foreground hover:text-foreground underline underline-offset-2"
+                      >
+                        Use plain text
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

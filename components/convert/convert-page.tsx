@@ -35,6 +35,7 @@ import {
   getAcceptString,
   type ParseResult,
 } from '@/lib/office-parser'
+import { extractRichPaste, type ClipboardSource } from '@/lib/clipboard-import'
 
 /* ── Types ────────────────────────────────────────────────────────── */
 
@@ -150,6 +151,9 @@ export function ConvertPage() {
   // Legacy file upload state (PDF, text files via paste-mode drag)
   const [uploading, setUploading] = useState(false)
 
+  // Rich paste state
+  const [richSource, setRichSource] = useState<ClipboardSource | null>(null)
+
   // Options state
   const [transformation, setTransformation] = useState<Transformation>('beautify')
   const [template, setTemplate] = useState<BeautifyTemplateId>('auto')
@@ -239,8 +243,25 @@ export function ConvertPage() {
     setContent('')
     setSourceTitle(undefined)
     setInputMode('paste')
+    setRichSource(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }, [])
+
+  // ── Rich paste handler (Google Docs, Notion, Word) ──
+
+  const handleTextareaPaste = useCallback(
+    (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+      const result = extractRichPaste(e.nativeEvent.clipboardData!)
+      if (result.isRichContent) {
+        e.preventDefault()
+        setContent(result.html)
+        setRichSource(result.source)
+      } else {
+        setRichSource(null)
+      }
+    },
+    [],
+  )
 
   // ── Legacy file handling (PDF + text, on paste-mode textarea) ──
 
@@ -667,32 +688,56 @@ export function ConvertPage() {
 
               {/* Paste textarea (paste mode, or showing extracted Office content) */}
               {(inputMode === 'paste' || (parsedFile && !parsing)) && !parseError && (
-                <textarea
-                  id="convert-input"
-                  className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/20 placeholder:text-muted-foreground/40"
-                  style={{ borderColor: 'var(--border)', minHeight: '680px' }}
-                  placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
-                  value={content}
-                  onChange={(e) => {
-                    if (!parsedFile) setContent(e.target.value)
-                  }}
-                  readOnly={!!parsedFile}
-                  spellCheck={false}
-                  onDragOver={
-                    inputMode === 'paste'
-                      ? (e) => { e.preventDefault() }
-                      : undefined
-                  }
-                  onDrop={
-                    inputMode === 'paste'
-                      ? (e) => {
-                          e.preventDefault()
-                          const f = e.dataTransfer.files?.[0]
-                          if (f) handleLegacyFile(f)
-                        }
-                      : undefined
-                  }
-                />
+                <div className="relative">
+                  <textarea
+                    id="convert-input"
+                    className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/20 placeholder:text-muted-foreground/40"
+                    style={{ borderColor: 'var(--border)', minHeight: '680px' }}
+                    placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
+                    value={content}
+                    onChange={(e) => {
+                      if (!parsedFile) {
+                        setContent(e.target.value)
+                        if (richSource) setRichSource(null)
+                      }
+                    }}
+                    onPaste={!parsedFile ? handleTextareaPaste : undefined}
+                    readOnly={!!parsedFile}
+                    spellCheck={false}
+                    onDragOver={
+                      inputMode === 'paste'
+                        ? (e) => { e.preventDefault() }
+                        : undefined
+                    }
+                    onDrop={
+                      inputMode === 'paste'
+                        ? (e) => {
+                            e.preventDefault()
+                            const f = e.dataTransfer.files?.[0]
+                            if (f) handleLegacyFile(f)
+                          }
+                        : undefined
+                    }
+                  />
+                  {richSource && (
+                    <div className="absolute right-3 top-3 flex items-center gap-2 rounded-lg bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
+                      <span>
+                        {richSource === 'google-docs' ? 'Google Docs' : richSource === 'notion' ? 'Notion' : richSource === 'word' ? 'Word' : 'Rich content'} detected
+                      </span>
+                      <button
+                        onClick={() => {
+                          const tmp = document.createElement('div')
+                          tmp.innerHTML = content
+                          setContent(tmp.textContent || tmp.innerText || '')
+                          setRichSource(null)
+                        }}
+                        className="text-muted-foreground hover:text-foreground underline underline-offset-2"
+                      >
+                        Use plain text
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 
