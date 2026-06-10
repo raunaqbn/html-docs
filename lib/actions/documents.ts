@@ -10,7 +10,13 @@ import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 // as text. The mermaid CDN is on SCRIPT_SRC_ALLOWLIST so the <script>
 // survives sanitization and renders in the shadow DOM / iframe viewer.
 import { isAdmin } from '@/lib/auth/admin'
-import { BLOCK_TYPES, type BlockTypeId } from '@/components/blocks/block-types'
+import { type BlockTypeId } from '@/components/blocks/block-types'
+import {
+  applyStructuralOp,
+  findPreviousRegionKey,
+  stripCommentHighlights,
+  type MutationEffects,
+} from '@html-docs/editor/mutations'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions, RefineQuestion, SharedDocument } from '@/lib/types'
 import {
@@ -1464,32 +1470,9 @@ export async function importFromLink(
 
 // Append a CSS declaration to an element's inline style attribute, merging
 // with whatever's already there (so we don't blow away author styles).
-function appendInlineStyle(el: cheerio.Cheerio<any>, decl: string) {
-  const existing = (el.attr('style') ?? '').trim()
-  const next = existing
-    ? existing.endsWith(';')
-      ? `${existing} ${decl}`
-      : `${existing}; ${decl}`
-    : decl
-  el.attr('style', next)
-}
-
-/**
- * Remove `<mark class="comment-highlight">…</mark>` wrappers, preserving
- * inner content. Comment highlights are a UI-only annotation painted by
- * the editor at runtime — they should never be in the persisted region
- * content. They get there anyway because typing into a highlighted region
- * means the next innerHTML read includes the mark, which then gets saved.
- *
- * Strip on both save (so future writes are clean) and read (so existing
- * corrupted rows still serve cleanly through Export / Present).
- */
-function stripCommentHighlights(html: string): string {
-  return html.replace(
-    /<mark\b[^>]*\bclass\s*=\s*["'][^"']*\bcomment-highlight\b[^"']*["'][^>]*>([\s\S]*?)<\/mark>/gi,
-    '$1',
-  )
-}
+// appendInlineStyle and stripCommentHighlights moved to
+// @html-docs/editor/mutations (the engine needs them); stripCommentHighlights
+// is re-imported above because the save/read paths here still strip marks.
 
 /**
  * Import HTML and create a new document
@@ -3644,6 +3627,52 @@ async function saveShellAdmin(
 }
 
 /**
+ * Persist the row/shell effects computed by the shared mutation engine
+ * (@html-docs/editor/mutations). Order — updates, shell, inserts, deletes —
+ * matches what the inlined actions did before the extraction: split/slash
+ * wrote the existing region first, inserts always followed the shell save
+ * (so an insert-collision error never leaves a dangling shell reference
+ * without its row), deletes came last.
+ */
+async function persistMutationEffects(
+  admin: ReturnType<typeof createAdminClient>,
+  documentId: string,
+  effects: MutationEffects,
+) {
+  for (const [regionKey, content] of Object.entries(effects.updateRegions)) {
+    const { error } = await admin
+      .from('editable_regions')
+      .update({ content, updated_at: new Date().toISOString() })
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (error) throw error
+  }
+
+  if (effects.shellChanged) {
+    await saveShellAdmin(admin, documentId, effects.newHtml)
+  }
+
+  const inserts = Object.entries(effects.insertRegions).map(([region_key, content]) => ({
+    document_id: documentId,
+    region_key,
+    content,
+  }))
+  if (inserts.length > 0) {
+    const { error } = await admin.from('editable_regions').insert(inserts)
+    if (error) throw error
+  }
+
+  if (effects.deleteRegionKeys.length > 0) {
+    const { error } = await admin
+      .from('editable_regions')
+      .delete()
+      .eq('document_id', documentId)
+      .in('region_key', effects.deleteRegionKeys)
+    if (error) throw error
+  }
+}
+
+/**
  * Insert a copy of an existing region directly after the original. The new
  * region gets a fresh key but starts with the same content.
  */
@@ -3656,12 +3685,6 @@ export async function duplicateRegion(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const original = $(`[data-editable-region="${regionKey}"]`).first()
-    if (original.length === 0) {
-      return { ok: false, error: 'Region not found in document' }
-    }
-
     // Pull the source content from `editable_regions` rather than the shell
     // (the shell only holds the {{placeholder}}). Fall back to empty.
     const { data: srcRow } = await admin
@@ -3672,39 +3695,16 @@ export async function duplicateRegion(
       .single()
     const sourceContent: string = srcRow?.content ?? ''
 
-    const newKey = newRegionKey()
-    // Clone the same tag/attributes so styling is preserved. Strip
-    // data-editable-region and replace it with the new key, and replace
-    // inner placeholder with new placeholder.
-    const clone = original.clone()
-    clone.attr('data-editable-region', newKey)
-    clone.html(`{{${newKey}}}`)
-    // Add a small top margin so the duplicate doesn't crowd against the
-    // original or whatever lives below it. Most doc-style content already
-    // has paragraph spacing, but cloning between styled containers
-    // sometimes ends up with no breathing room because the original was
-    // relying on `:not(:last-child)` or sibling-selector spacing.
-    appendInlineStyle(clone, 'margin-top: 1em')
-    original.after(clone)
+    const result = applyStructuralOp(html, { kind: 'duplicate', regionKey, sourceContent })
+    if (!result.ok) return result
 
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
-    const { error: insertError } = await admin
-      .from('editable_regions')
-      .insert({
-        document_id: documentId,
-        region_key: newKey,
-        content: sourceContent,
-      })
-    if (insertError) throw insertError
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml,
-      newRegionKey: newKey,
-      newRegionContent: sourceContent,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
     }
   } catch (error) {
     console.error('[v0] duplicateRegion error:', error)
@@ -3731,42 +3731,24 @@ export async function insertEmptyRegion(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const anchor = $(`[data-editable-region="${afterRegionKey}"]`).first()
-    if (anchor.length === 0) {
-      return { ok: false, error: 'Anchor region not found' }
-    }
+    // clientKey: optimistic UI patches local state with a client-generated
+    // key BEFORE the server responds; the persisted row must match it or
+    // typing into the optimistic block silently fails to persist.
+    const result = applyStructuralOp(html, {
+      kind: 'insertEmpty',
+      afterRegionKey,
+      tagName,
+      clientKey,
+    })
+    if (!result.ok) return result
 
-    // Accept a caller-supplied key so optimistic UI in the client (which
-    // patches local state with a client-generated key BEFORE the server
-    // responds) can have its key match the row in DB. Without this the
-    // user's typing into the optimistic block writes to a key that
-    // doesn't exist server-side, and the keystrokes silently fail to
-    // persist.
-    const newKey = clientKey ?? newRegionKey()
-    const newEl = $(
-      `<${tagName} data-editable-region="${newKey}" style="margin-top: 1em">{{${newKey}}}</${tagName}>`,
-    )
-    anchor.after(newEl)
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
-    const { error: insertError } = await admin
-      .from('editable_regions')
-      .insert({
-        document_id: documentId,
-        region_key: newKey,
-        content: '',
-      })
-    if (insertError) throw insertError
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml,
-      newRegionKey: newKey,
-      newRegionContent: '',
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
     }
   } catch (error) {
     console.error('[v0] insertEmptyRegion error:', error)
@@ -3774,70 +3756,10 @@ export async function insertEmptyRegion(
   }
 }
 
-/**
- * Build the cheerio HTML snippet for a given block type. Centralizes the
- * tag/wrap/className/initialContent rules so insertBlockAfter and
- * convertRegionType produce identical output for the same input.
- *
- * Returns a string suitable for `cheerio.load(...)` or `.replaceWith(...)`.
- * The caller is responsible for placing it in the tree.
- */
-function buildBlockHtml(
-  blockTypeId: BlockTypeId,
-  regionKey: string,
-  innerContent: string,
-  mediaUrl?: string,
-): string {
-  const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
-  if (!blockType) throw new Error(`Unknown block type: ${blockTypeId}`)
-
-  const { tag, className, wrap } = blockType
-  const classAttr = className ? ` class="${className}"` : ''
-
-  // Self-closing / void elements: hr never has inner content. The
-  // editor still treats it as a region (so the BlockControls show up
-  // and ⋮ menu can delete it), but it has no editable text.
-  if (tag === 'hr') {
-    return `<hr data-editable-region="${regionKey}" />`
-  }
-
-  // Image: figure wrapper holds the editable region with a
-  // {{placeholder}} so the actual <img> markup lives in the
-  // editable_regions ROW. Critical for the data-URL → public-URL swap
-  // after upload: `setDocument(regions[K] = '<img src=publicUrl>')`
-  // would do NOTHING if the figure shell had the <img> baked in
-  // (no placeholder = no substitution = the data URL stays in the
-  // rendered DOM forever, and the upload-pulse animation never
-  // stops). Same lesson learned for todo/code in commit 02453e0.
-  // The img markup is written into the row by insertBlockAfter /
-  // convertRegionType using initialRegionContent / resultContent.
-  if (blockTypeId === 'image') {
-    return `<figure data-editable-region="${regionKey}"${classAttr}>{{${regionKey}}}</figure>`
-  }
-
-  // Embed: iframe placeholder. The src lives on the iframe itself so we
-  // set it here at insert time. Updating later requires a setRegionEmbedUrl
-  // server action (or re-inserting the block).
-  if (blockTypeId === 'embed') {
-    const src = mediaUrl ? escapeHtml(mediaUrl) : 'about:blank'
-    return `<iframe data-editable-region="${regionKey}" src="${src}" loading="lazy" allowfullscreen></iframe>`
-  }
-
-  // Everything else: ALWAYS use the {{placeholder}} for shell content.
-  // initialContent (todo's checkbox+span, code's <code>) goes into the
-  // editable_regions ROW at insert/convert time, not into the shell.
-  // Why: the shell HTML is the canonical source the renderer uses to
-  // rebuild the shadow tree on every structural mutation. If we baked
-  // initialContent into the shell, ANY structural mutation (Enter,
-  // delete, convert) would wipe content the user typed because the
-  // shell has the empty <span></span> hardcoded — the row is updated
-  // on input but the shell isn't, so the rebuild renders the empty
-  // initialContent over the user's text. (Found via the "Enter on a
-  // todo wipes the previous todo's text" report.)
-  const inner = innerContent || `{{${regionKey}}}`
-  const el = `<${tag} data-editable-region="${regionKey}"${classAttr}>${inner}</${tag}>`
-  return wrap ? `<${wrap}>${el}</${wrap}>` : el
-}
+// buildBlockHtml moved to @html-docs/editor/mutations — the engine owns all
+// block-snippet construction so web and desktop produce identical output.
+// (See the engine for the hard-won placeholder rules: shell always carries
+// {{placeholder}}, initialContent lives in the region ROW — commit 02453e0.)
 
 /**
  * Insert a new block of `blockTypeId` directly after the given region.
@@ -3857,98 +3779,24 @@ export async function insertBlockAfter(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const anchor = $(`[data-editable-region="${afterRegionKey}"]`).first()
-    if (anchor.length === 0) {
-      return { ok: false, error: 'Anchor region not found' }
-    }
+    const result = applyStructuralOp(html, {
+      kind: 'insertBlockAfter',
+      afterRegionKey,
+      blockTypeId,
+      mediaUrl,
+    })
+    if (!result.ok) return result
 
-    const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
-    if (!blockType) {
-      return { ok: false, error: `Unknown block type: ${blockTypeId}` }
-    }
-
-    const newKey = newRegionKey()
-    const snippetHtml = buildBlockHtml(blockTypeId, newKey, '', mediaUrl)
-    const $snippet = $(snippetHtml)
-
-    // List items: try to coalesce into the anchor's existing <ul>/<ol>
-    // if it lives inside one of the same kind. Otherwise insert the
-    // wrapped snippet (ul/ol) as its own sibling so we don't end up
-    // with a stray <li> outside any list.
-    if (blockType.wrap) {
-      const wrapTag = blockType.wrap
-      const anchorList = anchor.closest(wrapTag)
-      if (anchorList.length > 0 && anchor.is('li')) {
-        // Anchor is itself an <li> in the right list — append the new
-        // <li> right after it, no wrapper.
-        const liOnly = `<li data-editable-region="${newKey}">{{${newKey}}}</li>`
-        anchor.after(liOnly)
-      } else {
-        anchor.after($snippet)
-      }
-    } else {
-      anchor.after($snippet)
-    }
-
-    let initialRegionContent = ''
-    if (blockTypeId === 'image') {
-      initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
-    } else if (blockType.initialContent && blockTypeId !== 'embed') {
-      initialRegionContent = blockType.initialContent
-    }
-
-    // For insertOnly types (divider, image, embed) the user has nothing
-    // to type into the inserted block — and after it the doc may end,
-    // so they're stuck. Append a fresh empty paragraph so they always
-    // have a continuation block. This trailing paragraph also becomes
-    // the focus target so typing picks up immediately after the insert.
-    let focusKey = newKey
-    let focusContent = initialRegionContent
-    let trailKey: string | null = null
-    if (blockType.insertOnly) {
-      trailKey = newRegionKey()
-      const insertedEl = $(`[data-editable-region="${newKey}"]`).first()
-      if (insertedEl.length > 0) {
-        insertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`)
-        focusKey = trailKey
-        focusContent = ''
-      } else {
-        // Snippet wasn't found — fall back to no trailing paragraph;
-        // the insert still succeeded for the primary block.
-        trailKey = null
-      }
-    }
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
-    // Persist the right initial content per type so subsequent re-renders
-    // pick up the checkbox / image / etc. from editable_regions instead
-    // of the placeholder. For image we write the <img src=…> tag so the
-    // user-supplied URL survives reloads. For todo we write the checkbox
-    // markup. For embed the URL is in the iframe attribute (in the
-    // shell), so region content stays empty.
-    const rows: Array<{ document_id: string; region_key: string; content: string }> = [
-      { document_id: documentId, region_key: newKey, content: initialRegionContent },
-    ]
-    if (trailKey) {
-      rows.push({ document_id: documentId, region_key: trailKey, content: '' })
-    }
-    const { error: insertError } = await admin.from('editable_regions').insert(rows)
-    if (insertError) throw insertError
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml,
-      newRegionKey: focusKey,
-      newRegionContent: focusContent,
-      // For insertOnly types `newKey` is the inserted block (figure /
-      // iframe / hr) and focusKey is the trailing paragraph. Surface
-      // both so callers like image upload can target the figure
-      // separately from the focused paragraph.
-      mediaRegionKey: blockType.insertOnly ? newKey : undefined,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
+      // For insertOnly types the media key is the inserted block (figure /
+      // iframe / hr); newRegionKey is the trailing focus paragraph.
+      mediaRegionKey: result.mediaRegionKey,
     }
   } catch (error) {
     console.error('[v0] insertBlockAfter error:', error)
@@ -3981,88 +3829,26 @@ export async function commitSlashInsertAfter(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const anchor = $(`[data-editable-region="${regionKey}"]`).first()
-    if (anchor.length === 0) {
-      return { ok: false, error: 'Anchor region not found' }
-    }
+    // The engine strips comment highlights from currentContent and folds
+    // the pre-slash write into updateRegions, so the row update and the
+    // block insert persist through the same effects pass.
+    const result = applyStructuralOp(html, {
+      kind: 'commitSlashInsertAfter',
+      regionKey,
+      currentContent,
+      blockTypeId,
+      mediaUrl,
+    })
+    if (!result.ok) return result
 
-    const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
-    if (!blockType) {
-      return { ok: false, error: `Unknown block type: ${blockTypeId}` }
-    }
-
-    const cleanCurrent = stripCommentHighlights(currentContent)
-
-    // 1) Persist the current region's pre-slash content.
-    const { error: updateErr } = await admin
-      .from('editable_regions')
-      .update({ content: cleanCurrent, updated_at: new Date().toISOString() })
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (updateErr) throw updateErr
-
-    // 2) Build + insert the new block in the shell. Same logic as
-    // insertBlockAfter — list items coalesce into the surrounding ul/ol;
-    // everything else inserts its built snippet directly.
-    const newKey = newRegionKey()
-    const snippetHtml = buildBlockHtml(blockTypeId, newKey, '', mediaUrl)
-    const $snippet = $(snippetHtml)
-    if (blockType.wrap) {
-      const wrapTag = blockType.wrap
-      const anchorList = anchor.closest(wrapTag)
-      if (anchorList.length > 0 && anchor.is('li')) {
-        anchor.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`)
-      } else {
-        anchor.after($snippet)
-      }
-    } else {
-      anchor.after($snippet)
-    }
-
-    let initialRegionContent = ''
-    if (blockTypeId === 'image') {
-      initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
-    } else if (blockType.initialContent && blockTypeId !== 'embed') {
-      initialRegionContent = blockType.initialContent
-    }
-
-    // Trailing paragraph after insertOnly types — see insertBlockAfter
-    // for the full rationale.
-    let focusKey = newKey
-    let focusContent = initialRegionContent
-    let trailKey: string | null = null
-    if (blockType.insertOnly) {
-      trailKey = newRegionKey()
-      const insertedEl = $(`[data-editable-region="${newKey}"]`).first()
-      if (insertedEl.length > 0) {
-        insertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`)
-        focusKey = trailKey
-        focusContent = ''
-      } else {
-        trailKey = null
-      }
-    }
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
-    const rows: Array<{ document_id: string; region_key: string; content: string }> = [
-      { document_id: documentId, region_key: newKey, content: initialRegionContent },
-    ]
-    if (trailKey) {
-      rows.push({ document_id: documentId, region_key: trailKey, content: '' })
-    }
-    const { error: insertErr } = await admin.from('editable_regions').insert(rows)
-    if (insertErr) throw insertErr
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml,
-      newRegionKey: focusKey,
-      newRegionContent: focusContent,
-      mediaRegionKey: blockType.insertOnly ? newKey : undefined,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
+      mediaRegionKey: result.mediaRegionKey,
     }
   } catch (error) {
     console.error('[v0] commitSlashInsertAfter error:', error)
@@ -4098,32 +3884,13 @@ export async function upgradeRegionToDivWrapper(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
-    }
+    const result = applyStructuralOp(html, { kind: 'upgradeToDivWrapper', regionKey })
+    if (!result.ok) return result
 
-    // Only upgrade <p> wrappers — everything else can hold block children.
-    const tag = target.prop('tagName')?.toLowerCase()
-    if (tag !== 'p') {
-      // Already a block-friendly wrapper; return current shell as-is.
-      return { ok: true, newHtml: html }
-    }
-
-    // Build a <div> with the same attributes and inner content.
-    const attrs = target.attr() ?? {}
-    const inner = target.html() ?? ''
-    const attrStr = Object.entries(attrs)
-      .map(([k, v]) => `${k}="${v}"`)
-      .join(' ')
-    const divHtml = `<div ${attrStr}>${inner}</div>`
-    target.replaceWith(divHtml)
-
-    const newDocHtml = $.html()
-    await saveShellAdmin(admin, documentId, newDocHtml)
-
-    return { ok: true, newHtml: newDocHtml }
+    // Note: this action has never busted the document cache (the Refine
+    // flow that calls it refetches explicitly), so don't start here.
+    await persistMutationEffects(admin, documentId, result)
+    return { ok: true, newHtml: result.newHtml }
   } catch (e) {
     console.error('[upgradeRegionToDivWrapper]', e)
     return { ok: false, error: e instanceof Error ? e.message : 'Unknown error' }
@@ -4141,184 +3908,43 @@ export async function convertRegionType(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
-    }
-
-    const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId)
-    if (!blockType) {
-      return { ok: false, error: `Unknown block type: ${blockTypeId}` }
-    }
-
-    // Pull current content so we can carry it across the conversion.
-    // For divider / image / embed (insertOnly), drop the inner content.
+    // Pull current content so the engine can carry it across the
+    // conversion (it drops it itself for insertOnly types).
     const { data: srcRow } = await admin
       .from('editable_regions')
       .select('content')
       .eq('document_id', documentId)
       .eq('region_key', regionKey)
       .single()
-    const sourceContent: string = blockType.insertOnly ? '' : (srcRow?.content ?? '')
+    const sourceContent: string = srcRow?.content ?? ''
 
-    // Build the new element. Use placeholder so subsequent reconstructHtml
-    // calls render the latest stored content.
-    const newHtmlSnippet = buildBlockHtml(blockTypeId, regionKey, '', mediaUrl)
-    const $new = $(newHtmlSnippet)
+    const result = applyStructuralOp(html, {
+      kind: 'convertType',
+      regionKey,
+      blockTypeId,
+      mediaUrl,
+      sourceContent,
+    })
+    if (!result.ok) return result
 
-    // If the target was inside a list and the new type isn't a list item,
-    // we need to lift it OUT of the list. cheerio's .replaceWith handles
-    // simple in-place swaps but not list-unwrapping; do it manually.
-    const inList = target.closest('ul, ol')
-    const targetIsLi = target.is('li')
-
-    if (targetIsLi && !blockType.wrap) {
-      // Was a list item; converting to non-list (e.g. paragraph).
-      // We can't just .replaceWith — that leaves a <p> sitting INSIDE
-      // the <ul>, inheriting its left padding (the "indented after
-      // bullet" bug the user reported). Lift the new element OUT of
-      // the list:
-      //   • items BEFORE target → stay in the original list
-      //   • new element → placed AFTER the original list
-      //   • items AFTER target → moved into a fresh list of the same
-      //     type, placed after the new element (so trailing bullets
-      //     don't visually merge with the bullets above)
-      // If the original list ends up empty, remove it.
-      const list = inList.first()
-      const listTag = list.prop('tagName')?.toLowerCase() ?? 'ul'
-      const followingItems = target.nextAll('li')
-      // Detach trailing items into a new list (or none if target was
-      // last in the list).
-      const trailingList =
-        followingItems.length > 0
-          ? $(`<${listTag}></${listTag}>`).append(followingItems)
-          : null
-      target.remove()
-      // Place the new element right after the original list.
-      list.after($new)
-      if (trailingList) {
-        $new.after(trailingList)
-      }
-      // Drop the original list if it's now empty.
-      if (list.children('li').length === 0) {
-        list.remove()
-      }
-    } else if (!targetIsLi && blockType.wrap) {
-      // Was a paragraph/heading; converting to list item. Replace with
-      // the wrapped snippet (which already contains <ul>/<ol> > <li>).
-      target.replaceWith($new)
-    } else {
-      // Same shape (both list items or both non-list) — direct swap.
-      // For list-type changes (bullet → numbered), .replaceWith preserves
-      // position; the parent list is the wrong type, so we also rewrite
-      // it. Simpler approach: replace then walk up and rename the parent.
-      target.replaceWith($new)
-      if (targetIsLi && blockType.wrap) {
-        const list = $new.closest('ul, ol')
-        if (list.length && list.prop('tagName')?.toLowerCase() !== blockType.wrap) {
-          // Wrong list type. Replace the list with the new wrap tag.
-          const newListTag = blockType.wrap
-          list.replaceWith(`<${newListTag}>${list.html() ?? ''}</${newListTag}>`)
-        }
-      }
-    }
-
-    // Trailing paragraph after insertOnly conversions (divider, image,
-    // embed). The user converted the current region to a non-text block,
-    // so they need somewhere to type below it. Append a fresh empty
-    // paragraph and return ITS key as the focus target so the cursor
-    // lands ready for typing.
-    let trailKey: string | null = null
-    let focusKey = regionKey
-    if (blockType.insertOnly) {
-      const convertedEl = $(`[data-editable-region="${regionKey}"]`).first()
-      if (convertedEl.length > 0) {
-        trailKey = newRegionKey()
-        convertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`)
-        focusKey = trailKey
-      }
-    }
-
-    const newDocHtml = $.html()
-    await saveShellAdmin(admin, documentId, newDocHtml)
-
-    // Persist content updates to the region row. For insertOnly types,
-    // wipe content (or for image, write the <img src=URL> tag if a URL
-    // was supplied). For others with initialContent (todo, code) on an
-    // empty region, write the initialContent so subsequent renders show
-    // it.
-    let resultContent: string =
-      blockType.insertOnly
-        ? (blockType.initialContent || '')
-        : sourceContent || blockType.initialContent || ''
-
-    if (blockTypeId === 'image') {
-      resultContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
-      await admin
-        .from('editable_regions')
-        .update({ content: resultContent, updated_at: new Date().toISOString() })
-        .eq('document_id', documentId)
-        .eq('region_key', regionKey)
-    } else if (blockType.insertOnly && blockType.initialContent) {
-      // insertOnly types WITH initialContent (table): write the initial
-      // structure so the rendered block has the thead/tbody.
-      resultContent = blockType.initialContent
-      await admin
-        .from('editable_regions')
-        .update({ content: resultContent, updated_at: new Date().toISOString() })
-        .eq('document_id', documentId)
-        .eq('region_key', regionKey)
-    } else if (blockType.insertOnly) {
-      // divider / embed — region content stays empty (the iframe src
-      // and the <hr/> are entirely in the shell).
-      resultContent = ''
-      await admin
-        .from('editable_regions')
-        .update({ content: '', updated_at: new Date().toISOString() })
-        .eq('document_id', documentId)
-        .eq('region_key', regionKey)
-    } else if (blockType.initialContent && !sourceContent) {
-      // Empty region converting to a type with initialContent (todo,
-      // code) — write the initialContent so subsequent renders show it.
-      resultContent = blockType.initialContent
-      await admin
-        .from('editable_regions')
-        .update({
-          content: blockType.initialContent,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('document_id', documentId)
-        .eq('region_key', regionKey)
-    }
-
-    // Insert the trailing paragraph row if we appended one above.
-    if (trailKey) {
-      const { error: trailErr } = await admin
-        .from('editable_regions')
-        .insert({ document_id: documentId, region_key: trailKey, content: '' })
-      if (trailErr) throw trailErr
-    }
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml: newDocHtml,
-      // Focus the trailing paragraph for insertOnly types so the user
-      // can immediately keep typing below the divider/image/embed.
-      newRegionKey: focusKey,
-      newRegionContent: blockType.insertOnly ? '' : resultContent,
-      // For insertOnly conversions the ORIGINAL region became the
-      // figure/iframe/hr — its key is the regionKey we converted.
-      // Surface it so callers (e.g. image upload) can target the
-      // figure separately from the trail.
-      mediaRegionKey: blockType.insertOnly ? regionKey : undefined,
+      newHtml: result.newHtml,
+      // Focus the trailing paragraph for insertOnly types so the user can
+      // keep typing below the divider/image/embed; mediaRegionKey is the
+      // converted figure/iframe/hr itself.
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
+      mediaRegionKey: result.mediaRegionKey,
     }
   } catch (error) {
     console.error('[v0] convertRegionType error:', error)
     return { ok: false, error: (error as Error).message ?? 'Convert failed' }
   }
 }
+
 
 /**
  * Move a region one slot up or down in document order. Cheerio swap
@@ -4336,35 +3962,12 @@ export async function moveRegion(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
-    }
+    const result = applyStructuralOp(html, { kind: 'move', regionKey, direction })
+    if (!result.ok) return result
 
-    // For list items, the "block" the user perceives as their neighbor
-    // might be a sibling <li> (intra-list reorder) OR a non-list sibling
-    // of the parent <ul>/<ol> (cross-list reorder). For the v1 menu we
-    // only handle the intra-list case to keep semantics predictable.
-    const swapTarget = direction === 'up'
-      ? target.prevAll('[data-editable-region]').first()
-      : target.nextAll('[data-editable-region]').first()
-
-    if (swapTarget.length === 0) {
-      return { ok: false, error: `Already at the ${direction === 'up' ? 'top' : 'bottom'}` }
-    }
-
-    if (direction === 'up') {
-      swapTarget.before(target)
-    } else {
-      swapTarget.after(target)
-    }
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
-    return { ok: true, newHtml }
+    return { ok: true, newHtml: result.newHtml }
   } catch (error) {
     console.error('[v0] moveRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Move failed' }
@@ -4389,38 +3992,21 @@ export async function moveRegionToSibling(
   position: 'before' | 'after',
 ): Promise<RegionMutationResult> {
   try {
-    if (regionKey === targetRegionKey) {
-      return { ok: false, error: 'Cannot move a block relative to itself' }
-    }
     const loaded = await loadShellAsOwner(documentId)
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const source = $(`[data-editable-region="${regionKey}"]`).first()
-    const target = $(`[data-editable-region="${targetRegionKey}"]`).first()
-    if (source.length === 0) return { ok: false, error: 'Block not found' }
-    if (target.length === 0) return { ok: false, error: 'Target block not found' }
+    const result = applyStructuralOp(html, {
+      kind: 'moveToSibling',
+      regionKey,
+      targetRegionKey,
+      position,
+    })
+    if (!result.ok) return result
 
-    // Within-section only: both must hang off the same parent node. Compare
-    // the underlying DOM nodes, not the Cheerio wrappers.
-    if (source.parent().get(0) !== target.parent().get(0)) {
-      return { ok: false, error: 'Can only reorder blocks within the same section' }
-    }
-
-    // .before()/.after() with an element already in the tree MOVES it
-    // (detach + reinsert) — same primitive moveRegion relies on.
-    if (position === 'before') {
-      target.before(source)
-    } else {
-      target.after(source)
-    }
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
-    return { ok: true, newHtml }
+    return { ok: true, newHtml: result.newHtml }
   } catch (error) {
     console.error('[v0] moveRegionToSibling error:', error)
     return { ok: false, error: (error as Error).message ?? 'Move failed' }
@@ -4447,85 +4033,16 @@ export async function splitRegion(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
-    }
+    const result = applyStructuralOp(html, { kind: 'split', regionKey, headHtml, tailHtml })
+    if (!result.ok) return result
 
-    const originalTag = target.prop('tagName')?.toLowerCase() ?? 'p'
-    const targetClasses = (target.attr('class') ?? '').split(/\s+/).filter(Boolean)
-    const isTodo = originalTag === 'div' && targetClasses.includes('todo')
-    // Notion-style: Enter from a heading creates a paragraph below.
-    // From a blockquote: also paragraph. From a list item: another list
-    // item. From a todo: another todo. Everything else: same tag.
-    let newTag = originalTag
-    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(originalTag)) {
-      newTag = 'p'
-    }
-
-    // Save head into the existing region. We update it via the rows
-    // table directly — the placeholder in shell is unchanged.
-    const { error: updateErr } = await admin
-      .from('editable_regions')
-      .update({
-        content: headHtml,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (updateErr) throw updateErr
-
-    // Insert the new region's element directly after the target.
-    const newKey = newRegionKey()
-    let tailContent = tailHtml
-    if (originalTag === 'li') {
-      const liOnly = `<li data-editable-region="${newKey}">{{${newKey}}}</li>`
-      target.after(liOnly)
-    } else if (isTodo) {
-      // Mirror the original todo's class set so any state (e.g.
-      // data-checked) doesn't carry over to a fresh row.
-      const todoSnippet = `<div data-editable-region="${newKey}" class="todo">{{${newKey}}}</div>`
-      target.after(todoSnippet)
-      // Tail content gets a fresh checkbox + span so the new todo is
-      // immediately editable as a todo, not as a plain div.
-      const todoBlock = BLOCK_TYPES.find((b) => b.id === 'todo')
-      tailContent = (todoBlock?.initialContent ?? '') +
-        // tailHtml here is the user's text after the caret; nest it
-        // inside a fresh span so it doesn't get jammed into the same
-        // span as the checkbox-anchor.
-        (tailHtml
-          ? `<span>${stripWrappingSpan(tailHtml)}</span>`
-          : '')
-      // De-dup: if initialContent already includes a trailing <span></span>
-      // and we appended ANOTHER span, remove the empty one.
-      tailContent = tailContent.replace(
-        /<span><\/span><span>/,
-        '<span>',
-      )
-    } else {
-      const newSnippet = `<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`
-      target.after(newSnippet)
-    }
-
-    const newDocHtml = $.html()
-    await saveShellAdmin(admin, documentId, newDocHtml)
-
-    const { error: insertErr } = await admin
-      .from('editable_regions')
-      .insert({
-        document_id: documentId,
-        region_key: newKey,
-        content: tailContent,
-      })
-    if (insertErr) throw insertErr
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml: newDocHtml,
-      newRegionKey: newKey,
-      newRegionContent: tailContent,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
     }
   } catch (error) {
     console.error('[v0] splitRegion error:', error)
@@ -4557,71 +4074,29 @@ export async function commitSplitRegion(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
-    }
+    // newKey is client-generated (optimistic Enter); a row-insert collision
+    // surfaces as an error so the client can refetch + repair.
+    const result = applyStructuralOp(html, {
+      kind: 'split',
+      regionKey,
+      headHtml,
+      tailHtml,
+      newKey,
+    })
+    if (!result.ok) return result
 
-    const originalTag = target.prop('tagName')?.toLowerCase() ?? 'p'
-    const targetClasses = (target.attr('class') ?? '').split(/\s+/).filter(Boolean)
-    const isTodo = originalTag === 'div' && targetClasses.includes('todo')
-    let newTag = originalTag
-    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(originalTag)) {
-      newTag = 'p'
-    }
-
-    const { error: updateErr } = await admin
-      .from('editable_regions')
-      .update({ content: headHtml, updated_at: new Date().toISOString() })
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (updateErr) throw updateErr
-
-    let tailContent = tailHtml
-    if (originalTag === 'li') {
-      target.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`)
-    } else if (isTodo) {
-      target.after(`<div data-editable-region="${newKey}" class="todo">{{${newKey}}}</div>`)
-      const todoBlock = BLOCK_TYPES.find((b) => b.id === 'todo')
-      tailContent = (todoBlock?.initialContent ?? '') +
-        (tailHtml ? `<span>${stripWrappingSpan(tailHtml)}</span>` : '')
-      tailContent = tailContent.replace(/<span><\/span><span>/, '<span>')
-    } else {
-      target.after(`<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`)
-    }
-
-    const newDocHtml = $.html()
-    await saveShellAdmin(admin, documentId, newDocHtml)
-
-    const { error: insertErr } = await admin
-      .from('editable_regions')
-      .insert({ document_id: documentId, region_key: newKey, content: tailContent })
-    if (insertErr) throw insertErr
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml: newDocHtml,
-      newRegionKey: newKey,
-      newRegionContent: tailContent,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
     }
   } catch (error) {
     console.error('[v0] commitSplitRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Split failed' }
   }
-}
-
-/**
- * If `html` is a single <span>...</span>, unwrap it. Used by splitRegion
- * for todo blocks where the tailHtml may already be wrapped in a span
- * (the editable surface inside a todo IS the span).
- */
-function stripWrappingSpan(html: string): string {
-  const trimmed = html.trim()
-  const match = trimmed.match(/^<span[^>]*>([\s\S]*)<\/span>$/i)
-  if (match) return match[1]
-  return html
 }
 
 /**
@@ -4639,25 +4114,15 @@ export async function mergeRegionWithPrevious(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
+    // Locate the merge target in the shell, then pull both regions'
+    // content from the rows table (the caret lands at the join point).
+    const prevKey = findPreviousRegionKey(html, regionKey)
+    if (prevKey === null) {
+      const $check = cheerio.load(html, { xml: false })
+      const exists = $check(`[data-editable-region="${regionKey}"]`).length > 0
+      return { ok: false, error: exists ? 'Already at the first block' : 'Region not found' }
     }
 
-    const prev = target.prevAll('[data-editable-region]').first()
-    if (prev.length === 0) {
-      return { ok: false, error: 'Already at the first block' }
-    }
-
-    const prevKey = prev.attr('data-editable-region')
-    if (!prevKey) {
-      return { ok: false, error: 'Previous region has no key' }
-    }
-
-    // Pull current content of both regions from the rows table. We
-    // need to know the length of `prev` to position the caret at the
-    // merge point.
     const { data: rows } = await admin
       .from('editable_regions')
       .select('region_key, content')
@@ -4669,38 +4134,22 @@ export async function mergeRegionWithPrevious(
     const prevContent = byKey.get(prevKey) ?? ''
     const myContent = byKey.get(regionKey) ?? ''
 
-    // Caret offset = end of prev's content (text-length-based for the
-    // simple case; the caller refines on the client side using the
-    // shadow root's selection API).
-    const caretOffset = prevContent.length
-    const merged = prevContent + myContent
+    const result = applyStructuralOp(html, {
+      kind: 'mergePrevious',
+      regionKey,
+      prevKey,
+      prevContent,
+      myContent,
+    })
+    if (!result.ok) return result
 
-    // Update prev's content, delete this region's row, remove this
-    // region's element from the shell.
-    const { error: updateErr } = await admin
-      .from('editable_regions')
-      .update({ content: merged, updated_at: new Date().toISOString() })
-      .eq('document_id', documentId)
-      .eq('region_key', prevKey)
-    if (updateErr) throw updateErr
-
-    target.remove()
-    const newDocHtml = $.html()
-    await saveShellAdmin(admin, documentId, newDocHtml)
-
-    const { error: deleteErr } = await admin
-      .from('editable_regions')
-      .delete()
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (deleteErr) throw deleteErr
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
-      newHtml: newDocHtml,
-      mergedIntoKey: prevKey,
-      caretOffset,
+      newHtml: result.newHtml,
+      mergedIntoKey: result.mergedIntoKey,
+      caretOffset: result.caretOffset,
     }
   } catch (error) {
     console.error('[v0] mergeRegionWithPrevious error:', error)
@@ -4736,7 +4185,6 @@ export async function mergeRegionWithPrevious(
  * that returns ok with the unchanged shell so the client can stay
  * naïve about which tags are eligible.
  */
-const MAX_INDENT = 3
 export async function setRegionIndent(
   documentId: string,
   regionKey: string,
@@ -4747,31 +4195,18 @@ export async function setRegionIndent(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    if (target.length === 0) {
-      return { ok: false, error: 'Region not found' }
+    const result = applyStructuralOp(html, { kind: 'indent', regionKey, direction })
+    if (!result.ok) return result
+
+    // Non-indentable tags / at-bounds no-op: skip the write + cache bust,
+    // matching the original early return.
+    if (!result.shellChanged) {
+      return { ok: true, newHtml: result.newHtml }
     }
 
-    const tag = target.prop('tagName')?.toLowerCase()
-    const cls = (target.attr('class') ?? '').split(/\s+/)
-    const isTodo = tag === 'div' && cls.includes('todo')
-    if (tag !== 'li' && !isTodo) {
-      // Not indentable — return ok with no-op so the caller doesn't
-      // surface an error toast for blocks that just don't support tab.
-      return { ok: true, newHtml: html }
-    }
-
-    const current = parseInt(target.attr('data-indent') ?? '0', 10) || 0
-    const next = Math.max(0, Math.min(MAX_INDENT, current + (direction === 'in' ? 1 : -1)))
-    if (next === current) return { ok: true, newHtml: html }
-    if (next === 0) target.removeAttr('data-indent')
-    else target.attr('data-indent', String(next))
-
-    const newHtml = $.html()
-    await saveShellAdmin(admin, documentId, newHtml)
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
-    return { ok: true, newHtml }
+    return { ok: true, newHtml: result.newHtml }
   } catch (error) {
     console.error('[v0] setRegionIndent error:', error)
     return { ok: false, error: (error as Error).message ?? 'Indent failed' }
@@ -4787,30 +4222,20 @@ export async function deleteRegion(
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const $ = cheerio.load(html, { xml: false })
-    const target = $(`[data-editable-region="${regionKey}"]`).first()
-    let newHtml = html
-    if (target.length === 0) {
-      // Shell drift — log so we can investigate, but proceed to clean up
-      // the orphaned row instead of failing the user-facing action.
+    const result = applyStructuralOp(html, { kind: 'delete', regionKey })
+    if (!result.ok) return result
+
+    if (!result.shellChanged) {
+      // Shell drift — log so we can investigate; the engine still queued
+      // the orphaned-row delete instead of failing the user-facing action.
       console.warn(
         `[v0] deleteRegion: region ${regionKey} not in shell for doc ${documentId} — dropping row only`,
       )
-    } else {
-      target.remove()
-      newHtml = $.html()
-      await saveShellAdmin(admin, documentId, newHtml)
     }
 
-    const { error: deleteError } = await admin
-      .from('editable_regions')
-      .delete()
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (deleteError) throw deleteError
-
+    await persistMutationEffects(admin, documentId, result)
     await bustDocumentCache(documentId)
-    return { ok: true, newHtml }
+    return { ok: true, newHtml: result.newHtml }
   } catch (error) {
     console.error('[v0] deleteRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Delete failed' }

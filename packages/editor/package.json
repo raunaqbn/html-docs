@@ -1,0 +1,50 @@
+{
+  "name": "@html-docs/editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared HTML-Docs editing engine: parser, shadow-DOM viewer, blocks, structural mutations. Consumed as TypeScript source (web: transpilePackages, desktop: Vite).",
+  "type": "module",
+  "scripts": {
+    "test": "node --import tsx --test src/mutations/engine.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    "./parser": "./src/parser/html-parser.ts",
+    "./runtime/interactive-patterns": "./src/runtime/interactive-patterns.ts",
+    "./runtime/linkify": "./src/runtime/linkify.ts",
+    "./runtime/image-resize": "./src/runtime/image-resize.ts",
+    "./runtime/clipboard-sanitize": "./src/runtime/clipboard-sanitize.ts",
+    "./export/markdown": "./src/export/markdown.ts",
+    "./model/types": "./src/model/types.ts",
+    "./model/comment-shape": "./src/model/comment-shape.ts",
+    "./model/version-shape": "./src/model/version-shape.ts",
+    "./viewer/shadow-dom-viewer": "./src/viewer/shadow-dom-viewer.tsx",
+    "./viewer/block-controls": "./src/viewer/block-controls.tsx",
+    "./viewer/context-menu": "./src/viewer/context-menu.tsx",
+    "./viewer/use-block-hover": "./src/viewer/use-block-hover.ts",
+    "./viewer/use-block-drag": "./src/viewer/use-block-drag.ts",
+    "./blocks/blank-doc-styles": "./src/blocks/blank-doc-styles.ts",
+    "./blocks/block-menu": "./src/blocks/block-menu.tsx",
+    "./blocks/block-type-picker": "./src/blocks/block-type-picker.tsx",
+    "./blocks/block-types": "./src/blocks/block-types.ts",
+    "./blocks/slash-command-menu": "./src/blocks/slash-command-menu.tsx",
+    "./blocks/use-block-keymap": "./src/blocks/use-block-keymap.ts",
+    "./blocks/use-slash-trigger": "./src/blocks/use-slash-trigger.ts",
+    "./mutations": "./src/mutations/engine.ts"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "framer-motion": "^12.38.0",
+    "lucide-react": "^0.564.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tsx": "^4.22.4",
+    "typescript": "5.7.3"
+  }
+}

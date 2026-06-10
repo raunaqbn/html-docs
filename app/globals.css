@@ -1,6 +1,10 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+/* Shared editing engine lives in the workspace package — Tailwind must
+   scan its sources for utility classes used by viewer/blocks components. */
+@source '../packages/editor/src';
+
 @custom-variant dark (&:is(.dark *));
 
 /* Warm Editorial Design System */

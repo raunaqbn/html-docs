@@ -1,2 +1,11 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+
+# sharp is a transitive dep; nothing needs its native build (Next images
+# are unoptimized), so don't run its install script.
 allowBuilds:
-  sharp: set this to true or false
+  # esbuild's install script links the platform-native binary; tsx (test
+  # runner in packages/editor) needs it.
+  esbuild: true
+  sharp: false

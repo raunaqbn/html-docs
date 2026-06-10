@@ -4503,6 +4503,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               documentId={document.id}
               html={document.html_content}
               regions={regionsMap}
+              saveRegion={(regionKey, content) => updateRegion(document.id, regionKey, content)}
               onRegionChange={readOnly ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}

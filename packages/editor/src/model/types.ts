@@ -1,0 +1,166 @@
+export interface Document {
+  id: string
+  owner_id: string | null
+  title: string
+  html_content: string
+  visibility: 'private' | 'unlisted' | 'public'
+  share_token: string | null
+  created_at: string
+  updated_at: string
+  // Document type: 'html' for standard editable HTML docs (default),
+  // 'pdf' for natively-rendered PDF documents.
+  type?: 'html' | 'pdf'
+  // Supabase Storage path for the original PDF file (doc-images bucket).
+  // Only set when type='pdf'.
+  pdf_storage_path?: string | null
+  // True when the doc was created via createBlankDocument (Notion-style
+  // blank page). False/undefined for imported HTML. Used by the viewer
+  // to pick renderer (shadow-DOM vs iframe) and to apply Notion-style
+  // default prose styling. Optional in the type so old callers don't
+  // need to be updated; the DB column has a default of false.
+  is_blank?: boolean
+  // Hosted-page publishing. Set when the user "Publish"-es the doc;
+  // the doc is served at /site/<published_slug>. Both nullable in the
+  // DB; published_at is the source-of-truth (null = unpublished).
+  // Independent of visibility — see the SQL migration comment for why.
+  published_slug?: string | null
+  published_at?: string | null
+  // When true and the doc is non-private, anyone who can view the
+  // share link at /d/<id> also gets edit access (DocumentViewer
+  // mounted with isShared=false). Owner-only setter. See
+  // scripts/sql/documents_share_can_edit.sql for the rationale.
+  share_can_edit?: boolean
+  // Persistent instructions for the Docsmith AI chat panel. Injected
+  // into every system prompt when chatting about this document.
+  knowledge?: string | null
+  // When true AND the doc is published, the doc appears on the public
+  // Articles feed at /articles. Owner-only setter. See
+  // scripts/sql/documents_shared_to_articles.sql.
+  shared_to_articles?: boolean
+  // Short, unguessable code for the clean share link at /s/<share_code>.
+  // Stands in for the doc id + share_token pair. Null until the owner
+  // opens the share dialog on a non-private doc. See
+  // scripts/sql/documents_share_code.sql.
+  share_code?: string | null
+}
+
+export interface EditableRegion {
+  id: string
+  document_id: string
+  region_key: string
+  content: string
+  created_at: string
+  updated_at: string
+}
+
+export interface DocumentCollaborator {
+  id: string
+  document_id: string
+  user_id: string
+  role: 'viewer' | 'editor' | 'admin'
+  created_at: string
+}
+
+export interface DocumentVersion {
+  id: string
+  document_id: string
+  version_number: number
+  html_content: string
+  created_by: string | null
+  created_at: string
+}
+
+export interface DocumentWithRegions extends Document {
+  regions: EditableRegion[]
+}
+
+/**
+ * A document that was shared with the current user (opened via someone
+ * else's share link). Powers the "Shared with me" dashboard section.
+ * See scripts/sql/shared_documents.sql.
+ */
+export interface SharedDocument extends Document {
+  /** When the current user last opened this shared doc. */
+  last_opened_at: string
+}
+
+export interface User {
+  id: string
+  email: string
+  name?: string
+}
+
+export interface GenerateAiOptions {
+  documentType?: string
+  designInspiration?: string
+  structure?: string
+  audience?: string
+}
+
+export interface RefineQuestion {
+  id: string
+  question: string
+}
+
+export interface GenerateAppendixFile {
+  name: string
+  mimeType?: string
+  content: string
+}
+
+export interface AppendixFile {
+  id: string
+  document_id: string
+  name: string
+  mime_type: string | null
+  content: string
+  size_bytes: number
+  source: 'generation' | 'upload'
+  created_by: string | null
+  created_at: string
+}
+
+export interface TranscriptionSession {
+  id: string
+  document_id: string
+  status: 'recording' | 'paused' | 'stopped' | 'cleaned'
+  started_at: string
+  stopped_at: string | null
+  user_id: string | null
+  created_at: string
+}
+
+export interface TranscriptionSegment {
+  id: string
+  session_id: string
+  document_id: string
+  segment_index: number
+  raw_text: string
+  region_key: string | null
+  created_at: string
+}
+
+export interface AccessRequest {
+  id: string
+  document_id: string
+  requester_id: string
+  requester_email: string
+  requester_name: string | null
+  status: 'pending' | 'approved' | 'denied'
+  message: string | null
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string
+  type: string
+  title: string
+  body: string | null
+  href: string | null
+  read: boolean
+  metadata: Record<string, unknown> | null
+  created_at: string
+}

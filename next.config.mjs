@@ -3,6 +3,9 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // The shared editing engine ships as TypeScript source from the
+  // workspace package; Next must transpile it like app code.
+  transpilePackages: ['@html-docs/editor'],
   images: {
     unoptimized: true,
   },

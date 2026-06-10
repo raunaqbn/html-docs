@@ -1,0 +1,332 @@
+/**
+ * Golden-behavior tests for the structural-mutation engine. These lock in
+ * the exact transforms extracted from lib/actions/documents.ts — if a test
+ * here starts failing, web AND desktop editing both regress.
+ *
+ * Run: pnpm --filter @html-docs/editor test
+ */
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { applyStructuralOp, findPreviousRegionKey, stripCommentHighlights } from './engine'
+
+const SHELL = [
+  '<html><head><title>T</title></head><body>',
+  '<h1 data-editable-region="region-aaaa1111">{{region-aaaa1111}}</h1>',
+  '<p data-editable-region="region-bbbb2222">{{region-bbbb2222}}</p>',
+  '<ul>',
+  '<li data-editable-region="region-cccc3333">{{region-cccc3333}}</li>',
+  '<li data-editable-region="region-dddd4444">{{region-dddd4444}}</li>',
+  '</ul>',
+  '<p data-editable-region="region-eeee5555">{{region-eeee5555}}</p>',
+  '</body></html>',
+].join('\n')
+
+function expectOk(result: ReturnType<typeof applyStructuralOp>) {
+  assert.ok(result.ok, `expected ok, got: ${!result.ok ? result.error : ''}`)
+  return result
+}
+
+test('insertEmpty: inserts a styled <p> after the anchor, honors clientKey', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'insertEmpty',
+      afterRegionKey: 'region-bbbb2222',
+      clientKey: 'region-clientkey',
+    }),
+  )
+  assert.equal(r.newRegionKey, 'region-clientkey')
+  assert.deepEqual(r.insertRegions, { 'region-clientkey': '' })
+  assert.match(
+    r.newHtml,
+    /<p data-editable-region="region-bbbb2222">\{\{region-bbbb2222\}\}<\/p>\s*<p data-editable-region="region-clientkey" style="margin-top: 1em">\{\{region-clientkey\}\}<\/p>/,
+  )
+})
+
+test('duplicate: clones tag/attrs, fresh key + placeholder, margin-top, carries source content', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'duplicate',
+      regionKey: 'region-aaaa1111',
+      sourceContent: '<b>Title</b>',
+    }),
+  )
+  const key = r.newRegionKey!
+  assert.notEqual(key, 'region-aaaa1111')
+  assert.equal(r.newRegionContent, '<b>Title</b>')
+  assert.deepEqual(r.insertRegions, { [key]: '<b>Title</b>' })
+  assert.ok(
+    r.newHtml.includes(`<h1 data-editable-region="${key}" style="margin-top: 1em">{{${key}}}</h1>`),
+    'clone is an h1 with margin-top and fresh placeholder',
+  )
+})
+
+test('split: paragraph → same tag; head goes to update, tail to insert', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'split',
+      regionKey: 'region-bbbb2222',
+      headHtml: 'before',
+      tailHtml: 'after',
+    }),
+  )
+  assert.deepEqual(r.updateRegions, { 'region-bbbb2222': 'before' })
+  assert.equal(r.newRegionContent, 'after')
+  const key = r.newRegionKey!
+  assert.ok(r.newHtml.includes(`<p data-editable-region="${key}">{{${key}}}</p>`))
+})
+
+test('split: heading → new block is a <p> (Notion behavior)', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'split',
+      regionKey: 'region-aaaa1111',
+      headHtml: 'h',
+      tailHtml: 't',
+    }),
+  )
+  const key = r.newRegionKey!
+  assert.ok(r.newHtml.includes(`<p data-editable-region="${key}">`), 'heading splits into <p>')
+})
+
+test('split: list item → another <li>, honors client-supplied newKey', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'split',
+      regionKey: 'region-cccc3333',
+      headHtml: 'h',
+      tailHtml: 't',
+      newKey: 'region-optimist',
+    }),
+  )
+  assert.equal(r.newRegionKey, 'region-optimist')
+  assert.match(
+    r.newHtml,
+    /<li data-editable-region="region-cccc3333">\{\{region-cccc3333\}\}<\/li>\s*<li data-editable-region="region-optimist">\{\{region-optimist\}\}<\/li>/,
+  )
+})
+
+test('split: todo div → fresh todo with checkbox initialContent + span-wrapped tail', () => {
+  const todoShell =
+    '<body><div data-editable-region="region-todo1111" class="todo">{{region-todo1111}}</div></body>'
+  const r = expectOk(
+    applyStructuralOp(todoShell, {
+      kind: 'split',
+      regionKey: 'region-todo1111',
+      headHtml: 'done part',
+      tailHtml: '<span>rest</span>',
+    }),
+  )
+  const key = r.newRegionKey!
+  assert.ok(r.newHtml.includes(`<div data-editable-region="${key}" class="todo">`))
+  // tail = todo initialContent + user text in its own span, deduped
+  assert.ok(r.newRegionContent!.includes('<span>rest</span>'))
+  assert.ok(r.newRegionContent!.includes('checkbox') || r.newRegionContent!.includes('input'),
+    `tail carries todo initial content: ${r.newRegionContent}`)
+})
+
+test('insertBlockAfter: li anchor coalesces into the existing list', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'insertBlockAfter',
+      afterRegionKey: 'region-cccc3333',
+      blockTypeId: 'bullet',
+    }),
+  )
+  const key = r.newRegionKey!
+  assert.match(
+    r.newHtml,
+    new RegExp(
+      `<li data-editable-region="region-cccc3333">\\{\\{region-cccc3333\\}\\}</li>\\s*<li data-editable-region="${key}">`,
+    ),
+    'new li sits inside the same list, unwrapped',
+  )
+})
+
+test('insertBlockAfter: divider is insertOnly → trailing <p> becomes focus, hr is mediaRegion', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'insertBlockAfter',
+      afterRegionKey: 'region-eeee5555',
+      blockTypeId: 'divider',
+    }),
+  )
+  assert.ok(r.mediaRegionKey, 'divider exposes mediaRegionKey')
+  assert.notEqual(r.newRegionKey, r.mediaRegionKey)
+  assert.ok(r.newHtml.includes(`<hr data-editable-region="${r.mediaRegionKey}"`))
+  assert.ok(r.newHtml.includes(`<p data-editable-region="${r.newRegionKey}">`))
+  assert.equal(r.insertRegions[r.newRegionKey!], '')
+})
+
+test('commitSlashInsertAfter: strips comment highlights and updates the anchor row', () => {
+  const dirty = 'hello <mark class="comment-highlight" data-x="1">world</mark>'
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'commitSlashInsertAfter',
+      regionKey: 'region-bbbb2222',
+      currentContent: dirty,
+      blockTypeId: 'h2',
+    }),
+  )
+  assert.equal(r.updateRegions['region-bbbb2222'], 'hello world')
+  assert.ok(r.newRegionKey)
+})
+
+test('convertType: li → paragraph lifts out of the list and splits trailing items', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'convertType',
+      regionKey: 'region-cccc3333',
+      blockTypeId: 'text',
+      sourceContent: 'item text',
+    }),
+  )
+  // The converted paragraph sits after the list; region-dddd4444 stays in a list.
+  assert.ok(r.newHtml.includes('<p data-editable-region="region-cccc3333">'))
+  assert.match(r.newHtml, /<ul>\s*<li data-editable-region="region-dddd4444">/)
+  // li was first item → original list emptied and removed: exactly one <ul> remains
+  assert.equal(r.newHtml.split('<ul>').length - 1, 1)
+})
+
+test('convertType: paragraph → bullet wraps in a fresh <ul>', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'convertType',
+      regionKey: 'region-bbbb2222',
+      blockTypeId: 'bullet',
+      sourceContent: 'text',
+    }),
+  )
+  assert.match(r.newHtml, /<ul>\s*<li data-editable-region="region-bbbb2222">/)
+})
+
+test('convertType: empty paragraph → todo writes initialContent to the row', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'convertType',
+      regionKey: 'region-bbbb2222',
+      blockTypeId: 'todo',
+      sourceContent: '',
+    }),
+  )
+  assert.ok(r.updateRegions['region-bbbb2222'], 'empty region gets todo initialContent')
+})
+
+test('convertType: non-empty paragraph keeps its content (no row update)', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'convertType',
+      regionKey: 'region-bbbb2222',
+      blockTypeId: 'h1',
+      sourceContent: 'keep me',
+    }),
+  )
+  assert.deepEqual(r.updateRegions, {})
+  assert.equal(r.newRegionContent, 'keep me')
+})
+
+test('move: swaps with previous editable region', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, { kind: 'move', regionKey: 'region-bbbb2222', direction: 'up' }),
+  )
+  const posB = r.newHtml.indexOf('region-bbbb2222')
+  const posA = r.newHtml.indexOf('region-aaaa1111')
+  assert.ok(posB < posA, 'b moved above a')
+})
+
+test('move: top block up is an error', () => {
+  const r = applyStructuralOp(SHELL, {
+    kind: 'move',
+    regionKey: 'region-aaaa1111',
+    direction: 'up',
+  })
+  assert.ok(!r.ok && /Already at the top/.test(r.error))
+})
+
+test('moveToSibling: rejects cross-parent moves', () => {
+  const r = applyStructuralOp(SHELL, {
+    kind: 'moveToSibling',
+    regionKey: 'region-cccc3333', // inside <ul>
+    targetRegionKey: 'region-bbbb2222', // body-level
+    position: 'after',
+  })
+  assert.ok(!r.ok && /same section/.test(r.error))
+})
+
+test('mergePrevious: folds content into prev, deletes row, caret at join', () => {
+  const prevKey = findPreviousRegionKey(SHELL, 'region-bbbb2222')
+  assert.equal(prevKey, 'region-aaaa1111')
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'mergePrevious',
+      regionKey: 'region-bbbb2222',
+      prevKey: prevKey!,
+      prevContent: 'Hello ',
+      myContent: 'world',
+    }),
+  )
+  assert.deepEqual(r.updateRegions, { 'region-aaaa1111': 'Hello world' })
+  assert.deepEqual(r.deleteRegionKeys, ['region-bbbb2222'])
+  assert.equal(r.caretOffset, 'Hello '.length)
+  assert.equal(r.mergedIntoKey, 'region-aaaa1111')
+  assert.ok(!r.newHtml.includes('region-bbbb2222'))
+})
+
+test('mergePrevious: stale prevKey is rejected', () => {
+  const r = applyStructuralOp(SHELL, {
+    kind: 'mergePrevious',
+    regionKey: 'region-bbbb2222',
+    prevKey: 'region-wrong000',
+    prevContent: '',
+    myContent: '',
+  })
+  assert.ok(!r.ok)
+})
+
+test('indent: li indents up to the cap, then no-ops; out removes the attr at 0', () => {
+  let html = SHELL
+  for (let i = 1; i <= 3; i++) {
+    const r = expectOk(applyStructuralOp(html, { kind: 'indent', regionKey: 'region-cccc3333', direction: 'in' }))
+    assert.equal(r.shellChanged, true)
+    assert.ok(r.newHtml.includes(`data-indent="${i}"`))
+    html = r.newHtml
+  }
+  const capped = expectOk(applyStructuralOp(html, { kind: 'indent', regionKey: 'region-cccc3333', direction: 'in' }))
+  assert.equal(capped.shellChanged, false)
+
+  const out = expectOk(applyStructuralOp(html, { kind: 'indent', regionKey: 'region-cccc3333', direction: 'out' }))
+  assert.ok(out.newHtml.includes('data-indent="2"'))
+})
+
+test('indent: non-indentable tag no-ops with ok', () => {
+  const r = expectOk(applyStructuralOp(SHELL, { kind: 'indent', regionKey: 'region-bbbb2222', direction: 'in' }))
+  assert.equal(r.shellChanged, false)
+  assert.equal(r.newHtml, SHELL)
+})
+
+test('delete: removes element + queues row delete', () => {
+  const r = expectOk(applyStructuralOp(SHELL, { kind: 'delete', regionKey: 'region-bbbb2222' }))
+  assert.equal(r.shellChanged, true)
+  assert.ok(!r.newHtml.includes('region-bbbb2222'))
+  assert.deepEqual(r.deleteRegionKeys, ['region-bbbb2222'])
+})
+
+test('delete: key missing from shell still deletes the row (shell drift)', () => {
+  const r = expectOk(applyStructuralOp(SHELL, { kind: 'delete', regionKey: 'region-gone9999' }))
+  assert.equal(r.shellChanged, false)
+  assert.equal(r.newHtml, SHELL)
+  assert.deepEqual(r.deleteRegionKeys, ['region-gone9999'])
+})
+
+test('upgradeToDivWrapper: p → div keeps attrs/content; non-p no-ops', () => {
+  const r = expectOk(applyStructuralOp(SHELL, { kind: 'upgradeToDivWrapper', regionKey: 'region-bbbb2222' }))
+  assert.ok(r.newHtml.includes('<div data-editable-region="region-bbbb2222">{{region-bbbb2222}}</div>'))
+
+  const noop = expectOk(applyStructuralOp(SHELL, { kind: 'upgradeToDivWrapper', regionKey: 'region-aaaa1111' }))
+  assert.equal(noop.shellChanged, false)
+})
+
+test('stripCommentHighlights leaves nested non-comment marks alone', () => {
+  const html = 'a <mark class="other">keep</mark> b <mark class="x comment-highlight y">strip</mark>'
+  assert.equal(stripCommentHighlights(html), 'a <mark class="other">keep</mark> b strip')
+})
