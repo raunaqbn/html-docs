@@ -44729,6 +44729,82 @@ async function patchSettings(patch) {
   await node_fs.promises.writeFile(settingsPath(), JSON.stringify(next2, null, 2), "utf8");
   return next2;
 }
+function commentsPath(vaultRoot, docId) {
+  return path.join(vaultRoot, ".htmldocs", "comments", `${encodeURIComponent(docId)}.json`);
+}
+async function listComments(vaultRoot, docId) {
+  try {
+    const rows = JSON.parse(
+      await node_fs.promises.readFile(commentsPath(vaultRoot, docId), "utf8")
+    );
+    return rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  } catch {
+    return [];
+  }
+}
+async function writeAll(vaultRoot, docId, rows) {
+  const file = commentsPath(vaultRoot, docId);
+  await node_fs.promises.mkdir(path.dirname(file), { recursive: true });
+  await node_fs.promises.writeFile(file, JSON.stringify(rows, null, 2), "utf8");
+}
+async function createComment(vaultRoot, docId, input) {
+  const rows = await listComments(vaultRoot, docId);
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const row = {
+    id: require$$2$4.randomUUID(),
+    document_id: docId,
+    region_key: input.regionKey,
+    user_id: null,
+    user_name: input.authorName ?? "You",
+    parent_id: input.parentId ?? null,
+    content: input.content,
+    selected_text: input.selectedText ?? null,
+    anchor_offset: input.anchorOffset ?? null,
+    resolved: false,
+    author_type: input.authorType ?? "human",
+    agent_name: input.agentName ?? null,
+    created_at: now,
+    updated_at: now
+  };
+  rows.push(row);
+  await writeAll(vaultRoot, docId, rows);
+  return row;
+}
+async function updateComment(vaultRoot, docId, commentId, content) {
+  const rows = await listComments(vaultRoot, docId);
+  const row = rows.find((r) => r.id === commentId);
+  if (!row) throw new Error("Comment not found");
+  row.content = content;
+  row.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+  await writeAll(vaultRoot, docId, rows);
+}
+async function toggleResolved(vaultRoot, docId, commentId) {
+  const rows = await listComments(vaultRoot, docId);
+  const row = rows.find((r) => r.id === commentId);
+  if (!row) throw new Error("Comment not found");
+  row.resolved = !(row.resolved ?? false);
+  row.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+  await writeAll(vaultRoot, docId, rows);
+}
+async function removeComment(vaultRoot, docId, commentId) {
+  const rows = await listComments(vaultRoot, docId);
+  const doomed = /* @__PURE__ */ new Set([commentId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const r of rows) {
+      if (r.parent_id && doomed.has(r.parent_id) && !doomed.has(r.id)) {
+        doomed.add(r.id);
+        grew = true;
+      }
+    }
+  }
+  await writeAll(
+    vaultRoot,
+    docId,
+    rows.filter((r) => !doomed.has(r.id))
+  );
+}
 const vault = new VaultManager();
 const watcher = new VaultWatcher(vault);
 function broadcast(channel, payload) {
@@ -44817,6 +44893,27 @@ function registerIpcHandlers() {
     "versions:remove",
     async (_e, docId, versionId) => removeVersion(requireRoot(), vault.resolveCanonicalId(docId), versionId)
   );
+  electron.ipcMain.handle(
+    "comments:list",
+    async (_e, docId) => listComments(requireRoot(), vault.resolveCanonicalId(docId))
+  );
+  electron.ipcMain.handle("comments:create", async (_e, docId, input) => {
+    const row = await createComment(requireRoot(), vault.resolveCanonicalId(docId), input);
+    broadcast("comments:changed", docId);
+    return row;
+  });
+  electron.ipcMain.handle("comments:update", async (_e, docId, commentId, content) => {
+    await updateComment(requireRoot(), vault.resolveCanonicalId(docId), commentId, content);
+    broadcast("comments:changed", docId);
+  });
+  electron.ipcMain.handle("comments:toggleResolved", async (_e, docId, commentId) => {
+    await toggleResolved(requireRoot(), vault.resolveCanonicalId(docId), commentId);
+    broadcast("comments:changed", docId);
+  });
+  electron.ipcMain.handle("comments:remove", async (_e, docId, commentId) => {
+    await removeComment(requireRoot(), vault.resolveCanonicalId(docId), commentId);
+    broadcast("comments:changed", docId);
+  });
   electron.ipcMain.handle("settings:get", async () => getSettings());
   electron.ipcMain.handle("settings:set", async (_e, patch) => {
     await patchSettings(patch);

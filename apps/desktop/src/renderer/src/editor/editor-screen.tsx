@@ -7,9 +7,11 @@ import { useSlashTrigger } from '@html-docs/editor/blocks/use-slash-trigger'
 import { SlashCommandMenu } from '@html-docs/editor/blocks/slash-command-menu'
 import { BlockMenu } from '@html-docs/editor/blocks/block-menu'
 import type { BlockType } from '@html-docs/editor/blocks/block-types'
-import { History } from 'lucide-react'
+import type { DbCommentRow } from '@html-docs/editor/model/comment-shape'
+import { History, MessageSquare } from 'lucide-react'
 import { useEditorController } from './use-editor-controller'
 import { VersionPanel } from './version-panel'
+import { CommentPanel } from './comment-panel'
 
 export function EditorScreen({ docId }: { docId: string }) {
   const ctl = useEditorController(docId)
@@ -20,6 +22,36 @@ export function EditorScreen({ docId }: { docId: string }) {
     anchorRect: { top: number; left: number; width: number; height: number }
   } | null>(null)
   const [showVersions, setShowVersions] = useState(false)
+  const [showComments, setShowComments] = useState(false)
+  const [commentRows, setCommentRows] = useState<DbCommentRow[]>([])
+  const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
+  const [composer, setComposer] = useState<{
+    x: number
+    y: number
+    regionKey: string
+    selectedText: string
+  } | null>(null)
+  const [composerText, setComposerText] = useState('')
+
+  // Initial load + live refresh of comment rows (highlights need them even
+  // while the panel is closed).
+  useEffect(() => {
+    void window.htmldocs.comments.list(docId).then(setCommentRows)
+    return window.htmldocs.comments.onChanged((changed) => {
+      if (changed === docId) void window.htmldocs.comments.list(docId).then(setCommentRows)
+    })
+  }, [docId])
+
+  const commentHighlights = commentRows
+    .filter((r) => !r.resolved && !r.parent_id && r.selected_text)
+    .map((r) => ({
+      regionKey: r.region_key ?? '',
+      selectedText: r.selected_text!,
+      commentId: r.id,
+    }))
+  const regionsWithComments = new Set(
+    commentRows.filter((r) => !r.resolved && r.region_key).map((r) => r.region_key!),
+  )
 
   const onShadowRootReady = useCallback(
     (root: ShadowRoot) => {
@@ -122,8 +154,24 @@ export function EditorScreen({ docId }: { docId: string }) {
         />
         <span className="truncate text-xs text-muted-foreground">{doc.relPath}</span>
         <button
+          title="Comments"
+          onClick={() => {
+            setShowComments((v) => !v)
+            setShowVersions(false)
+          }}
+          className={`relative rounded-md p-1.5 hover:bg-muted ${showComments ? 'bg-muted' : ''}`}
+        >
+          <MessageSquare size={15} />
+          {commentHighlights.length > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent" />
+          )}
+        </button>
+        <button
           title="Version history"
-          onClick={() => setShowVersions((v) => !v)}
+          onClick={() => {
+            setShowVersions((v) => !v)
+            setShowComments(false)
+          }}
           className={`rounded-md p-1.5 hover:bg-muted ${showVersions ? 'bg-muted' : ''}`}
         >
           <History size={15} />
@@ -139,6 +187,18 @@ export function EditorScreen({ docId }: { docId: string }) {
             saveRegion={ctl.saveRegion}
             onShadowRootReady={onShadowRootReady}
             isBlank={doc.isBlank}
+            commentHighlights={commentHighlights}
+            regionsWithComments={regionsWithComments}
+            onCommentHighlightClick={(commentId) => {
+              setActiveCommentId(commentId)
+              setShowComments(true)
+              setShowVersions(false)
+            }}
+            onContextMenu={({ x, y, regionKey, selectedText }) => {
+              if (!selectedText.trim()) return
+              setComposer({ x, y, regionKey, selectedText })
+              setComposerText('')
+            }}
             onPasteImage={(regionKey, file) => {
               void insertImage(docId, regionKey, file, ctl)
               return true
@@ -231,14 +291,77 @@ export function EditorScreen({ docId }: { docId: string }) {
               onClose={closeMenu}
             />
           )}
+
+          {composer && (
+            <div
+              className="fixed z-50 w-72 rounded-lg border border-border bg-card p-2 shadow-lg"
+              style={{
+                top: Math.min(composer.y, window.innerHeight - 160),
+                left: Math.min(composer.x, window.innerWidth - 300),
+              }}
+            >
+              <div className="mb-1 truncate border-l-2 border-accent/50 pl-1.5 text-[11px] italic text-muted-foreground">
+                “{composer.selectedText}”
+              </div>
+              <textarea
+                autoFocus
+                value={composerText}
+                onChange={(e) => setComposerText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setComposer(null)
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault()
+                    if (composerText.trim()) void submitComposer()
+                  }
+                }}
+                placeholder="Add a comment…"
+                className="h-16 w-full resize-none rounded-md border border-border bg-background p-2 text-xs outline-none"
+              />
+              <div className="mt-1 flex justify-end gap-2">
+                <button
+                  className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
+                  onClick={() => setComposer(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="rounded bg-accent px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
+                  disabled={!composerText.trim()}
+                  onClick={() => void submitComposer()}
+                >
+                  Comment
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {showVersions && (
           <VersionPanel docId={docId} onClose={() => setShowVersions(false)} />
         )}
+        {showComments && (
+          <CommentPanel
+            docId={docId}
+            activeCommentId={activeCommentId}
+            onActivate={setActiveCommentId}
+            onClose={() => setShowComments(false)}
+            onRowsChanged={setCommentRows}
+          />
+        )}
       </div>
     </div>
   )
+
+  async function submitComposer() {
+    if (!composer) return
+    await window.htmldocs.comments.create(docId, {
+      regionKey: composer.regionKey,
+      content: composerText.trim(),
+      selectedText: composer.selectedText,
+    })
+    setComposer(null)
+    setShowComments(true)
+  }
 }
 
 async function insertImage(

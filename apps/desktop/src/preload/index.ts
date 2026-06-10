@@ -45,6 +45,16 @@ const api: HtmlDocsApi = {
       ipcRenderer.invoke('versions:rename', docId, versionId, name),
     remove: (docId, versionId) => ipcRenderer.invoke('versions:remove', docId, versionId),
   },
+  comments: {
+    list: (docId) => ipcRenderer.invoke('comments:list', docId),
+    create: (docId, input) => ipcRenderer.invoke('comments:create', docId, input),
+    update: (docId, commentId, content) =>
+      ipcRenderer.invoke('comments:update', docId, commentId, content),
+    toggleResolved: (docId, commentId) =>
+      ipcRenderer.invoke('comments:toggleResolved', docId, commentId),
+    remove: (docId, commentId) => ipcRenderer.invoke('comments:remove', docId, commentId),
+    onChanged: (cb: (docId: string) => void) => subscribe('comments:changed', cb),
+  },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:set', patch),

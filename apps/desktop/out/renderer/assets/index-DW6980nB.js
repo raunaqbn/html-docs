@@ -23662,22 +23662,41 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$e = [
+const __iconNode$g = [
   ["path", { d: "M12 5v14", key: "s699le" }],
   ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$e);
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$g);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$d = [
+const __iconNode$f = [
   ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
   ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$d);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$f);
+/**
+ * @license lucide-react v0.564.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$e = [
+  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
+  ["path", { d: "M12 19V5", key: "x0mq9r" }]
+];
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$e);
+/**
+ * @license lucide-react v0.564.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$d = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$d);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
@@ -23685,10 +23704,10 @@ const ArrowLeft = createLucideIcon("arrow-left", __iconNode$d);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$c = [
-  ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
-  ["path", { d: "M12 19V5", key: "x0mq9r" }]
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$c);
+const Copy = createLucideIcon("copy", __iconNode$c);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
@@ -23696,10 +23715,11 @@ const ArrowUp = createLucideIcon("arrow-up", __iconNode$c);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$b = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
+  ["circle", { cx: "12", cy: "5", r: "1", key: "gxeob9" }],
+  ["circle", { cx: "12", cy: "19", r: "1", key: "lyex9k" }]
 ];
-const Copy = createLucideIcon("copy", __iconNode$b);
+const EllipsisVertical = createLucideIcon("ellipsis-vertical", __iconNode$b);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
@@ -23707,18 +23727,6 @@ const Copy = createLucideIcon("copy", __iconNode$b);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$a = [
-  ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
-  ["circle", { cx: "12", cy: "5", r: "1", key: "gxeob9" }],
-  ["circle", { cx: "12", cy: "19", r: "1", key: "lyex9k" }]
-];
-const EllipsisVertical = createLucideIcon("ellipsis-vertical", __iconNode$a);
-/**
- * @license lucide-react v0.564.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$9 = [
   ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
   ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
   ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
@@ -23726,7 +23734,19 @@ const __iconNode$9 = [
   ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
   ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
 ];
-const GripVertical = createLucideIcon("grip-vertical", __iconNode$9);
+const GripVertical = createLucideIcon("grip-vertical", __iconNode$a);
+/**
+ * @license lucide-react v0.564.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$9 = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
+  ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
+];
+const History = createLucideIcon("history", __iconNode$9);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
@@ -23734,18 +23754,6 @@ const GripVertical = createLucideIcon("grip-vertical", __iconNode$9);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$8 = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
-  ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
-];
-const History = createLucideIcon("history", __iconNode$8);
-/**
- * @license lucide-react v0.564.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$7 = [
   [
     "path",
     {
@@ -23754,7 +23762,18 @@ const __iconNode$7 = [
     }
   ]
 ];
-const MessageSquare = createLucideIcon("message-square", __iconNode$7);
+const MessageSquare = createLucideIcon("message-square", __iconNode$8);
+/**
+ * @license lucide-react v0.564.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$7 = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+];
+const Plus = createLucideIcon("plus", __iconNode$7);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
@@ -23762,17 +23781,6 @@ const MessageSquare = createLucideIcon("message-square", __iconNode$7);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$6 = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
-];
-const Plus = createLucideIcon("plus", __iconNode$6);
-/**
- * @license lucide-react v0.564.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$5 = [
   ["path", { d: "M14 4a1 1 0 0 1 1-1", key: "dhj8ez" }],
   ["path", { d: "M15 10a1 1 0 0 1-1-1", key: "1mnyi5" }],
   ["path", { d: "M21 4a1 1 0 0 0-1-1", key: "sfs9ap" }],
@@ -23781,7 +23789,18 @@ const __iconNode$5 = [
   ["path", { d: "M6 10V5a2 2 0 0 1 2-2h2", key: "15xut4" }],
   ["rect", { x: "3", y: "14", width: "7", height: "7", rx: "1", key: "1bkyp8" }]
 ];
-const Replace = createLucideIcon("replace", __iconNode$5);
+const Replace = createLucideIcon("replace", __iconNode$6);
+/**
+ * @license lucide-react v0.564.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$5 = [
+  ["path", { d: "M20 18v-2a4 4 0 0 0-4-4H4", key: "5vmcpk" }],
+  ["path", { d: "m9 17-5-5 5-5", key: "nvlc11" }]
+];
+const Reply = createLucideIcon("reply", __iconNode$5);
 /**
  * @license lucide-react v0.564.0 - ISC
  *
@@ -25113,12 +25132,252 @@ function VersionPanel({ docId, onClose }) {
     ] })
   ] });
 }
+function rowToComment(row, userMap = {}) {
+  const profile = row.user_id ? userMap[row.user_id] : null;
+  const authorType = row.author_type === "agent" ? "agent" : "human";
+  return {
+    id: row.id,
+    document_id: row.document_id,
+    region_key: row.region_key ?? "",
+    // The schema has no thread id; treat the root of the reply chain
+    // (the first non-null parent) as the thread id at the UI layer.
+    thread_id: row.parent_id ?? row.id,
+    parent_id: row.parent_id,
+    author_id: row.user_id,
+    author_name: (authorType === "agent" ? row.agent_name : null) || profile?.name || row.user_name || profile?.email?.split("@")[0] || (authorType === "agent" ? "Agent" : "Anonymous"),
+    author_email: profile?.email || "",
+    content: row.content,
+    resolved: row.resolved ?? false,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    selected_text: row.selected_text,
+    anchor_offset: row.anchor_offset,
+    author_type: authorType,
+    agent_name: row.agent_name,
+    replies: []
+  };
+}
+function buildCommentTree(rows, userMap = {}) {
+  const commentMap = /* @__PURE__ */ new Map();
+  const roots = [];
+  for (const row of rows) {
+    commentMap.set(row.id, rowToComment(row, userMap));
+  }
+  for (const comment of commentMap.values()) {
+    if (comment.parent_id && commentMap.has(comment.parent_id)) {
+      commentMap.get(comment.parent_id).replies.push(comment);
+    } else if (!comment.parent_id) {
+      roots.push(comment);
+    }
+  }
+  return roots;
+}
+function CommentPanel({
+  docId,
+  activeCommentId,
+  onActivate,
+  onClose,
+  onRowsChanged
+}) {
+  const [tree, setTree] = reactExports.useState([]);
+  const [showResolved, setShowResolved] = reactExports.useState(false);
+  const [replyTo, setReplyTo] = reactExports.useState(null);
+  const [replyText, setReplyText] = reactExports.useState("");
+  const refresh = reactExports.useCallback(() => {
+    void window.htmldocs.comments.list(docId).then((rows) => {
+      onRowsChanged(rows);
+      setTree(buildCommentTree(rows));
+    });
+  }, [docId, onRowsChanged]);
+  reactExports.useEffect(refresh, [refresh]);
+  reactExports.useEffect(
+    () => window.htmldocs.comments.onChanged((changed) => {
+      if (changed === docId) refresh();
+    }),
+    [docId, refresh]
+  );
+  const visible = tree.filter((c) => showResolved || !c.resolved);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "flex w-80 shrink-0 flex-col border-l border-border bg-muted/40", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-10 items-center justify-between border-b border-border px-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-1.5 text-sm font-semibold", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { size: 14 }),
+        " Comments"
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-1 text-[11px] text-muted-foreground", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "checkbox",
+              checked: showResolved,
+              onChange: (e) => setShowResolved(e.target.checked)
+            }
+          ),
+          "resolved"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { title: "Close", className: "rounded p-1 hover:bg-muted", onClick: onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { size: 14 }) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 overflow-y-auto p-2", children: [
+      visible.length === 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-2 py-4 text-xs text-muted-foreground", children: "No comments yet. Select text in the document and right-click to add one." }),
+      visible.map((c) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        CommentCard,
+        {
+          comment: c,
+          active: c.id === activeCommentId,
+          onActivate: () => onActivate(c.id),
+          onResolve: () => void window.htmldocs.comments.toggleResolved(docId, c.id),
+          onDelete: () => {
+            if (confirm("Delete this comment thread?")) {
+              void window.htmldocs.comments.remove(docId, c.id);
+            }
+          },
+          onReply: () => {
+            setReplyTo(c.id);
+            setReplyText("");
+          }
+        },
+        c.id
+      ))
+    ] }),
+    replyTo && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-border p-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "textarea",
+        {
+          autoFocus: true,
+          value: replyText,
+          onChange: (e) => setReplyText(e.target.value),
+          placeholder: "Reply…",
+          className: "h-16 w-full resize-none rounded-md border border-border bg-card p-2 text-xs outline-none"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex justify-end gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            className: "rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted",
+            onClick: () => setReplyTo(null),
+            children: "Cancel"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            className: "rounded bg-accent px-2 py-1 text-xs font-medium text-white disabled:opacity-50",
+            disabled: !replyText.trim(),
+            onClick: () => {
+              const parent = tree.find((c) => c.id === replyTo);
+              void window.htmldocs.comments.create(docId, {
+                regionKey: parent?.region_key ?? "",
+                content: replyText.trim(),
+                parentId: replyTo
+              }).then(() => setReplyTo(null));
+            },
+            children: "Reply"
+          }
+        )
+      ] })
+    ] })
+  ] });
+}
+function CommentCard({
+  comment,
+  active,
+  onActivate,
+  onResolve,
+  onDelete,
+  onReply
+}) {
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+    "div",
+    {
+      onClick: onActivate,
+      className: `group mb-2 cursor-pointer rounded-md border p-2 ${active ? "border-accent bg-accent-soft/40" : "border-border bg-card"} ${comment.resolved ? "opacity-60" : ""}`,
+      children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "truncate text-xs font-semibold", children: [
+            comment.author_name,
+            comment.author_type === "agent" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-1 rounded bg-accent-soft px-1 text-[10px] text-accent", children: "agent" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hidden shrink-0 items-center gap-1 group-hover:flex", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                title: comment.resolved ? "Unresolve" : "Resolve",
+                className: "rounded p-1 hover:bg-muted",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  onResolve();
+                },
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { size: 12 })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                title: "Reply",
+                className: "rounded p-1 hover:bg-muted",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  onReply();
+                },
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Reply, { size: 12 })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                title: "Delete thread",
+                className: "rounded p-1 hover:bg-muted",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  onDelete();
+                },
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { size: 12 })
+              }
+            )
+          ] })
+        ] }),
+        comment.selected_text && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 truncate border-l-2 border-accent/50 pl-1.5 text-[11px] italic text-muted-foreground", children: [
+          "“",
+          comment.selected_text,
+          "”"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 whitespace-pre-wrap text-xs", children: comment.content }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 text-[10px] text-muted-foreground", children: new Date(comment.created_at).toLocaleString() }),
+        (comment.replies?.length ?? 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-2 space-y-1.5 border-l border-border pl-2", children: comment.replies.map((r) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-semibold", children: r.author_name }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap text-xs", children: r.content })
+        ] }, r.id)) })
+      ]
+    }
+  );
+}
 function EditorScreen({ docId }) {
   const ctl = useEditorController(docId);
   const { doc, error } = ctl;
   const [shadowRootState, setShadowRootState] = reactExports.useState(null);
   const [blockMenu, setBlockMenu] = reactExports.useState(null);
   const [showVersions, setShowVersions] = reactExports.useState(false);
+  const [showComments, setShowComments] = reactExports.useState(false);
+  const [commentRows, setCommentRows] = reactExports.useState([]);
+  const [activeCommentId, setActiveCommentId] = reactExports.useState(null);
+  const [composer, setComposer] = reactExports.useState(null);
+  const [composerText, setComposerText] = reactExports.useState("");
+  reactExports.useEffect(() => {
+    void window.htmldocs.comments.list(docId).then(setCommentRows);
+    return window.htmldocs.comments.onChanged((changed) => {
+      if (changed === docId) void window.htmldocs.comments.list(docId).then(setCommentRows);
+    });
+  }, [docId]);
+  const commentHighlights = commentRows.filter((r) => !r.resolved && !r.parent_id && r.selected_text).map((r) => ({
+    regionKey: r.region_key ?? "",
+    selectedText: r.selected_text,
+    commentId: r.id
+  }));
+  const regionsWithComments = new Set(
+    commentRows.filter((r) => !r.resolved && r.region_key).map((r) => r.region_key)
+  );
   const onShadowRootReady = reactExports.useCallback(
     (root) => {
       ctl.onShadowRootReady(root);
@@ -25209,11 +25468,29 @@ function EditorScreen({ docId }) {
         `${doc.docId}:${doc.title}`
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate text-xs text-muted-foreground", children: doc.relPath }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          title: "Comments",
+          onClick: () => {
+            setShowComments((v) => !v);
+            setShowVersions(false);
+          },
+          className: `relative rounded-md p-1.5 hover:bg-muted ${showComments ? "bg-muted" : ""}`,
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { size: 15 }),
+            commentHighlights.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent" })
+          ]
+        }
+      ),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
           title: "Version history",
-          onClick: () => setShowVersions((v) => !v),
+          onClick: () => {
+            setShowVersions((v) => !v);
+            setShowComments(false);
+          },
           className: `rounded-md p-1.5 hover:bg-muted ${showVersions ? "bg-muted" : ""}`,
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(History, { size: 15 })
         }
@@ -25230,6 +25507,18 @@ function EditorScreen({ docId }) {
             saveRegion: ctl.saveRegion,
             onShadowRootReady,
             isBlank: doc.isBlank,
+            commentHighlights,
+            regionsWithComments,
+            onCommentHighlightClick: (commentId) => {
+              setActiveCommentId(commentId);
+              setShowComments(true);
+              setShowVersions(false);
+            },
+            onContextMenu: ({ x, y, regionKey, selectedText }) => {
+              if (!selectedText.trim()) return;
+              setComposer({ x, y, regionKey, selectedText });
+              setComposerText("");
+            },
             onPasteImage: (regionKey, file) => {
               void insertImage(docId, regionKey, file, ctl);
               return true;
@@ -25322,11 +25611,84 @@ function EditorScreen({ docId }) {
             onSelect: handleSelect,
             onClose: closeMenu
           }
+        ),
+        composer && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: "fixed z-50 w-72 rounded-lg border border-border bg-card p-2 shadow-lg",
+            style: {
+              top: Math.min(composer.y, window.innerHeight - 160),
+              left: Math.min(composer.x, window.innerWidth - 300)
+            },
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-1 truncate border-l-2 border-accent/50 pl-1.5 text-[11px] italic text-muted-foreground", children: [
+                "“",
+                composer.selectedText,
+                "”"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "textarea",
+                {
+                  autoFocus: true,
+                  value: composerText,
+                  onChange: (e) => setComposerText(e.target.value),
+                  onKeyDown: (e) => {
+                    if (e.key === "Escape") setComposer(null);
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                      if (composerText.trim()) void submitComposer();
+                    }
+                  },
+                  placeholder: "Add a comment…",
+                  className: "h-16 w-full resize-none rounded-md border border-border bg-background p-2 text-xs outline-none"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex justify-end gap-2", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    className: "rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted",
+                    onClick: () => setComposer(null),
+                    children: "Cancel"
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    className: "rounded bg-accent px-2 py-1 text-xs font-medium text-white disabled:opacity-50",
+                    disabled: !composerText.trim(),
+                    onClick: () => void submitComposer(),
+                    children: "Comment"
+                  }
+                )
+              ] })
+            ]
+          }
         )
       ] }),
-      showVersions && /* @__PURE__ */ jsxRuntimeExports.jsx(VersionPanel, { docId, onClose: () => setShowVersions(false) })
+      showVersions && /* @__PURE__ */ jsxRuntimeExports.jsx(VersionPanel, { docId, onClose: () => setShowVersions(false) }),
+      showComments && /* @__PURE__ */ jsxRuntimeExports.jsx(
+        CommentPanel,
+        {
+          docId,
+          activeCommentId,
+          onActivate: setActiveCommentId,
+          onClose: () => setShowComments(false),
+          onRowsChanged: setCommentRows
+        }
+      )
     ] })
   ] });
+  async function submitComposer() {
+    if (!composer) return;
+    await window.htmldocs.comments.create(docId, {
+      regionKey: composer.regionKey,
+      content: composerText.trim(),
+      selectedText: composer.selectedText
+    });
+    setComposer(null);
+    setShowComments(true);
+  }
 }
 async function insertImage(docId, regionKey, file, ctl) {
   const bytes = await file.arrayBuffer();

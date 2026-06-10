@@ -15,6 +15,14 @@ import {
   renameVersion,
   removeVersion,
 } from './store/versions-store'
+import {
+  listComments,
+  createComment,
+  updateComment,
+  toggleResolved,
+  removeComment,
+  type NewCommentInput,
+} from './store/comments-store'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
@@ -120,6 +128,33 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('versions:remove', async (_e, docId: string, versionId: string) =>
     removeVersion(requireRoot(), vault.resolveCanonicalId(docId), versionId),
   )
+
+  // ── Comments ─────────────────────────────────────────────────────────
+
+  ipcMain.handle('comments:list', async (_e, docId: string) =>
+    listComments(requireRoot(), vault.resolveCanonicalId(docId)),
+  )
+
+  ipcMain.handle('comments:create', async (_e, docId: string, input: NewCommentInput) => {
+    const row = await createComment(requireRoot(), vault.resolveCanonicalId(docId), input)
+    broadcast('comments:changed', docId)
+    return row
+  })
+
+  ipcMain.handle('comments:update', async (_e, docId: string, commentId: string, content: string) => {
+    await updateComment(requireRoot(), vault.resolveCanonicalId(docId), commentId, content)
+    broadcast('comments:changed', docId)
+  })
+
+  ipcMain.handle('comments:toggleResolved', async (_e, docId: string, commentId: string) => {
+    await toggleResolved(requireRoot(), vault.resolveCanonicalId(docId), commentId)
+    broadcast('comments:changed', docId)
+  })
+
+  ipcMain.handle('comments:remove', async (_e, docId: string, commentId: string) => {
+    await removeComment(requireRoot(), vault.resolveCanonicalId(docId), commentId)
+    broadcast('comments:changed', docId)
+  })
 
   // ── Settings / debug ────────────────────────────────────────────────
 

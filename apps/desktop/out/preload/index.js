@@ -28,6 +28,14 @@ const api = {
     rename: (docId, versionId, name) => electron.ipcRenderer.invoke("versions:rename", docId, versionId, name),
     remove: (docId, versionId) => electron.ipcRenderer.invoke("versions:remove", docId, versionId)
   },
+  comments: {
+    list: (docId) => electron.ipcRenderer.invoke("comments:list", docId),
+    create: (docId, input) => electron.ipcRenderer.invoke("comments:create", docId, input),
+    update: (docId, commentId, content) => electron.ipcRenderer.invoke("comments:update", docId, commentId, content),
+    toggleResolved: (docId, commentId) => electron.ipcRenderer.invoke("comments:toggleResolved", docId, commentId),
+    remove: (docId, commentId) => electron.ipcRenderer.invoke("comments:remove", docId, commentId),
+    onChanged: (cb) => subscribe("comments:changed", cb)
+  },
   settings: {
     get: () => electron.ipcRenderer.invoke("settings:get"),
     set: (patch) => electron.ipcRenderer.invoke("settings:set", patch)

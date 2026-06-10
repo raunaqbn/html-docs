@@ -60,6 +60,18 @@ export interface LocalVersion {
   agent_name: string | null
 }
 
+// Type-only — same erasure note as StructuralOp above.
+export type { DbCommentRow } from '@html-docs/editor/model/comment-shape'
+import type { DbCommentRow } from '@html-docs/editor/model/comment-shape'
+
+export interface NewCommentInput {
+  regionKey: string
+  content: string
+  parentId?: string | null
+  selectedText?: string | null
+  anchorOffset?: number | null
+}
+
 export interface HtmlDocsApi {
   vault: {
     /** Native folder picker; returns the chosen path or null. */
@@ -91,6 +103,15 @@ export interface HtmlDocsApi {
     restore(docId: string, versionId: string): Promise<void>
     rename(docId: string, versionId: string, name: string): Promise<void>
     remove(docId: string, versionId: string): Promise<void>
+  }
+  comments: {
+    /** Flat rows, oldest first — build the tree with buildCommentTree. */
+    list(docId: string): Promise<DbCommentRow[]>
+    create(docId: string, input: NewCommentInput): Promise<DbCommentRow>
+    update(docId: string, commentId: string, content: string): Promise<void>
+    toggleResolved(docId: string, commentId: string): Promise<void>
+    remove(docId: string, commentId: string): Promise<void>
+    onChanged(cb: (docId: string) => void): Unsubscribe
   }
   settings: {
     get(): Promise<AppSettings>
