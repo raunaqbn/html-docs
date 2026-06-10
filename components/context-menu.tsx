@@ -8,7 +8,7 @@ interface ContextMenuProps {
   y: number
   onClose: () => void
   onComment: () => void
-  onRefine: () => void
+  onRefine?: () => void
   hasSelection: boolean
 }
 
@@ -155,11 +155,13 @@ export function ContextMenu({
           label="Comment"
           shortcut="⌘⌥M"
         />
-        <MenuItem
-          onClick={() => { onRefine(); onClose() }}
-          icon={Wand2}
-          label="Refine with AI"
-        />
+        {onRefine && (
+          <MenuItem
+            onClick={() => { onRefine(); onClose() }}
+            icon={Wand2}
+            label="Refine with AI"
+          />
+        )}
       </div>
 
     </div>

@@ -503,6 +503,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // temporal dead zone and crash the entire page on hydration.)
 
   const isReviewing = false
+
+  // View-first mode: owned documents open in read mode by default.
+  // Blank (newly created) docs skip straight to editing. Shared docs
+  // are always read-only regardless.
+  const [isEditing, setIsEditing] = useState(() => {
+    if (isShared) return false
+    return document.is_blank ?? false
+  })
+
+  // Derived read-only flag — true when the user shouldn't be able to
+  // edit content (shared viewer, reviewing, or view-mode).
+  const readOnly = isShared || isReviewing || !isEditing
+
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const isMobile = useIsMobile()
 
@@ -787,8 +800,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   // Auto-focus the first editable region when the editor opens.
   // For blank docs: cursor at end (ready to type). For imported docs:
-  // cursor at beginning (ready to read/edit). Shared/review mode: skip.
+  // cursor at beginning (ready to read/edit). Shared/review/view mode: skip.
   useEffect(() => {
+    if (!isEditing) return
     if (isShared || isReviewing) return
     if (blankAutofocusDoneRef.current) return
     const root = shadowRootRef.current ?? shadowRoot
@@ -813,7 +827,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       sel.removeAllRanges()
       sel.addRange(range)
     }
-  }, [document.id, document.is_blank, isShared, isReviewing, shadowRoot])
+  }, [document.id, document.is_blank, isEditing, isShared, isReviewing, shadowRoot])
 
   // Guards the one-shot "open the comments panel if the doc already has
   // open threads" behavior below. Once flipped, later refreshes (realtime
@@ -1156,8 +1170,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }, [document.id])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
-    // Disable editing for shared documents
-    if (isShared) return
+    // Disable editing for shared/read-only documents
+    if (isShared || !isEditing) return
 
     setHasEdited(true)
     // Mark the doc dirty for auto-versioning and (re)start the idle timer
@@ -1174,14 +1188,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     // Broadcast the change to other collaborators
     broadcastChange(regionKey, newContent)
-  }, [isShared, broadcastChange, captureAutoVersion])
+  }, [isShared, isEditing, broadcastChange, captureAutoVersion])
 
   // updateRegion no longer touches documents.updated_at or the RSC
   // cache on every keystroke (P1.4). Catch up periodically + on
   // blur/unload so dashboard recency and the /site/<slug> cache stay
   // approximately current. Only fires when the user actually edited.
   useEffect(() => {
-    if (isShared) return
+    if (isShared || !isEditing) return
     let lastTouchAt = 0
     const TOUCH_INTERVAL_MS = 30_000
     const maybeTouch = () => {
@@ -1207,14 +1221,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Final touch on unmount if there are pending edits.
       maybeTouch()
     }
-  }, [document.id, hasEdited, isShared])
+  }, [document.id, hasEdited, isShared, isEditing])
 
   // Auto-version on session boundaries: when the tab is hidden, the page is
   // being unloaded, or the editor unmounts, flush any pending edits into a
   // version snapshot so a session that ends before the idle timer fires is
   // still captured. The idle timer itself lives in handleRegionChange.
   useEffect(() => {
-    if (isShared) return
+    if (isShared || !isEditing) return
     const onVisibilityChange = () => {
       if (window.document.visibilityState === 'hidden') captureAutoVersion()
     }
@@ -1226,7 +1240,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       window.removeEventListener('pagehide', onPageHide)
       captureAutoVersion()
     }
-  }, [isShared, captureAutoVersion])
+  }, [isShared, isEditing, captureAutoVersion])
 
   const handlePresent = useCallback(() => {
     setPresentHtml(buildPresentUrl(document.id, document.share_token))
@@ -1447,7 +1461,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }
 
   const handleRedetectRegions = async () => {
-    if (isRedetecting || isShared) return
+    if (isRedetecting || readOnly) return
     
     try {
       setIsRedetecting(true)
@@ -1466,7 +1480,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     template: BeautifyTemplateId,
     instructions: string,
   ) => {
-    if (isShared) return
+    if (readOnly) return
     if (!user) {
       setShowBeautifyDialog(false)
       setShowSignInPrompt(true)
@@ -1498,7 +1512,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     } finally {
       setIsBeautifying(false)
     }
-  }, [document.id, isShared, user])
+  }, [document.id, readOnly, user])
 
   const togglePanel = (panel: PanelType) => {
     setActivePanel((current) => {
@@ -2630,7 +2644,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // falls through to the block menu so the handle keeps both affordances.
   const { startGrip } = useBlockDrag({
     shadowRootRef,
-    enabled: !isShared && !isReviewing,
+    enabled: !readOnly,
     onMove: commitMove,
     onClick: handleMenuOpen,
   })
@@ -2863,7 +2877,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // Slash-command trigger. Opens a popover when the user types "/" at
   // the start of (or in an empty) editable region in the shadow root.
   // Disabled in shared/read-only mode and when in reviewing mode.
-  const slashEnabled = !isShared && !isReviewing
+  const slashEnabled = !readOnly
   const { slashState, closeMenu: closeSlashMenu, handleSelect: handleSlashSelect } =
     useSlashTrigger({
       shadowRoot,
@@ -3314,7 +3328,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // (save, print/present) that match Google Docs / Notion conventions.
   // These fire on `activeRegion` (the focused block), NOT on `blockMenu`.
   useEffect(() => {
-    if (!shadowRoot || isShared) return
+    if (!shadowRoot || readOnly) return
     const handler = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey
       if (!mod) return
@@ -3442,7 +3456,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     shadowRoot.addEventListener('keydown', handler)
     return () => shadowRoot.removeEventListener('keydown', handler)
-  }, [shadowRoot, isShared, document.id, activeRegion, reloadDoc, moveByDirection])
+  }, [shadowRoot, readOnly, document.id, activeRegion, reloadDoc, moveByDirection])
 
   // Helper: convert a region type and apply optimistically
   const convertAndReload = useCallback(
@@ -3490,7 +3504,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             })
             setContextMenu(null)
           }}
-          onRefine={() => {
+          onRefine={isEditing ? () => {
             setRefineDialog({
               x: contextMenu.x,
               y: contextMenu.y,
@@ -3499,7 +3513,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               selectedText: contextMenu.selectedText,
             })
             setContextMenu(null)
-          }}
+          } : undefined}
         />
       )}
 
@@ -3979,12 +3993,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   as="h1"
                   value={document.title}
                   onSave={handleRenameDoc}
-                  readOnly={isShared}
+                  readOnly={readOnly}
                   editOnClick={false}
                   placeholder="Untitled"
                   className="text-base sm:text-lg font-medium text-foreground truncate min-w-0 max-w-[420px]"
                 />
-                {!isShared && (
+                {!isShared && isEditing && (
                   <button
                     onClick={() => titleRef.current?.startEditing()}
                     className="p-1 hover:bg-secondary rounded transition-colors shrink-0 hidden sm:block"
@@ -4028,7 +4042,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       <Paperclip className="size-4" />
                       <span>Sources</span>
                     </DropdownMenuItem>
-                    {!isShared && (
+                    {!isShared && isEditing && (
                       <DropdownMenuItem
                         onClick={() => {
                           if (isBeautifying) return
@@ -4082,6 +4096,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
           {/* Right side actions */}
           <div className="flex items-center gap-2 shrink-0">
+            {/* Edit button — view-first mode: owned docs open in read
+                mode; this button switches to the full editor. */}
+            {!isShared && !isEditing && (
+              <Button
+                onClick={() => {
+                  setIsEditing(true)
+                  // Reset autofocus flag so entering edit mode focuses
+                  // the first region, matching the blank-doc flow.
+                  blankAutofocusDoneRef.current = false
+                }}
+                size="sm"
+                className="gap-2"
+              >
+                <Pencil className="size-4" />
+                Edit
+              </Button>
+            )}
+
             {/* Mobile Tools drawer trigger — visible only below md */}
             <button
               onClick={() => setMobileToolsOpen(true)}
@@ -4100,7 +4132,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 </DrawerHeader>
                 <div className="overflow-y-auto px-4 py-3 flex flex-col gap-1">
                   {/* Rename */}
-                  {!isShared && (
+                  {!isShared && isEditing && (
                     <button
                       className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                       onClick={() => {
@@ -4168,7 +4200,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   </button>
 
                   {/* Beautify with AI */}
-                  {!isShared && (
+                  {!isShared && isEditing && (
                     <button
                       className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
                       disabled={isBeautifying}
@@ -4286,7 +4318,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             </button>
 
             {/* Meeting transcription */}
-            {!isShared && (
+            {!isShared && isEditing && (
               <button
                 onClick={() => togglePanel('transcription')}
                 className={`p-2 rounded-full transition-colors ${
@@ -4395,8 +4427,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           </div>
         </div>
 
-        {/* Toolbar - scrollable on mobile */}
-        <DocumentToolbar />
+        {/* Toolbar - scrollable on mobile, hidden in view mode */}
+        {isEditing && !isShared && <DocumentToolbar />}
       </header>
 
       {/* Guest banner — shown only on shared docs viewed without an account.
@@ -4460,10 +4492,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               documentId={document.id}
               html={document.html_content}
               regions={regionsMap}
-              onRegionChange={isShared || isReviewing ? undefined : handleRegionChange}
+              onRegionChange={readOnly ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
-              readOnly={isShared || isReviewing}
+              readOnly={readOnly}
               regionsWithComments={regionsWithComments}
               commentHighlights={commentHighlights}
               onContextMenu={handleContextMenu}
@@ -4484,7 +4516,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             />
 
             {/* Block controls — only in editing mode */}
-            {!isShared && !isReviewing && (
+            {!readOnly && (
               <BlockControls
                 regionKey={hoveredRegion || activeRegion}
                 bounds={hoveredBounds || activeBounds}
@@ -4623,7 +4655,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             />
             <AppendixPanel
               documentId={document.id}
-              canEdit={!isShared}
+              canEdit={!readOnly}
               onClose={() => setActivePanel('none')}
             />
           </aside>
