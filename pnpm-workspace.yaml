@@ -7,5 +7,7 @@ packages:
 allowBuilds:
   # esbuild's install script links the platform-native binary; tsx (test
   # runner in packages/editor) needs it.
+  # electron's install script downloads the platform binary (apps/desktop).
+  electron: true
   esbuild: true
   sharp: false
