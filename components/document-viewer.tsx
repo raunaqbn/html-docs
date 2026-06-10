@@ -4113,6 +4113,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 Edit
               </Button>
             )}
+            {!isShared && isEditing && !document.is_blank && (
+              <Button
+                variant="outline"
+                onClick={() => setIsEditing(false)}
+                size="sm"
+                className="gap-2"
+              >
+                <Eye className="size-4" />
+                Done
+              </Button>
+            )}
 
             {/* Mobile Tools drawer trigger — visible only below md */}
             <button
