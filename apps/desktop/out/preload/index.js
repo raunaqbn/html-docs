@@ -36,6 +36,22 @@ const api = {
     remove: (docId, commentId) => electron.ipcRenderer.invoke("comments:remove", docId, commentId),
     onChanged: (cb) => subscribe("comments:changed", cb)
   },
+  agents: {
+    detect: () => electron.ipcRenderer.invoke("agents:detect"),
+    list: () => electron.ipcRenderer.invoke("agents:list"),
+    get: (localId) => electron.ipcRenderer.invoke("agents:get", localId),
+    start: (opts) => electron.ipcRenderer.invoke("agents:start", opts),
+    startPlan: (title) => electron.ipcRenderer.invoke("agents:startPlan", title),
+    resumeDiscovered: (sessionId) => electron.ipcRenderer.invoke("agents:resumeDiscovered", sessionId),
+    send: (localId, text) => electron.ipcRenderer.invoke("agents:send", localId, text),
+    interrupt: (localId) => electron.ipcRenderer.invoke("agents:interrupt", localId),
+    stop: (localId) => electron.ipcRenderer.invoke("agents:stop", localId),
+    remove: (localId) => electron.ipcRenderer.invoke("agents:remove", localId),
+    setPermissionMode: (localId, mode) => electron.ipcRenderer.invoke("agents:setPermissionMode", localId, mode),
+    submitPlan: (localId) => electron.ipcRenderer.invoke("agents:submitPlan", localId),
+    listDiscovered: () => electron.ipcRenderer.invoke("agents:listDiscovered"),
+    onEvent: (cb) => subscribe("agents:event", cb)
+  },
   settings: {
     get: () => electron.ipcRenderer.invoke("settings:get"),
     set: (patch) => electron.ipcRenderer.invoke("settings:set", patch)

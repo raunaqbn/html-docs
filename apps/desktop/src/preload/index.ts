@@ -55,6 +55,23 @@ const api: HtmlDocsApi = {
     remove: (docId, commentId) => ipcRenderer.invoke('comments:remove', docId, commentId),
     onChanged: (cb: (docId: string) => void) => subscribe('comments:changed', cb),
   },
+  agents: {
+    detect: () => ipcRenderer.invoke('agents:detect'),
+    list: () => ipcRenderer.invoke('agents:list'),
+    get: (localId) => ipcRenderer.invoke('agents:get', localId),
+    start: (opts) => ipcRenderer.invoke('agents:start', opts),
+    startPlan: (title) => ipcRenderer.invoke('agents:startPlan', title),
+    resumeDiscovered: (sessionId) => ipcRenderer.invoke('agents:resumeDiscovered', sessionId),
+    send: (localId, text) => ipcRenderer.invoke('agents:send', localId, text),
+    interrupt: (localId) => ipcRenderer.invoke('agents:interrupt', localId),
+    stop: (localId) => ipcRenderer.invoke('agents:stop', localId),
+    remove: (localId) => ipcRenderer.invoke('agents:remove', localId),
+    setPermissionMode: (localId, mode) =>
+      ipcRenderer.invoke('agents:setPermissionMode', localId, mode),
+    submitPlan: (localId) => ipcRenderer.invoke('agents:submitPlan', localId),
+    listDiscovered: () => ipcRenderer.invoke('agents:listDiscovered'),
+    onEvent: (cb) => subscribe('agents:event', cb),
+  },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:set', patch),

@@ -1,0 +1,47 @@
+/**
+ * Agent adapter abstraction: Claude Code and Codex CLIs speak different
+ * wire protocols; both surface as AgentProcess emitting AgentEvents.
+ */
+
+export type PermissionMode = 'plan' | 'default' | 'acceptEdits' | 'bypassPermissions'
+
+export interface AgentStartOpts {
+  /** Working directory for the agent — the vault root, so file edits land
+   *  on vault docs and the watcher streams them into the editor. */
+  cwd: string
+  permissionMode: PermissionMode
+  resumeSessionId?: string
+  model?: string
+  /** Extra system prompt (plan-doc conventions etc.). */
+  systemPromptAppend?: string
+}
+
+export interface AgentAdapter {
+  readonly id: 'claude' | 'codex'
+  detect(): Promise<{ available: boolean; version?: string }>
+  start(opts: AgentStartOpts): AgentProcess
+}
+
+export interface AgentProcess {
+  send(text: string): void
+  interrupt(): void
+  kill(): void
+  onEvent(cb: (e: AgentEvent) => void): () => void
+}
+
+export type AgentEvent =
+  | { type: 'session-started'; sessionId: string; model?: string }
+  | { type: 'text-delta'; text: string }
+  | { type: 'assistant-message'; text: string }
+  | { type: 'tool-use'; toolName: string; inputPreview: string; toolUseId: string }
+  | { type: 'tool-result'; toolUseId: string; isError: boolean }
+  | {
+      type: 'turn-complete'
+      isError: boolean
+      resultText: string
+      sessionId: string
+      costUsd?: number
+      durationMs?: number
+    }
+  | { type: 'stderr'; text: string }
+  | { type: 'exit'; code: number | null }

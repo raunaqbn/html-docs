@@ -49,6 +49,8 @@ const require$$0$8 = require("node:fs/promises");
 const require$$2$5 = require("node:timers");
 const require$$1$7 = require("node:dns");
 const chokidar = require("chokidar");
+const node_child_process = require("node:child_process");
+const os = require("node:os");
 const defaultOpts$2 = {
   _useHtmlParser2: false
 };
@@ -43502,14 +43504,14 @@ function sanitizeHtml(html2, allowInlineScripts = false) {
   return cleaned;
 }
 function parseHtml(rawHtml, options) {
-  const cleanHtml = sanitizeHtml(rawHtml, options?.allowInlineScripts);
+  const cleanHtml = sanitizeHtml(rawHtml, options?.allowInlineScripts ?? false);
   const regions = {};
   const $2 = load(cleanHtml, { xml: false });
   const skipParentsSelector = Array.from(SKIP_PARENTS).join(",");
   const isInsideSkipParent = ($el) => {
     return $el.parents(skipParentsSelector).length > 0;
   };
-  {
+  if (options?.recollectExistingRegions) {
     $2("[data-editable-region]").each((_, el) => {
       const $el = $2(el);
       const key = $el.attr("data-editable-region");
@@ -44210,7 +44212,8 @@ async function readVaultDoc(vaultRoot, relPath, docId) {
   const abs = path.join(vaultRoot, relPath);
   const [raw, stat] = await Promise.all([node_fs.promises.readFile(abs, "utf8"), node_fs.promises.stat(abs)]);
   const { shellHtml, regions } = parseHtml(toDisplayUrls(raw, relPath), {
-    allowInlineScripts: true
+    allowInlineScripts: true,
+    recollectExistingRegions: true
   });
   return {
     docId,
@@ -44482,7 +44485,9 @@ class VaultManager {
       relPath = folder ? `${folder}/${slugBase}-${n}.html` : `${slugBase}-${n}.html`;
     }
     const safe = opts.title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const html2 = blankDocTemplate(safe, docId);
+    const raw = blankDocTemplate(safe, docId, opts.bodyHtml);
+    const parsed = parseHtml(raw, { allowInlineScripts: true });
+    const html2 = reconstructHtml(parsed.shellHtml, parsed.regions);
     const abs = path.join(this.root, relPath);
     await node_fs.promises.mkdir(path.dirname(abs), { recursive: true });
     this.lastWrittenHash.set(relPath, sha1(html2));
@@ -44640,7 +44645,7 @@ class VaultManager {
 function sha1(content) {
   return require$$2$4.createHash("sha1").update(content, "utf8").digest("hex");
 }
-function blankDocTemplate(safeTitle, docId) {
+function blankDocTemplate(safeTitle, docId, bodyHtml) {
   return `<!doctype html>
 <html>
 <head>
@@ -44652,16 +44657,33 @@ function blankDocTemplate(safeTitle, docId) {
   body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
     font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
     background: #faf9f5; line-height: 1.6; }
-  body.blank-doc h1 { font-family: Georgia, serif; font-size: 2rem; }
+  body.blank-doc h1, body.blank-doc h2 { font-family: Georgia, serif; }
+  body.blank-doc h1 { font-size: 2rem; }
 </style>
 </head>
 <body class="blank-doc">
 <h1>${safeTitle}</h1>
-<p></p>
+${bodyHtml ?? "<p></p>"}
 </body>
 </html>
 `;
 }
+const PLAN_TEMPLATE_BODY = `
+<p><em>Status: drafting — iterate with the agent in the chat panel, then Submit.</em></p>
+<h2>Goal</h2>
+<p></p>
+<h2>Approach</h2>
+<p></p>
+<h2>Steps</h2>
+<ul><li></li></ul>
+<h2>Open questions</h2>
+<ul><li></li></ul>
+`;
+const vaultManager = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  PLAN_TEMPLATE_BODY,
+  VaultManager
+}, Symbol.toStringTag, { value: "Module" }));
 class VaultWatcher {
   constructor(vault2) {
     this.vault = vault2;
@@ -44805,8 +44827,511 @@ async function removeComment(vaultRoot, docId, commentId) {
     rows.filter((r) => !doomed.has(r.id))
   );
 }
+async function unresolvedComments(vaultRoot, docId) {
+  return (await listComments(vaultRoot, docId)).filter((r) => !r.resolved);
+}
+function createNdjsonParser(onValue) {
+  let buffer = "";
+  return (chunk) => {
+    buffer += chunk.toString("utf8");
+    let newline;
+    while ((newline = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line) continue;
+      try {
+        onValue(JSON.parse(line));
+      } catch {
+      }
+    }
+  };
+}
+function findClaudeBinary() {
+  return process.env.HTMLDOCS_CLAUDE_BIN || "claude";
+}
+const EXTRA_PATH = "/opt/homebrew/bin:/usr/local/bin";
+const claudeAdapter = {
+  id: "claude",
+  detect() {
+    return new Promise((resolve) => {
+      node_child_process.execFile(
+        findClaudeBinary(),
+        ["--version"],
+        { env: { ...process.env, PATH: `${process.env.PATH}:${EXTRA_PATH}` } },
+        (err, stdout) => {
+          if (err) resolve({ available: false });
+          else resolve({ available: true, version: stdout.trim() });
+        }
+      );
+    });
+  },
+  start(opts) {
+    const args = [
+      "-p",
+      "--verbose",
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--include-partial-messages",
+      "--permission-mode",
+      opts.permissionMode
+    ];
+    if (opts.resumeSessionId) args.push("--resume", opts.resumeSessionId);
+    if (opts.model) args.push("--model", opts.model);
+    if (opts.systemPromptAppend) args.push("--append-system-prompt", opts.systemPromptAppend);
+    const child = node_child_process.spawn(findClaudeBinary(), args, {
+      cwd: opts.cwd,
+      env: { ...process.env, PATH: `${process.env.PATH}:${EXTRA_PATH}` },
+      stdio: ["pipe", "pipe", "pipe"]
+    });
+    const listeners = /* @__PURE__ */ new Set();
+    const emit = (e) => {
+      for (const cb of listeners) cb(e);
+    };
+    child.stdout.on(
+      "data",
+      createNdjsonParser((value) => {
+        const msg = value;
+        switch (msg.type) {
+          case "system":
+            if (msg.subtype === "init") {
+              emit({ type: "session-started", sessionId: msg.session_id, model: msg.model });
+            }
+            break;
+          case "stream_event": {
+            const ev = msg.event;
+            if (ev?.type === "content_block_delta" && ev.delta?.type === "text_delta") {
+              emit({ type: "text-delta", text: ev.delta.text });
+            }
+            break;
+          }
+          case "assistant": {
+            const content = msg.message?.content ?? [];
+            const text2 = content.filter((b) => b.type === "text").map((b) => b.text).join("");
+            if (text2) emit({ type: "assistant-message", text: text2 });
+            for (const block of content) {
+              if (block.type === "tool_use") {
+                emit({
+                  type: "tool-use",
+                  toolName: block.name,
+                  toolUseId: block.id,
+                  inputPreview: previewToolInput(block.name, block.input)
+                });
+              }
+            }
+            break;
+          }
+          case "user": {
+            const content = msg.message?.content ?? [];
+            for (const block of content) {
+              if (block.type === "tool_result") {
+                emit({
+                  type: "tool-result",
+                  toolUseId: block.tool_use_id,
+                  isError: block.is_error === true
+                });
+              }
+            }
+            break;
+          }
+          case "result":
+            emit({
+              type: "turn-complete",
+              isError: msg.is_error === true,
+              resultText: typeof msg.result === "string" ? msg.result : "",
+              sessionId: msg.session_id,
+              costUsd: msg.total_cost_usd,
+              durationMs: msg.duration_ms
+            });
+            break;
+        }
+      })
+    );
+    child.stderr.on("data", (chunk) => {
+      const text2 = chunk.toString("utf8").trim();
+      if (text2) emit({ type: "stderr", text: text2 });
+    });
+    child.on("exit", (code) => emit({ type: "exit", code }));
+    child.on("error", (err) => {
+      emit({ type: "stderr", text: `spawn error: ${err.message}` });
+      emit({ type: "exit", code: -1 });
+    });
+    return {
+      send(text2) {
+        child.stdin.write(
+          JSON.stringify({
+            type: "user",
+            message: { role: "user", content: [{ type: "text", text: text2 }] }
+          }) + "\n"
+        );
+      },
+      interrupt() {
+        child.kill("SIGINT");
+      },
+      kill() {
+        child.stdin.end();
+        child.kill();
+      },
+      onEvent(cb) {
+        listeners.add(cb);
+        return () => listeners.delete(cb);
+      }
+    };
+  }
+};
+function previewToolInput(toolName, input) {
+  const obj = input ?? {};
+  const pick = obj.file_path || obj.path || obj.command || obj.pattern || obj.description || "";
+  const text2 = String(pick);
+  return text2.length > 80 ? `${text2.slice(0, 77)}…` : text2 || toolName;
+}
+const codexAdapter = {
+  id: "codex",
+  detect() {
+    return new Promise((resolve) => {
+      node_child_process.execFile("codex", ["--version"], (err, stdout) => {
+        if (err) resolve({ available: false });
+        else resolve({ available: true, version: stdout.trim() });
+      });
+    });
+  },
+  start(_opts) {
+    throw new Error("Codex adapter not implemented yet — install codex and check back");
+  }
+};
+function cwdSlug(cwd) {
+  return cwd.replace(/[/.]/g, "-");
+}
+async function discoverClaudeSessions(vaultRoot) {
+  const dir = path.join(os.homedir(), ".claude", "projects", cwdSlug(vaultRoot));
+  let files;
+  try {
+    files = await node_fs.promises.readdir(dir);
+  } catch {
+    return [];
+  }
+  const sessions = [];
+  for (const file of files) {
+    if (!file.endsWith(".jsonl")) continue;
+    const abs = path.join(dir, file);
+    try {
+      const stat = await node_fs.promises.stat(abs);
+      const preview = await firstUserMessage(abs);
+      if (preview === null) continue;
+      sessions.push({
+        sessionId: path.basename(file, ".jsonl"),
+        adapter: "claude",
+        preview,
+        mtimeMs: stat.mtimeMs,
+        cwd: vaultRoot
+      });
+    } catch {
+    }
+  }
+  sessions.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return sessions;
+}
+async function firstUserMessage(transcriptPath) {
+  const fh = await node_fs.promises.open(transcriptPath, "r");
+  try {
+    const { buffer, bytesRead } = await fh.read(Buffer.alloc(64 * 1024), 0, 64 * 1024, 0);
+    const head = buffer.subarray(0, bytesRead).toString("utf8");
+    for (const line of head.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const entry = JSON.parse(line);
+        if (entry.type === "user") {
+          const content = entry.message?.content;
+          const text2 = typeof content === "string" ? content : Array.isArray(content) ? content.filter((b) => b.type === "text").map((b) => b.text).join(" ") : "";
+          const cleaned = text2.replace(/\s+/g, " ").trim();
+          if (cleaned) return cleaned.length > 120 ? `${cleaned.slice(0, 117)}…` : cleaned;
+        }
+      } catch {
+      }
+    }
+    return null;
+  } finally {
+    await fh.close();
+  }
+}
+const ADAPTERS = {
+  claude: claudeAdapter,
+  codex: codexAdapter
+};
+class AgentManager {
+  constructor(vault2) {
+    this.vault = vault2;
+    this.sessions = /* @__PURE__ */ new Map();
+    this.processes = /* @__PURE__ */ new Map();
+    this.emitter = null;
+    this.loadedVault = null;
+  }
+  setEmitter(fn) {
+    this.emitter = fn;
+  }
+  // ── Persistence ──────────────────────────────────────────────────────
+  sessionsDir() {
+    const root2 = this.vault.rootPath;
+    if (!root2) throw new Error("No vault open");
+    return path.join(root2, ".htmldocs", "sessions");
+  }
+  async persist(record) {
+    const dir = this.sessionsDir();
+    await node_fs.promises.mkdir(dir, { recursive: true });
+    const { running: _r, busy: _b, ...stored } = record;
+    await node_fs.promises.writeFile(path.join(dir, `${record.localId}.json`), JSON.stringify(stored), "utf8");
+  }
+  async loadPersisted() {
+    const root2 = this.vault.rootPath;
+    if (!root2 || this.loadedVault === root2) return;
+    this.loadedVault = root2;
+    this.sessions.clear();
+    try {
+      const dir = this.sessionsDir();
+      for (const file of await node_fs.promises.readdir(dir)) {
+        if (!file.endsWith(".json")) continue;
+        try {
+          const record = JSON.parse(
+            await node_fs.promises.readFile(path.join(dir, file), "utf8")
+          );
+          record.running = false;
+          this.sessions.set(record.localId, record);
+        } catch {
+        }
+      }
+    } catch {
+    }
+  }
+  // ── Queries ─────────────────────────────────────────────────────────
+  async listSessions() {
+    await this.loadPersisted();
+    return [...this.sessions.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  getSession(localId) {
+    return this.sessions.get(localId) ?? null;
+  }
+  async listDiscovered() {
+    const root2 = this.vault.rootPath;
+    if (!root2) return [];
+    const known = new Set(
+      [...this.sessions.values()].map((s) => s.sessionId).filter(Boolean)
+    );
+    return (await discoverClaudeSessions(root2)).filter((d) => !known.has(d.sessionId));
+  }
+  async detectAdapters() {
+    return {
+      claude: await claudeAdapter.detect(),
+      codex: await codexAdapter.detect()
+    };
+  }
+  // ── Lifecycle ────────────────────────────────────────────────────────
+  async start(opts) {
+    await this.loadPersisted();
+    const root2 = this.vault.rootPath;
+    if (!root2) throw new Error("No vault open");
+    const record = {
+      localId: require$$2$4.randomUUID().slice(0, 8),
+      adapter: opts.adapter,
+      sessionId: opts.resumeSessionId ?? null,
+      title: opts.title ?? (opts.planDocId ? "Plan session" : "Chat"),
+      permissionMode: opts.permissionMode,
+      planDocId: opts.planDocId ?? null,
+      planSubmitted: false,
+      sentCommentIds: [],
+      messages: [],
+      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+      running: true,
+      busy: false
+    };
+    this.sessions.set(record.localId, record);
+    this.attachProcess(record, {
+      resumeSessionId: opts.resumeSessionId,
+      systemPromptAppend: opts.systemPromptAppend
+    });
+    await this.persist(record);
+    return record;
+  }
+  attachProcess(record, opts) {
+    const root2 = this.vault.rootPath;
+    const adapter2 = ADAPTERS[record.adapter];
+    const proc = adapter2.start({
+      cwd: root2,
+      permissionMode: record.permissionMode,
+      resumeSessionId: opts.resumeSessionId ?? record.sessionId ?? void 0,
+      systemPromptAppend: opts.systemPromptAppend
+    });
+    this.processes.set(record.localId, proc);
+    record.running = true;
+    proc.onEvent((event) => {
+      if (event.type === "session-started") {
+        record.sessionId = event.sessionId;
+        void this.persist(record);
+      } else if (event.type === "assistant-message") {
+        record.messages.push({ role: "assistant", text: event.text, ts: (/* @__PURE__ */ new Date()).toISOString() });
+        void this.persist(record);
+      } else if (event.type === "tool-use") {
+        record.messages.push({
+          role: "tool",
+          toolName: event.toolName,
+          text: event.inputPreview,
+          ts: (/* @__PURE__ */ new Date()).toISOString()
+        });
+        void this.persist(record);
+      } else if (event.type === "turn-complete") {
+        record.busy = false;
+        void this.persist(record);
+      } else if (event.type === "exit") {
+        record.running = false;
+        record.busy = false;
+        this.processes.delete(record.localId);
+      }
+      this.emitter?.(record.localId, event);
+    });
+  }
+  /** Ensure a (possibly restart-survived) session has a live process. */
+  ensureRunning(record) {
+    if (this.processes.has(record.localId)) return;
+    if (!record.sessionId) throw new Error("Session has no process and no resume id");
+    this.attachProcess(record, { resumeSessionId: record.sessionId });
+  }
+  async send(localId, text2) {
+    const record = this.sessions.get(localId);
+    if (!record) throw new Error(`Unknown session: ${localId}`);
+    this.ensureRunning(record);
+    let outgoing = text2;
+    if (record.planDocId) {
+      const block = await this.pendingCommentsBlock(record);
+      if (block) outgoing = `${block}
+
+${text2}`;
+    }
+    record.messages.push({ role: "user", text: text2, ts: (/* @__PURE__ */ new Date()).toISOString() });
+    record.busy = true;
+    await this.persist(record);
+    this.processes.get(localId).send(outgoing);
+  }
+  async pendingCommentsBlock(record) {
+    const root2 = this.vault.rootPath;
+    if (!root2 || !record.planDocId) return null;
+    const docId = this.vault.resolveCanonicalId(record.planDocId);
+    const rows = (await unresolvedComments(root2, docId)).filter(
+      (r) => !record.sentCommentIds.includes(r.id)
+    );
+    if (rows.length === 0) return null;
+    record.sentCommentIds.push(...rows.map((r) => r.id));
+    const lines = rows.map((r) => {
+      const anchor = r.selected_text ? ` on "${r.selected_text}"` : "";
+      const who = r.author_type === "agent" ? r.agent_name ?? "agent" : r.user_name ?? "user";
+      return `- [${who}]${anchor}: ${r.content}`;
+    });
+    return `Feedback comments on the plan document (address them and edit the plan file accordingly):
+${lines.join("\n")}`;
+  }
+  interrupt(localId) {
+    this.processes.get(localId)?.interrupt();
+  }
+  async stop(localId) {
+    this.processes.get(localId)?.kill();
+    this.processes.delete(localId);
+    const record = this.sessions.get(localId);
+    if (record) {
+      record.running = false;
+      record.busy = false;
+      await this.persist(record);
+    }
+  }
+  async remove(localId) {
+    await this.stop(localId);
+    this.sessions.delete(localId);
+    try {
+      await node_fs.promises.rm(path.join(this.sessionsDir(), `${localId}.json`), { force: true });
+    } catch {
+    }
+  }
+  /** Mode switch = kill + respawn with --resume (works on every CLI). */
+  async setPermissionMode(localId, mode) {
+    const record = this.sessions.get(localId);
+    if (!record) throw new Error(`Unknown session: ${localId}`);
+    if (record.permissionMode === mode) return;
+    record.permissionMode = mode;
+    const proc = this.processes.get(localId);
+    if (proc) {
+      proc.kill();
+      this.processes.delete(localId);
+      if (record.sessionId) this.attachProcess(record, { resumeSessionId: record.sessionId });
+    }
+    await this.persist(record);
+  }
+  // ── Plan workflow ────────────────────────────────────────────────────
+  planSystemPrompt(planAbsPath) {
+    return [
+      `You are collaborating on a plan document with the user inside their HTML-Docs vault.`,
+      `The plan lives at ${planAbsPath} — a self-contained HTML file.`,
+      `Maintain the plan by editing that file directly whenever the discussion produces changes.`,
+      `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements (p, h2, ul, etc.).`,
+      `The user sees your edits live in their editor and will respond with comments and chat messages.`,
+      `IMPORTANT: until the user explicitly tells you the plan is APPROVED, the plan file is the ONLY file you may create, edit, or delete.`,
+      `Do not run state-changing commands while planning. After approval you may execute the plan fully.`
+    ].join(" ");
+  }
+  async startPlanSession(title) {
+    const root2 = this.vault.rootPath;
+    if (!root2) throw new Error("No vault open");
+    const { PLAN_TEMPLATE_BODY: PLAN_TEMPLATE_BODY2 } = await Promise.resolve().then(() => vaultManager);
+    const meta = await this.vault.createDoc({
+      title,
+      folder: "plans",
+      bodyHtml: PLAN_TEMPLATE_BODY2
+    });
+    const planAbs = path.join(root2, meta.relPath);
+    const record = await this.start({
+      adapter: "claude",
+      permissionMode: "acceptEdits",
+      title: `Plan: ${title}`,
+      planDocId: meta.docId,
+      systemPromptAppend: this.planSystemPrompt(planAbs)
+    });
+    return { record, planDocId: meta.docId };
+  }
+  /**
+   * Submit the plan for execution: named version, flip out of plan mode,
+   * send the approved plan (as markdown) with the execute instruction.
+   */
+  async submitPlan(localId) {
+    const record = this.sessions.get(localId);
+    if (!record?.planDocId) throw new Error("Not a plan session");
+    const root2 = this.vault.rootPath;
+    if (!root2) throw new Error("No vault open");
+    await this.vault.captureVersion(record.planDocId, { name: "Approved plan" });
+    await this.vault.flushWrite(record.planDocId);
+    const doc = await this.vault.readDoc(record.planDocId);
+    const planAbs = path.join(root2, doc.relPath);
+    await this.setPermissionMode(localId, "acceptEdits");
+    record.planSubmitted = true;
+    await this.persist(record);
+    await this.send(
+      localId,
+      [
+        `The plan has been reviewed and is APPROVED. Execute it now.`,
+        `Read the approved plan from ${planAbs} (it may have changed since`,
+        `your last edit — the user annotates and edits it directly) and`,
+        `carry out the work it describes. Update the plan file's status as`,
+        `you complete steps.`
+      ].join("\n")
+    );
+  }
+  async stopAll() {
+    for (const localId of [...this.processes.keys()]) await this.stop(localId);
+  }
+}
 const vault = new VaultManager();
 const watcher = new VaultWatcher(vault);
+const agents = new AgentManager(vault);
+function toSummary(record) {
+  const { sentCommentIds: _s, ...rest } = record;
+  return { ...rest, running: record.running ?? false, busy: record.busy ?? false };
+}
 function broadcast(channel, payload) {
   for (const win of electron.BrowserWindow.getAllWindows()) {
     win.webContents.send(channel, payload);
@@ -44815,6 +45340,9 @@ function broadcast(channel, payload) {
 vault.setEvents({
   onDocsListChanged: (docs) => broadcast("vault:docsListChanged", docs),
   onDocChanged: (docId, doc, reason) => broadcast("vault:docChanged", { docId, doc, reason })
+});
+agents.setEmitter((localId, event) => {
+  broadcast("agents:event", { localId, event });
 });
 function registerIpcHandlers() {
   electron.ipcMain.handle("vault:pick", async () => {
@@ -44914,6 +45442,47 @@ function registerIpcHandlers() {
     await removeComment(requireRoot(), vault.resolveCanonicalId(docId), commentId);
     broadcast("comments:changed", docId);
   });
+  electron.ipcMain.handle("agents:detect", async () => agents.detectAdapters());
+  electron.ipcMain.handle("agents:list", async () => (await agents.listSessions()).map(toSummary));
+  electron.ipcMain.handle("agents:get", async (_e, localId) => {
+    const record = agents.getSession(localId);
+    return record ? toSummary(record) : null;
+  });
+  electron.ipcMain.handle(
+    "agents:start",
+    async (_e, opts) => toSummary(await agents.start(opts))
+  );
+  electron.ipcMain.handle("agents:startPlan", async (_e, title) => {
+    const { record, planDocId } = await agents.startPlanSession(title);
+    return { session: toSummary(record), planDocId };
+  });
+  electron.ipcMain.handle(
+    "agents:resumeDiscovered",
+    async (_e, sessionId) => toSummary(
+      await agents.start({
+        adapter: "claude",
+        permissionMode: "default",
+        title: "Resumed session",
+        resumeSessionId: sessionId
+      })
+    )
+  );
+  electron.ipcMain.handle(
+    "agents:send",
+    async (_e, localId, text2) => agents.send(localId, text2)
+  );
+  electron.ipcMain.handle("agents:interrupt", async (_e, localId) => agents.interrupt(localId));
+  electron.ipcMain.handle("agents:stop", async (_e, localId) => agents.stop(localId));
+  electron.ipcMain.handle("agents:remove", async (_e, localId) => agents.remove(localId));
+  electron.ipcMain.handle(
+    "agents:setPermissionMode",
+    async (_e, localId, mode) => agents.setPermissionMode(localId, mode)
+  );
+  electron.ipcMain.handle("agents:submitPlan", async (_e, localId) => agents.submitPlan(localId));
+  electron.ipcMain.handle(
+    "agents:listDiscovered",
+    async () => (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d)
+  );
   electron.ipcMain.handle("settings:get", async () => getSettings());
   electron.ipcMain.handle("settings:set", async (_e, patch) => {
     await patchSettings(patch);
@@ -44988,4 +45557,7 @@ electron.app.whenReady().then(() => {
 });
 electron.app.on("window-all-closed", () => {
   if (process.platform !== "darwin") electron.app.quit();
+});
+electron.app.on("before-quit", () => {
+  void agents.stopAll();
 });

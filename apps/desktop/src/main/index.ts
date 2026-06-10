@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell, protocol, net } from 'electron'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { registerIpcHandlers, vault } from './ipc'
+import { registerIpcHandlers, vault, agents } from './ipc'
 
 // vault://doc/<relpath> serves files from the open vault — lets the
 // renderer load doc-relative images regardless of its own origin
@@ -86,4 +86,8 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('before-quit', () => {
+  void agents.stopAll()
 })

@@ -1,0 +1,363 @@
+/**
+ * Owns agent sessions: spawn/resume/stop, transcript persistence
+ * (.htmldocs/sessions/<localId>.json in the vault), the plan workflow
+ * (plan doc creation, comment serialization into outgoing messages,
+ * submit-for-execution), and permission-mode switching (kill + --resume
+ * respawn — works on every CLI version).
+ */
+
+import { promises as fs } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import path from 'node:path'
+import type { AgentAdapter, AgentEvent, AgentProcess, PermissionMode } from './types'
+import { claudeAdapter } from './claude-adapter'
+import { codexAdapter } from './codex-adapter'
+import { discoverClaudeSessions, type DiscoveredSession } from './discovery'
+import type { VaultManager } from '../vault/vault-manager'
+import { unresolvedComments } from '../store/comments-store'
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'tool' | 'system'
+  text: string
+  toolName?: string
+  ts: string
+}
+
+export interface SessionRecord {
+  localId: string
+  adapter: 'claude' | 'codex'
+  sessionId: string | null
+  title: string
+  permissionMode: PermissionMode
+  /** Vault docId of the plan document this session iterates on, if any. */
+  planDocId: string | null
+  planSubmitted: boolean
+  sentCommentIds: string[]
+  messages: ChatMessage[]
+  createdAt: string
+  /** True while a spawned process is attached (not persisted). */
+  running?: boolean
+  busy?: boolean
+}
+
+const ADAPTERS: Record<string, AgentAdapter> = {
+  claude: claudeAdapter,
+  codex: codexAdapter,
+}
+
+export class AgentManager {
+  private sessions = new Map<string, SessionRecord>()
+  private processes = new Map<string, AgentProcess>()
+  private emitter: ((localId: string, event: AgentEvent) => void) | null = null
+  private loadedVault: string | null = null
+
+  constructor(private readonly vault: VaultManager) {}
+
+  setEmitter(fn: (localId: string, event: AgentEvent) => void): void {
+    this.emitter = fn
+  }
+
+  // ── Persistence ──────────────────────────────────────────────────────
+
+  private sessionsDir(): string {
+    const root = this.vault.rootPath
+    if (!root) throw new Error('No vault open')
+    return path.join(root, '.htmldocs', 'sessions')
+  }
+
+  private async persist(record: SessionRecord): Promise<void> {
+    const dir = this.sessionsDir()
+    await fs.mkdir(dir, { recursive: true })
+    const { running: _r, busy: _b, ...stored } = record
+    await fs.writeFile(path.join(dir, `${record.localId}.json`), JSON.stringify(stored), 'utf8')
+  }
+
+  async loadPersisted(): Promise<void> {
+    const root = this.vault.rootPath
+    if (!root || this.loadedVault === root) return
+    this.loadedVault = root
+    this.sessions.clear()
+    try {
+      const dir = this.sessionsDir()
+      for (const file of await fs.readdir(dir)) {
+        if (!file.endsWith('.json')) continue
+        try {
+          const record: SessionRecord = JSON.parse(
+            await fs.readFile(path.join(dir, file), 'utf8'),
+          )
+          record.running = false
+          this.sessions.set(record.localId, record)
+        } catch {
+          // corrupt session file — skip
+        }
+      }
+    } catch {
+      // no sessions dir yet
+    }
+  }
+
+  // ── Queries ─────────────────────────────────────────────────────────
+
+  async listSessions(): Promise<SessionRecord[]> {
+    await this.loadPersisted()
+    return [...this.sessions.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  getSession(localId: string): SessionRecord | null {
+    return this.sessions.get(localId) ?? null
+  }
+
+  async listDiscovered(): Promise<DiscoveredSession[]> {
+    const root = this.vault.rootPath
+    if (!root) return []
+    const known = new Set(
+      [...this.sessions.values()].map((s) => s.sessionId).filter(Boolean) as string[],
+    )
+    return (await discoverClaudeSessions(root)).filter((d) => !known.has(d.sessionId))
+  }
+
+  async detectAdapters(): Promise<Record<string, { available: boolean; version?: string }>> {
+    return {
+      claude: await claudeAdapter.detect(),
+      codex: await codexAdapter.detect(),
+    }
+  }
+
+  // ── Lifecycle ────────────────────────────────────────────────────────
+
+  async start(opts: {
+    adapter: 'claude' | 'codex'
+    permissionMode: PermissionMode
+    title?: string
+    planDocId?: string | null
+    resumeSessionId?: string
+    systemPromptAppend?: string
+  }): Promise<SessionRecord> {
+    await this.loadPersisted()
+    const root = this.vault.rootPath
+    if (!root) throw new Error('No vault open')
+
+    const record: SessionRecord = {
+      localId: randomUUID().slice(0, 8),
+      adapter: opts.adapter,
+      sessionId: opts.resumeSessionId ?? null,
+      title: opts.title ?? (opts.planDocId ? 'Plan session' : 'Chat'),
+      permissionMode: opts.permissionMode,
+      planDocId: opts.planDocId ?? null,
+      planSubmitted: false,
+      sentCommentIds: [],
+      messages: [],
+      createdAt: new Date().toISOString(),
+      running: true,
+      busy: false,
+    }
+    this.sessions.set(record.localId, record)
+    this.attachProcess(record, {
+      resumeSessionId: opts.resumeSessionId,
+      systemPromptAppend: opts.systemPromptAppend,
+    })
+    await this.persist(record)
+    return record
+  }
+
+  private attachProcess(
+    record: SessionRecord,
+    opts: { resumeSessionId?: string; systemPromptAppend?: string },
+  ): void {
+    const root = this.vault.rootPath!
+    const adapter = ADAPTERS[record.adapter]
+    const proc = adapter.start({
+      cwd: root,
+      permissionMode: record.permissionMode,
+      resumeSessionId: opts.resumeSessionId ?? record.sessionId ?? undefined,
+      systemPromptAppend: opts.systemPromptAppend,
+    })
+    this.processes.set(record.localId, proc)
+    record.running = true
+
+    proc.onEvent((event) => {
+      if (event.type === 'session-started') {
+        record.sessionId = event.sessionId
+        void this.persist(record)
+      } else if (event.type === 'assistant-message') {
+        record.messages.push({ role: 'assistant', text: event.text, ts: new Date().toISOString() })
+        void this.persist(record)
+      } else if (event.type === 'tool-use') {
+        record.messages.push({
+          role: 'tool',
+          toolName: event.toolName,
+          text: event.inputPreview,
+          ts: new Date().toISOString(),
+        })
+        void this.persist(record)
+      } else if (event.type === 'turn-complete') {
+        record.busy = false
+        void this.persist(record)
+      } else if (event.type === 'exit') {
+        record.running = false
+        record.busy = false
+        this.processes.delete(record.localId)
+      }
+      this.emitter?.(record.localId, event)
+    })
+  }
+
+  /** Ensure a (possibly restart-survived) session has a live process. */
+  private ensureRunning(record: SessionRecord): void {
+    if (this.processes.has(record.localId)) return
+    if (!record.sessionId) throw new Error('Session has no process and no resume id')
+    this.attachProcess(record, { resumeSessionId: record.sessionId })
+  }
+
+  async send(localId: string, text: string): Promise<void> {
+    const record = this.sessions.get(localId)
+    if (!record) throw new Error(`Unknown session: ${localId}`)
+    this.ensureRunning(record)
+
+    let outgoing = text
+    // Plan sessions: prepend any unresolved comments not yet relayed.
+    if (record.planDocId) {
+      const block = await this.pendingCommentsBlock(record)
+      if (block) outgoing = `${block}\n\n${text}`
+    }
+
+    record.messages.push({ role: 'user', text, ts: new Date().toISOString() })
+    record.busy = true
+    await this.persist(record)
+    this.processes.get(localId)!.send(outgoing)
+  }
+
+  private async pendingCommentsBlock(record: SessionRecord): Promise<string | null> {
+    const root = this.vault.rootPath
+    if (!root || !record.planDocId) return null
+    const docId = this.vault.resolveCanonicalId(record.planDocId)
+    const rows = (await unresolvedComments(root, docId)).filter(
+      (r) => !record.sentCommentIds.includes(r.id),
+    )
+    if (rows.length === 0) return null
+    record.sentCommentIds.push(...rows.map((r) => r.id))
+    const lines = rows.map((r) => {
+      const anchor = r.selected_text ? ` on "${r.selected_text}"` : ''
+      const who = r.author_type === 'agent' ? (r.agent_name ?? 'agent') : (r.user_name ?? 'user')
+      return `- [${who}]${anchor}: ${r.content}`
+    })
+    return `Feedback comments on the plan document (address them and edit the plan file accordingly):\n${lines.join('\n')}`
+  }
+
+  interrupt(localId: string): void {
+    this.processes.get(localId)?.interrupt()
+  }
+
+  async stop(localId: string): Promise<void> {
+    this.processes.get(localId)?.kill()
+    this.processes.delete(localId)
+    const record = this.sessions.get(localId)
+    if (record) {
+      record.running = false
+      record.busy = false
+      await this.persist(record)
+    }
+  }
+
+  async remove(localId: string): Promise<void> {
+    await this.stop(localId)
+    this.sessions.delete(localId)
+    try {
+      await fs.rm(path.join(this.sessionsDir(), `${localId}.json`), { force: true })
+    } catch {
+      // already gone
+    }
+  }
+
+  /** Mode switch = kill + respawn with --resume (works on every CLI). */
+  async setPermissionMode(localId: string, mode: PermissionMode): Promise<void> {
+    const record = this.sessions.get(localId)
+    if (!record) throw new Error(`Unknown session: ${localId}`)
+    if (record.permissionMode === mode) return
+    record.permissionMode = mode
+    const proc = this.processes.get(localId)
+    if (proc) {
+      proc.kill()
+      this.processes.delete(localId)
+      if (record.sessionId) this.attachProcess(record, { resumeSessionId: record.sessionId })
+    }
+    await this.persist(record)
+  }
+
+  // ── Plan workflow ────────────────────────────────────────────────────
+
+  planSystemPrompt(planAbsPath: string): string {
+    return [
+      `You are collaborating on a plan document with the user inside their HTML-Docs vault.`,
+      `The plan lives at ${planAbsPath} — a self-contained HTML file.`,
+      `Maintain the plan by editing that file directly whenever the discussion produces changes.`,
+      `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements (p, h2, ul, etc.).`,
+      `The user sees your edits live in their editor and will respond with comments and chat messages.`,
+      `IMPORTANT: until the user explicitly tells you the plan is APPROVED, the plan file is the ONLY file you may create, edit, or delete.`,
+      `Do not run state-changing commands while planning. After approval you may execute the plan fully.`,
+    ].join(' ')
+  }
+
+  async startPlanSession(title: string): Promise<{ record: SessionRecord; planDocId: string }> {
+    const root = this.vault.rootPath
+    if (!root) throw new Error('No vault open')
+
+    const { PLAN_TEMPLATE_BODY } = await import('../vault/vault-manager')
+    const meta = await this.vault.createDoc({
+      title,
+      folder: 'plans',
+      bodyHtml: PLAN_TEMPLATE_BODY,
+    })
+    const planAbs = path.join(root, meta.relPath)
+
+    // NOT --permission-mode plan: that blocks file edits entirely, but the
+    // whole point is the agent maintaining the plan file live. acceptEdits
+    // + the only-the-plan-file system constraint gives the planning
+    // semantics with the live-document UX.
+    const record = await this.start({
+      adapter: 'claude',
+      permissionMode: 'acceptEdits',
+      title: `Plan: ${title}`,
+      planDocId: meta.docId,
+      systemPromptAppend: this.planSystemPrompt(planAbs),
+    })
+    return { record, planDocId: meta.docId }
+  }
+
+  /**
+   * Submit the plan for execution: named version, flip out of plan mode,
+   * send the approved plan (as markdown) with the execute instruction.
+   */
+  async submitPlan(localId: string): Promise<void> {
+    const record = this.sessions.get(localId)
+    if (!record?.planDocId) throw new Error('Not a plan session')
+    const root = this.vault.rootPath
+    if (!root) throw new Error('No vault open')
+
+    await this.vault.captureVersion(record.planDocId, { name: 'Approved plan' })
+    // Make sure the latest in-memory edits are on disk before the agent
+    // reads the file.
+    await this.vault.flushWrite(record.planDocId)
+
+    const doc = await this.vault.readDoc(record.planDocId)
+    const planAbs = path.join(root, doc.relPath)
+
+    await this.setPermissionMode(localId, 'acceptEdits')
+    record.planSubmitted = true
+    await this.persist(record)
+    await this.send(
+      localId,
+      [
+        `The plan has been reviewed and is APPROVED. Execute it now.`,
+        `Read the approved plan from ${planAbs} (it may have changed since`,
+        `your last edit — the user annotates and edits it directly) and`,
+        `carry out the work it describes. Update the plan file's status as`,
+        `you complete steps.`,
+      ].join('\n'),
+    )
+  }
+
+  async stopAll(): Promise<void> {
+    for (const localId of [...this.processes.keys()]) await this.stop(localId)
+  }
+}

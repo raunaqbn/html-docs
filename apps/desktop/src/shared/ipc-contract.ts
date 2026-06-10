@@ -113,6 +113,29 @@ export interface HtmlDocsApi {
     remove(docId: string, commentId: string): Promise<void>
     onChanged(cb: (docId: string) => void): Unsubscribe
   }
+  agents: {
+    detect(): Promise<Record<string, { available: boolean; version?: string }>>
+    list(): Promise<SessionSummary[]>
+    get(localId: string): Promise<SessionSummary | null>
+    /** Start a fresh chat session. */
+    start(opts: {
+      adapter: 'claude' | 'codex'
+      permissionMode: AgentPermissionMode
+      title?: string
+    }): Promise<SessionSummary>
+    /** Create plans/<slug>.html + start a plan-mode session bound to it. */
+    startPlan(title: string): Promise<{ session: SessionSummary; planDocId: string }>
+    /** Resume a discovered (terminal-started) session inside the app. */
+    resumeDiscovered(sessionId: string): Promise<SessionSummary>
+    send(localId: string, text: string): Promise<void>
+    interrupt(localId: string): Promise<void>
+    stop(localId: string): Promise<void>
+    remove(localId: string): Promise<void>
+    setPermissionMode(localId: string, mode: AgentPermissionMode): Promise<void>
+    submitPlan(localId: string): Promise<void>
+    listDiscovered(): Promise<DiscoveredSessionSummary[]>
+    onEvent(cb: (e: { localId: string; event: AgentUiEvent }) => void): Unsubscribe
+  }
   settings: {
     get(): Promise<AppSettings>
     set(patch: Partial<AppSettings>): Promise<void>
@@ -122,6 +145,47 @@ export interface HtmlDocsApi {
     flags(): Promise<{ autoOpenFirstDoc: boolean }>
   }
 }
+
+export type AgentPermissionMode = 'plan' | 'default' | 'acceptEdits' | 'bypassPermissions'
+
+export interface ChatMessageSummary {
+  role: 'user' | 'assistant' | 'tool' | 'system'
+  text: string
+  toolName?: string
+  ts: string
+}
+
+export interface SessionSummary {
+  localId: string
+  adapter: 'claude' | 'codex'
+  sessionId: string | null
+  title: string
+  permissionMode: AgentPermissionMode
+  planDocId: string | null
+  planSubmitted: boolean
+  messages: ChatMessageSummary[]
+  createdAt: string
+  running: boolean
+  busy: boolean
+}
+
+export interface DiscoveredSessionSummary {
+  sessionId: string
+  adapter: 'claude'
+  preview: string
+  mtimeMs: number
+}
+
+/** Renderer-facing agent events (a subset of the adapter's AgentEvent). */
+export type AgentUiEvent =
+  | { type: 'session-started'; sessionId: string }
+  | { type: 'text-delta'; text: string }
+  | { type: 'assistant-message'; text: string }
+  | { type: 'tool-use'; toolName: string; inputPreview: string; toolUseId: string }
+  | { type: 'tool-result'; toolUseId: string; isError: boolean }
+  | { type: 'turn-complete'; isError: boolean; resultText: string }
+  | { type: 'stderr'; text: string }
+  | { type: 'exit'; code: number | null }
 
 /** Request/response channels handled with ipcMain.handle. */
 export const INVOKE_CHANNELS = [

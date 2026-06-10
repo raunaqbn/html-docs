@@ -23,9 +23,17 @@ import {
   removeComment,
   type NewCommentInput,
 } from './store/comments-store'
+import { AgentManager, type SessionRecord } from './agents/agent-manager'
+import type { PermissionMode } from './agents/types'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
+export const agents = new AgentManager(vault)
+
+function toSummary(record: SessionRecord) {
+  const { sentCommentIds: _s, ...rest } = record
+  return { ...rest, running: record.running ?? false, busy: record.busy ?? false }
+}
 
 function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -37,6 +45,12 @@ vault.setEvents({
   onDocsListChanged: (docs: VaultDocMeta[]) => broadcast('vault:docsListChanged', docs),
   onDocChanged: (docId, doc, reason) =>
     broadcast('vault:docChanged', { docId, doc, reason } satisfies DocChangedEvent),
+})
+
+agents.setEmitter((localId, event) => {
+  // The renderer event set matches the adapter's minus nothing today;
+  // forward as-is.
+  broadcast('agents:event', { localId, event })
 })
 
 export function registerIpcHandlers(): void {
@@ -155,6 +169,59 @@ export function registerIpcHandlers(): void {
     await removeComment(requireRoot(), vault.resolveCanonicalId(docId), commentId)
     broadcast('comments:changed', docId)
   })
+
+  // ── Agents ──────────────────────────────────────────────────────────
+
+  ipcMain.handle('agents:detect', async () => agents.detectAdapters())
+
+  ipcMain.handle('agents:list', async () => (await agents.listSessions()).map(toSummary))
+
+  ipcMain.handle('agents:get', async (_e, localId: string) => {
+    const record = agents.getSession(localId)
+    return record ? toSummary(record) : null
+  })
+
+  ipcMain.handle(
+    'agents:start',
+    async (_e, opts: { adapter: 'claude' | 'codex'; permissionMode: PermissionMode; title?: string }) =>
+      toSummary(await agents.start(opts)),
+  )
+
+  ipcMain.handle('agents:startPlan', async (_e, title: string) => {
+    const { record, planDocId } = await agents.startPlanSession(title)
+    return { session: toSummary(record), planDocId }
+  })
+
+  ipcMain.handle('agents:resumeDiscovered', async (_e, sessionId: string) =>
+    toSummary(
+      await agents.start({
+        adapter: 'claude',
+        permissionMode: 'default',
+        title: 'Resumed session',
+        resumeSessionId: sessionId,
+      }),
+    ),
+  )
+
+  ipcMain.handle('agents:send', async (_e, localId: string, text: string) =>
+    agents.send(localId, text),
+  )
+
+  ipcMain.handle('agents:interrupt', async (_e, localId: string) => agents.interrupt(localId))
+
+  ipcMain.handle('agents:stop', async (_e, localId: string) => agents.stop(localId))
+
+  ipcMain.handle('agents:remove', async (_e, localId: string) => agents.remove(localId))
+
+  ipcMain.handle('agents:setPermissionMode', async (_e, localId: string, mode: PermissionMode) =>
+    agents.setPermissionMode(localId, mode),
+  )
+
+  ipcMain.handle('agents:submitPlan', async (_e, localId: string) => agents.submitPlan(localId))
+
+  ipcMain.handle('agents:listDiscovered', async () =>
+    (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d),
+  )
 
   // ── Settings / debug ────────────────────────────────────────────────
 

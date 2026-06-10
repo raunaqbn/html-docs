@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Bot } from 'lucide-react'
 import type { VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { EditorScreen } from '../editor/editor-screen'
+import { ChatPanel } from '../chat/chat-panel'
 
 /** Group flat relPaths into a one-level folder tree for the sidebar. */
 function groupByFolder(docs: VaultDocMeta[]): Map<string, VaultDocMeta[]> {
@@ -25,6 +27,7 @@ export function Workspace({
   onSwitchVault: () => void
 }) {
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
+  const [showChat, setShowChat] = useState(false)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -112,11 +115,24 @@ export function Workspace({
         {activeDocId ? (
           <EditorScreen key={activeDocId} docId={activeDocId} />
         ) : (
-          <div className="titlebar-drag flex flex-1 items-center justify-center text-sm text-muted-foreground">
+          <div className="titlebar-drag relative flex flex-1 items-center justify-center text-sm text-muted-foreground">
             Select a document
           </div>
         )}
       </main>
+
+      {!showChat && (
+        <button
+          title="Agent chat"
+          onClick={() => setShowChat(true)}
+          className="fixed bottom-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white shadow-lg hover:opacity-90"
+        >
+          <Bot size={18} />
+        </button>
+      )}
+      {showChat && (
+        <ChatPanel onOpenDoc={(docId) => setActiveDocId(docId)} onClose={() => setShowChat(false)} />
+      )}
     </div>
   )
 }

@@ -14,7 +14,7 @@
 import { promises as fs } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { extractTitle, reconstructHtml } from '@html-docs/editor/parser'
+import { extractTitle, parseHtml, reconstructHtml } from '@html-docs/editor/parser'
 import {
   applyStructuralOp,
   type StructuralOp,
@@ -243,7 +243,12 @@ export class VaultManager {
     await this.flushWrite(docId)
   }
 
-  async createDoc(opts: { title: string; folder?: string }): Promise<VaultDocMeta> {
+  async createDoc(opts: {
+    title: string
+    folder?: string
+    /** Optional body markup replacing the default empty paragraph. */
+    bodyHtml?: string
+  }): Promise<VaultDocMeta> {
     if (!this.root) throw new Error('No vault open')
     const docId = randomUUID()
     const slugBase =
@@ -259,7 +264,12 @@ export class VaultManager {
     }
 
     const safe = opts.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    const html = blankDocTemplate(safe, docId)
+    // Parse + reconstruct so the file is born with data-editable-region
+    // attributes — agents and external editors then edit inside stable
+    // regions from the very first revision (comment anchors depend on it).
+    const raw = blankDocTemplate(safe, docId, opts.bodyHtml)
+    const parsed = parseHtml(raw, { allowInlineScripts: true })
+    const html = reconstructHtml(parsed.shellHtml, parsed.regions)
     const abs = path.join(this.root, relPath)
     await fs.mkdir(path.dirname(abs), { recursive: true })
     this.lastWrittenHash.set(relPath, sha1(html))
@@ -449,7 +459,7 @@ function sha1(content: string): string {
   return createHash('sha1').update(content, 'utf8').digest('hex')
 }
 
-function blankDocTemplate(safeTitle: string, docId: string): string {
+function blankDocTemplate(safeTitle: string, docId: string, bodyHtml?: string): string {
   return `<!doctype html>
 <html>
 <head>
@@ -461,13 +471,26 @@ function blankDocTemplate(safeTitle: string, docId: string): string {
   body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
     font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
     background: #faf9f5; line-height: 1.6; }
-  body.blank-doc h1 { font-family: Georgia, serif; font-size: 2rem; }
+  body.blank-doc h1, body.blank-doc h2 { font-family: Georgia, serif; }
+  body.blank-doc h1 { font-size: 2rem; }
 </style>
 </head>
 <body class="blank-doc">
 <h1>${safeTitle}</h1>
-<p></p>
+${bodyHtml ?? '<p></p>'}
 </body>
 </html>
 `
 }
+
+export const PLAN_TEMPLATE_BODY = `
+<p><em>Status: drafting — iterate with the agent in the chat panel, then Submit.</em></p>
+<h2>Goal</h2>
+<p></p>
+<h2>Approach</h2>
+<p></p>
+<h2>Steps</h2>
+<ul><li></li></ul>
+<h2>Open questions</h2>
+<ul><li></li></ul>
+`
