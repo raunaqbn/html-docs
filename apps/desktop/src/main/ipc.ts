@@ -25,10 +25,13 @@ import {
 } from './store/comments-store'
 import { AgentManager, type SessionRecord } from './agents/agent-manager'
 import type { PermissionMode } from './agents/types'
+import { SyncManager } from './sync/sync-manager'
+import { setApiKey, getApiKey } from './sync/sync-client'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
 export const agents = new AgentManager(vault)
+const sync = new SyncManager(vault)
 
 function toSummary(record: SessionRecord) {
   const { sentCommentIds: _s, ...rest } = record
@@ -221,6 +224,24 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('agents:listDiscovered', async () =>
     (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d),
+  )
+
+  // ── Cloud sync ──────────────────────────────────────────────────────
+
+  ipcMain.handle('sync:setApiKey', async (_e, key: string) => setApiKey(key))
+
+  ipcMain.handle('sync:hasApiKey', async () => (await getApiKey()) !== null)
+
+  ipcMain.handle('sync:list', async () => sync.listWithStatus())
+
+  ipcMain.handle('sync:pull', async (_e, cloudId: string, opts?: { force?: boolean }) => {
+    const result = await sync.pull(cloudId, opts)
+    broadcast('vault:docsListChanged', vault.listDocs())
+    return result
+  })
+
+  ipcMain.handle('sync:push', async (_e, cloudId: string, opts?: { force?: boolean }) =>
+    sync.push(cloudId, opts),
   )
 
   // ── Settings / debug ────────────────────────────────────────────────

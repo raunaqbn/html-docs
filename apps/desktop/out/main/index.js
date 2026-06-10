@@ -1192,11 +1192,11 @@ function getAtomFeed(feedRoot) {
       if (href2) {
         entry.link = href2;
       }
-      const description = fetch("summary", children2) || fetch("content", children2);
+      const description = fetch$1("summary", children2) || fetch$1("content", children2);
       if (description) {
         entry.description = description;
       }
-      const pubDate = fetch("updated", children2);
+      const pubDate = fetch$1("updated", children2);
       if (pubDate) {
         entry.pubDate = new Date(pubDate);
       }
@@ -1210,7 +1210,7 @@ function getAtomFeed(feedRoot) {
     feed.link = href;
   }
   addConditionally(feed, "description", "subtitle", childs);
-  const updated = fetch("updated", childs);
+  const updated = fetch$1("updated", childs);
   if (updated) {
     feed.updated = new Date(updated);
   }
@@ -1230,7 +1230,7 @@ function getRssFeed(feedRoot) {
       addConditionally(entry, "title", "title", children2);
       addConditionally(entry, "link", "link", children2);
       addConditionally(entry, "description", "description", children2);
-      const pubDate = fetch("pubDate", children2) || fetch("dc:date", children2);
+      const pubDate = fetch$1("pubDate", children2) || fetch$1("dc:date", children2);
       if (pubDate)
         entry.pubDate = new Date(pubDate);
       return entry;
@@ -1239,7 +1239,7 @@ function getRssFeed(feedRoot) {
   addConditionally(feed, "title", "title", childs);
   addConditionally(feed, "link", "link", childs);
   addConditionally(feed, "description", "description", childs);
-  const updated = fetch("lastBuildDate", childs);
+  const updated = fetch$1("lastBuildDate", childs);
   if (updated) {
     feed.updated = new Date(updated);
   }
@@ -1283,11 +1283,11 @@ function getMediaElements(where) {
 function getOneElement(tagName, node) {
   return getElementsByTagName(tagName, node, true, 1)[0];
 }
-function fetch(tagName, where, recurse = false) {
+function fetch$1(tagName, where, recurse = false) {
   return textContent(getElementsByTagName(tagName, where, recurse, 1)).trim();
 }
 function addConditionally(obj, prop2, tagName, where, recurse = false) {
-  const val2 = fetch(tagName, where, recurse);
+  const val2 = fetch$1(tagName, where, recurse);
   if (val2)
     obj[prop2] = val2;
 }
@@ -26862,7 +26862,7 @@ function requireClient() {
       this[kQueue] = [];
       this[kRunningIdx] = 0;
       this[kPendingIdx] = 0;
-      this[kResume] = (sync) => resume(this, sync);
+      this[kResume] = (sync2) => resume(this, sync2);
       this[kOnError] = (err) => onError(this, err);
     }
     get pipelining() {
@@ -27072,12 +27072,12 @@ function requireClient() {
     client2[kNeedDrain] = 0;
     client2.emit("drain", client2[kUrl], [client2]);
   }
-  function resume(client2, sync) {
+  function resume(client2, sync2) {
     if (client2[kResuming] === 2) {
       return;
     }
     client2[kResuming] = 2;
-    _resume(client2, sync);
+    _resume(client2, sync2);
     client2[kResuming] = 0;
     if (client2[kRunningIdx] > 256) {
       client2[kQueue].splice(0, client2[kRunningIdx]);
@@ -27085,7 +27085,7 @@ function requireClient() {
       client2[kRunningIdx] = 0;
     }
   }
-  function _resume(client2, sync) {
+  function _resume(client2, sync2) {
     while (true) {
       if (client2.destroyed) {
         assert(client2[kPending] === 0);
@@ -27102,7 +27102,7 @@ function requireClient() {
       if (client2[kBusy]) {
         client2[kNeedDrain] = 2;
       } else if (client2[kNeedDrain] === 2) {
-        if (sync) {
+        if (sync2) {
           client2[kNeedDrain] = 1;
           queueMicrotask(() => emitDrain(client2));
         } else {
@@ -37065,13 +37065,13 @@ function requireRequest() {
       init = webidl.converters.RequestInit(init);
       let request2 = null;
       let fallbackMode = null;
-      const baseUrl = environmentSettingsObject.settingsObject.baseUrl;
+      const baseUrl2 = environmentSettingsObject.settingsObject.baseUrl;
       let signal = null;
       if (typeof input === "string") {
         this.#dispatcher = init.dispatcher;
         let parsedURL;
         try {
-          parsedURL = new URL(input, baseUrl);
+          parsedURL = new URL(input, baseUrl2);
         } catch (err) {
           throw new TypeError("Failed to parse URL from " + input, { cause: err });
         }
@@ -37162,7 +37162,7 @@ function requireRequest() {
         } else {
           let parsedReferrer;
           try {
-            parsedReferrer = new URL(referrer, baseUrl);
+            parsedReferrer = new URL(referrer, baseUrl2);
           } catch (err) {
             throw new TypeError(`Referrer "${referrer}" is not a valid URL.`, { cause: err });
           }
@@ -44332,7 +44332,7 @@ class VaultManager {
     return this.root;
   }
   isOwnWrite(relPath, content) {
-    return this.lastWrittenHash.get(relPath) === sha1(content);
+    return this.lastWrittenHash.get(relPath) === sha1$1(content);
   }
   async open(rootPath) {
     const stat = await node_fs.promises.stat(rootPath);
@@ -44436,7 +44436,7 @@ class VaultManager {
       this.index.set(realId, m.relPath);
     }
     const abs = path.join(this.root, m.relPath);
-    this.lastWrittenHash.set(m.relPath, sha1(full));
+    this.lastWrittenHash.set(m.relPath, sha1$1(full));
     await atomicWrite(abs, full);
     const meta = this.metaCache.get(m.relPath);
     if (meta) {
@@ -44490,7 +44490,7 @@ class VaultManager {
     const html2 = reconstructHtml(parsed.shellHtml, parsed.regions);
     const abs = path.join(this.root, relPath);
     await node_fs.promises.mkdir(path.dirname(abs), { recursive: true });
-    this.lastWrittenHash.set(relPath, sha1(html2));
+    this.lastWrittenHash.set(relPath, sha1$1(html2));
     await atomicWrite(abs, html2);
     const meta = await this.indexFile(relPath);
     this.events?.onDocsListChanged(this.listDocs());
@@ -44642,7 +44642,7 @@ class VaultManager {
     this.lastWrittenHash.delete(relPath);
   }
 }
-function sha1(content) {
+function sha1$1(content) {
   return require$$2$4.createHash("sha1").update(content, "utf8").digest("hex");
 }
 function blankDocTemplate(safeTitle, docId, bodyHtml) {
@@ -45325,9 +45325,201 @@ ${lines.join("\n")}`;
     for (const localId of [...this.processes.keys()]) await this.stop(localId);
   }
 }
+const DEFAULT_BASE_URL = "https://www.html-docs.com";
+function keyPath() {
+  return path.join(electron.app.getPath("userData"), "cloud-key.bin");
+}
+async function setApiKey(key) {
+  const trimmed = key.trim();
+  if (!trimmed) {
+    await node_fs.promises.rm(keyPath(), { force: true });
+    return;
+  }
+  const encrypted = electron.safeStorage.isEncryptionAvailable() ? electron.safeStorage.encryptString(trimmed) : Buffer.from(trimmed, "utf8");
+  await node_fs.promises.mkdir(path.dirname(keyPath()), { recursive: true });
+  await node_fs.promises.writeFile(keyPath(), encrypted);
+}
+async function getApiKey() {
+  try {
+    const raw = await node_fs.promises.readFile(keyPath());
+    return electron.safeStorage.isEncryptionAvailable() ? electron.safeStorage.decryptString(raw) : raw.toString("utf8");
+  } catch {
+    return null;
+  }
+}
+function baseUrl() {
+  return process.env.HTMLDOCS_CLOUD_URL || DEFAULT_BASE_URL;
+}
+async function authedFetch(pathname, init = {}) {
+  const key = await getApiKey();
+  if (!key) throw new Error("No API key configured");
+  const res = await fetch(`${baseUrl()}${pathname}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${key}`, ...init.headers ?? {} }
+  });
+  if (!res.ok) {
+    let detail = `${res.status}`;
+    try {
+      const body2 = await res.json();
+      if (body2?.error) detail = `${res.status}: ${body2.error}`;
+    } catch {
+    }
+    throw new Error(`Cloud request failed (${detail})`);
+  }
+  return res;
+}
+async function listCloudDocs() {
+  const res = await authedFetch("/api/v1/docs?limit=200");
+  const body2 = await res.json();
+  return body2.docs ?? [];
+}
+async function getCloudDoc(cloudId) {
+  const res = await authedFetch(`/api/v1/docs/${cloudId}`);
+  return res.json();
+}
+async function putCloudDoc(cloudId, html2) {
+  await authedFetch(`/api/v1/docs/${cloudId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "text/html" },
+    body: html2
+  });
+}
+function syncPath(vaultRoot) {
+  return path.join(vaultRoot, ".htmldocs", "sync.json");
+}
+async function readSyncState(vaultRoot) {
+  try {
+    return JSON.parse(await node_fs.promises.readFile(syncPath(vaultRoot), "utf8"));
+  } catch {
+    return { docs: [] };
+  }
+}
+async function upsertMapping(vaultRoot, mapping) {
+  const state = await readSyncState(vaultRoot);
+  const idx = state.docs.findIndex((d) => d.cloudId === mapping.cloudId);
+  if (idx >= 0) state.docs[idx] = mapping;
+  else state.docs.push(mapping);
+  await node_fs.promises.mkdir(path.dirname(syncPath(vaultRoot)), { recursive: true });
+  await node_fs.promises.writeFile(syncPath(vaultRoot), JSON.stringify(state, null, 2), "utf8");
+}
+async function findMapping(vaultRoot, cloudId) {
+  const state = await readSyncState(vaultRoot);
+  return state.docs.find((d) => d.cloudId === cloudId) ?? null;
+}
+function sha1(content) {
+  return require$$2$4.createHash("sha1").update(content, "utf8").digest("hex");
+}
+class SyncManager {
+  constructor(vault2) {
+    this.vault = vault2;
+  }
+  root() {
+    const root2 = this.vault.rootPath;
+    if (!root2) throw new Error("No vault open");
+    return root2;
+  }
+  async listWithStatus() {
+    const root2 = this.root();
+    const [cloud, state] = await Promise.all([listCloudDocs(), readSyncState(root2)]);
+    const views = [];
+    for (const doc of cloud) {
+      const mapping = state.docs.find((m) => m.cloudId === doc.id);
+      if (!mapping) {
+        views.push({ ...doc, status: "not-pulled", relPath: null });
+        continue;
+      }
+      let localHash = null;
+      try {
+        localHash = sha1(await node_fs.promises.readFile(path.join(root2, mapping.relPath), "utf8"));
+      } catch {
+        views.push({ ...doc, status: "missing-local", relPath: mapping.relPath });
+        continue;
+      }
+      const localChanged = localHash !== mapping.lastSyncedLocalHash;
+      const remoteChanged = doc.updated_at !== mapping.lastSyncedUpdatedAt;
+      views.push({
+        ...doc,
+        relPath: mapping.relPath,
+        status: localChanged && remoteChanged ? "conflict" : localChanged ? "local-changes" : remoteChanged ? "remote-changes" : "in-sync"
+      });
+    }
+    return views;
+  }
+  /** Pull the cloud doc into the vault. Overwrites local when forced. */
+  async pull(cloudId, opts = {}) {
+    const root2 = this.root();
+    const existing = await findMapping(root2, cloudId);
+    if (existing && !opts.force) {
+      try {
+        const current = sha1(await node_fs.promises.readFile(path.join(root2, existing.relPath), "utf8"));
+        if (current !== existing.lastSyncedLocalHash) {
+          throw new Error("local-changes");
+        }
+      } catch (e) {
+        if (e.message === "local-changes") {
+          throw new Error("Local file has unsynced changes — pull would overwrite them");
+        }
+      }
+    }
+    const doc = await getCloudDoc(cloudId);
+    const regions = Array.isArray(doc.regions) ? Object.fromEntries(doc.regions.map((r) => [r.region_key, r.content])) : doc.regions ?? {};
+    let full = reconstructHtml(doc.html_content, regions);
+    full = withDocId(full, cloudId);
+    const relPath = existing?.relPath ?? await this.freshCloudPath(doc.title);
+    const abs = path.join(root2, relPath);
+    await node_fs.promises.mkdir(path.dirname(abs), { recursive: true });
+    await node_fs.promises.writeFile(abs, full, "utf8");
+    await this.vault.rescan();
+    await upsertMapping(root2, {
+      cloudId,
+      token: existing?.token ?? null,
+      localDocId: cloudId,
+      relPath,
+      lastSyncedUpdatedAt: doc.updated_at,
+      lastSyncedLocalHash: sha1(full)
+    });
+    return { relPath };
+  }
+  /** Push the local file to the cloud. Preflights remote drift. */
+  async push(cloudId, opts = {}) {
+    const root2 = this.root();
+    const mapping = await findMapping(root2, cloudId);
+    if (!mapping) throw new Error("Doc is not linked — pull it first");
+    await this.vault.flushWrite(mapping.localDocId).catch(() => {
+    });
+    const local = await node_fs.promises.readFile(path.join(root2, mapping.relPath), "utf8");
+    if (!opts.force) {
+      const remote = await getCloudDoc(cloudId);
+      if (remote.updated_at !== mapping.lastSyncedUpdatedAt) {
+        throw new Error("Remote has changed since last sync — pull first or force push");
+      }
+    }
+    await putCloudDoc(cloudId, local);
+    const after2 = await getCloudDoc(cloudId);
+    await upsertMapping(root2, {
+      ...mapping,
+      lastSyncedUpdatedAt: after2.updated_at,
+      lastSyncedLocalHash: sha1(local)
+    });
+  }
+  async freshCloudPath(title) {
+    const root2 = this.root();
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "untitled";
+    let relPath = `cloud/${slug}.html`;
+    for (let n = 2; ; n++) {
+      try {
+        await node_fs.promises.access(path.join(root2, relPath));
+        relPath = `cloud/${slug}-${n}.html`;
+      } catch {
+        return relPath;
+      }
+    }
+  }
+}
 const vault = new VaultManager();
 const watcher = new VaultWatcher(vault);
 const agents = new AgentManager(vault);
+const sync = new SyncManager(vault);
 function toSummary(record) {
   const { sentCommentIds: _s, ...rest } = record;
   return { ...rest, running: record.running ?? false, busy: record.busy ?? false };
@@ -45482,6 +45674,18 @@ function registerIpcHandlers() {
   electron.ipcMain.handle(
     "agents:listDiscovered",
     async () => (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d)
+  );
+  electron.ipcMain.handle("sync:setApiKey", async (_e, key) => setApiKey(key));
+  electron.ipcMain.handle("sync:hasApiKey", async () => await getApiKey() !== null);
+  electron.ipcMain.handle("sync:list", async () => sync.listWithStatus());
+  electron.ipcMain.handle("sync:pull", async (_e, cloudId, opts) => {
+    const result = await sync.pull(cloudId, opts);
+    broadcast("vault:docsListChanged", vault.listDocs());
+    return result;
+  });
+  electron.ipcMain.handle(
+    "sync:push",
+    async (_e, cloudId, opts) => sync.push(cloudId, opts)
   );
   electron.ipcMain.handle("settings:get", async () => getSettings());
   electron.ipcMain.handle("settings:set", async (_e, patch) => {

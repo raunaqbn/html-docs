@@ -136,6 +136,15 @@ export interface HtmlDocsApi {
     listDiscovered(): Promise<DiscoveredSessionSummary[]>
     onEvent(cb: (e: { localId: string; event: AgentUiEvent }) => void): Unsubscribe
   }
+  sync: {
+    /** Store (or clear with '') the hdk_ API key via safeStorage. */
+    setApiKey(key: string): Promise<void>
+    hasApiKey(): Promise<boolean>
+    /** Cloud docs merged with local sync state. */
+    list(): Promise<CloudDocViewSummary[]>
+    pull(cloudId: string, opts?: { force?: boolean }): Promise<{ relPath: string }>
+    push(cloudId: string, opts?: { force?: boolean }): Promise<void>
+  }
   settings: {
     get(): Promise<AppSettings>
     set(patch: Partial<AppSettings>): Promise<void>
@@ -144,6 +153,24 @@ export interface HtmlDocsApi {
     /** Smoke-test flags wired from env vars; all false in normal runs. */
     flags(): Promise<{ autoOpenFirstDoc: boolean }>
   }
+}
+
+export type CloudSyncStatus =
+  | 'not-pulled'
+  | 'in-sync'
+  | 'local-changes'
+  | 'remote-changes'
+  | 'conflict'
+  | 'missing-local'
+
+export interface CloudDocViewSummary {
+  id: string
+  title: string
+  updated_at: string
+  visibility: string
+  published_slug: string | null
+  status: CloudSyncStatus
+  relPath: string | null
 }
 
 export type AgentPermissionMode = 'plan' | 'default' | 'acceptEdits' | 'bypassPermissions'

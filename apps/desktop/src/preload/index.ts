@@ -72,6 +72,13 @@ const api: HtmlDocsApi = {
     listDiscovered: () => ipcRenderer.invoke('agents:listDiscovered'),
     onEvent: (cb) => subscribe('agents:event', cb),
   },
+  sync: {
+    setApiKey: (key) => ipcRenderer.invoke('sync:setApiKey', key),
+    hasApiKey: () => ipcRenderer.invoke('sync:hasApiKey'),
+    list: () => ipcRenderer.invoke('sync:list'),
+    pull: (cloudId, opts) => ipcRenderer.invoke('sync:pull', cloudId, opts),
+    push: (cloudId, opts) => ipcRenderer.invoke('sync:push', cloudId, opts),
+  },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:set', patch),

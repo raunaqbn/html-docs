@@ -63,6 +63,62 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // With an agent key and no ?slug=, list the key owner's documents —
+  // powers the desktop app's Cloud section (manual pull/push sync).
+  const bearerKey = extractBearerKey(req)
+  if (bearerKey) {
+    try {
+      const admin = createAdminClient()
+      const { data: keyRow } = await admin
+        .from('agent_api_keys')
+        .select('id, user_id, revoked_at')
+        .eq('key_hash', hashApiKey(bearerKey))
+        .maybeSingle()
+
+      if (!keyRow || keyRow.revoked_at) {
+        return NextResponse.json({ error: 'Invalid or revoked agent key.' }, { status: 403 })
+      }
+
+      void admin
+        .from('agent_api_keys')
+        .update({ last_used_at: new Date().toISOString() })
+        .eq('id', keyRow.id)
+
+      const limit = Math.min(
+        Math.max(parseInt(req.nextUrl.searchParams.get('limit') ?? '100', 10) || 100, 1),
+        200,
+      )
+      const offset = Math.max(
+        parseInt(req.nextUrl.searchParams.get('offset') ?? '0', 10) || 0,
+        0,
+      )
+
+      const { data: docs, error } = await admin
+        .from('documents')
+        .select('id, title, updated_at, visibility, published_slug, share_token')
+        .eq('owner_id', keyRow.user_id)
+        .order('updated_at', { ascending: false })
+        .range(offset, offset + limit - 1)
+      if (error) throw error
+
+      return NextResponse.json({
+        docs: (docs ?? []).map((d) => ({
+          id: d.id,
+          title: d.title,
+          updated_at: d.updated_at,
+          visibility: d.visibility,
+          published_slug: d.published_slug,
+          token: d.share_token,
+        })),
+        limit,
+        offset,
+      })
+    } catch (error) {
+      console.error('[v1/docs] list failed:', error)
+      return NextResponse.json({ error: 'Failed to list documents.' }, { status: 500 })
+    }
+  }
+
   return NextResponse.json(USAGE)
 }
 

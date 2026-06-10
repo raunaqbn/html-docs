@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bot } from 'lucide-react'
+import { Bot, Cloud } from 'lucide-react'
 import type { VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { EditorScreen } from '../editor/editor-screen'
 import { ChatPanel } from '../chat/chat-panel'
+import { CloudScreen } from './cloud'
 
 /** Group flat relPaths into a one-level folder tree for the sidebar. */
 function groupByFolder(docs: VaultDocMeta[]): Map<string, VaultDocMeta[]> {
@@ -28,6 +29,7 @@ export function Workspace({
 }) {
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [showChat, setShowChat] = useState(false)
+  const [showCloud, setShowCloud] = useState(false)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -103,6 +105,12 @@ export function Workspace({
             + New document
           </button>
           <button
+            onClick={() => setShowCloud(true)}
+            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
+          >
+            <Cloud size={12} /> Cloud
+          </button>
+          <button
             onClick={onSwitchVault}
             className="w-full rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
           >
@@ -112,7 +120,15 @@ export function Workspace({
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        {activeDocId ? (
+        {showCloud ? (
+          <CloudScreen
+            onOpenDoc={(docId) => {
+              setActiveDocId(docId)
+              setShowCloud(false)
+            }}
+            onClose={() => setShowCloud(false)}
+          />
+        ) : activeDocId ? (
           <EditorScreen key={activeDocId} docId={activeDocId} />
         ) : (
           <div className="titlebar-drag relative flex flex-1 items-center justify-center text-sm text-muted-foreground">

@@ -52,6 +52,13 @@ const api = {
     listDiscovered: () => electron.ipcRenderer.invoke("agents:listDiscovered"),
     onEvent: (cb) => subscribe("agents:event", cb)
   },
+  sync: {
+    setApiKey: (key) => electron.ipcRenderer.invoke("sync:setApiKey", key),
+    hasApiKey: () => electron.ipcRenderer.invoke("sync:hasApiKey"),
+    list: () => electron.ipcRenderer.invoke("sync:list"),
+    pull: (cloudId, opts) => electron.ipcRenderer.invoke("sync:pull", cloudId, opts),
+    push: (cloudId, opts) => electron.ipcRenderer.invoke("sync:push", cloudId, opts)
+  },
   settings: {
     get: () => electron.ipcRenderer.invoke("settings:get"),
     set: (patch) => electron.ipcRenderer.invoke("settings:set", patch)
