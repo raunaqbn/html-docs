@@ -1,0 +1,32 @@
+appId: com.htmldocs.desktop
+productName: HTML Docs
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - out/main/**
+
+mac:
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  # Signing/notarization needs Apple credentials — enable when available:
+  # hardenedRuntime, gatekeeperAssess, notarize, identity.
+  identity: null
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+linux:
+  target:
+    - AppImage
+
+npmRebuild: false
