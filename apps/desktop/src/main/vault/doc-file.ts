@@ -44,6 +44,39 @@ function detectIsBlank(html: string): boolean {
   return /class=["'][^"']*blank-doc[^"']*["']/i.test(html)
 }
 
+// ── Asset URL mapping ────────────────────────────────────────────────────
+// Vault files stay portable: image srcs are written as paths relative to
+// the document (e.g. "assets/x.png"), so the folder opens fine in any
+// browser. The renderer can't load those (its page origin is localhost in
+// dev / app file in prod), so on READ we rewrite them to vault:// URLs
+// served by the protocol handler in main/index.ts, and on WRITE we map
+// them back. vault://doc/<relpath-from-vault-root>.
+
+const SRC_ATTR_RE = /(\s(?:src|href|poster))=("|')([^"']+)\2/gi
+const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:|^\/\/|^#|^\//i
+
+export function toDisplayUrls(html: string, docRelPath: string): string {
+  const docDir = path.posix.dirname(docRelPath.split(path.sep).join('/'))
+  return html.replace(SRC_ATTR_RE, (full, attr, quote, value) => {
+    if (HAS_SCHEME_RE.test(value)) return full
+    // href="page.html" style relative links keep working via the same
+    // mapping — the protocol handler serves any vault file.
+    const joined = path.posix.normalize(docDir === '.' ? value : `${docDir}/${value}`)
+    if (joined.startsWith('..')) return full // escapes the vault — leave it
+    return `${attr}=${quote}vault://doc/${joined}${quote}`
+  })
+}
+
+export function toPortableUrls(html: string, docRelPath: string): string {
+  const docDir = path.posix.dirname(docRelPath.split(path.sep).join('/'))
+  return html.replace(SRC_ATTR_RE, (full, attr, quote, value) => {
+    if (!value.startsWith('vault://doc/')) return full
+    const vaultRel = value.slice('vault://doc/'.length)
+    const rel = path.posix.relative(docDir === '.' ? '' : docDir, vaultRel)
+    return `${attr}=${quote}${rel}${quote}`
+  })
+}
+
 export async function readVaultDoc(
   vaultRoot: string,
   relPath: string,
@@ -53,8 +86,13 @@ export async function readVaultDoc(
   const [raw, stat] = await Promise.all([fs.readFile(abs, 'utf8'), fs.stat(abs)])
 
   // Local vault files are the user's own documents — trust their inline
-  // scripts, same posture as redetectRegions on owned web docs.
-  const { shellHtml, regions } = parseHtml(raw, { allowInlineScripts: true })
+  // scripts (same posture as redetectRegions on owned web docs). Files we
+  // saved have regions inlined under data-editable-region attributes, so
+  // re-collect them under their stable keys.
+  const { shellHtml, regions } = parseHtml(toDisplayUrls(raw, relPath), {
+    allowInlineScripts: true,
+    recollectExistingRegions: true,
+  })
 
   return {
     docId,
@@ -65,4 +103,11 @@ export async function readVaultDoc(
     mtimeMs: stat.mtimeMs,
     isBlank: detectIsBlank(raw),
   }
+}
+
+/** Atomic write: tmp file + rename so a crash never leaves a torn doc. */
+export async function atomicWrite(absPath: string, content: string): Promise<void> {
+  const tmp = `${absPath}.htmldocs-tmp~`
+  await fs.writeFile(tmp, content, 'utf8')
+  await fs.rename(tmp, absPath)
 }

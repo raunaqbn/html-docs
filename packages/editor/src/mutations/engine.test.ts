@@ -330,3 +330,27 @@ test('stripCommentHighlights leaves nested non-comment marks alone', () => {
   const html = 'a <mark class="other">keep</mark> b <mark class="x comment-highlight y">strip</mark>'
   assert.equal(stripCommentHighlights(html), 'a <mark class="other">keep</mark> b strip')
 })
+
+test('parser round-trip: reconstruct → reparse preserves region keys and content', async () => {
+  const { parseHtml, reconstructHtml } = await import('../parser/html-parser')
+  const first = parseHtml(
+    '<html><head><title>T</title></head><body><h1>Hello</h1><p>World <b>bold</b></p><hr></body></html>',
+  )
+  const keys = Object.keys(first.regions)
+  assert.ok(keys.length >= 2)
+
+  const full = reconstructHtml(first.shellHtml, first.regions)
+  const second = parseHtml(full, { recollectExistingRegions: true })
+  assert.deepEqual(
+    Object.fromEntries(keys.map((k) => [k, second.regions[k]])),
+    first.regions,
+    'every original key survives with identical content',
+  )
+  // And the shell is placeholder-form again
+  for (const k of keys) assert.ok(second.shellHtml.includes(`{{${k}}}`))
+  // Idempotent: round-trip a second time
+  const third = parseHtml(reconstructHtml(second.shellHtml, second.regions), {
+    recollectExistingRegions: true,
+  })
+  assert.deepEqual(third.regions, second.regions)
+})

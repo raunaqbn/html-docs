@@ -87,6 +87,19 @@ export function Workspace({
         </nav>
         <div className="border-t border-border p-2">
           <button
+            onClick={() => {
+              const title = prompt('Document title')
+              if (title) {
+                void window.htmldocs.vault
+                  .createDoc({ title })
+                  .then((meta) => setActiveDocId(meta.docId))
+              }
+            }}
+            className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-accent hover:bg-muted"
+          >
+            + New document
+          </button>
+          <button
             onClick={onSwitchVault}
             className="w-full rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
           >

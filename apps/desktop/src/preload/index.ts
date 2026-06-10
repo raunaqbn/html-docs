@@ -24,9 +24,26 @@ const api: HtmlDocsApi = {
     open: (path: string) => ipcRenderer.invoke('vault:open', path),
     listDocs: () => ipcRenderer.invoke('vault:listDocs'),
     readDoc: (docId: string) => ipcRenderer.invoke('vault:readDoc', docId),
+    saveRegion: (docId, regionKey, content) =>
+      ipcRenderer.invoke('vault:saveRegion', docId, regionKey, content),
+    applyStructural: (docId, op) => ipcRenderer.invoke('vault:applyStructural', docId, op),
+    updateTitle: (docId, title) => ipcRenderer.invoke('vault:updateTitle', docId, title),
+    createDoc: (opts) => ipcRenderer.invoke('vault:createDoc', opts),
+    deleteDoc: (docId) => ipcRenderer.invoke('vault:deleteDoc', docId),
+    saveImage: (docId, bytes, ext) => ipcRenderer.invoke('vault:saveImage', docId, bytes, ext),
+    restoreSnapshot: (docId, snapshot) =>
+      ipcRenderer.invoke('vault:restoreSnapshot', docId, snapshot),
     onDocsListChanged: (cb: (docs: VaultDocMeta[]) => void) =>
       subscribe('vault:docsListChanged', cb),
     onDocChanged: (cb: (e: DocChangedEvent) => void) => subscribe('vault:docChanged', cb),
+  },
+  versions: {
+    list: (docId) => ipcRenderer.invoke('versions:list', docId),
+    create: (docId, name) => ipcRenderer.invoke('versions:create', docId, name),
+    restore: (docId, versionId) => ipcRenderer.invoke('versions:restore', docId, versionId),
+    rename: (docId, versionId, name) =>
+      ipcRenderer.invoke('versions:rename', docId, versionId, name),
+    remove: (docId, versionId) => ipcRenderer.invoke('versions:remove', docId, versionId),
   },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),

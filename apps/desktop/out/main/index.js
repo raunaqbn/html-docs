@@ -23,7 +23,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 const electron = require("electron");
 const path = require("node:path");
+const require$$1$4 = require("node:url");
 const node_fs = require("node:fs");
+const require$$2$4 = require("node:crypto");
 const require$$0$4 = require("node:stream");
 const require$$0$1 = require("buffer");
 const require$$1$2 = require("string_decoder");
@@ -39,15 +41,14 @@ const require$$0$7 = require("node:buffer");
 const require$$3$2 = require("node:zlib");
 const require$$5$2 = require("node:perf_hooks");
 const require$$8 = require("node:util/types");
-const require$$2$4 = require("node:crypto");
 const require$$1$3 = require("node:sqlite");
 const require$$2$3 = require("node:worker_threads");
-const require$$1$4 = require("node:url");
 const require$$1$5 = require("node:async_hooks");
 const require$$1$6 = require("node:console");
 const require$$0$8 = require("node:fs/promises");
 const require$$2$5 = require("node:timers");
 const require$$1$7 = require("node:dns");
+const chokidar = require("chokidar");
 const defaultOpts$2 = {
   _useHtmlParser2: false
 };
@@ -36581,7 +36582,7 @@ function requireResponse() {
   const assert = require$$0$3;
   const { isomorphicEncode, serializeJavascriptValueToJSONString } = requireInfra();
   const textEncoder = new TextEncoder("utf-8");
-  class Response {
+  class Response2 {
     /** @type {Headers} */
     #headers;
     #state;
@@ -36647,12 +36648,12 @@ function requireResponse() {
     }
     // Returns response’s type, e.g., "cors".
     get type() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#state.type;
     }
     // Returns response’s URL, if it has one; otherwise the empty string.
     get url() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       const urlList = this.#state.urlList;
       const url = urlList[urlList.length - 1] ?? null;
       if (url === null) {
@@ -36662,40 +36663,40 @@ function requireResponse() {
     }
     // Returns whether response was obtained through a redirect.
     get redirected() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#state.urlList.length > 1;
     }
     // Returns response’s status.
     get status() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#state.status;
     }
     // Returns whether response’s status is an ok status.
     get ok() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#state.status >= 200 && this.#state.status <= 299;
     }
     // Returns response’s status message.
     get statusText() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#state.statusText;
     }
     // Returns response’s headers as Headers.
     get headers() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#headers;
     }
     get body() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return this.#state.body ? this.#state.body.stream : null;
     }
     get bodyUsed() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       return !!this.#state.body && util2.isDisturbed(this.#state.body.stream);
     }
     // Returns a clone of response.
     clone() {
-      webidl.brandCheck(this, Response);
+      webidl.brandCheck(this, Response2);
       if (bodyUnusable(this.#state)) {
         throw webidl.errors.exception({
           header: "Response.clone",
@@ -36753,13 +36754,13 @@ function requireResponse() {
       response2.#state = newState;
     }
   }
-  const { getResponseHeaders, setResponseHeaders, getResponseState, setResponseState } = Response;
-  Reflect.deleteProperty(Response, "getResponseHeaders");
-  Reflect.deleteProperty(Response, "setResponseHeaders");
-  Reflect.deleteProperty(Response, "getResponseState");
-  Reflect.deleteProperty(Response, "setResponseState");
-  mixinBody(Response, getResponseState);
-  Object.defineProperties(Response.prototype, {
+  const { getResponseHeaders, setResponseHeaders, getResponseState, setResponseState } = Response2;
+  Reflect.deleteProperty(Response2, "getResponseHeaders");
+  Reflect.deleteProperty(Response2, "setResponseHeaders");
+  Reflect.deleteProperty(Response2, "getResponseState");
+  Reflect.deleteProperty(Response2, "setResponseState");
+  mixinBody(Response2, getResponseState);
+  Object.defineProperties(Response2.prototype, {
     type: kEnumerableProperty,
     url: kEnumerableProperty,
     status: kEnumerableProperty,
@@ -36775,7 +36776,7 @@ function requireResponse() {
       configurable: true
     }
   });
-  Object.defineProperties(Response, {
+  Object.defineProperties(Response2, {
     json: kEnumerableProperty,
     redirect: kEnumerableProperty,
     error: kEnumerableProperty
@@ -36908,7 +36909,7 @@ function requireResponse() {
     }
   }
   function fromInnerResponse(innerResponse, guard) {
-    const response2 = new Response(kConstruct);
+    const response2 = new Response2(kConstruct);
     setResponseState(response2, innerResponse);
     const headers2 = new Headers(kConstruct);
     setResponseHeaders(response2, headers2);
@@ -36962,14 +36963,14 @@ function requireResponse() {
       converter: webidl.converters.HeadersInit
     }
   ]);
-  webidl.is.Response = webidl.util.MakeTypeAssertion(Response);
+  webidl.is.Response = webidl.util.MakeTypeAssertion(Response2);
   response = {
     isNetworkError,
     makeNetworkError,
     makeResponse,
     makeAppropriateNetworkError,
     filterResponse,
-    Response,
+    Response: Response2,
     cloneResponse,
     fromInnerResponse,
     getResponseState
@@ -43508,6 +43509,28 @@ function parseHtml(rawHtml, options) {
   const isInsideSkipParent = ($el) => {
     return $el.parents(skipParentsSelector).length > 0;
   };
+  {
+    $2("[data-editable-region]").each((_, el) => {
+      const $el = $2(el);
+      const key = $el.attr("data-editable-region");
+      if (!key) return;
+      const innerHtml = $el.html() ?? "";
+      if (innerHtml.trim() === `{{${key}}}`) {
+        regions[key] = regions[key] ?? "";
+        return;
+      }
+      if (!innerHtml.trim()) {
+        regions[key] = "";
+        const tag = ($el.prop("tagName") ?? "").toLowerCase();
+        if (tag !== "hr" && tag !== "iframe" && tag !== "img" && tag !== "br") {
+          $el.html(`{{${key}}}`);
+        }
+        return;
+      }
+      regions[key] = innerHtml;
+      $el.html(`{{${key}}}`);
+    });
+  }
   $2("pre").each((_, el) => {
     const $el = $2(el);
     if ($el.attr("data-editable-region")) return;
@@ -43568,6 +43591,11 @@ function parseHtml(rawHtml, options) {
     regions
   };
 }
+function reconstructHtml(shellHtml, regions) {
+  return shellHtml.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
+    return key in regions ? regions[key] : match;
+  });
+}
 function extractTitle(html2) {
   const titleMatch = html2.match(/<title[^>]*>([^<]*)<\/title>/i);
   if (titleMatch?.[1]) {
@@ -43579,6 +43607,559 @@ function extractTitle(html2) {
   }
   return "Untitled Document";
 }
+const BLOCK_TYPES = [
+  {
+    id: "text",
+    label: "Text",
+    description: "Just start writing with plain text.",
+    icon: "📝",
+    tag: "p",
+    keywords: ["text", "paragraph", "plain", "p"]
+  },
+  {
+    id: "h1",
+    label: "Heading 1",
+    description: "Big section heading.",
+    icon: "H₁",
+    shortcut: "#",
+    tag: "h1",
+    keywords: ["h1", "heading", "title", "large"]
+  },
+  {
+    id: "h2",
+    label: "Heading 2",
+    description: "Medium section heading.",
+    icon: "H₂",
+    shortcut: "##",
+    tag: "h2",
+    keywords: ["h2", "heading", "subtitle"]
+  },
+  {
+    id: "h3",
+    label: "Heading 3",
+    description: "Small section heading.",
+    icon: "H₃",
+    shortcut: "###",
+    tag: "h3",
+    keywords: ["h3", "heading"]
+  },
+  {
+    id: "bullet",
+    label: "Bulleted list",
+    description: "A simple bulleted list.",
+    icon: "•",
+    shortcut: "-",
+    tag: "li",
+    wrap: "ul",
+    keywords: ["bullet", "list", "ul", "unordered"]
+  },
+  {
+    id: "numbered",
+    label: "Numbered list",
+    description: "A list with numbering.",
+    icon: "1.",
+    shortcut: "1.",
+    tag: "li",
+    wrap: "ol",
+    keywords: ["numbered", "list", "ol", "ordered"]
+  },
+  {
+    id: "quote",
+    label: "Quote",
+    description: "Capture a quote.",
+    icon: "❝",
+    shortcut: ">",
+    tag: "blockquote",
+    keywords: ["quote", "blockquote", "citation"]
+  },
+  {
+    id: "divider",
+    label: "Divider",
+    description: "Visual separator between blocks.",
+    icon: "—",
+    shortcut: "---",
+    tag: "hr",
+    keywords: ["divider", "hr", "separator", "rule", "line"],
+    insertOnly: true
+  },
+  {
+    id: "callout",
+    label: "Callout",
+    description: "Make a tip, note, or warning stand out.",
+    icon: "💡",
+    tag: "aside",
+    className: "callout",
+    keywords: ["callout", "note", "tip", "warning", "aside"]
+  },
+  {
+    id: "todo",
+    label: "To-do list",
+    description: "Track tasks with a checkbox.",
+    icon: "☑",
+    shortcut: "[]",
+    tag: "div",
+    className: "todo",
+    // Checkbox is contenteditable=false so the user can't backspace it
+    // out of existence (issue 7c). The trailing <span> is the actual
+    // editable surface — block-keymap focuses it directly so the cursor
+    // lands AFTER the checkbox, not before it (issue 7a).
+    initialContent: '<input type="checkbox" contenteditable="false" /><span></span>',
+    keywords: ["todo", "task", "checkbox", "check"]
+  },
+  {
+    id: "code",
+    label: "Code",
+    description: "Code snippet with syntax highlighting.",
+    icon: "</>",
+    shortcut: "```",
+    tag: "pre",
+    initialContent: '<code class="language-plaintext"></code>',
+    keywords: ["code", "snippet", "pre", "block"]
+  },
+  {
+    id: "image",
+    label: "Image",
+    description: "Embed an image by URL.",
+    icon: "🖼",
+    tag: "figure",
+    keywords: ["image", "img", "picture", "photo"],
+    insertOnly: true
+  },
+  {
+    id: "embed",
+    label: "Embed",
+    description: "Embed a webpage or video by URL.",
+    icon: "🌐",
+    tag: "iframe",
+    keywords: ["embed", "iframe", "video", "youtube"],
+    insertOnly: true
+  },
+  {
+    id: "table",
+    label: "Table",
+    description: "Add a simple table.",
+    icon: "▦",
+    tag: "table",
+    keywords: ["table", "grid", "spreadsheet", "rows", "columns"],
+    insertOnly: true,
+    noConvert: true,
+    initialContent: "<thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody>"
+  }
+];
+function newRegionKey() {
+  return `region-${globalThis.crypto.randomUUID().slice(0, 8)}`;
+}
+function escapeHtml(value) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function appendInlineStyle(el, decl) {
+  const existing = (el.attr("style") ?? "").trim();
+  const next2 = existing ? existing.endsWith(";") ? `${existing} ${decl}` : `${existing}; ${decl}` : decl;
+  el.attr("style", next2);
+}
+function stripCommentHighlights(html2) {
+  return html2.replace(
+    /<mark\b[^>]*\bclass\s*=\s*["'][^"']*\bcomment-highlight\b[^"']*["'][^>]*>([\s\S]*?)<\/mark>/gi,
+    "$1"
+  );
+}
+function stripWrappingSpan(html2) {
+  const trimmed = html2.trim();
+  const match = trimmed.match(/^<span[^>]*>([\s\S]*)<\/span>$/i);
+  if (match) return match[1];
+  return html2;
+}
+function buildBlockHtml(blockTypeId, regionKey, innerContent, mediaUrl) {
+  const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId);
+  if (!blockType) throw new Error(`Unknown block type: ${blockTypeId}`);
+  const { tag, className, wrap: wrap2 } = blockType;
+  const classAttr = className ? ` class="${className}"` : "";
+  if (tag === "hr") {
+    return `<hr data-editable-region="${regionKey}" />`;
+  }
+  if (blockTypeId === "image") {
+    return `<figure data-editable-region="${regionKey}"${classAttr}>{{${regionKey}}}</figure>`;
+  }
+  if (blockTypeId === "embed") {
+    const src = mediaUrl ? escapeHtml(mediaUrl) : "about:blank";
+    return `<iframe data-editable-region="${regionKey}" src="${src}" loading="lazy" allowfullscreen></iframe>`;
+  }
+  const inner = `{{${regionKey}}}`;
+  const el = `<${tag} data-editable-region="${regionKey}"${classAttr}>${inner}</${tag}>`;
+  return wrap2 ? `<${wrap2}>${el}</${wrap2}>` : el;
+}
+const MAX_INDENT = 3;
+function ok(effects) {
+  return {
+    updateRegions: {},
+    insertRegions: {},
+    deleteRegionKeys: [],
+    ...effects,
+    ok: true
+  };
+}
+function applyStructuralOp(shellHtml, op) {
+  try {
+    switch (op.kind) {
+      case "duplicate":
+        return applyDuplicate(shellHtml, op);
+      case "insertEmpty":
+        return applyInsertEmpty(shellHtml, op);
+      case "insertBlockAfter":
+        return applyInsertBlock(shellHtml, op.afterRegionKey, op.blockTypeId, op.mediaUrl);
+      case "commitSlashInsertAfter":
+        return applyCommitSlashInsert(shellHtml, op);
+      case "upgradeToDivWrapper":
+        return applyUpgradeToDiv(shellHtml, op);
+      case "convertType":
+        return applyConvertType(shellHtml, op);
+      case "move":
+        return applyMove(shellHtml, op);
+      case "moveToSibling":
+        return applyMoveToSibling(shellHtml, op);
+      case "split":
+        return applySplit(shellHtml, op);
+      case "mergePrevious":
+        return applyMergePrevious(shellHtml, op);
+      case "indent":
+        return applyIndent(shellHtml, op);
+      case "delete":
+        return applyDelete(shellHtml, op);
+    }
+  } catch (error) {
+    return { ok: false, error: error.message ?? "Mutation failed" };
+  }
+}
+function applyDuplicate(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const original = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (original.length === 0) {
+    return { ok: false, error: "Region not found in document" };
+  }
+  const newKey = newRegionKey();
+  const clone2 = original.clone();
+  clone2.attr("data-editable-region", newKey);
+  clone2.html(`{{${newKey}}}`);
+  appendInlineStyle(clone2, "margin-top: 1em");
+  original.after(clone2);
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    insertRegions: { [newKey]: op.sourceContent },
+    newRegionKey: newKey,
+    newRegionContent: op.sourceContent
+  });
+}
+function applyInsertEmpty(shellHtml, op) {
+  const tagName = op.tagName ?? "p";
+  const $2 = load(shellHtml, { xml: false });
+  const anchor = $2(`[data-editable-region="${op.afterRegionKey}"]`).first();
+  if (anchor.length === 0) {
+    return { ok: false, error: "Anchor region not found" };
+  }
+  const newKey = op.clientKey ?? newRegionKey();
+  const newEl = $2(
+    `<${tagName} data-editable-region="${newKey}" style="margin-top: 1em">{{${newKey}}}</${tagName}>`
+  );
+  anchor.after(newEl);
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    insertRegions: { [newKey]: "" },
+    newRegionKey: newKey,
+    newRegionContent: ""
+  });
+}
+function applyInsertBlock(shellHtml, afterRegionKey, blockTypeId, mediaUrl, preUpdateRegions) {
+  const $2 = load(shellHtml, { xml: false });
+  const anchor = $2(`[data-editable-region="${afterRegionKey}"]`).first();
+  if (anchor.length === 0) {
+    return { ok: false, error: "Anchor region not found" };
+  }
+  const blockType = BLOCK_TYPES.find((b) => b.id === blockTypeId);
+  if (!blockType) {
+    return { ok: false, error: `Unknown block type: ${blockTypeId}` };
+  }
+  const newKey = newRegionKey();
+  const snippetHtml = buildBlockHtml(blockTypeId, newKey, "", mediaUrl);
+  const $snippet = $2(snippetHtml);
+  if (blockType.wrap) {
+    const wrapTag = blockType.wrap;
+    const anchorList = anchor.closest(wrapTag);
+    if (anchorList.length > 0 && anchor.is("li")) {
+      anchor.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`);
+    } else {
+      anchor.after($snippet);
+    }
+  } else {
+    anchor.after($snippet);
+  }
+  let initialRegionContent = "";
+  if (blockTypeId === "image") {
+    initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? "")}" alt="" />`;
+  } else if (blockType.initialContent && blockTypeId !== "embed") {
+    initialRegionContent = blockType.initialContent;
+  }
+  let focusKey = newKey;
+  let focusContent = initialRegionContent;
+  let trailKey = null;
+  if (blockType.insertOnly) {
+    trailKey = newRegionKey();
+    const insertedEl = $2(`[data-editable-region="${newKey}"]`).first();
+    if (insertedEl.length > 0) {
+      insertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`);
+      focusKey = trailKey;
+      focusContent = "";
+    } else {
+      trailKey = null;
+    }
+  }
+  const insertRegions = { [newKey]: initialRegionContent };
+  if (trailKey) insertRegions[trailKey] = "";
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    updateRegions: preUpdateRegions ?? {},
+    insertRegions,
+    newRegionKey: focusKey,
+    newRegionContent: focusContent,
+    mediaRegionKey: blockType.insertOnly ? newKey : void 0
+  });
+}
+function applyCommitSlashInsert(shellHtml, op) {
+  const cleanCurrent = stripCommentHighlights(op.currentContent);
+  return applyInsertBlock(shellHtml, op.regionKey, op.blockTypeId, op.mediaUrl, {
+    [op.regionKey]: cleanCurrent
+  });
+}
+function applyUpgradeToDiv(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return { ok: false, error: "Region not found" };
+  }
+  const tag = target.prop("tagName")?.toLowerCase();
+  if (tag !== "p") {
+    return ok({ newHtml: shellHtml, shellChanged: false });
+  }
+  const attrs = target.attr() ?? {};
+  const inner = target.html() ?? "";
+  const attrStr = Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ");
+  target.replaceWith(`<div ${attrStr}>${inner}</div>`);
+  return ok({ newHtml: $2.html(), shellChanged: true });
+}
+function applyConvertType(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return { ok: false, error: "Region not found" };
+  }
+  const blockType = BLOCK_TYPES.find((b) => b.id === op.blockTypeId);
+  if (!blockType) {
+    return { ok: false, error: `Unknown block type: ${op.blockTypeId}` };
+  }
+  const sourceContent = blockType.insertOnly ? "" : op.sourceContent;
+  const newHtmlSnippet = buildBlockHtml(op.blockTypeId, op.regionKey, "", op.mediaUrl);
+  const $new = $2(newHtmlSnippet);
+  const inList = target.closest("ul, ol");
+  const targetIsLi = target.is("li");
+  if (targetIsLi && !blockType.wrap) {
+    const list = inList.first();
+    const listTag = list.prop("tagName")?.toLowerCase() ?? "ul";
+    const followingItems = target.nextAll("li");
+    const trailingList = followingItems.length > 0 ? $2(`<${listTag}></${listTag}>`).append(followingItems) : null;
+    target.remove();
+    list.after($new);
+    if (trailingList) {
+      $new.after(trailingList);
+    }
+    if (list.children("li").length === 0) {
+      list.remove();
+    }
+  } else if (!targetIsLi && blockType.wrap) {
+    target.replaceWith($new);
+  } else {
+    target.replaceWith($new);
+    if (targetIsLi && blockType.wrap) {
+      const list = $new.closest("ul, ol");
+      if (list.length && list.prop("tagName")?.toLowerCase() !== blockType.wrap) {
+        const newListTag = blockType.wrap;
+        list.replaceWith(`<${newListTag}>${list.html() ?? ""}</${newListTag}>`);
+      }
+    }
+  }
+  let trailKey = null;
+  let focusKey = op.regionKey;
+  if (blockType.insertOnly) {
+    const convertedEl = $2(`[data-editable-region="${op.regionKey}"]`).first();
+    if (convertedEl.length > 0) {
+      trailKey = newRegionKey();
+      convertedEl.after(`<p data-editable-region="${trailKey}">{{${trailKey}}}</p>`);
+      focusKey = trailKey;
+    }
+  }
+  const updateRegions = {};
+  let resultContent = blockType.insertOnly ? blockType.initialContent || "" : sourceContent || blockType.initialContent || "";
+  if (op.blockTypeId === "image") {
+    resultContent = `<img src="${escapeHtml(op.mediaUrl ?? "")}" alt="" />`;
+    updateRegions[op.regionKey] = resultContent;
+  } else if (blockType.insertOnly && blockType.initialContent) {
+    resultContent = blockType.initialContent;
+    updateRegions[op.regionKey] = resultContent;
+  } else if (blockType.insertOnly) {
+    resultContent = "";
+    updateRegions[op.regionKey] = "";
+  } else if (blockType.initialContent && !sourceContent) {
+    resultContent = blockType.initialContent;
+    updateRegions[op.regionKey] = blockType.initialContent;
+  }
+  const insertRegions = {};
+  if (trailKey) insertRegions[trailKey] = "";
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    updateRegions,
+    insertRegions,
+    newRegionKey: focusKey,
+    newRegionContent: blockType.insertOnly ? "" : resultContent,
+    mediaRegionKey: blockType.insertOnly ? op.regionKey : void 0
+  });
+}
+function applyMove(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return { ok: false, error: "Region not found" };
+  }
+  const swapTarget = op.direction === "up" ? target.prevAll("[data-editable-region]").first() : target.nextAll("[data-editable-region]").first();
+  if (swapTarget.length === 0) {
+    return { ok: false, error: `Already at the ${op.direction === "up" ? "top" : "bottom"}` };
+  }
+  if (op.direction === "up") {
+    swapTarget.before(target);
+  } else {
+    swapTarget.after(target);
+  }
+  return ok({ newHtml: $2.html(), shellChanged: true });
+}
+function applyMoveToSibling(shellHtml, op) {
+  if (op.regionKey === op.targetRegionKey) {
+    return { ok: false, error: "Cannot move a block relative to itself" };
+  }
+  const $2 = load(shellHtml, { xml: false });
+  const source = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  const target = $2(`[data-editable-region="${op.targetRegionKey}"]`).first();
+  if (source.length === 0) return { ok: false, error: "Block not found" };
+  if (target.length === 0) return { ok: false, error: "Target block not found" };
+  if (source.parent().get(0) !== target.parent().get(0)) {
+    return { ok: false, error: "Can only reorder blocks within the same section" };
+  }
+  if (op.position === "before") {
+    target.before(source);
+  } else {
+    target.after(source);
+  }
+  return ok({ newHtml: $2.html(), shellChanged: true });
+}
+function applySplit(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return { ok: false, error: "Region not found" };
+  }
+  const originalTag = target.prop("tagName")?.toLowerCase() ?? "p";
+  const targetClasses = (target.attr("class") ?? "").split(/\s+/).filter(Boolean);
+  const isTodo = originalTag === "div" && targetClasses.includes("todo");
+  let newTag = originalTag;
+  if (["h1", "h2", "h3", "h4", "h5", "h6", "blockquote"].includes(originalTag)) {
+    newTag = "p";
+  }
+  const newKey = op.newKey ?? newRegionKey();
+  let tailContent = op.tailHtml;
+  if (originalTag === "li") {
+    target.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`);
+  } else if (isTodo) {
+    target.after(`<div data-editable-region="${newKey}" class="todo">{{${newKey}}}</div>`);
+    const todoBlock = BLOCK_TYPES.find((b) => b.id === "todo");
+    tailContent = (todoBlock?.initialContent ?? "") + (op.tailHtml ? `<span>${stripWrappingSpan(op.tailHtml)}</span>` : "");
+    tailContent = tailContent.replace(/<span><\/span><span>/, "<span>");
+  } else {
+    target.after(`<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`);
+  }
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    updateRegions: { [op.regionKey]: op.headHtml },
+    insertRegions: { [newKey]: tailContent },
+    newRegionKey: newKey,
+    newRegionContent: tailContent
+  });
+}
+function applyMergePrevious(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return { ok: false, error: "Region not found" };
+  }
+  const prev2 = target.prevAll("[data-editable-region]").first();
+  if (prev2.length === 0) {
+    return { ok: false, error: "Already at the first block" };
+  }
+  const prevKey = prev2.attr("data-editable-region");
+  if (!prevKey) {
+    return { ok: false, error: "Previous region has no key" };
+  }
+  if (prevKey !== op.prevKey) {
+    return { ok: false, error: "Document changed during merge" };
+  }
+  const caretOffset = op.prevContent.length;
+  const merged = op.prevContent + op.myContent;
+  target.remove();
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    updateRegions: { [prevKey]: merged },
+    deleteRegionKeys: [op.regionKey],
+    mergedIntoKey: prevKey,
+    caretOffset
+  });
+}
+function applyIndent(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return { ok: false, error: "Region not found" };
+  }
+  const tag = target.prop("tagName")?.toLowerCase();
+  const cls = (target.attr("class") ?? "").split(/\s+/);
+  const isTodo = tag === "div" && cls.includes("todo");
+  if (tag !== "li" && !isTodo) {
+    return ok({ newHtml: shellHtml, shellChanged: false });
+  }
+  const current = parseInt(target.attr("data-indent") ?? "0", 10) || 0;
+  const next2 = Math.max(0, Math.min(MAX_INDENT, current + (op.direction === "in" ? 1 : -1)));
+  if (next2 === current) return ok({ newHtml: shellHtml, shellChanged: false });
+  if (next2 === 0) target.removeAttr("data-indent");
+  else target.attr("data-indent", String(next2));
+  return ok({ newHtml: $2.html(), shellChanged: true });
+}
+function applyDelete(shellHtml, op) {
+  const $2 = load(shellHtml, { xml: false });
+  const target = $2(`[data-editable-region="${op.regionKey}"]`).first();
+  if (target.length === 0) {
+    return ok({
+      newHtml: shellHtml,
+      shellChanged: false,
+      deleteRegionKeys: [op.regionKey]
+    });
+  }
+  target.remove();
+  return ok({
+    newHtml: $2.html(),
+    shellChanged: true,
+    deleteRegionKeys: [op.regionKey]
+  });
+}
 const META_RE = /<meta\s+name=["']htmldocs-id["']\s+content=["']([^"']+)["']\s*\/?>/i;
 function extractDocId(html2) {
   const m = html2.match(META_RE);
@@ -43587,13 +44168,50 @@ function extractDocId(html2) {
 function provisionalId(relPath) {
   return `path:${relPath}`;
 }
+function withDocId(html2, docId) {
+  const tag = `<meta name="htmldocs-id" content="${docId}">`;
+  if (META_RE.test(html2)) {
+    return html2.replace(META_RE, tag);
+  }
+  if (/<head[^>]*>/i.test(html2)) {
+    return html2.replace(/<head([^>]*)>/i, `<head$1>
+${tag}`);
+  }
+  if (/<html[^>]*>/i.test(html2)) {
+    return html2.replace(/<html([^>]*)>/i, `<html$1><head>${tag}</head>`);
+  }
+  return `${tag}
+${html2}`;
+}
 function detectIsBlank(html2) {
   return /class=["'][^"']*blank-doc[^"']*["']/i.test(html2);
+}
+const SRC_ATTR_RE = /(\s(?:src|href|poster))=("|')([^"']+)\2/gi;
+const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:|^\/\/|^#|^\//i;
+function toDisplayUrls(html2, docRelPath) {
+  const docDir = path.posix.dirname(docRelPath.split(path.sep).join("/"));
+  return html2.replace(SRC_ATTR_RE, (full, attr2, quote, value) => {
+    if (HAS_SCHEME_RE.test(value)) return full;
+    const joined = path.posix.normalize(docDir === "." ? value : `${docDir}/${value}`);
+    if (joined.startsWith("..")) return full;
+    return `${attr2}=${quote}vault://doc/${joined}${quote}`;
+  });
+}
+function toPortableUrls(html2, docRelPath) {
+  const docDir = path.posix.dirname(docRelPath.split(path.sep).join("/"));
+  return html2.replace(SRC_ATTR_RE, (full, attr2, quote, value) => {
+    if (!value.startsWith("vault://doc/")) return full;
+    const vaultRel = value.slice("vault://doc/".length);
+    const rel = path.posix.relative(docDir === "." ? "" : docDir, vaultRel);
+    return `${attr2}=${quote}${rel}${quote}`;
+  });
 }
 async function readVaultDoc(vaultRoot, relPath, docId) {
   const abs = path.join(vaultRoot, relPath);
   const [raw, stat] = await Promise.all([node_fs.promises.readFile(abs, "utf8"), node_fs.promises.stat(abs)]);
-  const { shellHtml, regions } = parseHtml(raw, { allowInlineScripts: true });
+  const { shellHtml, regions } = parseHtml(toDisplayUrls(raw, relPath), {
+    allowInlineScripts: true
+  });
   return {
     docId,
     relPath,
@@ -43604,28 +44222,129 @@ async function readVaultDoc(vaultRoot, relPath, docId) {
     isBlank: detectIsBlank(raw)
   };
 }
+async function atomicWrite(absPath, content) {
+  const tmp = `${absPath}.htmldocs-tmp~`;
+  await node_fs.promises.writeFile(tmp, content, "utf8");
+  await node_fs.promises.rename(tmp, absPath);
+}
+const MAX_AUTO_VERSIONS = 30;
+function snapshotsEqual(a, b) {
+  if (a.title !== b.title || a.html_content !== b.html_content) return false;
+  if (a.regions.length !== b.regions.length) return false;
+  const norm = (regions) => regions.map((r) => `${r.region_key} ${r.content}`).sort().join("");
+  return norm(a.regions) === norm(b.regions);
+}
+function versionsDir(vaultRoot, docId) {
+  return path.join(vaultRoot, ".htmldocs", "versions", encodeURIComponent(docId));
+}
+async function readAll(vaultRoot, docId) {
+  const dir = versionsDir(vaultRoot, docId);
+  let files;
+  try {
+    files = await node_fs.promises.readdir(dir);
+  } catch {
+    return [];
+  }
+  const versions = [];
+  for (const file of files) {
+    if (!file.endsWith(".json")) continue;
+    try {
+      versions.push(JSON.parse(await node_fs.promises.readFile(path.join(dir, file), "utf8")));
+    } catch {
+    }
+  }
+  versions.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return versions;
+}
+function versionPath(vaultRoot, docId, versionId) {
+  return path.join(versionsDir(vaultRoot, docId), `${versionId}.json`);
+}
+async function listVersions(vaultRoot, docId) {
+  return (await readAll(vaultRoot, docId)).map(({ snapshot: _s, ...meta }) => meta);
+}
+async function getVersionSnapshot(vaultRoot, docId, versionId) {
+  try {
+    const stored = JSON.parse(
+      await node_fs.promises.readFile(versionPath(vaultRoot, docId, versionId), "utf8")
+    );
+    return stored.snapshot;
+  } catch {
+    return null;
+  }
+}
+async function createVersion(vaultRoot, docId, snapshot, opts = {}) {
+  const existing = await readAll(vaultRoot, docId);
+  if (!opts.name && existing[0] && snapshotsEqual(existing[0].snapshot, snapshot)) {
+    return null;
+  }
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const stored = {
+    id,
+    name: opts.name ?? null,
+    created_at: (/* @__PURE__ */ new Date()).toISOString(),
+    author_type: opts.authorType ?? "human",
+    agent_name: opts.agentName ?? null,
+    snapshot
+  };
+  const dir = versionsDir(vaultRoot, docId);
+  await node_fs.promises.mkdir(dir, { recursive: true });
+  await node_fs.promises.writeFile(versionPath(vaultRoot, docId, id), JSON.stringify(stored), "utf8");
+  const all = [stored, ...existing];
+  const unnamed = all.filter((v) => v.name === null);
+  for (const victim of unnamed.slice(MAX_AUTO_VERSIONS)) {
+    if (victim.id === all[0].id) continue;
+    await node_fs.promises.rm(versionPath(vaultRoot, docId, victim.id), { force: true });
+  }
+  const { snapshot: _s, ...meta } = stored;
+  return meta;
+}
+async function renameVersion(vaultRoot, docId, versionId, name) {
+  const file = versionPath(vaultRoot, docId, versionId);
+  const stored = JSON.parse(await node_fs.promises.readFile(file, "utf8"));
+  stored.name = name;
+  await node_fs.promises.writeFile(file, JSON.stringify(stored), "utf8");
+}
+async function removeVersion(vaultRoot, docId, versionId) {
+  await node_fs.promises.rm(versionPath(vaultRoot, docId, versionId), { force: true });
+}
 const SKIP_DIRS = /* @__PURE__ */ new Set([".htmldocs", "node_modules", ".git"]);
+const WRITE_DEBOUNCE_MS = 1e3;
+const VERSION_IDLE_MS = 3e4;
 class VaultManager {
   constructor() {
     this.root = null;
     this.index = /* @__PURE__ */ new Map();
     this.metaCache = /* @__PURE__ */ new Map();
+    this.models = /* @__PURE__ */ new Map();
+    this.writeTimers = /* @__PURE__ */ new Map();
+    this.versionTimers = /* @__PURE__ */ new Map();
+    this.lastWrittenHash = /* @__PURE__ */ new Map();
+    this.events = null;
+    this.pendingRemovals = /* @__PURE__ */ new Map();
+  }
+  setEvents(events2) {
+    this.events = events2;
   }
   get rootPath() {
     return this.root;
   }
+  isOwnWrite(relPath, content) {
+    return this.lastWrittenHash.get(relPath) === sha1(content);
+  }
   async open(rootPath) {
     const stat = await node_fs.promises.stat(rootPath);
     if (!stat.isDirectory()) throw new Error(`Not a directory: ${rootPath}`);
+    for (const docId of [...this.writeTimers.keys()]) await this.flushWrite(docId);
     this.root = rootPath;
+    this.models.clear();
+    this.lastWrittenHash.clear();
     await this.rescan();
-    return { path: rootPath, docCount: this.index.size };
+    return { path: rootPath, docCount: this.metaCache.size };
   }
   async rescan() {
     if (!this.root) throw new Error("No vault open");
     this.index.clear();
     this.metaCache.clear();
-    const docs = [];
     const walk = async (dir) => {
       const entries = await node_fs.promises.readdir(dir, { withFileTypes: true });
       for (const entry of entries) {
@@ -43639,25 +44358,30 @@ class VaultManager {
         const abs = path.join(dir, entry.name);
         const relPath = path.relative(this.root, abs).split(path.sep).join("/");
         try {
-          const [raw, stat] = await Promise.all([node_fs.promises.readFile(abs, "utf8"), node_fs.promises.stat(abs)]);
-          const docId = extractDocId(raw) ?? provisionalId(relPath);
-          const meta = {
-            docId,
-            relPath,
-            title: extractTitle(raw) || path.basename(relPath, ".html"),
-            mtimeMs: stat.mtimeMs
-          };
-          this.index.set(docId, relPath);
-          this.metaCache.set(relPath, meta);
-          docs.push(meta);
+          await this.indexFile(relPath);
         } catch (err) {
           console.warn(`[vault] skipping unreadable file ${relPath}:`, err);
         }
       }
     };
     await walk(this.root);
-    docs.sort((a, b) => b.mtimeMs - a.mtimeMs);
-    return docs;
+    return this.listDocs();
+  }
+  async indexFile(relPath) {
+    const abs = path.join(this.root, relPath);
+    const [raw, stat] = await Promise.all([node_fs.promises.readFile(abs, "utf8"), node_fs.promises.stat(abs)]);
+    const embedded = extractDocId(raw);
+    const docId = embedded ?? provisionalId(relPath);
+    const meta = {
+      docId,
+      relPath,
+      title: extractTitle(raw) || path.basename(relPath, ".html"),
+      mtimeMs: stat.mtimeMs
+    };
+    this.index.set(docId, relPath);
+    if (embedded) this.index.set(provisionalId(relPath), relPath);
+    this.metaCache.set(relPath, meta);
+    return meta;
   }
   listDocs() {
     return [...this.metaCache.values()].sort((a, b) => b.mtimeMs - a.mtimeMs);
@@ -43666,7 +44390,323 @@ class VaultManager {
     if (!this.root) throw new Error("No vault open");
     const relPath = this.index.get(docId);
     if (!relPath) throw new Error(`Unknown document: ${docId}`);
-    return readVaultDoc(this.root, relPath, docId);
+    const loaded = await readVaultDoc(this.root, relPath, docId);
+    this.models.set(docId, {
+      docId,
+      relPath,
+      shellHtml: loaded.shellHtml,
+      regions: { ...loaded.regions },
+      title: loaded.title,
+      isBlank: loaded.isBlank
+    });
+    return loaded;
+  }
+  model(docId) {
+    const m = this.models.get(docId);
+    if (!m) throw new Error(`Document not open: ${docId}`);
+    return m;
+  }
+  // ── Write pipeline ──────────────────────────────────────────────────
+  saveRegion(docId, regionKey, content) {
+    const m = this.model(docId);
+    m.regions[regionKey] = content;
+    this.scheduleWrite(docId);
+  }
+  scheduleWrite(docId) {
+    clearTimeout(this.writeTimers.get(docId));
+    this.writeTimers.set(
+      docId,
+      setTimeout(() => void this.flushWrite(docId).catch(console.error), WRITE_DEBOUNCE_MS)
+    );
+    this.scheduleVersionCapture(docId);
+  }
+  async flushWrite(docId) {
+    clearTimeout(this.writeTimers.get(docId));
+    this.writeTimers.delete(docId);
+    const m = this.models.get(docId);
+    if (!m || !this.root) return;
+    let full = reconstructHtml(m.shellHtml, m.regions);
+    full = toPortableUrls(full, m.relPath);
+    if (!extractDocId(full)) {
+      const realId = m.docId.startsWith("path:") ? require$$2$4.randomUUID() : m.docId;
+      full = withDocId(full, realId);
+      this.index.set(realId, m.relPath);
+    }
+    const abs = path.join(this.root, m.relPath);
+    this.lastWrittenHash.set(m.relPath, sha1(full));
+    await atomicWrite(abs, full);
+    const meta = this.metaCache.get(m.relPath);
+    if (meta) {
+      meta.mtimeMs = Date.now();
+      meta.title = m.title;
+      this.events?.onDocsListChanged(this.listDocs());
+    }
+  }
+  async applyStructural(docId, op) {
+    const m = this.model(docId);
+    const result = applyStructuralOp(m.shellHtml, op);
+    if (!result.ok) return result;
+    if (result.shellChanged) m.shellHtml = result.newHtml;
+    for (const [key, content] of Object.entries(result.updateRegions)) m.regions[key] = content;
+    for (const [key, content] of Object.entries(result.insertRegions)) m.regions[key] = content;
+    for (const key of result.deleteRegionKeys) delete m.regions[key];
+    await this.flushWrite(docId);
+    this.scheduleVersionCapture(docId);
+    return result;
+  }
+  async updateTitle(docId, title) {
+    const m = this.model(docId);
+    m.title = title;
+    const safe = title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    if (/<title[^>]*>[\s\S]*?<\/title>/i.test(m.shellHtml)) {
+      m.shellHtml = m.shellHtml.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${safe}</title>`);
+    } else if (/<head[^>]*>/i.test(m.shellHtml)) {
+      m.shellHtml = m.shellHtml.replace(/<head([^>]*)>/i, `<head$1><title>${safe}</title>`);
+    }
+    await this.flushWrite(docId);
+  }
+  async restoreSnapshot(docId, snapshot) {
+    const m = this.model(docId);
+    m.shellHtml = snapshot.shellHtml;
+    m.regions = { ...snapshot.regions };
+    m.title = extractTitle(snapshot.shellHtml) || m.title;
+    await this.flushWrite(docId);
+  }
+  async createDoc(opts) {
+    if (!this.root) throw new Error("No vault open");
+    const docId = require$$2$4.randomUUID();
+    const slugBase = opts.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "untitled";
+    const folder = opts.folder?.replace(/^\/+|\/+$/g, "") ?? "";
+    let relPath = folder ? `${folder}/${slugBase}.html` : `${slugBase}.html`;
+    for (let n = 2; this.metaCache.has(relPath); n++) {
+      relPath = folder ? `${folder}/${slugBase}-${n}.html` : `${slugBase}-${n}.html`;
+    }
+    const safe = opts.title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const html2 = blankDocTemplate(safe, docId);
+    const abs = path.join(this.root, relPath);
+    await node_fs.promises.mkdir(path.dirname(abs), { recursive: true });
+    this.lastWrittenHash.set(relPath, sha1(html2));
+    await atomicWrite(abs, html2);
+    const meta = await this.indexFile(relPath);
+    this.events?.onDocsListChanged(this.listDocs());
+    return meta;
+  }
+  async deleteDoc(docId) {
+    if (!this.root) throw new Error("No vault open");
+    const relPath = this.index.get(docId);
+    if (!relPath) return;
+    await node_fs.promises.rm(path.join(this.root, relPath), { force: true });
+    this.forgetPath(relPath);
+    this.events?.onDocsListChanged(this.listDocs());
+  }
+  async saveImage(docId, bytes, ext) {
+    if (!this.root) throw new Error("No vault open");
+    const m = this.model(docId);
+    const safeExt = ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "png";
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+    const docDir = path.posix.dirname(m.relPath);
+    const relAsset = docDir === "." ? `assets/${name}` : `${docDir}/assets/${name}`;
+    const abs = path.join(this.root, relAsset);
+    await node_fs.promises.mkdir(path.dirname(abs), { recursive: true });
+    await node_fs.promises.writeFile(abs, Buffer.from(bytes));
+    return `vault://doc/${relAsset}`;
+  }
+  // ── Versions ────────────────────────────────────────────────────────
+  scheduleVersionCapture(docId) {
+    clearTimeout(this.versionTimers.get(docId));
+    this.versionTimers.set(
+      docId,
+      setTimeout(() => void this.captureVersion(docId).catch(console.error), VERSION_IDLE_MS)
+    );
+  }
+  async captureVersion(docId, opts = {}) {
+    const m = this.models.get(docId);
+    if (!m || !this.root) return null;
+    return createVersion(
+      this.root,
+      this.canonicalId(m),
+      {
+        title: m.title,
+        html_content: m.shellHtml,
+        regions: Object.entries(m.regions).map(([region_key, content]) => ({
+          region_key,
+          content
+        }))
+      },
+      opts
+    );
+  }
+  /** Prefer the embedded UUID over a provisional path id for sidecar keys. */
+  canonicalId(m) {
+    if (!m.docId.startsWith("path:")) return m.docId;
+    for (const [id, rel] of this.index) {
+      if (rel === m.relPath && !id.startsWith("path:")) return id;
+    }
+    return m.docId;
+  }
+  resolveCanonicalId(docId) {
+    const relPath = this.index.get(docId);
+    if (!relPath) return docId;
+    return this.canonicalId({ docId, relPath });
+  }
+  // ── External changes (fed by the watcher) ───────────────────────────
+  async applyExternalChange(relPath) {
+    if (!this.root) return;
+    this.metaCache.get(relPath);
+    let meta;
+    try {
+      meta = await this.indexFile(relPath);
+    } catch {
+      return;
+    }
+    this.events?.onDocsListChanged(this.listDocs());
+    const openId = [...this.models.keys()].find((id) => this.models.get(id).relPath === relPath);
+    if (!openId) return;
+    await this.captureVersion(openId).catch(() => {
+    });
+    const loaded = await readVaultDoc(this.root, relPath, openId);
+    const m = this.models.get(openId);
+    m.shellHtml = loaded.shellHtml;
+    m.regions = { ...loaded.regions };
+    m.title = loaded.title;
+    m.isBlank = loaded.isBlank;
+    this.events?.onDocChanged(openId, loaded, "external");
+  }
+  handleFileAdded(relPath) {
+    void (async () => {
+      const abs = path.join(this.root, relPath);
+      const raw = await node_fs.promises.readFile(abs, "utf8");
+      if (this.isOwnWrite(relPath, raw)) return;
+      const embedded = extractDocId(raw);
+      if (embedded) {
+        const oldRelPath = this.index.get(embedded);
+        if (oldRelPath && oldRelPath !== relPath && this.pendingRemovals.has(oldRelPath)) {
+          clearTimeout(this.pendingRemovals.get(oldRelPath));
+          this.pendingRemovals.delete(oldRelPath);
+          this.movePath(oldRelPath, relPath);
+          await this.indexFile(relPath);
+          this.events?.onDocsListChanged(this.listDocs());
+          const openId = [...this.models.keys()].find(
+            (id) => this.models.get(id).relPath === relPath
+          );
+          if (openId && this.root) {
+            const loaded = await readVaultDoc(this.root, relPath, openId);
+            this.events?.onDocChanged(openId, loaded, "rename");
+          }
+          return;
+        }
+      }
+      await this.indexFile(relPath);
+      this.events?.onDocsListChanged(this.listDocs());
+    })().catch(() => {
+    });
+  }
+  handleFileRemoved(relPath) {
+    clearTimeout(this.pendingRemovals.get(relPath));
+    this.pendingRemovals.set(
+      relPath,
+      setTimeout(() => {
+        this.pendingRemovals.delete(relPath);
+        this.forgetPath(relPath);
+        this.events?.onDocsListChanged(this.listDocs());
+      }, 750)
+    );
+  }
+  movePath(oldRelPath, newRelPath) {
+    this.metaCache.delete(oldRelPath);
+    for (const [id, rel] of [...this.index]) {
+      if (rel === oldRelPath) this.index.set(id, newRelPath);
+    }
+    for (const m of this.models.values()) {
+      if (m.relPath === oldRelPath) m.relPath = newRelPath;
+    }
+    const hash = this.lastWrittenHash.get(oldRelPath);
+    if (hash !== void 0) {
+      this.lastWrittenHash.delete(oldRelPath);
+      this.lastWrittenHash.set(newRelPath, hash);
+    }
+  }
+  forgetPath(relPath) {
+    this.metaCache.delete(relPath);
+    for (const [id, rel] of [...this.index]) {
+      if (rel === relPath) this.index.delete(id);
+    }
+    for (const [id, m] of [...this.models]) {
+      if (m.relPath === relPath) this.models.delete(id);
+    }
+    this.lastWrittenHash.delete(relPath);
+  }
+}
+function sha1(content) {
+  return require$$2$4.createHash("sha1").update(content, "utf8").digest("hex");
+}
+function blankDocTemplate(safeTitle, docId) {
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="htmldocs-id" content="${docId}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${safeTitle}</title>
+<style>
+  body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
+    font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
+    background: #faf9f5; line-height: 1.6; }
+  body.blank-doc h1 { font-family: Georgia, serif; font-size: 2rem; }
+</style>
+</head>
+<body class="blank-doc">
+<h1>${safeTitle}</h1>
+<p></p>
+</body>
+</html>
+`;
+}
+class VaultWatcher {
+  constructor(vault2) {
+    this.vault = vault2;
+    this.watcher = null;
+  }
+  async start(vaultRoot) {
+    await this.stop();
+    this.watcher = chokidar.watch(vaultRoot, {
+      ignored: (p, stats2) => {
+        const base = path.basename(p);
+        if (base.startsWith(".")) return true;
+        if (base.endsWith(".htmldocs-tmp~")) return true;
+        if (stats2?.isFile() && !base.toLowerCase().endsWith(".html")) return true;
+        return false;
+      },
+      ignoreInitial: true,
+      // Editors and agents often write in bursts; wait for quiescence so we
+      // never parse a half-written file.
+      awaitWriteFinish: { stabilityThreshold: 300, pollInterval: 50 }
+    });
+    const rel = (abs) => path.relative(vaultRoot, abs).split(path.sep).join("/");
+    this.watcher.on("change", (abs) => {
+      void (async () => {
+        const relPath = rel(abs);
+        let content;
+        try {
+          content = await node_fs.promises.readFile(abs, "utf8");
+        } catch {
+          return;
+        }
+        if (this.vault.isOwnWrite(relPath, content)) return;
+        await this.vault.applyExternalChange(relPath);
+      })().catch(console.error);
+    });
+    this.watcher.on("add", (abs) => {
+      const relPath = rel(abs);
+      this.vault.handleFileAdded(relPath);
+    });
+    this.watcher.on("unlink", (abs) => {
+      this.vault.handleFileRemoved(rel(abs));
+    });
+  }
+  async stop() {
+    await this.watcher?.close();
+    this.watcher = null;
   }
 }
 const DEFAULTS = {
@@ -43690,6 +44730,16 @@ async function patchSettings(patch) {
   return next2;
 }
 const vault = new VaultManager();
+const watcher = new VaultWatcher(vault);
+function broadcast(channel, payload) {
+  for (const win of electron.BrowserWindow.getAllWindows()) {
+    win.webContents.send(channel, payload);
+  }
+}
+vault.setEvents({
+  onDocsListChanged: (docs) => broadcast("vault:docsListChanged", docs),
+  onDocChanged: (docId, doc, reason) => broadcast("vault:docChanged", { docId, doc, reason })
+});
 function registerIpcHandlers() {
   electron.ipcMain.handle("vault:pick", async () => {
     const result = await electron.dialog.showOpenDialog({
@@ -43701,19 +44751,83 @@ function registerIpcHandlers() {
   });
   electron.ipcMain.handle("vault:open", async (_e, path2) => {
     const info = await vault.open(path2);
+    await watcher.start(path2);
     await patchSettings({ lastVaultPath: path2 });
     return info;
   });
   electron.ipcMain.handle("vault:listDocs", async () => vault.listDocs());
   electron.ipcMain.handle("vault:readDoc", async (_e, docId) => vault.readDoc(docId));
+  electron.ipcMain.handle("vault:saveRegion", async (_e, docId, regionKey, content) => {
+    vault.saveRegion(docId, regionKey, content);
+  });
+  electron.ipcMain.handle(
+    "vault:applyStructural",
+    async (_e, docId, op) => vault.applyStructural(docId, op)
+  );
+  electron.ipcMain.handle(
+    "vault:updateTitle",
+    async (_e, docId, title) => vault.updateTitle(docId, title)
+  );
+  electron.ipcMain.handle(
+    "vault:createDoc",
+    async (_e, opts) => vault.createDoc(opts)
+  );
+  electron.ipcMain.handle("vault:deleteDoc", async (_e, docId) => vault.deleteDoc(docId));
+  electron.ipcMain.handle(
+    "vault:saveImage",
+    async (_e, docId, bytes, ext) => vault.saveImage(docId, bytes, ext)
+  );
+  electron.ipcMain.handle(
+    "vault:restoreSnapshot",
+    async (_e, docId, snapshot) => vault.restoreSnapshot(docId, snapshot)
+  );
+  const requireRoot = () => {
+    const root2 = vault.rootPath;
+    if (!root2) throw new Error("No vault open");
+    return root2;
+  };
+  electron.ipcMain.handle(
+    "versions:list",
+    async (_e, docId) => listVersions(requireRoot(), vault.resolveCanonicalId(docId))
+  );
+  electron.ipcMain.handle(
+    "versions:create",
+    async (_e, docId, name) => vault.captureVersion(docId, { name })
+  );
+  electron.ipcMain.handle("versions:restore", async (_e, docId, versionId) => {
+    const snapshot = await getVersionSnapshot(
+      requireRoot(),
+      vault.resolveCanonicalId(docId),
+      versionId
+    );
+    if (!snapshot) throw new Error("Version not found");
+    await vault.captureVersion(docId);
+    await vault.restoreSnapshot(docId, {
+      shellHtml: snapshot.html_content,
+      regions: Object.fromEntries(snapshot.regions.map((r) => [r.region_key, r.content]))
+    });
+    const doc = await vault.readDoc(docId);
+    broadcast("vault:docChanged", { docId, doc, reason: "external" });
+  });
+  electron.ipcMain.handle(
+    "versions:rename",
+    async (_e, docId, versionId, name) => renameVersion(requireRoot(), vault.resolveCanonicalId(docId), versionId, name)
+  );
+  electron.ipcMain.handle(
+    "versions:remove",
+    async (_e, docId, versionId) => removeVersion(requireRoot(), vault.resolveCanonicalId(docId), versionId)
+  );
   electron.ipcMain.handle("settings:get", async () => getSettings());
-  electron.ipcMain.handle("debug:flags", async () => ({
-    autoOpenFirstDoc: process.env.HTMLDOCS_AUTOOPEN === "1"
-  }));
   electron.ipcMain.handle("settings:set", async (_e, patch) => {
     await patchSettings(patch);
   });
+  electron.ipcMain.handle("debug:flags", async () => ({
+    autoOpenFirstDoc: process.env.HTMLDOCS_AUTOOPEN === "1"
+  }));
 }
+electron.protocol.registerSchemesAsPrivileged([
+  { scheme: "vault", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+]);
 function createWindow() {
   const win = new electron.BrowserWindow({
     width: 1440,
@@ -43744,6 +44858,17 @@ function createWindow() {
   return win;
 }
 electron.app.whenReady().then(() => {
+  electron.protocol.handle("vault", (request2) => {
+    const root2 = vault.rootPath;
+    if (!root2) return new Response("No vault open", { status: 404 });
+    const url = new URL(request2.url);
+    const relPath = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+    const abs = path.normalize(path.join(root2, relPath));
+    if (!abs.startsWith(path.normalize(root2 + path.sep))) {
+      return new Response("Forbidden", { status: 403 });
+    }
+    return electron.net.fetch(require$$1$4.pathToFileURL(abs).toString());
+  });
   registerIpcHandlers();
   const win = createWindow();
   const screenshotPath = process.env.HTMLDOCS_SCREENSHOT;

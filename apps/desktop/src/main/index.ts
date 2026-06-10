@@ -1,6 +1,15 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell, protocol, net } from 'electron'
 import path from 'node:path'
-import { registerIpcHandlers } from './ipc'
+import { pathToFileURL } from 'node:url'
+import { registerIpcHandlers, vault } from './ipc'
+
+// vault://doc/<relpath> serves files from the open vault — lets the
+// renderer load doc-relative images regardless of its own origin
+// (localhost in dev, app bundle in prod) while saved files keep portable
+// relative paths.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'vault', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+])
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -36,6 +45,19 @@ function createWindow(): BrowserWindow {
 }
 
 app.whenReady().then(() => {
+  protocol.handle('vault', (request) => {
+    const root = vault.rootPath
+    if (!root) return new Response('No vault open', { status: 404 })
+    const url = new URL(request.url)
+    // vault://doc/<relpath> — host is 'doc', pathname carries the file.
+    const relPath = decodeURIComponent(url.pathname).replace(/^\/+/, '')
+    const abs = path.normalize(path.join(root, relPath))
+    if (!abs.startsWith(path.normalize(root + path.sep))) {
+      return new Response('Forbidden', { status: 403 })
+    }
+    return net.fetch(pathToFileURL(abs).toString())
+  })
+
   registerIpcHandlers()
   const win = createWindow()
 

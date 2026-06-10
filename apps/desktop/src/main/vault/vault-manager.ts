@@ -1,35 +1,89 @@
 /**
- * The active vault: a user-chosen folder of .html documents. Maintains the
- * docId → relPath index (rebuilt by scanning on open) and serves reads.
- * Watching/writing arrive in M3 — the manager is already the single owner
- * of vault state so they slot in here.
+ * The active vault: a user-chosen folder of .html documents. Single owner
+ * of vault state — the docId → relPath index, the in-memory models of open
+ * docs, the debounced write pipeline, and structural mutations through the
+ * shared engine. The watcher (watcher.ts) feeds external changes back in
+ * through applyExternalChange.
+ *
+ * Write model: region edits update the in-memory model immediately and
+ * debounce a full reconstructHtml → atomic file write (1s). Structural ops
+ * write synchronously. Every write records a content hash so the watcher
+ * can tell our writes from external ones.
  */
 
 import { promises as fs } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { extractTitle } from '@html-docs/editor/parser'
+import { extractTitle, reconstructHtml } from '@html-docs/editor/parser'
+import {
+  applyStructuralOp,
+  type StructuralOp,
+  type MutationResult,
+} from '@html-docs/editor/mutations'
 import type { VaultDocMeta, VaultInfo, LoadedDoc } from '../../shared/ipc-contract'
-import { extractDocId, provisionalId, readVaultDoc } from './doc-file'
+import {
+  atomicWrite,
+  extractDocId,
+  provisionalId,
+  readVaultDoc,
+  toPortableUrls,
+  withDocId,
+} from './doc-file'
+import { createVersion } from '../store/versions-store'
 
 const SKIP_DIRS = new Set(['.htmldocs', 'node_modules', '.git'])
+const WRITE_DEBOUNCE_MS = 1000
+const VERSION_IDLE_MS = 30_000
+
+interface DocModel {
+  docId: string
+  relPath: string
+  /** Display-space (vault:// asset urls) shell + regions. */
+  shellHtml: string
+  regions: Record<string, string>
+  title: string
+  isBlank: boolean
+}
+
+export interface VaultEvents {
+  onDocsListChanged(docs: VaultDocMeta[]): void
+  onDocChanged(docId: string, doc: LoadedDoc, reason: 'external' | 'rename'): void
+}
 
 export class VaultManager {
   private root: string | null = null
-  /** docId → relPath */
+  /** docId (including provisional + alias ids) → relPath */
   private index = new Map<string, string>()
-  /** relPath → cached meta */
   private metaCache = new Map<string, VaultDocMeta>()
+  private models = new Map<string, DocModel>()
+  private writeTimers = new Map<string, NodeJS.Timeout>()
+  private versionTimers = new Map<string, NodeJS.Timeout>()
+  /** relPath → sha1 of the content we last wrote (self-write suppression). */
+  private lastWrittenHash = new Map<string, string>()
+  private events: VaultEvents | null = null
+
+  setEvents(events: VaultEvents): void {
+    this.events = events
+  }
 
   get rootPath(): string | null {
     return this.root
   }
 
+  isOwnWrite(relPath: string, content: string): boolean {
+    return this.lastWrittenHash.get(relPath) === sha1(content)
+  }
+
   async open(rootPath: string): Promise<VaultInfo> {
     const stat = await fs.stat(rootPath)
     if (!stat.isDirectory()) throw new Error(`Not a directory: ${rootPath}`)
+    // Flush pending writes of the previous vault before switching.
+    for (const docId of [...this.writeTimers.keys()]) await this.flushWrite(docId)
     this.root = rootPath
+    this.models.clear()
+    this.lastWrittenHash.clear()
     await this.rescan()
-    return { path: rootPath, docCount: this.index.size }
+    return { path: rootPath, docCount: this.metaCache.size }
   }
 
   async rescan(): Promise<VaultDocMeta[]> {
@@ -37,7 +91,6 @@ export class VaultManager {
     this.index.clear()
     this.metaCache.clear()
 
-    const docs: VaultDocMeta[] = []
     const walk = async (dir: string): Promise<void> => {
       const entries = await fs.readdir(dir, { withFileTypes: true })
       for (const entry of entries) {
@@ -48,29 +101,36 @@ export class VaultManager {
           continue
         }
         if (!entry.name.toLowerCase().endsWith('.html')) continue
-
         const abs = path.join(dir, entry.name)
         const relPath = path.relative(this.root!, abs).split(path.sep).join('/')
         try {
-          const [raw, stat] = await Promise.all([fs.readFile(abs, 'utf8'), fs.stat(abs)])
-          const docId = extractDocId(raw) ?? provisionalId(relPath)
-          const meta: VaultDocMeta = {
-            docId,
-            relPath,
-            title: extractTitle(raw) || path.basename(relPath, '.html'),
-            mtimeMs: stat.mtimeMs,
-          }
-          this.index.set(docId, relPath)
-          this.metaCache.set(relPath, meta)
-          docs.push(meta)
+          await this.indexFile(relPath)
         } catch (err) {
           console.warn(`[vault] skipping unreadable file ${relPath}:`, err)
         }
       }
     }
     await walk(this.root)
-    docs.sort((a, b) => b.mtimeMs - a.mtimeMs)
-    return docs
+    return this.listDocs()
+  }
+
+  private async indexFile(relPath: string): Promise<VaultDocMeta> {
+    const abs = path.join(this.root!, relPath)
+    const [raw, stat] = await Promise.all([fs.readFile(abs, 'utf8'), fs.stat(abs)])
+    const embedded = extractDocId(raw)
+    const docId = embedded ?? provisionalId(relPath)
+    const meta: VaultDocMeta = {
+      docId,
+      relPath,
+      title: extractTitle(raw) || path.basename(relPath, '.html'),
+      mtimeMs: stat.mtimeMs,
+    }
+    this.index.set(docId, relPath)
+    // A doc opened under a provisional id gets a real UUID injected on its
+    // first save — keep serving the provisional id as an alias.
+    if (embedded) this.index.set(provisionalId(relPath), relPath)
+    this.metaCache.set(relPath, meta)
+    return meta
   }
 
   listDocs(): VaultDocMeta[] {
@@ -81,6 +141,333 @@ export class VaultManager {
     if (!this.root) throw new Error('No vault open')
     const relPath = this.index.get(docId)
     if (!relPath) throw new Error(`Unknown document: ${docId}`)
-    return readVaultDoc(this.root, relPath, docId)
+    const loaded = await readVaultDoc(this.root, relPath, docId)
+    this.models.set(docId, {
+      docId,
+      relPath,
+      shellHtml: loaded.shellHtml,
+      regions: { ...loaded.regions },
+      title: loaded.title,
+      isBlank: loaded.isBlank,
+    })
+    return loaded
   }
+
+  private model(docId: string): DocModel {
+    const m = this.models.get(docId)
+    if (!m) throw new Error(`Document not open: ${docId}`)
+    return m
+  }
+
+  // ── Write pipeline ──────────────────────────────────────────────────
+
+  saveRegion(docId: string, regionKey: string, content: string): void {
+    const m = this.model(docId)
+    m.regions[regionKey] = content
+    this.scheduleWrite(docId)
+  }
+
+  private scheduleWrite(docId: string): void {
+    clearTimeout(this.writeTimers.get(docId))
+    this.writeTimers.set(
+      docId,
+      setTimeout(() => void this.flushWrite(docId).catch(console.error), WRITE_DEBOUNCE_MS),
+    )
+    this.scheduleVersionCapture(docId)
+  }
+
+  async flushWrite(docId: string): Promise<void> {
+    clearTimeout(this.writeTimers.get(docId))
+    this.writeTimers.delete(docId)
+    const m = this.models.get(docId)
+    if (!m || !this.root) return
+
+    let full = reconstructHtml(m.shellHtml, m.regions)
+    full = toPortableUrls(full, m.relPath)
+
+    // First save of a file that had no identity: inject a real UUID and
+    // alias it so both ids keep resolving this session.
+    if (!extractDocId(full)) {
+      const realId = m.docId.startsWith('path:') ? randomUUID() : m.docId
+      full = withDocId(full, realId)
+      this.index.set(realId, m.relPath)
+    }
+
+    const abs = path.join(this.root, m.relPath)
+    this.lastWrittenHash.set(m.relPath, sha1(full))
+    await atomicWrite(abs, full)
+
+    const meta = this.metaCache.get(m.relPath)
+    if (meta) {
+      meta.mtimeMs = Date.now()
+      meta.title = m.title
+      this.events?.onDocsListChanged(this.listDocs())
+    }
+  }
+
+  async applyStructural(docId: string, op: StructuralOp): Promise<MutationResult> {
+    const m = this.model(docId)
+    const result = applyStructuralOp(m.shellHtml, op)
+    if (!result.ok) return result
+
+    if (result.shellChanged) m.shellHtml = result.newHtml
+    for (const [key, content] of Object.entries(result.updateRegions)) m.regions[key] = content
+    for (const [key, content] of Object.entries(result.insertRegions)) m.regions[key] = content
+    for (const key of result.deleteRegionKeys) delete m.regions[key]
+
+    await this.flushWrite(docId)
+    this.scheduleVersionCapture(docId)
+    return result
+  }
+
+  async updateTitle(docId: string, title: string): Promise<void> {
+    const m = this.model(docId)
+    m.title = title
+    const safe = title.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    if (/<title[^>]*>[\s\S]*?<\/title>/i.test(m.shellHtml)) {
+      m.shellHtml = m.shellHtml.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${safe}</title>`)
+    } else if (/<head[^>]*>/i.test(m.shellHtml)) {
+      m.shellHtml = m.shellHtml.replace(/<head([^>]*)>/i, `<head$1><title>${safe}</title>`)
+    }
+    await this.flushWrite(docId)
+  }
+
+  async restoreSnapshot(
+    docId: string,
+    snapshot: { shellHtml: string; regions: Record<string, string> },
+  ): Promise<void> {
+    const m = this.model(docId)
+    m.shellHtml = snapshot.shellHtml
+    m.regions = { ...snapshot.regions }
+    m.title = extractTitle(snapshot.shellHtml) || m.title
+    await this.flushWrite(docId)
+  }
+
+  async createDoc(opts: { title: string; folder?: string }): Promise<VaultDocMeta> {
+    if (!this.root) throw new Error('No vault open')
+    const docId = randomUUID()
+    const slugBase =
+      opts.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'untitled'
+    const folder = opts.folder?.replace(/^\/+|\/+$/g, '') ?? ''
+    let relPath = folder ? `${folder}/${slugBase}.html` : `${slugBase}.html`
+    for (let n = 2; this.metaCache.has(relPath); n++) {
+      relPath = folder ? `${folder}/${slugBase}-${n}.html` : `${slugBase}-${n}.html`
+    }
+
+    const safe = opts.title.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    const html = blankDocTemplate(safe, docId)
+    const abs = path.join(this.root, relPath)
+    await fs.mkdir(path.dirname(abs), { recursive: true })
+    this.lastWrittenHash.set(relPath, sha1(html))
+    await atomicWrite(abs, html)
+
+    const meta = await this.indexFile(relPath)
+    this.events?.onDocsListChanged(this.listDocs())
+    return meta
+  }
+
+  async deleteDoc(docId: string): Promise<void> {
+    if (!this.root) throw new Error('No vault open')
+    const relPath = this.index.get(docId)
+    if (!relPath) return
+    await fs.rm(path.join(this.root, relPath), { force: true })
+    this.forgetPath(relPath)
+    this.events?.onDocsListChanged(this.listDocs())
+  }
+
+  async saveImage(docId: string, bytes: ArrayBuffer, ext: string): Promise<string> {
+    if (!this.root) throw new Error('No vault open')
+    const m = this.model(docId)
+    const safeExt = ext.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png'
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`
+    const docDir = path.posix.dirname(m.relPath)
+    const relAsset = docDir === '.' ? `assets/${name}` : `${docDir}/assets/${name}`
+    const abs = path.join(this.root, relAsset)
+    await fs.mkdir(path.dirname(abs), { recursive: true })
+    await fs.writeFile(abs, Buffer.from(bytes))
+    // Display-space URL — the renderer inserts it as-is; the write path
+    // maps it back to a doc-relative src in the saved file.
+    return `vault://doc/${relAsset}`
+  }
+
+  // ── Versions ────────────────────────────────────────────────────────
+
+  private scheduleVersionCapture(docId: string): void {
+    clearTimeout(this.versionTimers.get(docId))
+    this.versionTimers.set(
+      docId,
+      setTimeout(() => void this.captureVersion(docId).catch(console.error), VERSION_IDLE_MS),
+    )
+  }
+
+  async captureVersion(
+    docId: string,
+    opts: { name?: string; authorType?: 'human' | 'agent'; agentName?: string } = {},
+  ) {
+    const m = this.models.get(docId)
+    if (!m || !this.root) return null
+    return createVersion(
+      this.root,
+      this.canonicalId(m),
+      {
+        title: m.title,
+        html_content: m.shellHtml,
+        regions: Object.entries(m.regions).map(([region_key, content]) => ({
+          region_key,
+          content,
+        })),
+      },
+      opts,
+    )
+  }
+
+  /** Prefer the embedded UUID over a provisional path id for sidecar keys. */
+  canonicalId(m: { docId: string; relPath: string }): string {
+    if (!m.docId.startsWith('path:')) return m.docId
+    for (const [id, rel] of this.index) {
+      if (rel === m.relPath && !id.startsWith('path:')) return id
+    }
+    return m.docId
+  }
+
+  resolveCanonicalId(docId: string): string {
+    const relPath = this.index.get(docId)
+    if (!relPath) return docId
+    return this.canonicalId({ docId, relPath })
+  }
+
+  // ── External changes (fed by the watcher) ───────────────────────────
+
+  async applyExternalChange(relPath: string): Promise<void> {
+    if (!this.root) return
+    const previous = this.metaCache.get(relPath)
+    let meta: VaultDocMeta
+    try {
+      meta = await this.indexFile(relPath)
+    } catch {
+      return // unreadable mid-write; the next event retries
+    }
+    this.events?.onDocsListChanged(this.listDocs())
+
+    // If the doc is open, snapshot before clobbering (the agent/external
+    // tool may have rewritten heavily), then reload the model and notify.
+    const openId = [...this.models.keys()].find((id) => this.models.get(id)!.relPath === relPath)
+    if (!openId) return
+    await this.captureVersion(openId).catch(() => {})
+    const loaded = await readVaultDoc(this.root, relPath, openId)
+    const m = this.models.get(openId)!
+    m.shellHtml = loaded.shellHtml
+    m.regions = { ...loaded.regions }
+    m.title = loaded.title
+    m.isBlank = loaded.isBlank
+    this.events?.onDocChanged(openId, loaded, 'external')
+    void previous
+  }
+
+  /** relPath → timer; a rename surfaces as unlink+add, so removals get a
+   *  grace period during which a matching add (same embedded id) turns the
+   *  pair into a rename instead of a delete. */
+  private pendingRemovals = new Map<string, NodeJS.Timeout>()
+
+  handleFileAdded(relPath: string): void {
+    void (async () => {
+      const abs = path.join(this.root!, relPath)
+      const raw = await fs.readFile(abs, 'utf8')
+      // Echo of our own atomic-rename write — already indexed.
+      if (this.isOwnWrite(relPath, raw)) return
+
+      const embedded = extractDocId(raw)
+      if (embedded) {
+        const oldRelPath = this.index.get(embedded)
+        if (oldRelPath && oldRelPath !== relPath && this.pendingRemovals.has(oldRelPath)) {
+          // Rename: cancel the removal and move everything to the new path.
+          clearTimeout(this.pendingRemovals.get(oldRelPath))
+          this.pendingRemovals.delete(oldRelPath)
+          this.movePath(oldRelPath, relPath)
+          await this.indexFile(relPath)
+          this.events?.onDocsListChanged(this.listDocs())
+          const openId = [...this.models.keys()].find(
+            (id) => this.models.get(id)!.relPath === relPath,
+          )
+          if (openId && this.root) {
+            const loaded = await readVaultDoc(this.root, relPath, openId)
+            this.events?.onDocChanged(openId, loaded, 'rename')
+          }
+          return
+        }
+      }
+
+      await this.indexFile(relPath)
+      this.events?.onDocsListChanged(this.listDocs())
+    })().catch(() => {})
+  }
+
+  handleFileRemoved(relPath: string): void {
+    clearTimeout(this.pendingRemovals.get(relPath))
+    this.pendingRemovals.set(
+      relPath,
+      setTimeout(() => {
+        this.pendingRemovals.delete(relPath)
+        this.forgetPath(relPath)
+        this.events?.onDocsListChanged(this.listDocs())
+      }, 750),
+    )
+  }
+
+  private movePath(oldRelPath: string, newRelPath: string): void {
+    this.metaCache.delete(oldRelPath)
+    for (const [id, rel] of [...this.index]) {
+      if (rel === oldRelPath) this.index.set(id, newRelPath)
+    }
+    for (const m of this.models.values()) {
+      if (m.relPath === oldRelPath) m.relPath = newRelPath
+    }
+    const hash = this.lastWrittenHash.get(oldRelPath)
+    if (hash !== undefined) {
+      this.lastWrittenHash.delete(oldRelPath)
+      this.lastWrittenHash.set(newRelPath, hash)
+    }
+  }
+
+  private forgetPath(relPath: string): void {
+    this.metaCache.delete(relPath)
+    for (const [id, rel] of [...this.index]) {
+      if (rel === relPath) this.index.delete(id)
+    }
+    for (const [id, m] of [...this.models]) {
+      if (m.relPath === relPath) this.models.delete(id)
+    }
+    this.lastWrittenHash.delete(relPath)
+  }
+}
+
+function sha1(content: string): string {
+  return createHash('sha1').update(content, 'utf8').digest('hex')
+}
+
+function blankDocTemplate(safeTitle: string, docId: string): string {
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="htmldocs-id" content="${docId}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${safeTitle}</title>
+<style>
+  body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
+    font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
+    background: #faf9f5; line-height: 1.6; }
+  body.blank-doc h1 { font-family: Georgia, serif; font-size: 2rem; }
+</style>
+</head>
+<body class="blank-doc">
+<h1>${safeTitle}</h1>
+<p></p>
+</body>
+</html>
+`
 }

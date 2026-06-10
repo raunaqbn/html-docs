@@ -5,22 +5,31 @@
 
 import { ipcMain, dialog, BrowserWindow } from 'electron'
 import type { AppSettings, VaultDocMeta, DocChangedEvent } from '../shared/ipc-contract'
+import type { StructuralOp } from '@html-docs/editor/mutations'
 import { VaultManager } from './vault/vault-manager'
+import { VaultWatcher } from './vault/watcher'
 import { getSettings, patchSettings } from './store/settings-store'
+import {
+  listVersions,
+  getVersionSnapshot,
+  renameVersion,
+  removeVersion,
+} from './store/versions-store'
 
 export const vault = new VaultManager()
+const watcher = new VaultWatcher(vault)
 
-export function broadcastDocsListChanged(docs: VaultDocMeta[]): void {
+function broadcast(channel: string, payload: unknown): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    win.webContents.send('vault:docsListChanged', docs)
+    win.webContents.send(channel, payload)
   }
 }
 
-export function broadcastDocChanged(event: DocChangedEvent): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    win.webContents.send('vault:docChanged', event)
-  }
-}
+vault.setEvents({
+  onDocsListChanged: (docs: VaultDocMeta[]) => broadcast('vault:docsListChanged', docs),
+  onDocChanged: (docId, doc, reason) =>
+    broadcast('vault:docChanged', { docId, doc, reason } satisfies DocChangedEvent),
+})
 
 export function registerIpcHandlers(): void {
   ipcMain.handle('vault:pick', async () => {
@@ -34,6 +43,7 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('vault:open', async (_e, path: string) => {
     const info = await vault.open(path)
+    await watcher.start(path)
     await patchSettings({ lastVaultPath: path })
     return info
   })
@@ -42,15 +52,86 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('vault:readDoc', async (_e, docId: string) => vault.readDoc(docId))
 
+  ipcMain.handle('vault:saveRegion', async (_e, docId: string, regionKey: string, content: string) => {
+    vault.saveRegion(docId, regionKey, content)
+  })
+
+  ipcMain.handle('vault:applyStructural', async (_e, docId: string, op: StructuralOp) =>
+    vault.applyStructural(docId, op),
+  )
+
+  ipcMain.handle('vault:updateTitle', async (_e, docId: string, title: string) =>
+    vault.updateTitle(docId, title),
+  )
+
+  ipcMain.handle('vault:createDoc', async (_e, opts: { title: string; folder?: string }) =>
+    vault.createDoc(opts),
+  )
+
+  ipcMain.handle('vault:deleteDoc', async (_e, docId: string) => vault.deleteDoc(docId))
+
+  ipcMain.handle('vault:saveImage', async (_e, docId: string, bytes: ArrayBuffer, ext: string) =>
+    vault.saveImage(docId, bytes, ext),
+  )
+
+  ipcMain.handle(
+    'vault:restoreSnapshot',
+    async (_e, docId: string, snapshot: { shellHtml: string; regions: Record<string, string> }) =>
+      vault.restoreSnapshot(docId, snapshot),
+  )
+
+  // ── Versions ─────────────────────────────────────────────────────────
+
+  const requireRoot = (): string => {
+    const root = vault.rootPath
+    if (!root) throw new Error('No vault open')
+    return root
+  }
+
+  ipcMain.handle('versions:list', async (_e, docId: string) =>
+    listVersions(requireRoot(), vault.resolveCanonicalId(docId)),
+  )
+
+  ipcMain.handle('versions:create', async (_e, docId: string, name?: string) =>
+    vault.captureVersion(docId, { name }),
+  )
+
+  ipcMain.handle('versions:restore', async (_e, docId: string, versionId: string) => {
+    const snapshot = await getVersionSnapshot(
+      requireRoot(),
+      vault.resolveCanonicalId(docId),
+      versionId,
+    )
+    if (!snapshot) throw new Error('Version not found')
+    // Snapshot first so the restore itself is undoable.
+    await vault.captureVersion(docId)
+    await vault.restoreSnapshot(docId, {
+      shellHtml: snapshot.html_content,
+      regions: Object.fromEntries(snapshot.regions.map((r) => [r.region_key, r.content])),
+    })
+    const doc = await vault.readDoc(docId)
+    broadcast('vault:docChanged', { docId, doc, reason: 'external' } satisfies DocChangedEvent)
+  })
+
+  ipcMain.handle('versions:rename', async (_e, docId: string, versionId: string, name: string) =>
+    renameVersion(requireRoot(), vault.resolveCanonicalId(docId), versionId, name),
+  )
+
+  ipcMain.handle('versions:remove', async (_e, docId: string, versionId: string) =>
+    removeVersion(requireRoot(), vault.resolveCanonicalId(docId), versionId),
+  )
+
+  // ── Settings / debug ────────────────────────────────────────────────
+
   ipcMain.handle('settings:get', async () => getSettings())
+
+  ipcMain.handle('settings:set', async (_e, patch: Partial<AppSettings>) => {
+    await patchSettings(patch)
+  })
 
   // Debug flags for headless smoke tests (HTMLDOCS_AUTOOPEN=1 auto-opens
   // the first doc after the vault loads). Inert in normal runs.
   ipcMain.handle('debug:flags', async () => ({
     autoOpenFirstDoc: process.env.HTMLDOCS_AUTOOPEN === '1',
   }))
-
-  ipcMain.handle('settings:set', async (_e, patch: Partial<AppSettings>) => {
-    await patchSettings(patch)
-  })
 }

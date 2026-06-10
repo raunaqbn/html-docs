@@ -191,7 +191,20 @@ function sanitizeHtml(html: string, allowInlineScripts = false): string {
  */
 export function parseHtml(
   rawHtml: string,
-  options?: { allowInlineScripts?: boolean },
+  options?: {
+    allowInlineScripts?: boolean
+    /**
+     * Re-collect elements that ALREADY carry a data-editable-region
+     * attribute: their innerHTML goes back into the regions map under the
+     * existing key and is replaced with the {{placeholder}}. Required when
+     * parsing a document that was previously saved with regions inlined
+     * (the desktop vault round-trip, or a PUT'd reconstructed doc) —
+     * without it those elements are skipped entirely, their content stays
+     * baked into the shell, and the regions map omits them. Off by default
+     * to preserve the historical import behavior.
+     */
+    recollectExistingRegions?: boolean
+  },
 ): ParsedDocument {
   const cleanHtml = sanitizeHtml(rawHtml, options?.allowInlineScripts ?? false)
   const regions: Record<string, string> = {}
@@ -202,6 +215,35 @@ export function parseHtml(
 
   const isInsideSkipParent = ($el: cheerio.Cheerio<any>): boolean => {
     return $el.parents(skipParentsSelector).length > 0
+  }
+
+  // ---- Pass 0 (opt-in): re-collect previously attributed regions ----
+  // Runs before the detection passes so the placeholder swap is in place
+  // when the descendant/ancestor guards below look at the tree.
+  if (options?.recollectExistingRegions) {
+    $('[data-editable-region]').each((_, el) => {
+      const $el = $(el)
+      const key = $el.attr('data-editable-region')
+      if (!key) return
+      const innerHtml = $el.html() ?? ''
+      // Already in shell form ({{key}} placeholder) — nothing to collect.
+      if (innerHtml.trim() === `{{${key}}}`) {
+        regions[key] = regions[key] ?? ''
+        return
+      }
+      // Empty regions (hr/iframe insertOnly blocks, blank paragraphs):
+      // record the row but don't inject a placeholder into void elements.
+      if (!innerHtml.trim()) {
+        regions[key] = ''
+        const tag = ($el.prop('tagName') ?? '').toLowerCase()
+        if (tag !== 'hr' && tag !== 'iframe' && tag !== 'img' && tag !== 'br') {
+          $el.html(`{{${key}}}`)
+        }
+        return
+      }
+      regions[key] = innerHtml
+      $el.html(`{{${key}}}`)
+    })
   }
 
   // ---- Pass 1: <pre> blocks become atomic editable regions ----

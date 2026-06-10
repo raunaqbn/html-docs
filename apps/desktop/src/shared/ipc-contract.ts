@@ -47,6 +47,19 @@ export interface DocChangedEvent {
 
 export type Unsubscribe = () => void
 
+// Type-only re-export of the shared engine's op/result shapes (erased at
+// runtime, so the preload bundle stays free of the editor package).
+export type { StructuralOp, MutationResult } from '@html-docs/editor/mutations'
+import type { StructuralOp, MutationResult } from '@html-docs/editor/mutations'
+
+export interface LocalVersion {
+  id: string
+  name: string | null
+  created_at: string
+  author_type: 'human' | 'agent'
+  agent_name: string | null
+}
+
 export interface HtmlDocsApi {
   vault: {
     /** Native folder picker; returns the chosen path or null. */
@@ -55,8 +68,29 @@ export interface HtmlDocsApi {
     open(path: string): Promise<VaultInfo>
     listDocs(): Promise<VaultDocMeta[]>
     readDoc(docId: string): Promise<LoadedDoc>
+    /** Persist one region's content (debounced file write in main). */
+    saveRegion(docId: string, regionKey: string, content: string): Promise<void>
+    /** Apply a structural mutation through the shared engine and persist. */
+    applyStructural(docId: string, op: StructuralOp): Promise<MutationResult>
+    updateTitle(docId: string, title: string): Promise<void>
+    createDoc(opts: { title: string; folder?: string }): Promise<VaultDocMeta>
+    deleteDoc(docId: string): Promise<void>
+    /** Store image bytes under assets/ and return the portable relative src. */
+    saveImage(docId: string, bytes: ArrayBuffer, ext: string): Promise<string>
+    /** Restore a full snapshot (structural undo / version restore). */
+    restoreSnapshot(
+      docId: string,
+      snapshot: { shellHtml: string; regions: Record<string, string> },
+    ): Promise<void>
     onDocsListChanged(cb: (docs: VaultDocMeta[]) => void): Unsubscribe
     onDocChanged(cb: (e: DocChangedEvent) => void): Unsubscribe
+  }
+  versions: {
+    list(docId: string): Promise<LocalVersion[]>
+    create(docId: string, name?: string): Promise<LocalVersion | null>
+    restore(docId: string, versionId: string): Promise<void>
+    rename(docId: string, versionId: string, name: string): Promise<void>
+    remove(docId: string, versionId: string): Promise<void>
   }
   settings: {
     get(): Promise<AppSettings>
@@ -74,8 +108,21 @@ export const INVOKE_CHANNELS = [
   'vault:open',
   'vault:listDocs',
   'vault:readDoc',
+  'vault:saveRegion',
+  'vault:applyStructural',
+  'vault:updateTitle',
+  'vault:createDoc',
+  'vault:deleteDoc',
+  'vault:saveImage',
+  'vault:restoreSnapshot',
+  'versions:list',
+  'versions:create',
+  'versions:restore',
+  'versions:rename',
+  'versions:remove',
   'settings:get',
   'settings:set',
+  'debug:flags',
 ] as const
 
 /** Main → renderer push events. */
