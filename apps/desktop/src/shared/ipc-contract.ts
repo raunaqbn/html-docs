@@ -122,9 +122,12 @@ export interface HtmlDocsApi {
       adapter: 'claude' | 'codex'
       permissionMode: AgentPermissionMode
       title?: string
+      model?: string | null
     }): Promise<SessionSummary>
     /** Create plans/<slug>.html + start a plan-mode session bound to it. */
-    startPlan(title: string): Promise<{ session: SessionSummary; planDocId: string }>
+    startPlan(title: string, model?: string | null): Promise<{ session: SessionSummary; planDocId: string }>
+    /** Docsmith: doc-bound assistant session for the given vault doc. */
+    startDocChat(docId: string, model?: string | null): Promise<SessionSummary>
     /** Resume a discovered (terminal-started) session inside the app. */
     resumeDiscovered(sessionId: string): Promise<SessionSummary>
     send(localId: string, text: string): Promise<void>
@@ -188,6 +191,8 @@ export interface SessionSummary {
   sessionId: string | null
   title: string
   permissionMode: AgentPermissionMode
+  kind: 'plan' | 'doc' | 'chat'
+  model: string | null
   planDocId: string | null
   planSubmitted: boolean
   messages: ChatMessageSummary[]

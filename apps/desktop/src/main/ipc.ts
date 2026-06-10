@@ -186,14 +186,25 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(
     'agents:start',
-    async (_e, opts: { adapter: 'claude' | 'codex'; permissionMode: PermissionMode; title?: string }) =>
-      toSummary(await agents.start(opts)),
+    async (
+      _e,
+      opts: {
+        adapter: 'claude' | 'codex'
+        permissionMode: PermissionMode
+        title?: string
+        model?: string | null
+      },
+    ) => toSummary(await agents.start(opts)),
   )
 
-  ipcMain.handle('agents:startPlan', async (_e, title: string) => {
-    const { record, planDocId } = await agents.startPlanSession(title)
+  ipcMain.handle('agents:startPlan', async (_e, title: string, model?: string | null) => {
+    const { record, planDocId } = await agents.startPlanSession(title, model)
     return { session: toSummary(record), planDocId }
   })
+
+  ipcMain.handle('agents:startDocChat', async (_e, docId: string, model?: string | null) =>
+    toSummary(await agents.startDocChat(docId, model)),
+  )
 
   ipcMain.handle('agents:resumeDiscovered', async (_e, sessionId: string) =>
     toSummary(

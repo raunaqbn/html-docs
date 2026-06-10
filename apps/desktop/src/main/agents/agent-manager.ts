@@ -29,7 +29,12 @@ export interface SessionRecord {
   sessionId: string | null
   title: string
   permissionMode: PermissionMode
-  /** Vault docId of the plan document this session iterates on, if any. */
+  /** plan = iterate-then-submit on a plan doc; doc = Docsmith-style chat
+   *  bound to a document; chat = free-form vault chat. */
+  kind: 'plan' | 'doc' | 'chat'
+  /** Model override passed to the CLI (--model); null = CLI default. */
+  model: string | null
+  /** Vault docId this session is bound to (plan doc or Docsmith target). */
   planDocId: string | null
   planSubmitted: boolean
   sentCommentIds: string[]
@@ -129,6 +134,8 @@ export class AgentManager {
     adapter: 'claude' | 'codex'
     permissionMode: PermissionMode
     title?: string
+    kind?: 'plan' | 'doc' | 'chat'
+    model?: string | null
     planDocId?: string | null
     resumeSessionId?: string
     systemPromptAppend?: string
@@ -143,6 +150,8 @@ export class AgentManager {
       sessionId: opts.resumeSessionId ?? null,
       title: opts.title ?? (opts.planDocId ? 'Plan session' : 'Chat'),
       permissionMode: opts.permissionMode,
+      kind: opts.kind ?? (opts.planDocId ? 'plan' : 'chat'),
+      model: opts.model ?? null,
       planDocId: opts.planDocId ?? null,
       planSubmitted: false,
       sentCommentIds: [],
@@ -170,6 +179,7 @@ export class AgentManager {
       cwd: root,
       permissionMode: record.permissionMode,
       resumeSessionId: opts.resumeSessionId ?? record.sessionId ?? undefined,
+      model: record.model ?? undefined,
       systemPromptAppend: opts.systemPromptAppend,
     })
     this.processes.set(record.localId, proc)
@@ -298,7 +308,10 @@ export class AgentManager {
     ].join(' ')
   }
 
-  async startPlanSession(title: string): Promise<{ record: SessionRecord; planDocId: string }> {
+  async startPlanSession(
+    title: string,
+    model?: string | null,
+  ): Promise<{ record: SessionRecord; planDocId: string }> {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
 
@@ -318,10 +331,39 @@ export class AgentManager {
       adapter: 'claude',
       permissionMode: 'acceptEdits',
       title: `Plan: ${title}`,
+      kind: 'plan',
+      model: model ?? null,
       planDocId: meta.docId,
       systemPromptAppend: this.planSystemPrompt(planAbs),
     })
     return { record, planDocId: meta.docId }
+  }
+
+  /**
+   * Docsmith-style chat bound to a document: the agent answers questions
+   * about it and edits it on request. Reuses the comment-serialization
+   * pipeline (planDocId binding) without the plan submit flow.
+   */
+  async startDocChat(docId: string, model?: string | null): Promise<SessionRecord> {
+    const root = this.vault.rootPath
+    if (!root) throw new Error('No vault open')
+    const doc = await this.vault.readDoc(docId)
+    const docAbs = path.join(root, doc.relPath)
+
+    return this.start({
+      adapter: 'claude',
+      permissionMode: 'acceptEdits',
+      title: `Docsmith: ${doc.title}`,
+      kind: 'doc',
+      model: model ?? null,
+      planDocId: docId,
+      systemPromptAppend: [
+        `You are Docsmith, the document assistant for "${doc.title}" — a self-contained HTML document at ${docAbs} inside the user's HTML-Docs vault.`,
+        `Answer questions about the document, suggest improvements, and when the user asks for changes, edit the file directly.`,
+        `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements.`,
+        `The user sees your edits live in their editor. Do not modify other files unless explicitly asked.`,
+      ].join(' '),
+    })
   }
 
   /**

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Bot, Cloud } from 'lucide-react'
 import type { VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { EditorScreen } from '../editor/editor-screen'
-import { ChatPanel } from '../chat/chat-panel'
+import { ChatPanel, type DocsmithRequest } from '../chat/chat-panel'
 import { CloudScreen } from './cloud'
 
 /** Group flat relPaths into a one-level folder tree for the sidebar. */
@@ -30,6 +30,7 @@ export function Workspace({
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [showChat, setShowChat] = useState(false)
   const [showCloud, setShowCloud] = useState(false)
+  const [docsmithRequest, setDocsmithRequest] = useState<DocsmithRequest | null>(null)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -93,12 +94,12 @@ export function Workspace({
         <div className="border-t border-border p-2">
           <button
             onClick={() => {
-              const title = prompt('Document title')
-              if (title) {
-                void window.htmldocs.vault
-                  .createDoc({ title })
-                  .then((meta) => setActiveDocId(meta.docId))
-              }
+              // window.prompt is unsupported in Electron — and the web flow
+              // doesn't ask either: create a blank doc immediately, focus
+              // the title for rename, start typing.
+              void window.htmldocs.vault
+                .createDoc({ title: 'Untitled' })
+                .then((meta) => setActiveDocId(meta.docId))
             }}
             className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-accent hover:bg-muted"
           >
@@ -129,7 +130,18 @@ export function Workspace({
             onClose={() => setShowCloud(false)}
           />
         ) : activeDocId ? (
-          <EditorScreen key={activeDocId} docId={activeDocId} />
+          <EditorScreen
+            key={activeDocId}
+            docId={activeDocId}
+            onDocsmith={(docId, docTitle) => {
+              setShowChat(true)
+              setDocsmithRequest((prev) => ({
+                docId,
+                docTitle,
+                nonce: (prev?.nonce ?? 0) + 1,
+              }))
+            }}
+          />
         ) : (
           <div className="titlebar-drag relative flex flex-1 items-center justify-center text-sm text-muted-foreground">
             Select a document
@@ -147,7 +159,11 @@ export function Workspace({
         </button>
       )}
       {showChat && (
-        <ChatPanel onOpenDoc={(docId) => setActiveDocId(docId)} onClose={() => setShowChat(false)} />
+        <ChatPanel
+          docsmithRequest={docsmithRequest}
+          onOpenDoc={(docId) => setActiveDocId(docId)}
+          onClose={() => setShowChat(false)}
+        />
       )}
     </div>
   )

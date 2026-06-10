@@ -4,12 +4,21 @@ import type { LocalVersion } from '../../../shared/ipc-contract'
 
 export function VersionPanel({ docId, onClose }: { docId: string; onClose: () => void }) {
   const [versions, setVersions] = useState<LocalVersion[]>([])
+  // window.prompt is unsupported in Electron — inline input instead.
+  const [nameInput, setNameInput] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
     void window.htmldocs.versions.list(docId).then(setVersions)
   }, [docId])
 
   useEffect(refresh, [refresh])
+
+  const saveNamed = (name: string) => {
+    void window.htmldocs.versions.create(docId, name).then(() => {
+      setNameInput(null)
+      refresh()
+    })
+  }
 
   return (
     <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-muted/40">
@@ -19,10 +28,7 @@ export function VersionPanel({ docId, onClose }: { docId: string; onClose: () =>
           <button
             title="Save named version"
             className="rounded p-1 hover:bg-muted"
-            onClick={() => {
-              const name = prompt('Version name')
-              if (name) void window.htmldocs.versions.create(docId, name).then(refresh)
-            }}
+            onClick={() => setNameInput((v) => (v === null ? '' : null))}
           >
             <Save size={14} />
           </button>
@@ -31,6 +37,21 @@ export function VersionPanel({ docId, onClose }: { docId: string; onClose: () =>
           </button>
         </div>
       </div>
+      {nameInput !== null && (
+        <div className="border-b border-border p-2">
+          <input
+            autoFocus
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && nameInput.trim()) saveNamed(nameInput.trim())
+              if (e.key === 'Escape') setNameInput(null)
+            }}
+            placeholder="Version name…"
+            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-xs outline-none"
+          />
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto p-2">
         {versions.length === 0 && (
           <p className="px-2 py-4 text-xs text-muted-foreground">
