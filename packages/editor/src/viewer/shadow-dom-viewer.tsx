@@ -423,16 +423,26 @@ export function ShadowDomViewer({
 
         /* Comment highlight marks */
         mark.comment-highlight {
-          background-color: #fef08a;
+          background-color: #fef9c3;
           border-bottom: 2px solid #eab308;
           padding: 0 2px;
           margin: 0 -2px;
           cursor: pointer;
           /* Keep marks inline even in flex/grid containers */
           display: inline !important;
+          transition: background-color 0.15s ease;
         }
         mark.comment-highlight:hover {
           background-color: #fde047;
+          border-bottom-color: #ca8a04;
+        }
+        /* Active highlight — when the corresponding comment card is
+           selected in the panel, paint the text more prominently so
+           the association between comment and text is unmistakable. */
+        mark.comment-highlight.active-highlight {
+          background-color: #fde047;
+          border-bottom: 2px solid #ca8a04;
+          box-shadow: 0 0 0 1px #fde047;
         }
 
         /* When comment highlights are injected into a flex/grid container
@@ -2062,18 +2072,30 @@ export function ShadowDomViewer({
     applyCommentHighlights(intersect)
   }, [regions, commentHighlights, applyCommentHighlights])
 
-  // Scroll to the active comment highlight in the document.
-  // We can't use mark.scrollIntoView() here because the shadow host has
-  // `transform: translateZ(0)` which creates a new containing block in
-  // Safari, trapping the scroll and preventing it from propagating to the
-  // light-DOM scroll container. Instead we read the mark's viewport rect
-  // and manually scroll the nearest scrollable ancestor of the host element.
+  // Scroll to the active comment highlight in the document and add a
+  // persistent visual emphasis class. Tracks the previously-active mark
+  // so switching between comments doesn't accumulate classes.
+  const prevActiveMarkRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
-    if (!activeHighlightCommentId || !shadowRootRef.current || !containerRef.current) return
-    const mark = shadowRootRef.current.querySelector(
+    const shadowRoot = shadowRootRef.current
+    if (!shadowRoot || !containerRef.current) return
+
+    // Remove active-highlight from the previous mark
+    if (prevActiveMarkRef.current) {
+      prevActiveMarkRef.current.classList.remove('active-highlight')
+      prevActiveMarkRef.current = null
+    }
+
+    if (!activeHighlightCommentId) return
+
+    const mark = shadowRoot.querySelector(
       `mark.comment-highlight[data-comment-id="${activeHighlightCommentId}"]`
     ) as HTMLElement | null
     if (!mark) return
+
+    // Persistent highlight while this comment is selected in the panel
+    mark.classList.add('active-highlight')
+    prevActiveMarkRef.current = mark
 
     const rect = mark.getBoundingClientRect()
 
@@ -2091,12 +2113,6 @@ export function ShadowDomViewer({
         scrollEl.scrollTop + rect.top - containerRect.top - containerRect.height / 2 + rect.height / 2
       scrollEl.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
     }
-
-    // Brief flash effect to draw attention
-    mark.style.backgroundColor = '#fde047'
-    setTimeout(() => {
-      mark.style.backgroundColor = ''
-    }, 1500)
   }, [activeHighlightCommentId])
 
   // Update active region styling. Tracks the previously-active element
