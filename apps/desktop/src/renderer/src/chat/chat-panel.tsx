@@ -17,6 +17,7 @@ import type {
   DiscoveredSessionSummary,
   SessionSummary,
 } from '../../../shared/ipc-contract'
+import { MarkdownMessage } from './markdown-message'
 
 /** Models offered for new sessions — passed to `claude --model`. */
 const MODELS: Array<{ value: string | null; label: string }> = [
@@ -423,17 +424,19 @@ export function ChatPanel({
               return (
                 <div
                   key={i}
-                  className={`mb-2 max-w-[92%] whitespace-pre-wrap rounded-lg px-3 py-2 text-xs leading-relaxed ${
-                    m.role === 'user' ? 'ml-auto bg-accent text-white' : 'border border-border bg-card'
+                  className={`mb-2 max-w-[92%] rounded-lg px-3 py-2 text-xs leading-relaxed ${
+                    m.role === 'user'
+                      ? 'ml-auto whitespace-pre-wrap bg-accent text-white'
+                      : 'border border-border bg-card'
                   }`}
                 >
-                  {m.text}
+                  {m.role === 'user' ? m.text : <MarkdownMessage text={m.text} />}
                 </div>
               )
             })}
             {streamText && (
-              <div className="mb-2 max-w-[92%] whitespace-pre-wrap rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed opacity-80">
-                {streamText}
+              <div className="mb-2 max-w-[92%] rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed opacity-80">
+                <MarkdownMessage text={streamText} />
               </div>
             )}
             {active?.busy && !streamText && (
