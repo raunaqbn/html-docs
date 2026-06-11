@@ -10,7 +10,8 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "package": "electron-vite build && electron-builder"
+    "package": "electron-vite build && electron-builder",
+    "package:signed": "sh -c 'set -a; . ./.env.notarize; set +a; electron-vite build && electron-builder'"
   },
   "devDependencies": {
     "@html-docs/editor": "workspace:*",

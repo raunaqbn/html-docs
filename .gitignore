@@ -17,3 +17,6 @@ node_modules
 tsconfig.tsbuildinfo
 apps/desktop/out/
 apps/desktop/dist/
+
+# macOS notarization credentials (desktop packaging)
+.env.notarize
