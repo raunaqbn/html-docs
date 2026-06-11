@@ -16,6 +16,7 @@ mac:
       arch: [arm64]
     - target: zip
       arch: [arm64]
+  artifactName: HTML-Docs-${version}-mac-${arch}.${ext}
   hardenedRuntime: true
   gatekeeperAssess: false
   # Signing uses the "Developer ID Application" cert from the keychain.
@@ -24,13 +25,19 @@ mac:
   # so unsigned local builds still work.
   notarize: true
 
+# Windows/Linux builds are unsigned (no Windows cert yet — installers will
+# trip SmartScreen until one is configured). artifactName avoids spaces so
+# the files make clean, predictable download URLs.
 win:
   target:
     - target: nsis
       arch: [x64]
+  artifactName: HTML-Docs-${version}-win-${arch}.${ext}
 
 linux:
   target:
-    - AppImage
+    - target: AppImage
+      arch: [x64, arm64]
+  artifactName: HTML-Docs-${version}-linux-${arch}.${ext}
 
 npmRebuild: false

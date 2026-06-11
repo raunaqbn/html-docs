@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { DesktopDownloadSection } from '@/components/desktop-download-section'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { MobileNav } from '@/components/mobile-nav'
@@ -329,6 +330,12 @@ export function LandingPage() {
             >
               Developers
             </Link>
+            <a
+              href="#download"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+            >
+              Download
+            </a>
             <UserMenu />
           </nav>
         </div>
@@ -748,6 +755,9 @@ export function LandingPage() {
           </Carousel>
         </div>
       </section>
+
+      {/* Desktop app downloads — closing CTA. */}
+      <DesktopDownloadSection />
     </main>
   )
 }
