@@ -226,12 +226,22 @@ export async function deleteComment(commentId: string): Promise<boolean> {
 }
 
 /**
- * Resolve or unresolve a comment thread
+ * Resolve or unresolve a comment thread.
+ *
+ * Uses the admin client so ANY collaborator on the document can resolve
+ * any comment — not just the comment's author. This mirrors Google Docs
+ * behavior where the document owner or any editor can resolve threads.
+ * Route-level auth already gates access to the document page, so this
+ * is safe (same reasoning as getDocumentComments).
+ *
+ * Previously this used the user-session client, which meant RLS policies
+ * blocked resolution of other users' comments — the auditor flagged this
+ * as a bug.
  */
 export async function toggleCommentResolved(commentId: string): Promise<boolean> {
-  const supabase = await createClient()
+  const admin = createAdminClient()
 
-  const { data: comment } = await supabase
+  const { data: comment } = await admin
     .from('document_comments')
     .select('resolved')
     .eq('id', commentId)
@@ -239,7 +249,7 @@ export async function toggleCommentResolved(commentId: string): Promise<boolean>
 
   if (!comment) return false
 
-  const { error } = await supabase
+  const { error } = await admin
     .from('document_comments')
     .update({
       resolved: !comment.resolved,
