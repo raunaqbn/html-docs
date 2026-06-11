@@ -155,6 +155,12 @@ export function ShadowDomViewer({
     onStructuralRedoRef.current = onStructuralRedo
   }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo])
 
+  // Track which regions have had recent local edits (input events).
+  // This is a more reliable guard than shadowRoot.activeElement (which
+  // is Chrome-only) against clobbering a region the user is actively
+  // typing in with stale remote or echoed content.
+  const recentlyEditedRef = useRef<Record<string, number>>({})
+
   // Reconstruct HTML with region content.
   // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
   // is the number of regions. With 1000+ regions per document the loop
@@ -962,6 +968,10 @@ export function ShadowDomViewer({
       // Handle input - schedule debounced save
       element.addEventListener('input', () => {
         const content = element.innerHTML
+        // Mark this region as recently edited so the remote-sync effect
+        // doesn't clobber it with stale/echoed content. The timestamp
+        // is checked against a 2s window (longer than the save debounce).
+        recentlyEditedRef.current[regionKey] = Date.now()
         scheduleSave(regionKey, content)
       })
       
@@ -1832,6 +1842,15 @@ export function ShadowDomViewer({
       // Local echo: this is content the local user just saved themselves;
       // the DOM already reflects it.
       if (lastSavedContentRef.current[regionKey] === content) return
+
+      // Recently edited guard: if the user typed in this region within the
+      // last 2 seconds, don't overwrite it — the DOM is ahead of whatever
+      // the parent/collab system sent us. This catches the case where
+      // shadowRoot.activeElement is null (Firefox/Safari don't expose it
+      // inside shadow roots) and the content echo from Liveblocks arrives
+      // before the debounced save completes.
+      const lastEdit = recentlyEditedRef.current[regionKey] || 0
+      if (Date.now() - lastEdit < 2000) return
       
       const escapedKey = regionKey.replace(/"/g, '\\"')
       const element = shadowRoot.querySelector(
