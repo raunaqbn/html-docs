@@ -30,6 +30,11 @@ import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 import { persistGenerationAppendix } from '@/lib/actions/appendix'
 import { uploadImportImage } from '@/lib/actions/images'
+import {
+  extractAndReplaceImages,
+  restoreImages,
+  ensureAllImagesPresent,
+} from '@/lib/image-preservation'
 import { extractPdf, type ExtractedImage, type ExtractedPage } from '@/lib/pdf/extract'
 import { extractPptx } from '@/lib/pptx/extract'
 import { visionPdfPipeline } from '@/lib/pdf/pipeline'
@@ -807,6 +812,11 @@ async function redesignSourceWithOpenAI(
     throw new Error('OPENAI_API_KEY is not configured.')
   }
 
+  // ── Image preservation: extract images, replace src with short
+  // placeholders so the LLM doesn't drop or mangle long URLs / data URIs.
+  const { processedHtml, imageMap, preservationPrompt } =
+    extractAndReplaceImages(sourceHtml)
+
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
   const selectedTemplate = getBeautifyTemplate(options.template ?? 'auto')
   const templateMode = selectedTemplate.id === 'auto'
@@ -852,7 +862,9 @@ async function redesignSourceWithOpenAI(
             'Render the document title exactly once. If the first source heading matches or substantially duplicates the document title, use it as the page title and do not repeat it as the first section heading. Start the body sections with the next meaningful heading.',
             'Preserve wording, meaning, links, images, tables, and factual claims from the source. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not in the document. If the source is sparse, the output is sparse — an honest one-pager beats a padded report.',
             'Return only complete valid HTML with <!doctype html>, <html>, <head>, an embedded <style>, and <body>. No markdown fences, no commentary, no scripts, no external CSS, no external JS, no tracking pixels, no remote font imports.',
-          ].join('\n'),
+            // Image preservation instructions — appended only when images exist
+            preservationPrompt,
+          ].filter(Boolean).join('\n'),
         },
         {
           role: 'user',
@@ -861,7 +873,7 @@ async function redesignSourceWithOpenAI(
             `Document title: ${title}`,
             '',
             `Cleaned ${sourceLabel} source:`,
-            sourceHtml,
+            processedHtml,
           ].join('\n'),
         },
       ],
@@ -887,7 +899,15 @@ async function redesignSourceWithOpenAI(
     throw new Error('The AI response was empty. Please try again.')
   }
 
-  return validateGeneratedHtml(content)
+  // ── Image restoration: swap placeholders back to original URLs,
+  // then safety-net any images the LLM still dropped.
+  let result = validateGeneratedHtml(content)
+  if (imageMap.size > 0) {
+    result = restoreImages(result, imageMap)
+    result = ensureAllImagesPresent(result, imageMap)
+  }
+
+  return result
 }
 
 function googleImportErrorMessage(sourceLabel: 'Google Doc' | 'Google Slides', error: unknown): string {
