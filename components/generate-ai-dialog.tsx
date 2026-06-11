@@ -299,11 +299,13 @@ export function GenerateAiDialog({
       handleClose()
       onGenerated()
       setTimeout(() => {
+        const url = `/documents/${document.id}`
         if (openInNewTab) {
-          window.open(`/documents/${document.id}`, '_blank', 'noopener')
+          const win = window.open(url, '_blank', 'noopener')
+          if (!win) router.push(url)
           setShowLoadingScreen(false)
         } else {
-          router.push(`/documents/${document.id}`)
+          router.push(url)
         }
       }, 500)
     } catch (e) {
@@ -328,11 +330,13 @@ export function GenerateAiDialog({
       handleClose()
       onGenerated()
       setTimeout(() => {
+        const url = `/documents/${document.id}`
         if (openInNewTab) {
-          window.open(`/documents/${document.id}`, '_blank', 'noopener')
+          const win = window.open(url, '_blank', 'noopener')
+          if (!win) router.push(url)
           setShowLoadingScreen(false)
         } else {
-          router.push(`/documents/${document.id}`)
+          router.push(url)
         }
       }, 500)
     } catch (e) {

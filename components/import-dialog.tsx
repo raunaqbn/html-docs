@@ -331,11 +331,21 @@ export function ImportDialog({
       // When invoked from the dashboard (openInNewTab) the editor opens
       // in a new tab so the dashboard stays as the persistent base.
       setTimeout(() => {
+        const url = `/documents/${document.id}`
         if (openInNewTab) {
-          window.open(`/documents/${document.id}`, '_blank', 'noopener')
+          // Try opening in a new tab; fall back to same-tab navigation
+          // if the browser's popup blocker prevents it (common with ad
+          // blockers). This replaces the old silent-failure path where
+          // users were left on the dashboard with no indication that the
+          // import succeeded.
+          const win = window.open(url, '_blank', 'noopener')
+          if (!win) {
+            // Popup was blocked — navigate in the same tab instead
+            router.push(url)
+          }
           setShowLoadingScreen(false)
         } else {
-          router.push(`/documents/${document.id}`)
+          router.push(url)
         }
       }, 500)
     } catch (error) {
