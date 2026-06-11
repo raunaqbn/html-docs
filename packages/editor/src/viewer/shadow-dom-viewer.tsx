@@ -495,6 +495,22 @@ export function ShadowDomViewer({
           color: hsl(215 16% 47%);
           font-style: italic;
         }
+
+        /* Links inside editable regions — make them visually distinct
+           so users know they're clickable (underline + blue tint). In
+           read-only mode the browser's default link styling applies; in
+           edit mode contenteditable strips the underline, making links
+           indistinguishable from surrounding text. */
+        [data-editable-region] a[href] {
+          color: hsl(217 91% 50%);
+          text-decoration: underline;
+          text-decoration-color: hsl(217 91% 50% / 0.4);
+          text-underline-offset: 2px;
+          cursor: pointer;
+        }
+        [data-editable-region] a[href]:hover {
+          text-decoration-color: hsl(217 91% 50%);
+        }
         
         /* Code block — monospace on a tinted surface with padding + border,
            so it actually reads as code (GitHub / Notion style) rather than
@@ -1381,20 +1397,92 @@ export function ShadowDomViewer({
     shadowRoot.addEventListener('click', handleBlankCanvasClick as EventListener)
 
     // Follow links on click. In read-only mode any click opens the
-    // link; in edit mode a plain click edits the link text (so it
-    // stays editable) and Cmd/Ctrl-click opens it. Always a new tab so
+    // link; in edit mode a plain click shows a tooltip with the URL
+    // (and Cmd/Ctrl-click opens it directly). Always a new tab so
     // the doc isn't navigated away from.
+    let linkTooltip: HTMLElement | null = null
+    const removeLinkTooltip = () => {
+      if (linkTooltip && linkTooltip.parentNode) {
+        linkTooltip.parentNode.removeChild(linkTooltip)
+      }
+      linkTooltip = null
+    }
     const handleLinkClick = (e: Event) => {
       const target = e.target as Element | null
       const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null
-      if (!anchor) return
+
+      // Clicking outside a link — dismiss any open tooltip
+      if (!anchor) {
+        removeLinkTooltip()
+        return
+      }
+
       const href = anchor.getAttribute('href') || ''
       if (!/^(https?:|mailto:)/i.test(href)) return
       const mouse = e as MouseEvent
       if (readOnly || mouse.metaKey || mouse.ctrlKey) {
         e.preventDefault()
+        removeLinkTooltip()
         window.open(href, '_blank', 'noopener,noreferrer')
+        return
       }
+
+      // Edit mode: show a small tooltip below the link with the URL
+      // and an "Open" button so users know the link is interactive.
+      e.preventDefault()
+      removeLinkTooltip()
+      const rect = anchor.getBoundingClientRect()
+      const hostRect = containerRef.current?.getBoundingClientRect()
+      if (!hostRect) return
+
+      const tip = document.createElement('div')
+      tip.className = 'hdocs-link-tooltip'
+      tip.style.cssText = `
+        position:fixed;
+        left:${Math.max(4, rect.left)}px;
+        top:${rect.bottom + 4}px;
+        z-index:9999;
+        display:flex;align-items:center;gap:8px;
+        background:#1e1e1e;color:#e0e0e0;
+        font-size:12px;line-height:1;
+        padding:6px 10px;border-radius:6px;
+        box-shadow:0 2px 8px rgba(0,0,0,.25);
+        max-width:360px;
+        font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      `
+      const urlSpan = document.createElement('span')
+      urlSpan.textContent = href.length > 50 ? href.slice(0, 50) + '…' : href
+      urlSpan.style.cssText = 'opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;'
+      const openBtn = document.createElement('a')
+      openBtn.textContent = 'Open ↗'
+      openBtn.href = href
+      openBtn.target = '_blank'
+      openBtn.rel = 'noopener noreferrer'
+      openBtn.style.cssText = 'color:#60a5fa;text-decoration:none;white-space:nowrap;font-weight:500;cursor:pointer;'
+      openBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation()
+        removeLinkTooltip()
+      })
+      tip.appendChild(urlSpan)
+      tip.appendChild(openBtn)
+
+      // Attach to the light DOM (outside the shadow root) so it
+      // isn't clipped by the shadow host's overflow:hidden.
+      document.body.appendChild(tip)
+      linkTooltip = tip
+
+      // Auto-dismiss after 5s or on the next click anywhere
+      const autoDismiss = setTimeout(removeLinkTooltip, 5000)
+      const dismissOnClick = (ev: MouseEvent) => {
+        if (tip.contains(ev.target as Node)) return
+        clearTimeout(autoDismiss)
+        removeLinkTooltip()
+        document.removeEventListener('click', dismissOnClick, true)
+      }
+      // Defer the listener so this same click doesn't immediately dismiss
+      requestAnimationFrame(() => {
+        document.addEventListener('click', dismissOnClick, true)
+      })
     }
     shadowRoot.addEventListener('click', handleLinkClick)
 
@@ -1452,6 +1540,7 @@ export function ShadowDomViewer({
     shadowRoot.addEventListener('keydown', handleUndoRedo as EventListener)
 
     return () => {
+      removeLinkTooltip()
       shadowRoot.removeEventListener('click', handleBlankCanvasClick as EventListener)
       shadowRoot.removeEventListener('click', handleLinkClick)
       shadowRoot.removeEventListener('keydown', handleUndoRedo as EventListener)
