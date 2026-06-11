@@ -77,6 +77,11 @@ interface ShadowDomViewerProps {
   onStructuralUndo?: () => boolean
   /** Structural redo (Cmd+Shift+Z). Same return convention. */
   onStructuralRedo?: () => boolean
+  /** Fires immediately (not debounced) on every character-level input
+   *  (typing, paste, delete, etc.) — but NOT on historyUndo/historyRedo.
+   *  Used by document-viewer to track whether character-level edits have
+   *  occurred since the last structural op so Cmd+Z routes correctly. */
+  onInputActivity?: () => void
 }
 
 export function ShadowDomViewer({
@@ -102,6 +107,7 @@ export function ShadowDomViewer({
   onMultiBlockDelete,
   onStructuralUndo,
   onStructuralRedo,
+  onInputActivity,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -141,6 +147,7 @@ export function ShadowDomViewer({
   const onMultiBlockDeleteRef = useRef(onMultiBlockDelete)
   const onStructuralUndoRef = useRef(onStructuralUndo)
   const onStructuralRedoRef = useRef(onStructuralRedo)
+  const onInputActivityRef = useRef(onInputActivity)
 
   // Keep refs updated
   useEffect(() => {
@@ -153,7 +160,8 @@ export function ShadowDomViewer({
     onMultiBlockDeleteRef.current = onMultiBlockDelete
     onStructuralUndoRef.current = onStructuralUndo
     onStructuralRedoRef.current = onStructuralRedo
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo])
+    onInputActivityRef.current = onInputActivity
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
@@ -966,12 +974,21 @@ export function ShadowDomViewer({
       })
       
       // Handle input - schedule debounced save
-      element.addEventListener('input', () => {
+      element.addEventListener('input', (evt: Event) => {
         const content = element.innerHTML
         // Mark this region as recently edited so the remote-sync effect
         // doesn't clobber it with stale/echoed content. The timestamp
         // is checked against a 2s window (longer than the save debounce).
         recentlyEditedRef.current[regionKey] = Date.now()
+        // Signal document-viewer immediately (not debounced) that a
+        // character-level edit occurred so Cmd+Z routes to the browser's
+        // native undo instead of the structural undo stack. Skip
+        // historyUndo/historyRedo — those are the browser undoing a
+        // previous edit, not a new edit.
+        const inputType = (evt as InputEvent).inputType
+        if (inputType !== 'historyUndo' && inputType !== 'historyRedo') {
+          onInputActivityRef.current?.()
+        }
         scheduleSave(regionKey, content)
       })
       
@@ -1374,7 +1391,10 @@ export function ShadowDomViewer({
 
         const region = regionElFor(liveSelection()?.anchorNode ?? null)
         const regionKey = region?.getAttribute('data-editable-region')
-        if (region && regionKey) scheduleSave(regionKey, region.innerHTML)
+        if (region && regionKey) {
+          onInputActivityRef.current?.()
+          scheduleSave(regionKey, region.innerHTML)
+        }
       })
     }
 

@@ -427,6 +427,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const undoStackRef = useRef<UndoEntry[]>([])
   const redoStackRef = useRef<UndoEntry[]>([])
   const lastStructuralOpRef = useRef<number>(0)
+  // Tracks whether character-level edits (typing, paste) have occurred
+  // since the last structural op. When true, Cmd+Z routes to the
+  // browser's native undo (which knows about the character edits)
+  // instead of popping the structural stack (which would undo far more
+  // than the user expects — the "paste then undo removes too much" bug).
+  const charEditsSinceStructuralRef = useRef(false)
 
   const pushUndo = useCallback(() => {
     undoStackRef.current.push({
@@ -440,7 +446,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     redoStackRef.current = [] // clear redo on new action
     if (undoStackRef.current.length > 30) undoStackRef.current.shift()
     lastStructuralOpRef.current = Date.now()
+    charEditsSinceStructuralRef.current = false
   }, [document.html_content, document.regions, activeRegion])
+
+  // Immediate (non-debounced) signal from ShadowDomViewer that the user
+  // performed a character-level edit (typing, paste, delete — but NOT
+  // historyUndo/historyRedo). Tells handleStructuralUndo to step aside
+  // and let the browser's native undo handle Cmd+Z.
+  const handleInputActivity = useCallback(() => {
+    charEditsSinceStructuralRef.current = true
+  }, [])
 
   // Auto-open the right surface for whichever deep-link param landed.
   // The demo doc is reachable from /learn (which is public), so the
@@ -1832,9 +1847,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   // ── Structural undo/redo handlers ─────────────────────────────────
   const handleStructuralUndo = useCallback((): boolean => {
-    // Only intercept if a structural op happened recently (within 30s).
-    // Otherwise let the browser handle Cmd+Z for character-level undo.
-    if (Date.now() - lastStructuralOpRef.current > 30_000 && undoStackRef.current.length === 0) {
+    // If character-level edits (typing, paste) have occurred since the
+    // last structural op, let the browser's native undo handle Cmd+Z.
+    // The browser's undo stack knows exactly what to restore for those
+    // edits; popping the structural stack here would revert to a stale
+    // snapshot and undo far more than the user expects.
+    if (charEditsSinceStructuralRef.current) {
       return false
     }
     const entry = undoStackRef.current.pop()
@@ -1882,6 +1900,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       focusRegionKey: activeRegion ?? undefined,
     })
     lastStructuralOpRef.current = Date.now()
+    charEditsSinceStructuralRef.current = false
 
     reloadDoc(entry.focusRegionKey, {
       newHtml: entry.htmlContent,
@@ -4525,6 +4544,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onMultiBlockDelete={handleMultiBlockDelete}
               onStructuralUndo={handleStructuralUndo}
               onStructuralRedo={handleStructuralRedo}
+              onInputActivity={readOnly ? undefined : handleInputActivity}
             />
 
             {/* Block controls — only in editing mode */}
