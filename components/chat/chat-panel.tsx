@@ -156,6 +156,10 @@ export function ChatPanel({
   ] as const
   const [selectedModel, setSelectedModel] = useState(AI_MODELS[0].id)
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false)
+  // Track whether the header settings dropdown is open so we can close
+  // it on unmount — Radix portals the content to document.body and
+  // won't clean it up if the parent tree is torn down while open.
+  const [settingsDropdownOpen, setSettingsDropdownOpen] = useState(false)
   const selectedModelInfo = AI_MODELS.find((m) => m.id === selectedModel) ?? AI_MODELS[0]
 
   // Pinned selection — the last non-empty selection we saw from the
@@ -245,6 +249,11 @@ export function ChatPanel({
   // Cleanup preview URLs on unmount
   useEffect(() => {
     return () => {
+      // Close Radix portals that would otherwise linger in document.body
+      // after the panel is torn down (the "Docsmith UI remnant" bug).
+      setSettingsDropdownOpen(false)
+      setModelDropdownOpen(false)
+      setShowKnowledge(false)
       // eslint-disable-next-line react-hooks/exhaustive-deps
       pendingImages.forEach(img => URL.revokeObjectURL(img.preview))
     }
@@ -498,7 +507,7 @@ export function ChatPanel({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <DropdownMenu>
+          <DropdownMenu open={settingsDropdownOpen} onOpenChange={setSettingsDropdownOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
