@@ -4320,7 +4320,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             <button
               onClick={() => togglePanel('chat')}
               className={`p-2 rounded-full transition-colors ${
-                activePanel === 'chat' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-muted-foreground'
+                activePanel === 'chat' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-accent/60 hover:text-accent'
               }`}
               title="Docsmith"
               data-tour="toolbar-chat"
