@@ -4458,7 +4458,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </div>
 
         {/* Toolbar - scrollable on mobile, hidden in view mode */}
-        {isEditing && !isShared && <DocumentToolbar />}
+        {isEditing && !isShared && (
+          <DocumentToolbar
+            onUndo={() => {
+              // Try structural undo first (block split/delete/convert ops).
+              // If none pending, dispatch native undo into the active region
+              // so character-level edits (typing, paste) are reverted.
+              if (!handleStructuralUndo()) {
+                const root = shadowRootRef.current
+                if (root) {
+                  const active = root.activeElement as HTMLElement | null
+                  const target = active?.closest?.('[contenteditable]') as HTMLElement | null
+                    ?? root.querySelector('[contenteditable]') as HTMLElement | null
+                  if (target) {
+                    target.focus()
+                    document.execCommand('undo')
+                  }
+                }
+              }
+            }}
+            onRedo={() => {
+              if (!handleStructuralRedo()) {
+                const root = shadowRootRef.current
+                if (root) {
+                  const active = root.activeElement as HTMLElement | null
+                  const target = active?.closest?.('[contenteditable]') as HTMLElement | null
+                    ?? root.querySelector('[contenteditable]') as HTMLElement | null
+                  if (target) {
+                    target.focus()
+                    document.execCommand('redo')
+                  }
+                }
+              }
+            }}
+          />
+        )}
       </header>
 
       {/* Guest banner — shown only on shared docs viewed without an account.
