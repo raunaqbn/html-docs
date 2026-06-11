@@ -303,10 +303,13 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
             </div>
           )}
 
-          {/* Share link */}
+          {/* Share link — Anyone with the link */}
           {visibility !== 'private' && (
             <div className="space-y-2">
-              <Label>Share link</Label>
+              <div className="flex items-center gap-2 mb-1">
+                <Link2 className="h-4 w-4 text-muted-foreground" />
+                <Label className="text-sm font-medium">Anyone with the link</Label>
+              </div>
               <div className="flex gap-2">
                 <Input
                   value={shareLink}
@@ -372,17 +375,30 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
             </div>
           )}
 
-          {/* Invite collaborators */}
+          {/* Divider between link sharing and email invitations */}
+          {isOwner && visibility !== 'private' && (
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">or</span>
+              </div>
+            </div>
+          )}
+
+          {/* Invite collaborators by email */}
           {isOwner && (
             <div className="space-y-3">
-              <Label>Invite people</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-muted-foreground" />
+                <Label className="text-sm font-medium">Invite by email</Label>
+              </div>
+              <div>
                 <Input
-                  placeholder="Add email"
+                  placeholder="Enter email address"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="pl-9"
                   type="email"
                 />
               </div>
