@@ -16,9 +16,13 @@ mac:
       arch: [arm64]
     - target: zip
       arch: [arm64]
-  # Signing/notarization needs Apple credentials — enable when available:
-  # hardenedRuntime, gatekeeperAssess, notarize, identity.
-  identity: null
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  # Signing uses the "Developer ID Application" cert from the keychain.
+  # Notarization needs APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+  # in the environment; electron-builder skips both with a warning if absent,
+  # so unsigned local builds still work.
+  notarize: true
 
 win:
   target:
