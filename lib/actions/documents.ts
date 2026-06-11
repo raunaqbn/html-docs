@@ -693,11 +693,12 @@ function validateGeneratedHtml(html: string): string {
     throw new Error('The AI response was not valid HTML. Please try again.')
   }
 
-  if ($('script, link[rel="stylesheet"], iframe, object, embed').length > 0) {
-    throw new Error('The AI response included unsupported external resources. Please try again.')
-  }
+  // Strip unsupported tags instead of rejecting the entire response.
+  // The LLM prompt already forbids these, but models don't always comply —
+  // stripping preserves the rest of the beautified HTML.
+  $('script, link[rel="stylesheet"], iframe, object, embed').remove()
 
-  return cleaned
+  return $.html()
 }
 
 function injectTrustedSlideNavigation(html: string): string {
@@ -1908,18 +1909,16 @@ function validateGeneratedHtmlRich(html: string): string {
     throw new Error('The AI response was not valid HTML. Please try again.')
   }
 
-  let bad = false
+  // Strip unsupported external resources instead of rejecting the response.
+  // Keep Google Fonts <link> tags (allowed) but remove everything else.
   $('link[rel="stylesheet"]').each((_, el) => {
     const href = $(el).attr('href') || ''
-    if (!/^https:\/\/fonts\.googleapis\.com\//i.test(href)) bad = true
+    if (!/^https:\/\/fonts\.googleapis\.com\//i.test(href)) $(el).remove()
   })
-  $('script[src]').each(() => { bad = true })
-  if ($('iframe, object, embed').length > 0) bad = true
-  if (bad) {
-    throw new Error('The AI response included unsupported external resources. Please try again.')
-  }
+  $('script[src]').remove()
+  $('iframe, object, embed').remove()
 
-  return cleaned
+  return $.html()
 }
 
 const ANALYZE_PROMPT_SYSTEM = [
