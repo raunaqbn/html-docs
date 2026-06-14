@@ -82,6 +82,29 @@ Also accepts `Content-Type: text/markdown` or JSON `{"html":"…","title":"…"}
 Response: `{ "id", "url", "token" }`. The `url` is the shareable link. Keep
 the `token` — it authorizes all subsequent operations on that doc.
 
+## Make it beautiful — the design system
+
+Don't ship plain HTML. **Every substantial doc should look intentionally designed
+for its content.** Full design system (creative brief, anti-slop rules,
+archetypes, component patterns, inline-SVG diagrams, motion):
+**[references/design-system.md](references/design-system.md) — read it before
+authoring any non-trivial doc.** Essentials:
+
+- **Answer the creative brief first:** purpose & audience · a metaphor (place/
+  object, not a format) · display + body typography · ONE dominant hue + accent ·
+  the one memorable signature · composition. The design flows from these.
+- **Anti-slop:** one dominant hue (not 5 balanced colors); backgrounds with
+  character (never flat stark white); hierarchy through dramatic scale; **lead
+  with visuals, not walls of text**; at most one CSS entrance; each doc differs
+  from the last.
+- **Pick an archetype** for layout DNA: report, dashboard, comparison,
+  architecture/flow, timeline/roadmap, graph, guide/FAQ, session-summary.
+- **Self-contained only:** inline CSS + inline `<svg>`; **no external CDNs/JS, no
+  charting libraries** — hand-author charts/diagrams as inline SVG or styled
+  HTML/CSS so they render in the shadow-DOM viewer and on mobile. Color-code
+  consistently (one color per component/layer + legend), label every box and
+  arrow, and prefer a few precise diagrams over one busy one.
+
 ## 2. Publish as a live website
 
 One POST gives you a hosted page — raw HTML served directly, no editor chrome:
