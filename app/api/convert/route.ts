@@ -14,6 +14,7 @@ import {
   getBeautifyTemplate,
   type BeautifyTemplateId,
 } from '@/lib/beautify-templates'
+import { DESIGN_SYSTEM } from '@/lib/design-system'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
@@ -43,6 +44,10 @@ const BEAUTIFY_BASE = [
   'Color and surface baseline. Near-white background (#fafaf8 to #f6f1e8), deep ink body text (#1f1b16 to #1a1a1a), one accent color used sparingly. Borders are hairlines in softened ink.',
   '',
   'Width and layout. Max content width 1000-1160px, centered. Responsive stacking below ~720px.',
+  '',
+  ...DESIGN_SYSTEM,
+  '',
+  'The artifact patterns below specialize the design system above for specific document types. The design system always applies; the matched pattern adds layout DNA on top of it.',
   '',
   ...BEAUTIFY_TEMPLATES.filter((t) => t.id !== 'auto').map((t) => t.prompt),
   '',
