@@ -135,11 +135,14 @@ const HIGHLIGHT_COLORS: ToolbarColor[] = [
 ]
 
 interface DocumentToolbarProps {
+  /** Called with the zoom factor as a unit scale (1 = 100%) whenever the
+   *  user picks a zoom level. The viewer applies the CSS transform. */
+  onZoomChange?: (scale: number) => void
   onUndo?: () => void
   onRedo?: () => void
 }
 
-export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
+export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolbarProps) {
   // Track the most recently picked font so the trigger button reflects
   // the user's choice. We don't try to read the current selection's
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
@@ -408,6 +411,12 @@ export function DocumentToolbar({ onUndo, onRedo }: DocumentToolbarProps) {
 
   const applyZoom = (zoom: string) => {
     setActiveZoom(zoom)
+    // Translate the "125%" label into a unit scale and hand it to the
+    // viewer, which owns the content element and applies the transform.
+    const pct = parseInt(zoom, 10)
+    if (!Number.isNaN(pct) && onZoomChange) {
+      onZoomChange(pct / 100)
+    }
   }
 
   /** Re-focus the saved editable region before applying a format from the

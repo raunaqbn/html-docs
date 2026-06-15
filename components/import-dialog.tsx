@@ -327,9 +327,9 @@ export function ImportDialog({
       setShowLoadingScreen(true)
       handleClose()
       onImport()
-      // Give a moment for the loading screen to be visible before redirect.
-      // When invoked from the dashboard (openInNewTab) the editor opens
-      // in a new tab so the dashboard stays as the persistent base.
+      // Give the loading screen a beat to register before we navigate —
+      // 500ms flashed by too quickly to read. ~1.2s reads as an
+      // intentional "spinning up" transition without feeling slow.
       setTimeout(() => {
         const url = `/documents/${document.id}`
         if (openInNewTab) {
@@ -347,7 +347,7 @@ export function ImportDialog({
         } else {
           router.push(url)
         }
-      }, 500)
+      }, 1200)
     } catch (error) {
       console.error('Failed to import document:', error)
       setSubmitError(error instanceof Error ? error.message : 'Failed to import document.')
@@ -724,12 +724,16 @@ Or paste screenshots and full HTML markup."
                   </div>
                 </div>
               )}
-              {(detectedLinkType === 'google-doc' || detectedLinkType === 'google-slides') && (
+              {!isLoading && (
                 <div className="flex items-start gap-3 rounded-xl border bg-accent/5 p-4 text-sm text-foreground/80" style={{ borderColor: 'var(--border)' }}>
                   <span className="mt-0.5 text-base leading-none" aria-hidden="true">💡</span>
                   <p className="leading-relaxed">
                     <span className="font-medium text-foreground">Tip:</span>{' '}
-                    In {detectedLinkType === 'google-doc' ? 'Google Docs' : 'Google Slides'}, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.
+                    {detectedLinkType === 'google-doc' || detectedLinkType === 'google-slides' ? (
+                      <>In {detectedLinkType === 'google-doc' ? 'Google Docs' : 'Google Slides'}, click Share &gt; General access &gt; Anyone with link &gt; Viewer, then paste the link.</>
+                    ) : (
+                      <>Importing from Google Docs or Slides? Set sharing first — click Share &gt; General access &gt; Anyone with link &gt; Viewer before you paste the link, or the import can&apos;t read the file.</>
+                    )}
                   </p>
                 </div>
               )}

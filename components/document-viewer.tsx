@@ -759,6 +759,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // The scrollable document pane — anchor for Supabase presence cursors
   // (content-space coordinates) and their positioned overlay.
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  // Content zoom factor (1 = 100%), driven by the toolbar zoom control.
+  // Applied as a CSS transform on the content wrapper below.
+  const [contentZoom, setContentZoom] = useState(1)
 
   // Pending focus target — set by reloadDoc before setDocument fires,
   // consumed by a useLayoutEffect that runs AFTER ShadowDomViewer's
@@ -4335,16 +4338,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <MessageSquare className="size-4" />
             </button>
 
-            {/* Docsmith chat */}
+            {/* Docsmith chat — the flagship AI entry point, so keep it
+                visually prominent even when inactive (full accent color,
+                a soft tinted pill, and a label on wider screens). */}
             <button
               onClick={() => togglePanel('chat')}
-              className={`p-2 rounded-full transition-colors ${
-                activePanel === 'chat' ? 'bg-accent-soft text-accent' : 'hover:bg-secondary text-accent/60 hover:text-accent'
+              className={`flex items-center gap-1.5 p-2 rounded-full transition-colors ${
+                activePanel === 'chat'
+                  ? 'bg-accent-soft text-accent'
+                  : 'bg-accent/10 text-accent hover:bg-accent/20'
               }`}
-              title="Docsmith"
+              title="Docsmith — AI writing assistant"
               data-tour="toolbar-chat"
             >
               <Sparkles className="size-4" />
+              <span className="hidden md:inline text-xs font-medium pr-0.5">Docsmith</span>
             </button>
 
             {/* Meeting transcription */}
@@ -4460,6 +4468,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         {/* Toolbar - scrollable on mobile, hidden in view mode */}
         {isEditing && !isShared && (
           <DocumentToolbar
+            onZoomChange={setContentZoom}
             onUndo={() => {
               // Try structural undo first (block split/delete/convert ops).
               // If none pending, dispatch native undo into the active region
@@ -4551,7 +4560,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               activeHighlightCommentId={activeCommentId}
             />
           ) : (
-          <div className="w-full min-w-0 p-2 sm:p-6">
+          <div
+            className="w-full min-w-0 p-2 sm:p-6"
+            style={
+              contentZoom !== 1
+                ? {
+                    transform: `scale(${contentZoom})`,
+                    transformOrigin: 'top center',
+                    // Counter the horizontal shrink/grow so the scaled
+                    // content still fills (or overflows) the pane width
+                    // correctly and the scroll container can pan to it.
+                    width: `${100 / contentZoom}%`,
+                  }
+                : undefined
+            }
+          >
             <ShadowDomViewer
               documentId={document.id}
               html={document.html_content}
