@@ -24,6 +24,7 @@ import {
   getBeautifyTemplate,
   type BeautifyTemplateId,
 } from '@/lib/beautify-templates'
+import { DESIGN_SYSTEM } from '@/lib/design-system'
 import { redirect } from 'next/navigation'
 import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache'
 import * as cheerio from 'cheerio'
@@ -852,10 +853,7 @@ async function redesignSourceWithOpenAI(
               ? `User extra instructions, lower priority than factual preservation and safety: ${additionalInstructions}`
               : '',
             'Core principle: HTML should make the document spatial and scannable, not just prettier markdown. Use purpose-built structure — side-by-side comparisons, timelines, annotated sections, dashboards, diagrams, cards, tables, status chips, callouts, compact navigation — when they help the reader understand the work faster than a linear scroll. If you would default to a bulleted list, ask whether a small table or two-column layout would read better.',
-            'Editorial quality bar, applies to every output: treat the page like a well-typeset printed document that happens to be live. Real hierarchy with at least five type sizes, not just bold/regular. Generous whitespace and restrained chrome. Hairline borders over filled card backgrounds. Small-caps with two-digit numeric prefixes for section labels where the pattern calls for visible structure (01, 02, 03). Forbidden by default: card drop shadows, rounded-everything, gradient buttons, harsh stoplight greens, decorative blobs, one-note pastel themes, emoji as decoration.',
-            'Typography baseline. Serif for prose body and major headings, using a system stack: Charter, "Iowan Old Style", "Source Serif Pro", Georgia, serif. Clean sans for UI labels, chips, captions, metadata: system-ui, -apple-system, "Segoe UI", sans-serif. Monospace for code and identifiers: "SF Mono", ui-monospace, Menlo, monospace. Body text 15-17px, line-height 1.55-1.7. Section labels in small caps, slightly letter-spaced. No remote font imports.',
-            'Color and surface baseline. Every pattern uses a near-white but not pure-white background (something in the #fafaf8 to #f6f1e8 range, choosing warmth by pattern), deep ink for body text (#1f1b16 to #1a1a1a, never pure black), and one accent color used sparingly for emphasis, links, and interactive affordances. Borders are hairlines in softened ink. Semantic status colors (success, warning, danger) are muted and editorial, never the default Bootstrap palette.',
-            'Width and layout. Max content width 1000-1160px, centered. Stack multi-column panels vertically below ~720px viewport. Generous gutters between sections. No sticky chrome on mobile beyond what the pattern explicitly needs.',
+            ...DESIGN_SYSTEM,
             ...BEAUTIFY_TEMPLATES.filter((template) => template.id !== 'auto').map((template) => template.prompt),
             'For Google Slides sources, preserve any provided slide screenshot images in the generated HTML. Treat them as source visuals, not decoration. You may crop with object-fit, use them as a side panel, figure, or quiet full-slide backdrop with readable overlays, but do not drop them unless an image URL is broken or duplicates the same slide visual. If the slide screenshot already contains most of the information, pair it with minimal extracted text rather than duplicating everything.',
             'For slide-deck outputs, emulate the quality bar of a hand-authored editorial HTML deck: CSS design tokens, full-screen sections, scroll snapping, large type, restrained palette, no card-heavy report layout, and no document-style table of contents. Since scripts are forbidden, do not add keyboard navigation JS; make the deck presentable via normal scrolling and browser presentation/full-screen mode.',
