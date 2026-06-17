@@ -125,8 +125,13 @@ export function NotificationBell() {
             className="flex items-center justify-between border-b px-4 py-3"
             style={{ borderColor: 'var(--border)' }}
           >
-            <h3 className="text-sm font-semibold">Notifications</h3>
-            <div className="flex items-center gap-1">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold">Notifications</h3>
+              <p className="text-[11px] text-muted-foreground leading-snug">
+                Comments, replies, and access requests on your documents.
+              </p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllRead}

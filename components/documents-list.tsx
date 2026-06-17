@@ -194,18 +194,31 @@ function DocumentRow({
           <FileText className="size-6 text-accent" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 min-w-0 pointer-events-auto">
+          {/* Title is NOT click-to-edit — renaming is only via the pencil
+              icon (editOnClick=false). When not editing, the title row lets
+              clicks fall through to the full-row anchor so clicking the name
+              opens the doc instead of accidentally renaming it. When editing,
+              re-enable pointer events so the input itself is interactive. */}
+          <div
+            className={
+              'flex items-center gap-2 min-w-0 ' +
+              (editing ? 'pointer-events-auto' : 'pointer-events-none')
+            }
+          >
             <EditableTitle
               ref={titleRef}
               as="h3"
               value={doc.title}
               onSave={onRename}
               onEditingChange={setEditing}
+              editOnClick={false}
               placeholder="Untitled"
               className="font-medium text-foreground truncate text-base"
             />
             {doc.published_at && doc.published_slug && (
-              <LivePill slug={doc.published_slug} />
+              <span className="pointer-events-auto">
+                <LivePill slug={doc.published_slug} />
+              </span>
             )}
           </div>
           <p className="text-sm text-muted-foreground">

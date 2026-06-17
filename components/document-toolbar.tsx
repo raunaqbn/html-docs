@@ -300,10 +300,29 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
   }
 
   const handleFormat = (command: string, value?: string) => {
+    // CRITICAL: re-focus the editable region BEFORE execCommand. Clicking a
+    // toolbar button (or a dropdown item) moves focus out of the
+    // contenteditable region; document.execCommand only mutates the
+    // *focused* editable, so without this the command silently no-ops and
+    // the user sees their formatting "not apply / get undone". (This is why
+    // color worked — applyInlineStyle re-focuses — but bold/italic/heading/
+    // font/link did not.) restoreSelection then re-applies the exact saved
+    // range inside the now-focused region.
+    const saved = savedSelectionRef.current
+    if (saved?.regionElement) {
+      saved.regionElement.focus({ preventScroll: true })
+    }
     restoreSelection()
 
     try {
-      return document.execCommand(command, false, value)
+      const ok = document.execCommand(command, false, value)
+      // execCommand normally fires a native `input` event that the viewer
+      // persists, but that's unreliable for selections inside a shadow
+      // root. Dispatch one explicitly so the edit is always saved.
+      if (saved?.regionElement) {
+        dispatchRegionInput(saved.regionElement)
+      }
+      return ok
     } catch (e) {
       // execCommand can throw in narrow browser cases (esp. when the
       // current selection lives inside a shadow root that the host
@@ -547,7 +566,8 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
 
         {/* Font size */}
         <div className="flex items-center">
-          <button 
+          <button
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleFormat('decreaseFontSize')}
             className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
           >
@@ -556,7 +576,8 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
           <span className="px-2 py-1 text-sm min-w-[32px] text-center border border-border rounded bg-card text-foreground">
             11
           </span>
-          <button 
+          <button
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleFormat('increaseFontSize')}
             className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
           >
@@ -870,6 +891,10 @@ function ToolbarButton({
 }) {
   return (
     <button
+      // Don't steal focus from the editable region on press — keep the
+      // contenteditable focused so execCommand applies to it. (The toolbar
+      // captures the selection on pointerdown-capture separately.)
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       title={title}
       className={`p-1.5 rounded transition-colors flex items-center justify-center ${

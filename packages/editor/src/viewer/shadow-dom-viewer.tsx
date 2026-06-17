@@ -2049,14 +2049,36 @@ export function ShadowDomViewer({
     (regionKeys: Set<string> | null) => {
       const shadowRoot = shadowRootRef.current
       if (!shadowRoot) return
+
+      // Never re-render marks inside the region that currently holds the
+      // caret — stripping and re-inserting its text nodes destroys the
+      // selection and snaps the cursor to the start of the block (the
+      // "cursor jumps to start while typing" bug for commented regions).
+      // Its marks refresh on the next pass once the caret leaves.
+      const sel =
+        (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+        window.getSelection()
+      let caretRegionKey: string | null = null
+      const caretNode = sel?.anchorNode ?? null
+      if (caretNode) {
+        let n: Node | null = caretNode.nodeType === 1 ? caretNode : caretNode.parentNode
+        while (n && n !== shadowRoot) {
+          const k = (n as Element).getAttribute?.('data-editable-region')
+          if (k) { caretRegionKey = k; break }
+          n = n.parentNode
+        }
+      }
+
       // If regionKeys is null, rebuild for ALL highlight anchors.
       // Otherwise rebuild only marks anchored to those regions.
-      const targets = regionKeys
+      const targets = (regionKeys
         ? commentHighlights.filter((h) => regionKeys.has(h.regionKey))
         : commentHighlights
+      ).filter((h) => h.regionKey !== caretRegionKey)
       if (regionKeys) {
         // Targeted: only strip marks inside the changed regions.
         regionKeys.forEach((rk) => {
+          if (rk === caretRegionKey) return // don't disturb the focused block
           const el = shadowRoot.querySelector(
             `[data-editable-region="${rk}"]`,
           ) as HTMLElement | null

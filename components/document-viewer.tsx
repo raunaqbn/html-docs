@@ -4570,10 +4570,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 ? {
                     transform: `scale(${contentZoom})`,
                     transformOrigin: 'top center',
-                    // Counter the horizontal shrink/grow so the scaled
-                    // content still fills (or overflows) the pane width
-                    // correctly and the scroll container can pan to it.
-                    width: `${100 / contentZoom}%`,
+                    // Zoom-in (>100%): shrink the layout box to 100/zoom% so
+                    // it scales back up to exactly fill the pane, AND center
+                    // it with auto margins. Without the centering the box
+                    // sits left-aligned and scaling about its own center
+                    // drifts the whole document toward the left edge of the
+                    // viewport (the 125–150% bug). Zoom-out (<100%) keeps the
+                    // full-width box and just scales down about top-center,
+                    // which already stays centered.
+                    ...(contentZoom > 1
+                      ? {
+                          width: `${100 / contentZoom}%`,
+                          marginLeft: 'auto',
+                          marginRight: 'auto',
+                        }
+                      : {}),
                   }
                 : undefined
             }
