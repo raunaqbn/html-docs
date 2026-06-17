@@ -44,6 +44,7 @@ import { getPublishedUrl } from '@/lib/share-url'
 import { suggestTags, TAG_PALETTE } from '@/lib/article-utils'
 
 interface PublishInnerProps {
+  documentId: string
   isPublished: boolean
   showInput: boolean
   slugInput: string
@@ -76,6 +77,7 @@ interface PublishInnerProps {
 }
 
 function PublishInner({
+  documentId,
   isPublished,
   showInput,
   slugInput,
@@ -254,6 +256,21 @@ function PublishInner({
       )}
 
       <div className="flex items-center justify-end gap-2 pt-1">
+        {/* Preview the EXACT published render (same getRenderedHtml the live
+            /site/<slug> page serves) in a new tab — works before publishing
+            too, gated to the owner via /p/<id>, so it never 404s. Lets users
+            see how the page will look before committing to a public slug. */}
+        <Button variant="ghost" size="sm" asChild className="mr-auto">
+          <a
+            href={`/p/${documentId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Preview the published page in a new tab"
+          >
+            <ExternalLink className="size-3.5 mr-1" />
+            Preview
+          </a>
+        </Button>
         {isPublished && !editing && (
           <>
             <Button
@@ -578,6 +595,7 @@ export function PublishPopover({
     slugInput.length >= 3
 
   const innerProps = {
+    documentId,
     isPublished,
     showInput,
     slugInput,
