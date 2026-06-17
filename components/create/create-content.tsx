@@ -28,8 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
-import { UserMenu } from '@/components/user-menu'
-import { MobileNav } from '@/components/mobile-nav'
+import { AppNav } from '@/components/app-nav'
 import { useAuth } from '@/lib/auth-context'
 import { getDemoDocUrl } from '@/lib/share-url'
 
@@ -459,46 +458,7 @@ export function CreateContent() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header
-        className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <MobileNav />
-            <Link href="/" className="flex min-w-0 items-center gap-2">
-              <FileText className="size-5 shrink-0 text-accent" />
-              <span className="truncate font-semibold">HTML Docs</span>
-            </Link>
-          </div>
-          <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <Link href="/create" className={NAV_LINK_ACTIVE} aria-current="page">
-              Create
-            </Link>
-            <Link href="/convert" className={NAV_LINK}>
-              Convert
-            </Link>
-            <Link href="/artifacts" className={NAV_LINK}>
-              Artifacts
-            </Link>
-            <Link href="/developers" className={NAV_LINK}>
-              Developers
-            </Link>
-            {user ? (
-              <>
-                <Link href="/documents" className={NAV_LINK}>
-                  Library
-                </Link>
-                <UserMenu />
-              </>
-            ) : (
-              <Link href="/auth/login" className={NAV_LINK}>
-                Sign in
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+      <AppNav active="create" />
 
       {/* Docs sidebar toggle for mobile */}
       <div className="sticky top-[57px] z-30 border-b bg-background/95 px-4 py-2 backdrop-blur md:hidden" style={{ borderColor: 'var(--border)' }}>

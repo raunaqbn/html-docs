@@ -9,9 +9,7 @@ import { SharedDocumentsList } from '@/components/shared-documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { PublishedSitesList } from '@/components/dashboard/published-sites'
-import { UserMenu } from '@/components/user-menu'
-import { MobileNav } from '@/components/mobile-nav'
-import { NotificationBell } from '@/components/notification-bell'
+import { AppNav } from '@/components/app-nav'
 
 export const metadata = {
   title: 'My Pages',
@@ -54,45 +52,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
-      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-full px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <MobileNav />
-            <Link href="/documents" className="flex items-center gap-2 min-w-0">
-              <FileText className="size-5 text-accent shrink-0" />
-              <span className="font-semibold truncate">HTML Docs</span>
-            </Link>
-          </div>
-          <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
-            <Link
-              href="/create"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Create
-            </Link>
-            <Link
-              href="/convert"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Convert
-            </Link>
-            <Link
-              href="/artifacts"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Artifacts
-            </Link>
-            <Link
-              href="/developers"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Developers
-            </Link>
-            <NotificationBell />
-            <UserMenu />
-          </nav>
-        </div>
-      </header>
+      <AppNav active="documents" />
 
       <div className="flex flex-1 min-h-0">
         {/* Sidebar — wrapping in Suspense because it reads useSearchParams */}
