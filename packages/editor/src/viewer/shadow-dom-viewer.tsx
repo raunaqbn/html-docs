@@ -82,6 +82,14 @@ interface ShadowDomViewerProps {
    *  Used by document-viewer to track whether character-level edits have
    *  occurred since the last structural op so Cmd+Z routes correctly. */
   onInputActivity?: () => void
+  /** Returns true when the PARENT will place the caret after this html
+   *  change (e.g. a structural split/insert sets a pending focus target).
+   *  When true, the viewer skips its own offset-based caret restore so the
+   *  two systems don't fight — which otherwise paints the caret in the
+   *  wrong spot (end of the head block) for one frame before the parent
+   *  corrects it. Returns false / undefined for ordinary html changes,
+   *  where the viewer's restore is the only caret authority. */
+  willFocusExternally?: () => boolean
 }
 
 export function ShadowDomViewer({
@@ -108,6 +116,7 @@ export function ShadowDomViewer({
   onStructuralUndo,
   onStructuralRedo,
   onInputActivity,
+  willFocusExternally,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -148,6 +157,13 @@ export function ShadowDomViewer({
   const onStructuralUndoRef = useRef(onStructuralUndo)
   const onStructuralRedoRef = useRef(onStructuralRedo)
   const onInputActivityRef = useRef(onInputActivity)
+  const willFocusExternallyRef = useRef(willFocusExternally)
+
+  // True while an IME / dead-key composition is in flight. We must NOT
+  // persist partial composition text, NOR patch any region's innerHTML
+  // (remote sync) while composing — either one cancels the composition
+  // and corrupts accented / CJK / autocomplete input.
+  const isComposingRef = useRef(false)
 
   // Keep refs updated
   useEffect(() => {
@@ -161,7 +177,8 @@ export function ShadowDomViewer({
     onStructuralUndoRef.current = onStructuralUndo
     onStructuralRedoRef.current = onStructuralRedo
     onInputActivityRef.current = onInputActivity
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity])
+    willFocusExternallyRef.current = willFocusExternally
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
@@ -891,10 +908,10 @@ export function ShadowDomViewer({
       lastSavedContentRef.current[key] = content
     })
 
-    // Set up editable regions
-    const editableElements = shadowRoot.querySelectorAll('[data-editable-region]')
-    editableElements.forEach((el) => {
-      const element = el as HTMLElement
+    // Per-region wiring. Factored into a function so the additive
+    // fast-path (below) can wire a freshly-inserted block with the
+    // exact same listeners the full rebuild applies.
+    const wireRegion = (element: HTMLElement) => {
       const regionKey = element.getAttribute('data-editable-region')
       if (!regionKey) return
 
@@ -973,8 +990,31 @@ export function ShadowDomViewer({
         }
       })
       
+      // IME / dead-key composition. While composing we keep the region
+      // marked recently-edited (so remote sync won't touch it) but do
+      // NOT schedule a save — persisting/patching mid-composition cancels
+      // the composition and corrupts accented / CJK / autocomplete text.
+      element.addEventListener('compositionstart', () => {
+        isComposingRef.current = true
+        recentlyEditedRef.current[regionKey] = Date.now()
+      })
+      element.addEventListener('compositionend', () => {
+        isComposingRef.current = false
+        recentlyEditedRef.current[regionKey] = Date.now()
+        // Persist the finished composed text now that it's committed.
+        onInputActivityRef.current?.()
+        scheduleSave(regionKey, element.innerHTML)
+      })
+
       // Handle input - schedule debounced save
       element.addEventListener('input', (evt: Event) => {
+        // Defer all save work to compositionend while an IME is active —
+        // the intermediate insertCompositionText events carry partial
+        // text and saving them mangles the composition.
+        if ((evt as InputEvent).isComposing || isComposingRef.current) {
+          recentlyEditedRef.current[regionKey] = Date.now()
+          return
+        }
         const content = element.innerHTML
         // Mark this region as recently edited so the remote-sync effect
         // doesn't clobber it with stale/echoed content. The timestamp
@@ -1136,7 +1176,11 @@ export function ShadowDomViewer({
           selectedText,
         })
       })
-    })
+    }
+
+    // Set up editable regions
+    const editableElements = shadowRoot.querySelectorAll('[data-editable-region]')
+    editableElements.forEach((el) => wireRegion(el as HTMLElement))
 
     // ── Single editing host: lets a selection span multiple blocks ─────
     // Each region is its own contenteditable element, and the browser
@@ -1546,7 +1590,14 @@ export function ShadowDomViewer({
     // caret lands back at the same character position. If the region
     // was removed or merged away, restore is a no-op and the caller's
     // focusRegionKey path (in reloadDoc) covers it.
-    if (savedCaret) {
+    //
+    // SKIP when the parent is about to place the caret itself (a
+    // structural split / insert sets a pending focus target). Otherwise
+    // BOTH systems run: this offset-based restore lands the caret at the
+    // (now shorter) head block, the parent then moves it to the new
+    // block — and the user sees the caret flash in the wrong place for a
+    // frame. Letting the parent be the sole authority removes that jump.
+    if (savedCaret && !willFocusExternallyRef.current?.()) {
       try {
         restoreShadowCaret(shadowRoot, savedCaret)
       } catch (e) {
@@ -1850,15 +1901,36 @@ export function ShadowDomViewer({
   useEffect(() => {
     if (!shadowRootRef.current) return
     const shadowRoot = shadowRootRef.current
+
+    // Never touch the DOM mid-composition — overwriting innerHTML while an
+    // IME is active cancels the composition and corrupts the input. Leave
+    // previousRegionsRef untouched so the next sync (after compositionend)
+    // re-attempts any pending remote updates.
+    if (isComposingRef.current) return
+
     const activeElement = (shadowRoot as unknown as { activeElement?: Element | null }).activeElement
-    
+    // The node the live caret/selection currently sits in. activeElement is
+    // Chrome-only inside shadow roots, so this is our cross-browser way to
+    // know which region the user is in. Reading it once per sync is enough.
+    const liveSel =
+      (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+      window.getSelection()
+    const selAnchor = liveSel?.anchorNode ?? null
+    const selFocus = liveSel?.focusNode ?? null
+
+    // Keys we deliberately skipped this pass. Their previousRegionsRef entry
+    // must keep its OLD value so the next sync detects the change again and
+    // retries — otherwise a region the user was editing would never receive
+    // the remote update once they move away.
+    const skipped = new Set<string>()
+
     Object.entries(regions).forEach(([regionKey, content]) => {
       const prev = previousRegionsRef.current[regionKey]
-      
+
       // Region content didn't change since last sync — DOM is already correct
       // and may contain <mark> highlights we must not strip.
       if (prev === content) return
-      
+
       // Local echo: this is content the local user just saved themselves;
       // the DOM already reflects it.
       if (lastSavedContentRef.current[regionKey] === content) return
@@ -1870,17 +1942,37 @@ export function ShadowDomViewer({
       // inside shadow roots) and the content echo from Liveblocks arrives
       // before the debounced save completes.
       const lastEdit = recentlyEditedRef.current[regionKey] || 0
-      if (Date.now() - lastEdit < 2000) return
-      
+      if (Date.now() - lastEdit < 2000) {
+        skipped.add(regionKey)
+        return
+      }
+
       const escapedKey = regionKey.replace(/"/g, '\\"')
       const element = shadowRoot.querySelector(
         `[data-editable-region="${escapedKey}"]`
       ) as HTMLElement | null
       if (!element) return
-      
+
       // Don't overwrite the element the local user is currently editing.
-      if (activeElement === element) return
-      
+      if (activeElement === element) {
+        skipped.add(regionKey)
+        return
+      }
+
+      // Cross-browser caret guard: if the live selection (caret) is inside
+      // this region, overwriting its innerHTML would collapse / jump the
+      // caret and the user would see their text flash to the remote value
+      // and back. Skip and retry next pass. This is the fix for the
+      // "flashes the older update then the newer update" mid-sentence bug
+      // on browsers where shadowRoot.activeElement is always null.
+      if (
+        (selAnchor && element.contains(selAnchor)) ||
+        (selFocus && element.contains(selFocus))
+      ) {
+        skipped.add(regionKey)
+        return
+      }
+
       element.innerHTML = content
       lastSavedContentRef.current[regionKey] = content
 
@@ -1893,9 +1985,19 @@ export function ShadowDomViewer({
         })
       }
     })
-    
+
     // Snapshot AFTER processing so the next sync compares against this state.
-    previousRegionsRef.current = { ...regions }
+    // Skipped keys retain their PRIOR snapshot value so the pending update is
+    // re-detected on the next sync (once the user leaves / stops composing).
+    const nextSnapshot: Record<string, string> = { ...regions }
+    skipped.forEach((key) => {
+      if (key in previousRegionsRef.current) {
+        nextSnapshot[key] = previousRegionsRef.current[key]
+      } else {
+        delete nextSnapshot[key]
+      }
+    })
+    previousRegionsRef.current = nextSnapshot
   }, [regions, readOnly])
   // Update comment indicators. Tracks the previously-tagged elements
   // so the diff is O(changed) instead of O(all regions). The old code

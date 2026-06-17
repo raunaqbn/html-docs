@@ -242,24 +242,23 @@ export function useBlockKeymap({
       if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
 
       const regionEl = findRegion(range.startContainer)
-      const debug = (...args: unknown[]) =>
-        // eslint-disable-next-line no-console
-        console.log('[arrow-nav]', e.key, ...args)
-      if (!regionEl) {
-        debug('no region found for caret container', range.startContainer)
-        return
-      }
+      if (!regionEl) return
 
       const direction = e.key === 'ArrowUp' ? 'up' : 'down'
-      // Always hop to the next NAVIGABLE region. Skip dividers (HR)
-      // and embeds (IFRAME) — these are void/non-text regions and
-      // landing the caret on them makes it visually disappear (HR has
-      // no content for the cursor to render against).
-      //
-      // We don't gate on caret-edge detection (range.getBoundingClientRect)
-      // because empty/zero-width selections return unreliable rects;
-      // Notion-style blocks are single-line anyway and Home/End/Left/
-      // Right cover intra-block nav.
+
+      // CRITICAL: only cross into the adjacent block when the caret is
+      // actually on the first (Up) / last (Down) visual line of the
+      // current block. Otherwise let the browser move the caret to the
+      // previous/next visual LINE within this same block. Blocks are
+      // frequently multi-line (imported HTML, wrapped paragraphs), so
+      // unconditionally hopping blocks is the "cursor jumps to another
+      // block" bug. Left/Right/Home/End still cover intra-line nav.
+      if (!isCaretOnEdge(regionEl, range, direction)) {
+        return // not on the edge line — browser handles line-level move
+      }
+
+      // Skip dividers (HR) and embeds (IFRAME) — void/non-text regions
+      // where landing the caret makes it visually disappear.
       const all = Array.from(
         shadowRoot.querySelectorAll('[data-editable-region]'),
       ) as HTMLElement[]
@@ -268,27 +267,23 @@ export function useBlockKeymap({
       // If the caret was sitting on a non-navigable region (shouldn't
       // happen now that HR has contenteditable=false, but defensive),
       // fall through to default browser nav.
-      if (idx === -1) {
-        debug('current region is non-navigable; passing through')
-        return
-      }
+      if (idx === -1) return
       const target = direction === 'up' ? navigable[idx - 1] : navigable[idx + 1]
-      if (!target) {
-        debug(
-          'no sibling navigable region',
-          direction,
-          'idx',
-          idx,
-          'of',
-          navigable.length,
-        )
-        return
-      }
-      debug('hopping from', regionEl.getAttribute('data-editable-region'), 'to', target.getAttribute('data-editable-region'))
+      if (!target) return // no adjacent block — let the browser no-op
 
       e.preventDefault()
       e.stopPropagation()
-      focusRegionAtEdge(shadowRoot, target, direction === 'up' ? 'end' : 'start')
+
+      // Preserve the horizontal column when crossing blocks — land the
+      // caret at the x-position the user was at, on the target block's
+      // nearest line (its bottom line when going up, its top line when
+      // going down). This matches Notion / native contenteditable and
+      // stops the caret from snapping to the block's start/end. Falls
+      // back to the block edge if the point-based hit test fails.
+      const caretX = caretClientX(range)
+      if (caretX == null || !focusRegionAtX(shadowRoot, target, direction, caretX)) {
+        focusRegionAtEdge(shadowRoot, target, direction === 'up' ? 'end' : 'start')
+      }
     }
 
     const handleTab = (e: KeyboardEvent, range: Range) => {
@@ -394,6 +389,105 @@ function isCaretOnEdge(
     return caretRect.top - regionRect.top <= SLACK
   }
   return regionRect.bottom - caretRect.bottom <= SLACK
+}
+
+// The caret's horizontal (client) x position, or null if it can't be
+// measured. Collapsed selections sometimes return a 0,0,0,0 rect; fall
+// back to a temporary zero-width marker, same trick as isCaretOnEdge.
+function caretClientX(range: Range): number | null {
+  let rect = range.getBoundingClientRect()
+  if (rect.width === 0 && rect.height === 0) {
+    const marker = document.createElement('span')
+    marker.textContent = '​' // zero-width space
+    const probe = range.cloneRange()
+    probe.collapse(true)
+    try {
+      probe.insertNode(marker)
+      rect = marker.getBoundingClientRect()
+    } catch {
+      return null
+    } finally {
+      marker.parentNode?.removeChild(marker)
+    }
+  }
+  return rect.left
+}
+
+// caretRangeFromPoint that works inside a shadow root, across browsers.
+// Chrome: shadowRoot.caretPositionFromPoint / document.caretRangeFromPoint
+// (both pierce shadow trees). Firefox: document.caretPositionFromPoint.
+function caretFromPoint(
+  shadowRoot: ShadowRoot,
+  x: number,
+  y: number,
+): { node: Node; offset: number } | null {
+  const sr = shadowRoot as unknown as {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+  }
+  if (typeof sr.caretPositionFromPoint === 'function') {
+    const pos = sr.caretPositionFromPoint(x, y)
+    if (pos) return { node: pos.offsetNode, offset: pos.offset }
+  }
+  const doc = document as unknown as {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+    caretRangeFromPoint?: (x: number, y: number) => Range | null
+  }
+  if (typeof doc.caretRangeFromPoint === 'function') {
+    const r = doc.caretRangeFromPoint(x, y)
+    if (r) return { node: r.startContainer, offset: r.startOffset }
+  }
+  if (typeof doc.caretPositionFromPoint === 'function') {
+    const pos = doc.caretPositionFromPoint(x, y)
+    if (pos) return { node: pos.offsetNode, offset: pos.offset }
+  }
+  return null
+}
+
+// Focus `target` and place the caret at horizontal position `x` on the
+// block's entry line (top line when arriving from above / going down,
+// bottom line when arriving from below / going up). Returns false if the
+// point-based hit test couldn't land a caret inside `target`, so the
+// caller can fall back to start/end placement.
+function focusRegionAtX(
+  shadowRoot: ShadowRoot,
+  target: HTMLElement,
+  direction: 'up' | 'down',
+  x: number,
+): boolean {
+  const rect = target.getBoundingClientRect()
+  if (rect.height === 0) return false
+  // Clamp x into the block's content box so we don't probe past its edge.
+  const clampedX = Math.min(Math.max(x, rect.left + 1), rect.right - 1)
+  // Probe a few px inside the entry line. Going down → first line (top);
+  // going up → last line (bottom).
+  const y = direction === 'down' ? rect.top + 4 : rect.bottom - 4
+  const hit = caretFromPoint(shadowRoot, clampedX, y)
+  if (!hit) return false
+  // The hit must resolve to a node inside `target` (caretFromPoint can
+  // land on an adjacent block if the probe y is slightly off).
+  let n: Node | null = hit.node
+  let inside = false
+  while (n) {
+    if (n === target) { inside = true; break }
+    n = n.parentNode
+  }
+  if (!inside) return false
+
+  const range = document.createRange()
+  try {
+    range.setStart(hit.node, hit.offset)
+    range.collapse(true)
+  } catch {
+    return false
+  }
+  const sel =
+    (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+    window.getSelection()
+  if (!sel) return false
+  sel.removeAllRanges()
+  sel.addRange(range)
+  target.focus({ preventScroll: true })
+  return true
 }
 
 // Focus a region and put the caret at its visual start or end. For

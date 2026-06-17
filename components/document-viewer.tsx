@@ -1766,7 +1766,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       sel.removeAllRanges()
       sel.addRange(range)
     }
-    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    // Instant (not smooth) — a structural edit should land the caret
+    // without an animated scroll lurch. Smooth scrolling here made every
+    // Enter feel like the page was sliding around under the cursor.
+    el.scrollIntoView({ block: 'nearest', behavior: 'auto' })
     perf.end('enter', 'focus-applied')
     // Only depend on html_content — regions changes on every keystroke
     // and we don't want this effect re-running on every character. All
@@ -4602,6 +4605,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onStructuralUndo={handleStructuralUndo}
               onStructuralRedo={handleStructuralRedo}
               onInputActivity={readOnly ? undefined : handleInputActivity}
+              willFocusExternally={() => pendingFocusRef.current != null}
             />
 
             {/* Block controls — only in editing mode */}
