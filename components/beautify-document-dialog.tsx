@@ -107,6 +107,14 @@ const TEMPLATE_THUMBNAILS: Record<BeautifyTemplateId, { accent: string; preview:
   },
 }
 
+/** Strip a leading/trailing markdown code fence the model sometimes emits
+ *  (```html … ```), so the live preview never shows raw fence text. */
+function stripStreamingFence(s: string): string {
+  return s
+    .replace(/^﻿?\s*```(?:html)?[ \t]*\r?\n?/i, '')
+    .replace(/\r?\n?```\s*$/i, '')
+}
+
 export function BeautifyDocumentDialog({
   open,
   onOpenChange,
@@ -126,6 +134,9 @@ export function BeautifyDocumentDialog({
   const selectedTemplate = getBeautifyTemplate(template)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  // True once the live iframe's document shell (head + styles) has been
+  // written, so further updates patch the body in place instead of reloading.
+  const mountedRef = useRef(false)
 
   useEffect(() => {
     if (!open) {
@@ -138,16 +149,41 @@ export function BeautifyDocumentDialog({
       setPreviewHtml(null)
       setStreamingHtml('')
       setPreviewError(null)
+      mountedRef.current = false
     }
   }, [open])
 
   // Abort any in-flight stream on unmount.
   useEffect(() => () => abortRef.current?.abort(), [])
 
+  // Drive the live preview iframe imperatively: write the document shell once
+  // (so styles apply), then patch only <body> as more streams in. This avoids
+  // the full-iframe reload (white flash + flicker) that re-setting srcDoc on
+  // every chunk caused.
+  useEffect(() => {
+    if (phase !== 'generating') return
+    const iframe = iframeRef.current
+    if (!iframe) return
+    const html = stripStreamingFence(streamingHtml)
+    if (!/<body[\s>]/i.test(html)) return // head not complete yet — skeleton is showing
+    const doc = iframe.contentDocument
+    if (!doc) return
+    if (!mountedRef.current) {
+      doc.open()
+      doc.write(html)
+      doc.close()
+      mountedRef.current = true
+    } else if (doc.body) {
+      const m = html.match(/<body[^>]*>([\s\S]*?)(?:<\/body\s*>|$)/i)
+      if (m) doc.body.innerHTML = m[1]
+    }
+  }, [streamingHtml, phase])
+
   const handleGeneratePreview = async () => {
     setPhase('generating')
     setPreviewError(null)
     setStreamingHtml('')
+    mountedRef.current = false
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -250,6 +286,7 @@ export function BeautifyDocumentDialog({
     setPhase('configure')
     setPreviewHtml(null)
     setStreamingHtml('')
+    mountedRef.current = false
   }
 
   const busy = phase === 'generating' || isTransforming
@@ -258,8 +295,10 @@ export function BeautifyDocumentDialog({
   // finished preview. While generating we render the partial HTML as it
   // streams in; once done we swap to the finalized, image-restored HTML.
   const isLive = phase === 'generating'
-  const overlayHtml = isLive ? streamingHtml : previewHtml
-  if (overlayHtml && (phase === 'preview' || (isLive && streamingHtml))) {
+  // The model emits the <head>/<style> first; once <body> appears we have a
+  // styled document worth rendering. Until then we show a skeleton.
+  const streamReady = isLive && /<body[\s>]/i.test(stripStreamingFence(streamingHtml))
+  if ((phase === 'preview' && previewHtml) || phase === 'generating') {
     return (
       <div className="fixed inset-0 z-[9999] flex flex-col bg-background">
         <div
@@ -310,13 +349,37 @@ export function BeautifyDocumentDialog({
           </div>
         </div>
         <div className="flex-1 min-h-0 overflow-hidden bg-white">
-          <iframe
-            ref={iframeRef}
-            title={isLive ? 'Beautify Live Preview' : 'Beautify Preview'}
-            className="w-full h-full border-0"
-            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body>${overlayHtml}</body></html>`}
-            sandbox="allow-same-origin allow-scripts"
-          />
+          {isLive && !streamReady ? (
+            // Skeleton placeholder while the model writes the document head /
+            // styles — avoids showing raw "```html" and unstyled text.
+            <div className="h-full overflow-hidden px-10 py-10">
+              <div className="mx-auto max-w-2xl animate-pulse space-y-4">
+                <div className="h-3 w-28 rounded bg-accent/30" />
+                <div className="h-9 w-3/4 rounded bg-muted" />
+                <div className="h-9 w-1/2 rounded bg-muted" />
+                <div className="mt-6 h-4 w-full rounded bg-muted/70" />
+                <div className="h-4 w-11/12 rounded bg-muted/70" />
+                <div className="h-4 w-10/12 rounded bg-muted/70" />
+                <div className="mt-6 grid grid-cols-2 gap-4">
+                  <div className="h-28 rounded-xl bg-muted/60" />
+                  <div className="h-28 rounded-xl bg-muted/60" />
+                </div>
+                <div className="mt-6 h-4 w-full rounded bg-muted/70" />
+                <div className="h-4 w-9/12 rounded bg-muted/70" />
+              </div>
+              <p className="mt-8 text-center text-xs text-muted-foreground">Designing layout &amp; styles…</p>
+            </div>
+          ) : (
+            <iframe
+              ref={iframeRef}
+              title={isLive ? 'Beautify Live Preview' : 'Beautify Preview'}
+              className="w-full h-full border-0"
+              // Live: written imperatively (write once, patch <body>) to avoid
+              // reload flicker. Preview: the finalized full document.
+              srcDoc={isLive ? undefined : (previewHtml ?? undefined)}
+              sandbox="allow-same-origin allow-scripts"
+            />
+          )}
         </div>
       </div>
     )
