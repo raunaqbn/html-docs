@@ -29,7 +29,8 @@ import {
 import type { BeautifyProviderId } from '@/lib/beautify-providers'
 
 export const OPENAI_TIMEOUT_MS = 300_000
-export const BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS = 120_000
+// ~75k tokens of source. Keep in sync with the copy in lib/actions/documents.ts.
+export const BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS = 300_000
 
 export type RedesignSourceLabel =
   | 'Google Doc'
@@ -215,7 +216,9 @@ async function* streamClaudeBeautify(
   try {
     const stream = client.messages.stream({
       model,
-      max_tokens: 32000,
+      // High ceiling so a long document's beautified output isn't truncated
+      // mid-doc. Safe because we stream the response.
+      max_tokens: 64000,
       thinking: { type: 'adaptive' },
       system: systemPrompt,
       messages: [{ role: 'user', content: userContent }],

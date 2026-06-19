@@ -211,7 +211,10 @@ const AI_IMPORT_AUTH_ERROR = 'Sign in to convert documents with AI.'
 const GOOGLE_DOC_MAX_SOURCE_CHARS = 120_000
 const GOOGLE_SLIDES_MAX_SOURCE_CHARS = 120_000
 const PASTED_DOCUMENT_MAX_SOURCE_CHARS = 80_000
-const BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS = 120_000
+// ~75k tokens of source. Generous for today's 200k–1M context models while
+// still bounding cost/latency. Must stay in sync with the copy in
+// lib/beautify-core.ts (used by the streaming preview route).
+const BEAUTIFY_DOCUMENT_MAX_SOURCE_CHARS = 300_000
 const GOOGLE_DOC_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_EXPORT_TIMEOUT_MS = 60_000
 const GOOGLE_SLIDES_MAX_IMAGES = 40
@@ -890,7 +893,9 @@ async function callClaudeBeautify(
   try {
     const stream = client.messages.stream({
       model,
-      max_tokens: 32000,
+      // High ceiling so a long document's beautified output isn't truncated
+      // mid-doc. Safe because this path streams via finalMessage().
+      max_tokens: 64000,
       thinking: { type: 'adaptive' },
       system: systemPrompt,
       messages: [{ role: 'user', content: userContent }],
