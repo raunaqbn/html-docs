@@ -414,6 +414,13 @@ export async function POST(req: Request) {
   // cards vanish on reload because no MessageView branch matches.
   return result.toUIMessageStreamResponse({
     originalMessages: sanitizedMessages,
+    // Disable proxy/CDN buffering so tokens reach the client as they stream
+    // (without this, some edge proxies hold the SSE body and deliver it all
+    // at once — making the chat look non-streaming).
+    headers: {
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
+    },
     onFinish: async ({ messages: finalMessages }) => {
       try {
         const admin = createAdminClient()
