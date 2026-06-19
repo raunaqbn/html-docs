@@ -21,6 +21,10 @@ const ALLOWED_INSERT_TAGS = new Set([
   'li',
   'pre',
   'hr',
+  // Container + table blocks let Docsmith insert design-system visuals
+  // (inline-SVG / styled-box diagrams, callouts, metric groups) and tables.
+  'div',
+  'table',
 ])
 
 function newRegionKey(): string {

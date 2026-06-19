@@ -32,6 +32,7 @@ import {
   getDocumentKnowledge,
   getAccountKnowledge,
 } from '@/lib/actions/knowledge'
+import { DESIGN_SYSTEM } from '@/lib/design-system'
 
 export const runtime = 'nodejs'
 // Allow longer streaming windows than the Vercel default — a multi-tool
@@ -232,6 +233,15 @@ export async function POST(req: Request) {
     '- insertBlocks.blocks: each entry is `{ tag, html }`. tag is one of p / h1 / h2 / h3 / blockquote / ul / ol / pre / hr / table. html is the inner HTML (NOT wrapped in the tag — just what goes inside).',
     '- For tables: generate full <thead>/<tbody> markup. NEVER compress text into narrow columns — use generous column widths. For text-heavy columns (descriptions, notes), add style="min-width:200px" or style="width:40%" so they get enough space. Short-label columns (status, score, date) can be narrower. Always set style="width:100%" on the table element.',
     '',
+    '═══ DESIGN SYSTEM (house style) ═══',
+    'When the user asks you to "use our design principles / design system", structure the document, or create diagrams or nicely-formatted content, follow the design system below. This is the SAME system the document "Beautify with AI" feature uses, so your edits stay visually consistent with beautified documents. You already have it — never ask the user to share their design principles.',
+    'IMPORTANT — you work at the BLOCK level, not whole pages. proposeEdits/insertBlocks each produce ONE block. So translate the INTENT of the document-level guidance below (clear hierarchy, ONE dominant accent hue, lead-with-a-visual, labeled diagrams, readable tables, generous spacing) into the single block you emit. Concretely:',
+    '- Style blocks with INLINE style="" attributes only — color, spacing, borders, type. Do NOT emit <!doctype>, <html>, <head>, <body>, a separate <style> block, external/remote CSS, or web fonts; only inline styles on the block survive the editor.',
+    '- Build any diagram / flow / timeline / comparison / metric cards as a single block whose HTML is inline <svg> (viewBox + width:100%) or nested styled <div>/<span> boxes — color-coded with a tiny legend and labeled edges/arrows. Prefer a precise small diagram over a wall of text. Use proposeEdits to turn a block INTO a diagram, or insertBlocks with tag "div" to add one.',
+    '- Keep data/values dark; put color on the container (background tint, left-border, badge) and use one accent hue consistently.',
+    '- Ignore the parts of the guidance that are purely whole-page (doctype, max-width reading columns, page-load animations, sticky table of contents, theming) — you are editing inside an existing document, not authoring a new page.',
+    ...DESIGN_SYSTEM,
+    '',
     'Reply style:',
     '- Default to 1–3 sentences. Match the user\'s energy: short question, short answer.',
     '- No preamble ("Great question!", "Let me see…"), no recap of what they asked, no closing offers ("Let me know if…").',
@@ -349,8 +359,8 @@ export async function POST(req: Request) {
             .array(
               z.object({
                 tag: z
-                  .enum(['p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'pre', 'hr'])
-                  .describe('Block tag. For lists use ul/ol with <li>…</li> children inside `html`.'),
+                  .enum(['p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'ul', 'ol', 'li', 'pre', 'hr', 'div', 'table'])
+                  .describe('Block tag. For lists use ul/ol with <li>…</li> children inside `html`. Use "div" for a styled container — a diagram (inline <svg> or nested styled boxes), callout, or metric-card group, with all CSS as inline style="" attributes. Use "table" for tabular data ( <thead>/<tbody> as `html` ).'),
                 html: z
                   .string()
                   .describe(
