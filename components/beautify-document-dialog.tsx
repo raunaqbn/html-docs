@@ -29,7 +29,6 @@ import {
   DEFAULT_BEAUTIFY_PROVIDER,
   type BeautifyProviderId,
 } from '@/lib/beautify-providers'
-import { previewBeautify } from '@/lib/actions/documents'
 
 interface BeautifyDocumentDialogProps {
   open: boolean
@@ -120,32 +119,120 @@ export function BeautifyDocumentDialog({
   const [instructions, setInstructions] = useState('')
   const [phase, setPhase] = useState<Phase>('configure')
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  // Partial HTML accumulated while the model streams — drives the live
+  // "constructing" preview before the finalized document is ready.
+  const [streamingHtml, setStreamingHtml] = useState('')
   const [previewError, setPreviewError] = useState<string | null>(null)
   const selectedTemplate = getBeautifyTemplate(template)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     if (!open) {
+      abortRef.current?.abort()
+      abortRef.current = null
       setTemplate('auto')
       setProvider(DEFAULT_BEAUTIFY_PROVIDER)
       setInstructions('')
       setPhase('configure')
       setPreviewHtml(null)
+      setStreamingHtml('')
       setPreviewError(null)
     }
   }, [open])
 
+  // Abort any in-flight stream on unmount.
+  useEffect(() => () => abortRef.current?.abort(), [])
+
   const handleGeneratePreview = async () => {
     setPhase('generating')
     setPreviewError(null)
-    const result = await previewBeautify(documentId, template, instructions, provider)
-    if (!result.ok) {
-      setPreviewError(result.error)
+    setStreamingHtml('')
+
+    const controller = new AbortController()
+    abortRef.current = controller
+    let raw = ''
+    let lastPaint = 0
+
+    try {
+      const res = await fetch('/api/beautify/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentId, template, instructions, provider }),
+        signal: controller.signal,
+      })
+      if (!res.ok || !res.body) {
+        const msg = (await res.text().catch(() => '')).trim()
+        setPreviewError(msg || 'Could not generate preview.')
+        setPhase('configure')
+        return
+      }
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let finalHtml: string | null = null
+      let streamError: string | null = null
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        let sep: number
+        while ((sep = buffer.indexOf('\n\n')) !== -1) {
+          const block = buffer.slice(0, sep)
+          buffer = buffer.slice(sep + 2)
+          const lines = block.split('\n')
+          const event = lines.find((l) => l.startsWith('event:'))?.slice(6).trim() || 'message'
+          const dataStr = lines
+            .filter((l) => l.startsWith('data:'))
+            .map((l) => l.slice(5).trim())
+            .join('\n')
+          if (!dataStr) continue
+          let data: { text?: string; html?: string; error?: string }
+          try {
+            data = JSON.parse(dataStr)
+          } catch {
+            continue
+          }
+          if (event === 'delta' && typeof data.text === 'string') {
+            raw += data.text
+            // Throttle iframe re-renders — srcDoc reloads the iframe, so
+            // ~4 paints/sec keeps it "alive" without flickering on every token.
+            const now = Date.now()
+            if (now - lastPaint > 250) {
+              lastPaint = now
+              setStreamingHtml(raw)
+            }
+          } else if (event === 'done' && typeof data.html === 'string') {
+            finalHtml = data.html
+          } else if (event === 'error') {
+            streamError = data.error || 'Beautify failed.'
+          }
+        }
+      }
+
+      if (streamError) {
+        setPreviewError(streamError)
+        setPhase('configure')
+        return
+      }
+      if (!finalHtml) {
+        setPreviewError('The preview ended unexpectedly. Please try again.')
+        setPhase('configure')
+        return
+      }
+      setPreviewHtml(finalHtml)
+      setStreamingHtml('')
+      setPhase('preview')
+    } catch (error) {
+      // Aborts (cancel / dialog close) are intentional — stay silent.
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setPreviewError(error instanceof Error ? error.message : 'Could not generate preview.')
       setPhase('configure')
-      return
+    } finally {
+      abortRef.current = null
     }
-    setPreviewHtml(result.html)
-    setPhase('preview')
   }
 
   const handleAccept = async () => {
@@ -153,15 +240,26 @@ export function BeautifyDocumentDialog({
     await onTransform(template, instructions, provider, previewHtml ?? '')
   }
 
+  const handleCancel = () => {
+    abortRef.current?.abort()
+    onOpenChange(false)
+  }
+
   const handleBack = () => {
+    abortRef.current?.abort()
     setPhase('configure')
     setPreviewHtml(null)
+    setStreamingHtml('')
   }
 
   const busy = phase === 'generating' || isTransforming
 
-  // Preview phase: full-screen overlay
-  if (phase === 'preview' && previewHtml) {
+  // Full-screen overlay for both the live "constructing" stream and the
+  // finished preview. While generating we render the partial HTML as it
+  // streams in; once done we swap to the finalized, image-restored HTML.
+  const isLive = phase === 'generating'
+  const overlayHtml = isLive ? streamingHtml : previewHtml
+  if (overlayHtml && (phase === 'preview' || (isLive && streamingHtml))) {
     return (
       <div className="fixed inset-0 z-[9999] flex flex-col bg-background">
         <div
@@ -169,30 +267,42 @@ export function BeautifyDocumentDialog({
           style={{ borderColor: 'var(--border)' }}
         >
           <div className="flex items-center gap-3">
-            <button
-              onClick={handleBack}
-              disabled={isTransforming}
-              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:bg-muted/60 disabled:opacity-50"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              <ArrowLeft className="size-3.5" />
-              Back
-            </button>
+            {isLive ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-muted-foreground" style={{ borderColor: 'var(--border)' }}>
+                <Loader2 className="size-3.5 animate-spin text-accent" />
+                Streaming
+              </span>
+            ) : (
+              <button
+                onClick={handleBack}
+                disabled={isTransforming}
+                className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:bg-muted/60 disabled:opacity-50"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <ArrowLeft className="size-3.5" />
+                Back
+              </button>
+            )}
             <div>
-              <h2 className="text-sm font-semibold">Preview: Beautified Document</h2>
+              <h2 className="text-sm font-semibold">
+                {isLive ? 'Constructing your document…' : 'Preview: Beautified Document'}
+              </h2>
               <p className="text-xs text-muted-foreground">
                 {selectedTemplate.label}
                 {instructions ? ' · Custom instructions applied' : ''}
+                {isLive ? ' · building live' : ''}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isTransforming}>
+            <Button variant="outline" onClick={handleCancel} disabled={isTransforming}>
               Cancel
             </Button>
-            <Button onClick={handleAccept} disabled={isTransforming}>
+            <Button onClick={handleAccept} disabled={isLive || isTransforming}>
               {isTransforming ? (
                 <><Loader2 className="size-4 animate-spin" /> Applying…</>
+              ) : isLive ? (
+                <><Loader2 className="size-4 animate-spin" /> Constructing…</>
               ) : (
                 <><Check className="size-4" /> Apply to Document</>
               )}
@@ -202,9 +312,9 @@ export function BeautifyDocumentDialog({
         <div className="flex-1 min-h-0 overflow-hidden bg-white">
           <iframe
             ref={iframeRef}
-            title="Beautify Preview"
+            title={isLive ? 'Beautify Live Preview' : 'Beautify Preview'}
             className="w-full h-full border-0"
-            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body>${previewHtml}</body></html>`}
+            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body>${overlayHtml}</body></html>`}
             sandbox="allow-same-origin allow-scripts"
           />
         </div>
