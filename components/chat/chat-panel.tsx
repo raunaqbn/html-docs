@@ -153,6 +153,7 @@ export function ChatPanel({
     { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', provider: 'OpenAI', tag: 'fast' },
     { id: 'o3', label: 'o3', provider: 'OpenAI', tag: 'reasoning' },
     { id: 'o4-mini', label: 'o4 Mini', provider: 'OpenAI', tag: 'reasoning' },
+    { id: '@oi/beta', label: 'OpenInfer Beta', provider: 'OpenInfer' },
   ] as const
   const [selectedModel, setSelectedModel] = useState(AI_MODELS[0].id)
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false)

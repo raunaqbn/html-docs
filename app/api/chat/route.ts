@@ -19,7 +19,7 @@
  * a reload.
  */
 
-import { openai } from '@ai-sdk/openai'
+import { openai, createOpenAI } from '@ai-sdk/openai'
 import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -69,11 +69,13 @@ type ChatRequestBody = {
   model?: string
 }
 
-export async function POST(req: Request) {
-  if (!process.env.OPENAI_API_KEY) {
-    return new Response('OPENAI_API_KEY is not configured.', { status: 500 })
-  }
+// OpenInfer exposes an OpenAI-compatible Responses API. Model ids it serves
+// are namespaced with `@oi/` (e.g. `@oi/beta`); anything else routes to OpenAI.
+function isOpenInferModel(model: string): boolean {
+  return model.startsWith('@oi/')
+}
 
+export async function POST(req: Request) {
   let body: ChatRequestBody
   try {
     body = (await req.json()) as ChatRequestBody
@@ -241,6 +243,26 @@ export async function POST(req: Request) {
   const defaultModel = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
   const model = body.model?.trim() || defaultModel
 
+  // Resolve the language model for the selected provider. OpenInfer reuses the
+  // OpenAI-compatible client pointed at its own base URL + Responses API.
+  const useOpenInfer = isOpenInferModel(model)
+  let languageModel
+  if (useOpenInfer) {
+    if (!process.env.OPENINFER_API_KEY) {
+      return new Response('OPENINFER_API_KEY is not configured.', { status: 500 })
+    }
+    const openinfer = createOpenAI({
+      baseURL: 'https://platform.openinfer.io/v1',
+      apiKey: process.env.OPENINFER_API_KEY,
+    })
+    languageModel = openinfer.responses(model)
+  } else {
+    if (!process.env.OPENAI_API_KEY) {
+      return new Response('OPENAI_API_KEY is not configured.', { status: 500 })
+    }
+    languageModel = openai(model)
+  }
+
   // proposeEdits / insertBlocks are "client tools" with no execute() —
   // they're gated by the user's accept/reject card. The AI SDK still
   // requires every tool call to have a tool result before the NEXT
@@ -270,7 +292,7 @@ export async function POST(req: Request) {
     : undefined
 
   const result = streamText({
-    model: openai(model),
+    model: languageModel,
     system: systemPrompt,
     messages: convertToModelMessages(sanitizedMessages),
     onStepFinish,
@@ -279,8 +301,10 @@ export async function POST(req: Request) {
       // the Responses API (which `openai(model)` uses by default in
       // @ai-sdk/openai v2). Unlike proposeEdits/insertBlocks this one
       // executes and returns a real result, so backfillToolResults
-      // never has to synthesize an output for it.
-      webSearch: openai.tools.webSearch({}),
+      // never has to synthesize an output for it. Only available on
+      // OpenAI — OpenInfer doesn't expose this server-side tool, so we
+      // omit it there (the function tools below still work).
+      ...(useOpenInfer ? {} : { webSearch: openai.tools.webSearch({}) }),
       proposeEdits: tool({
         description:
           'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of one or more blocks. Identify the target regionKey(s) yourself by reading the keyed document in the system prompt.',
