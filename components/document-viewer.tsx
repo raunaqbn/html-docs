@@ -1499,6 +1499,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     template: BeautifyTemplateId,
     instructions: string,
     provider: BeautifyProviderId,
+    precomputedHtml: string,
   ) => {
     if (readOnly) return
     if (!user) {
@@ -1509,7 +1510,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     try {
       setIsBeautifying(true)
-      const result = await beautifyDocument(document.id, template, instructions, provider)
+      const result = await beautifyDocument(document.id, template, instructions, provider, precomputedHtml)
       if (!result.ok) {
         toast.error(result.error)
         return

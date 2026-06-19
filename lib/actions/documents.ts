@@ -3479,6 +3479,10 @@ export async function beautifyDocument(
   template: BeautifyTemplateId = 'auto',
   instructions = '',
   provider: BeautifyProviderId = DEFAULT_BEAUTIFY_PROVIDER,
+  // The HTML the user already previewed (from previewBeautify). When present
+  // we persist it directly instead of re-running the model — applying a
+  // preview should be a DB write, not a second generation pass.
+  precomputedHtml?: string,
 ): Promise<BeautifyDocumentResult> {
   try {
     const userClient = await createClient()
@@ -3552,17 +3556,27 @@ export async function beautifyDocument(
       }
     }
 
-    let redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, document.title, 'Existing document', {
-      template,
-      instructions,
-      provider,
-    })
+    let preparedHtml: string
+    if (precomputedHtml && precomputedHtml.trim()) {
+      // Fast path: reuse the previewed HTML verbatim. previewBeautify already
+      // ran redesignSourceWithOpenAI (+ slide-nav injection) and precompiled
+      // Tailwind, so there is nothing left to generate — skip straight to the
+      // DB write. This is what makes Apply fast after a preview.
+      preparedHtml = precomputedHtml
+    } else {
+      let redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, document.title, 'Existing document', {
+        template,
+        instructions,
+        provider,
+      })
 
-    if (template === 'slide-deck') {
-      redesignedHtml = injectTrustedSlideNavigation(redesignedHtml)
+      if (template === 'slide-deck') {
+        redesignedHtml = injectTrustedSlideNavigation(redesignedHtml)
+      }
+
+      preparedHtml = await precompileTailwindForHtml(redesignedHtml)
     }
 
-    const preparedHtml = await precompileTailwindForHtml(redesignedHtml)
     const { shellHtml, regions: newRegions } = parseHtml(preparedHtml, {
       allowInlineScripts: template === 'slide-deck',
     })

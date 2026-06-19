@@ -38,6 +38,7 @@ interface BeautifyDocumentDialogProps {
     template: BeautifyTemplateId,
     instructions: string,
     provider: BeautifyProviderId,
+    precomputedHtml: string,
   ) => Promise<void>
   isTransforming: boolean
   documentId: string
@@ -148,7 +149,8 @@ export function BeautifyDocumentDialog({
   }
 
   const handleAccept = async () => {
-    await onTransform(template, instructions, provider)
+    // Reuse the HTML we already previewed so Apply doesn't re-run the model.
+    await onTransform(template, instructions, provider, previewHtml ?? '')
   }
 
   const handleBack = () => {
