@@ -2,9 +2,19 @@
 
 Capture the main readable content of any web page and turn it into an editable
 [HTML-Docs](../) document with one click. The extension extracts the page's
-article/main content (reader-mode style), strips nav/ads/sidebars, and POSTs it
-to the app's `POST /api/v1/docs` endpoint, then opens the new document in the
-editor.
+article/main content (reader-mode style) and strips nav/ads/sidebars.
+
+By default it then **beautifies** the content with AI: the captured page is sent
+to the app's design-system beautifier, which redesigns it into a polished
+document — real typography, callouts, comparison tables, and **hand-authored
+inline-SVG diagrams that explain the content visually** — before saving and
+opening it in the editor. Turn the toggle off to store the raw cleaned HTML
+instead.
+
+| Mode | Endpoint | Result |
+| --- | --- | --- |
+| Beautify (default) | `POST /api/v1/docs/beautify` | AI-redesigned doc with diagrams. Takes ~10–60s (one LLM pass). Requires `OPENAI_API_KEY` on the server. |
+| Raw | `POST /api/v1/docs` | The cleaned source HTML, stored as-is. Instant. |
 
 ## Install (unpacked)
 
@@ -54,3 +64,8 @@ case the popup shows the error.
   popup disables capture on those.
 - The extractor keeps images by `src` (and common lazy-load attributes) and
   drops `srcset`/`sizes` to keep the payload small and predictable.
+- Beautify needs `OPENAI_API_KEY` configured on the app server. If it's not set,
+  the beautify request returns an error in the popup — untoggle "Beautify with
+  AI" to fall back to a raw capture.
+- The beautify toggle in the popup is remembered and also controls the
+  right-click "Send page to HTML-Docs" menu.

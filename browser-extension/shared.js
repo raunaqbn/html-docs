@@ -5,7 +5,7 @@
  */
 import { extractMainContent } from './extractor.js'
 
-const DEFAULTS = { baseUrl: 'http://localhost:3000', apiKey: '' }
+const DEFAULTS = { baseUrl: 'http://localhost:3000', apiKey: '', beautify: true }
 
 export async function getSettings() {
   const s = await chrome.storage.sync.get(DEFAULTS)
@@ -27,20 +27,31 @@ export async function captureTab(tabId) {
   return result
 }
 
-/** POST captured HTML to the app, returning the response plus an editorUrl. */
-export async function createDoc(captured, overrideTitle) {
-  const { baseUrl, apiKey } = await getSettings()
+/**
+ * POST captured HTML to the app, returning the response plus an editorUrl.
+ *
+ * When `beautify` is enabled (the default), the content is sent to the
+ * design-system beautifier endpoint, which redesigns it into a polished
+ * document with explanatory diagrams before persisting. Otherwise the raw
+ * cleaned HTML is stored as-is.
+ */
+export async function createDoc(captured, overrideTitle, opts = {}) {
+  const settings = await getSettings()
+  const { baseUrl, apiKey } = settings
   if (!baseUrl) {
     throw new Error('Set your HTML-Docs URL in the extension options first.')
   }
+  const beautify = opts.beautify ?? settings.beautify
 
   const title = (overrideTitle || captured.title || 'Untitled Document').trim()
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`
 
+  const endpoint = beautify ? '/api/v1/docs/beautify' : '/api/v1/docs'
+
   let resp
   try {
-    resp = await fetch(`${baseUrl}/api/v1/docs`, {
+    resp = await fetch(`${baseUrl}${endpoint}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ html: captured.html, title }),

@@ -61,6 +61,33 @@ body {
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+  cursor: pointer;
+}
+
+.toggle input {
+  margin-top: 2px;
+  accent-color: var(--indigo);
+  width: 15px;
+  height: 15px;
+}
+
+.toggle strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.toggle small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .primary {
   width: 100%;
   padding: 10px;
