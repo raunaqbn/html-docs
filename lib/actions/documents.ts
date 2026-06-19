@@ -24,6 +24,11 @@ import {
   getBeautifyTemplate,
   type BeautifyTemplateId,
 } from '@/lib/beautify-templates'
+import {
+  DEFAULT_BEAUTIFY_PROVIDER,
+  type BeautifyProviderId,
+} from '@/lib/beautify-providers'
+import Anthropic from '@anthropic-ai/sdk'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
 import { redirect } from 'next/navigation'
 import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache'
@@ -800,38 +805,39 @@ function extractOpenAIErrorMessage(details: string): string {
 
 type RedesignSourceLabel = 'Google Doc' | 'Google Slides' | 'Pasted document' | 'Existing document' | 'PDF document'
 
-async function redesignSourceWithOpenAI(
-  sourceHtml: string,
-  title: string,
+/**
+ * Dispatch a beautify request to the chosen model / inference API. Each provider
+ * returns the raw generated HTML string (no image restoration — the caller does
+ * that). Add a new provider here + in `lib/beautify-providers.ts` to expose it
+ * in the Beautify dialog dropdown.
+ */
+async function callBeautifyModel(
+  provider: BeautifyProviderId,
+  systemPrompt: string,
+  userContent: string,
   sourceLabel: RedesignSourceLabel,
-  options: {
-    template?: BeautifyTemplateId
-    instructions?: string
-  } = {},
+): Promise<string> {
+  switch (provider) {
+    case 'claude':
+      return callClaudeBeautify(systemPrompt, userContent, sourceLabel)
+    case 'openinfer':
+      return callOpenInferBeautify(systemPrompt, userContent, sourceLabel)
+    case 'openai':
+    default:
+      return callOpenAIBeautify(systemPrompt, userContent, sourceLabel)
+  }
+}
+
+async function callOpenAIBeautify(
+  systemPrompt: string,
+  userContent: string,
+  sourceLabel: RedesignSourceLabel,
 ): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new Error('OPENAI_API_KEY is not configured.')
   }
-
-  // ── Image preservation: extract images, replace src with short
-  // placeholders so the LLM doesn't drop or mangle long URLs / data URIs.
-  const { processedHtml, imageMap, preservationPrompt } =
-    extractAndReplaceImages(sourceHtml)
-
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
-  const selectedTemplate = getBeautifyTemplate(options.template ?? 'auto')
-  const templateMode = selectedTemplate.id === 'auto'
-    ? [
-        'Template mode: Auto.',
-        'Infer the document purpose and apply exactly one pattern from the list below.',
-      ].join('\n')
-    : [
-        `Template mode: ${selectedTemplate.label}.`,
-        `Apply this selected pattern unless it would clearly corrupt the source: ${selectedTemplate.prompt}`,
-        'If the selected pattern is fundamentally incompatible with the source, use the closest polished readable-document structure and preserve all facts.',
-      ].join('\n')
-  const additionalInstructions = options.instructions?.trim()
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -842,39 +848,8 @@ async function redesignSourceWithOpenAI(
     body: JSON.stringify({
       model,
       messages: [
-        {
-          role: 'system',
-          content: [
-            'You convert exported Google Docs, Google Slides, and pasted document content into polished, editable, standalone HTML documents.',
-            'You also transform existing editable HTML documents into newly polished, editable, standalone HTML documents.',
-            'First infer the document type from the source content unless an explicit template mode is provided, then apply exactly one of the prescriptive HTML artifact patterns below. Do not freestyle a generic theme. The pattern determines both the structural sections and the visual register.',
-            templateMode,
-            additionalInstructions
-              ? `User extra instructions, lower priority than factual preservation and safety: ${additionalInstructions}`
-              : '',
-            'Core principle: HTML should make the document spatial and scannable, not just prettier markdown. Use purpose-built structure — side-by-side comparisons, timelines, annotated sections, dashboards, diagrams, cards, tables, status chips, callouts, compact navigation — when they help the reader understand the work faster than a linear scroll. If you would default to a bulleted list, ask whether a small table or two-column layout would read better.',
-            ...DESIGN_SYSTEM,
-            ...BEAUTIFY_TEMPLATES.filter((template) => template.id !== 'auto').map((template) => template.prompt),
-            'For Google Slides sources, preserve any provided slide screenshot images in the generated HTML. Treat them as source visuals, not decoration. You may crop with object-fit, use them as a side panel, figure, or quiet full-slide backdrop with readable overlays, but do not drop them unless an image URL is broken or duplicates the same slide visual. If the slide screenshot already contains most of the information, pair it with minimal extracted text rather than duplicating everything.',
-            'For slide-deck outputs, emulate the quality bar of a hand-authored editorial HTML deck: CSS design tokens, full-screen sections, scroll snapping, large type, restrained palette, no card-heavy report layout, and no document-style table of contents. Since scripts are forbidden, do not add keyboard navigation JS; make the deck presentable via normal scrolling and browser presentation/full-screen mode.',
-            'Use inline SVG diagrams only when they clarify existing content. CSS-only charts and progress bars are allowed when numbers or statuses exist in the source. Hand-author the SVG — no auto-generated chart aesthetics, no library look. Do not add fake metrics, fabricated trend lines, invented timelines, or visuals the source does not support.',
-            'Render the document title exactly once. If the first source heading matches or substantially duplicates the document title, use it as the page title and do not repeat it as the first section heading. Start the body sections with the next meaningful heading.',
-            'Preserve wording, meaning, links, images, tables, and factual claims from the source. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not in the document. If the source is sparse, the output is sparse — an honest one-pager beats a padded report.',
-            'Return only complete valid HTML with <!doctype html>, <html>, <head>, an embedded <style>, and <body>. No markdown fences, no commentary, no scripts, no external CSS, no external JS, no tracking pixels, no remote font imports.',
-            // Image preservation instructions — appended only when images exist
-            preservationPrompt,
-          ].filter(Boolean).join('\n'),
-        },
-        {
-          role: 'user',
-          content: [
-            `Source type: ${sourceLabel}`,
-            `Document title: ${title}`,
-            '',
-            `Cleaned ${sourceLabel} source:`,
-            processedHtml,
-          ].join('\n'),
-        },
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent },
       ],
     }),
   })
@@ -893,7 +868,204 @@ async function redesignSourceWithOpenAI(
   const payload = (await response.json()) as {
     choices?: Array<{ message?: { content?: string } }>
   }
-  const content = payload.choices?.[0]?.message?.content
+  return payload.choices?.[0]?.message?.content ?? ''
+}
+
+/**
+ * Anthropic Claude via the Messages API (official SDK). Streams so large HTML
+ * documents don't trip the request timeout. Model overridable via ANTHROPIC_MODEL.
+ */
+async function callClaudeBeautify(
+  systemPrompt: string,
+  userContent: string,
+  sourceLabel: RedesignSourceLabel,
+): Promise<string> {
+  const apiKey = process.env.ANTHROPIC_API_KEY
+  if (!apiKey) {
+    throw new Error('ANTHROPIC_API_KEY is not configured.')
+  }
+  const model = process.env.ANTHROPIC_MODEL?.trim() || 'claude-opus-4-8'
+  const client = new Anthropic({ apiKey })
+
+  try {
+    const stream = client.messages.stream({
+      model,
+      max_tokens: 32000,
+      thinking: { type: 'adaptive' },
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userContent }],
+    })
+    const message = await stream.finalMessage()
+
+    if (message.stop_reason === 'refusal') {
+      throw new Error('Claude declined to transform this document.')
+    }
+
+    return message.content
+      .filter((block): block is Anthropic.TextBlock => block.type === 'text')
+      .map((block) => block.text)
+      .join('')
+  } catch (error) {
+    if (error instanceof Anthropic.APIError) {
+      console.error(`[v0] ${sourceLabel} Claude conversion failed:`, error.status, error.message)
+      throw new Error(`Claude conversion failed (${error.status}): ${error.message}`)
+    }
+    throw error
+  }
+}
+
+/** Pull the assembled text out of an OpenInfer `response.completed` final object. */
+function extractOpenInferText(response: unknown): string {
+  const r = response as
+    | { output_text?: string; output?: Array<{ content?: Array<{ text?: string }> }> }
+    | undefined
+  if (!r) return ''
+  if (typeof r.output_text === 'string') return r.output_text
+  let out = ''
+  for (const item of Array.isArray(r.output) ? r.output : []) {
+    for (const part of Array.isArray(item?.content) ? item.content : []) {
+      if (typeof part?.text === 'string') out += part.text
+    }
+  }
+  return out
+}
+
+/**
+ * OpenInfer Responses API (`POST /v1/responses`). Streaming is required, so we
+ * consume the SSE stream and accumulate `response.output_text.delta` events,
+ * falling back to the final `response.completed` object.
+ */
+async function callOpenInferBeautify(
+  systemPrompt: string,
+  userContent: string,
+  sourceLabel: RedesignSourceLabel,
+): Promise<string> {
+  const apiKey = process.env.OPENINFER_API_KEY
+  if (!apiKey) {
+    throw new Error('OPENINFER_API_KEY is not configured.')
+  }
+  const response = await fetch('https://platform.openinfer.io/v1/responses', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+    body: JSON.stringify({
+      model: '@oi/beta',
+      stream: true,
+      instructions: systemPrompt,
+      input: userContent,
+    }),
+  })
+
+  if (!response.ok || !response.body) {
+    const details = await response.text().catch(() => '')
+    console.error(`[v0] ${sourceLabel} OpenInfer conversion failed:`, response.status, details.slice(0, 1000))
+    throw new Error(`OpenInfer conversion failed (${response.status}).`)
+  }
+
+  let deltaText = ''
+  let completedText = ''
+  const consumeEvent = (raw: string) => {
+    const dataPayload = raw
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trim())
+      .join('\n')
+    if (!dataPayload || dataPayload === '[DONE]') return
+    let evt: { type?: string; delta?: unknown; response?: unknown }
+    try {
+      evt = JSON.parse(dataPayload)
+    } catch {
+      return
+    }
+    if (evt.type === 'response.output_text.delta' && typeof evt.delta === 'string') {
+      deltaText += evt.delta
+    } else if (evt.type === 'response.completed') {
+      completedText = extractOpenInferText(evt.response) || completedText
+    }
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let sep: number
+    while ((sep = buffer.indexOf('\n\n')) !== -1) {
+      consumeEvent(buffer.slice(0, sep))
+      buffer = buffer.slice(sep + 2)
+    }
+  }
+  if (buffer.trim()) consumeEvent(buffer)
+
+  return deltaText || completedText
+}
+
+async function redesignSourceWithOpenAI(
+  sourceHtml: string,
+  title: string,
+  sourceLabel: RedesignSourceLabel,
+  options: {
+    template?: BeautifyTemplateId
+    instructions?: string
+    provider?: BeautifyProviderId
+  } = {},
+): Promise<string> {
+  // ── Image preservation: extract images, replace src with short
+  // placeholders so the LLM doesn't drop or mangle long URLs / data URIs.
+  const { processedHtml, imageMap, preservationPrompt } =
+    extractAndReplaceImages(sourceHtml)
+
+  const selectedTemplate = getBeautifyTemplate(options.template ?? 'auto')
+  const templateMode = selectedTemplate.id === 'auto'
+    ? [
+        'Template mode: Auto.',
+        'Infer the document purpose and apply exactly one pattern from the list below.',
+      ].join('\n')
+    : [
+        `Template mode: ${selectedTemplate.label}.`,
+        `Apply this selected pattern unless it would clearly corrupt the source: ${selectedTemplate.prompt}`,
+        'If the selected pattern is fundamentally incompatible with the source, use the closest polished readable-document structure and preserve all facts.',
+      ].join('\n')
+  const additionalInstructions = options.instructions?.trim()
+
+  const systemPrompt = [
+    'You convert exported Google Docs, Google Slides, and pasted document content into polished, editable, standalone HTML documents.',
+    'You also transform existing editable HTML documents into newly polished, editable, standalone HTML documents.',
+    'First infer the document type from the source content unless an explicit template mode is provided, then apply exactly one of the prescriptive HTML artifact patterns below. Do not freestyle a generic theme. The pattern determines both the structural sections and the visual register.',
+    templateMode,
+    additionalInstructions
+      ? `User extra instructions, lower priority than factual preservation and safety: ${additionalInstructions}`
+      : '',
+    'Core principle: HTML should make the document spatial and scannable, not just prettier markdown. Use purpose-built structure — side-by-side comparisons, timelines, annotated sections, dashboards, diagrams, cards, tables, status chips, callouts, compact navigation — when they help the reader understand the work faster than a linear scroll. If you would default to a bulleted list, ask whether a small table or two-column layout would read better.',
+    ...DESIGN_SYSTEM,
+    ...BEAUTIFY_TEMPLATES.filter((template) => template.id !== 'auto').map((template) => template.prompt),
+    'For Google Slides sources, preserve any provided slide screenshot images in the generated HTML. Treat them as source visuals, not decoration. You may crop with object-fit, use them as a side panel, figure, or quiet full-slide backdrop with readable overlays, but do not drop them unless an image URL is broken or duplicates the same slide visual. If the slide screenshot already contains most of the information, pair it with minimal extracted text rather than duplicating everything.',
+    'For slide-deck outputs, emulate the quality bar of a hand-authored editorial HTML deck: CSS design tokens, full-screen sections, scroll snapping, large type, restrained palette, no card-heavy report layout, and no document-style table of contents. Since scripts are forbidden, do not add keyboard navigation JS; make the deck presentable via normal scrolling and browser presentation/full-screen mode.',
+    'Use inline SVG diagrams only when they clarify existing content. CSS-only charts and progress bars are allowed when numbers or statuses exist in the source. Hand-author the SVG — no auto-generated chart aesthetics, no library look. Do not add fake metrics, fabricated trend lines, invented timelines, or visuals the source does not support.',
+    'Render the document title exactly once. If the first source heading matches or substantially duplicates the document title, use it as the page title and do not repeat it as the first section heading. Start the body sections with the next meaningful heading.',
+    'Preserve wording, meaning, links, images, tables, and factual claims from the source. Do not invent facts, numbers, people, dates, decisions, action items, or sections that are not in the document. If the source is sparse, the output is sparse — an honest one-pager beats a padded report.',
+    'Return only complete valid HTML with <!doctype html>, <html>, <head>, an embedded <style>, and <body>. No markdown fences, no commentary, no scripts, no external CSS, no external JS, no tracking pixels, no remote font imports.',
+    // Image preservation instructions — appended only when images exist
+    preservationPrompt,
+  ].filter(Boolean).join('\n')
+
+  const userContent = [
+    `Source type: ${sourceLabel}`,
+    `Document title: ${title}`,
+    '',
+    `Cleaned ${sourceLabel} source:`,
+    processedHtml,
+  ].join('\n')
+
+  // Route to the selected model / inference API. Each provider returns the raw
+  // generated HTML string; image restoration below is provider-agnostic.
+  const provider = options.provider ?? DEFAULT_BEAUTIFY_PROVIDER
+  const content = await callBeautifyModel(provider, systemPrompt, userContent, sourceLabel)
   if (!content) {
     throw new Error('The AI response was empty. Please try again.')
   }
@@ -3239,6 +3411,7 @@ export async function previewBeautify(
   documentId: string,
   template: BeautifyTemplateId = 'auto',
   instructions = '',
+  provider: BeautifyProviderId = DEFAULT_BEAUTIFY_PROVIDER,
 ): Promise<{ ok: true; html: string } | { ok: false; error: string }> {
   try {
     const userClient = await createClient()
@@ -3283,7 +3456,7 @@ export async function previewBeautify(
       sourceHtml,
       doc.title,
       'Existing document',
-      { template, instructions },
+      { template, instructions, provider },
     )
 
     if (template === 'slide-deck') {
@@ -3305,6 +3478,7 @@ export async function beautifyDocument(
   documentId: string,
   template: BeautifyTemplateId = 'auto',
   instructions = '',
+  provider: BeautifyProviderId = DEFAULT_BEAUTIFY_PROVIDER,
 ): Promise<BeautifyDocumentResult> {
   try {
     const userClient = await createClient()
@@ -3381,6 +3555,7 @@ export async function beautifyDocument(
     let redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, document.title, 'Existing document', {
       template,
       instructions,
+      provider,
     })
 
     if (template === 'slide-deck') {

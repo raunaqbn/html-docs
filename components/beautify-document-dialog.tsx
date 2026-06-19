@@ -13,16 +13,32 @@ import {
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   BEAUTIFY_TEMPLATES,
   getBeautifyTemplate,
   type BeautifyTemplateId,
 } from '@/lib/beautify-templates'
+import {
+  BEAUTIFY_PROVIDERS,
+  DEFAULT_BEAUTIFY_PROVIDER,
+  type BeautifyProviderId,
+} from '@/lib/beautify-providers'
 import { previewBeautify } from '@/lib/actions/documents'
 
 interface BeautifyDocumentDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onTransform: (template: BeautifyTemplateId, instructions: string) => Promise<void>
+  onTransform: (
+    template: BeautifyTemplateId,
+    instructions: string,
+    provider: BeautifyProviderId,
+  ) => Promise<void>
   isTransforming: boolean
   documentId: string
 }
@@ -99,6 +115,7 @@ export function BeautifyDocumentDialog({
   documentId,
 }: BeautifyDocumentDialogProps) {
   const [template, setTemplate] = useState<BeautifyTemplateId>('auto')
+  const [provider, setProvider] = useState<BeautifyProviderId>(DEFAULT_BEAUTIFY_PROVIDER)
   const [instructions, setInstructions] = useState('')
   const [phase, setPhase] = useState<Phase>('configure')
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
@@ -109,6 +126,7 @@ export function BeautifyDocumentDialog({
   useEffect(() => {
     if (!open) {
       setTemplate('auto')
+      setProvider(DEFAULT_BEAUTIFY_PROVIDER)
       setInstructions('')
       setPhase('configure')
       setPreviewHtml(null)
@@ -119,7 +137,7 @@ export function BeautifyDocumentDialog({
   const handleGeneratePreview = async () => {
     setPhase('generating')
     setPreviewError(null)
-    const result = await previewBeautify(documentId, template, instructions)
+    const result = await previewBeautify(documentId, template, instructions, provider)
     if (!result.ok) {
       setPreviewError(result.error)
       setPhase('configure')
@@ -130,7 +148,7 @@ export function BeautifyDocumentDialog({
   }
 
   const handleAccept = async () => {
-    await onTransform(template, instructions)
+    await onTransform(template, instructions, provider)
   }
 
   const handleBack = () => {
@@ -207,6 +225,32 @@ export function BeautifyDocumentDialog({
         </DialogHeader>
 
         <div className="flex-1 min-h-0 overflow-y-auto space-y-5 pr-1">
+          {/* Model / inference API */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-foreground block">
+              Model
+            </label>
+            <Select
+              value={provider}
+              onValueChange={(value: string) => setProvider(value as BeautifyProviderId)}
+              disabled={busy}
+            >
+              <SelectTrigger className="w-full sm:max-w-xs">
+                <SelectValue placeholder="Choose a model" />
+              </SelectTrigger>
+              <SelectContent>
+                {BEAUTIFY_PROVIDERS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <span className="flex flex-col items-start">
+                      <span className="font-medium">{p.label}</span>
+                      <span className="text-xs text-muted-foreground">{p.description}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Template grid — visual preview cards */}
           <div>
             <label className="text-sm font-medium text-foreground mb-3 block">

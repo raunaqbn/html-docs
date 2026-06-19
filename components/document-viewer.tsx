@@ -64,6 +64,7 @@ import { createVersion } from '@/lib/actions/versions'
 import { uploadDocImage } from '@/lib/actions/images'
 import { fileToDataUrl } from '@/lib/clipboard-import'
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
+import type { BeautifyProviderId } from '@/lib/beautify-providers'
 import { perf } from '@/lib/perf'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
@@ -1497,6 +1498,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const handleBeautifyDocument = useCallback(async (
     template: BeautifyTemplateId,
     instructions: string,
+    provider: BeautifyProviderId,
   ) => {
     if (readOnly) return
     if (!user) {
@@ -1507,7 +1509,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     try {
       setIsBeautifying(true)
-      const result = await beautifyDocument(document.id, template, instructions)
+      const result = await beautifyDocument(document.id, template, instructions, provider)
       if (!result.ok) {
         toast.error(result.error)
         return
