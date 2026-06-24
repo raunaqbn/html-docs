@@ -68,6 +68,7 @@ import type { BeautifyProviderId } from '@/lib/beautify-providers'
 import { perf } from '@/lib/perf'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
+import { buildPrintEditionPdf } from '@/lib/export/print-edition-pdf'
 import { EditableTitle, type EditableTitleHandle } from '@/components/editable-title'
 import { Sparkles, MoreVertical } from 'lucide-react'
 import { Mic } from 'lucide-react'
@@ -87,6 +88,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
@@ -394,6 +398,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // Cache the last Google Docs export for this document so re-opening
   // the dialog doesn't burn another LLM call.
   const gdocsCacheRef = useRef<{ docId: string; result: { html: string; plain: string } } | null>(null)
+  // Print-edition PDF export runs an LLM re-typesetting pass server-side,
+  // so it can take ~1 min. Track it to show a spinner + block double-clicks.
+  const [printEditionLoading, setPrintEditionLoading] = useState(false)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   // Default the presentation frame to Mobile on phone-sized viewports
   // (the explicit set in handlePresent / the auto-open effect keeps it
@@ -1362,8 +1369,48 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     )
   }
 
+  // "Quick" PDF — print the current on-screen layout as-is via the browser
+  // print dialog. Instant, no server round-trip, no LLM.
   const handleExportPdf = () => {
     handleSaveAsPdf()
+  }
+
+  // "Print edition" PDF — re-author the document into a typeset print
+  // edition (cover, deliberate pagination, ink-on-paper type) server-side,
+  // render it with headless Chromium, and download the bytes. Slower
+  // (~1 min) because it runs an LLM pass, so we show a toast + spinner.
+  const handleExportPrintEditionPdf = async () => {
+    if (printEditionLoading) return
+    setPrintEditionLoading(true)
+    const toastId = toast.loading('Designing your print edition… this takes about a minute.')
+    try {
+      const result = await buildPrintEditionPdf(document.id, document.title)
+      if ('error' in result) {
+        toast.error(result.error, { id: toastId })
+        return
+      }
+      // Decode base64 → Blob → download.
+      const byteChars = atob(result.base64)
+      const bytes = new Uint8Array(byteChars.length)
+      for (let i = 0; i < byteChars.length; i++) {
+        bytes[i] = byteChars.charCodeAt(i)
+      }
+      const blob = new Blob([bytes], { type: 'application/pdf' })
+      const url = URL.createObjectURL(blob)
+      const a = window.document.createElement('a')
+      a.href = url
+      a.download = result.filename
+      window.document.body.appendChild(a)
+      a.click()
+      window.document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success('Print edition ready.', { id: toastId })
+    } catch (e) {
+      console.error('[print-edition-pdf] failed:', e)
+      toast.error('Could not generate the print edition. Please try again.', { id: toastId })
+    } finally {
+      setPrintEditionLoading(false)
+    }
   }
 
   // Open the dialog FIRST (so the user has explicit context for the
@@ -4089,10 +4136,40 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       <Download className="size-4" />
                       <span>Export HTML</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
-                      <Download className="size-4" />
-                      <span>Export PDF</span>
-                    </DropdownMenuItem>
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="gap-2" disabled={printEditionLoading}>
+                        <Download className="size-4" />
+                        <span>{printEditionLoading ? 'Designing print edition…' : 'Export PDF'}</span>
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent className="w-72">
+                        <DropdownMenuItem
+                          onClick={handleExportPrintEditionPdf}
+                          disabled={printEditionLoading}
+                          className="gap-2"
+                        >
+                          {printEditionLoading ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="size-4" />
+                          )}
+                          <div className="flex flex-col">
+                            <span>Print edition</span>
+                            <span className="text-xs text-muted-foreground">
+                              Re-typeset for paper — cover, clean pagination
+                            </span>
+                          </div>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
+                          <Download className="size-4" />
+                          <div className="flex flex-col">
+                            <span>Quick PDF</span>
+                            <span className="text-xs text-muted-foreground">
+                              Current layout, via print dialog
+                            </span>
+                          </div>
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
                     <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
                       <FileText className="size-4" />
                       <span>Export Markdown</span>
@@ -4267,7 +4344,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     <span>Export HTML</span>
                   </button>
 
-                  {/* Export PDF */}
+                  {/* Export PDF — print edition (re-typeset) */}
+                  <button
+                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50"
+                    disabled={printEditionLoading}
+                    onClick={() => {
+                      setMobileToolsOpen(false)
+                      setTimeout(() => handleExportPrintEditionPdf(), 150)
+                    }}
+                  >
+                    {printEditionLoading ? (
+                      <Loader2 className="size-4 text-muted-foreground shrink-0 animate-spin" />
+                    ) : (
+                      <Wand2 className="size-4 text-muted-foreground shrink-0" />
+                    )}
+                    <div className="flex flex-col">
+                      <span>{printEditionLoading ? 'Designing print edition…' : 'Export PDF — print edition'}</span>
+                      <span className="text-xs text-muted-foreground">Re-typeset for paper</span>
+                    </div>
+                  </button>
+
+                  {/* Export PDF — quick (current layout) */}
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                     onClick={() => {
@@ -4276,7 +4373,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     }}
                   >
                     <Download className="size-4 text-muted-foreground shrink-0" />
-                    <span>Export PDF</span>
+                    <span>Export PDF — quick</span>
                   </button>
 
                   {/* Export Markdown */}

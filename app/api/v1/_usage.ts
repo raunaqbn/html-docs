@@ -49,7 +49,8 @@ export const USAGE = {
     'GET    /api/v1/docs/:id/pdf':
       'Export as PDF. Returns application/pdf bytes rendered with headless Chromium — ' +
       'full visual fidelity (fonts, colors, layouts, backgrounds). ' +
-      'Options: ?format=letter|a4|legal, ?landscape=1, ?html=1 (return print-ready ' +
+      'Options: ?format=letter|a4|legal, ?landscape=1, ?edition=print (re-typeset ' +
+      'as a paginated print edition before rendering), ?html=1 (return print-ready ' +
       'HTML instead of PDF bytes for agents that want to run their own converter).',
     'POST   /api/v1/docs/:id/webhooks': 'Subscribe a callback URL to this doc (doc token ok).',
     'GET    /api/v1/docs/:id/webhooks': "List this document's webhooks.",
