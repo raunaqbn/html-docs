@@ -171,29 +171,82 @@ async function renderPdf(
 function withPrintCss(html: string): string {
   const printStyle = `
 <style data-html-docs-print>
-  /* Hide interactive elements that don't belong in PDF */
-  .sidebar, [data-sidebar-toggle], nav.sidebar,
-  [data-html-docs-scroll-spy],
-  [data-html-docs-slide-navigation] {
-    display: none !important;
-  }
-  /* Ensure the main content fills the page */
-  main, .content, article {
-    margin: 0 auto !important;
-    max-width: 100% !important;
-  }
-  /* Force backgrounds and colors to render */
-  * {
+  /* ── Force backgrounds, colors, and gradients to render in print ── */
+  *, *::before, *::after {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  /* ── Hide interactive / on-screen-only chrome that doesn't belong in a PDF ── */
+  .sidebar, [data-sidebar-toggle], nav.sidebar,
+  [data-html-docs-scroll-spy],
+  [data-html-docs-slide-navigation],
+  [data-print-hide], .no-print, .screen-only {
+    display: none !important;
+  }
+
+  /* ── Let the content use the full printable page width ── */
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff;
+  }
+  main, .content, article, .container, .wrap, .wrapper {
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    width: auto !important;
+    box-shadow: none !important;
+  }
+
   @media print {
-    h1, h2, h3, table, figure, pre, blockquote {
+    /* Page size and margins are driven by Puppeteer's page.pdf() options
+       (format/landscape + a uniform margin), so we don't set @page here —
+       setting CSS margins too would compound and double the gutters. */
+
+    /* Typographic flow control — no stranded single lines. */
+    p, li, blockquote, dd { orphans: 3; widows: 3; }
+
+    /* Headings stay with the content they introduce; never strand a
+       heading at the bottom of a page. */
+    h1, h2, h3, h4, h5, h6 {
+      break-after: avoid-page;
       break-inside: avoid;
     }
-    h1, h2, h3, h4 {
-      break-after: avoid-page;
+    h1 { break-before: auto; }
+
+    /* Keep atomic blocks intact across page boundaries. */
+    figure, img, svg, table, pre, blockquote,
+    .card, .metric, .callout, .timeline-item,
+    [data-keep-together] {
+      break-inside: avoid;
     }
+
+    /* Media never overflows the page box. */
+    img, svg, canvas, video {
+      max-width: 100% !important;
+      height: auto !important;
+    }
+
+    /* Tables: repeat header/footer on every page, keep rows whole. */
+    table { width: 100% !important; border-collapse: collapse; }
+    thead { display: table-header-group; }
+    tfoot { display: table-footer-group; }
+    tr, td, th { break-inside: avoid; }
+
+    /* Code blocks wrap instead of clipping or spilling off the page. */
+    pre, code {
+      white-space: pre-wrap !important;
+      word-wrap: break-word !important;
+      overflow-wrap: break-word !important;
+    }
+
+    /* Explicit author control: opt-in page breaks. */
+    .page-break-before, [data-page-break="before"] { break-before: page; }
+    .page-break-after,  [data-page-break="after"]  { break-after: page; }
+    .page-break-avoid,  [data-page-break="avoid"]   { break-inside: avoid; }
+
+    /* Collapse on-screen entrance animations so nothing renders mid-fade. */
+    * { animation: none !important; transition: none !important; }
   }
 </style>`
 
@@ -202,3 +255,4 @@ function withPrintCss(html: string): string {
   }
   return printStyle + html
 }
+
