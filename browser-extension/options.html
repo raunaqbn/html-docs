@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Send to HTML-Docs — Settings</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #1e1b2e;
+        max-width: 520px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      label {
+        display: block;
+        margin: 24px 0 6px;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      input {
+        width: 100%;
+        padding: 9px 11px;
+        font-size: 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        box-sizing: border-box;
+      }
+      input:focus {
+        outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+      }
+      .hint {
+        margin: 6px 0 0;
+        font-size: 12px;
+        color: #6b7280;
+      }
+      button {
+        margin-top: 28px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #fff;
+        background: #4f46e5;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #4338ca;
+      }
+      #saved {
+        margin-left: 12px;
+        font-size: 13px;
+        color: #15803d;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Send to HTML-Docs</h1>
+    <p class="hint">Configure where captured pages are sent.</p>
+
+    <label for="baseUrl">HTML-Docs URL</label>
+    <input id="baseUrl" type="url" placeholder="http://localhost:3000" />
+    <p class="hint">
+      The base URL of your HTML-Docs app, e.g. <code>http://localhost:3000</code>
+      or your deployed domain.
+    </p>
+
+    <label for="apiKey">Agent API key (optional)</label>
+    <input id="apiKey" type="password" placeholder="hdk_…" autocomplete="off" />
+    <p class="hint">
+      Paste a key from <em>Settings → API keys</em> to create private documents
+      you own. Without a key, captured pages become anonymous, unlisted docs.
+    </p>
+
+    <div>
+      <button id="save">Save</button>
+      <span id="saved" hidden>Saved ✓</span>
+    </div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
