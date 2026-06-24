@@ -48,6 +48,8 @@ const INSTALL_AGENTS = [
   },
 ]
 
+const INSTALL_ONE_LINER = 'npx @html-docs/cli install'
+
 const MCP_CONFIG = `{
   "mcpServers": {
     "html-docs": {
@@ -386,6 +388,43 @@ function PromptCard({
   )
 }
 
+/** Dark terminal-style command block with an inline copy button. */
+function CommandBlock({
+  command,
+  filename = 'terminal',
+  prefix = '$',
+}: {
+  command: string
+  filename?: string
+  prefix?: string | null
+}) {
+  return (
+    <div
+      className="overflow-hidden rounded-xl"
+      style={{ background: 'var(--code-bg)' }}
+    >
+      <div
+        className="flex items-center justify-between px-4 py-2.5"
+        style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+      >
+        <span className="font-mono text-[11px] text-white/40">{filename}</span>
+        <CopyButton
+          text={command}
+          label="Copy"
+          className="text-white/55 hover:text-white"
+        />
+      </div>
+      <pre
+        className="overflow-x-auto px-4 py-4 font-mono text-sm leading-relaxed"
+        style={{ color: 'var(--code-ink)' }}
+      >
+        {prefix ? <span className="select-none text-white/35">{prefix} </span> : null}
+        {command}
+      </pre>
+    </div>
+  )
+}
+
 const NAV_LINK =
   'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
 const NAV_LINK_ACTIVE =
@@ -491,83 +530,108 @@ export function AgentsContent() {
             id="install"
             num="1"
             title="Install the skill"
-            sub="One command, or paste an instruction to your agent. Takes 30 seconds."
+            sub="One command sets up every agent you have. Takes about 30 seconds."
           />
 
-          {/* Agent tabs + one-liner */}
+          {/* Hero: the one command */}
           <div
-            className="rounded-2xl border bg-card shadow-sm"
+            className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
             style={{ borderColor: 'var(--border)' }}
           >
-            {/* Tab bar */}
-            <div
-              className="flex gap-0 overflow-x-auto border-b px-1 pt-1"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              {INSTALL_AGENTS.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => setActiveAgent(a.id)}
-                  className={`whitespace-nowrap rounded-t-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-                    activeAgent === a.id
-                      ? 'bg-background text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  style={activeAgent === a.id ? { borderBottom: '2px solid var(--accent)', marginBottom: -1 } : {}}
-                >
-                  {a.name}
-                </button>
-              ))}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="inline-block rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-foreground">
+                Recommended
+              </span>
+              <p className="text-sm text-muted-foreground">
+                Run this in any project. It finds your installed agents and
+                configures each one for you.
+              </p>
             </div>
 
-            {/* Command display */}
-            {INSTALL_AGENTS.filter((a) => a.id === activeAgent).map((a) => (
-              <div key={a.id} className="p-5">
-                <p className="mb-3 text-sm text-muted-foreground">
-                  Paste this to your agent:
-                </p>
-                <PromptCard prompt={`Run this: ${a.cmd}`} label={`Paste to ${a.name}`} accent="var(--accent)" />
-                <p className="mt-2 text-[11.5px] text-muted-foreground">
-                  {a.note} Then start using the prompts below.
-                </p>
-              </div>
-            ))}
+            <CommandBlock command={INSTALL_ONE_LINER} filename="your project" />
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+              <span className="text-[11.5px] font-semibold text-muted-foreground">
+                Auto-configures:
+              </span>
+              {['Claude Code', 'Cursor', 'Codex', 'Windsurf', 'Cline'].map((name) => (
+                <span
+                  key={name}
+                  className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground"
+                >
+                  <Check className="size-3.5 text-accent" />
+                  {name}
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 text-[11.5px] text-muted-foreground">
+              Add <code className="rounded bg-muted px-1 py-0.5 font-mono">--api-key &lt;key&gt;</code>{' '}
+              to publish to your own account, or run it without and authenticate later with{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono">npx @html-docs/cli auth</code>.
+            </p>
           </div>
 
-          {/* MCP alternative */}
+          {/* Manual setup — per-agent fallback */}
           <details className="group mt-4">
             <summary className="flex cursor-pointer items-center gap-2 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
               <ArrowRight className="size-4 transition-transform group-open:rotate-90" />
-              Or use MCP (works with all agents)
+              Prefer to set it up by hand? Per-agent instructions
+            </summary>
+            <div className="pb-2 pt-1">
+              <div
+                className="rounded-2xl border bg-card shadow-sm"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                {/* Tab bar */}
+                <div
+                  className="flex gap-0 overflow-x-auto border-b px-1 pt-1"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  {INSTALL_AGENTS.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setActiveAgent(a.id)}
+                      className={`whitespace-nowrap rounded-t-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+                        activeAgent === a.id
+                          ? 'bg-background text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      style={activeAgent === a.id ? { borderBottom: '2px solid var(--accent)', marginBottom: -1 } : {}}
+                    >
+                      {a.name}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Command display */}
+                {INSTALL_AGENTS.filter((a) => a.id === activeAgent).map((a) => (
+                  <div key={a.id} className="p-5">
+                    <p className="mb-3 text-sm text-muted-foreground">
+                      Paste this to your agent, or run it yourself:
+                    </p>
+                    <PromptCard prompt={`Run this: ${a.cmd}`} label={`Paste to ${a.name}`} accent="var(--accent)" />
+                    <p className="mt-2 text-[11.5px] text-muted-foreground">
+                      {a.note} Then start using the prompts below.
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </details>
+
+          {/* MCP alternative */}
+          <details className="group mt-2">
+            <summary className="flex cursor-pointer items-center gap-2 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">
+              <ArrowRight className="size-4 transition-transform group-open:rotate-90" />
+              Or configure MCP manually
             </summary>
             <div className="pb-2 pt-1">
               <div
                 className="rounded-2xl border bg-card p-5 shadow-sm"
                 style={{ borderColor: 'var(--border)' }}
               >
-                <div
-                  className="overflow-hidden rounded-xl"
-                  style={{ background: 'var(--code-bg)' }}
-                >
-                  <div
-                    className="flex items-center justify-between px-4 py-2.5"
-                    style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
-                  >
-                    <span className="font-mono text-[11px] text-white/40">mcp.json</span>
-                    <CopyButton
-                      text={MCP_CONFIG}
-                      label="Copy"
-                      className="text-white/55 hover:text-white"
-                    />
-                  </div>
-                  <pre
-                    className="overflow-x-auto px-4 py-4 font-mono text-xs leading-relaxed"
-                    style={{ color: 'var(--code-ink)' }}
-                  >
-                    {MCP_CONFIG}
-                  </pre>
-                </div>
+                <CommandBlock command={MCP_CONFIG} filename="mcp.json" prefix={null} />
                 <p className="mt-2 text-[11.5px] text-muted-foreground">
                   6 tools: publish, publish_file, update, read, comment, list_comments.
                 </p>
@@ -575,6 +639,7 @@ export function AgentsContent() {
             </div>
           </details>
         </section>
+
 
         {/* ── 2. USE IT ───────────────────────────────────────────── */}
         <section id="use-it" className="scroll-mt-20 py-10">
