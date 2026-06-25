@@ -865,10 +865,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     setAllComments(comments)
 
     // First load only: if the doc already has open (unresolved) comment
-    // threads, surface the panel so the reader sees them without having
-    // to hunt for the toolbar button. `comments` is the root-comment list
-    // (replies are nested under `replies`), so an unresolved root === an
-    // open thread. Only opens when no other panel is already active.
+    // threads, surface the comments panel so the reader sees them without
+    // having to hunt for the toolbar button. `comments` is the root-comment
+    // list (replies are nested under `replies`), so an unresolved root ===
+    // an open thread. Only opens when no other panel is already active.
+    //
+    // We deliberately do NOT auto-open Docsmith chat when there are no
+    // comments — the document should open clean, and the user opens the
+    // chat panel themselves when they want it.
     //
     // Desktop only — on mobile (< sm / 640px) the comments panel is a
     // full-screen overlay (`w-full absolute inset-0`), so auto-opening
@@ -880,10 +884,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         window.matchMedia('(min-width: 640px)').matches
       if (isDesktop && !isShared) {
         const hasUnresolved = comments.some(c => !c.resolved)
-        setActivePanel(current => {
-          if (current !== 'none') return current  // URL param or user already picked
-          return hasUnresolved ? 'comments' : 'chat'
-        })
+        if (hasUnresolved) {
+          setActivePanel(current => {
+            if (current !== 'none') return current  // URL param or user already picked
+            return 'comments'
+          })
+        }
       }
     }
 
