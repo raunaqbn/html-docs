@@ -18,18 +18,31 @@ interface PageProps {
  * Generate OpenGraph / Twitter metadata so shared links show the doc title
  * and a description in previews (Slack, iMessage, Twitter, etc.).
  */
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params
+  const { token } = await searchParams
 
-  // Lightweight query — only fetch the fields we need for the preview.
-  const supabase = await createClient()
-  const { data: doc } = await supabase
+  // Admin client so link-unfurler bots (no auth cookies) can still
+  // resolve the document. The OG image route uses admin too.
+  const admin = createAdminClient()
+  const { data: doc } = await admin
     .from('documents')
-    .select('title, visibility')
+    .select('title, visibility, share_token')
     .eq('id', id)
     .single()
 
-  if (!doc || doc.visibility === 'private') {
+  // Strictly private with no share token AND no token in the URL →
+  // generic fallback so we don't leak the title. But if a ?token= is
+  // present (the user shared the link), show proper OG tags.
+  if (!doc) {
+    return { title: 'Document — HTML Docs' }
+  }
+
+  const isAccessible =
+    doc.visibility !== 'private' ||
+    (token && doc.share_token && token === doc.share_token)
+
+  if (!isAccessible) {
     return { title: 'Document — HTML Docs' }
   }
 

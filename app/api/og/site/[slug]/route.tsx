@@ -1,17 +1,21 @@
 import { ImageResponse } from 'next/og'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getRenderedHtml } from '@/lib/actions/documents'
+import { renderOgScreenshot } from '@/lib/og/render-og-screenshot'
 
 /**
  * Dynamic Open Graph image for published /site/<slug> pages.
  *
- * Resolves slug → document, then renders the same branded 1200×630 card
- * that /api/og/[id] produces. Uses the admin client because published
- * pages are public by definition (same reasoning as the /site route).
+ * Screenshot-first: renders the actual document in Chromium and captures
+ * a 1200×630 preview so the link preview looks like the real page.
+ * Falls back to a branded title card if the screenshot fails.
  *
+ * Uses admin client because published pages are public by definition.
  * Referenced from the OG meta tags injected by /site/[slug]/route.ts.
  */
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 30
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -42,7 +46,6 @@ function card(opts: { title: string; subtitle: string }) {
         fontFamily: 'sans-serif',
       }}
     >
-      {/* brand stripe */}
       <div style={{ display: 'flex', width: '100%', height: 14, backgroundColor: ACCENT }} />
 
       <div
@@ -55,7 +58,6 @@ function card(opts: { title: string; subtitle: string }) {
           padding: '56px 110px',
         }}
       >
-        {/* brand */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div
             style={{
@@ -87,7 +89,6 @@ function card(opts: { title: string; subtitle: string }) {
           </div>
         </div>
 
-        {/* title */}
         <div
           style={{
             display: 'flex',
@@ -104,7 +105,6 @@ function card(opts: { title: string; subtitle: string }) {
           {title}
         </div>
 
-        {/* subtitle */}
         <div
           style={{
             display: 'flex',
@@ -138,7 +138,7 @@ export async function GET(
     const admin = createAdminClient()
     const { data: doc } = await admin
       .from('documents')
-      .select('title, published_at')
+      .select('id, title, published_at')
       .eq('published_slug', slug)
       .maybeSingle()
 
@@ -148,6 +148,23 @@ export async function GET(
 
     let title = (doc.title || 'Untitled Document').trim()
     if (title.length > 140) title = `${title.slice(0, 137)}…`
+
+    // Try rendering a real screenshot of the document
+    try {
+      const html = await getRenderedHtml(doc.id)
+      if (html) {
+        const screenshotBuffer = await renderOgScreenshot(html)
+        return new Response(screenshotBuffer, {
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control':
+              'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        })
+      }
+    } catch {
+      // Screenshot failed — fall through to card
+    }
 
     return new ImageResponse(
       card({ title, subtitle: 'Published on HTML Docs' }),

@@ -28,10 +28,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const document = await getDocumentByShareCode(code)
 
-  if (!document || document.visibility === 'private') {
+  if (!document) {
     return { title: 'Document — HTML Docs' }
   }
 
+  // Having the share code IS the proof of access — even for private docs,
+  // the share code is the secret, so we show proper OG tags here. This
+  // lets link previews in WhatsApp / Slack / iMessage display the document
+  // title and a visual preview instead of a generic fallback.
   const title = document.title || 'Untitled Document'
 
   const ogImage = {

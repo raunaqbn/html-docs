@@ -1,17 +1,27 @@
 import { ImageResponse } from 'next/og'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getRenderedHtml } from '@/lib/actions/documents'
+import { renderOgScreenshot } from '@/lib/og/render-og-screenshot'
 
 /**
- * Dynamic Open Graph image for shared documents.
+ * Dynamic Open Graph image for documents.
  *
- * Returns a 1200x630 branded card (doc title + HTML Docs styling) that link
- * unfurlers — iMessage, Slack, Twitter, etc. — show as the preview image.
+ * **Screenshot mode** (default): renders the actual document HTML in
+ * headless Chromium and captures a 1200×630 screenshot, so the preview
+ * in WhatsApp / Slack / iMessage looks like the real document.
+ *
+ * **Card fallback**: if the screenshot fails or the doc has no rendered
+ * HTML, falls back to a branded title card using next/og ImageResponse.
+ *
+ * Uses the admin Supabase client so link-unfurler bots (which have no
+ * auth cookies) can resolve any shared or published document. Private
+ * docs that have no share_token/share_code are excluded — no title leak.
+ *
  * Referenced from `generateMetadata` in `/d/[id]` and `/s/[code]`.
- *
- * Private (or missing) docs render a generic branded card so no title leaks.
  */
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 30
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -29,17 +39,6 @@ function titleFontSize(len: number): number {
   return 36
 }
 
-/**
- * The card is 1200x630 (the standard large-image ratio), but link
- * unfurlers don't all render it that way — WhatsApp & co. crop it down
- * to a small SQUARE thumbnail. The old layout put the logo top-left,
- * the title across the full width and a footer in the corners, so the
- * square crop sliced straight through everything.
- *
- * Fix: stack the logo + title + subtitle in one column, centred both
- * ways, with the title width-capped so it stays near the middle. A
- * centre-square crop of that still shows a coherent, on-brand card.
- */
 function card(opts: { title: string; subtitle: string }) {
   const { title, subtitle } = opts
   return (
@@ -146,21 +145,51 @@ export async function GET(
   try {
     const { id } = await params
 
-    const supabase = await createClient()
-    const { data: doc } = await supabase
+    // Admin client — unfurler bots have no auth cookies, so RLS would
+    // block the query. Admin bypasses that for any document that should
+    // be previewable (shared or published).
+    const admin = createAdminClient()
+    const { data: doc } = await admin
       .from('documents')
-      .select('title, visibility')
+      .select('title, visibility, share_token, share_code')
       .eq('id', id)
       .single()
 
-    // No title leaks for private or missing docs.
-    if (!doc || doc.visibility === 'private') {
+    // No doc, or strictly private with no share mechanism → generic card.
+    // "Private" with a share_token/share_code is an unlisted shared doc —
+    // those DO get a real preview because the link itself is the secret.
+    if (!doc) {
+      return new ImageResponse(genericCard(), { width: WIDTH, height: HEIGHT })
+    }
+
+    const isSharedOrPublic =
+      doc.visibility !== 'private' || doc.share_token || doc.share_code
+
+    if (!isSharedOrPublic) {
       return new ImageResponse(genericCard(), { width: WIDTH, height: HEIGHT })
     }
 
     let title = (doc.title || 'Untitled Document').trim()
     if (title.length > 140) title = `${title.slice(0, 137)}…`
 
+    // Try rendering a real screenshot of the document
+    try {
+      const html = await getRenderedHtml(id)
+      if (html) {
+        const screenshotBuffer = await renderOgScreenshot(html)
+        return new Response(screenshotBuffer, {
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control':
+              'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        })
+      }
+    } catch {
+      // Screenshot failed — fall through to card
+    }
+
+    // Fallback: branded title card
     return new ImageResponse(
       card({ title, subtitle: 'View & collaborate in HTML Docs' }),
       {
