@@ -42,6 +42,16 @@ export interface Document {
   // opens the share dialog on a non-private doc. See
   // scripts/sql/documents_share_code.sql.
   share_code?: string | null
+  // Multi-tab documents (ported from meta_docs). A tab is a child
+  // document linked to its parent: tab switching loads the child through
+  // the same editor pipeline, so per-tab regions/comments/versions all
+  // work unchanged. `parent_document_id` is null for a top-level (root)
+  // document; set to the root's id for each additional tab.
+  // `tab_title` labels the tab in the rail (falls back to `title`);
+  // `tab_position` orders the rail. See scripts/sql/documents_tabs.sql.
+  parent_document_id?: string | null
+  tab_title?: string | null
+  tab_position?: number | null
 }
 
 export interface EditableRegion {
@@ -57,7 +67,9 @@ export interface DocumentCollaborator {
   id: string
   document_id: string
   user_id: string
-  role: 'viewer' | 'editor' | 'admin'
+  // 'commenter' can view + comment but not edit (ported from meta_docs
+  // link roles). Treated as non-editing for access checks.
+  role: 'viewer' | 'commenter' | 'editor' | 'admin'
   created_at: string
 }
 

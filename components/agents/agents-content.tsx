@@ -15,8 +15,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react'
-import { UserMenu } from '@/components/user-menu'
-import { MobileNav } from '@/components/mobile-nav'
+import { AppNav } from '@/components/app-nav'
 import { useAuth } from '@/lib/auth-context'
 
 const SKILL_URL = 'https://www.html-docs.com/agents/skill.md'
@@ -440,49 +439,22 @@ export function AgentsContent() {
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
-      <header
-        className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
+      <AppNav />
+      {/* Learn sub-nav: humans vs agents. The main site nav is unified via
+          AppNav above; this secondary row keeps the Learn-specific toggle. */}
+      <div
+        className="border-b bg-background/95"
         style={{ borderColor: 'var(--border)' }}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <MobileNav />
-            <Link href="/" className="flex min-w-0 items-center gap-2">
-              <FileText className="size-5 shrink-0 text-accent" />
-              <span className="truncate font-semibold">HTML Docs</span>
-            </Link>
-          </div>
-          <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <Link href="/learn" className={NAV_LINK}>
-              For humans
-            </Link>
-            <Link href="/agents" className={NAV_LINK_ACTIVE} aria-current="page">
-              For agents
-            </Link>
-            <Link href="/convert" className={NAV_LINK}>
-              Convert
-            </Link>
-            <Link href="/artifacts" className={NAV_LINK}>
-              Artifacts
-            </Link>
-            <Link href="/developers" className={NAV_LINK}>
-              Developers
-            </Link>
-            {user ? (
-              <>
-                <Link href="/documents" className={NAV_LINK}>
-                  Library
-                </Link>
-                <UserMenu />
-              </>
-            ) : (
-              <Link href="/auth/login" className={NAV_LINK}>
-                Sign in
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+        <nav className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 sm:px-8">
+          <Link href="/learn" className={NAV_LINK}>
+            For humans
+          </Link>
+          <Link href="/agents" className={NAV_LINK_ACTIVE} aria-current="page">
+            For agents
+          </Link>
+        </nav>
+      </div>
 
       {/* Hero */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>

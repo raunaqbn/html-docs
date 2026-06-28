@@ -16,15 +16,33 @@ export function ArtifactsHeader() {
           <div className="flex items-center gap-3">
             <Link
               href="/create"
-              className="text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
+              className="hidden sm:inline text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
             >
               Create
             </Link>
             <Link
               href="/convert"
-              className="text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
+              className="hidden sm:inline text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
             >
               Convert
+            </Link>
+            <Link
+              href="/slides"
+              className="hidden sm:inline text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
+            >
+              Slides
+            </Link>
+            <Link
+              href="/developers"
+              className="hidden sm:inline text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
+            >
+              Developers
+            </Link>
+            <Link
+              href="/documents"
+              className="hidden sm:inline text-[13px] font-medium text-[#8A8578] hover:text-[#CC785C] transition-colors"
+            >
+              Library
             </Link>
             <UserMenu />
           </div>

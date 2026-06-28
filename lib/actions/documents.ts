@@ -380,6 +380,87 @@ async function fetchWebPageHtml(url: string): Promise<{ html: string; title: str
   }
 }
 
+/**
+ * Extract just the readable main article from a fetched web page,
+ * dropping site chrome — menus, search tools, language selectors,
+ * footers, categories, navigation/sidebars. Headings, links, images and
+ * references inside the main content are preserved.
+ *
+ * Fixes the "Wiki-to-HTML-Docs" import bug where converting a
+ * Wikipedia/wiki page pulled in the entire page structure. Prefers the
+ * most specific known content container (Wikipedia's #mw-content-text,
+ * then <main>/<article>/[role=main], then #content), and only falls back
+ * to the original HTML when no recognizable article container is found —
+ * so a page we don't understand is never reduced to an empty import.
+ */
+function extractReadableArticleHtml(html: string, title: string): string {
+  try {
+    const $ = cheerio.load(html)
+
+    // Strip non-content chrome everywhere first.
+    $(
+      [
+        'script', 'style', 'noscript', 'template', 'svg', 'form', 'button',
+        'header', 'footer', 'nav', 'aside',
+        '[role="banner"]', '[role="navigation"]', '[role="complementary"]',
+        '[role="search"]', '[role="contentinfo"]', '[aria-hidden="true"]',
+        // Wikipedia / MediaWiki chrome
+        '#mw-navigation', '#mw-head', '#mw-panel', '#footer', '#siteNotice',
+        '#contentSub', '.mw-jump-link', '.mw-editsection', '.navbox',
+        '.vector-header', '.vector-menu', '.vector-page-toolbar',
+        '.mw-portlet', '.languagelinks', '.interlanguage-link',
+        '.catlinks', '.printfooter', '.noprint', '.sidebar', '.sistersitebox',
+        '.hatnote', '.ambox', '.metadata',
+        // Generic site chrome class/id hooks
+        '.navbar', '.nav', '.menu', '.sidebar', '.site-header', '.site-footer',
+        '.cookie', '.cookie-banner', '.newsletter', '.subscribe',
+        '#sidebar', '#navigation', '#menu', '#comments',
+      ].join(', '),
+    ).remove()
+
+    // Pick the most specific content container available.
+    const candidates = [
+      '#mw-content-text .mw-parser-output',
+      '#mw-content-text',
+      'main',
+      'article',
+      '[role="main"]',
+      '#content',
+      '#main',
+      '.post-content',
+      '.article-content',
+    ]
+    let container: ReturnType<typeof $> | null = null
+    for (const sel of candidates) {
+      const found = $(sel).first()
+      if (found.length && (found.text() || '').trim().length > 200) {
+        container = found
+        break
+      }
+    }
+
+    const inner = container ? container.html() : null
+    if (!inner || !inner.trim()) {
+      // Couldn't confidently isolate the article — keep original HTML so
+      // the import never silently empties out.
+      return html
+    }
+
+    return [
+      '<!doctype html>',
+      '<html><head><meta charset="utf-8">',
+      `<title>${escapeHtml(title)}</title>`,
+      '</head><body>',
+      `<h1>${escapeHtml(title)}</h1>`,
+      inner,
+      '</body></html>',
+    ].join('\n')
+  } catch (err) {
+    console.error('[v0] extractReadableArticleHtml failed:', err)
+    return html
+  }
+}
+
 function normalizeGoogleSerializedHtml(html: string): string {
   return html
     .replace(/\\u003d/g, '=')
@@ -1653,7 +1734,10 @@ export async function importFromLink(
     }
 
     const { html, title } = await fetchWebPageHtml(url)
-    const document = await importDocument(html, customTitle?.trim() || title, 'url')
+    // Strip site chrome (menus, search, language links, footers, nav /
+    // sidebars) so a wiki/article import yields just the main content.
+    const cleaned = extractReadableArticleHtml(html, customTitle?.trim() || title)
+    const document = await importDocument(cleaned, customTitle?.trim() || title, 'url')
     return { ok: true, document: document as Document, detectedType }
   } catch (error) {
     console.error('[v0] Link import failed:', error)
@@ -2342,6 +2426,9 @@ export async function getDocuments() {
   const { data: documents, error } = await supabase
     .from('documents')
     .select(DOCUMENT_LIST_COLUMNS)
+    // Hide child tab documents — the library shows one entry per
+    // multi-tab document (the root). See scripts/sql/documents_tabs.sql.
+    .is('parent_document_id', null)
     .eq('owner_id', user.id)
     .order('updated_at', { ascending: false })
 

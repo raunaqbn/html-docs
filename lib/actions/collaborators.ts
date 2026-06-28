@@ -6,7 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 interface CollaboratorRow {
   id: string
   email: string
-  role: 'viewer' | 'editor'
+  role: 'viewer' | 'commenter' | 'editor'
   user_id: string | null
 }
 
@@ -64,7 +64,7 @@ export async function getCollaborators(
 export async function addCollaborator(
   documentId: string,
   email: string,
-  role: 'viewer' | 'editor',
+  role: 'viewer' | 'commenter' | 'editor',
 ): Promise<
   | { ok: true; collaborator: CollaboratorRow }
   | { ok: false; error: string }
@@ -134,7 +134,7 @@ export async function removeCollaborator(
 export async function updateCollaboratorRole(
   documentId: string,
   collaboratorId: string,
-  role: 'viewer' | 'editor',
+  role: 'viewer' | 'commenter' | 'editor',
 ): Promise<{ ok: boolean; error?: string }> {
   await requireDocOwner(documentId)
 

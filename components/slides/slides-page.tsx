@@ -18,8 +18,7 @@ import {
   getSignedPdfUploadUrl,
   convertToSlides,
 } from '@/lib/actions/documents'
-import { UserMenu } from '@/components/user-menu'
-import { MobileNav } from '@/components/mobile-nav'
+import { AppNav } from '@/components/app-nav'
 import { useAuth } from '@/lib/auth-context'
 
 type InputMethod = 'paste' | 'upload' | 'link'
@@ -131,43 +130,7 @@ export function SlidesPage() {
   return (
     <main className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <header
-        className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="mx-auto flex max-w-full items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <MobileNav />
-            <Link href="/" className="flex min-w-0 items-center gap-2">
-              <FileText className="size-5 shrink-0 text-accent" />
-              <span className="truncate font-semibold">HTML Docs</span>
-            </Link>
-          </div>
-          <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <Link href="/create" className={NAV_LINK}>
-              Create
-            </Link>
-            <Link href="/convert" className={NAV_LINK}>
-              Convert
-            </Link>
-            <Link href="/slides" className={NAV_LINK_ACTIVE} aria-current="page">
-              Slides
-            </Link>
-            {user ? (
-              <>
-                <Link href="/documents" className={NAV_LINK}>
-                  Library
-                </Link>
-                <UserMenu />
-              </>
-            ) : (
-              <Link href="/auth/login" className={NAV_LINK}>
-                Sign in
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+      <AppNav active="slides" />
 
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-4 sm:px-8 py-10">

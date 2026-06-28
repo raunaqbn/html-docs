@@ -26,8 +26,7 @@ import {
   getSignedPdfUploadUrl,
   extractPdfText,
 } from '@/lib/actions/documents'
-import { UserMenu } from '@/components/user-menu'
-import { MobileNav } from '@/components/mobile-nav'
+import { AppNav } from '@/components/app-nav'
 import { useAuth } from '@/lib/auth-context'
 import {
   parseOfficeFile,
@@ -510,49 +509,7 @@ export function ConvertPage() {
   return (
     <main className="min-h-screen bg-background flex flex-col">
       {/* ── Header ──────────────────────────────────────────────── */}
-      <header
-        className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="mx-auto flex max-w-full items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
-          <div className="flex items-center gap-2 min-w-0">
-            <MobileNav />
-            <Link href="/" className="flex min-w-0 items-center gap-2">
-              <FileText className="size-5 shrink-0 text-accent" />
-              <span className="truncate font-semibold">HTML Docs</span>
-            </Link>
-          </div>
-          <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <Link href="/create" className={NAV_LINK}>
-              Create
-            </Link>
-            <Link href="/convert" className={NAV_LINK_ACTIVE} aria-current="page">
-              Convert
-            </Link>
-            <Link href="/slides" className={NAV_LINK}>
-              Slides
-            </Link>
-            <Link href="/artifacts" className={NAV_LINK}>
-              Artifacts
-            </Link>
-            <Link href="/developers" className={NAV_LINK}>
-              Developers
-            </Link>
-            {user ? (
-              <>
-                <Link href="/documents" className={NAV_LINK}>
-                  Library
-                </Link>
-                <UserMenu />
-              </>
-            ) : (
-              <Link href="/auth/login" className={NAV_LINK}>
-                Sign in
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+      <AppNav active="convert" />
 
       {/* ── Page content ────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto">
@@ -880,12 +837,12 @@ export function ConvertPage() {
                 </span>
                 {resultHtml && !converting && (
                   <button
-                    className="text-xs text-muted-foreground hover:text-accent transition-colors flex items-center gap-1"
+                    className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
                     onClick={handleConvert}
-                    title="Re-convert"
+                    title="Generate another visual style of the same content"
                   >
-                    <RefreshCw className="size-3" />
-                    Regenerate
+                    <RefreshCw className="size-3.5" />
+                    Regenerate style
                   </button>
                 )}
               </div>
@@ -921,8 +878,11 @@ export function ConvertPage() {
                 ) : (
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground/40 p-8">
                     <FileText className="size-8 stroke-[1.2]" />
-                    <p className="text-xs text-center">
-                      Your converted document will appear here.
+                    <p className="text-xs text-center max-w-xs">
+                      Your converted document will appear here. Paste text, a
+                      Google Doc/Slides link, a web/wiki URL, or upload a file —
+                      then preview, regenerate the style, and publish, edit,
+                      beautify, or download the result.
                     </p>
                   </div>
                 )}
