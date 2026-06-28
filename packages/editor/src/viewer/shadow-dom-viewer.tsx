@@ -1492,23 +1492,26 @@ export function ShadowDomViewer({
       ) as HTMLElement[]
       if (editables.length === 0) return
 
+      // Only adopt clicks that land in genuinely EMPTY canvas — the large
+      // padding above the first block or below the last (e.g. the doc's
+      // 200px bottom padding). For a click anywhere within the content
+      // band — including the small gaps/line-padding between existing
+      // blocks — the browser's native caret placement is already correct,
+      // and overriding it here forced the caret to a block edge. That
+      // override was the "click a block, caret flashes there then snaps
+      // back" jump on blank docs. Let native handle in-content clicks.
       const clickY = e.clientY
-      let candidate = editables[0]
-      for (const editable of editables) {
-        const rect = editable.getBoundingClientRect()
-        if (clickY >= rect.top - 4 && clickY <= rect.bottom + 4) {
-          candidate = editable
-          break
-        }
-        if (rect.top <= clickY) {
-          candidate = editable
-          continue
-        }
-        break
-      }
+      const first = editables[0]
+      const last = editables[editables.length - 1]
+      const firstTop = first.getBoundingClientRect().top
+      const lastBottom = last.getBoundingClientRect().bottom
+      if (clickY >= firstTop && clickY <= lastBottom) return
 
+      // Above the first block → caret at its start; below the last → end.
+      const atStart = clickY < firstTop
+      const candidate = atStart ? first : last
       e.preventDefault()
-      focusEditableAtEnd(shadowRoot, candidate)
+      focusEditableAtEnd(shadowRoot, candidate, atStart)
       const regionKey = candidate.getAttribute('data-editable-region')
       if (regionKey) onRegionFocusRef.current?.(regionKey)
     }
@@ -2691,7 +2694,11 @@ function restoreShadowCaret(shadowRoot: ShadowRoot, saved: SavedCaret): void {
   }
 }
 
-function focusEditableAtEnd(shadowRoot: ShadowRoot, regionEl: HTMLElement): void {
+function focusEditableAtEnd(
+  shadowRoot: ShadowRoot,
+  regionEl: HTMLElement,
+  atStart = false,
+): void {
   const editable =
     regionEl.tagName === 'DIV' && regionEl.classList.contains('todo')
       ? (regionEl.querySelector('span') ?? regionEl)
@@ -2700,7 +2707,8 @@ function focusEditableAtEnd(shadowRoot: ShadowRoot, regionEl: HTMLElement): void
   regionEl.focus({ preventScroll: true })
   const range = document.createRange()
   range.selectNodeContents(editable)
-  range.collapse(false)
+  // collapse(true) → caret at START; collapse(false) → END.
+  range.collapse(atStart)
 
   const sel =
     (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
