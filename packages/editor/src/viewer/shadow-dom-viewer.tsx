@@ -1274,10 +1274,47 @@ export function ShadowDomViewer({
             contentHost!.querySelectorAll('[data-editable-region]')
           ) as HTMLElement[]
 
-          const anchorRegion = regionElFor(sel.anchorNode)
-          const focusRegion = regionElFor(sel.focusNode)
+          // Resolve the selection boundaries. Safari reports the shadow
+          // HOST (not the inner text nodes) for a selection that spans the
+          // shadow boundary, which makes cross-region selection unreliable
+          // (TODO: cross-region selection reliability). When the plain
+          // anchor/focus don't resolve to regions, recover the real
+          // boundary nodes via getComposedRanges() — the standards-track
+          // shadow-aware API (Safari) — before giving up. Chrome/Firefox
+          // resolve fine from the plain selection and skip this.
+          let anchorNode: Node | null = sel.anchorNode
+          let focusNode: Node | null = sel.focusNode
+          let selRange: Range = sel.getRangeAt(0)
+          if (!regionElFor(anchorNode) || !regionElFor(focusNode)) {
+            const composed = (
+              sel as unknown as {
+                getComposedRanges?: (opts: { shadowRoots: ShadowRoot[] }) => Array<{
+                  startContainer: Node
+                  startOffset: number
+                  endContainer: Node
+                  endOffset: number
+                }>
+              }
+            ).getComposedRanges?.({ shadowRoots: [shadowRoot] })
+            const cr = composed?.[0]
+            if (cr && cr.startContainer && cr.endContainer) {
+              anchorNode = cr.startContainer
+              focusNode = cr.endContainer
+              try {
+                const r = document.createRange()
+                r.setStart(cr.startContainer, cr.startOffset)
+                r.setEnd(cr.endContainer, cr.endOffset)
+                selRange = r
+              } catch {
+                /* keep the original range if the recovered one is invalid */
+              }
+            }
+          }
+
+          const anchorRegion = regionElFor(anchorNode)
+          const focusRegion = regionElFor(focusNode)
           if (!anchorRegion || !focusRegion) {
-            console.debug('[multi-block] bail: anchorNode=%o focusNode=%o anchorRegion=%o focusRegion=%o', sel.anchorNode, sel.focusNode, anchorRegion, focusRegion)
+            console.debug('[multi-block] bail: anchorNode=%o focusNode=%o anchorRegion=%o focusRegion=%o', anchorNode, focusNode, anchorRegion, focusRegion)
             return false
           }
 
@@ -1298,8 +1335,6 @@ export function ShadowDomViewer({
           }
 
           const truncateRegions: Array<{ regionKey: string; newContent: string }> = []
-
-          const selRange = sel.getRangeAt(0)
 
           if (startRegion === endRegion) {
             // Selection within one region but beforeinput thought it

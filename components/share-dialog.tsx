@@ -50,7 +50,7 @@ interface ShareDialogProps {
 interface Collaborator {
   id: string
   email: string
-  role: 'viewer' | 'editor'
+  role: 'viewer' | 'commenter' | 'editor'
   user_id: string | null
 }
 
@@ -67,7 +67,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   const [shareCode, setShareCode] = useState<string | null>(null)
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [newEmail, setNewEmail] = useState('')
-  const [newRole, setNewRole] = useState<'viewer' | 'editor'>('viewer')
+  const [newRole, setNewRole] = useState<'viewer' | 'commenter' | 'editor'>('viewer')
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [inviting, setInviting] = useState(false)
@@ -227,7 +227,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     }
   }
 
-  const handleRoleChange = async (collaboratorId: string, role: 'viewer' | 'editor') => {
+  const handleRoleChange = async (collaboratorId: string, role: 'viewer' | 'commenter' | 'editor') => {
     const result = await updateCollaboratorRoleAction(documentId, collaboratorId, role)
     if (result.ok) {
       setCollaborators(collaborators.map(c => 
@@ -403,12 +403,13 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                 />
               </div>
               <div className="flex gap-2">
-                <Select value={newRole} onValueChange={(v) => setNewRole(v as 'viewer' | 'editor')}>
+                <Select value={newRole} onValueChange={(v) => setNewRole(v as 'viewer' | 'commenter' | 'editor')}>
                   <SelectTrigger className="w-28">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="viewer">Viewer</SelectItem>
+                    <SelectItem value="commenter">Commenter</SelectItem>
                     <SelectItem value="editor">Editor</SelectItem>
                   </SelectContent>
                 </Select>
@@ -442,13 +443,14 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                       <>
                         <Select 
                           value={collab.role} 
-                          onValueChange={(v) => handleRoleChange(collab.id, v as 'viewer' | 'editor')}
+                          onValueChange={(v) => handleRoleChange(collab.id, v as 'viewer' | 'commenter' | 'editor')}
                         >
                           <SelectTrigger className="w-24 h-8 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="viewer">Viewer</SelectItem>
+                            <SelectItem value="commenter">Commenter</SelectItem>
                             <SelectItem value="editor">Editor</SelectItem>
                           </SelectContent>
                         </Select>

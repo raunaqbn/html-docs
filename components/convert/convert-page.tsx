@@ -837,12 +837,12 @@ export function ConvertPage() {
                 </span>
                 {resultHtml && !converting && (
                   <button
-                    className="text-xs text-muted-foreground hover:text-accent transition-colors flex items-center gap-1"
+                    className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
                     onClick={handleConvert}
-                    title="Re-convert"
+                    title="Generate another visual style of the same content"
                   >
-                    <RefreshCw className="size-3" />
-                    Regenerate
+                    <RefreshCw className="size-3.5" />
+                    Regenerate style
                   </button>
                 )}
               </div>
@@ -878,8 +878,11 @@ export function ConvertPage() {
                 ) : (
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground/40 p-8">
                     <FileText className="size-8 stroke-[1.2]" />
-                    <p className="text-xs text-center">
-                      Your converted document will appear here.
+                    <p className="text-xs text-center max-w-xs">
+                      Your converted document will appear here. Paste text, a
+                      Google Doc/Slides link, a web/wiki URL, or upload a file —
+                      then preview, regenerate the style, and publish, edit,
+                      beautify, or download the result.
                     </p>
                   </div>
                 )}

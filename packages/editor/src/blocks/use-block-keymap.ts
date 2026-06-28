@@ -176,28 +176,45 @@ export function useBlockKeymap({
         }
       }
 
-      e.preventDefault()
-      e.stopPropagation()
-
+      // Compute the split BEFORE preventing default. A failed or
+      // ambiguous caret extraction must fall back to the browser's
+      // native Enter (lossless) rather than commit a lossy custom split
+      // — this is the fix for "occasional text loss on Enter in
+      // headings with inline formatting" (the extraction is unreliable
+      // when the caret sits between/inside nested inline tags).
       const headHtml = htmlBeforeCaret(regionEl, range)
       const tailHtml = htmlAfterCaret(regionEl, range)
 
-      // Sanity: if both head and tail are empty but the region has
-      // visible content, the caret extraction failed. Abort and let
-      // the browser handle Enter as a default <br> rather than risk
-      // losing text.
-      const regionText = (regionEl.textContent ?? '').trim()
-      const headText = headHtml.replace(/<[^>]+>/g, '').trim()
-      const tailText = tailHtml.replace(/<[^>]+>/g, '').trim()
-      if (regionText.length > 0 && headText.length === 0 && tailText.length === 0) {
-        // Can't compute split safely — unstick by reverting the
-        // preventDefault so the browser inserts a default line break.
-        // (We already called preventDefault above, so we can't truly
-        // "undo" it — but returning without calling onSplit means no
-        // data-losing split happens. The downside is the Enter is
-        // swallowed, but that's better than wiping text.)
-        return
+      const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
+      const regionTextRaw = regionEl.textContent ?? ''
+      const headTextRaw = stripTags(headHtml)
+      const tailTextRaw = stripTags(tailHtml)
+
+      // Both head and tail empty while the region has content → extraction
+      // definitely failed. Let the browser handle Enter natively.
+      if (
+        regionTextRaw.trim().length > 0 &&
+        headTextRaw.trim().length === 0 &&
+        tailTextRaw.trim().length === 0
+      ) {
+        return // no preventDefault → native Enter, no data loss
       }
+
+      // Reconstruction check (collapsed caret only): head + tail must
+      // equal the region's text, ignoring whitespace. If the pieces don't
+      // add up the split would drop or duplicate text, so bail to native
+      // Enter. (A non-collapsed selection intentionally drops the selected
+      // text on Enter, so we skip the check there and keep prior behavior.)
+      const norm = (s: string) => s.replace(/\s+/g, '')
+      if (
+        range.collapsed &&
+        norm(headTextRaw + tailTextRaw) !== norm(regionTextRaw)
+      ) {
+        return // unreliable extraction → native Enter, no data loss
+      }
+
+      e.preventDefault()
+      e.stopPropagation()
 
       const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
       void onSplit(regionKey, { headHtml, tailHtml })

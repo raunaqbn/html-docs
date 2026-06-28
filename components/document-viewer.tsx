@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw, PanelLeftOpen } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -36,6 +36,10 @@ import { RefinePanel } from '@/components/refine-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { AppendixPanel } from '@/components/appendix/appendix-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
+import { LeftPane } from '@/components/left-pane'
+import { ViewStats } from '@/components/view-stats'
+import { FeedbackButton } from '@/components/feedback-button'
+import { recordDocumentView } from '@/lib/actions/document-views'
 import {
   beautifyDocument,
   commitSlashInsertAfter,
@@ -533,6 +537,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const isMobile = useIsMobile()
+
+  // Left navigation pane (tabs + outline). Open by default on desktop,
+  // collapsed on mobile (it overlays there). Persisted to localStorage.
+  const [leftPaneOpen, setLeftPaneOpen] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const saved = window.localStorage.getItem('html-docs:left-pane-open')
+    // Default: open on desktop, closed on mobile/narrow.
+    const wide = window.matchMedia('(min-width: 768px)').matches
+    setLeftPaneOpen(saved == null ? wide : saved === '1')
+  }, [])
+  const toggleLeftPane = useCallback(() => {
+    setLeftPaneOpen((prev) => {
+      const next = !prev
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('html-docs:left-pane-open', next ? '1' : '0')
+      }
+      return next
+    })
+  }, [])
+
+  // Owner-facing view stats: record one view per editor open, then let the
+  // chip re-pull (bump refresh key once the record lands).
+  const [viewStatsRefresh, setViewStatsRefresh] = useState(0)
 
   // Panel auto-open is now handled inside fetchCommentData (below).
   // After comments load, the logic decides: unresolved comments →
@@ -1037,6 +1065,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // button on a doc they neither own nor hold a token for.
   const isOwner = !!user && document.owner_id === user.id
   const canDelete = isOwner || document.owner_id == null
+
+  // Record a view of this document (signed-in viewers only; the action
+  // enforces access and no-ops otherwise). Once per doc open. Bumps the
+  // stats refresh key so the owner's chip reflects the new view.
+  useEffect(() => {
+    if (!user) return
+    void recordDocumentView(document.id)
+      .then(() => setViewStatsRefresh((n) => n + 1))
+      .catch(() => {})
+  }, [document.id, user])
+
+  // A coarse signal that the doc's structure changed wholesale (tab
+  // switch, version restore, AI block insert) — fed to the outline so it
+  // re-extracts even if its MutationObserver missed the rebuild.
+  const contentSignature = `${document.id}:${document.regions.length}:${document.html_content.length}`
   // The secret the client presents to deleteDocumentAuthorized for an
   // anonymous doc. Ignored server-side for owner/admin deletes.
   const deleteToken =
@@ -3661,7 +3704,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 title="Google Docs export preview"
                 className="w-full"
                 style={{ height: '60vh', minHeight: '400px', background: 'white' }}
-                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1a1a1a;max-width:100%;overflow-x:hidden;word-wrap:break-word}*{max-width:100%;box-sizing:border-box}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}pre,code{overflow-x:auto;white-space:pre-wrap;word-wrap:break-word}</style></head><body>${gdocsExport.html}</body></html>`}
+                srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>html,body{overflow-x:hidden}body{margin:24px 32px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#1a1a1a;max-width:100%;overflow-wrap:anywhere;word-break:break-word}*{max-width:100%;box-sizing:border-box}/* table-layout:fixed forces wide multi-column tables to wrap into the iframe width instead of pushing a horizontal scrollbar */table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left;overflow-wrap:anywhere;word-break:break-word}th{background:#f5f5f5;font-weight:600}img{max-width:100%;height:auto}pre,code{overflow-x:auto;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}/* cap any inline/authored width (cards with fixed sidebars, etc.) so nothing exceeds the preview viewport */[style*="width"]{max-width:100%!important}[width]{max-width:100%!important}</style></head><body>${gdocsExport.html}</body></html>`}
               />
             </div>
           ) : (
@@ -4307,6 +4350,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </DrawerContent>
             </Drawer>
 
+            {/* Navigation pane toggle (tabs + outline). Hidden for PDFs. */}
+            {document.type !== 'pdf' && (
+              <button
+                onClick={toggleLeftPane}
+                className={`p-2 rounded-full transition-colors ${
+                  leftPaneOpen
+                    ? 'bg-accent-soft text-accent'
+                    : 'hover:bg-secondary text-muted-foreground'
+                }`}
+                title={leftPaneOpen ? 'Hide navigation (tabs & outline)' : 'Show navigation (tabs & outline)'}
+                aria-pressed={leftPaneOpen}
+              >
+                <PanelLeftOpen className="size-4" />
+              </button>
+            )}
+
+            {/* Owner-facing per-document view stats */}
+            {isOwner && (
+              <ViewStats documentId={document.id} refreshKey={viewStatsRefresh} />
+            )}
+
             {/* Collaborators — only rendered when inside a Liveblocks Room */}
             {collaborative && (
             <Popover>
@@ -4426,6 +4490,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <Share2 className="size-4" />
             </button>
 
+            {/* Report a bug / send feedback */}
+            <FeedbackButton documentId={document.id} />
+
             {/* User menu */}
             {user ? (
               <Popover>
@@ -4534,6 +4601,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
       {/* Main content */}
       <div className="flex flex-1 overflow-hidden min-h-0">
+        {/* Left navigation pane — tabs (top) + outline (bottom), stacked
+            so they never overlap. Full-height column on desktop; a
+            slide-over on mobile. Not shown for PDF docs (no editable
+            headings / tabs). */}
+        {leftPaneOpen && document.type !== 'pdf' && (
+          <aside
+            className="z-20 flex w-64 shrink-0 flex-col border-r bg-card absolute inset-y-0 left-0 sm:relative sm:inset-auto"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <LeftPane
+              documentId={document.id}
+              canEdit={!readOnly}
+              shadowRoot={shadowRoot}
+              contentSignature={contentSignature}
+              onClose={toggleLeftPane}
+            />
+          </aside>
+        )}
+
         {/* Document preview */}
         <div ref={scrollContainerRef} className="relative flex-1 overflow-auto min-w-0 bg-muted">
           {document.type === 'pdf' ? (

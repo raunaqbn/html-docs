@@ -352,7 +352,14 @@ article[data-blank-doc] p[data-editable-region]:empty::before {
   content: "";
 }
 article[data-blank-doc] p[data-editable-region]:empty:focus::before {
-  content: "Type '/' for commands";
+  content: "Start typing, or press '/' to add headings, lists, images, tables, and tools";
+}
+/* Discoverability (issues #2 & #3): the FIRST empty paragraph of a fresh
+   blank doc shows a starter hint even before focus, so a new document is
+   never a blank canvas with no guidance. Other empty paragraphs stay
+   quiet (hint only on focus, above). */
+article[data-blank-doc] > p[data-editable-region]:first-child:empty::before {
+  content: "Start typing, or press '/' to add headings, lists, images, tables, and tools";
 }
 
 /* Typed blocks: show the type label always (when empty). */

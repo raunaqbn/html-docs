@@ -105,7 +105,8 @@ export function NotificationBell() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-        title="Notifications"
+        title="Notifications — comments, replies, mentions, and access requests on your documents"
+        aria-label="Notifications — comments, replies, mentions, and access requests on your documents"
       >
         <Bell className="size-4" />
         {unreadCount > 0 && (
