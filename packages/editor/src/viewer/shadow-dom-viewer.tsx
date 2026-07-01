@@ -769,6 +769,18 @@ export function ShadowDomViewer({
     var cbs=pending.slice();pending=[];
     cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
   };
+  // IntersectionObserver doesn't fire reliably for elements inside a shadow
+  // DOM whose host has transform:translateZ(0). Override it so observed
+  // elements immediately appear as intersecting — this lets scroll-reveal
+  // scripts (reveal animations, bar charts, SVG draws) run their callbacks
+  // and set final attribute/class values without waiting for an intersection
+  // event that may never arrive.
+  var _IO=window.IntersectionObserver;
+  window.IntersectionObserver=function(cb,opts){
+    var self={observe:function(el){requestAnimationFrame(function(){try{cb([{target:el,isIntersecting:true,intersectionRatio:1,boundingClientRect:el.getBoundingClientRect(),intersectionRect:el.getBoundingClientRect(),rootBounds:null,time:performance.now()}],self);}catch(e){console.error('[html-docs IO shim]',e);}});},unobserve:function(){},disconnect:function(){},takeRecords:function(){return[];}};
+    return self;
+  };
+  window.IntersectionObserver.prototype=_IO.prototype;
 })()</script>` + shadowContent
     }
 
