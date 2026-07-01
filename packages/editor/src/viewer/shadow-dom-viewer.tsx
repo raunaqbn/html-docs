@@ -769,18 +769,6 @@ export function ShadowDomViewer({
     var cbs=pending.slice();pending=[];
     cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
   };
-  // IntersectionObserver doesn't fire reliably for elements inside a shadow
-  // DOM whose host has transform:translateZ(0). Override it so observed
-  // elements immediately appear as intersecting — this lets scroll-reveal
-  // scripts (reveal animations, bar charts, SVG draws) run their callbacks
-  // and set final attribute/class values without waiting for an intersection
-  // event that may never arrive.
-  var _IO=window.IntersectionObserver;
-  window.IntersectionObserver=function(cb,opts){
-    var self={observe:function(el){requestAnimationFrame(function(){try{cb([{target:el,isIntersecting:true,intersectionRatio:1,boundingClientRect:el.getBoundingClientRect(),intersectionRect:el.getBoundingClientRect(),rootBounds:null,time:performance.now()}],self);}catch(e){console.error('[html-docs IO shim]',e);}});},unobserve:function(){},disconnect:function(){},takeRecords:function(){return[];}};
-    return self;
-  };
-  window.IntersectionObserver.prototype=_IO.prototype;
 })()</script>` + shadowContent
     }
 
@@ -830,9 +818,62 @@ export function ShadowDomViewer({
         .forEach((s) => s.remove())
     }
 
+    // Shim IntersectionObserver BEFORE reactivating any scripts.
+    // Document scripts use IO for scroll-reveal animations (bars, labels,
+    // SVG draws), but the observer doesn't fire reliably inside a shadow
+    // root with transform:translateZ(0) on :host. Override it to
+    // immediately invoke callbacks with isIntersecting:true so the
+    // document's own animation code runs and sets final attribute values.
+    // Restore the real IO after scripts finish so other React components
+    // are unaffected.
+    const _RealIO = window.IntersectionObserver
+    window.IntersectionObserver = function (cb: IntersectionObserverCallback, _opts?: IntersectionObserverInit) {
+      const io: IntersectionObserver = {
+        observe(el: Element) {
+          requestAnimationFrame(() => {
+            try {
+              const rect = el.getBoundingClientRect()
+              cb(
+                [
+                  {
+                    target: el,
+                    isIntersecting: true,
+                    intersectionRatio: 1,
+                    boundingClientRect: rect,
+                    intersectionRect: rect,
+                    rootBounds: null,
+                    time: performance.now(),
+                  } as IntersectionObserverEntry,
+                ],
+                io,
+              )
+            } catch (e) {
+              console.error('[html-docs IO shim]', e)
+            }
+          })
+        },
+        unobserve() {},
+        disconnect() {},
+        takeRecords() {
+          return []
+        },
+        root: null,
+        rootMargin: '',
+        thresholds: [],
+      }
+      return io
+    } as unknown as typeof IntersectionObserver
+    window.IntersectionObserver.prototype = _RealIO.prototype
+
     const shimEl = shadowRoot.querySelector('script[data-html-docs-shim]')
     if (shimEl) reactivate(shimEl)
     shadowRoot.querySelectorAll('script:not([data-html-docs-shim])').forEach(reactivate)
+
+    // Restore the real IntersectionObserver after document scripts have
+    // had a chance to create their observers and call observe().
+    requestAnimationFrame(() => {
+      window.IntersectionObserver = _RealIO
+    })
 
     // Once all external CDN scripts have loaded, fire the deferred
     // DOMContentLoaded callbacks collected by the shim. A 10 s safety
@@ -848,6 +889,20 @@ export function ShadowDomViewer({
         setTimeout(fire, 10_000) // safety fallback
       }
     }
+
+    // Fallback: if the document's animation script was stripped at import
+    // (allowInlineScripts was false) or failed to run, directly add the
+    // common animation-trigger classes so CSS transitions/animations render
+    // final states. Also fix SVG elements that start with opacity="0" as
+    // a presentation attribute — CSS overrides won't reach those.
+    requestAnimationFrame(() => {
+      shadowRoot.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'))
+      shadowRoot.querySelectorAll('.draw').forEach((el) => el.classList.add('go'))
+      shadowRoot.querySelectorAll('.pulse').forEach((el) => el.classList.add('go'))
+      shadowRoot.querySelectorAll('.flow').forEach((el) => el.classList.add('go'))
+      // SVG opacity="0" is a presentation attribute — override it directly.
+      shadowRoot.querySelectorAll('[opacity="0"]').forEach((el) => el.removeAttribute('opacity'))
+    })
 
     // Render mermaid diagrams via a hidden iframe. Mermaid's SVG renderer
     // uses document.body for text measurement which doesn't work inside a
