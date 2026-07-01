@@ -656,6 +656,24 @@ export function ShadowDomViewer({
       shadowContent += `<style data-html-docs-blank-doc-styles>${BLANK_DOC_STYLESHEET}</style>`
     }
 
+    // Neutralize JS-driven scroll-reveal / fade-in animations. In doc
+    // mode the user is editing, not scrolling through a presentation, so
+    // elements whose visibility depends on IntersectionObserver or scroll
+    // events should just be visible. The observer often doesn't fire in
+    // shadow DOM (transform on :host changes the containing block), so
+    // without this override .reveal / .fade-in / .animate-* elements
+    // stay at opacity:0.
+    shadowContent += `<style data-html-docs-reveal-override>
+      .reveal, .fade-in, .fade-up, .scroll-reveal,
+      [data-animate], [data-scroll], [data-aos] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+        animation-duration: 0s !important;
+      }
+      .draw { stroke-dashoffset: 0 !important; }
+    </style>`
+
     shadowContent += `<div class="shadow-content ${bodyClass}" style="${bodyInlineStyle}">${bodyContent}</div>`
 
     // If the document has inline scripts (no src), prepend a compatibility
