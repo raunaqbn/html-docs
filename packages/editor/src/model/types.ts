@@ -52,6 +52,42 @@ export interface Document {
   parent_document_id?: string | null
   tab_title?: string | null
   tab_position?: number | null
+  // Google-Drive-style folders. The folder this document lives in, or
+  // null for a root ("My Documents") document. Sharing a folder cascades
+  // access to its documents (enforced in lib/access/folder-access.ts).
+  // See scripts/sql/folders.sql.
+  folder_id?: string | null
+}
+
+/** Roles on a folder (and, by cascade, its contents). Mirrors
+ *  DocumentCollaborator roles. */
+export type FolderRole = 'viewer' | 'commenter' | 'editor' | 'admin'
+
+/**
+ * A nestable folder that groups documents (and other folders).
+ * `parent_folder_id` is null for a top-level folder. Sharing fields mirror
+ * Document. See scripts/sql/folders.sql.
+ */
+export interface Folder {
+  id: string
+  owner_id: string | null
+  parent_folder_id: string | null
+  title: string
+  visibility: 'private' | 'unlisted' | 'public'
+  share_token: string | null
+  share_code: string | null
+  share_can_edit: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface FolderCollaborator {
+  id: string
+  folder_id: string
+  email: string
+  user_id: string | null
+  role: FolderRole
+  created_at: string
 }
 
 export interface EditableRegion {

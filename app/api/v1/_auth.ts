@@ -21,6 +21,12 @@
 import { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { hashApiKey } from '@/lib/agent-keys'
+import {
+  effectiveFolderAccessForDoc,
+  folderRoleForUser,
+  getFolderChain,
+  folderChainGrantsLinkAccess,
+} from '@/lib/access/folder-access'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -35,6 +41,7 @@ export interface ApiDocument {
   share_can_edit: boolean | null
   title: string | null
   visibility: string | null
+  folder_id: string | null
 }
 
 export type ApiAuthContext =
@@ -75,7 +82,7 @@ function docToken(req: NextRequest): string {
   )
 }
 
-const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility'
+const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility, folder_id'
 
 /**
  * Resolve a request to an authorization context for one document.
@@ -149,6 +156,17 @@ export async function resolveDocAuth(
         authorized =
           need === 'read' || collab.role === 'editor' || collab.role === 'admin'
       }
+    }
+
+    if (!authorized) {
+      // Cascade: the key's owner may reach this doc through a folder shared
+      // with them (folder owner / collaborator).
+      const fa = await effectiveFolderAccessForDoc(
+        admin,
+        { folder_id: document.folder_id },
+        { userId: keyRow.user_id },
+      )
+      authorized = need === 'read' ? fa.canView : fa.canEdit
     }
 
     if (!authorized) {
@@ -263,5 +281,135 @@ export async function resolveAccountAuth(
     userId: keyRow.user_id,
     agentName: cleanAgentName(req.headers.get('x-agent-name'), keyRow.agent_name || 'Agent'),
     credentialId: `key:${keyRow.id}`,
+  }
+}
+
+// ── Folder auth ─────────────────────────────────────────────────────────
+
+export interface ApiFolder {
+  id: string
+  owner_id: string | null
+  parent_folder_id: string | null
+  share_token: string | null
+  share_code: string | null
+  share_can_edit: boolean | null
+  title: string | null
+  visibility: string | null
+}
+
+export type FolderAuthContext =
+  | {
+      ok: true
+      mode: 'folder-token' | 'agent-key'
+      admin: AdminClient
+      folder: ApiFolder
+      userId: string | null
+      agentName: string
+      credentialId: string
+    }
+  | { ok: false; status: number; error: string }
+
+const FOLDER_COLUMNS =
+  'id, owner_id, parent_folder_id, share_token, share_code, share_can_edit, title, visibility'
+
+/**
+ * Resolve a request to an authorization context for one folder. Mirrors
+ * resolveDocAuth: agent key (owner / folder-chain membership) or a folder
+ * share token/code. `need` is 'read' or 'write'.
+ */
+export async function resolveFolderAuth(
+  req: NextRequest,
+  folderId: string,
+  need: 'read' | 'write',
+): Promise<FolderAuthContext> {
+  const admin = createAdminClient()
+  const key = bearerToken(req)
+  const token = docToken(req)
+  const headerAgentName = req.headers.get('x-agent-name')
+
+  if (!key && !token) {
+    return {
+      ok: false,
+      status: 401,
+      error:
+        'Missing credentials. Send an agent key as `Authorization: Bearer hdk_…` ' +
+        'or a folder share token as the `x-doc-token` header / `?token=` query param.',
+    }
+  }
+
+  const { data: folderRow } = await admin
+    .from('folders')
+    .select(FOLDER_COLUMNS)
+    .eq('id', folderId)
+    .maybeSingle()
+  if (!folderRow) {
+    return { ok: false, status: 404, error: 'Folder not found.' }
+  }
+  const folder = folderRow as ApiFolder
+
+  // --- Mode 1: agent API key ---
+  if (key) {
+    const { data: keyRow } = await admin
+      .from('agent_api_keys')
+      .select('id, user_id, agent_name, revoked_at')
+      .eq('key_hash', hashApiKey(key))
+      .maybeSingle()
+    if (!keyRow || keyRow.revoked_at) {
+      return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
+    }
+    void admin
+      .from('agent_api_keys')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', keyRow.id)
+
+    let authorized = folder.owner_id === keyRow.user_id
+    if (!authorized) {
+      // Folder-chain membership (owner/collaborator of this or an ancestor).
+      const role = await folderRoleForUser(admin, {
+        userId: keyRow.user_id,
+        folderId,
+      })
+      authorized =
+        !!role && (need === 'read' || role === 'editor' || role === 'admin')
+    }
+    if (!authorized) {
+      return { ok: false, status: 404, error: 'Folder not found.' }
+    }
+
+    return {
+      ok: true,
+      mode: 'agent-key',
+      admin,
+      folder,
+      userId: keyRow.user_id,
+      agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
+      credentialId: `key:${keyRow.id}`,
+    }
+  }
+
+  // --- Mode 2: folder share token/code (this folder or an ancestor) ---
+  const chain = await getFolderChain(admin, folderId)
+  const link = folderChainGrantsLinkAccess(chain, token)
+  if (!link.canView) {
+    return { ok: false, status: 403, error: 'Invalid token for this folder.' }
+  }
+  if (need === 'write' && !link.canEdit) {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        'This folder is shared read-only. The owner must enable link editing ' +
+        '(share_can_edit) before it can be modified with a share token.',
+    }
+  }
+
+  return {
+    ok: true,
+    mode: 'folder-token',
+    admin,
+    folder,
+    userId: null,
+    agentName: cleanAgentName(headerAgentName, 'Agent'),
+    credentialId: `token:${folder.id}`,
   }
 }

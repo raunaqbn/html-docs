@@ -1,15 +1,18 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Trash2, FileText, Search, Pencil } from 'lucide-react'
+import { Trash2, FileText, Search, Pencil, FolderInput } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { EditableTitle } from '@/components/editable-title'
 import { LivePill } from '@/components/dashboard/live-pill'
+import { MoveToFolderDialog } from '@/components/folders/move-to-folder-dialog'
 import {
   deleteDocument,
   updateDocumentTitle,
 } from '@/lib/actions/documents'
+import { moveDocumentToFolder } from '@/lib/actions/folders'
 import type { Document } from '@/lib/types'
 import {
   AlertDialog,
@@ -24,13 +27,17 @@ import {
 
 interface DocumentsListProps {
   initialDocuments: Document[]
+  /** Show a "Move to folder" action per row (dashboard/folder views). */
+  enableMove?: boolean
 }
 
-export function DocumentsList({ initialDocuments }: DocumentsListProps) {
+export function DocumentsList({ initialDocuments, enableMove = false }: DocumentsListProps) {
+  const router = useRouter()
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
+  const [moveTarget, setMoveTarget] = useState<Document | null>(null)
 
   const filteredDocuments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -113,9 +120,30 @@ export function DocumentsList({ initialDocuments }: DocumentsListProps) {
                 }
               }}
               onDelete={() => setDeleteTarget({ id: doc.id, title: doc.title })}
+              onMove={enableMove ? () => setMoveTarget(doc) : undefined}
             />
           ))}
         </div>
+      )}
+
+      {moveTarget && (
+        <MoveToFolderDialog
+          open={!!moveTarget}
+          onOpenChange={(o) => !o && setMoveTarget(null)}
+          title={`Move "${moveTarget.title || 'Untitled'}"`}
+          currentFolderId={moveTarget.folder_id ?? null}
+          onMove={async (dest) => {
+            const ok = await moveDocumentToFolder(moveTarget.id, dest)
+            if (!ok) {
+              toast.error('Could not move document')
+            } else {
+              // Remove from the current view (it moved elsewhere) + refresh.
+              setDocuments((prev) => prev.filter((d) => d.id !== moveTarget.id))
+              router.refresh()
+            }
+            setMoveTarget(null)
+          }}
+        />
       )}
 
       <AlertDialog
@@ -154,6 +182,7 @@ interface DocumentRowProps {
   isDeleting: boolean
   onRename: (next: string) => Promise<void>
   onDelete: () => void
+  onMove?: () => void
 }
 
 /**
@@ -171,6 +200,7 @@ function DocumentRow({
   isDeleting,
   onRename,
   onDelete,
+  onMove,
 }: DocumentRowProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
   const [editing, setEditing] = useState(false)
@@ -232,6 +262,19 @@ function DocumentRow({
       </div>
 
       <div className="relative z-10 ml-4 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        {onMove && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onMove()
+            }}
+            className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 cursor-pointer"
+            title="Move to folder"
+          >
+            <FolderInput className="size-4" />
+          </button>
+        )}
         <button
           onClick={(e) => {
             e.stopPropagation()

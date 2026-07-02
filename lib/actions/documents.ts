@@ -2413,7 +2413,7 @@ export async function generateDocumentWithAi(
 // the dashboard (and the "back to library" navigation) take many seconds for
 // users with large or numerous docs. List views never read html_content.
 const DOCUMENT_LIST_COLUMNS =
-  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, published_slug, published_at, share_can_edit, shared_to_articles, share_code'
+  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
 
 export async function getDocuments() {
   const supabase = await createClient()

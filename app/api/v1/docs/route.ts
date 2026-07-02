@@ -177,6 +177,24 @@ export async function POST(req: NextRequest) {
       updated_at: now,
     }
 
+    // Optional: file the new doc directly into a folder (agents only). The
+    // caller must own the target folder. Accepts an `X-Folder-Id` header
+    // or `?folder_id=` query param.
+    const folderId =
+      req.headers.get('x-folder-id')?.trim() ||
+      req.nextUrl.searchParams.get('folder_id')?.trim() ||
+      null
+    if (folderId && userId) {
+      const { data: folder } = await admin
+        .from('folders')
+        .select('id, owner_id')
+        .eq('id', folderId)
+        .maybeSingle()
+      if (folder && folder.owner_id === userId) {
+        publishFields.folder_id = folderId
+      }
+    }
+
     // Apply artifact metadata if provided
     const { artifactMeta } = payload
     if (artifactMeta.shareToArtifacts) {

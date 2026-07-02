@@ -1,0 +1,290 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  Folder as FolderIcon,
+  FolderPlus,
+  Home,
+  ChevronRight,
+  MoreVertical,
+  Pencil,
+  Share2,
+  FolderInput,
+  Trash2,
+} from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { CreateFolderDialog } from '@/components/folders/create-folder-dialog'
+import { MoveToFolderDialog } from '@/components/folders/move-to-folder-dialog'
+import { FolderShareDialog } from '@/components/folders/folder-share-dialog'
+import { renameFolder, deleteFolder, moveFolder } from '@/lib/actions/folders'
+import type { Folder } from '@/lib/types'
+import { toast } from 'sonner'
+
+export interface Crumb {
+  id: string
+  title: string
+}
+
+/**
+ * Drive-style folder browser: breadcrumbs, a "New folder" action, and a
+ * grid of folder cards for the current location. Documents are rendered
+ * separately by the page (DocumentsList) beneath this.
+ */
+export function FolderBrowser({
+  breadcrumb,
+  currentFolderId,
+  currentFolderTitle,
+  subfolders,
+}: {
+  breadcrumb: Crumb[]
+  currentFolderId: string | null
+  currentFolderTitle?: string | null
+  subfolders: Folder[]
+}) {
+  const router = useRouter()
+  const [creating, setCreating] = useState(false)
+  const [shareTarget, setShareTarget] = useState<Folder | null>(null)
+  const [moveTarget, setMoveTarget] = useState<Folder | null>(null)
+  const [renameTarget, setRenameTarget] = useState<Folder | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<Folder | null>(null)
+
+  const refresh = () => router.refresh()
+
+  const submitRename = async () => {
+    if (!renameTarget) return
+    const next = renameValue.trim()
+    const target = renameTarget
+    setRenameTarget(null)
+    if (!next || next === target.title) return
+    const ok = await renameFolder(target.id, next)
+    if (!ok) toast.error('Could not rename folder')
+    refresh()
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    const id = deleteTarget.id
+    setDeleteTarget(null)
+    const ok = await deleteFolder(id)
+    if (!ok) toast.error('Could not delete folder')
+    refresh()
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Breadcrumb + New folder */}
+      <div className="flex items-center justify-between gap-3">
+        <nav className="flex items-center gap-1 text-sm min-w-0">
+          <Link
+            href="/documents"
+            className="flex items-center gap-1.5 rounded px-1.5 py-1 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          >
+            <Home className="size-4" />
+            My Documents
+          </Link>
+          {breadcrumb.map((c, i) => {
+            const isLast = i === breadcrumb.length - 1
+            return (
+              <span key={c.id} className="flex items-center gap-1 min-w-0">
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/50" />
+                {isLast ? (
+                  <span className="truncate px-1.5 py-1 font-medium text-foreground">{c.title}</span>
+                ) : (
+                  <Link
+                    href={`/documents?folder=${c.id}`}
+                    className="truncate rounded px-1.5 py-1 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  >
+                    {c.title}
+                  </Link>
+                )}
+              </span>
+            )
+          })}
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {currentFolderId && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setShareTarget({
+                  id: currentFolderId,
+                  title: currentFolderTitle || 'Folder',
+                } as Folder)
+              }
+            >
+              <Share2 className="size-4" /> Share
+            </Button>
+          )}
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <FolderPlus className="size-4" /> New folder
+          </Button>
+        </div>
+      </div>
+
+      {/* Folder grid */}
+      {subfolders.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {subfolders.map((folder) => (
+            <div
+              key={folder.id}
+              className="group relative flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 transition-colors hover:bg-muted/40"
+            >
+              <Link
+                href={`/documents?folder=${folder.id}`}
+                className="absolute inset-0 z-0"
+                aria-label={`Open folder ${folder.title}`}
+              />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10">
+                <FolderIcon className="size-5 text-accent" />
+              </div>
+              <span className="pointer-events-none z-10 min-w-0 flex-1 truncate text-sm font-medium">
+                {folder.title}
+              </span>
+              <div className="relative z-10 opacity-0 transition-opacity group-hover:opacity-100">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      aria-label="Folder actions"
+                    >
+                      <MoreVertical className="size-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild>
+                      <Link href={`/documents?folder=${folder.id}`}>
+                        <FolderIcon className="size-4" /> Open
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => {
+                        setRenameValue(folder.title)
+                        setRenameTarget(folder)
+                      }}
+                    >
+                      <Pencil className="size-4" /> Rename
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShareTarget(folder)}>
+                      <Share2 className="size-4" /> Share
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setMoveTarget(folder)}>
+                      <FolderInput className="size-4" /> Move
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => setDeleteTarget(folder)}
+                    >
+                      <Trash2 className="size-4" /> Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Dialogs */}
+      <CreateFolderDialog
+        open={creating}
+        onOpenChange={setCreating}
+        parentFolderId={currentFolderId}
+        onCreated={refresh}
+      />
+
+      {shareTarget && (
+        <FolderShareDialog
+          open={!!shareTarget}
+          onOpenChange={(o) => !o && setShareTarget(null)}
+          folderId={shareTarget.id}
+          folderTitle={shareTarget.title}
+          initialVisibility={shareTarget.visibility ?? 'private'}
+        />
+      )}
+
+      {moveTarget && (
+        <MoveToFolderDialog
+          open={!!moveTarget}
+          onOpenChange={(o) => !o && setMoveTarget(null)}
+          title={`Move "${moveTarget.title}"`}
+          currentFolderId={moveTarget.parent_folder_id ?? null}
+          disabledIds={[moveTarget.id]}
+          onMove={async (dest) => {
+            const ok = await moveFolder(moveTarget.id, dest)
+            if (!ok) toast.error('Could not move folder (cycles are not allowed)')
+            setMoveTarget(null)
+            refresh()
+          }}
+        />
+      )}
+
+      {/* Rename dialog */}
+      <AlertDialog open={!!renameTarget} onOpenChange={(o) => !o && setRenameTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Rename folder</AlertDialogTitle>
+          </AlertDialogHeader>
+          <Input
+            autoFocus
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submitRename()
+            }}
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={submitRename}>Save</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete confirm */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this folder?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-medium text-foreground">{deleteTarget?.title}</span> and its
+              subfolders will be removed. The documents inside are <b>not</b> deleted — they move
+              back to My Documents.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}

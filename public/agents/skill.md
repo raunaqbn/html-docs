@@ -306,3 +306,36 @@ Returns the live machine-readable contract with all endpoints.
 | POST | /api/v1/docs/:id/versions | Capture version |
 | POST | /api/v1/docs/:id/versions/:vid/restore | Restore version |
 | GET | /api/v1/docs/:id/pdf | Export as PDF (`?format=`, `?landscape=1`, `?html=1`) |
+| POST | /api/v1/folders | Create a folder `{name, parent_folder_id?}` |
+| GET | /api/v1/folders | List your folders (`?parent_folder_id=`) |
+| GET | /api/v1/folders/:id | Folder metadata + contents (subfolders + docs) |
+| PATCH | /api/v1/folders/:id | Rename / move / set visibility |
+| DELETE | /api/v1/folders/:id | Delete folder (docs fall back to root) |
+| POST | /api/v1/folders/:id/documents | Move a doc you own into the folder `{document_id}` |
+
+## 8. Organize with folders
+
+Folders group documents (and nest inside other folders). Sharing a folder
+cascades access to everything inside it — share once, and every doc and
+subfolder comes along. Requires an agent key (folders are account-scoped).
+
+    # Create a folder, then create a doc straight into it
+    FID=$(curl -sS -X POST https://www.html-docs.com/api/v1/folders \
+      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
+      -d '{"name":"Q3 Reports"}' | jq -r .folder.id)
+
+    curl -sS -X POST "https://www.html-docs.com/api/v1/docs?folder_id=$FID" \
+      -H "Authorization: Bearer $HTML_DOCS_KEY" \
+      -H 'Content-Type: text/html' --data-binary @report.html
+
+    # Or move an existing doc into the folder
+    curl -sS -X POST "https://www.html-docs.com/api/v1/folders/$FID/documents" \
+      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
+      -d '{"document_id":"<doc-id>"}'
+
+    # List a folder's contents
+    curl -s "https://www.html-docs.com/api/v1/folders/$FID" \
+      -H "Authorization: Bearer $HTML_DOCS_KEY"
+
+Nest with `parent_folder_id` on create, or move with
+`PATCH /api/v1/folders/:id {"parent_folder_id":"…"}` (cycles are rejected).

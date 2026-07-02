@@ -4,6 +4,7 @@ import { claimDocument, getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
+import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 
 // Always re-render on request. Combined with `window.location.reload()`
 // after structural mutations, this guarantees the client never sees a
@@ -74,7 +75,18 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
         .maybeSingle()
       collab = emailCollab
     }
-    if (!collab) {
+    // Cascade: if the doc lives in a folder shared with this user (folder
+    // owner / collaborator / link), that grants access too.
+    let folderGrantsAccess = false
+    if (!collab && document.folder_id) {
+      const fa = await effectiveFolderAccessForDoc(
+        adminClient,
+        { folder_id: document.folder_id },
+        { userId: user.id, email: user.email ?? null },
+      )
+      folderGrantsAccess = fa.canView
+    }
+    if (!collab && !folderGrantsAccess) {
       // Show Request Access page instead of 404
       let ownerName: string | null = null
       if (document.owner_id) {

@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
+import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -120,6 +121,18 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
       collab = emailCollab
     }
     collaboratorRole = collab?.role ?? null
+
+    // Cascade: fall back to a role inherited from a shared folder chain.
+    if (!collaboratorRole && document.folder_id) {
+      const fa = await effectiveFolderAccessForDoc(
+        adminClient,
+        { folder_id: document.folder_id },
+        { userId: user.id, email: user.email ?? null, token },
+      )
+      if (fa.folderRole) collaboratorRole = fa.folderRole
+      else if (fa.canEdit) collaboratorRole = 'editor'
+      else if (fa.canView) collaboratorRole = 'viewer'
+    }
   }
 
   if (!isAdminViewer) {
