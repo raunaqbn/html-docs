@@ -17,6 +17,7 @@ import {
   List,
   Quote,
   Globe,
+  Paperclip,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { AppNav } from '@/components/app-nav'
@@ -164,16 +165,16 @@ export function LearnContent() {
             </div>
             <div className="space-y-2 p-4">
               {[
-                { label: 'Google Doc', example: 'docs.google.com/d/1xR3k...', icon: '📄' },
-                { label: 'Web page', example: 'https://blog.example.com/my-post', icon: '🌐' },
-                { label: 'Upload file', example: 'report.pdf, notes.html, draft.txt', icon: '📎' },
+                { label: 'Google Doc', example: 'docs.google.com/d/1xR3k...', Icon: FileText },
+                { label: 'Web page', example: 'https://blog.example.com/my-post', Icon: Globe },
+                { label: 'Upload file', example: 'report.pdf, notes.html, draft.txt', Icon: Paperclip },
               ].map((item) => (
                 <div
                   key={item.label}
                   className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
                   style={{ borderColor: 'var(--border)' }}
                 >
-                  <span className="text-sm">{item.icon}</span>
+                  <item.Icon className="size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <span className="text-[11px] font-semibold text-foreground">{item.label}</span>
                     <p className="truncate text-[11px] text-muted-foreground">{item.example}</p>

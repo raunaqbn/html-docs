@@ -168,7 +168,7 @@ export function KnowledgeEditor({ documentId, onClose }: KnowledgeEditorProps) {
               size="sm"
               onClick={handleSave}
               disabled={saving}
-              className="h-7 px-3 gap-1.5 bg-accent text-white hover:bg-accent-deep text-xs"
+              className="h-7 px-3 gap-1.5 bg-accent text-accent-foreground hover:bg-accent-deep text-xs"
             >
               {saving ? (
                 <Loader2 className="size-3 animate-spin" />

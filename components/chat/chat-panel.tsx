@@ -841,7 +841,7 @@ export function ChatPanel({
               size="icon"
               onClick={handleSend}
               disabled={!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0}
-              className="h-9 w-9 shrink-0 bg-accent text-white hover:bg-accent-deep"
+              className="h-9 w-9 shrink-0 bg-accent text-accent-foreground hover:bg-accent-deep"
               title="Send"
             >
               <Send className="size-4" />
@@ -943,7 +943,7 @@ function MessageView({
         className={cn(
           'max-w-[85%] space-y-2',
           isUser
-            ? 'bg-accent text-white rounded-2xl rounded-br-md px-3 py-2'
+            ? 'bg-accent text-accent-foreground rounded-2xl rounded-br-md px-3 py-2'
             : 'text-foreground',
         )}
       >
@@ -1318,7 +1318,7 @@ function AddCommentsCard({
             size="sm"
             onClick={handleApply}
             disabled={applying}
-            className="h-7 px-3 gap-1 bg-accent text-white hover:bg-accent-deep"
+            className="h-7 px-3 gap-1 bg-accent text-accent-foreground hover:bg-accent-deep"
           >
             {applying ? (
               <Loader2 className="size-3 animate-spin" />

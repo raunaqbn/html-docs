@@ -559,7 +559,7 @@ export function DocsmithChatPage() {
               <button
                 onClick={handleSend}
                 disabled={!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0}
-                className="rounded-lg p-1.5 bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                className="rounded-lg p-1.5 bg-accent text-accent-foreground hover:bg-accent-deep transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 title="Send (Enter)"
               >
                 <Send className="size-3.5" />
@@ -815,7 +815,7 @@ function MessageView({
         className={cn(
           'max-w-[85%] space-y-2',
           isUser
-            ? 'bg-accent text-white rounded-2xl rounded-br-md px-3.5 py-2.5'
+            ? 'bg-accent text-accent-foreground rounded-2xl rounded-br-md px-3.5 py-2.5'
             : 'text-foreground',
         )}
       >

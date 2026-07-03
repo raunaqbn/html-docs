@@ -811,7 +811,7 @@ export function ConvertPage() {
 
               {/* Convert button */}
               <button
-                className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 disabled={!hasContent || converting}
                 onClick={handleConvert}
               >
@@ -896,7 +896,7 @@ export function ConvertPage() {
                 <div className="flex gap-2">
                   {outputFormat === 'html-doc' && (
                     <button
-                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-40 flex items-center justify-center gap-2"
+                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep disabled:opacity-40 flex items-center justify-center gap-2"
                       onClick={handlePublish}
                       disabled={publishing}
                     >
@@ -915,7 +915,7 @@ export function ConvertPage() {
                   )}
                   {outputFormat === 'google-doc' && (
                     <button
-                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
+                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
                       onClick={handleCopyClipboard}
                     >
                       {copied ? (
@@ -933,7 +933,7 @@ export function ConvertPage() {
                   )}
                   {outputFormat === 'html-download' && (
                     <button
-                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
+                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
                       onClick={handleDownload}
                     >
                       <Download className="size-4" />

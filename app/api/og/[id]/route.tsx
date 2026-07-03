@@ -30,7 +30,7 @@ const CREAM = '#F0EEE6'
 const INK = '#2A2723'
 const INK_SOFT = '#5C574F'
 const INK_FAINT = '#8A847A'
-const ACCENT = '#CC785C'
+const ACCENT = '#F0DC55'
 
 function titleFontSize(len: number): number {
   if (len <= 28) return 68
@@ -73,7 +73,7 @@ function card(opts: { title: string; subtitle: string }) {
               width: 56,
               height: 56,
               borderRadius: 14,
-              backgroundColor: ACCENT,
+              backgroundColor: '#151513',
               alignItems: 'center',
               justifyContent: 'center',
               color: '#fff',

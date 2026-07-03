@@ -238,7 +238,7 @@ function PublishInner({
                   }}
                   className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
                     selected
-                      ? 'bg-accent text-white'
+                      ? 'bg-accent text-accent-foreground'
                       : 'bg-muted text-muted-foreground hover:bg-accent/10 hover:text-accent'
                   }`}
                 >

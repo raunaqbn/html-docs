@@ -25,7 +25,7 @@ export default function AuthErrorPage() {
           <div className="flex flex-col gap-3">
             <Link
               href="/auth/login"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-medium"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-medium"
             >
               Try signing in again
             </Link>
