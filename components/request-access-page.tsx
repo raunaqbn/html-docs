@@ -95,7 +95,7 @@ export function RequestAccessPage({
               </p>
               <Link
                 href={`/auth/login?redirect=${encodeURIComponent(returnUrl)}`}
-                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep"
               >
                 <LogIn className="size-4" />
                 Sign in
@@ -138,7 +138,7 @@ export function RequestAccessPage({
               <button
                 onClick={handleRequest}
                 disabled={status === 'sending'}
-                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-deep disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep disabled:opacity-50"
               >
                 {status === 'sending' ? (
                   <Loader2 className="size-4 animate-spin" />

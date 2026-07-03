@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   generator: 'v0.app',
   icons: {
     // SVG only — drops the legacy v0-branded PNG variants. The SVG renders
-    // crisp at every size and matches the in-app coral brand mark.
+    // crisp at every size and matches the in-app document mark (ink + citron).
     icon: [
       {
         url: '/icon.svg',

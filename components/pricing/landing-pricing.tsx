@@ -56,7 +56,7 @@ export function LandingPricing() {
         <div className="mt-8 text-center">
           <Link
             href="/pricing"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
           >
             See full pricing
             <ArrowRight className="size-4" />

@@ -7,100 +7,110 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Warm Editorial Design System */
+/* Paper, Ink & Citron Design System (citron draft 02) */
 :root {
-  /* Warm cream base - never pure white */
-  --background: #faf9f5;
-  --foreground: #1a1915;
-  
+  /* Warm paper base - never pure white */
+  --background: #fafaf7;
+  --foreground: #151513;
+
   /* Surface hierarchy */
   --card: #ffffff;
-  --card-foreground: #1a1915;
+  --card-foreground: #151513;
   --popover: #ffffff;
-  --popover-foreground: #1a1915;
-  
+  --popover-foreground: #151513;
+
   /* Muted surfaces */
-  --muted: #f3f1ea;
-  --muted-foreground: #7a7770;
-  --secondary: #e9e6dc;
-  --secondary-foreground: #4a4842;
-  
-  /* Primary - soft black */
-  --primary: #1a1915;
-  --primary-foreground: #faf9f5;
-  
-  /* Accent - terracotta */
-  --accent: #c96442;
-  --accent-foreground: #ffffff;
-  --accent-soft: #f4ddd2;
-  --accent-deep: #8a3d22;
-  
+  --muted: #f1f1ea;
+  --muted-foreground: #7c7b72;
+  --secondary: #e4e4da;
+  --secondary-foreground: #4b4a44;
+
+  /* Primary - ink */
+  --primary: #151513;
+  --primary-foreground: #fafaf7;
+
+  /* Accent - ink carries the brand; citron annotates */
+  --accent: #151513;
+  --accent-foreground: #fafaf7;
+  --accent-soft: #f2edc0;   /* citron wash: active nav, selected states */
+  --accent-deep: #000000;
+
+  /* Citron - three steps: wash (selected) / mark (action) / signal (focus) */
+  --citron-wash: #f2edc0;
+  --citron-mark: #f0dc55;
+  --citron-signal: #ffd84d;
+
   /* Semantic colors */
-  --destructive: #b8533a;
+  --destructive: #c24b2e;
   --destructive-foreground: #ffffff;
-  
+
   /* Borders and inputs */
-  --border: rgba(26, 25, 21, 0.10);
-  --input: rgba(26, 25, 21, 0.10);
-  --ring: #c96442;
-  
+  --border: rgba(21, 21, 19, 0.10);
+  --input: rgba(21, 21, 19, 0.10);
+  --ring: #ffd84d;
+
   /* Callout colors */
-  --callout-green: #5a8556;
-  --callout-green-bg: #e3ebd9;
-  --callout-amber: #b8884a;
-  --callout-amber-bg: #f4e9d4;
-  --callout-red: #b8533a;
-  --callout-red-bg: #f4dcd2;
-  --callout-blue: #4a6fa5;
-  --callout-blue-bg: #dde6f0;
-  --callout-purple: #8a6fa8;
-  --callout-purple-bg: #ebe0f0;
-  
+  --callout-green: #4c8a55;
+  --callout-green-bg: #e1ede2;
+  --callout-amber: #96700f;
+  --callout-amber-bg: #f2ebd2;
+  --callout-red: #c24b2e;
+  --callout-red-bg: #f6e0d9;
+  --callout-blue: #3e6796;
+  --callout-blue-bg: #dfe8f3;
+  --callout-purple: #6d5586;
+  --callout-purple-bg: #eae4f0;
+
   /* Code blocks */
-  --code-bg: #2b2a26;
-  --code-ink: #e8e6dc;
-  
+  --code-bg: #232320;
+  --code-ink: #e8e8e2;
+
   --radius: 0.5rem;
-  
+
   /* Sidebar */
-  --sidebar: #faf9f5;
-  --sidebar-foreground: #1a1915;
-  --sidebar-primary: #c96442;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f3f1ea;
-  --sidebar-accent-foreground: #1a1915;
-  --sidebar-border: rgba(26, 25, 21, 0.10);
-  --sidebar-ring: #c96442;
+  --sidebar: #fafaf7;
+  --sidebar-foreground: #151513;
+  --sidebar-primary: #151513;
+  --sidebar-primary-foreground: #fafaf7;
+  --sidebar-accent: #f1f1ea;
+  --sidebar-accent-foreground: #151513;
+  --sidebar-border: rgba(21, 21, 19, 0.10);
+  --sidebar-ring: #ffd84d;
 }
 
 .dark {
-  --background: #1a1915;
-  --foreground: #e8e6dc;
-  --card: #2b2a26;
-  --card-foreground: #e8e6dc;
-  --popover: #2b2a26;
-  --popover-foreground: #e8e6dc;
-  --muted: #2b2a26;
-  --muted-foreground: #7a7770;
-  --secondary: #3a3935;
-  --secondary-foreground: #e8e6dc;
-  --primary: #e8e6dc;
-  --primary-foreground: #1a1915;
-  --accent: #c96442;
-  --accent-foreground: #ffffff;
-  --destructive: #b8533a;
+  --background: #151513;
+  --foreground: #e8e8e2;
+  --card: #201f1c;
+  --card-foreground: #e8e8e2;
+  --popover: #201f1c;
+  --popover-foreground: #e8e8e2;
+  --muted: #26251f;
+  --muted-foreground: #8b8a80;
+  --secondary: #33322c;
+  --secondary-foreground: #e8e8e2;
+  --primary: #e8e8e2;
+  --primary-foreground: #151513;
+  --accent: #e8e8e2;
+  --accent-foreground: #151513;
+  --accent-soft: #3a371f;
+  --accent-deep: #ffffff;
+  --citron-wash: #3a371f;
+  --citron-mark: #f0dc55;
+  --citron-signal: #ffd84d;
+  --destructive: #d0603f;
   --destructive-foreground: #ffffff;
-  --border: rgba(232, 230, 220, 0.10);
-  --input: rgba(232, 230, 220, 0.10);
-  --ring: #c96442;
-  --sidebar: #1a1915;
-  --sidebar-foreground: #e8e6dc;
-  --sidebar-primary: #c96442;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2b2a26;
-  --sidebar-accent-foreground: #e8e6dc;
-  --sidebar-border: rgba(232, 230, 220, 0.10);
-  --sidebar-ring: #c96442;
+  --border: rgba(232, 232, 226, 0.10);
+  --input: rgba(232, 232, 226, 0.10);
+  --ring: #ffd84d;
+  --sidebar: #151513;
+  --sidebar-foreground: #e8e8e2;
+  --sidebar-primary: #e8e8e2;
+  --sidebar-primary-foreground: #151513;
+  --sidebar-accent: #26251f;
+  --sidebar-accent-foreground: #e8e8e2;
+  --sidebar-border: rgba(232, 232, 226, 0.10);
+  --sidebar-ring: #ffd84d;
 }
 
 @theme inline {
@@ -124,6 +134,11 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-deep: var(--accent-deep);
+  --color-citron-wash: var(--citron-wash);
+  --color-citron-mark: var(--citron-mark);
+  --color-citron-signal: var(--citron-signal);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);

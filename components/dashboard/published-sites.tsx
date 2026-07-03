@@ -18,24 +18,6 @@ interface PublishedSitesListProps {
   sites: Document[]
 }
 
-/* Deterministic gradient per card based on title hash. */
-const GRADIENTS = [
-  'from-amber-50 via-orange-50 to-amber-100',
-  'from-blue-50 via-slate-50 to-blue-100',
-  'from-emerald-50 via-teal-50 to-emerald-100',
-  'from-violet-50 via-purple-50 to-violet-100',
-  'from-rose-50 via-pink-50 to-rose-100',
-  'from-sky-50 via-cyan-50 to-sky-100',
-]
-
-function hashString(s: string): number {
-  let h = 0
-  for (let i = 0; i < s.length; i++) {
-    h = (h * 31 + s.charCodeAt(i)) | 0
-  }
-  return Math.abs(h)
-}
-
 /**
  * Published Sites grid — shows published docs as visual cards.
  *
@@ -106,7 +88,6 @@ export function PublishedSitesList({ sites }: PublishedSitesListProps) {
 
 function SiteCard({ doc }: { doc: Document }) {
   const slug = doc.published_slug!
-  const gradient = GRADIENTS[hashString(doc.title) % GRADIENTS.length]
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -133,14 +114,11 @@ function SiteCard({ doc }: { doc: Document }) {
         rel="noopener"
         className="block"
       >
-        <div className={`relative h-[152px] bg-gradient-to-br ${gradient} overflow-hidden`}>
+        <div className="relative h-[152px] bg-muted overflow-hidden">
           <div className="absolute inset-2 rounded-md bg-card shadow-sm overflow-hidden border border-border/50">
-            {/* Title bar */}
+            {/* Title bar — the URL is the information */}
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-muted/60 border-b border-border/50">
-              <span className="size-[6px] rounded-full bg-red-400" />
-              <span className="size-[6px] rounded-full bg-amber-400" />
-              <span className="size-[6px] rounded-full bg-emerald-400" />
-              <span className="ml-2 text-[8px] font-mono text-muted-foreground truncate">
+              <span className="text-[8px] font-mono text-muted-foreground truncate">
                 html-docs.com/site/{slug}
               </span>
             </div>

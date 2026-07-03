@@ -1,11 +1,12 @@
 <svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="180" height="180" rx="37" fill="#c96442" />
-  <g stroke="white" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <!-- < -->
-    <path d="M68 65 L42 90 L68 115" />
-    <!-- / -->
-    <path d="M104 53 L76 127" />
-    <!-- > -->
-    <path d="M112 65 L138 90 L112 115" />
+  <rect width="180" height="180" rx="37" fill="#151513" />
+  <g stroke="#FAFAF7" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- document sheet with folded corner (the HTML Docs file mark) -->
+    <path d="M106 34 H66 a14 14 0 0 0 -14 14 v84 a14 14 0 0 0 14 14 h48 a14 14 0 0 0 14 -14 V56 z" />
+    <path d="M106 34 v22 h22" />
+    <!-- second text line -->
+    <path d="M72 122 h24" />
   </g>
+  <!-- citron mark line -->
+  <path d="M72 100 h36" stroke="#F0DC55" stroke-width="13" stroke-linecap="round" />
 </svg>

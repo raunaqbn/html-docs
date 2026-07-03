@@ -342,6 +342,12 @@ export function LandingPage() {
             >
               Developers
             </Link>
+            <Link
+              href="/pricing"
+              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
+            >
+              Pricing
+            </Link>
             <a
               href="#download"
               className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
@@ -398,24 +404,71 @@ export function LandingPage() {
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-10 md:py-14">
           <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-center">
-            {/* Left: Copy + single primary CTA. The link input is the
-                magic path (AI-redesign); document paste + .html upload
-                tuck behind a disclosure so the hero has one obvious
-                action. Feature pills moved to the bottom strip — no
-                point repeating them above the fold. */}
+            {/* Left: Copy + the terminal as the primary CTA. The CLI
+                session is the product's brand gesture — publish, get a
+                URL, update. The link input is the secondary path;
+                document paste + .html upload tuck behind a disclosure. */}
             <div>
-              <p className="eyebrow mb-3">For documents and AI-generated HTML</p>
+              <p className="eyebrow mb-3">Publish HTML from your terminal</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
-                Create beautiful docs and webpages with your Agents.
+                The shared canvas for you and{' '}
+                <mark className="bg-citron-mark px-1 text-foreground">your agents.</mark>
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                Import HTML pages, documents, slides, and AI artifacts. We turn
-                them into a polished page you can edit live, comment on, and
-                publish.
+                One command turns any HTML file into a live, editable page.
+                You publish from the terminal; your team edits and comments in
+                the browser; your agent updates it over the API.
               </p>
 
               <div className="space-y-3 max-w-lg">
-                {/* Primary CTA — Paste link → AI-redesigned page */}
+                {/* Primary CTA — the terminal session */}
+                <div
+                  className="rounded-xl p-4 font-mono text-xs leading-relaxed"
+                  style={{ background: 'var(--code-bg)', color: 'var(--code-ink)' }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate">
+                      <span className="opacity-50">$ </span>
+                      npx @html-docs/cli publish page.html
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText('npx @html-docs/cli publish page.html')
+                        setHeroCmdCopied(true)
+                        setTimeout(() => setHeroCmdCopied(false), 1500)
+                      }}
+                      className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-white/10"
+                      title="Copy command"
+                    >
+                      {heroCmdCopied ? (
+                        <Check className="size-3.5" style={{ color: 'var(--citron-mark)' }} />
+                      ) : (
+                        <Copy className="size-3.5 opacity-60" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="opacity-60">
+                    → https://html-docs.com/site/
+                    <span className="px-0.5 font-semibold" style={{ background: 'var(--citron-mark)', color: 'var(--code-bg)' }}>q3-plan</span>
+                    {' '}· live
+                  </div>
+                  <div className="mt-2">
+                    <span className="opacity-50">$ </span>
+                    npx @html-docs/cli update q3-plan page.html
+                  </div>
+                  <div className="opacity-60">→ updated · rev 2 · your team sees it instantly</div>
+                </div>
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="text-muted-foreground">
+                    No account to start · no hosting · agents authenticate with one API key
+                  </span>
+                  <Link href="/developers" className="shrink-0 font-medium text-accent hover:text-accent-deep hover:underline">
+                    CLI &amp; API docs →
+                  </Link>
+                </div>
+
+                {/* Secondary path — paste a link instead */}
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     {detectedHeroLinkType === 'google-slides' ? (
@@ -427,7 +480,7 @@ export function LandingPage() {
                     )}
                     <input
                       type="url"
-                      placeholder="Paste a Google Doc, Slides deck, or web page link"
+                      placeholder="Or paste a Google Doc, Slides deck, or web page link"
                       value={heroLinkUrl}
                       onChange={(e) => {
                         setHeroLinkUrl(e.target.value)
@@ -440,7 +493,7 @@ export function LandingPage() {
                   <button
                     onClick={handleHeroLinkImport}
                     disabled={!heroLinkUrl || heroLinkLoading}
-                    className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-accent text-accent-foreground hover:bg-accent-deep transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                   >
                     {heroLinkLoading ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -462,45 +515,6 @@ export function LandingPage() {
                 {heroLinkError && (
                   <p className="text-xs text-destructive">{heroLinkError}</p>
                 )}
-
-                {/* First-tier feature: publish straight from the command
-                    line. Presented as a co-primary path to the paste-a-link
-                    CTA — one command, a live URL, no account needed. */}
-                <div className="rounded-lg border border-border bg-card p-3">
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-accent">
-                    <Terminal className="size-3.5" />
-                    Publish from your command line
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 truncate rounded-md bg-muted px-3 py-2 font-mono text-xs text-foreground">
-                      npx @html-docs/cli publish page.html
-                    </code>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText('npx @html-docs/cli publish page.html')
-                        setHeroCmdCopied(true)
-                        setTimeout(() => setHeroCmdCopied(false), 1500)
-                      }}
-                      className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border hover:bg-muted"
-                      title="Copy command"
-                    >
-                      {heroCmdCopied ? (
-                        <Check className="size-4 text-emerald-600" />
-                      ) : (
-                        <Copy className="size-4 text-muted-foreground" />
-                      )}
-                    </button>
-                  </div>
-                  <div className="mt-2 flex items-center gap-3 text-xs">
-                    <Link href="/developers" className="font-medium text-accent hover:text-accent-deep hover:underline">
-                      CLI &amp; API docs →
-                    </Link>
-                    <Link href="/pricing" className="text-muted-foreground hover:text-foreground">
-                      Pricing
-                    </Link>
-                  </div>
-                </div>
 
                 {/* Disclosure for the secondary import paths. Native
                     <details> avoids extra state — most visitors never
@@ -579,21 +593,19 @@ export function LandingPage() {
                 className="relative bg-white rounded-xl border shadow-2xl overflow-hidden"
                 style={{ borderColor: 'var(--border)' }}
               >
-                {/* Window chrome */}
+                {/* Window chrome — the URL is the information; status is
+                    a dot + word, not a filled pill. */}
                 <div
                   className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/40"
                   style={{ borderColor: 'var(--border)' }}
                 >
-                  <div className="size-2.5 rounded-full bg-red-400/70" />
-                  <div className="size-2.5 rounded-full bg-yellow-400/70" />
-                  <div className="size-2.5 rounded-full bg-green-400/70" />
-                  <div className="ml-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
                     <Globe2 className="size-3" />
                     html-docs.com/site/q3-launch
                   </div>
-                  <div className="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-medium">
-                    <Globe2 className="size-2.5" />
-                    Live
+                  <div className="ml-auto inline-flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
+                    <span className="size-1.5 rounded-full" style={{ background: 'var(--callout-green)' }} />
+                    live
                   </div>
                 </div>
 
@@ -611,12 +623,12 @@ export function LandingPage() {
                       out inline comments to the beta cohort.
                     </p>
                     <p className="text-xs text-foreground/80 leading-relaxed rounded px-1 -mx-1 relative">
-                      <span className="bg-yellow-100/70">Real-time collaboration</span> is the headline
+                      <span style={{ background: 'var(--citron-mark)' }}>Real-time collaboration</span> is the headline
                       feature — multiplayer cursors, live comments, no setup.
-                      {/* Comment thread popout */}
+                      {/* Comment thread popout — anchored to the citron mark */}
                       <span className="absolute -right-3 top-full mt-2 w-48 rounded-lg border bg-card shadow-lg p-2.5 z-10" style={{ borderColor: 'var(--border)' }}>
                         <span className="flex items-center gap-1.5 mb-1">
-                          <span className="size-4 rounded-full bg-blue-500 flex items-center justify-center text-[8px] text-white font-medium">A</span>
+                          <span className="size-4 rounded-full bg-primary flex items-center justify-center text-[8px] text-primary-foreground font-medium">A</span>
                           <span className="text-[10px] font-medium">Andrej</span>
                           <span className="text-[9px] text-muted-foreground">2m</span>
                         </span>
@@ -632,10 +644,10 @@ export function LandingPage() {
 
                   {/* Live cursor */}
                   <div className="absolute right-12 top-[88px] flex items-start gap-1 pointer-events-none">
-                    <svg viewBox="0 0 16 16" className="size-3.5 text-blue-500 fill-current rotate-12">
+                    <svg viewBox="0 0 16 16" className="size-3.5 text-primary fill-current rotate-12">
                       <path d="M2 2l5 12 2-5 5-2L2 2z" />
                     </svg>
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-medium text-white bg-blue-500 -ml-1 mt-3">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-medium text-primary-foreground bg-primary -ml-1 mt-3">
                       Andrej
                     </span>
                   </div>
@@ -648,9 +660,9 @@ export function LandingPage() {
                 >
                   <div className="flex items-center gap-2">
                     <div className="flex -space-x-2">
-                      <div className="size-5 rounded-full bg-blue-500 border-2 border-white flex items-center justify-center text-[9px] text-white font-medium">A</div>
-                      <div className="size-5 rounded-full bg-green-500 border-2 border-white flex items-center justify-center text-[9px] text-white font-medium">B</div>
-                      <div className="size-5 rounded-full bg-purple-500 border-2 border-white flex items-center justify-center text-[9px] text-white font-medium">M</div>
+                      <div className="size-5 rounded-full bg-primary border-2 border-white flex items-center justify-center text-[9px] text-primary-foreground font-medium">A</div>
+                      <div className="size-5 rounded-full bg-secondary border-2 border-white flex items-center justify-center text-[9px] text-secondary-foreground font-medium">B</div>
+                      <div className="size-5 rounded-full border-2 border-white flex items-center justify-center text-[9px] font-medium" style={{ background: 'var(--citron-wash)', color: 'var(--foreground)' }}>M</div>
                     </div>
                     <span className="text-[10px] text-muted-foreground">3 editing now</span>
                   </div>
@@ -665,56 +677,26 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* How it works — pulled out of the hero column so it has
-          breathing room and doesn't compete with the editor mock. */}
+      {/* Agent path — the terminal isn't just for you. One skill install
+          and a coding agent publishes, edits, and reviews docs itself. */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-8 py-12">
-          <p className="eyebrow mb-2">How it works</p>
-          <h2 className="font-serif text-2xl md:text-3xl font-semibold tracking-tight mb-8">
-            From source to live page in three steps.
-          </h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            <HeroStep
-              number="1"
-              title="Start with docs, decks, or AI artifacts"
-              body="Paste a shared Google file, import a web page, paste document text, images, or HTML, or upload an .html file."
-            />
-            <HeroStep
-              number="2"
-              title="Convert to an editable page"
-              body="AI styling turns Google files and pasted text into polished editable regions."
-            />
-            <HeroStep
-              number="3"
-              title="Edit, share, and publish"
-              body="Collaborate with comments and live edits, then publish as a public website."
-            />
-          </div>
-
-          {/* Or divider */}
-          <div className="mt-8 flex items-center gap-4">
-            <div className="h-px flex-1" style={{ background: 'var(--border)' }} />
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">or</span>
-            <div className="h-px flex-1" style={{ background: 'var(--border)' }} />
-          </div>
-
-          {/* Agent path — a coding agent can drive all three steps. */}
+        <div className="mx-auto max-w-6xl px-8 py-10">
           <div
-            className="mt-8 flex flex-col gap-3 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
             style={{ borderColor: 'var(--border)' }}
           >
             <div className="flex items-start gap-3">
               <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/10">
-                <Sparkles className="size-4 text-accent" />
+                <Terminal className="size-4 text-accent" />
               </div>
               <div>
                 <p className="eyebrow mb-0.5">For agents</p>
                 <h3 className="font-serif text-lg font-semibold tracking-tight">
-                  Or let your coding agent do all three.
+                  Your agent already knows how to use this.
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Claude Code, Codex, OpenClaw, or any agent can build, edit, and review these
-                  docs for you — through one skill you install in seconds.
+                  Claude Code, Codex, or any coding agent can publish, edit, and review
+                  docs through the same CLI and API — one skill install, one API key.
                 </p>
               </div>
             </div>
@@ -911,24 +893,3 @@ function TestimonialCard({
   )
 }
 
-function HeroStep({
-  number,
-  title,
-  body,
-}: {
-  number: string
-  title: string
-  body: string
-}) {
-  return (
-    <div className="flex gap-3 rounded-lg border bg-card/70 p-3" style={{ borderColor: 'var(--border)' }}>
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
-        {number}
-      </div>
-      <div className="min-w-0">
-        <h3 className="text-sm font-medium text-foreground">{title}</h3>
-        <p className="mt-1 text-xs leading-snug text-muted-foreground">{body}</p>
-      </div>
-    </div>
-  )
-}

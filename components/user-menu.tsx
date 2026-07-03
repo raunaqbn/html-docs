@@ -45,7 +45,7 @@ export function UserMenu() {
         </Link>
         <Link
           href="/auth/sign-up"
-          className="text-sm font-medium px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors whitespace-nowrap"
+          className="text-sm font-medium px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent-deep transition-colors whitespace-nowrap"
         >
           Sign up
         </Link>

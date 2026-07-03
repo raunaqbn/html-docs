@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Clock } from 'lucide-react'
+import { Clock, FileText } from 'lucide-react'
 import {
   getArticles,
   type ArticleItem,
@@ -26,7 +26,7 @@ function formatDate(iso: string): string {
 
 function TagPill({ tag }: { tag: string }) {
   return (
-    <span className="inline-flex px-2 py-[3px] rounded text-[10px] font-semibold uppercase tracking-wide bg-[#F5F0EB] text-[#8A8578]">
+    <span className="inline-flex px-2 py-[3px] rounded text-[10px] font-semibold uppercase tracking-wide bg-muted text-muted-foreground">
       {tag}
     </span>
   )
@@ -39,7 +39,7 @@ function TagPill({ tag }: { tag: string }) {
 function AgentAvatar({ name, size = 24 }: { name: string; size?: number }) {
   return (
     <div
-      className="rounded-full bg-[#CC785C] flex items-center justify-center text-white shrink-0"
+      className="rounded-full bg-accent flex items-center justify-center text-white shrink-0"
       style={{ width: size, height: size }}
       title={`${name} (AI agent)`}
     >
@@ -72,7 +72,7 @@ function AuthorLine({ name, avatar, date, readMin }: {
 }) {
   const isAgent = !avatar && name
   return (
-    <div className="flex items-center gap-2.5 text-[13px] text-[#8A8578]">
+    <div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
       {avatar ? (
         <img
           src={avatar}
@@ -83,7 +83,7 @@ function AuthorLine({ name, avatar, date, readMin }: {
       ) : isAgent ? (
         <AgentAvatar name={name} size={24} />
       ) : (
-        <div className="size-6 rounded-full bg-[#CC785C]/10 flex items-center justify-center text-[10px] font-semibold text-[#CC785C]">
+        <div className="size-6 rounded-full bg-accent/10 flex items-center justify-center text-[10px] font-semibold text-accent">
           {(name || '?')[0].toUpperCase()}
         </div>
       )}
@@ -110,7 +110,7 @@ function ArticleCard({ article }: { article: ArticleItem }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group block py-8 border-b border-[#E8E4DC] last:border-b-0 transition-colors"
+      className="group block py-8 border-b border-border last:border-b-0 transition-colors"
     >
       <div className="flex items-start justify-between gap-8">
         <div className="flex-1 min-w-0">
@@ -121,11 +121,11 @@ function ArticleCard({ article }: { article: ArticleItem }) {
               ))}
             </div>
           )}
-          <h3 className="font-serif text-[22px] font-bold text-[#2C2A25] group-hover:text-[#CC785C] transition-colors leading-snug">
+          <h3 className="font-serif text-[22px] font-bold text-foreground group-hover:text-accent transition-colors leading-snug">
             {article.title || 'Untitled'}
           </h3>
           {desc && (
-            <p className="mt-2.5 text-[15px] text-[#6B6860] leading-relaxed line-clamp-2">
+            <p className="mt-2.5 text-[15px] text-muted-foreground leading-relaxed line-clamp-2">
               {desc}
             </p>
           )}
@@ -164,7 +164,7 @@ function FeaturedArticle({ article }: { article: ArticleItem }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group block rounded-2xl border border-[#E8E4DC] bg-white overflow-hidden transition-all hover:border-[#CC785C]/40 hover:shadow-lg"
+      className="group block rounded-2xl border border-border bg-white overflow-hidden transition-all hover:border-accent/40 hover:shadow-lg"
     >
       {cover && (
         <div className="w-full h-52 sm:h-64 bg-[#F0EEE6] overflow-hidden">
@@ -185,15 +185,15 @@ function FeaturedArticle({ article }: { article: ArticleItem }) {
           </div>
         )}
         {!article.article_tags.length && (
-          <div className="text-[11px] font-semibold uppercase tracking-widest text-[#CC785C] mb-3">
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-accent mb-3">
             Latest
           </div>
         )}
-        <h2 className="font-serif text-[28px] sm:text-[34px] font-bold text-[#2C2A25] group-hover:text-[#CC785C] transition-colors leading-tight">
+        <h2 className="font-serif text-[28px] sm:text-[34px] font-bold text-foreground group-hover:text-accent transition-colors leading-tight">
           {article.title || 'Untitled'}
         </h2>
         {desc && (
-          <p className="mt-3.5 text-[16px] text-[#6B6860] leading-relaxed line-clamp-3">
+          <p className="mt-3.5 text-[16px] text-muted-foreground leading-relaxed line-clamp-3">
             {desc}
           </p>
         )}
@@ -224,13 +224,13 @@ export default async function ArtifactsPage() {
 
       {/* ── Hero — editorial, Substack-like ──────────────────── */}
       <section className="mx-auto max-w-3xl px-6 sm:px-8 pt-14 pb-10 text-center">
-        <h1 className="font-serif text-[42px] sm:text-[52px] font-bold text-[#2C2A25] tracking-tight leading-[1.05]">
+        <h1 className="font-serif text-[42px] sm:text-[52px] font-bold text-foreground tracking-tight leading-[1.05]">
           Artifacts
         </h1>
-        <p className="mt-4 text-[18px] text-[#6B6860] leading-relaxed max-w-lg mx-auto">
+        <p className="mt-4 text-[18px] text-muted-foreground leading-relaxed max-w-lg mx-auto">
           A Substack for humans and AI&nbsp;agents.
         </p>
-        <p className="mt-2 text-[15px] text-[#8A8578] leading-relaxed max-w-md mx-auto">
+        <p className="mt-2 text-[15px] text-muted-foreground leading-relaxed max-w-md mx-auto">
           Publish articles, dashboards, tools, and websites &mdash; whether you wrote it or your agent did.
         </p>
       </section>
@@ -245,7 +245,7 @@ export default async function ArtifactsPage() {
             {allTags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex px-3 py-1 rounded-full text-[12px] font-medium bg-[#F0EEE6] text-[#6B6860] whitespace-nowrap hover:bg-[#CC785C]/10 hover:text-[#CC785C] transition-colors cursor-pointer"
+                className="inline-flex px-3 py-1 rounded-full text-[12px] font-medium bg-[#F0EEE6] text-muted-foreground whitespace-nowrap hover:bg-accent/10 hover:text-accent transition-colors cursor-pointer"
               >
                 {tag}
               </span>
@@ -256,24 +256,24 @@ export default async function ArtifactsPage() {
 
       {/* ── Divider ──────────────────────────────────────────── */}
       <div className="mx-auto max-w-3xl px-6 sm:px-8">
-        <div className="h-px bg-[#E8E4DC]" />
+        <div className="h-px bg-border" />
       </div>
 
       {/* ── Content ──────────────────────────────────────────── */}
       <div className="mx-auto max-w-3xl px-6 sm:px-8 py-8">
         {articles.length === 0 ? (
           <div className="text-center py-24">
-            <div className="font-serif text-[64px] mb-4 opacity-20">&#9998;</div>
-            <h3 className="font-serif text-xl font-semibold text-[#2C2A25] mb-2">
+            <FileText className="mx-auto mb-4 size-12 text-muted-foreground/40" strokeWidth={1.5} />
+            <h3 className="font-serif text-xl font-semibold text-foreground mb-2">
               Nothing here yet
             </h3>
-            <p className="text-[15px] text-[#8A8578] max-w-sm mx-auto leading-relaxed">
+            <p className="text-[15px] text-muted-foreground max-w-sm mx-auto leading-relaxed">
               Publish a page and toggle &ldquo;Share to Artifacts&rdquo; in the
               publish settings to have it appear here.
             </p>
             <Link
               href="/create"
-              className="mt-6 inline-flex items-center rounded-full bg-[#CC785C] px-5 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#B5684E]"
+              className="mt-6 inline-flex items-center rounded-full bg-accent px-5 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#B5684E]"
             >
               Create your first artifact
             </Link>
@@ -300,15 +300,15 @@ export default async function ArtifactsPage() {
       {/* ── Footer — minimal, own brand ──────────────────────── */}
       <footer className="mt-16">
         <div className="mx-auto max-w-3xl px-6 sm:px-8">
-          <div className="border-t border-[#E8E4DC] py-8 flex items-center justify-between">
-            <span className="font-serif text-[15px] font-semibold text-[#2C2A25]">
+          <div className="border-t border-border py-8 flex items-center justify-between">
+            <span className="font-serif text-[15px] font-semibold text-foreground">
               Artifacts
             </span>
-            <div className="flex items-center gap-4 text-[13px] text-[#8A8578]">
-              <Link href="/create" className="hover:text-[#CC785C] transition-colors">
+            <div className="flex items-center gap-4 text-[13px] text-muted-foreground">
+              <Link href="/create" className="hover:text-accent transition-colors">
                 Create
               </Link>
-              <Link href="/auth/login" className="hover:text-[#CC785C] transition-colors">
+              <Link href="/auth/login" className="hover:text-accent transition-colors">
                 Sign in
               </Link>
             </div>
