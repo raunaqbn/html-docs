@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Session Canvas</title>
+<style>
+  :root {
+    --bg: #F0EEE6;
+    --card: #FFFFFF;
+    --ink: #26221C;
+    --ink-2: #55514B;
+    --ink-3: #8B867D;
+    --line: #E3DED2;
+    --line-soft: #ECE8DD;
+    --accent: #CC785C;
+    --accent-deep: #B05F44;
+    --accent-tint: #F7E9E2;
+    --green: #4C9A6C;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(900px 400px at 85% -5%, rgba(204,120,92,0.08), transparent 60%);
+    color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6;
+  }
+  .canvas-page { max-width: 1060px; margin: 0 auto; padding: 36px 24px 80px; }
+
+  /* ---------- topbar ---------- */
+  .canvas-header {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(38,34,28,0.04), 0 6px 20px rgba(38,34,28,0.04);
+    padding: 18px 22px; margin-bottom: 22px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .cv-pulse {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--green);
+    flex-shrink: 0; position: relative;
+  }
+  .cv-pulse::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 2px solid rgba(76,154,108,0.45); animation: cvPulse 1.8s ease-out infinite;
+  }
+  @keyframes cvPulse { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .cv-pulse::after { animation: none; } }
+  .canvas-titles { min-width: 0; }
+  .canvas-eyebrow {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.13em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  h1.canvas-title {
+    font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.25;
+  }
+  .canvas-header-spacer { flex-grow: 1; }
+
+  /* status slot lives in the topbar */
+  .cv-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+  .cv-pill {
+    display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; border-radius: 999px; padding: 3px 12px;
+  }
+  .cv-pill.working { color: var(--accent-deep); background: var(--accent-tint); border: 1px solid #E8C8BA; }
+  .cv-pill.idle { color: var(--ink-3); background: #F1EEE5; border: 1px solid var(--line); }
+  .cv-meta {
+    color: var(--ink-3); font-size: 11.5px; font-family: var(--mono);
+    background: #F7F5EE; border: 1px solid var(--line-soft); border-radius: 6px; padding: 3px 10px;
+  }
+
+  /* ---------- layout ---------- */
+  .canvas-grid { display: grid; grid-template-columns: 310px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 800px) { .canvas-grid { grid-template-columns: 1fr; } }
+  .cv-panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(38,34,28,0.04), 0 6px 20px rgba(38,34,28,0.04);
+    padding: 16px 18px; margin-bottom: 20px;
+  }
+  .cv-panel-label {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft);
+  }
+  .cv-panel-label b { color: var(--accent); font-weight: 700; }
+
+  /* ---------- plan rail ---------- */
+  .cv-plan { list-style: none; font-size: 13px; }
+  .cv-plan li { padding: 4px 0 4px 24px; position: relative; color: var(--ink-2); }
+  .cv-plan li::before {
+    position: absolute; left: 2px; top: 5px; width: 14px; height: 14px; border-radius: 50%;
+    font-size: 9px; line-height: 14px; text-align: center; font-family: var(--mono);
+  }
+  .cv-plan li.done { color: var(--ink-3); text-decoration: line-through; }
+  .cv-plan li.done::before { content: "✓"; background: var(--green); color: #fff; }
+  .cv-plan li.doing { color: var(--ink); font-weight: 600; }
+  .cv-plan li.doing::before { content: ""; border: 2px solid var(--accent); background: var(--accent-tint); width: 10px; height: 10px; }
+  .cv-plan li.todo::before { content: ""; border: 2px solid var(--line); background: #fff; width: 10px; height: 10px; }
+
+  /* ---------- activity feed ---------- */
+  .cv-feed { font-family: var(--mono); font-size: 11px; line-height: 1.85; color: var(--ink-2); }
+  .cv-feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-feed .t { color: var(--ink-3); }
+  .cv-feed .tool { color: var(--accent-deep); font-weight: 700; }
+
+  /* ---------- diff meter ---------- */
+  .cv-diff { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  .cv-diff .add { color: #3E7C50; font-weight: 700; }
+  .cv-diff .del { color: var(--accent-deep); font-weight: 700; }
+
+  /* ---------- stage / chat / debrief ---------- */
+  .cv-stage-empty, .cv-debrief-empty { color: var(--ink-3); font-size: 13.5px; font-style: italic; }
+  .cv-stage h1, .cv-stage h2, .cv-stage h3 { font-family: var(--serif); font-weight: 400; margin-bottom: 6px; }
+  .cv-stage { font-size: 14px; }
+
+  /* diagram helpers — the skill renders flows with these */
+  .cv-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .cv-fbox {
+    border: 1.5px solid var(--ink-3); border-radius: 7px; padding: 7px 13px;
+    font-size: 12px; font-weight: 600; color: var(--ink-2); background: #FFFDF8;
+  }
+  .cv-fbox.hot { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-tint); }
+  .cv-farrow { color: var(--ink-3); font-size: 14px; flex-shrink: 0; }
+  .cv-flabel { display: block; font-size: 10px; color: var(--ink-3); text-align: center; }
+  .cv-stack { border-left: 2px solid var(--line); margin: 12px 0 12px 4px; padding-left: 14px; }
+  .cv-stack .cv-fbox { display: inline-block; margin: 5px 0; }
+
+  /* conversation */
+  .cv-chat { font-size: 13px; }
+  .cv-chat .msg { margin: 10px 0; }
+  .cv-chat .who { font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
+  .cv-chat .msg.you .who, .cv-chat .msg.viewer .who { color: var(--accent-deep); }
+  .cv-chat .body {
+    color: var(--ink-2); white-space: pre-wrap; margin-top: 3px;
+    background: #FAF8F2; border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 12px;
+  }
+  .cv-chat .msg.you .body, .cv-chat .msg.viewer .body { background: var(--accent-tint); border-color: #E8C8BA; }
+
+  /* ---------- composer ---------- */
+  .cv-composer {
+    margin-top: 4px; border: 1.5px solid var(--accent); border-radius: 12px;
+    padding: 14px 16px; background: var(--card);
+    box-shadow: 0 2px 10px rgba(204,120,92,0.12);
+  }
+  .cv-composer textarea {
+    width: 100%; border: none; outline: none; resize: vertical; min-height: 46px;
+    font-family: var(--sans); font-size: 14px; color: var(--ink); background: transparent;
+  }
+  .cv-composer-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .cv-btn {
+    font-size: 12px; font-weight: 700; border: 1px solid var(--accent); color: var(--accent-deep);
+    background: #fff; border-radius: 7px; padding: 6px 16px; cursor: pointer; font-family: var(--sans);
+  }
+  .cv-btn.primary { background: var(--accent); color: #fff; }
+  .cv-btn.ghost { border-color: var(--line); color: var(--ink-2); }
+  .cv-btn:disabled { opacity: 0.5; cursor: default; }
+  .cv-sent { font-size: 12px; color: var(--ink-3); }
+
+  .cv-note { margin-top: 18px; font-size: 12.5px; color: var(--ink-3); max-width: 680px; }
+  .cv-note b { color: var(--ink-2); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="canvas-page">
+
+  <div class="canvas-header">
+    <span class="cv-pulse"></span>
+    <div class="canvas-titles">
+      <div class="canvas-eyebrow">Session canvas · live</div>
+      <h1 class="canvas-title">%%TITLE%%</h1>
+    </div>
+    <div class="canvas-header-spacer"></div>
+    <div id="cv-status">
+      <p class="cv-status">canvas-slot-status</p>
+    </div>
+  </div>
+
+  <div class="canvas-grid">
+    <div class="canvas-rail">
+      <div class="cv-panel">
+        <div class="cv-panel-label"><b>◆</b> Plan</div>
+        <div id="cv-plan"><p class="cv-stage-empty">canvas-slot-plan</p></div>
+      </div>
+      <div class="cv-panel">
+        <div class="cv-panel-label"><b>◆</b> Activity</div>
+        <div id="cv-activity"><p class="cv-stage-empty">canvas-slot-activity</p></div>
+      </div>
+      <div class="cv-panel">
+        <div class="cv-panel-label"><b>◆</b> Working diff</div>
+        <div id="cv-diff"><p class="cv-stage-empty">canvas-slot-diff</p></div>
+      </div>
+    </div>
+
+    <div class="canvas-main">
+      <div class="cv-panel">
+        <div class="cv-panel-label"><b>◆</b> Deliverable</div>
+        <div id="cv-stage" class="cv-stage"><p class="cv-stage-empty">canvas-slot-stage</p></div>
+      </div>
+      <div class="cv-panel">
+        <div class="cv-panel-label"><b>◆</b> Conversation</div>
+        <div id="cv-chat"><p class="cv-stage-empty">canvas-slot-chat</p></div>
+      </div>
+      <div class="cv-panel">
+        <div class="cv-panel-label"><b>◆</b> Debrief</div>
+        <div id="cv-debrief"><p class="cv-debrief-empty">canvas-slot-debrief</p></div>
+      </div>
+
+      <div class="cv-composer" id="cv-composer" style="display:none">
+        <textarea id="cv-input" placeholder="Steer the session — feedback, a course correction, a question…"></textarea>
+        <div class="cv-composer-row">
+          <button class="cv-btn primary" id="cv-send">Send to session</button>
+          <button class="cv-btn" data-preset="Approve the current plan — proceed.">Approve plan</button>
+          <button class="cv-btn ghost" data-preset="Wrap up: finish the current step, write the debrief, and stop.">Wrap up</button>
+          <span class="cv-sent" id="cv-status-msg"></span>
+        </div>
+      </div>
+
+      <div class="cv-note">
+        <b>How to steer:</b> type in the box above (lands within ~15s while the session is
+        working, or at the start of its next turn), or select any text on this page and
+        leave an anchored comment. The session resolves feedback as acknowledgment and
+        answers in the Conversation panel.
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var DOC_ID = "%%DOC_ID%%";
+    var TOKEN = "%%TOKEN%%";
+    if (DOC_ID.indexOf("%%") === 0) return; // placeholders not substituted
+    var root = document.getElementById("cv-composer");
+    if (!root) return;
+    root.style.display = "";
+    var input = document.getElementById("cv-input");
+    var status = document.getElementById("cv-status-msg");
+
+    function send(text) {
+      if (!text || !text.trim()) return;
+      status.textContent = "sending…";
+      fetch("/api/v1/docs/" + DOC_ID + "/comments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-doc-token": TOKEN,
+          "x-agent-name": "Canvas viewer",
+        },
+        body: JSON.stringify({ content: text.trim() }),
+      })
+        .then(function (r) {
+          status.textContent = r.ok
+            ? "sent ✓ — the session picks this up within a few tool calls"
+            : "failed (" + r.status + ")";
+          if (r.ok) input.value = "";
+        })
+        .catch(function () { status.textContent = "failed — network"; });
+    }
+
+    document.getElementById("cv-send").addEventListener("click", function () { send(input.value); });
+    input.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") send(input.value);
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-preset]"), function (btn) {
+      btn.addEventListener("click", function () { send(btn.getAttribute("data-preset")); });
+    });
+  })();
+  </script>
+
+</div>
+</body>
+</html>

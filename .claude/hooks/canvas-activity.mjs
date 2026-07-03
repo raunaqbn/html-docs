@@ -3,11 +3,12 @@
 
 import {
   chatHtml, consumeComments, esc, fetchFreshComments, git, loadState, nowTime,
-  patchRegionThrottled, projectDir, readStdinJson, saveState,
+  patchRegionThrottled, projectDir, readStdinJson, saveState, updateFleet,
 } from "./canvas-lib.mjs";
 
 const FEED_CAP = 15;
 const COMMENT_POLL_MS = 15000;
+const FLEET_MS = 10000;
 
 function summarize(tool, input = {}) {
   const base = (p) => (p ? String(p).split("/").pop() : "");
@@ -141,6 +142,16 @@ async function main() {
         patches.push(patchRegionThrottled(state, "chat", chatHtml(state), 0));
       }
     } catch {}
+  }
+
+  // Refresh this session's Mission Control card (throttled).
+  if (Date.now() - (state.lastFleet || 0) > FLEET_MS) {
+    state.lastFleet = Date.now();
+    const last = state.activity[state.activity.length - 1];
+    patches.push(updateFleet(dir, sessionId, {
+      status: "working",
+      step: `${last.tool} ${last.detail}`.trim(),
+    }));
   }
 
   await Promise.allSettled(patches);

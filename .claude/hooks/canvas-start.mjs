@@ -4,8 +4,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  API_BASE, SLOTS, api, esc, git, loadState, nowTime, patchRegion,
-  projectDir, readStdinJson, saveState, statusHtml,
+  API_BASE, SLOTS, api, ensureFleet, esc, git, loadFleet, loadState, nowTime,
+  patchRegion, projectDir, readStdinJson, saveState, statusHtml, updateFleet,
 } from "./canvas-lib.mjs";
 
 function contextFor(state) {
@@ -25,9 +25,10 @@ function contextFor(state) {
   ].join("\n");
 }
 
-function output(state, note) {
+function output(state, note, fleetUrl) {
+  const fleetLine = fleetUrl ? `\n◈ Mission control: ${fleetUrl}` : "";
   process.stdout.write(JSON.stringify({
-    systemMessage: `◈ Session canvas live: ${state.url}${note ? ` (${note})` : ""}`,
+    systemMessage: `◈ Session canvas live: ${state.url}${note ? ` (${note})` : ""}${fleetLine}`,
     hookSpecificOutput: {
       hookEventName: "SessionStart",
       additionalContext: contextFor(state),
@@ -45,7 +46,7 @@ async function main() {
   // Resume/compact/clear re-fires SessionStart — reuse the existing canvas.
   const existing = loadState(dir, sessionId);
   if (existing?.docId) {
-    output(existing, "resumed");
+    output(existing, "resumed", loadFleet(dir)?.url);
     return;
   }
 
@@ -102,7 +103,20 @@ async function main() {
   await patchRegion(state, "chat", `<p class="cv-stage-empty">The conversation will appear here.</p>`);
   await patchRegion(state, "debrief", `<p class="cv-debrief-empty">Written when the session wraps up.</p>`);
 
-  output(state);
+  // Register this session on the Mission Control fleet board.
+  let fleetUrl;
+  try {
+    const fleet = await ensureFleet(dir, path.join(dir, ".claude", "canvas"));
+    fleetUrl = fleet?.url;
+    await updateFleet(dir, sessionId, {
+      title: `${repo} · ${branch}`,
+      url: state.url,
+      status: "working",
+      step: "session started",
+    });
+  } catch {}
+
+  output(state, undefined, fleetUrl);
 }
 
 main().catch(() => {});

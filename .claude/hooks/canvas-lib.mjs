@@ -180,6 +180,84 @@ export async function consumeComments(state, fresh) {
   return fresh.map((c) => describeComment(state, c)).join("\n");
 }
 
+// ---------- Mission Control (fleet doc, shared across sessions) ----------
+
+const FLEET_TTL_MS = 24 * 60 * 60 * 1000;
+
+function fleetPath(dir) {
+  return path.join(dir, ".claude", "canvas", "fleet.json");
+}
+
+export function loadFleet(dir) {
+  try {
+    return JSON.parse(readFileSync(fleetPath(dir), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// Creates the fleet doc on first use; returns fleet state or null on failure.
+export async function ensureFleet(dir, templateDir) {
+  const existing = loadFleet(dir);
+  if (existing?.docId) return existing;
+
+  const template = readFileSync(path.join(templateDir, "fleet-template.html"), "utf8");
+  const repo = path.basename(dir);
+  const title = `Mission Control · ${repo}`;
+  const created = await api(`/api/v1/docs?title=${encodeURIComponent(title)}`, {
+    method: "POST",
+    headers: { "Content-Type": "text/html" },
+    body: template.replace("%%TITLE%%", esc(title)),
+  });
+  let url = created.editUrl || `/d/${created.id}?token=${created.token}`;
+  if (url.startsWith("/")) url = `${API_BASE}${url}`;
+
+  const doc = await api(`/api/v1/docs/${created.id}`, { token: created.token });
+  const grid = (doc.regions || []).find((r) => r.content?.includes("canvas-slot-fleetgrid"));
+  if (!grid) return null;
+
+  const fleet = { docId: created.id, token: created.token, url, gridRegion: grid.region_key, sessions: {} };
+  mkdirSync(path.dirname(fleetPath(dir)), { recursive: true });
+  writeFileSync(fleetPath(dir), JSON.stringify(fleet, null, 2));
+  return fleet;
+}
+
+function fleetGridHtml(fleet) {
+  const entries = Object.entries(fleet.sessions || {})
+    .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+  if (!entries.length) return `<p class="fl-empty">No sessions yet — start one in this repo.</p>`;
+  const cards = entries.map(([sid, s]) => {
+    const cls = s.status === "working" ? "working" : "idle";
+    const when = new Date(s.updatedAt || Date.now()).toTimeString().slice(0, 5);
+    return `<div class="fl-card">
+<div class="fl-head"><span class="fl-dot ${cls}"></span><span class="fl-title">${esc(s.title || sid.slice(0, 8))}</span><span class="fl-pill ${cls}">${esc(s.status || "idle")}</span></div>
+<div class="fl-step">${esc(s.step || "—")}</div>
+<div class="fl-foot"><a href="${esc(s.url || "#")}">open canvas →</a><span class="fl-time">updated ${esc(when)}</span></div>
+</div>`;
+  }).join("");
+  return `<div class="fleet-grid">${cards}</div>`;
+}
+
+// Merge a session's card into the fleet and re-render the grid region.
+// Re-reads fleet.json at call time so concurrent sessions converge.
+export async function updateFleet(dir, sessionId, patch) {
+  const fleet = loadFleet(dir);
+  if (!fleet?.docId) return;
+  const now = Date.now();
+  fleet.sessions = fleet.sessions || {};
+  fleet.sessions[sessionId] = { ...(fleet.sessions[sessionId] || {}), ...patch, updatedAt: now };
+  for (const [sid, s] of Object.entries(fleet.sessions)) {
+    if (now - (s.updatedAt || 0) > FLEET_TTL_MS) delete fleet.sessions[sid];
+  }
+  writeFileSync(fleetPath(dir), JSON.stringify(fleet, null, 2));
+  await api(`/api/v1/docs/${fleet.docId}/regions/${fleet.gridRegion}`, {
+    method: "PATCH",
+    token: fleet.token,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: fleetGridHtml(fleet) }),
+  });
+}
+
 // Pull the assistant's last text message out of the session transcript (JSONL).
 export function lastAssistantText(transcriptPath) {
   try {

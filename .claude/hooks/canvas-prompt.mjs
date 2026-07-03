@@ -3,7 +3,7 @@
 
 import {
   chatHtml, loadState, nowTime, patchRegion, projectDir, pushChat,
-  readStdinJson, saveState, statusHtml,
+  readStdinJson, saveState, statusHtml, updateFleet,
 } from "./canvas-lib.mjs";
 
 async function main() {
@@ -20,6 +20,7 @@ async function main() {
   await Promise.allSettled([
     patchRegion(state, "chat", chatHtml(state)),
     patchRegion(state, "status", statusHtml("working", "working", `new prompt ${nowTime()}`)),
+    updateFleet(dir, sessionId, { status: "working", step: `prompt: ${input.prompt.slice(0, 60)}` }),
   ]);
 }
 

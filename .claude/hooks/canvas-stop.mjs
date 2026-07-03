@@ -5,7 +5,7 @@
 import {
   chatHtml, consumeComments, esc, fetchFreshComments, git, lastAssistantText,
   loadState, nowTime, patchRegion, projectDir, pushChat, readStdinJson,
-  saveState, statusHtml,
+  saveState, statusHtml, updateFleet,
 } from "./canvas-lib.mjs";
 
 async function main() {
@@ -39,6 +39,7 @@ async function main() {
     await Promise.allSettled([
       patchRegion(state, "chat", chatHtml(state)),
       patchRegion(state, "status", statusHtml("working", "working", `steering feedback received ${nowTime()}`)),
+      updateFleet(dir, sessionId, { status: "working", step: "addressing canvas feedback" }),
     ]);
 
     process.stdout.write(JSON.stringify({
@@ -56,6 +57,7 @@ async function main() {
   const patches = [
     patchRegion(state, "chat", chatHtml(state)),
     patchRegion(state, "status", statusHtml("idle", "idle", `awaiting input · last active ${nowTime()}`)),
+    updateFleet(dir, sessionId, { status: "idle", step: "awaiting input" }),
   ];
   if (!state.debriefWritten) {
     patches.push(patchRegion(

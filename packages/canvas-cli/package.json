@@ -1,0 +1,25 @@
+{
+  "name": "@html-docs/canvas",
+  "version": "0.1.0",
+  "description": "Session Canvas for Claude Code — a live, steerable html-doc mirroring every session. One command installs the hooks into any repo.",
+  "type": "module",
+  "bin": {
+    "html-docs-canvas": "bin/init.mjs"
+  },
+  "files": [
+    "bin",
+    "templates",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "claude-code",
+    "hooks",
+    "html-docs",
+    "session-canvas",
+    "agent-observability"
+  ],
+  "license": "MIT"
+}

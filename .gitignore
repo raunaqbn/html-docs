@@ -24,3 +24,4 @@ apps/desktop/dist/
 # Session Canvas per-session state (doc tokens)
 .claude/canvas/state/
 .claude/settings.local.json
+.claude/canvas/fleet.json
