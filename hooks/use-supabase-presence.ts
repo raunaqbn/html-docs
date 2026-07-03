@@ -8,12 +8,14 @@ export interface OnlinePeer {
   userId: string
   name: string
   color: string
+  avatarUrl: string | null
 }
 
 export interface SelfIdentity {
   userId: string
   name: string
   color: string
+  avatarUrl: string | null
 }
 
 export type CursorMap = Map<string, { x: number; y: number }>
@@ -49,6 +51,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
   const [online, setOnline] = useState<OnlinePeer[]>([])
   const cursorsRef = useRef<CursorMap>(new Map())
   const channelRef = useRef<RealtimeChannel | null>(null)
+  const subscribedRef = useRef(false)
 
   // Read latest self without making it a subscription dependency (we don't
   // want to tear down the channel just because the display name resolved).
@@ -70,7 +73,12 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
     channel.on("presence", { event: "sync" }, () => {
       const state = channel.presenceState() as Record<
         string,
-        Array<{ userId?: string; name?: string; color?: string }>
+        Array<{
+          userId?: string
+          name?: string
+          color?: string
+          avatarUrl?: string | null
+        }>
       >
       const roster: OnlinePeer[] = []
       const present = new Set<string>()
@@ -82,6 +90,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
           userId: e.userId,
           name: e.name ?? "Guest",
           color: e.color ?? "#888888",
+          avatarUrl: e.avatarUrl ?? null,
         })
       }
       // Drop cursors for peers who have left.
@@ -103,10 +112,12 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
 
     channel.subscribe((status) => {
       if (status === "SUBSCRIBED") {
+        subscribedRef.current = true
         channel.track({
           userId: selfRef.current.userId,
           name: selfRef.current.name,
           color: selfRef.current.color,
+          avatarUrl: selfRef.current.avatarUrl,
           online_at: new Date().toISOString(),
         })
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
@@ -117,12 +128,28 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
     })
 
     return () => {
+      subscribedRef.current = false
       cursorsRef.current.clear()
       setOnline([])
       supabase.removeChannel(channel)
       channelRef.current = null
     }
   }, [documentId, enabled])
+
+  // Parts of the identity resolve asynchronously (display name from the
+  // profile, avatar/Gravatar URL from a hash) — re-announce so peers see
+  // them without waiting for a reconnect.
+  useEffect(() => {
+    const ch = channelRef.current
+    if (!ch || !subscribedRef.current) return
+    ch.track({
+      userId: self.userId,
+      name: self.name,
+      color: self.color,
+      avatarUrl: self.avatarUrl,
+      online_at: new Date().toISOString(),
+    })
+  }, [self.userId, self.name, self.color, self.avatarUrl])
 
   // ── Throttled outbound cursor broadcast ─────────────────────────────────
   const lastSentRef = useRef(0)

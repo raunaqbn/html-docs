@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { CursorMap, OnlinePeer } from "@/hooks/use-supabase-presence"
 
 function CursorSvg({ color }: { color: string }) {
@@ -130,6 +130,37 @@ export function SupabaseCursorLayer({
 }
 
 /**
+ * One viewer avatar: their profile photo / Gravatar when available, falling
+ * back to colored initials when there's no URL or the image fails to load
+ * (Gravatar returns 404 for emails without an avatar, by design — see
+ * lib/gravatar.ts).
+ */
+function PeerAvatar({ peer }: { peer: OnlinePeer }) {
+  const [imgFailed, setImgFailed] = useState(false)
+  const showImage = !!peer.avatarUrl && !imgFailed
+
+  return (
+    <div
+      title={peer.name}
+      className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-medium text-white ring-2 ring-background"
+      style={{ backgroundColor: peer.color }}
+    >
+      {showImage ? (
+        <img
+          src={peer.avatarUrl!}
+          alt={peer.name}
+          className="h-full w-full object-cover"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+        />
+      ) : (
+        peer.name.slice(0, 2).toUpperCase()
+      )}
+    </div>
+  )
+}
+
+/**
  * Stacked avatars of everyone currently viewing (excluding self) — the
  * "who's online" indicator for Supabase presence mode.
  */
@@ -146,14 +177,7 @@ export function SupabasePresenceAvatars({
   return (
     <div className="flex -space-x-2" title={`${peers.length} other ${peers.length === 1 ? "person" : "people"} here`}>
       {peers.slice(0, 5).map((p) => (
-        <div
-          key={p.userId}
-          title={p.name}
-          className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-medium text-white ring-2 ring-background"
-          style={{ backgroundColor: p.color }}
-        >
-          {p.name.slice(0, 2).toUpperCase()}
-        </div>
+        <PeerAvatar key={p.userId} peer={p} />
       ))}
       {peers.length > 5 && (
         <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-[11px] font-medium ring-2 ring-background">

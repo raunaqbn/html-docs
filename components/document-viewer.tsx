@@ -120,6 +120,7 @@ import { useBlockDrag } from '@/hooks/use-block-drag'
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { COLLAB_BACKEND } from '@/lib/collab-backend'
 import { colorFor } from '@/lib/presence-colors'
+import { gravatarUrlFor } from '@/lib/gravatar'
 import { useSupabasePresence } from '@/hooks/use-supabase-presence'
 import {
   SupabaseCursorLayer,
@@ -2821,6 +2822,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // ── Live presence (Supabase mode): cursors + who's-online avatars ──────
   // Stable anonymous identity for signed-out viewers (public/shared docs).
   const anonIdRef = useRef(`anon-${Math.random().toString(36).slice(2, 9)}`)
+
+  // Gravatar fallback for signed-in viewers without an OAuth profile photo.
+  // The URL needs an async email hash, so it lands in state a beat after
+  // mount; the presence hook re-announces when it does.
+  const [gravatarUrl, setGravatarUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const email = user?.email
+    if (!email) {
+      setGravatarUrl(null)
+      return
+    }
+    let cancelled = false
+    gravatarUrlFor(email).then((url) => {
+      if (!cancelled) setGravatarUrl(url)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.email])
+
   const selfIdentity = useMemo(() => {
     if (user) {
       const meta = user.user_metadata as Record<string, unknown> | undefined
@@ -2830,15 +2851,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         (meta?.name as string | undefined) ||
         user.email?.split('@')[0] ||
         'You'
-      return { userId: user.id, name, color: colorFor(user.id) }
+      const avatarUrl =
+        (meta?.avatar_url as string | undefined) ||
+        (meta?.picture as string | undefined) ||
+        gravatarUrl
+      return {
+        userId: user.id,
+        name,
+        color: colorFor(user.id),
+        avatarUrl: avatarUrl ?? null,
+      }
     }
     const anonId = anonIdRef.current
     return {
       userId: anonId,
       name: `Guest ${anonId.slice(-4)}`,
       color: colorFor(anonId),
+      avatarUrl: null,
     }
-  }, [user])
+  }, [user, gravatarUrl])
 
   // Presence runs only on the Supabase backend (Liveblocks has its own
   // presence) and only for the HTML editor — the PDF viewer is a separate
