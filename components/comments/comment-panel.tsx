@@ -43,6 +43,12 @@ import {
   deleteAiReply,
 } from '@/lib/actions/comment-ai'
 import { getDocumentMarkdown } from '@/lib/ai/document-context'
+import {
+  getReactionsForComments,
+  type ReactionSummary,
+} from '@/lib/actions/comment-reactions'
+import { ReactionBar } from '@/components/comments/reaction-bar'
+import { MentionTextarea } from '@/components/comments/mention-textarea'
 
 const DOCSMITH_NAME = 'Docsmith'
 
@@ -92,6 +98,9 @@ function CommentCard({
   onUpdate,
   onClick,
   getMarkdown,
+  reactions,
+  reactionsFor,
+  onReactionsChange,
 }: {
   comment: Comment
   documentId: string
@@ -101,6 +110,12 @@ function CommentCard({
   /** Resolves the document's markdown context for AI features.
    *  Cached at the panel level so multiple cards share one fetch. */
   getMarkdown: () => Promise<string>
+  /** Reaction summaries for this comment. */
+  reactions: ReactionSummary[]
+  /** Reaction summaries for a given (reply) comment id. */
+  reactionsFor: (commentId: string) => ReactionSummary[]
+  /** Refresh reaction summaries after any toggle in this thread. */
+  onReactionsChange: () => void
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(comment.content)
@@ -368,6 +383,17 @@ function CommentCard({
           </div>
         )}
 
+        {/* Reactions */}
+        {!isEditing && (
+          <div className="mt-3">
+            <ReactionBar
+              commentId={comment.id}
+              reactions={reactions}
+              onChange={onReactionsChange}
+            />
+          </div>
+        )}
+
       </div>
 
       {/* Replies */}
@@ -379,6 +405,8 @@ function CommentCard({
               reply={reply}
               onUpdate={onUpdate}
               isDocsmith={isAgentAuthor(reply)}
+              reactions={reactionsFor(reply.id)}
+              onReactionsChange={onReactionsChange}
             />
           ))}
         </div>
@@ -392,19 +420,13 @@ function CommentCard({
               U
             </div>
             <div className="flex-1 relative">
-              <textarea
+              <MentionTextarea
+                documentId={documentId}
                 value={replyContent}
-                onChange={(e) => setReplyContent(e.target.value)}
-                onKeyDown={(e) => {
-                  // Enter submits; Shift+Enter inserts a newline so a
-                  // reply can be multi-line / use markdown lists.
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    handleReply()
-                  }
-                }}
+                onChange={setReplyContent}
+                onSubmit={handleReply}
                 rows={1}
-                placeholder="Reply…  **bold**, *italic*, - lists, `code` supported"
+                placeholder="Reply…  @mention, **bold**, *italic*, - lists, `code`"
                 className="w-full resize-none text-sm border border-border rounded-2xl px-4 py-2 pr-10 min-h-[2.5rem] max-h-40 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
               />
               {replyContent.trim() && (
@@ -450,12 +472,16 @@ function ReplyItem({
   reply,
   onUpdate,
   isDocsmith = false,
+  reactions,
+  onReactionsChange,
 }: {
   reply: Comment
   onUpdate: () => void
   /** AI-authored reply. Renders distinctly (sparkle avatar, AI badge),
    *  hides Edit, routes Delete through deleteAiReply. */
   isDocsmith?: boolean
+  reactions: ReactionSummary[]
+  onReactionsChange: () => void
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState(reply.content)
@@ -576,6 +602,15 @@ function ReplyItem({
               {renderChatMarkdown(reply.content)}
             </div>
           )}
+          {!isEditing && (
+            <div className="mt-2">
+              <ReactionBar
+                commentId={reply.id}
+                reactions={reactions}
+                onChange={onReactionsChange}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -587,6 +622,13 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
   const [isLoading, setIsLoading] = useState(!initialComments)
   const [activeTab, setActiveTab] = useState<'all' | 'past'>('all')
   const [isAnsweringAll, setIsAnsweringAll] = useState(false)
+  // Reaction summaries keyed by comment id (roots + replies), loaded whenever
+  // the comment set changes. `reactionsFor` returns [] for comments with none.
+  const [reactions, setReactions] = useState<Record<string, ReactionSummary[]>>({})
+  const reactionsFor = useCallback(
+    (id: string): ReactionSummary[] => reactions[id] ?? [],
+    [reactions],
+  )
 
   // Lazy + cached doc-markdown loader. The first card to ask triggers
   // the htmlToMarkdown pass; subsequent cards (and "Answer all") share
@@ -616,6 +658,24 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
     }))
     setIsLoading(false)
   }, [documentId])
+
+  // Load reaction summaries for every comment + reply currently shown.
+  const loadReactions = useCallback(async () => {
+    const ids: string[] = []
+    for (const c of comments) {
+      ids.push(c.id)
+      for (const r of c.replies ?? []) ids.push(r.id)
+    }
+    if (ids.length === 0) {
+      setReactions({})
+      return
+    }
+    setReactions(await getReactionsForComments(ids))
+  }, [comments])
+
+  useEffect(() => {
+    void loadReactions()
+  }, [loadReactions])
 
   // Refresh local list AND let the parent re-derive highlights / region badges
   // from the same fresh data. Used as the `onUpdate` callback for every card.
@@ -802,6 +862,9 @@ export function CommentPanel({ documentId, documentTitle, activeRegion, activeCo
                 onUpdate={refreshAfterChange}
                 onClick={() => onCommentCardClick?.(comment.id)}
                 getMarkdown={getMarkdown}
+                reactions={reactionsFor(comment.id)}
+                reactionsFor={reactionsFor}
+                onReactionsChange={loadReactions}
               />
             ))
           )}

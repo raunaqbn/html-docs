@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { MessageSquare, Scissors, Copy, ClipboardPaste, Wand2 } from 'lucide-react'
+import { MessageSquare, Scissors, Copy, ClipboardPaste, Wand2, Highlighter } from 'lucide-react'
 
 interface ContextMenuProps {
   x: number
@@ -9,6 +9,8 @@ interface ContextMenuProps {
   onClose: () => void
   onComment: () => void
   onRefine?: () => void
+  /** Highlight the current selection (author-attributed). Omitted in read-only. */
+  onHighlight?: () => void
   hasSelection: boolean
 }
 
@@ -18,6 +20,7 @@ export function ContextMenu({
   onClose,
   onComment,
   onRefine,
+  onHighlight,
   hasSelection,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
@@ -155,6 +158,14 @@ export function ContextMenu({
           label="Comment"
           shortcut="⌘⌥M"
         />
+        {onHighlight && (
+          <MenuItem
+            onClick={() => { onHighlight(); onClose() }}
+            disabled={!hasSelection}
+            icon={Highlighter}
+            label="Highlight"
+          />
+        )}
         {onRefine && (
           <MenuItem
             onClick={() => { onRefine(); onClose() }}

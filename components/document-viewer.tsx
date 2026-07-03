@@ -24,6 +24,12 @@ import { ChatPanel } from '@/components/chat/chat-panel'
 import { SidePanelResizer } from '@/components/side-panel-resizer'
 import { LoadingFallback } from '@/components/collaboration/room'
 import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
+import {
+  createHighlight,
+  getHighlights,
+  deleteHighlight,
+  type Highlight,
+} from '@/lib/actions/highlights'
 import { ContextMenu } from '@/components/context-menu'
 import { CommentInputDialog } from '@/components/comment-input-dialog'
 // SuggestionPanel removed — Suggest Edits was non-functional and confused
@@ -590,6 +596,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     selectedText: string
     commentId: string
   }[]>([])
+  // Standalone (author-attributed) highlights, independent of comment threads.
+  const [highlights, setHighlights] = useState<Highlight[]>([])
   // Bumped on any comment data change (local mutation or remote Realtime
   // event). CommentPanel uses this as a useEffect dep to re-fetch its own
   // local comments cache. Cheaper than lifting all comment state up.
@@ -957,6 +965,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     fetchCommentData()
   }, [fetchCommentData])
 
+  // Standalone highlights: load on mount + keep a ref for post-mutation refresh.
+  const fetchHighlights = useCallback(async () => {
+    const rows = await getHighlights(document.id)
+    setHighlights(rows)
+  }, [document.id])
+
+  useEffect(() => {
+    fetchHighlights()
+  }, [fetchHighlights])
+
   // Real-time comment sync via Supabase Realtime postgres_changes.
   //
   // Server-mediated push (the way Google Docs / Notion / Linear actually
@@ -1185,6 +1203,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }) => {
     setContextMenu(e)
   }, [])
+
+  // Highlight the current selection — attributed to the signed-in user so
+  // teammates can see who marked the passage.
+  const handleCreateHighlight = useCallback(
+    async (regionKey: string, selectedText: string, anchorOffset?: number) => {
+      const res = await createHighlight(document.id, regionKey, selectedText, anchorOffset)
+      if (!res.ok) {
+        toast.error(`Couldn't highlight: ${res.error}`)
+        return
+      }
+      setHighlights((prev) => [...prev, res.highlight])
+    },
+    [document.id],
+  )
+
+  const handleRemoveHighlight = useCallback(
+    async (highlightId: string) => {
+      // Optimistic — drop it locally, then persist.
+      setHighlights((prev) => prev.filter((h) => h.id !== highlightId))
+      const ok = await deleteHighlight(document.id, highlightId)
+      if (!ok) {
+        toast.error("Couldn't remove highlight.")
+        fetchHighlights() // reconcile on failure
+      }
+    },
+    [document.id, fetchHighlights],
+  )
 
   const handleCommentSubmit = useCallback(async (content: string) => {
     if (!commentDialog) return
@@ -3628,6 +3673,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             })
             setContextMenu(null)
           }}
+          onHighlight={readOnly ? undefined : () => {
+            handleCreateHighlight(
+              contextMenu.regionKey,
+              contextMenu.selectedText,
+              contextMenu.anchorOffset,
+            )
+            setContextMenu(null)
+          }}
           onRefine={isEditing ? () => {
             setRefineDialog({
               x: contextMenu.x,
@@ -4792,6 +4845,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               readOnly={readOnly}
               regionsWithComments={regionsWithComments}
               commentHighlights={commentHighlights}
+              standaloneHighlights={highlights.map((h) => ({
+                id: h.id,
+                regionKey: h.region_key,
+                selectedText: h.selected_text,
+                userName: h.user_name,
+              }))}
+              onStandaloneHighlightClick={
+                readOnly ? undefined : handleRemoveHighlight
+              }
               onContextMenu={handleContextMenu}
               onCommentHighlightClick={(commentId) => {
                 setActiveCommentId(commentId)

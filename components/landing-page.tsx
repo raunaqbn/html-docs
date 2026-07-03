@@ -15,6 +15,9 @@ import {
   Upload,
   Presentation,
   Globe2,
+  Terminal,
+  Copy,
+  Check,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -111,6 +114,8 @@ export function LandingPage() {
   const [heroLinkUrl, setHeroLinkUrl] = useState('')
   const [heroLinkLoading, setHeroLinkLoading] = useState(false)
   const [heroLinkError, setHeroLinkError] = useState('')
+  // "Copied" feedback for the hero's CLI-publish command.
+  const [heroCmdCopied, setHeroCmdCopied] = useState(false)
   const [heroLinkStep, setHeroLinkStep] = useState(0)
   const [heroImportKind, setHeroImportKind] = useState<'google-doc' | 'google-slides' | 'url' | 'html' | 'upload' | null>(null)
   const detectedHeroLinkType = detectLinkType(heroLinkUrl)
@@ -456,6 +461,45 @@ export function LandingPage() {
                 {heroLinkError && (
                   <p className="text-xs text-destructive">{heroLinkError}</p>
                 )}
+
+                {/* First-tier feature: publish straight from the command
+                    line. Presented as a co-primary path to the paste-a-link
+                    CTA — one command, a live URL, no account needed. */}
+                <div className="rounded-lg border border-border bg-card p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-accent">
+                    <Terminal className="size-3.5" />
+                    Publish from your command line
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 truncate rounded-md bg-muted px-3 py-2 font-mono text-xs text-foreground">
+                      npx @html-docs/cli publish page.html
+                    </code>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText('npx @html-docs/cli publish page.html')
+                        setHeroCmdCopied(true)
+                        setTimeout(() => setHeroCmdCopied(false), 1500)
+                      }}
+                      className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border hover:bg-muted"
+                      title="Copy command"
+                    >
+                      {heroCmdCopied ? (
+                        <Check className="size-4 text-emerald-600" />
+                      ) : (
+                        <Copy className="size-4 text-muted-foreground" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex items-center gap-3 text-xs">
+                    <Link href="/developers" className="font-medium text-accent hover:text-accent-deep hover:underline">
+                      CLI &amp; API docs →
+                    </Link>
+                    <Link href="/pricing" className="text-muted-foreground hover:text-foreground">
+                      Pricing
+                    </Link>
+                  </div>
+                </div>
 
                 {/* Disclosure for the secondary import paths. Native
                     <details> avoids extra state — most visitors never

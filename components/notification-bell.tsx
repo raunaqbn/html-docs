@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, Check, CheckCheck, X, UserPlus, UserX, Loader2 } from 'lucide-react'
+import { Bell, Check, CheckCheck, X, UserPlus, UserX, Loader2, AtSign, Reply } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   getNotifications,
@@ -205,11 +205,15 @@ function NotificationCard({
           n.type === 'access_request' ? 'bg-amber-100 text-amber-600'
           : n.type === 'access_granted' ? 'bg-emerald-100 text-emerald-600'
           : n.type === 'access_denied' ? 'bg-red-100 text-red-600'
+          : n.type === 'comment_mention' ? 'bg-accent/10 text-accent'
+          : n.type === 'comment_reply' ? 'bg-sky-100 text-sky-600'
           : 'bg-muted text-muted-foreground'
         }`}>
           {n.type === 'access_request' ? <UserPlus className="size-4" />
           : n.type === 'access_granted' ? <Check className="size-4" />
           : n.type === 'access_denied' ? <UserX className="size-4" />
+          : n.type === 'comment_mention' ? <AtSign className="size-4" />
+          : n.type === 'comment_reply' ? <Reply className="size-4" />
           : <Bell className="size-4" />}
         </div>
         <div className="flex-1 min-w-0">
@@ -220,6 +224,16 @@ function NotificationCard({
             </p>
           )}
           <p className="text-[10px] text-muted-foreground mt-1">{timeAgo}</p>
+
+          {/* Comment mentions/replies link straight to the document. */}
+          {(n.type === 'comment_mention' || n.type === 'comment_reply') && n.href && (
+            <a
+              href={n.href}
+              className="mt-1.5 inline-block text-xs font-medium text-accent hover:text-accent-deep hover:underline"
+            >
+              View comment →
+            </a>
+          )}
 
           {/* Inline approve/deny for access requests */}
           {isAccessRequest && !isResolved && (

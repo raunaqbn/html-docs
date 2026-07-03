@@ -23,6 +23,7 @@ export type AppNavKey =
   | 'slides'
   | 'artifacts'
   | 'developers'
+  | 'pricing'
   | 'documents'
 
 const LINKS: { key: AppNavKey; href: string; label: string }[] = [
@@ -31,6 +32,7 @@ const LINKS: { key: AppNavKey; href: string; label: string }[] = [
   { key: 'slides', href: '/slides', label: 'Slides' },
   { key: 'artifacts', href: '/artifacts', label: 'Artifacts' },
   { key: 'developers', href: '/developers', label: 'Developers' },
+  { key: 'pricing', href: '/pricing', label: 'Pricing' },
 ]
 
 export function AppNav({ active }: { active?: AppNavKey }) {

@@ -12,6 +12,14 @@ interface CommentHighlight {
   commentId: string
 }
 
+interface StandaloneHighlight {
+  id: string
+  regionKey: string
+  selectedText: string
+  /** Who highlighted it — shown as a "Highlighted by <name>" tooltip. */
+  userName?: string | null
+}
+
 interface ShadowDomViewerProps {
   documentId: string
   html: string
@@ -26,6 +34,10 @@ interface ShadowDomViewerProps {
   onRegionFocus?: (regionKey: string | null) => void
   regionsWithComments?: Set<string>
   commentHighlights?: CommentHighlight[]
+  /** Standalone highlights (author-attributed passages, no comment thread). */
+  standaloneHighlights?: StandaloneHighlight[]
+  /** Fired when a standalone highlight mark is clicked (e.g. to remove it). */
+  onStandaloneHighlightClick?: (highlightId: string) => void
   readOnly?: boolean
   onContextMenu?: (event: {
     x: number
@@ -102,6 +114,8 @@ export function ShadowDomViewer({
   onRegionFocus,
   regionsWithComments = new Set(),
   commentHighlights = [],
+  standaloneHighlights = [],
+  onStandaloneHighlightClick,
   readOnly = false,
   onContextMenu,
   onCommentHighlightClick,
@@ -150,6 +164,7 @@ export function ShadowDomViewer({
   const onRegionFocusRef = useRef(onRegionFocus)
   const onContextMenuRef = useRef(onContextMenu)
   const onCommentHighlightClickRef = useRef(onCommentHighlightClick)
+  const onStandaloneHighlightClickRef = useRef(onStandaloneHighlightClick)
   const onPasteImageRef = useRef(onPasteImage)
   const onDropImagesRef = useRef(onDropImages)
   const onSelectionChangeRef = useRef(onSelectionChange)
@@ -170,6 +185,7 @@ export function ShadowDomViewer({
     onRegionFocusRef.current = onRegionFocus
     onContextMenuRef.current = onContextMenu
     onCommentHighlightClickRef.current = onCommentHighlightClick
+    onStandaloneHighlightClickRef.current = onStandaloneHighlightClick
     onPasteImageRef.current = onPasteImage
     onDropImagesRef.current = onDropImages
     onSelectionChangeRef.current = onSelectionChange
@@ -178,7 +194,7 @@ export function ShadowDomViewer({
     onStructuralRedoRef.current = onStructuralRedo
     onInputActivityRef.current = onInputActivity
     willFocusExternallyRef.current = willFocusExternally
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally])
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
@@ -474,6 +490,23 @@ export function ShadowDomViewer({
           background-color: #fde047;
           border-bottom: 2px solid #ca8a04;
           box-shadow: 0 0 0 1px #fde047;
+        }
+
+        /* Standalone (line) highlights — a passage a teammate marked as
+           notable, distinct from comment highlights. The title attribute
+           carries author attribution ("Highlighted by <name>"). */
+        mark.line-highlight {
+          background-color: #d9f2e6;
+          border-bottom: 2px solid #34b27b;
+          padding: 0 2px;
+          margin: 0 -2px;
+          cursor: pointer;
+          display: inline !important;
+          transition: background-color 0.15s ease;
+        }
+        mark.line-highlight:hover {
+          background-color: #bfe9d4;
+          border-bottom-color: #1f9e69;
         }
 
         /* When comment highlights are injected into a flex/grid container
@@ -2357,6 +2390,135 @@ export function ShadowDomViewer({
     if (intersect.size === 0) return
     applyCommentHighlights(intersect)
   }, [regions, commentHighlights, applyCommentHighlights])
+
+  // ── Standalone (line) highlights ─────────────────────────────────────
+  // Mirrors the comment-highlight machinery but wraps in mark.line-highlight
+  // with an author-attribution tooltip and no comment-thread association.
+  // Kept as a separate pass (class-scoped strip) so it never disturbs the
+  // comment marks and vice-versa.
+  const applyStandaloneHighlights = useCallback(
+    (regionKeys: Set<string> | null) => {
+      const shadowRoot = shadowRootRef.current
+      if (!shadowRoot) return
+
+      // Don't re-wrap inside the region holding the caret (avoids the
+      // cursor-jumps-to-start bug), same as the comment pass.
+      const sel =
+        (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+        window.getSelection()
+      let caretRegionKey: string | null = null
+      const caretNode = sel?.anchorNode ?? null
+      if (caretNode) {
+        let n: Node | null = caretNode.nodeType === 1 ? caretNode : caretNode.parentNode
+        while (n && n !== shadowRoot) {
+          const k = (n as Element).getAttribute?.('data-editable-region')
+          if (k) { caretRegionKey = k; break }
+          n = n.parentNode
+        }
+      }
+
+      const stripIn = (scope: ParentNode) => {
+        scope.querySelectorAll('mark.line-highlight').forEach((mark) => {
+          const parent = mark.parentNode
+          if (parent) {
+            parent.replaceChild(document.createTextNode(mark.textContent || ''), mark)
+            parent.normalize()
+          }
+        })
+      }
+
+      const targets = (regionKeys
+        ? standaloneHighlights.filter((h) => regionKeys.has(h.regionKey))
+        : standaloneHighlights
+      ).filter((h) => h.regionKey !== caretRegionKey)
+
+      if (regionKeys) {
+        regionKeys.forEach((rk) => {
+          if (rk === caretRegionKey) return
+          const el = shadowRoot.querySelector(
+            `[data-editable-region="${rk}"]`,
+          ) as HTMLElement | null
+          if (el) stripIn(el)
+        })
+      } else {
+        stripIn(shadowRoot)
+      }
+
+      targets.forEach(({ id, regionKey, selectedText, userName }) => {
+        if (!selectedText) return
+        const el = shadowRoot.querySelector(
+          `[data-editable-region="${regionKey}"]`,
+        ) as HTMLElement | null
+        if (!el) return
+
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null)
+        const segments: Array<{ node: Text; start: number; end: number }> = []
+        let flat = ''
+        let tn: Text | null
+        while ((tn = walker.nextNode() as Text | null)) {
+          const text = tn.textContent || ''
+          const start = flat.length
+          flat += text
+          segments.push({ node: tn, start, end: flat.length })
+        }
+        const matchStart = flat.indexOf(selectedText)
+        if (matchStart < 0) return
+        const matchEnd = matchStart + selectedText.length
+
+        for (const seg of segments) {
+          if (seg.end <= matchStart) continue
+          if (seg.start >= matchEnd) break
+          const localStart = Math.max(0, matchStart - seg.start)
+          const localEnd = Math.min(seg.end - seg.start, matchEnd - seg.start)
+          let target = seg.node
+          if (localStart > 0) target = target.splitText(localStart)
+          const matchLen = localEnd - localStart
+          if (target.length > matchLen) target.splitText(matchLen)
+          const mark = document.createElement('mark')
+          mark.className = 'line-highlight'
+          mark.setAttribute('data-highlight-id', id)
+          if (userName) mark.setAttribute('title', `Highlighted by ${userName}`)
+          mark.addEventListener('click', (e) => {
+            e.stopPropagation()
+            onStandaloneHighlightClickRef.current?.(id)
+          })
+          const parent = target.parentNode
+          if (parent) {
+            parent.insertBefore(mark, target)
+            mark.appendChild(target)
+          }
+        }
+      })
+    },
+    [standaloneHighlights],
+  )
+
+  // Full rebuild when the highlight list or the shadow tree changes.
+  useEffect(() => {
+    applyStandaloneHighlights(null)
+  }, [standaloneHighlights, html, applyStandaloneHighlights])
+
+  // Targeted refresh when specific region contents change.
+  const prevRegionsForStandaloneRef = useRef<Record<string, string>>({})
+  useEffect(() => {
+    const prev = prevRegionsForStandaloneRef.current
+    const changed = new Set<string>()
+    Object.keys(regions).forEach((key) => {
+      if (prev[key] !== regions[key]) changed.add(key)
+    })
+    Object.keys(prev).forEach((key) => {
+      if (!(key in regions)) changed.add(key)
+    })
+    prevRegionsForStandaloneRef.current = { ...regions }
+    if (changed.size === 0) return
+    const anchored = new Set(standaloneHighlights.map((h) => h.regionKey))
+    const intersect = new Set<string>()
+    changed.forEach((k) => {
+      if (anchored.has(k)) intersect.add(k)
+    })
+    if (intersect.size === 0) return
+    applyStandaloneHighlights(intersect)
+  }, [regions, standaloneHighlights, applyStandaloneHighlights])
 
   // Scroll to the active comment highlight in the document and add a
   // persistent visual emphasis class. Tracks the previously-active mark

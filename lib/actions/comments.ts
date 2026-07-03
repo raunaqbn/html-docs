@@ -10,6 +10,7 @@ import { revalidatePath } from 'next/cache'
 // (`@/lib/actions/comments`) keep working unchanged.
 import type { Comment, DbCommentRow } from '@/lib/comment-shape'
 import { rowToComment, buildCommentTree } from '@/lib/comment-shape'
+import { notifyCommentActivity } from '@/lib/actions/mentions'
 
 export type { Comment } from '@/lib/comment-shape'
 
@@ -167,6 +168,17 @@ export async function createComment(
   // editor (`/documents/[id]`) and the shared/public viewer (`/d/[id]`).
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
+
+  // Notify @-mentioned people, and (for a reply) the thread's participants.
+  // Best-effort + fire-and-forget so it never blocks or fails the comment write.
+  void notifyCommentActivity({
+    documentId,
+    commentId: (newComment as DbCommentRow).id,
+    content,
+    parentId: parentId || null,
+    authorId: user?.id ?? null,
+    authorName: displayName,
+  })
 
   const userMap: Record<string, { name: string; email: string }> = {}
   if (user?.id) {

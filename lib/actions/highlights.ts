@@ -1,0 +1,109 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { revalidatePath } from 'next/cache'
+
+/**
+ * Standalone highlights — mark a passage as notable (with author attribution)
+ * without opening a comment thread. See scripts/sql/highlights.sql.
+ */
+
+export interface Highlight {
+  id: string
+  region_key: string
+  selected_text: string
+  anchor_offset: number | null
+  color: string
+  user_id: string | null
+  user_name: string | null
+  created_at: string
+}
+
+function displayNameFor(user: {
+  email?: string | null
+  user_metadata?: Record<string, unknown>
+} | null): string | null {
+  const meta = user?.user_metadata
+  return (
+    (meta?.display_name as string | undefined) ||
+    (meta?.full_name as string | undefined) ||
+    (meta?.name as string | undefined) ||
+    user?.email?.split('@')[0] ||
+    null
+  )
+}
+
+/** Create a highlight anchored to a selection. */
+export async function createHighlight(
+  documentId: string,
+  regionKey: string,
+  selectedText: string,
+  anchorOffset?: number,
+): Promise<{ ok: true; highlight: Highlight } | { ok: false; error: string }> {
+  if (!selectedText.trim()) return { ok: false, error: 'Nothing selected.' }
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const admin = createAdminClient()
+
+  const insert: Record<string, unknown> = {
+    document_id: documentId,
+    region_key: regionKey,
+    selected_text: selectedText,
+    user_id: user?.id ?? null,
+    user_name: displayNameFor(user),
+  }
+  if (typeof anchorOffset === 'number') insert.anchor_offset = anchorOffset
+
+  const { data, error } = await admin
+    .from('highlights')
+    .insert(insert)
+    .select('*')
+    .single()
+  if (error || !data) {
+    console.error('[highlights] create error:', error)
+    return { ok: false, error: 'Failed to create highlight.' }
+  }
+  revalidatePath(`/documents/${documentId}`)
+  revalidatePath(`/d/${documentId}`)
+  return { ok: true, highlight: data as Highlight }
+}
+
+/** All highlights for a document, oldest first. */
+export async function getHighlights(documentId: string): Promise<Highlight[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('highlights')
+    .select('*')
+    .eq('document_id', documentId)
+    .order('created_at', { ascending: true })
+  if (error) {
+    // Highlights are non-critical chrome — never surface a failure to the editor.
+    console.error('[highlights] get error:', error)
+    return []
+  }
+  return (data ?? []) as Highlight[]
+}
+
+/** Remove a highlight (author or doc owner; enforced loosely — owner check is
+ *  the doc-level gate the editor already applies before mounting). */
+export async function deleteHighlight(
+  documentId: string,
+  highlightId: string,
+): Promise<boolean> {
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('highlights')
+    .delete()
+    .eq('id', highlightId)
+    .eq('document_id', documentId)
+  if (error) {
+    console.error('[highlights] delete error:', error)
+    return false
+  }
+  revalidatePath(`/documents/${documentId}`)
+  revalidatePath(`/d/${documentId}`)
+  return true
+}
