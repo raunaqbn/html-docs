@@ -5,93 +5,16 @@ import Link from 'next/link'
 import { Check, Terminal, Copy, ChevronDown } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { useAuth } from '@/lib/auth-context'
+import { TIERS } from '@/components/pricing/tiers'
 
 /**
  * Pricing page. The headline, first-tier feature, and every plan lead with the
  * command-line publish flow — CLI publishing is positioned as the flagship
- * capability, not a buried extra.
+ * capability, not a buried extra. Tier data lives in ./tiers so the landing
+ * preview and this page stay in sync.
  */
 
 type Billing = 'monthly' | 'annual'
-
-interface Tier {
-  name: string
-  blurb: string
-  monthly: number
-  badge?: string
-  cta: string
-  href: string
-  highlight?: boolean
-  features: string[]
-}
-
-// CLI publish is deliberately the FIRST feature row on every tier.
-const TIERS: Tier[] = [
-  {
-    name: 'Free',
-    blurb: 'Publish from your terminal, no account needed.',
-    monthly: 0,
-    cta: 'Start publishing',
-    href: '/developers',
-    features: [
-      'Publish from the command line — one command, live URL',
-      'MCP server + agent API (keyless)',
-      '5 pages · pages expire after 7 days',
-      'Random slug URLs',
-      '100 MB storage · 15 assets/page',
-      'Basic analytics (7 days)',
-      '5,000 AI credits to start',
-    ],
-  },
-  {
-    name: 'Starter',
-    blurb: 'For personal projects that stay live.',
-    monthly: 10,
-    badge: 'Popular',
-    cta: 'Get Starter',
-    href: '/auth/sign-up',
-    features: [
-      'Everything in Free, plus:',
-      'CLI publish to a custom slug + 1 custom domain',
-      '50 pages · live while subscribed',
-      '1 GB storage · 50 assets/page',
-      'Full analytics (30 days) + CSV export',
-      '4,000 AI credits / month',
-    ],
-  },
-  {
-    name: 'Pro',
-    blurb: 'For power users and agent workflows.',
-    monthly: 29,
-    badge: 'Best value',
-    cta: 'Go Pro',
-    href: '/auth/sign-up',
-    highlight: true,
-    features: [
-      'Everything in Starter, plus:',
-      'CLI publish + full REST API access + webhooks',
-      '100 pages · 3 custom domains',
-      '5 GB storage · unlimited assets · 1 blog',
-      'Pro analytics (90 days) + UTM tracking',
-      '12,000 AI credits / month',
-    ],
-  },
-  {
-    name: 'Business',
-    blurb: 'For teams and agencies.',
-    monthly: 49,
-    cta: 'Get Business',
-    href: '/auth/sign-up',
-    features: [
-      'Everything in Pro, plus:',
-      'CLI + API + shared folders for the team',
-      '250 pages · 5 custom domains',
-      '10 GB storage · unlimited assets · 2 blogs',
-      '6-month analytics retention',
-      '20,000 AI credits / month',
-    ],
-  },
-]
 
 const TOPUPS = [
   { credits: '2,000', price: '$2.50', per: '$1.25 / 1k' },

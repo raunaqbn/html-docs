@@ -22,6 +22,7 @@ import {
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { DesktopDownloadSection } from '@/components/desktop-download-section'
+import { LandingPricing } from '@/components/pricing/landing-pricing'
 import { ImportDialog } from '@/components/import-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { MobileNav } from '@/components/mobile-nav'
@@ -805,6 +806,9 @@ export function LandingPage() {
           </Carousel>
         </div>
       </section>
+
+      {/* Pricing preview — compact tier summary linking to /pricing. */}
+      <LandingPricing />
 
       {/* Desktop app downloads — closing CTA. */}
       <DesktopDownloadSection />
