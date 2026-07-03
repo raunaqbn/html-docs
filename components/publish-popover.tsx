@@ -554,7 +554,16 @@ export function PublishPopover({
     const result = await publishDocument(documentId, slugInput)
     setSubmitting(false)
     if (!result.ok) {
-      toast.error(result.error)
+      if (result.code === 'limit_reached') {
+        toast.error(result.error, {
+          action: {
+            label: 'Upgrade →',
+            onClick: () => window.open('/pricing', '_blank'),
+          },
+        })
+      } else {
+        toast.error(result.error)
+      }
       return false
     }
     onPublishedChange(result.slug, result.publishedAt)

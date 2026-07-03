@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { LogOut, Loader2, BookOpen, KeyRound } from 'lucide-react'
+import { LogOut, Loader2, BookOpen, KeyRound, CreditCard } from 'lucide-react'
 import Link from 'next/link'
 
 export function UserMenu() {
@@ -95,6 +95,12 @@ export function UserMenu() {
           <Link href="/settings/api-keys" className="cursor-pointer">
             <KeyRound className="mr-2 h-4 w-4" />
             API keys
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings/billing" className="cursor-pointer">
+            <CreditCard className="mr-2 h-4 w-4" />
+            Billing
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

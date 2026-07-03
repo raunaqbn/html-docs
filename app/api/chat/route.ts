@@ -24,6 +24,7 @@ import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { checkAndDebitCredits } from '@/lib/billing-ops'
 import {
   getDocumentContentForContext,
   fetchUrlContent,
@@ -100,6 +101,25 @@ export async function POST(req: Request) {
     userId = user?.id ?? null
   } catch {
     userId = null
+  }
+
+  // AI-credit gate — only when we know who the user is; anonymous chat
+  // on public docs stays free behind rate limits.
+  if (userId) {
+    const gate = await checkAndDebitCredits(
+      createAdminClient(),
+      userId,
+      'chat',
+      documentId,
+    )
+    if (!gate.ok) {
+      return new Response(
+        JSON.stringify({
+          error: `Out of AI credits (${gate.used}/${gate.allowance} used). Upgrade at /pricing to keep going.`,
+        }),
+        { status: 402, headers: { 'Content-Type': 'application/json' } },
+      )
+    }
   }
 
   // ── Resolve attached sources ──────────────────────────────────────

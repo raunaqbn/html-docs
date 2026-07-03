@@ -4,6 +4,7 @@ import { openai } from '@ai-sdk/openai'
 import { generateText, stepCountIs } from 'ai'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { checkAndDebitCredits } from '@/lib/billing-ops'
 import { getDocumentComments, type Comment } from '@/lib/actions/comments'
 import { revalidatePath } from 'next/cache'
 
@@ -51,6 +52,30 @@ export async function answerCommentsWithAI(
   }
   if (!commentIds.length) {
     return { ok: true, count: 0 }
+  }
+
+  // Credit gate — best-effort auth, same policy as the chat routes:
+  // signed-in users are metered, anonymous viewers of public docs
+  // stay free behind rate limits.
+  {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (user) {
+      const gate = await checkAndDebitCredits(
+        createAdminClient(),
+        user.id,
+        'comment_ai',
+        documentId,
+      )
+      if (!gate.ok) {
+        return {
+          ok: false,
+          error: `Out of AI credits (${gate.used}/${gate.allowance} used). Upgrade your plan to keep using AI answers.`,
+        }
+      }
+    }
   }
 
   // Pull the full comment tree so we can include replies as
@@ -266,6 +291,14 @@ export async function refineRegionWithComment(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Sign in to use this feature.' }
 
+  const refineGate = await checkAndDebitCredits(createAdminClient(), user.id, 'comment_ai', documentId)
+  if (!refineGate.ok) {
+    return {
+      ok: false,
+      error: `Out of AI credits (${refineGate.used}/${refineGate.allowance} used). Upgrade your plan to keep refining.`,
+    }
+  }
+
   const systemPrompt = [
     `You are ${DOCSMITH_NAME}, a writing assistant inside a collaborative HTML document editor.`,
     'The user has left a comment/feedback on a specific section of their document.',
@@ -324,6 +357,14 @@ export async function answerSingleComment(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Sign in to use this feature.' }
+
+  const answerGate = await checkAndDebitCredits(createAdminClient(), user.id, 'comment_ai', documentId)
+  if (!answerGate.ok) {
+    return {
+      ok: false,
+      error: `Out of AI credits (${answerGate.used}/${answerGate.allowance} used). Upgrade your plan to keep using AI answers.`,
+    }
+  }
 
   const systemPrompt = [
     `You are ${DOCSMITH_NAME}, a concise reviewer-AI inside a collaborative document editor.`,

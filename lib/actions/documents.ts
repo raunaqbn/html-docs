@@ -10,6 +10,7 @@ import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 // as text. The mermaid CDN is on SCRIPT_SRC_ALLOWLIST so the <script>
 // survives sanitization and renders in the shadow DOM / iframe viewer.
 import { isAdmin } from '@/lib/auth/admin'
+import { canPublishNewPage, checkAndDebitCredits } from '@/lib/billing-ops'
 import { type BlockTypeId } from '@/components/blocks/block-types'
 import {
   applyStructuralOp,
@@ -2344,6 +2345,13 @@ export async function generateDocumentWithAi(
     throw new Error('Sign in to generate documents with AI.')
   }
 
+  const creditGate = await checkAndDebitCredits(createAdminClient(), user.id, 'generate')
+  if (!creditGate.ok) {
+    throw new Error(
+      `Out of AI credits (${creditGate.used}/${creditGate.allowance} used). Upgrade your plan to keep generating.`,
+    )
+  }
+
   const placeholderTitle = customTitle?.trim() || 'Untitled'
   const rawHtml = await generateHtmlFromPrompt(trimmedPrompt, placeholderTitle, cleanAppendix, options)
   const generatedHtml = injectTrustedScrollSpy(rawHtml)
@@ -3601,6 +3609,19 @@ export async function beautifyDocument(
       return { ok: false, error: 'You do not have edit access to this document.' }
     }
 
+    // Credit gate only when this call runs the model. Applying a
+    // precomputed preview is a DB write — the preview route already
+    // debited for the generation.
+    if (!precomputedHtml) {
+      const creditGate = await checkAndDebitCredits(admin, user.id, 'beautify', documentId)
+      if (!creditGate.ok) {
+        return {
+          ok: false,
+          error: `Out of AI credits (${creditGate.used}/${creditGate.allowance} used). Upgrade your plan to keep beautifying.`,
+        }
+      }
+    }
+
     if (document.owner_id === null) {
       await admin
         .from('documents')
@@ -3798,12 +3819,19 @@ export async function claimDocument(documentId: string): Promise<boolean> {
 
   const { data: doc } = await supabase
     .from('documents')
-    .select('owner_id')
+    .select('owner_id, published_slug')
     .eq('id', documentId)
     .single()
 
   // Already owned (by anyone) — nothing to do.
   if (doc?.owner_id) return doc.owner_id === user.id
+
+  // Claiming an anon-published doc adds a live page to the account
+  // without passing publishDocument — apply the same plan gate.
+  if (doc?.published_slug) {
+    const gate = await canPublishNewPage(createAdminClient(), user.id)
+    if (!gate.ok) return false
+  }
 
   const { error } = await supabase
     .from('documents')

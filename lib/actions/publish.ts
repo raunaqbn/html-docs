@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
+import { canPublishNewPage } from '@/lib/billing-ops'
 import { bustDocumentCache } from '@/lib/actions/documents'
 
 /**
@@ -156,7 +157,7 @@ export type PublishResult =
       slug: string
       publishedAt: string
     }
-  | { ok: false; error: string }
+  | { ok: false; error: string; code?: 'limit_reached' }
 
 /**
  * Publish (or re-publish with a new slug) a document. Owner-only,
@@ -190,6 +191,19 @@ export async function publishDocument(
   }
   if (doc.owner_id !== user.id && !isAdmin(user)) {
     return { ok: false, error: 'You do not own this document.' }
+  }
+
+  // Plan gate — net-new publishes only. Re-publishing or renaming an
+  // already-live page never blocks, and unpublishing frees a slot.
+  if (!doc.published_slug && !isAdmin(user)) {
+    const gate = await canPublishNewPage(admin, user.id)
+    if (!gate.ok) {
+      return {
+        ok: false,
+        error: `You've published ${gate.used} of ${gate.limit} pages on your plan. Upgrade to publish more.`,
+        code: 'limit_reached',
+      }
+    }
   }
 
   const now = new Date().toISOString()

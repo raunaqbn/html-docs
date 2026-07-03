@@ -17,6 +17,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { checkAndDebitCredits } from '@/lib/billing-ops'
 import { fetchAllRegionsAdmin } from '@/lib/document-api-ops'
 import { reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
@@ -78,6 +79,17 @@ export async function POST(req: Request) {
 
   if (!(await canBeautifyDocument(admin, documentId, doc.owner_id, user))) {
     return new Response('No edit access.', { status: 403 })
+  }
+
+  const gate = await checkAndDebitCredits(admin, user.id, 'beautify', documentId)
+  if (!gate.ok) {
+    return new Response(
+      JSON.stringify({
+        error: `Out of AI credits (${gate.used}/${gate.allowance} used). Upgrade to keep beautifying.`,
+        upgrade_url: '/pricing',
+      }),
+      { status: 402, headers: { 'Content-Type': 'application/json' } },
+    )
   }
 
   // ── Build the source HTML ────────────────────────────────────────

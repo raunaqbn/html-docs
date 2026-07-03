@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { hashApiKey } from '@/lib/agent-keys'
 import { createDocumentFromApi } from '@/lib/document-api-ops'
+import { canPublishNewPage } from '@/lib/billing-ops'
 import { parseDocPayload, buildDocUrl } from './_shared'
 import { USAGE } from '../_usage'
 import { validateSlug, suggestSlugFromTitle } from '@/lib/actions/publish'
@@ -155,6 +156,23 @@ export async function POST(req: NextRequest) {
         .from('agent_api_keys')
         .update({ last_used_at: new Date().toISOString() })
         .eq('id', keyRow.id)
+    }
+
+    // ── Plan gate (before creation — no orphan docs) ───────────────
+    // Keyless/anonymous publishes have no account to count against and
+    // stay behind rate limits only.
+    if (userId) {
+      const gate = await canPublishNewPage(admin, userId)
+      if (!gate.ok) {
+        return NextResponse.json(
+          {
+            error: `Published page limit reached (${gate.used}/${gate.limit}). Upgrade to publish more pages.`,
+            code: 'page_limit_reached',
+            upgrade_url: `${req.nextUrl.origin}/pricing`,
+          },
+          { status: 402 },
+        )
+      }
     }
 
     // ── Create the document ────────────────────────────────────────

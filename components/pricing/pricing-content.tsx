@@ -134,16 +134,38 @@ export function PricingContent() {
                 {tier.monthly === 0 ? 'forever' : billing === 'annual' ? '/year' : '/month'}
               </span>
             </div>
-            <Link
-              href={user ? tier.href : tier.href}
-              className={`mt-5 block rounded-lg px-4 py-2.5 text-center text-sm font-medium transition-colors ${
-                tier.highlight
-                  ? 'bg-accent text-accent-foreground hover:bg-accent-deep'
-                  : 'border border-border hover:bg-secondary'
-              }`}
-            >
-              {tier.cta}
-            </Link>
+            {tier.monthly === 0 ? (
+              <Link
+                href={tier.href}
+                className={`mt-5 block rounded-lg px-4 py-2.5 text-center text-sm font-medium transition-colors ${
+                  tier.highlight
+                    ? 'bg-accent text-accent-foreground hover:bg-accent-deep'
+                    : 'border border-border hover:bg-secondary'
+                }`}
+              >
+                {tier.cta}
+              </Link>
+            ) : (
+              // Plain <a>: checkout is a session-creating GET redirect,
+              // not a client navigation. Signed-out users sign up first
+              // and land back in checkout via ?redirect=.
+              <a
+                href={
+                  user
+                    ? `/api/billing/checkout?plan=${tier.plan}&interval=${billing}`
+                    : `/auth/sign-up?redirect=${encodeURIComponent(
+                        `/api/billing/checkout?plan=${tier.plan}&interval=${billing}`,
+                      )}`
+                }
+                className={`mt-5 block rounded-lg px-4 py-2.5 text-center text-sm font-medium transition-colors ${
+                  tier.highlight
+                    ? 'bg-accent text-accent-foreground hover:bg-accent-deep'
+                    : 'border border-border hover:bg-secondary'
+                }`}
+              >
+                {tier.cta}
+              </a>
+            )}
             <ul className="mt-6 space-y-2.5 text-sm">
               {tier.features.map((f, i) => (
                 <li key={i} className="flex gap-2">
