@@ -20,3 +20,7 @@ apps/desktop/dist/
 
 # macOS notarization credentials (desktop packaging)
 .env.notarize
+
+# Session Canvas per-session state (doc tokens)
+.claude/canvas/state/
+.claude/settings.local.json
