@@ -17,8 +17,9 @@ function contextFor(state) {
     "Hooks keep the status/plan/activity/diff regions fresh automatically.",
     "YOUR job (see .claude/skills/canvas/SKILL.md): when you produce a substantial",
     "deliverable (a plan, architecture sketch, findings, summary), also render it as",
-    "compact HTML into the `stage` region, and write a debrief into the `debrief`",
-    "region when wrapping up. PATCH a region with:",
+    "compact HTML into the `stage` region — DRAW structure as diagrams (cv-flow /",
+    "cv-fbox / cv-farrow helper classes) rather than describing it — and write a",
+    "debrief into the `debrief` region when wrapping up. PATCH a region with:",
     `curl -sS -X PATCH '${API_BASE}/api/v1/docs/${state.docId}/regions/<region_key>' -H 'x-doc-token: ${state.token}' -H 'Content-Type: application/json' -d '{"content":"<compact html>"}'`,
     "Viewer comments on the doc arrive automatically between turns — address them when they do.",
   ].join("\n");
@@ -65,6 +66,15 @@ async function main() {
   let url = created.editUrl || `/d/${docId}?token=${token}`;
   if (url.startsWith("/")) url = `${API_BASE}${url}`;
 
+  // Second pass: bake doc id + token into the composer script and re-PUT the
+  // full doc (regions re-derive; no comments exist yet so nothing orphans).
+  await api(`/api/v1/docs/${docId}`, {
+    method: "PUT",
+    token,
+    headers: { "Content-Type": "text/html" },
+    body: html.replace("%%DOC_ID%%", docId).replace("%%TOKEN%%", token),
+  });
+
   // Region keys are random per import — discover them via sentinel strings.
   const doc = await api(`/api/v1/docs/${docId}`, { token });
   const regions = {};
@@ -89,6 +99,7 @@ async function main() {
   await patchRegion(state, "activity", `<div class="cv-feed"><div><span class="t">${nowTime()}</span> session started</div></div>`);
   await patchRegion(state, "diff", `<p class="cv-diff">working tree clean</p>`);
   await patchRegion(state, "stage", `<p class="cv-stage-empty">The session will render its deliverable here.</p>`);
+  await patchRegion(state, "chat", `<p class="cv-stage-empty">The conversation will appear here.</p>`);
   await patchRegion(state, "debrief", `<p class="cv-debrief-empty">Written when the session wraps up.</p>`);
 
   output(state);

@@ -7,8 +7,9 @@ import { execSync } from "node:child_process";
 import path from "node:path";
 
 export const API_BASE = process.env.CANVAS_API_BASE || "https://www.html-docs.com";
-export const SLOTS = ["status", "plan", "activity", "diff", "stage", "debrief"];
+export const SLOTS = ["status", "plan", "activity", "diff", "stage", "chat", "debrief"];
 export const AGENT_NAME = "Session Canvas";
+const CHAT_CAP = 12;
 
 export function projectDir(input) {
   return process.env.CLAUDE_PROJECT_DIR || input?.cwd || process.cwd();
@@ -115,4 +116,85 @@ export function git(dir, args) {
 
 export function statusHtml(stateLabel, cls, metaText) {
   return `<p class="cv-status"><span class="cv-pill ${cls}">${esc(stateLabel)}</span><span class="cv-meta">${esc(metaText)}</span></p>`;
+}
+
+// ---------- conversation mirror ----------
+
+const WHO_LABEL = { you: "You (terminal)", viewer: "Viewer (canvas)", claude: "Claude" };
+
+export function pushChat(state, who, text) {
+  state.chat = state.chat || [];
+  state.chat.push({ who, t: nowTime(), text: String(text).slice(0, 700) });
+  if (state.chat.length > CHAT_CAP) state.chat = state.chat.slice(-CHAT_CAP);
+}
+
+export function chatHtml(state) {
+  if (!state.chat?.length) return `<p class="cv-stage-empty">The conversation will appear here.</p>`;
+  const rows = state.chat
+    .map((m) => `<div class="msg ${m.who}"><span class="who">${esc(WHO_LABEL[m.who] || m.who)} · ${esc(m.t)}</span><div class="body">${esc(m.text)}</div></div>`)
+    .join("");
+  return `<div class="cv-chat">${rows}</div>`;
+}
+
+// ---------- steering comments (shared by activity + stop hooks) ----------
+
+function flatten(comments) {
+  const out = [];
+  for (const c of comments || []) {
+    out.push(c);
+    if (Array.isArray(c.replies)) out.push(...flatten(c.replies));
+  }
+  return out;
+}
+
+export async function fetchFreshComments(state) {
+  const res = await api(`/api/v1/docs/${state.docId}/comments?resolved=false`, { token: state.token });
+  const seen = new Set(state.seen || []);
+  // Consume everything except our own acks/replies — humans have agent_name
+  // null, and comments from *other* agents are legitimate steering too.
+  return flatten(res.comments).filter((c) => c.agent_name !== AGENT_NAME && !seen.has(c.id));
+}
+
+export function describeComment(state, c) {
+  const slot = Object.entries(state.regions || {}).find(([, k]) => k === c.region_key)?.[0];
+  const where = slot ? ` on the ${slot} section` : c.region_key ? ` on region ${c.region_key}` : "";
+  const anchor = c.selected_text ? ` (anchored to: "${c.selected_text}")` : "";
+  return `- ${c.author_name || "Viewer"}${where}${anchor}: ${c.content}`;
+}
+
+// Marks fresh comments seen, resolves them as ack, and mirrors them into the
+// chat. Mutates state — caller saves state and patches the chat region.
+export async function consumeComments(state, fresh) {
+  state.seen = [...(state.seen || []), ...fresh.map((c) => c.id)];
+  for (const c of fresh) pushChat(state, "viewer", c.content);
+  await Promise.allSettled(
+    fresh.map((c) =>
+      api(`/api/v1/docs/${state.docId}/comments/${c.id}/resolve`, {
+        method: "POST",
+        token: state.token,
+        headers: { "Content-Type": "application/json", "x-agent-name": AGENT_NAME },
+        body: JSON.stringify({ resolved: true }),
+      })
+    )
+  );
+  return fresh.map((c) => describeComment(state, c)).join("\n");
+}
+
+// Pull the assistant's last text message out of the session transcript (JSONL).
+export function lastAssistantText(transcriptPath) {
+  try {
+    const lines = readFileSync(transcriptPath, "utf8").trim().split("\n");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let entry;
+      try { entry = JSON.parse(lines[i]); } catch { continue; }
+      if (entry.type !== "assistant") continue;
+      const content = entry.message?.content;
+      if (typeof content === "string" && content.trim()) return content;
+      if (Array.isArray(content)) {
+        const texts = content.filter((b) => b.type === "text" && b.text?.trim());
+        if (texts.length) return texts.map((b) => b.text).join("\n");
+      }
+    }
+  } catch {}
+  return "";
 }

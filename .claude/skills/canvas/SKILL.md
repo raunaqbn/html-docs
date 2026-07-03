@@ -42,6 +42,34 @@ When the task wraps up (before your final chat message), write `debrief`: what
 changed and why, decisions taken, open questions, next steps. 3–8 short lines of
 HTML. If you never write it, the Stop hook stamps a minimal auto-summary instead.
 
+## Draw, don't describe
+
+Whenever the stage content involves **structure** — a system, a flow, a
+before/after, a decision, dependencies — render it as a diagram, not prose.
+The template stylesheet ships helpers so a diagram costs three lines:
+
+```html
+<!-- horizontal flow -->
+<div class="cv-flow">
+  <span class="cv-fbox">Browser</span><span class="cv-farrow">→</span>
+  <span class="cv-fbox hot">middleware (new)</span><span class="cv-farrow">→</span>
+  <span class="cv-fbox">Supabase</span>
+</div>
+<!-- vertical stack (layers, pipelines) -->
+<div class="cv-stack">
+  <span class="cv-fbox">API route</span>
+  <span class="cv-fbox hot">auth guard</span>
+  <span class="cv-fbox">DB</span>
+</div>
+```
+
+Rules: `hot` marks the element under discussion (the one accent — use it on at
+most 1–2 boxes); label every arrow with a `<span class="cv-flabel">` beneath it
+when the edge isn't obvious; ≤ 7 boxes per diagram (split into two diagrams
+instead); prose goes under the diagram, not inside boxes. For anything richer
+(matrices, timelines), hand-roll compact HTML/CSS in the same monochrome+accent
+language — never ASCII art, never images.
+
 ## Style contract
 
 The canvas is the "quiet system": flat paper background, ink text, ONE clay
@@ -55,12 +83,14 @@ stylesheet already defines helpers you should reuse:
 Keep stage HTML self-contained (inline styles beyond the helpers), compact
 (< 100 KB), with no external assets and no `<script>`. Escape user/code content.
 
-## Steering comments
+## Steering comments & canvas chat
 
-Unresolved viewer comments are injected automatically between turns (the Stop
-hook blocks with their contents and resolves them as acknowledgment). When you
-act on one, reflect the change on the canvas, and if a comment needs an answer,
-reply on the doc:
+Viewer feedback arrives two ways, both automatic: mid-turn (injected as context
+within ~15s via the activity hook) and at turn end (the Stop hook blocks with
+the contents). Both resolve the comments as acknowledgment and mirror them into
+the doc's Conversation section — the composer on the canvas is just a comment
+under the hood. When you act on feedback, reflect the change on the canvas, and
+if it needs an answer, reply on the doc:
 
 ```bash
 curl -sS -X POST '<api>/api/v1/docs/<doc_id>/comments' \

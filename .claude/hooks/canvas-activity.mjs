@@ -2,11 +2,12 @@
 // Always exits 0; a canvas failure must never disturb the session.
 
 import {
-  esc, git, loadState, nowTime, patchRegionThrottled, projectDir,
-  readStdinJson, saveState,
+  chatHtml, consumeComments, esc, fetchFreshComments, git, loadState, nowTime,
+  patchRegionThrottled, projectDir, readStdinJson, saveState,
 } from "./canvas-lib.mjs";
 
 const FEED_CAP = 15;
+const COMMENT_POLL_MS = 15000;
 
 function summarize(tool, input = {}) {
   const base = (p) => (p ? String(p).split("/").pop() : "");
@@ -127,8 +128,34 @@ async function main() {
     state.debriefWritten = true;
   }
 
+  // Mid-turn steering: poll for fresh viewer comments at most every 15s and
+  // inject them as context so feedback lands at the next tool call, not the
+  // next turn boundary.
+  let steering = "";
+  if (Date.now() - (state.lastCommentPoll || 0) > COMMENT_POLL_MS) {
+    state.lastCommentPoll = Date.now();
+    try {
+      const fresh = await fetchFreshComments(state);
+      if (fresh.length) {
+        steering = await consumeComments(state, fresh);
+        patches.push(patchRegionThrottled(state, "chat", chatHtml(state), 0));
+      }
+    } catch {}
+  }
+
   await Promise.allSettled(patches);
   saveState(dir, sessionId, state);
+
+  if (steering) {
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PostToolUse",
+        additionalContext:
+          `Steering feedback just arrived on the Session Canvas:\n${steering}\n` +
+          `Adjust course accordingly, reflect any changes on the canvas, and answer on the doc if a reply is needed.`,
+      },
+    }));
+  }
 }
 
 main().catch(() => {});

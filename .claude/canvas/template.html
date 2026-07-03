@@ -80,6 +80,42 @@
   .cv-stage-empty, .cv-debrief-empty { color: var(--ink-3); font-size: 13.5px; font-style: italic; }
   .cv-stage h1, .cv-stage h2, .cv-stage h3 { font-family: var(--serif); font-weight: 400; }
 
+  /* diagram helpers — the skill renders flows with these */
+  .cv-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .cv-fbox {
+    border: 1px solid var(--ink-3); border-radius: 3px; padding: 6px 12px;
+    font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: #fff;
+  }
+  .cv-fbox.hot { border-color: var(--accent); color: var(--accent); }
+  .cv-farrow { color: var(--ink-3); font-size: 13px; flex-shrink: 0; }
+  .cv-farrow[data-label] { position: relative; }
+  .cv-flabel { display: block; font-size: 10px; color: var(--ink-3); text-align: center; }
+  .cv-stack { border-left: 2px solid var(--rule); margin: 10px 0 10px 4px; padding-left: 14px; }
+  .cv-stack .cv-fbox { display: block; margin: 6px 0; }
+
+  /* conversation */
+  .cv-chat { font-size: 13px; }
+  .cv-chat .msg { margin: 8px 0; max-width: 92%; }
+  .cv-chat .who { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+  .cv-chat .msg.you .who, .cv-chat .msg.viewer .who { color: var(--accent); }
+  .cv-chat .body { color: var(--ink-2); white-space: pre-wrap; }
+
+  /* composer */
+  .cv-composer { margin-top: 28px; border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; background: #fff; }
+  .cv-composer textarea {
+    width: 100%; border: none; outline: none; resize: vertical; min-height: 44px;
+    font-family: var(--sans); font-size: 14px; color: var(--ink); background: transparent;
+  }
+  .cv-composer-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .cv-btn {
+    font-size: 12px; font-weight: 600; border: 1px solid var(--accent); color: var(--accent);
+    background: #fff; border-radius: 3px; padding: 4px 14px; cursor: pointer; font-family: var(--sans);
+  }
+  .cv-btn.primary { background: var(--accent); color: #fff; }
+  .cv-btn.ghost { border-color: var(--ink-3); color: var(--ink-2); }
+  .cv-btn:disabled { opacity: 0.5; cursor: default; }
+  .cv-sent { font-size: 12px; color: var(--ink-3); }
+
   /* steering note */
   .cv-note {
     margin-top: 40px; border-top: 1px solid var(--rule); padding-top: 14px;
@@ -123,6 +159,11 @@
         <p class="cv-stage-empty">canvas-slot-stage</p>
       </div>
 
+      <div class="cv-section-label">Conversation</div>
+      <div id="cv-chat">
+        <p class="cv-stage-empty">canvas-slot-chat</p>
+      </div>
+
       <div class="cv-section-label">Debrief</div>
       <div id="cv-debrief">
         <p class="cv-debrief-empty">canvas-slot-debrief</p>
@@ -130,12 +171,64 @@
     </div>
   </div>
 
-  <div class="cv-note">
-    <b>How to steer:</b> select any text on this page and leave a comment. The session
-    reads unresolved comments between turns, acts on them, and resolves them as
-    acknowledgment. Anchor comments to the plan, the diff, or the deliverable for
-    precise feedback.
+  <div class="cv-composer" id="cv-composer" style="display:none">
+    <textarea id="cv-input" placeholder="Steer the session — feedback, a course correction, a question…"></textarea>
+    <div class="cv-composer-row">
+      <button class="cv-btn primary" id="cv-send">Send to session</button>
+      <button class="cv-btn" data-preset="Approve the current plan — proceed.">Approve plan</button>
+      <button class="cv-btn ghost" data-preset="Wrap up: finish the current step, write the debrief, and stop.">Wrap up</button>
+      <span class="cv-sent" id="cv-status-msg"></span>
+    </div>
   </div>
+
+  <div class="cv-note">
+    <b>How to steer:</b> type in the box above (lands within ~15s while the session is
+    working, or at the start of its next turn), or select any text on this page and
+    leave an anchored comment. The session resolves feedback as acknowledgment and
+    answers in the Conversation section.
+  </div>
+
+  <script>
+  (function () {
+    var DOC_ID = "%%DOC_ID%%";
+    var TOKEN = "%%TOKEN%%";
+    if (DOC_ID.indexOf("%%") === 0) return; // placeholders not substituted
+    var root = document.getElementById("cv-composer");
+    if (!root) return;
+    root.style.display = "";
+    var input = document.getElementById("cv-input");
+    var status = document.getElementById("cv-status-msg");
+
+    function send(text) {
+      if (!text || !text.trim()) return;
+      status.textContent = "sending…";
+      fetch("/api/v1/docs/" + DOC_ID + "/comments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-doc-token": TOKEN,
+          "x-agent-name": "Canvas viewer",
+        },
+        body: JSON.stringify({ content: text.trim() }),
+      })
+        .then(function (r) {
+          status.textContent = r.ok
+            ? "sent ✓ — the session picks this up within a few tool calls"
+            : "failed (" + r.status + ")";
+          if (r.ok) input.value = "";
+        })
+        .catch(function () { status.textContent = "failed — network"; });
+    }
+
+    document.getElementById("cv-send").addEventListener("click", function () { send(input.value); });
+    input.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") send(input.value);
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-preset]"), function (btn) {
+      btn.addEventListener("click", function () { send(btn.getAttribute("data-preset")); });
+    });
+  })();
+  </script>
 
 </div>
 </body>
