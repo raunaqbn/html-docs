@@ -3,9 +3,9 @@
 // New unresolved viewer comments block the stop and are injected as steering.
 
 import {
-  chatHtml, consumeComments, esc, fetchFreshComments, git, lastAssistantText,
-  loadState, nowTime, patchRegion, projectDir, pushChat, readStdinJson,
-  saveState, statusHtml, updateFleet,
+  chatHtml, consumeComments, consumeLocalSteering, esc, fetchFreshComments,
+  fetchLocalSteering, git, lastAssistantText, loadState, nowTime, patchRegion,
+  projectDir, pushChat, readStdinJson, saveState, statusHtml, updateFleet,
 } from "./canvas-lib.mjs";
 
 async function main() {
@@ -32,9 +32,18 @@ async function main() {
   } catch {
     fresh = [];
   }
+  let local = [];
+  try {
+    local = fetchLocalSteering(dir, state);
+  } catch {
+    local = [];
+  }
 
-  if (fresh.length > 0) {
-    const steering = await consumeComments(state, fresh);
+  if (fresh.length > 0 || local.length > 0) {
+    const parts = [];
+    if (local.length) parts.push(consumeLocalSteering(state, local));
+    if (fresh.length) parts.push(await consumeComments(state, fresh));
+    const steering = parts.join("\n");
     saveState(dir, sessionId, state);
     await Promise.allSettled([
       patchRegion(state, "chat", chatHtml(state)),

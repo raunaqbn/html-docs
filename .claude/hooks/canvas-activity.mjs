@@ -3,8 +3,9 @@
 
 import { readFileSync } from "node:fs";
 import {
-  chatHtml, consumeComments, esc, fetchFreshComments, git, loadState, nowTime,
-  patchRegionThrottled, projectDir, readStdinJson, saveState, updateFleet,
+  chatHtml, consumeComments, consumeLocalSteering, esc, fetchFreshComments,
+  fetchLocalSteering, git, loadState, nowTime, patchRegionThrottled,
+  projectDir, readStdinJson, saveState, updateFleet,
 } from "./canvas-lib.mjs";
 
 const FEED_CAP = 15;
@@ -223,20 +224,29 @@ async function main() {
     state.debriefWritten = true;
   }
 
-  // Mid-turn steering: poll for fresh viewer comments at most every 15s and
-  // inject them as context so feedback lands at the next tool call, not the
+  // Mid-turn steering, two channels: the local steering file (desktop app)
+  // is a free read — check it on every tool call; cloud comments stay on
+  // the 15s poll. Both inject as context at the next tool call, not the
   // next turn boundary.
-  let steering = "";
+  const steeringParts = [];
+  try {
+    const local = fetchLocalSteering(dir, state);
+    if (local.length) {
+      steeringParts.push(consumeLocalSteering(state, local));
+      patches.push(patchRegionThrottled(state, "chat", chatHtml(state), 0));
+    }
+  } catch {}
   if (Date.now() - (state.lastCommentPoll || 0) > COMMENT_POLL_MS) {
     state.lastCommentPoll = Date.now();
     try {
       const fresh = await fetchFreshComments(state);
       if (fresh.length) {
-        steering = await consumeComments(state, fresh);
+        steeringParts.push(await consumeComments(state, fresh));
         patches.push(patchRegionThrottled(state, "chat", chatHtml(state), 0));
       }
     } catch {}
   }
+  const steering = steeringParts.join("\n");
 
   // Refresh this session's Mission Control card (throttled).
   if (Date.now() - (state.lastFleet || 0) > FLEET_MS) {

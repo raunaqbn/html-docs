@@ -79,6 +79,9 @@ const api: HtmlDocsApi = {
     onMirrorChanged: (cb) => subscribe('agents:mirrorChanged', cb),
     readStage: (sessionId) => ipcRenderer.invoke('agents:readStage', sessionId),
     diffStat: () => ipcRenderer.invoke('agents:diffStat'),
+    hasSteeringBridge: (sessionId) => ipcRenderer.invoke('agents:hasSteeringBridge', sessionId),
+    sendSteering: (sessionId, text) => ipcRenderer.invoke('agents:sendSteering', sessionId, text),
+    listSteering: (sessionId) => ipcRenderer.invoke('agents:listSteering', sessionId),
   },
   sync: {
     setApiKey: (key) => ipcRenderer.invoke('sync:setApiKey', key),

@@ -149,6 +149,10 @@ export interface HtmlDocsApi {
     readStage(sessionId: string): Promise<StageContent>
     /** Working-tree diff stats for the vault (diff meter). */
     diffStat(): Promise<DiffStat>
+    /** Steering bridge to a live terminal session (delivered by hooks). */
+    hasSteeringBridge(sessionId: string): Promise<boolean>
+    sendSteering(sessionId: string, text: string): Promise<SteeringMessage>
+    listSteering(sessionId: string): Promise<SteeringMessage[]>
   }
   sync: {
     /** Store (or clear with '') the hdk_ API key via safeStorage. */
@@ -273,6 +277,16 @@ export interface DiffStat {
   files: number
   insertions: number
   deletions: number
+}
+
+/** A message queued for a terminal session via the local steering file. */
+export interface SteeringMessage {
+  id: string
+  ts: string
+  author: string
+  text: string
+  /** True once a hook consumed it (id appears in the session's seen set). */
+  delivered: boolean
 }
 
 /** Renderer-facing agent events (a subset of the adapter's AgentEvent). */

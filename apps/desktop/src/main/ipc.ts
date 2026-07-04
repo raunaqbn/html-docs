@@ -26,6 +26,7 @@ import {
 import { AgentManager, type SessionRecord } from './agents/agent-manager'
 import type { PermissionMode } from './agents/types'
 import { FleetService } from './agents/fleet'
+import { hasSteeringBridge, listSteering, sendSteering } from './agents/steering'
 import { TranscriptMirror, transcriptPath } from './agents/transcript-mirror'
 import { diffShortstat } from './util/git'
 import { SyncManager } from './sync/sync-manager'
@@ -274,6 +275,18 @@ export function registerIpcHandlers(): void {
     if (!root) return { isRepo: false, files: 0, insertions: 0, deletions: 0 }
     return diffShortstat(root)
   })
+
+  ipcMain.handle('agents:hasSteeringBridge', async (_e, sessionId: string) =>
+    hasSteeringBridge(requireRoot(), sessionId),
+  )
+
+  ipcMain.handle('agents:sendSteering', async (_e, sessionId: string, text: string) =>
+    sendSteering(requireRoot(), sessionId, text),
+  )
+
+  ipcMain.handle('agents:listSteering', async (_e, sessionId: string) =>
+    listSteering(requireRoot(), sessionId),
+  )
 
   // ── Cloud sync ──────────────────────────────────────────────────────
 

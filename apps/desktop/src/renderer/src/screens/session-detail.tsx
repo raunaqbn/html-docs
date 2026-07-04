@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ExternalLink, GitFork } from 'lucide-react'
 import type {
   ActivityEntry,
   AgentUiEvent,
@@ -9,6 +9,7 @@ import type {
   MirrorSnapshot,
   SessionSummary,
   StageContent,
+  SteeringMessage,
 } from '../../../shared/ipc-contract'
 import { PlanRail } from '../session/plan-rail'
 import { ActivityFeed } from '../session/activity-feed'
@@ -16,10 +17,10 @@ import { DiffMeter } from '../session/diff-meter'
 import { StagePanel } from '../session/stage-panel'
 import { SessionChat, type ComposerMode } from '../session/session-chat'
 
-const TERMINAL_COMPOSER_REASON =
-  'This session runs in your terminal — the app mirrors it live, read-only. ' +
-  'Steering from here (delivered between the agent’s tool calls) is coming next; ' +
-  'for now, type in the terminal.'
+const NO_BRIDGE_REASON =
+  'This session runs in your terminal and this repo has no Session Canvas hooks, ' +
+  'so the app can only mirror it read-only. Install the hooks (npx @html-docs/canvas init) ' +
+  'to steer from here, or fork the session into the app.'
 
 /**
  * Live session view: stage hero + activity on the left, plan rail / diff /
@@ -29,9 +30,12 @@ const TERMINAL_COMPOSER_REASON =
 export function SessionDetail({
   session,
   onBack,
+  onFork,
 }: {
   session: FleetSessionSummary
   onBack: () => void
+  /** Fork a terminal session into an in-app session (clearly a fork). */
+  onFork?: (sessionId: string) => void
 }) {
   const isTerminal = session.origin === 'terminal'
 
@@ -40,7 +44,14 @@ export function SessionDetail({
   const [streamText, setStreamText] = useState('')
   const [stage, setStage] = useState<StageContent | null>(null)
   const [diff, setDiff] = useState<DiffStat | null>(null)
+  const [hasBridge, setHasBridge] = useState(false)
+  const [steering, setSteering] = useState<SteeringMessage[]>([])
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
+
+  const refreshSteering = useCallback(() => {
+    if (!session.sessionId) return
+    void window.htmldocs.agents.listSteering(session.sessionId).then(setSteering)
+  }, [session.sessionId])
 
   const refreshStage = useCallback(() => {
     if (session.sessionId) {
@@ -102,6 +113,16 @@ export function SessionDetail({
     }
   }, [refreshStage])
 
+  // Steering bridge: available when the session's canvas state file exists.
+  // Delivery acks land in that state file, whose directory the fleet
+  // watcher covers — refresh on fleetChanged.
+  useEffect(() => {
+    if (!isTerminal || !session.sessionId) return
+    void window.htmldocs.agents.hasSteeringBridge(session.sessionId).then(setHasBridge)
+    refreshSteering()
+    return window.htmldocs.agents.onFleetChanged(refreshSteering)
+  }, [isTerminal, session.sessionId, refreshSteering])
+
   const title = mirror?.title ?? appSession?.title ?? session.title
   const working = isTerminal
     ? mirror != null && Date.now() - mirror.mtimeMs < 120_000
@@ -117,8 +138,19 @@ export function SessionDetail({
         .map((m) => ({ ts: m.ts, tool: m.toolName ?? 'tool', detail: m.text }))
 
   const composer: ComposerMode = isTerminal
-    ? { kind: 'disabled', reason: TERMINAL_COMPOSER_REASON }
+    ? hasBridge
+      ? { kind: 'steering' }
+      : { kind: 'disabled', reason: NO_BRIDGE_REASON }
     : { kind: 'live' }
+
+  const handleSend = isTerminal
+    ? hasBridge
+      ? async (text: string) => {
+          await window.htmldocs.agents.sendSteering(session.sessionId!, text)
+          refreshSteering()
+        }
+      : undefined
+    : (text: string) => window.htmldocs.agents.send(session.localId!, text)
 
   return (
     <div className="flex h-full flex-col bg-paper">
@@ -155,6 +187,15 @@ export function SessionDetail({
             canvas <ExternalLink size={10} />
           </button>
         )}
+        {isTerminal && onFork && session.sessionId && (
+          <button
+            title="Continue this conversation as a new in-app session (a fork — the terminal won't see replies)"
+            onClick={() => onFork(session.sessionId!)}
+            className="flex items-center gap-1 rounded border border-white/20 px-2 py-1 text-[10.5px] text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            <GitFork size={10} /> fork into app
+          </button>
+        )}
       </div>
 
       {/* Body */}
@@ -189,14 +230,11 @@ export function SessionDetail({
             </div>
             <SessionChat
               messages={messages}
+              steering={isTerminal ? steering : []}
               streamText={streamText}
               busy={!isTerminal && (appSession?.busy ?? false)}
               composer={composer}
-              onSend={
-                isTerminal
-                  ? undefined
-                  : (text) => window.htmldocs.agents.send(session.localId!, text)
-              }
+              onSend={handleSend}
             />
           </div>
         </div>

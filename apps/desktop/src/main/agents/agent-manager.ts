@@ -37,6 +37,10 @@ export interface SessionRecord {
   /** Vault docId this session is bound to (plan doc or Docsmith target). */
   planDocId: string | null
   planSubmitted: boolean
+  /** Terminal session this record was forked from via --resume; keeps the
+   *  original out of the discovered list (the CLI mints a new session id
+   *  on resume, so sessionId alone can't dedupe). */
+  forkedFromSessionId?: string | null
   sentCommentIds: string[]
   messages: ChatMessage[]
   createdAt: string
@@ -116,7 +120,9 @@ export class AgentManager {
     const root = this.vault.rootPath
     if (!root) return []
     const known = new Set(
-      [...this.sessions.values()].map((s) => s.sessionId).filter(Boolean) as string[],
+      [...this.sessions.values()]
+        .flatMap((s) => [s.sessionId, s.forkedFromSessionId])
+        .filter(Boolean) as string[],
     )
     return (await discoverClaudeSessions(root)).filter((d) => !known.has(d.sessionId))
   }
@@ -154,6 +160,7 @@ export class AgentManager {
       model: opts.model ?? null,
       planDocId: opts.planDocId ?? null,
       planSubmitted: false,
+      forkedFromSessionId: opts.resumeSessionId ?? null,
       sentCommentIds: [],
       messages: [],
       createdAt: new Date().toISOString(),

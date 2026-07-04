@@ -1,6 +1,6 @@
 {
   "name": "@html-docs/canvas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Session Canvas for Claude Code — a live, steerable html-doc mirroring every session. One command installs the hooks into any repo.",
   "type": "module",
   "bin": {

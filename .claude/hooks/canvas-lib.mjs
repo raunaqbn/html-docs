@@ -152,6 +152,44 @@ export function chatHtml(state) {
   return `<div class="cv-chat">${rows}</div>`;
 }
 
+// ---------- local steering (desktop app → session, no cloud) ----------
+// The desktop app appends NDJSON messages to
+// .claude/canvas/steering/<sessionId>.jsonl; hooks consume unseen ones and
+// ack by adding their ids to state.seen (ids carry a "local:" prefix so
+// they can't collide with cloud comment ids). Append-only: hooks never
+// rewrite the file, so there is no writer/reader race beyond a partial
+// trailing line, which is skipped and picked up on the next read.
+
+function steeringPath(dir, sessionId) {
+  return path.join(dir, ".claude", "canvas", "steering", `${sessionId}.jsonl`);
+}
+
+export function fetchLocalSteering(dir, state) {
+  let raw;
+  try {
+    raw = readFileSync(steeringPath(dir, state.sessionId), "utf8");
+  } catch {
+    return [];
+  }
+  const seen = new Set(state.seen || []);
+  const out = [];
+  for (const line of raw.split("\n")) {
+    if (!line.trim()) continue;
+    let msg;
+    try { msg = JSON.parse(line); } catch { continue; } // partial trailing line
+    if (msg?.id && msg?.text && !seen.has(msg.id)) out.push(msg);
+  }
+  return out;
+}
+
+// Marks local messages seen and mirrors them into the chat. Mutates state —
+// caller saves state and patches the chat region. No cloud resolve needed.
+export function consumeLocalSteering(state, msgs) {
+  state.seen = [...(state.seen || []), ...msgs.map((m) => m.id)];
+  for (const m of msgs) pushChat(state, "viewer", m.text);
+  return msgs.map((m) => `- ${m.author || "Desktop app"}: ${m.text}`).join("\n");
+}
+
 // ---------- steering comments (shared by activity + stop hooks) ----------
 
 function flatten(comments) {

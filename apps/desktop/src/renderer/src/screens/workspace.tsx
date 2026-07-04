@@ -181,7 +181,30 @@ export function Workspace({
           />
         )}
         {mode.view === 'session' && (
-          <SessionDetail session={mode.session} onBack={() => setMode({ view: 'mission' })} />
+          <SessionDetail
+            session={mode.session}
+            onBack={() => setMode({ view: 'mission' })}
+            onFork={(sessionId) => {
+              void window.htmldocs.agents.resumeDiscovered(sessionId).then((s) => {
+                setMode({
+                  view: 'session',
+                  session: {
+                    origin: 'app',
+                    key: `app:${s.localId}`,
+                    localId: s.localId,
+                    sessionId: s.sessionId,
+                    title: s.title,
+                    status: 'idle',
+                    step: '',
+                    updatedAtMs: Date.now(),
+                    hasCanvas: false,
+                    canvasUrl: null,
+                    kind: s.kind,
+                  },
+                })
+              })
+            }}
+          />
         )}
         {mode.view === 'cloud' && (
           <CloudScreen onOpenDoc={openDoc} onClose={() => setMode({ view: 'mission' })} />
