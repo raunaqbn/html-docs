@@ -38,6 +38,26 @@ export async function searchUserDocuments(
   } = await supabase.auth.getUser()
   if (!user) return []
 
+  // Full-text search first (title + body via the search_pages RPC) —
+  // falls back to the legacy title-only ilike when the FTS migration
+  // isn't applied or the query is empty/too short.
+  const trimmed = query.trim()
+  if (trimmed.length >= 2) {
+    try {
+      const { retrieve } = await import('@/lib/search/retrieve')
+      const hits = await retrieve({ kind: 'workspace', ownerId: user.id }, trimmed, 20)
+      if (hits.length > 0) {
+        return hits.map((h) => ({
+          id: h.documentId,
+          title: h.title,
+          updated_at: '',
+        })) as DocumentSummary[]
+      }
+    } catch (e) {
+      console.error('[sources] FTS search unavailable, falling back:', e)
+    }
+  }
+
   let q = supabase
     .from('documents')
     .select('id, title, updated_at')
@@ -45,8 +65,8 @@ export async function searchUserDocuments(
     .order('updated_at', { ascending: false })
     .limit(20)
 
-  if (query.trim()) {
-    q = q.ilike('title', `%${query.trim()}%`)
+  if (trimmed) {
+    q = q.ilike('title', `%${trimmed}%`)
   }
 
   const { data, error } = await q
