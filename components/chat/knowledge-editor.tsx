@@ -142,7 +142,7 @@ export function KnowledgeEditor({ documentId, onClose }: KnowledgeEditorProps) {
               }}
               placeholder="e.g. Always write in AP style. Use formal tone. This doc is a technical spec for engineers."
               rows={3}
-              className="w-full text-xs border border-border rounded-md px-2.5 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent bg-background"
+              className="w-full text-xs border border-border rounded-md px-2.5 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-citron-signal/20 focus:border-accent bg-background"
             />
           </>
         ) : (
@@ -158,7 +158,7 @@ export function KnowledgeEditor({ documentId, onClose }: KnowledgeEditorProps) {
               }}
               placeholder="e.g. Prefer active voice. Keep sentences under 25 words. Use Oxford commas."
               rows={3}
-              className="w-full text-xs border border-border rounded-md px-2.5 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent bg-background"
+              className="w-full text-xs border border-border rounded-md px-2.5 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-citron-signal/20 focus:border-accent bg-background"
             />
           </>
         )}

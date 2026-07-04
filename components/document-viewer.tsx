@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, ArrowLeft, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw, PanelLeftOpen } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw, PanelLeftOpen } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -4187,12 +4187,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 }
               }}
               className="flex items-center justify-center shrink-0 size-9 sm:size-10 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
-              title="Back to your pages"
-              aria-label="Back to your pages"
+              title="Go to your documents"
+              aria-label="Go to your documents"
             >
-              <ArrowLeft className="size-5" />
+              <FileText className="size-5 text-accent" />
             </a>
-            
+
+            {/* Navigation pane toggle (tabs + outline) — placed beside the
+                home icon, matching where Google Docs puts its document
+                outline toggle, rather than buried in the right-side icon
+                cluster. Hidden for PDFs. */}
+            {document.type !== 'pdf' && (
+              <button
+                onClick={toggleLeftPane}
+                className={`hidden sm:flex items-center justify-center shrink-0 size-9 rounded-full transition-colors ${
+                  leftPaneOpen
+                    ? 'bg-accent-soft text-accent'
+                    : 'hover:bg-secondary text-muted-foreground'
+                }`}
+                title={leftPaneOpen ? 'Hide navigation (tabs & outline)' : 'Show navigation (tabs & outline)'}
+                aria-pressed={leftPaneOpen}
+              >
+                <PanelLeftOpen className="size-4" />
+              </button>
+            )}
+
             {/* Title and menu bar */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1 sm:gap-2">
@@ -4268,16 +4287,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       <Presentation className="size-4" />
                       <span>Present</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
-                      <Download className="size-4" />
-                      <span>Export HTML</span>
-                    </DropdownMenuItem>
+
+                    {/* Export — every output format lives under one
+                        entry instead of four flat items in Tools. */}
                     <DropdownMenuSub>
-                      <DropdownMenuSubTrigger className="gap-2" disabled={printEditionLoading}>
+                      <DropdownMenuSubTrigger className="gap-2">
                         <Download className="size-4" />
-                        <span>{printEditionLoading ? 'Designing print edition…' : 'Export PDF'}</span>
+                        <span>Export</span>
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent className="w-72">
+                        <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
+                          <Download className="size-4" />
+                          <span>HTML</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={handleExportPrintEditionPdf}
                           disabled={printEditionLoading}
@@ -4289,7 +4311,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                             <Wand2 className="size-4" />
                           )}
                           <div className="flex flex-col">
-                            <span>Print edition</span>
+                            <span>{printEditionLoading ? 'Designing print edition…' : 'PDF — print edition'}</span>
                             <span className="text-xs text-muted-foreground">
                               Re-typeset for paper — cover, clean pagination
                             </span>
@@ -4298,22 +4320,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                         <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
                           <Download className="size-4" />
                           <div className="flex flex-col">
-                            <span>Quick PDF</span>
+                            <span>PDF — quick</span>
                             <span className="text-xs text-muted-foreground">
                               Current layout, via print dialog
                             </span>
                           </div>
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
+                          <FileText className="size-4" />
+                          <span>Markdown</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
+                          <FileText className="size-4" />
+                          <span>Google Docs</span>
+                        </DropdownMenuItem>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
-                    <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
-                      <FileText className="size-4" />
-                      <span>Export Markdown</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
-                      <FileText className="size-4" />
-                      <span>Export for Google Docs</span>
-                    </DropdownMenuItem>
                     {canDelete && (
                       <>
                         <DropdownMenuSeparator />
@@ -4468,7 +4490,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
 
 
-                  {/* Export HTML */}
+                  {/* Export — grouped under one labeled section instead
+                      of four flat items, mirroring the desktop Tools >
+                      Export submenu. */}
+                  <div className="h-px bg-border my-1" />
+                  <div className="px-3 pt-1 pb-0.5 text-xs font-medium text-muted-foreground">
+                    Export
+                  </div>
+
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                     onClick={() => {
@@ -4477,10 +4506,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     }}
                   >
                     <Download className="size-4 text-muted-foreground shrink-0" />
-                    <span>Export HTML</span>
+                    <span>HTML</span>
                   </button>
 
-                  {/* Export PDF — print edition (re-typeset) */}
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50"
                     disabled={printEditionLoading}
@@ -4495,12 +4523,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       <Wand2 className="size-4 text-muted-foreground shrink-0" />
                     )}
                     <div className="flex flex-col">
-                      <span>{printEditionLoading ? 'Designing print edition…' : 'Export PDF — print edition'}</span>
+                      <span>{printEditionLoading ? 'Designing print edition…' : 'PDF — print edition'}</span>
                       <span className="text-xs text-muted-foreground">Re-typeset for paper</span>
                     </div>
                   </button>
 
-                  {/* Export PDF — quick (current layout) */}
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                     onClick={() => {
@@ -4509,10 +4536,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     }}
                   >
                     <Download className="size-4 text-muted-foreground shrink-0" />
-                    <span>Export PDF — quick</span>
+                    <span>PDF — quick</span>
                   </button>
 
-                  {/* Export Markdown */}
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                     onClick={() => {
@@ -4521,10 +4547,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     }}
                   >
                     <FileText className="size-4 text-muted-foreground shrink-0" />
-                    <span>Export Markdown</span>
+                    <span>Markdown</span>
                   </button>
 
-                  {/* Export for Google Docs */}
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
                     disabled={gdocsDialogOpen}
@@ -4534,17 +4559,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     }}
                   >
                     <FileText className="size-4 text-muted-foreground shrink-0" />
-                    <span>Export for Google Docs</span>
+                    <span>Google Docs</span>
                   </button>
                 </div>
               </DrawerContent>
             </Drawer>
 
-            {/* Navigation pane toggle (tabs + outline). Hidden for PDFs. */}
+            {/* Navigation pane toggle — mobile only; the desktop copy
+                lives beside the home icon on the left (see above). */}
             {document.type !== 'pdf' && (
               <button
                 onClick={toggleLeftPane}
-                className={`p-2 rounded-full transition-colors ${
+                className={`sm:hidden p-2 rounded-full transition-colors ${
                   leftPaneOpen
                     ? 'bg-accent-soft text-accent'
                     : 'hover:bg-secondary text-muted-foreground'
@@ -4687,7 +4713,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             {user ? (
               <Popover>
                 <PopoverTrigger asChild>
-                  <button className="flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-accent/30 transition-all overflow-hidden">
+                  <button className="flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-citron-signal/30 transition-all overflow-hidden">
                     {user.user_metadata?.avatar_url ? (
                       <img
                         src={user.user_metadata.avatar_url}

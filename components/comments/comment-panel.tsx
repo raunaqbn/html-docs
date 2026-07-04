@@ -226,14 +226,7 @@ function CommentCard({
 
 
   // Get initials and color for avatar
-  const getAvatarColor = (name: string) => {
-    const colors = [
-      'bg-blue-500', 'bg-green-500', 'bg-purple-500', 
-      'bg-orange-500', 'bg-pink-500', 'bg-teal-500'
-    ]
-    const index = name.charCodeAt(0) % colors.length
-    return colors[index]
-  }
+
 
   return (
     <div
@@ -243,7 +236,7 @@ function CommentCard({
       className={cn(
         'rounded-lg border bg-card shadow-sm transition-all duration-200 cursor-pointer',
         isActive
-          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md'
+          ? 'border-accent ring-2 ring-accent-soft shadow-md'
           : 'border-border hover:shadow-md',
         comment.resolved && 'opacity-60'
       )}
@@ -261,10 +254,7 @@ function CommentCard({
                 <Sparkles className="size-4" />
               </div>
             ) : (
-              <div className={cn(
-                'flex h-8 w-8 items-center justify-center rounded-full text-white text-sm font-medium shrink-0',
-                getAvatarColor(comment.author_name)
-              )}>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-secondary-foreground text-sm font-medium shrink-0">
                 {comment.author_name.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -307,8 +297,9 @@ function CommentCard({
               disabled={isLoading}
               className={cn(
                 'h-8 w-8',
-                comment.resolved ? 'text-green-600' : 'text-muted-foreground hover:text-foreground'
+                comment.resolved ? '' : 'text-muted-foreground hover:text-foreground'
               )}
+              style={comment.resolved ? { color: 'var(--callout-green)' } : undefined}
               title={comment.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
             >
               <Check className="size-4" />
@@ -342,7 +333,7 @@ function CommentCard({
         {/* Selected text highlight */}
         {comment.selected_text && !isEditing && (
           <div className="mt-3 -mx-1">
-            <div className="bg-yellow-100 dark:bg-yellow-900/30 px-3 py-2 rounded border-l-4 border-yellow-400">
+            <div className="bg-citron-wash px-3 py-2 rounded border-l-4 border-citron-mark">
               <p className="text-sm italic text-foreground/80 line-clamp-3">
                 &ldquo;{comment.selected_text}&rdquo;
               </p>
@@ -416,7 +407,7 @@ function CommentCard({
       {(showReplyInput || isActive) && (
         <div className="border-t border-border p-3">
           <div className="flex items-start gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-gray-600 text-xs font-medium shrink-0">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground text-xs font-medium shrink-0">
               U
             </div>
             <div className="flex-1 relative">
@@ -427,13 +418,13 @@ function CommentCard({
                 onSubmit={handleReply}
                 rows={1}
                 placeholder="Reply…  @mention, **bold**, *italic*, - lists, `code`"
-                className="w-full resize-none text-sm border border-border rounded-2xl px-4 py-2 pr-10 min-h-[2.5rem] max-h-40 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                className="w-full resize-none text-sm border border-border rounded-2xl px-4 py-2 pr-10 min-h-[2.5rem] max-h-40 focus:outline-none focus:ring-2 focus:ring-citron-signal focus:border-accent"
               />
               {replyContent.trim() && (
                 <button
                   onClick={handleReply}
                   disabled={isLoading}
-                  className="absolute right-2 bottom-2 text-blue-500 hover:text-blue-600 disabled:opacity-50"
+                  className="absolute right-2 bottom-2 text-accent hover:text-accent-deep disabled:opacity-50"
                 >
                   <Send className="size-4" />
                 </button>
@@ -511,14 +502,7 @@ function ReplyItem({
     onUpdate()
   }
 
-  const getAvatarColor = (name: string) => {
-    const colors = [
-      'bg-blue-500', 'bg-green-500', 'bg-purple-500',
-      'bg-orange-500', 'bg-pink-500', 'bg-teal-500'
-    ]
-    const index = name.charCodeAt(0) % colors.length
-    return colors[index]
-  }
+
 
   return (
     <div className={cn(
@@ -534,10 +518,7 @@ function ReplyItem({
             <Sparkles className="size-3.5" />
           </div>
         ) : (
-          <div className={cn(
-            'flex h-7 w-7 items-center justify-center rounded-full text-white text-xs font-medium shrink-0',
-            getAvatarColor(reply.author_name)
-          )}>
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-secondary-foreground text-xs font-medium shrink-0">
             {reply.author_name.slice(0, 2).toUpperCase()}
           </div>
         )}

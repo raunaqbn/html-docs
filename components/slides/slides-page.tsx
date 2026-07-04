@@ -162,7 +162,7 @@ export function SlidesPage() {
           <div className="mb-6">
             {method === 'paste' && (
               <textarea
-                className="w-full min-h-[260px] rounded-md border bg-background px-4 py-3 text-sm leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50"
+                className="w-full min-h-[260px] rounded-md border bg-background px-4 py-3 text-sm leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/30 placeholder:text-muted-foreground/50"
                 style={{ borderColor: 'var(--border)' }}
                 placeholder="Paste an outline or the content of your talk — one idea per line, sections as headings. We'll lay it out as slides."
                 value={content}
@@ -174,7 +174,7 @@ export function SlidesPage() {
               <div>
                 <input
                   type="url"
-                  className="w-full rounded-md border bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 placeholder:text-muted-foreground/50"
+                  className="w-full rounded-md border bg-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-citron-signal/30 placeholder:text-muted-foreground/50"
                   style={{ borderColor: 'var(--border)' }}
                   placeholder="https://docs.google.com/presentation/d/…"
                   value={url}

@@ -91,7 +91,7 @@ export function ChatSidebar({
               className={cn(
                 'group w-full flex items-start gap-2 px-3 py-2.5 text-left transition-colors cursor-pointer',
                 activeSessionId === session.id
-                  ? 'bg-accent/10 text-foreground'
+                  ? 'bg-accent-soft text-foreground'
                   : 'text-foreground/80 hover:bg-muted/60',
               )}
             >

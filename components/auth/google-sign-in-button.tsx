@@ -65,7 +65,7 @@ export function GoogleSignInButton({ redirectTo }: GoogleSignInButtonProps) {
         type="button"
         onClick={handleClick}
         disabled={loading}
-        className="w-full py-3 px-4 rounded-lg border border-border bg-background text-foreground font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-3"
+        className="w-full py-3 px-4 rounded-lg border border-border bg-background text-foreground font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-citron-signal focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-3"
       >
         {loading ? (
           <Loader2 className="size-4 animate-spin" />

@@ -224,7 +224,7 @@ export function ArtifactImportDialog({
                 value={htmlContent}
                 onChange={(e) => setHtmlContent(e.target.value)}
                 onPaste={handleTextareaPaste}
-                className="h-[180px] max-h-[180px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none overflow-auto"
+                className="h-[180px] max-h-[180px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
                 <div className="flex items-center justify-between">

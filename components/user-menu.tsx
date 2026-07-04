@@ -60,7 +60,7 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="flex items-center h-8 rounded-full hover:ring-2 hover:ring-accent/20 transition-all">
+        <button className="flex items-center h-8 rounded-full hover:ring-2 hover:ring-citron-signal/20 transition-all">
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
           ) : (

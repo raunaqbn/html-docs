@@ -499,7 +499,7 @@ export function ImportDialog({
                 setTitleTouched(true)
                 setTitle(e.target.value)
               }}
-              className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+              className="bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal"
             />
             {mode === 'link' && isFetchingGoogleTitle && !title && (
               <p className="text-xs text-muted-foreground">
@@ -613,7 +613,7 @@ export function ImportDialog({
                           onClick={() => setPdfImportMode('keep')}
                           className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
                             pdfImportMode === 'keep'
-                              ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                              ? 'border-accent bg-accent/5 ring-1 ring-citron-signal'
                               : 'border-border hover:border-accent/50 hover:bg-muted/50'
                           }`}
                         >
@@ -628,7 +628,7 @@ export function ImportDialog({
                           onClick={() => setPdfImportMode('convert')}
                           className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
                             pdfImportMode === 'convert'
-                              ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                              ? 'border-accent bg-accent/5 ring-1 ring-citron-signal'
                               : 'border-border hover:border-accent/50 hover:bg-muted/50'
                           }`}
                         >
@@ -683,7 +683,7 @@ Or paste screenshots and full HTML markup."
                 value={htmlContent}
                 onChange={(e) => setHtmlContent(e.target.value)}
                 onPaste={handleTextareaPaste}
-                className="h-[200px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent font-mono text-sm resize-none overflow-auto"
+                className="h-[200px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
                 <p className="text-xs text-muted-foreground">
@@ -760,7 +760,7 @@ Or paste screenshots and full HTML markup."
                       setSubmitError('')
                       setTitleTouched(false)
                     }}
-                    className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+                    className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal"
                   />
                 </div>
                 {url && detectedLinkType && (

@@ -397,20 +397,19 @@ export function LandingPage() {
                 URL, update. The link input is the secondary path;
                 document paste + .html upload tuck behind a disclosure. */}
             <div>
-              <p className="eyebrow mb-3">Publish HTML from your terminal</p>
+              <p className="eyebrow mb-3">One skill, every coding agent</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
                 The shared canvas for you and{' '}
                 <mark className="bg-citron-mark px-1 text-foreground">your agents.</mark>
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                One command turns any HTML artifact — from Claude, ChatGPT,
-                or your own editor — into a live, editable page. You publish
-                from the terminal; your team edits and comments in the browser;
-                your agent updates it over the API.
+                One command installs the skill — Claude Code, Codex, Cursor,
+                or any agent can then publish HTML, host live pages, and edit
+                them for you. No account needed to start.
               </p>
 
               <div className="space-y-3 max-w-lg">
-                {/* Primary CTA — the terminal session */}
+                {/* Primary CTA — install the skill into an agent */}
                 <div
                   className="rounded-xl p-4 font-mono text-xs leading-relaxed"
                   style={{ background: 'var(--code-bg)', color: 'var(--code-ink)' }}
@@ -418,12 +417,12 @@ export function LandingPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate">
                       <span className="opacity-50">$ </span>
-                      npx @html-docs/cli publish page.html
+                      npx @html-docs/cli install
                     </span>
                     <button
                       type="button"
                       onClick={async () => {
-                        await navigator.clipboard.writeText('npx @html-docs/cli publish page.html')
+                        await navigator.clipboard.writeText('npx @html-docs/cli install')
                         setHeroCmdCopied(true)
                         setTimeout(() => setHeroCmdCopied(false), 1500)
                       }}
@@ -437,20 +436,11 @@ export function LandingPage() {
                       )}
                     </button>
                   </div>
-                  <div className="opacity-60">
-                    → https://html-docs.com/site/
-                    <span className="px-0.5 font-semibold" style={{ background: 'var(--citron-mark)', color: 'var(--code-bg)' }}>q3-plan</span>
-                    {' '}· live
-                  </div>
-                  <div className="mt-2">
-                    <span className="opacity-50">$ </span>
-                    npx @html-docs/cli update q3-plan page.html
-                  </div>
-                  <div className="opacity-60">→ updated · rev 2 · your team sees it instantly</div>
+                  <div className="opacity-60">→ configured claude-code, cursor, codex</div>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="text-muted-foreground">
-                    No account to start · no hosting · agents authenticate with one API key
+                    Or publish yourself: <code className="font-semibold" style={{ color: 'var(--foreground)' }}>npx @html-docs/cli publish page.html</code>
                   </span>
                   <Link href="/developers" className="shrink-0 font-medium text-accent hover:text-accent-deep hover:underline">
                     CLI &amp; API docs →
@@ -476,7 +466,7 @@ export function LandingPage() {
                         setHeroLinkError('')
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') handleHeroLinkImport() }}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-background border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-background border border-border text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-citron-signal"
                     />
                   </div>
                   <button
@@ -524,7 +514,7 @@ export function LandingPage() {
                           value={heroHtml}
                           onChange={(e) => setHeroHtml(e.target.value)}
                           onPaste={handleHeroContentPaste}
-                          className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent font-mono"
+                          className="w-full pl-10 pr-4 py-2 rounded-lg bg-muted/50 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-citron-signal font-mono"
                         />
                       </div>
                       <button
@@ -604,7 +594,7 @@ export function LandingPage() {
                     named cursor sitting next to it. */}
                 <div className="p-6 bg-white relative">
                   <div className="space-y-3">
-                    <h3 className="font-serif text-lg font-semibold text-foreground rounded ring-1 ring-accent/30 ring-offset-2 ring-offset-white px-1 -mx-1">
+                    <h3 className="font-serif text-lg font-semibold text-foreground rounded ring-1 ring-citron-signal/30 ring-offset-2 ring-offset-white px-1 -mx-1">
                       Q3 product launch
                     </h3>
                     <p className="text-xs text-foreground/80 leading-relaxed rounded px-1 -mx-1">

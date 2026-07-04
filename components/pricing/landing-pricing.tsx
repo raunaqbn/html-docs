@@ -27,7 +27,7 @@ export function LandingPricing() {
             <div
               key={tier.name}
               className={`relative flex flex-col rounded-2xl border bg-card p-5 ${
-                tier.highlight ? 'border-accent ring-1 ring-accent' : 'border-border'
+                tier.highlight ? 'border-accent' : 'border-border'
               }`}
             >
               {tier.badge && (

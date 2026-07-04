@@ -74,7 +74,7 @@ export function DocumentsList({ initialDocuments, enableMove = false }: Document
             placeholder="Search pages..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent"
+            className="pl-10 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal"
           />
         </div>
       </div>

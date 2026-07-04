@@ -810,7 +810,7 @@ export function ChatPanel({
               }}
               placeholder="Ask Docsmith anything… Type @ or + to attach"
               rows={2}
-              className="w-full resize-none text-sm border border-border rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+              className="w-full resize-none text-sm border border-border rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-citron-signal/20 focus:border-accent"
             />
             {/* + attachment menu button inside textarea */}
             <div className="absolute right-1.5 bottom-1.5">

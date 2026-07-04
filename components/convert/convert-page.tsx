@@ -644,7 +644,7 @@ export function ConvertPage() {
                 <div className="relative">
                   <textarea
                     id="convert-input"
-                    className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-accent/20 placeholder:text-muted-foreground/40"
+                    className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/20 placeholder:text-muted-foreground/40"
                     style={{ borderColor: 'var(--border)', minHeight: '680px' }}
                     placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
                     value={content}
@@ -743,7 +743,7 @@ export function ConvertPage() {
                       Template
                     </label>
                     <select
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20"
+                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-citron-signal/20"
                       style={{ borderColor: 'var(--border)' }}
                       value={template}
                       onChange={(e) => setTemplate(e.target.value as BeautifyTemplateId)}
@@ -763,7 +763,7 @@ export function ConvertPage() {
                       Instructions
                     </label>
                     <textarea
-                      className="w-full min-h-[80px] rounded-lg border bg-background px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-accent/20 placeholder:text-muted-foreground/40"
+                      className="w-full min-h-[80px] rounded-lg border bg-background px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/20 placeholder:text-muted-foreground/40"
                       style={{ borderColor: 'var(--border)' }}
                       placeholder='e.g. "Make it a slide deck" or "Summarize as a one-pager"'
                       value={customPrompt}

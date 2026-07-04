@@ -122,17 +122,16 @@ export function ApiKeysManager({ initialKeys }: ApiKeysManagerProps) {
 
       {/* One-time plaintext reveal */}
       {freshKey && (
-        <div
-          className="rounded-xl border border-accent/40 bg-accent-soft/40 p-5"
-          style={{}}
-        >
-          <h2 className="mb-1 text-sm font-semibold">Copy your new key now</h2>
+        <div className="rounded-xl border border-accent bg-accent-soft p-5">
+          <h2 className="mb-1 text-xs font-bold uppercase tracking-wide text-foreground">
+            Copy now — shown once
+          </h2>
           <p className="mb-3 text-xs text-muted-foreground">
             This is the only time the full key is shown. Store it somewhere
             safe — you can&apos;t retrieve it again.
           </p>
           <div className="flex items-center gap-2">
-            <code className="flex-1 overflow-x-auto rounded-lg bg-background px-3 py-2 font-mono text-sm">
+            <code className="flex-1 overflow-x-auto rounded bg-citron-mark px-2 py-1 font-mono text-sm text-foreground">
               {freshKey}
             </code>
             <Button variant="outline" size="sm" onClick={handleCopy}>

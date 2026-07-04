@@ -437,7 +437,7 @@ export function GenerateAiDialog({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     disabled={isLoading}
-                    className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm"
+                    className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal text-sm"
                   />
                 </div>
 
@@ -450,7 +450,7 @@ export function GenerateAiDialog({
                       value={prompt}
                       onChange={(e) => setPrompt(e.target.value)}
                       disabled={isLoading}
-                      className="min-h-[96px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-[13px] leading-relaxed resize-y overflow-auto pr-20"
+                      className="min-h-[96px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal text-[13px] leading-relaxed resize-y overflow-auto pr-20"
                     />
                     {!isLoading && (
                       <button
@@ -553,7 +553,7 @@ export function GenerateAiDialog({
                         value={pasteTitle}
                         onChange={(e) => setPasteTitle(e.target.value)}
                         disabled={pasteLoading}
-                        className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-accent text-sm"
+                        className="h-[34px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal text-sm"
                       />
                     </div>
 
@@ -565,7 +565,7 @@ export function GenerateAiDialog({
                         value={pasteHtml}
                         onChange={(e) => setPasteHtml(e.target.value)}
                         disabled={pasteLoading}
-                        className="w-full min-h-[220px] rounded-lg bg-muted/50 border-0 px-3 py-2.5 text-[13px] leading-relaxed resize-y overflow-auto outline-none ring-0 focus-visible:ring-1 focus-visible:ring-accent"
+                        className="w-full min-h-[220px] rounded-lg bg-muted/50 border-0 px-3 py-2.5 text-[13px] leading-relaxed resize-y overflow-auto outline-none ring-0 focus-visible:ring-1 focus-visible:ring-citron-signal"
                         style={{ fontFamily: "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace" }}
                       />
                       {pasteHtml.trim() && (
@@ -663,7 +663,7 @@ export function GenerateAiDialog({
                       }
                     }}
                     placeholder="Type your answer..."
-                    className="min-h-[100px] text-sm bg-muted/30 border border-border focus-visible:ring-1 focus-visible:ring-accent resize-none rounded-xl px-4 py-3"
+                    className="min-h-[100px] text-sm bg-muted/30 border border-border focus-visible:ring-1 focus-visible:ring-citron-signal resize-none rounded-xl px-4 py-3"
                   />
                 </div>
 

@@ -125,7 +125,7 @@ export function RequestAccessPage({
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Why do you need access?"
                   rows={3}
-                  className="mt-1.5 w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+                  className="mt-1.5 w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-citron-signal/20 focus:border-accent"
                   style={{ borderColor: 'var(--border)' }}
                   disabled={status === 'sending'}
                 />

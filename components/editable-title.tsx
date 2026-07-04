@@ -179,7 +179,7 @@ export const EditableTitle = forwardRef<EditableTitleHandle, EditableTitleProps>
         onClick={(e) => e.stopPropagation()}
         className={
           className +
-          ' bg-transparent border-0 outline-none ring-1 ring-accent rounded-sm px-1 -mx-1 w-full min-w-0' +
+          ' bg-transparent border-0 outline-none ring-1 ring-citron-signal rounded-sm px-1 -mx-1 w-full min-w-0' +
           (saving ? ' opacity-60' : '')
         }
       />

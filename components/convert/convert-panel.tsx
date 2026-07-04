@@ -218,7 +218,7 @@ export function ConvertPanel({
               }}
               placeholder="Paste HTML, Markdown, or plain text here…"
               rows={8}
-              className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent"
+              className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-citron-signal/20 focus:border-accent"
               style={{ borderColor: 'var(--border)' }}
               disabled={isConverting}
             />

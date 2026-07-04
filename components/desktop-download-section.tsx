@@ -89,7 +89,7 @@ function PlatformCard({
   return (
     <div
       className={`flex flex-col rounded-lg border bg-card/70 p-5 ${
-        isDetected ? 'ring-2 ring-accent/40' : ''
+        isDetected ? 'ring-2 ring-citron-signal/40' : ''
       }`}
       style={{ borderColor: 'var(--border)' }}
     >

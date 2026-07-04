@@ -53,7 +53,7 @@ export function LoginForm() {
           </Link>
           <Link
             href={signUpHref}
-            className="px-4 py-2 rounded-full bg-accent text-accent-foreground text-sm font-medium hover:bg-accent-deep transition-colors"
+            className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
           >
             Sign up
           </Link>
@@ -99,7 +99,7 @@ export function LoginForm() {
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
-                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-citron-signal focus:border-transparent transition-all"
                 />
               </div>
 
@@ -115,7 +115,7 @@ export function LoginForm() {
                   placeholder="Your password"
                   required
                   autoComplete="current-password"
-                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-citron-signal focus:border-transparent transition-all"
                 />
               </div>
 
@@ -128,7 +128,7 @@ export function LoginForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent-deep focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent-deep focus:outline-none focus:ring-2 focus:ring-citron-signal focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
                   <>
@@ -144,7 +144,7 @@ export function LoginForm() {
 
           <p className="text-center mt-6 text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
-            <Link href={signUpHref} className="text-accent font-medium hover:underline">
+            <Link href={signUpHref} className="rounded bg-accent-soft px-1 font-semibold text-foreground">
               Sign up
             </Link>
           </p>

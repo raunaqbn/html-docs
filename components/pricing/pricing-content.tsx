@@ -67,7 +67,7 @@ export function PricingContent() {
       <section className="mx-auto max-w-4xl px-6 pt-16 pb-10 text-center">
         <p className="eyebrow mb-3">Pricing</p>
         <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">
-          Publish HTML from your command line.
+          Publish HTML from your <mark className="bg-citron-mark px-1 text-foreground">command line.</mark>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
           One command, a live URL in seconds — no hosting, no setup. Start free,
@@ -82,7 +82,7 @@ export function PricingContent() {
           <Terminal className="size-4 shrink-0 text-accent" />
           <span className="flex-1 truncate">npx @html-docs/cli publish page.html</span>
           {copied ? (
-            <Check className="size-4 shrink-0 text-emerald-600" />
+            <Check className="size-4 shrink-0" style={{ color: 'var(--callout-green)' }} />
           ) : (
             <Copy className="size-4 shrink-0 text-muted-foreground group-hover:text-accent" />
           )}
@@ -96,7 +96,7 @@ export function PricingContent() {
               onClick={() => setBilling(b)}
               className={`rounded-full px-4 py-1.5 font-medium transition-colors ${
                 billing === b
-                  ? 'bg-accent text-accent-foreground'
+                  ? 'bg-accent-soft text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -115,15 +115,15 @@ export function PricingContent() {
           <div
             key={tier.name}
             className={`relative flex flex-col rounded-2xl border bg-card p-6 shadow-sm ${
-              tier.highlight ? 'border-accent ring-1 ring-accent' : 'border-border'
+              tier.highlight ? 'border-accent' : 'border-border'
             }`}
           >
             {tier.badge && (
-              <span
-                className="absolute -top-3 left-6 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                style={{ background: 'var(--accent-soft)', color: 'var(--accent-deep)' }}
-              >
+              <span className="absolute -top-3 left-6 flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-foreground">
                 {tier.badge}
+                {tier.highlight && (
+                  <span className="size-1.5 rounded-full" style={{ background: 'var(--citron-signal)' }} />
+                )}
               </span>
             )}
             <h3 className="font-serif text-xl">{tier.name}</h3>
@@ -196,7 +196,7 @@ export function PricingContent() {
                 className="relative rounded-xl border border-border p-4 text-center"
               >
                 {t.badge && (
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-foreground">
                     {t.badge}
                   </span>
                 )}
@@ -234,27 +234,28 @@ export function PricingContent() {
           ))}
         </div>
 
-        <div className="mt-12 rounded-2xl border border-accent bg-accent/5 p-8 text-center">
-          <h2 className="font-serif text-2xl">Your next page is one command away.</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
-            Paste HTML or point your agent at it and get a live URL in seconds.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/developers"
-              className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground hover:bg-accent-deep"
-            >
-              Start publishing free
-            </Link>
-            <Link
-              href="/agents"
-              className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:bg-secondary"
-            >
-              Connect your agent
-            </Link>
-          </div>
+        <div
+          className="mt-12 rounded-2xl p-6 sm:flex sm:items-center sm:justify-between sm:gap-4"
+          style={{ background: 'var(--code-bg)', color: 'var(--code-ink)' }}
+        >
+          <p className="font-serif text-lg">Your next page is one command away.</p>
+          <code className="mt-3 block font-mono text-sm opacity-70 sm:mt-0">
+            $ npx @html-docs/cli publish page.html
+          </code>
         </div>
       </section>
+
+      <footer className="border-t" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">HTML Docs</span>
+          <Link href="/create" className="hover:text-foreground">Create</Link>
+          <Link href="/convert" className="hover:text-foreground">Convert</Link>
+          <Link href="/slides" className="hover:text-foreground">Slides</Link>
+          <Link href="/developers" className="hover:text-foreground">Developers</Link>
+          <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
+          <span className="ml-auto">API reference · v1</span>
+        </div>
+      </footer>
     </main>
   )
 }

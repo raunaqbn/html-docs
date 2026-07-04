@@ -442,7 +442,7 @@ export function BeautifyDocumentDialog({
                     disabled={busy}
                     className={`group relative rounded-xl border-2 transition-all text-left overflow-hidden ${
                       isSelected
-                        ? 'border-accent ring-2 ring-accent/20 shadow-md'
+                        ? 'border-accent ring-2 ring-citron-signal/20 shadow-md'
                         : 'border-border hover:border-foreground/20 hover:shadow-sm'
                     }`}
                   >

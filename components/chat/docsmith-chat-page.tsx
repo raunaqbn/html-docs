@@ -51,6 +51,7 @@ import {
   type ChatSessionMessage,
 } from '@/lib/actions/chat-sessions'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
+import { AppNav } from '@/components/app-nav'
 import { DocPreviewPane } from '@/components/chat/doc-preview-pane'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
@@ -529,8 +530,8 @@ export function DocsmithChatPage() {
             className={cn(
               'w-full resize-none text-sm rounded-xl px-4 py-3 pr-20 focus:outline-none transition-all',
               hasMessages
-                ? 'border border-border focus:ring-2 focus:ring-accent/20 focus:border-accent'
-                : 'border-2 border-border bg-card shadow-md focus:ring-2 focus:ring-accent/30 focus:border-accent focus:shadow-lg',
+                ? 'border border-border focus:ring-2 focus:ring-citron-signal/20 focus:border-accent'
+                : 'border-2 border-border bg-card shadow-md focus:ring-2 focus:ring-citron-signal/30 focus:border-accent focus:shadow-lg',
             )}
             style={{ minHeight: hasMessages ? '48px' : '56px' }}
           />
@@ -692,29 +693,30 @@ export function DocsmithChatPage() {
   )
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Sidebar */}
-      {sidebarOpen && (
-        <div className="shrink-0 w-64 h-full">
-          <ChatSidebar
-            activeSessionId={sessionId}
-            onSelectSession={handleSelectSession}
-            onNewChat={handleNewChat}
-            refreshKey={sidebarRefreshKey}
-          />
-        </div>
-      )}
+    <div className="flex h-screen flex-col bg-background">
+      <AppNav />
+      <div className="flex flex-1 min-h-0">
+        {/* Sidebar */}
+        {sidebarOpen && (
+          <div className="shrink-0 w-64 h-full">
+            <ChatSidebar
+              activeSessionId={sessionId}
+              onSelectSession={handleSelectSession}
+              onNewChat={handleNewChat}
+              refreshKey={sidebarRefreshKey}
+            />
+          </div>
+        )}
 
-      {/* Main area -- splits into chat + preview when a doc is previewed */}
-      <div className={cn('flex-1 flex min-w-0', previewDoc ? 'flex-row' : 'flex-col')}>
-        {/* Chat column */}
-        <div className={cn(
-          'flex flex-col min-w-0',
-          previewDoc ? 'w-1/2 shrink-0' : 'flex-1',
-        )}>
-          {/* Header */}
-          <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-            <div className="flex items-center gap-3">
+        {/* Main area -- splits into chat + preview when a doc is previewed */}
+        <div className={cn('flex-1 flex min-w-0', previewDoc ? 'flex-row' : 'flex-col')}>
+          {/* Chat column */}
+          <div className={cn(
+            'flex flex-col min-w-0',
+            previewDoc ? 'w-1/2 shrink-0' : 'flex-1',
+          )}>
+            {/* Header */}
+            <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
               <button
                 onClick={() => setSidebarOpen((v) => !v)}
                 className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
@@ -726,35 +728,32 @@ export function DocsmithChatPage() {
                   <PanelLeft className="size-4 text-muted-foreground" />
                 )}
               </button>
-              <a href="/documents" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                Library
-              </a>
-            </div>
-            {hasMessages && (
-              <button
-                onClick={handleNewChat}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus className="size-3" />
-                New chat
-              </button>
-            )}
-          </header>
+              {hasMessages && (
+                <button
+                  onClick={handleNewChat}
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="size-3" />
+                  New chat
+                </button>
+              )}
+            </header>
 
-          {/* Chat content */}
-          {chatContent}
-        </div>
-
-        {/* Document preview pane */}
-        {previewDoc && (
-          <div className="w-1/2 shrink-0 h-full">
-            <DocPreviewPane
-              title={previewDoc.title}
-              html={previewDoc.html}
-              onClose={() => setPreviewDoc(null)}
-            />
+            {/* Chat content */}
+            {chatContent}
           </div>
-        )}
+
+          {/* Document preview pane */}
+          {previewDoc && (
+            <div className="w-1/2 shrink-0 h-full">
+              <DocPreviewPane
+                title={previewDoc.title}
+                html={previewDoc.html}
+                onClose={() => setPreviewDoc(null)}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {dialogs}
@@ -940,7 +939,7 @@ function CreateDocumentCard({
           <span className="text-sm font-semibold">{input.title}</span>
         </div>
         {accepted && (
-          <span className="text-xs text-green-600 flex items-center gap-1">
+          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--callout-green)' }}>
             <Check className="size-3" />
             Created
           </span>
