@@ -51,66 +51,93 @@ function feedHtml(activity) {
   return `<div class="cv-feed">${rows}</div>`;
 }
 
+const CHECK_SVG = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="8.5,2 4.5,8 1.5,5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function stepFlowHtml(steps) {
+  // steps: [{status:"done"|"doing"|"todo", text:string}]
+  return `<div class="pf-wrap">${steps.map(({status, text}, i) => {
+    const isLast = i === steps.length - 1;
+    const dot = status === "done"
+      ? `<div class="pf-dot done">${CHECK_SVG}</div>`
+      : `<div class="pf-dot ${status}"></div>`;
+    const line = isLast ? "" : `<div class="pf-line"></div>`;
+    return `<div class="pf-step"><div class="pf-mcol">${dot}${line}</div><div class="pf-body"><p class="pf-text ${status}">${esc(text)}</p></div></div>`;
+  }).join("")}</div>`;
+}
+
 function planHtmlFromTodos(todos) {
-  const cls = { completed: "done", in_progress: "doing", pending: "todo" };
-  const items = todos
-    .map((t) => `<li class="${cls[t.status] || "todo"}">${esc(t.content || t.subject || "")}</li>`)
-    .join("");
-  return `<ul class="cv-plan">${items}</ul>`;
+  const statusMap = { completed: "done", in_progress: "doing", pending: "todo" };
+  const steps = todos.map((t) => ({
+    status: statusMap[t.status] || "todo",
+    text: t.content || t.subject || "",
+  }));
+  return stepFlowHtml(steps);
 }
 
 function planHtmlFromTasks(tasks) {
   const order = { in_progress: 0, pending: 1, completed: 2 };
-  const cls = { completed: "done", in_progress: "doing", pending: "todo" };
-  const items = Object.values(tasks)
+  const statusMap = { completed: "done", in_progress: "doing", pending: "todo" };
+  const steps = Object.values(tasks)
     .sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3))
-    .map((t) => `<li class="${cls[t.status] || "todo"}">${esc(t.subject)}</li>`)
-    .join("");
-  return items ? `<ul class="cv-plan">${items}</ul>` : "";
+    .map((t) => ({ status: statusMap[t.status] || "todo", text: t.subject }));
+  return steps.length ? stepFlowHtml(steps) : "";
 }
 
-// Simple markdown → HTML for plan files (headings, bold, italic, lists, code blocks)
+// Markdown → rich HTML for plan files. Uses the stage card's typography classes.
 function mdToHtml(md) {
   const lines = md.split("\n");
   const out = [];
   let inCode = false;
   let inList = false;
+  let inOrderedList = false;
+
+  const inline = (s) =>
+    s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+     .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
+     .replace(/__(.+?)__/g,"<strong>$1</strong>")
+     .replace(/\*(.+?)\*/g,"<em>$1</em>")
+     .replace(/_(.+?)_/g,"<em>$1</em>")
+     .replace(/`(.+?)`/g,"<code>$1</code>");
+
+  const closeList = () => {
+    if (inList) { out.push("</ul>"); inList = false; }
+    if (inOrderedList) { out.push("</ol>"); inOrderedList = false; }
+  };
 
   for (const raw of lines) {
     if (raw.startsWith("```")) {
-      if (inList) { out.push("</ul>"); inList = false; }
+      closeList();
       if (inCode) { out.push("</code></pre>"); inCode = false; }
       else { out.push("<pre><code>"); inCode = true; }
       continue;
     }
     if (inCode) { out.push(esc(raw)); continue; }
 
-    const line = raw
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*(.+?)\*/g, "<em>$1</em>")
-      .replace(/`(.+?)`/g, "<code>$1</code>");
-
-    if (/^### /.test(raw)) {
-      if (inList) { out.push("</ul>"); inList = false; }
-      out.push(`<h4>${line.slice(4)}</h4>`);
+    if (/^#{4,} /.test(raw)) {
+      closeList(); out.push(`<h4>${inline(raw.replace(/^#{4,} /,""))}</h4>`);
+    } else if (/^### /.test(raw)) {
+      closeList(); out.push(`<h4>${inline(raw.slice(4))}</h4>`);
     } else if (/^## /.test(raw)) {
-      if (inList) { out.push("</ul>"); inList = false; }
-      out.push(`<h3>${line.slice(3)}</h3>`);
+      closeList(); out.push(`<h3>${inline(raw.slice(3))}</h3>`);
     } else if (/^# /.test(raw)) {
+      closeList(); out.push(`<h2>${inline(raw.slice(2))}</h2>`);
+    } else if (/^\d+\. /.test(raw)) {
       if (inList) { out.push("</ul>"); inList = false; }
-      out.push(`<h2>${line.slice(2)}</h2>`);
+      if (!inOrderedList) { out.push("<ol>"); inOrderedList = true; }
+      out.push(`<li>${inline(raw.replace(/^\d+\. /,""))}</li>`);
     } else if (/^[-*] /.test(raw)) {
+      if (inOrderedList) { out.push("</ol>"); inOrderedList = false; }
       if (!inList) { out.push("<ul>"); inList = true; }
-      out.push(`<li>${line.slice(2)}</li>`);
+      out.push(`<li>${inline(raw.slice(2))}</li>`);
+    } else if (/^---+$/.test(raw.trim())) {
+      closeList(); out.push("<hr>");
     } else if (raw.trim() === "") {
-      if (inList) { out.push("</ul>"); inList = false; }
-      out.push("");
+      closeList();
     } else {
-      if (inList) { out.push("</ul>"); inList = false; }
-      out.push(`<p>${line}</p>`);
+      closeList(); out.push(`<p>${inline(raw)}</p>`);
     }
   }
-  if (inList) out.push("</ul>");
+  closeList();
   if (inCode) out.push("</code></pre>");
   return out.join("\n");
 }
@@ -119,7 +146,8 @@ function planFileHtml(filePath) {
   try {
     const md = readFileSync(filePath, "utf8");
     const name = filePath.split("/").pop().replace(".md", "");
-    return `<div class="cv-plan-doc"><p class="cv-eyebrow">Plan · ${esc(name)}</p>${mdToHtml(md)}</div>`;
+    // Derive a nice label from slug (e.g. "jaunty-jingling-chipmunk" → keep as-is)
+    return `<div class="cv-plan-doc"><p class="cv-eyebrow">Plan mode · ${esc(name)}</p>${mdToHtml(md)}</div>`;
   } catch {
     return "";
   }

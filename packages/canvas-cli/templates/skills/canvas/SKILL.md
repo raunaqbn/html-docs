@@ -3,59 +3,58 @@ name: canvas
 description: Render deliverables into this session's live Session Canvas doc. Use when session context includes a "Session Canvas" block and you produce a plan, architecture sketch, findings, comparison, or wrap-up summary — or when steering feedback from the canvas asks for changes to it.
 ---
 
-# Session Canvas — rendering deliverables
+# Session Canvas — rendering beautiful deliverables
 
-This session has a live companion doc (the "Session Canvas"). Hooks already keep
-its status, plan, activity, and diff regions fresh — **do not touch those**. Your
-job is the two regions hooks can't write intelligently:
+This session has a live companion doc. Hooks keep the sidebar regions (status,
+plan, activity, diff) fresh automatically. **Your job is the two regions that
+need real intelligence:**
 
-- **`stage`** — the deliverable the session is producing right now
-- **`debrief`** — the wrap-up summary when the work is done
+- **`stage`** — the hero panel. What the user sees when they open the canvas.
+  Make it beautiful. Replace it with the current deliverable each time.
+- **`debrief`** — wrap-up card written once at the end of the session.
 
-The session-start context gives you `doc_id`, `token`, the API base, and the
-region-key map. To write a region:
+Region keys and the curl command are in the session-start context. To write HTML:
 
 ```bash
-curl -sS -X PATCH '<api>/api/v1/docs/<doc_id>/regions/<region_key>' \
+# Write JSON body to a temp file to avoid shell quoting issues:
+cat > /tmp/cv-stage.json <<'ENDJSON'
+{"content":"<your html here>"}
+ENDJSON
+curl -sS -X PATCH '<api>/api/v1/docs/<doc_id>/regions/<stage_key>' \
   -H 'x-doc-token: <token>' -H 'Content-Type: application/json' \
-  -d '{"content":"<compact html>"}'
+  --data-binary @/tmp/cv-stage.json
 ```
-
-Tip: for HTML with quotes, write the JSON body to a temp file and use `--data-binary @file`.
 
 ## When to update the stage
 
-Update `stage` when you produce something a viewer would want to *see* rather
-than scroll terminal output for:
+Update it whenever the user would want to *see* progress rather than read terminal output:
 
-- An implementation plan (mirror it when entering/finishing plan mode)
-- An architecture or flow sketch (styled HTML/CSS boxes, no images)
-- Findings from an investigation, a comparison table, research results
-- A summary of a large diff before committing
+- **Entering plan mode** — render the plan as a beautiful visual (steps, context, diagram)
+- **Architecture sketch** — draw the system as an SVG flow, not prose
+- **Findings from an investigation** — a structured card with key facts, evidence, recommendation
+- **Before a large commit** — summary of what changed and why
+- **On debrief** — write the `debrief` region too
 
-Don't update it for routine edits, quick answers, or mid-task noise. Replace the
-whole region each time — it represents the *current* deliverable, not a log.
+Don't update it for routine edits or quick answers.
 
-## When to write the debrief
+## Always draw, never describe
 
-When the task wraps up (before your final chat message), write `debrief`: what
-changed and why, decisions taken, open questions, next steps. 3–8 short lines of
-HTML. If you never write it, the Stop hook stamps a minimal auto-summary instead.
+When the content has structure (steps, flows, layers, comparisons), render it as a diagram.
+The canvas stylesheet provides helpers AND inline SVG works perfectly.
 
-## Draw, don't describe
-
-Whenever the stage content involves **structure** — a system, a flow, a
-before/after, a decision, dependencies — render it as a diagram, not prose.
-The template stylesheet ships helpers so a diagram costs three lines:
+### Option A — CSS helpers (simple flows)
 
 ```html
-<!-- horizontal flow -->
+<!-- Horizontal flow -->
 <div class="cv-flow">
-  <span class="cv-fbox">Browser</span><span class="cv-farrow">→</span>
-  <span class="cv-fbox hot">middleware (new)</span><span class="cv-farrow">→</span>
+  <span class="cv-fbox">Browser</span>
+  <span class="cv-farrow">→</span>
+  <span class="cv-fbox hot">middleware (new)</span>
+  <span class="cv-farrow">→</span>
   <span class="cv-fbox">Supabase</span>
 </div>
-<!-- vertical stack (layers, pipelines) -->
+
+<!-- Vertical stack (layers / pipeline) -->
 <div class="cv-stack">
   <span class="cv-fbox">API route</span>
   <span class="cv-fbox hot">auth guard</span>
@@ -63,38 +62,132 @@ The template stylesheet ships helpers so a diagram costs three lines:
 </div>
 ```
 
-Rules: `hot` marks the element under discussion (the one accent — use it on at
-most 1–2 boxes); label every arrow with a `<span class="cv-flabel">` beneath it
-when the edge isn't obvious; ≤ 7 boxes per diagram (split into two diagrams
-instead); prose goes under the diagram, not inside boxes. For anything richer
-(matrices, timelines), hand-roll compact HTML/CSS in the same monochrome+accent
-language — never ASCII art, never images.
+Rules: `hot` = element under discussion (at most 1–2 per diagram); `done` = completed;
+labels on arrows via `<span class="cv-flabel">label</span>` beneath the arrow.
 
-## Style contract
+### Option B — inline SVG (richer diagrams, preferred for plans and architecture)
 
-The canvas is the "quiet system": flat paper background, ink text, ONE clay
-accent (`#BC5B3C`), hairline rules, no shadows, radius ≤ 4px. The template's
-stylesheet already defines helpers you should reuse:
+Use a standard arrowhead marker and the canvas color palette:
 
-- `<ul class="cv-plan"><li class="done|doing|todo">…</li></ul>` — checklists
-- `<p class="cv-diff">` with `<span class="add">+N</span> <span class="del">−N</span>`
-- Serif headings come free inside the stage (`.cv-stage h2/h3`)
+```html
+<svg viewBox="0 0 540 100" style="width:100%;max-width:540px;margin:16px 0;display:block;overflow:visible">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#8A857C"/>
+    </marker>
+  </defs>
+  <!-- Neutral box -->
+  <rect x="0" y="30" width="100" height="40" rx="6"
+        fill="#FAF8F3" stroke="#8A857C" stroke-width="1.5"/>
+  <text x="50" y="54" text-anchor="middle"
+        font-size="12" font-family="system-ui,-apple-system" fill="#4A4540">Browser</text>
+  <!-- Arrow -->
+  <line x1="100" y1="50" x2="180" y2="50"
+        stroke="#8A857C" stroke-width="1.5" marker-end="url(#ah)"/>
+  <!-- Accent box (the thing being discussed) -->
+  <rect x="180" y="30" width="160" height="40" rx="6"
+        fill="#F4E8E3" stroke="#BC5B3C" stroke-width="2"/>
+  <text x="260" y="51" text-anchor="middle"
+        font-size="12" font-family="system-ui,-apple-system" fill="#BC5B3C" font-weight="600">canvas hooks</text>
+  <text x="260" y="64" text-anchor="middle"
+        font-size="10" font-family="system-ui,-apple-system" fill="#BC5B3C">(new)</text>
+  <!-- Arrow -->
+  <line x1="340" y1="50" x2="420" y2="50"
+        stroke="#8A857C" stroke-width="1.5" marker-end="url(#ah)"/>
+  <!-- Neutral box -->
+  <rect x="420" y="30" width="120" height="40" rx="6"
+        fill="#FAF8F3" stroke="#8A857C" stroke-width="1.5"/>
+  <text x="480" y="54" text-anchor="middle"
+        font-size="12" font-family="system-ui,-apple-system" fill="#4A4540">html-docs API</text>
+</svg>
+<p style="font-size:13px;color:#4A4540">The canvas hooks sit between Claude Code and the html-docs API, streaming tool events and plan state as live region patches.</p>
+```
 
-Keep stage HTML self-contained (inline styles beyond the helpers), compact
-(< 100 KB), with no external assets and no `<script>`. Escape user/code content.
+**SVG rules:**
+- Always define the arrowhead marker with `id="ah"` — reuse across multiple arrows
+- `viewBox` should match your content with ~10px padding on each side
+- Use `style="width:100%;max-width:…px"` so it scales on narrow viewports
+- Color palette: neutral fill `#FAF8F3`, neutral stroke `#8A857C`, ink text `#4A4540`;
+  accent fill `#F4E8E3`, accent stroke `#BC5B3C`, accent text `#BC5B3C`;
+  done/green fill `#E2EFE8`, done stroke `#3B8456`
+- Label every box; label every non-obvious arrow with a `<text>` element near the midpoint
+- ≤ 8 boxes per SVG — split into two diagrams instead
 
-## Steering comments & canvas chat
+### Plan visualization (plan mode)
 
-Viewer feedback arrives two ways, both automatic: mid-turn (injected as context
-within ~15s via the activity hook) and at turn end (the Stop hook blocks with
-the contents). Both resolve the comments as acknowledgment and mirror them into
-the doc's Conversation section — the composer on the canvas is just a comment
-under the hood. When you act on feedback, reflect the change on the canvas, and
-if it needs an answer, reply on the doc:
+When entering plan mode or summarizing a plan, the stage should show the plan as a
+structured card — not just prose. Structure:
+
+```html
+<div style="max-width:560px">
+  <h2>Plan title</h2>
+  <p style="color:#4A4540;font-size:14px;margin-bottom:20px">One-sentence framing of the goal.</p>
+
+  <h3>Steps</h3>
+  <!-- SVG flow of the key phases -->
+  <svg viewBox="0 0 400 60" style="width:100%;max-width:400px;margin:12px 0 20px;display:block">
+    … phase boxes with arrows …
+  </svg>
+
+  <h3>Context</h3>
+  <ul>
+    <li><strong>Constraint:</strong> …</li>
+    <li><strong>Key file:</strong> <code>path/to/file.ts</code></li>
+  </ul>
+
+  <h3>Open questions</h3>
+  <ul>
+    <li>…</li>
+  </ul>
+</div>
+```
+
+### Debrief visualization
+
+A good debrief card answers: what was done, what changed in the repo, and what's next.
+
+```html
+<div style="max-width:540px">
+  <h2>Session debrief</h2>
+  <p style="color:#4A4540;font-size:14px">One-sentence summary of the work done.</p>
+
+  <h3>What changed</h3>
+  <div class="cv-flow">
+    <span class="cv-fbox done">files edited</span>
+    <span class="cv-farrow">→</span>
+    <span class="cv-fbox done">committed</span>
+    <span class="cv-farrow">→</span>
+    <span class="cv-fbox hot">pushed</span>
+  </div>
+  <ul>
+    <li>Key change 1</li>
+    <li>Key change 2</li>
+  </ul>
+
+  <h3>Next steps</h3>
+  <ul>
+    <li>…</li>
+  </ul>
+</div>
+```
+
+## Steering comments & composer
+
+Viewer feedback arrives automatically (mid-turn and at turn boundaries).
+When you act on feedback, reflect the change on the stage, and reply on the doc:
 
 ```bash
 curl -sS -X POST '<api>/api/v1/docs/<doc_id>/comments' \
-  -H 'x-doc-token: <token>' -H 'x-agent-name: Session Canvas' \
+  -H 'x-doc-token: <token>' \
+  -H 'x-agent-name: Session Canvas' \
   -H 'Content-Type: application/json' \
   -d '{"content":"<your reply>","parent_id":"<comment id>"}'
 ```
+
+## Style contract
+
+The canvas uses the "quiet system" design language. The stage card already has all
+the typography styles you need — just write semantic HTML inside it. Don't add
+background colors, borders, or shadows to content elements (the card is the container).
+Keep stage HTML under 150 KB, no external assets, no `<script>` tags.

@@ -60,10 +60,18 @@ async function main() {
     updateFleet(dir, sessionId, { status: "idle", step: "awaiting input" }),
   ];
   if (!state.debriefWritten) {
+    const ts = new Date().toISOString().slice(0, 16).replace("T", " ");
+    const tools = (state.activity || []).map((a) => a.tool).filter(Boolean);
+    const uniq = [...new Set(tools)];
     patches.push(patchRegion(
       state,
       "debrief",
-      `<p style="font-size:13.5px;color:#55514B">Turn ended ${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${esc(shortstat)} · ${events} recent tool events. Use the composer below to steer the next turn.</p>`
+      `<div class="cv-debrief">` +
+      `<h4>Turn ended ${esc(ts)}</h4>` +
+      `<p>${esc(shortstat)}</p>` +
+      (uniq.length ? `<p>Tools: ${uniq.map(esc).join(", ")}</p>` : "") +
+      `<p style="color:var(--ink-3,#8A857C);font-size:12px">Use the composer to steer the next turn.</p>` +
+      `</div>`
     ));
   }
   await Promise.allSettled(patches);

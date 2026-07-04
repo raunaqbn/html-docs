@@ -5,266 +5,367 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Session Canvas</title>
 <style>
-  :root {
-    --bg: #F0EEE6;
-    --card: #FFFFFF;
-    --ink: #26221C;
-    --ink-2: #55514B;
-    --ink-3: #8B867D;
-    --line: #E3DED2;
-    --line-soft: #ECE8DD;
-    --accent: #CC785C;
-    --accent-deep: #B05F44;
-    --accent-tint: #F7E9E2;
-    --green: #4C9A6C;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --serif: Georgia, "Times New Roman", serif;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: var(--bg);
-    background-image: radial-gradient(900px 400px at 85% -5%, rgba(204,120,92,0.08), transparent 60%);
-    color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6;
-  }
-  .canvas-page { max-width: 1060px; margin: 0 auto; padding: 36px 24px 80px; }
+:root {
+  --bg:          #EFECE4;
+  --surface:     #FAF8F3;
+  --card:        #FFFFFF;
+  --ink:         #1E1B16;
+  --ink-2:       #4A4540;
+  --ink-3:       #8A857C;
+  --line:        #D8D3C7;
+  --line-soft:   #E8E3D8;
+  --accent:      #BC5B3C;
+  --accent-light:#F4E8E3;
+  --green:       #3B8456;
+  --green-light: #E2EFE8;
+  --mono: ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif: Georgia,"Times New Roman",serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
 
-  /* ---------- topbar ---------- */
-  .canvas-header {
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(38,34,28,0.04), 0 6px 20px rgba(38,34,28,0.04);
-    padding: 18px 22px; margin-bottom: 22px;
-    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  }
-  .cv-pulse {
-    width: 10px; height: 10px; border-radius: 50%; background: var(--green);
-    flex-shrink: 0; position: relative;
-  }
-  .cv-pulse::after {
-    content: ""; position: absolute; inset: -4px; border-radius: 50%;
-    border: 2px solid rgba(76,154,108,0.45); animation: cvPulse 1.8s ease-out infinite;
-  }
-  @keyframes cvPulse { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .cv-pulse::after { animation: none; } }
-  .canvas-titles { min-width: 0; }
-  .canvas-eyebrow {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.13em;
-    text-transform: uppercase; color: var(--accent);
-  }
-  h1.canvas-title {
-    font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.25;
-  }
-  .canvas-header-spacer { flex-grow: 1; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
 
-  /* status slot lives in the topbar */
-  .cv-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
-  .cv-pill {
-    display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em;
-    text-transform: uppercase; border-radius: 999px; padding: 3px 12px;
-  }
-  .cv-pill.working { color: var(--accent-deep); background: var(--accent-tint); border: 1px solid #E8C8BA; }
-  .cv-pill.idle { color: var(--ink-3); background: #F1EEE5; border: 1px solid var(--line); }
-  .cv-meta {
-    color: var(--ink-3); font-size: 11.5px; font-family: var(--mono);
-    background: #F7F5EE; border: 1px solid var(--line-soft); border-radius: 6px; padding: 3px 10px;
-  }
+/* ── top bar ─────────────────────────────────── */
+.cv-bar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--ink);
+  height: 46px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.cv-bar-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green); flex-shrink: 0; position: relative;
+}
+.cv-bar-dot::after {
+  content:""; position: absolute; inset: -4px; border-radius: 50%;
+  border: 1.5px solid rgba(59,132,86,0.45);
+  animation: glow 1.9s ease-out infinite;
+}
+@keyframes glow {
+  0%  { transform: scale(0.6); opacity: 1; }
+  100%{ transform: scale(1.5); opacity: 0; }
+}
+@media(prefers-reduced-motion:reduce){ .cv-bar-dot::after { animation: none; } }
+.cv-bar-title {
+  font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em;
+  color: rgba(255,255,255,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cv-bar-spacer { flex: 1; }
+.cv-status { display: flex; align-items: center; gap: 8px; }
+.cv-pill {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  border-radius: 999px; padding: 2px 10px; border: 1px solid transparent;
+}
+.cv-pill.working {
+  background: rgba(188,91,60,0.25); color: #F5C4B2; border-color: rgba(188,91,60,0.4);
+}
+.cv-pill.idle {
+  background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.15);
+}
+.cv-meta { font-size: 11px; font-family: var(--mono); color: rgba(255,255,255,0.38); }
 
-  /* ---------- layout ---------- */
-  .canvas-grid { display: grid; grid-template-columns: 310px 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 800px) { .canvas-grid { grid-template-columns: 1fr; } }
-  .cv-panel {
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(38,34,28,0.04), 0 6px 20px rgba(38,34,28,0.04);
-    padding: 16px 18px; margin-bottom: 20px;
-  }
-  .cv-panel-label {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-    color: var(--ink-3); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft);
-  }
-  .cv-panel-label b { color: var(--accent); font-weight: 700; }
+/* ── root grid ───────────────────────────────── */
+.cv-root {
+  display: grid;
+  grid-template-columns: 1fr 256px;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100vh - 46px);
+}
+@media(max-width:740px){ .cv-root { grid-template-columns: 1fr; } }
 
-  /* ---------- plan rail ---------- */
-  .cv-plan { list-style: none; font-size: 13px; }
-  .cv-plan li { padding: 4px 0 4px 24px; position: relative; color: var(--ink-2); }
-  .cv-plan li::before {
-    position: absolute; left: 2px; top: 5px; width: 14px; height: 14px; border-radius: 50%;
-    font-size: 9px; line-height: 14px; text-align: center; font-family: var(--mono);
-  }
-  .cv-plan li.done { color: var(--ink-3); text-decoration: line-through; }
-  .cv-plan li.done::before { content: "✓"; background: var(--green); color: #fff; }
-  .cv-plan li.doing { color: var(--ink); font-weight: 600; }
-  .cv-plan li.doing::before { content: ""; border: 2px solid var(--accent); background: var(--accent-tint); width: 10px; height: 10px; }
-  .cv-plan li.todo::before { content: ""; border: 2px solid var(--line); background: #fff; width: 10px; height: 10px; }
+/* ── stage (hero, left column) ───────────────── */
+.cv-stage-col {
+  grid-column: 1; grid-row: 1;
+  padding: 28px 28px 32px;
+  border-right: 1px solid var(--line);
+}
+.cv-eyebrow {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 12px;
+}
+.cv-stage-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 28px 32px 36px;
+  min-height: 420px;
+}
+.cv-stage-empty {
+  color: var(--ink-3); font-size: 14px; font-style: italic;
+  padding: 60px 0; text-align: center;
+}
 
-  /* ---------- activity feed ---------- */
-  .cv-feed { font-family: var(--mono); font-size: 11px; line-height: 1.85; color: var(--ink-2); }
-  .cv-feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cv-feed .t { color: var(--ink-3); }
-  .cv-feed .tool { color: var(--accent-deep); font-weight: 700; }
+/* Stage typography */
+.cv-stage-card h2 {
+  font-family: var(--serif); font-weight: 400; font-size: 26px;
+  color: var(--ink); margin: 0 0 14px; line-height: 1.2;
+}
+.cv-stage-card h3 {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase;
+  color: var(--ink-3); margin: 22px 0 8px;
+}
+.cv-stage-card h4 {
+  font-size: 14.5px; font-weight: 600; color: var(--ink); margin: 16px 0 4px;
+}
+.cv-stage-card p {
+  font-size: 14.5px; color: var(--ink-2); margin: 0 0 10px; line-height: 1.65;
+}
+.cv-stage-card ul, .cv-stage-card ol {
+  font-size: 14px; color: var(--ink-2); padding-left: 20px; margin: 8px 0 14px;
+}
+.cv-stage-card li { margin: 4px 0; }
+.cv-stage-card strong { font-weight: 600; color: var(--ink); }
+.cv-stage-card em { font-style: italic; color: var(--ink-2); }
+.cv-stage-card code {
+  font-family: var(--mono); font-size: 12.5px;
+  background: var(--line-soft); padding: 1px 5px; border-radius: 3px;
+}
+.cv-stage-card pre {
+  background: #1A1714; color: #DDD9D1; font-family: var(--mono); font-size: 12px;
+  padding: 16px 20px; border-radius: 8px; overflow-x: auto; margin: 14px 0;
+}
+.cv-stage-card pre code { background: none; padding: 0; color: inherit; }
+.cv-stage-card hr { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
 
-  /* ---------- diff meter ---------- */
-  .cv-diff { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
-  .cv-diff .add { color: #3E7C50; font-weight: 700; }
-  .cv-diff .del { color: var(--accent-deep); font-weight: 700; }
+/* Plan file wrapper */
+.cv-plan-doc .cv-eyebrow { display: block; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 
-  /* ---------- stage / chat / debrief ---------- */
-  .cv-stage-empty, .cv-debrief-empty { color: var(--ink-3); font-size: 13.5px; font-style: italic; }
-  .cv-stage h1, .cv-stage h2, .cv-stage h3 { font-family: var(--serif); font-weight: 400; margin-bottom: 6px; }
-  .cv-stage { font-size: 14px; }
+/* ── SVG / diagram helpers ───────────────────── */
+.cv-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.cv-fbox {
+  border: 1.5px solid var(--ink-3); border-radius: 6px; padding: 7px 14px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: var(--surface);
+}
+.cv-fbox.hot { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.cv-fbox.done { border-color: var(--green); color: var(--green); background: var(--green-light); }
+.cv-farrow { color: var(--ink-3); font-size: 16px; flex-shrink: 0; }
+.cv-flabel { display: block; font-size: 9.5px; color: var(--ink-3); text-align: center; margin-top: 3px; }
+.cv-stack { border-left: 2px solid var(--line); margin: 14px 0 14px 4px; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+.cv-stack .cv-fbox { display: inline-block; }
+/* inline SVG defaults */
+.cv-stage-card svg { display: block; max-width: 100%; }
 
-  /* diagram helpers — the skill renders flows with these */
-  .cv-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-  .cv-fbox {
-    border: 1.5px solid var(--ink-3); border-radius: 7px; padding: 7px 13px;
-    font-size: 12px; font-weight: 600; color: var(--ink-2); background: #FFFDF8;
-  }
-  .cv-fbox.hot { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-tint); }
-  .cv-farrow { color: var(--ink-3); font-size: 14px; flex-shrink: 0; }
-  .cv-flabel { display: block; font-size: 10px; color: var(--ink-3); text-align: center; }
-  .cv-stack { border-left: 2px solid var(--line); margin: 12px 0 12px 4px; padding-left: 14px; }
-  .cv-stack .cv-fbox { display: inline-block; margin: 5px 0; }
+/* ── right sidebar ───────────────────────────── */
+.cv-sidebar {
+  grid-column: 2; grid-row: 1;
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+.cv-sec { padding: 16px 16px; border-bottom: 1px solid var(--line); }
+.cv-sec-label {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 10px;
+}
 
-  /* conversation */
-  .cv-chat { font-size: 13px; }
-  .cv-chat .msg { margin: 10px 0; }
-  .cv-chat .who { font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
-  .cv-chat .msg.you .who, .cv-chat .msg.viewer .who { color: var(--accent-deep); }
-  .cv-chat .body {
-    color: var(--ink-2); white-space: pre-wrap; margin-top: 3px;
-    background: #FAF8F2; border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 12px;
-  }
-  .cv-chat .msg.you .body, .cv-chat .msg.viewer .body { background: var(--accent-tint); border-color: #E8C8BA; }
+/* ── plan step flow ──────────────────────────── */
+.pf-wrap { display: flex; flex-direction: column; }
+.pf-step { display: flex; gap: 9px; }
+.pf-mcol { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 16px; }
+.pf-dot {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; position: relative;
+}
+.pf-dot.done { background: var(--green); }
+.pf-dot.doing {
+  background: transparent;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 0 rgba(188,91,60,0.3);
+  animation: ring 2s ease-out infinite;
+}
+@keyframes ring {
+  0%  { box-shadow: 0 0 0 0 rgba(188,91,60,0.35); }
+  60% { box-shadow: 0 0 0 5px rgba(188,91,60,0); }
+  100%{ box-shadow: 0 0 0 0 rgba(188,91,60,0); }
+}
+@media(prefers-reduced-motion:reduce){ .pf-dot.doing { animation: none; } }
+.pf-dot.todo { background: transparent; border: 2px solid var(--line); }
+.pf-line { flex: 1; width: 1.5px; background: var(--line); min-height: 10px; margin: 3px 0; }
+.pf-body { padding: 0 0 13px; min-width: 0; }
+.pf-text { font-size: 12px; line-height: 1.45; }
+.pf-text.done { color: var(--ink-3); text-decoration: line-through; }
+.pf-text.doing { color: var(--ink); font-weight: 600; }
+.pf-text.todo { color: var(--ink-3); }
 
-  /* ---------- composer ---------- */
-  .cv-composer {
-    margin-top: 4px; border: 1.5px solid var(--accent); border-radius: 12px;
-    padding: 14px 16px; background: var(--card);
-    box-shadow: 0 2px 10px rgba(204,120,92,0.12);
-  }
-  .cv-composer textarea {
-    width: 100%; border: none; outline: none; resize: vertical; min-height: 46px;
-    font-family: var(--sans); font-size: 14px; color: var(--ink); background: transparent;
-  }
-  .cv-composer-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .cv-btn {
-    font-size: 12px; font-weight: 700; border: 1px solid var(--accent); color: var(--accent-deep);
-    background: #fff; border-radius: 7px; padding: 6px 16px; cursor: pointer; font-family: var(--sans);
-  }
-  .cv-btn.primary { background: var(--accent); color: #fff; }
-  .cv-btn.ghost { border-color: var(--line); color: var(--ink-2); }
-  .cv-btn:disabled { opacity: 0.5; cursor: default; }
-  .cv-sent { font-size: 12px; color: var(--ink-3); }
+/* ── activity feed ───────────────────────────── */
+.cv-feed { font-family: var(--mono); font-size: 10.5px; line-height: 1.85; }
+.cv-feed div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.cv-feed .t { color: var(--ink-3); }
+.cv-feed .tool { font-weight: 700; color: var(--accent); }
 
-  .cv-note { margin-top: 18px; font-size: 12.5px; color: var(--ink-3); max-width: 680px; }
-  .cv-note b { color: var(--ink-2); font-weight: 600; }
+/* ── diff ────────────────────────────────────── */
+.cv-diff { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.cv-diff .add { color: var(--green); font-weight: 700; }
+.cv-diff .del { color: var(--accent); font-weight: 700; }
+
+/* ── debrief ─────────────────────────────────── */
+.cv-debrief-empty { color: var(--ink-3); font-size: 12.5px; font-style: italic; }
+.cv-debrief { font-size: 13px; color: var(--ink-2); }
+.cv-debrief h4 { font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.1em; margin: 10px 0 4px; }
+.cv-debrief p { margin: 0 0 6px; }
+.cv-debrief ul { padding-left: 16px; }
+.cv-debrief li { margin: 2px 0; }
+
+/* ── bottom strip (conversation + composer) ──── */
+.cv-bottom {
+  grid-column: 1 / -1; grid-row: 2;
+  display: grid; grid-template-columns: 1fr 256px;
+  border-top: 1px solid var(--line);
+}
+@media(max-width:740px){ .cv-bottom { grid-template-columns: 1fr; } }
+.cv-chat-col { padding: 20px 28px; border-right: 1px solid var(--line); }
+.cv-compose-col { padding: 18px 16px; background: var(--surface); }
+.cv-bottom-label {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 10px;
+}
+
+/* chat */
+.cv-chat { font-size: 13px; }
+.cv-chat .msg { margin: 8px 0; }
+.cv-chat .who {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 3px;
+}
+.cv-chat .msg.you .who, .cv-chat .msg.viewer .who { color: var(--accent); }
+.cv-chat .body {
+  color: var(--ink-2); white-space: pre-wrap; font-size: 13px;
+  background: var(--surface); border: 1px solid var(--line-soft); border-radius: 7px; padding: 8px 12px;
+}
+.cv-chat .msg.you .body, .cv-chat .msg.viewer .body {
+  background: var(--accent-light); border-color: rgba(188,91,60,0.2);
+}
+
+/* composer */
+.cv-compose-box {
+  border: 1.5px solid var(--accent); border-radius: 9px; background: var(--card);
+  box-shadow: 0 2px 12px rgba(188,91,60,0.1);
+}
+.cv-compose-box textarea {
+  width: 100%; border: none; outline: none; resize: vertical; min-height: 56px;
+  font-family: var(--sans); font-size: 13.5px; color: var(--ink); background: transparent;
+  padding: 12px 14px;
+}
+.cv-compose-btns {
+  border-top: 1px solid var(--line-soft); padding: 8px 12px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.cv-btn {
+  font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 5px 14px;
+  cursor: pointer; font-family: var(--sans); border: 1px solid transparent;
+}
+.cv-btn.primary { background: var(--accent); color: #fff; }
+.cv-btn.outline { background: #fff; color: var(--ink-2); border-color: var(--line); }
+.cv-btn:disabled { opacity: 0.45; cursor: default; }
+.cv-sent { font-size: 11px; color: var(--ink-3); margin-left: auto; }
+.cv-compose-hint {
+  font-size: 11px; color: var(--ink-3); margin-top: 8px; line-height: 1.45;
+}
 </style>
 </head>
 <body>
-<div class="canvas-page">
 
-  <div class="canvas-header">
-    <span class="cv-pulse"></span>
-    <div class="canvas-titles">
-      <div class="canvas-eyebrow">Session canvas · live</div>
-      <h1 class="canvas-title">%%TITLE%%</h1>
-    </div>
-    <div class="canvas-header-spacer"></div>
-    <div id="cv-status">
-      <p class="cv-status">canvas-slot-status</p>
+<!-- top bar -->
+<div class="cv-bar">
+  <div class="cv-bar-dot"></div>
+  <div class="cv-bar-title">%%TITLE%%</div>
+  <div class="cv-bar-spacer"></div>
+  <div id="cv-status"><p class="cv-status">canvas-slot-status</p></div>
+</div>
+
+<div class="cv-root">
+
+  <!-- STAGE — the hero -->
+  <div class="cv-stage-col">
+    <p class="cv-eyebrow">Deliverable</p>
+    <div class="cv-stage-card" id="cv-stage">
+      <p class="cv-stage-empty">canvas-slot-stage</p>
     </div>
   </div>
 
-  <div class="canvas-grid">
-    <div class="canvas-rail">
-      <div class="cv-panel">
-        <div class="cv-panel-label"><b>◆</b> Plan</div>
-        <div id="cv-plan"><p class="cv-stage-empty">canvas-slot-plan</p></div>
-      </div>
-      <div class="cv-panel">
-        <div class="cv-panel-label"><b>◆</b> Activity</div>
-        <div id="cv-activity"><p class="cv-stage-empty">canvas-slot-activity</p></div>
-      </div>
-      <div class="cv-panel">
-        <div class="cv-panel-label"><b>◆</b> Working diff</div>
-        <div id="cv-diff"><p class="cv-stage-empty">canvas-slot-diff</p></div>
-      </div>
+  <!-- SIDEBAR — plan + activity + diff + debrief -->
+  <div class="cv-sidebar">
+    <div class="cv-sec">
+      <div class="cv-sec-label">Plan</div>
+      <div id="cv-plan"><p class="cv-debrief-empty">canvas-slot-plan</p></div>
     </div>
+    <div class="cv-sec">
+      <div class="cv-sec-label">Activity</div>
+      <div id="cv-activity"><p class="cv-debrief-empty">canvas-slot-activity</p></div>
+    </div>
+    <div class="cv-sec">
+      <div class="cv-sec-label">Working diff</div>
+      <div id="cv-diff"><p class="cv-debrief-empty">canvas-slot-diff</p></div>
+    </div>
+    <div class="cv-sec">
+      <div class="cv-sec-label">Debrief</div>
+      <div id="cv-debrief"><p class="cv-debrief-empty">canvas-slot-debrief</p></div>
+    </div>
+  </div>
 
-    <div class="canvas-main">
-      <div class="cv-panel">
-        <div class="cv-panel-label"><b>◆</b> Deliverable</div>
-        <div id="cv-stage" class="cv-stage"><p class="cv-stage-empty">canvas-slot-stage</p></div>
-      </div>
-      <div class="cv-panel">
-        <div class="cv-panel-label"><b>◆</b> Conversation</div>
-        <div id="cv-chat"><p class="cv-stage-empty">canvas-slot-chat</p></div>
-      </div>
-      <div class="cv-panel">
-        <div class="cv-panel-label"><b>◆</b> Debrief</div>
-        <div id="cv-debrief"><p class="cv-debrief-empty">canvas-slot-debrief</p></div>
-      </div>
-
-      <div class="cv-composer" id="cv-composer" style="display:none">
-        <textarea id="cv-input" placeholder="Steer the session — feedback, a course correction, a question…"></textarea>
-        <div class="cv-composer-row">
-          <button class="cv-btn primary" id="cv-send">Send to session</button>
-          <button class="cv-btn" data-preset="Approve the current plan — proceed.">Approve plan</button>
-          <button class="cv-btn ghost" data-preset="Wrap up: finish the current step, write the debrief, and stop.">Wrap up</button>
+  <!-- BOTTOM — conversation + composer -->
+  <div class="cv-bottom">
+    <div class="cv-chat-col">
+      <div class="cv-bottom-label">Conversation</div>
+      <div id="cv-chat"><p class="cv-debrief-empty">canvas-slot-chat</p></div>
+    </div>
+    <div class="cv-compose-col">
+      <div class="cv-bottom-label">Steer the session</div>
+      <div class="cv-compose-box" id="cv-composer" style="display:none">
+        <textarea id="cv-input" placeholder="Feedback, course correction, question…"></textarea>
+        <div class="cv-compose-btns">
+          <button class="cv-btn primary" id="cv-send">Send</button>
+          <button class="cv-btn outline" data-preset="Approve the current plan — proceed.">Approve plan</button>
+          <button class="cv-btn outline" data-preset="Wrap up: finish the current step, write the debrief, and stop.">Wrap up</button>
           <span class="cv-sent" id="cv-status-msg"></span>
         </div>
       </div>
-
-      <div class="cv-note">
-        <b>How to steer:</b> type in the box above (lands within ~15s while the session is
-        working, or at the start of its next turn), or select any text on this page and
-        leave an anchored comment. The session resolves feedback as acknowledgment and
-        answers in the Conversation panel.
-      </div>
+      <p class="cv-compose-hint">Or select any text on this page and leave an anchored comment. Feedback lands within ~15 s mid-turn, or at the start of the next turn.</p>
     </div>
   </div>
 
-  <script>
-  (function () {
-    var DOC_ID = "%%DOC_ID%%";
-    var TOKEN = "%%TOKEN%%";
-    if (DOC_ID.indexOf("%%") === 0) return; // placeholders not substituted
-    var root = document.getElementById("cv-composer");
-    if (!root) return;
-    root.style.display = "";
-    var input = document.getElementById("cv-input");
-    var status = document.getElementById("cv-status-msg");
-
-    function send(text) {
-      if (!text || !text.trim()) return;
-      status.textContent = "sending…";
-      fetch("/api/v1/docs/" + DOC_ID + "/comments", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-doc-token": TOKEN,
-          "x-agent-name": "Canvas viewer",
-        },
-        body: JSON.stringify({ content: text.trim() }),
-      })
-        .then(function (r) {
-          status.textContent = r.ok
-            ? "sent ✓ — the session picks this up within a few tool calls"
-            : "failed (" + r.status + ")";
-          if (r.ok) input.value = "";
-        })
-        .catch(function () { status.textContent = "failed — network"; });
-    }
-
-    document.getElementById("cv-send").addEventListener("click", function () { send(input.value); });
-    input.addEventListener("keydown", function (e) {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") send(input.value);
-    });
-    Array.prototype.forEach.call(root.querySelectorAll("[data-preset]"), function (btn) {
-      btn.addEventListener("click", function () { send(btn.getAttribute("data-preset")); });
-    });
-  })();
-  </script>
-
 </div>
+
+<script>
+(function(){
+  var DOC_ID="%%DOC_ID%%";
+  var TOKEN="%%TOKEN%%";
+  if(DOC_ID.indexOf("%%")===0) return;
+  var root=document.getElementById("cv-composer");
+  if(!root) return;
+  root.style.display="";
+  var input=document.getElementById("cv-input");
+  var msg=document.getElementById("cv-status-msg");
+
+  function send(text){
+    if(!text||!text.trim()) return;
+    msg.textContent="sending…";
+    fetch("/api/v1/docs/"+DOC_ID+"/comments",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-doc-token":TOKEN,"x-agent-name":"Canvas viewer"},
+      body:JSON.stringify({content:text.trim()})
+    }).then(function(r){
+      msg.textContent=r.ok?"sent ✓ — session picks this up within a few tool calls":"failed ("+r.status+")";
+      if(r.ok) input.value="";
+    }).catch(function(){ msg.textContent="failed — check network"; });
+  }
+
+  document.getElementById("cv-send").addEventListener("click",function(){ send(input.value); });
+  input.addEventListener("keydown",function(e){ if((e.metaKey||e.ctrlKey)&&e.key==="Enter") send(input.value); });
+  Array.prototype.forEach.call(root.querySelectorAll("[data-preset]"),function(btn){
+    btn.addEventListener("click",function(){ send(btn.getAttribute("data-preset")); });
+  });
+})();
+</script>
 </body>
 </html>
