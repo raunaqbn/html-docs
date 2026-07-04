@@ -97,6 +97,10 @@ const SCRIPT_SRC_ALLOWLIST = [
   // Diagrams (fallback — server-side pre-render converts to inline SVG
   // at import time, but if that fails the CDN script handles rendering)
   'cdn.jsdelivr.net/npm/mermaid',
+  // Maps (Leaflet — the default agent choice when a doc needs a real map)
+  'unpkg.com/leaflet',
+  'cdn.jsdelivr.net/npm/leaflet',
+  'cdnjs.cloudflare.com/ajax/libs/leaflet',
 ]
 
 function isAllowedScriptSrc(src: string): boolean {
