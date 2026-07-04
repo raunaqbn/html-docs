@@ -47,7 +47,7 @@ export function HeroSection() {
           <HeroCard
             icon={<Sparkles className="size-5" />}
             title="Generate using AI"
-            description="Describe what you want and let AI write the first draft."
+            description="Describe what you want and Docsmith drafts the artifact."
             onClick={() => setGenerateOpen(true)}
           />
           <HeroCard
@@ -60,7 +60,7 @@ export function HeroSection() {
           <HeroCard
             icon={<Download className="size-5" />}
             title="Import an existing doc"
-            description="Bring in a Google Doc, web page, or .html file."
+            description="Bring in a Google Doc, web page, or any HTML artifact."
             onClick={() => setImportOpen(true)}
           />
           <HeroCard

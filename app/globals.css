@@ -166,6 +166,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Text selection is the citron highlighter — the brand's core gesture. */
+  ::selection {
+    background: var(--citron-mark);
+    color: #151513;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";

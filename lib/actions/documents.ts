@@ -2491,6 +2491,31 @@ export async function recordSharedDocument(
 }
 
 /**
+ * All of the signed-in user's published documents (live at /site/<slug>),
+ * newest first. Backing data for the dashboard's "Published Sites" tab.
+ */
+export async function getPublishedDocuments(): Promise<Document[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const { data, error } = await supabase
+    .from('documents')
+    .select(DOCUMENT_LIST_COLUMNS)
+    .eq('owner_id', user.id)
+    .not('published_slug', 'is', null)
+    .order('updated_at', { ascending: false })
+
+  if (error) {
+    console.error('[v0] getPublishedDocuments error:', error)
+    return []
+  }
+  return (data ?? []) as unknown as Document[]
+}
+
+/**
  * Documents shared with the current user — the backing data for the
  * "Shared with me" dashboard section. Most-recently-opened first.
  *

@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   // to absolute URLs that link unfurlers can fetch.
   metadataBase: new URL(getShareBaseUrl() || 'https://www.html-docs.com'),
   title: 'HTML Docs - Edit AI-Generated HTML Like Google Docs',
-  description: 'Paste document text, HTML, Google Docs, Slides, or web pages and edit collaboratively in real-time. No code, no setup — just import and start editing together.',
+  description: 'Turn AI artifacts — HTML, documents, decks, web pages — into live, editable pages. Publish from the terminal, edit collaboratively in the browser, update over the API.',
   generator: 'v0.app',
   icons: {
     // SVG only — drops the legacy v0-branded PNG variants. The SVG renders

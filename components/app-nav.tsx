@@ -15,7 +15,7 @@ import { NotificationBell } from '@/components/notification-bell'
 const NAV_LINK =
   'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
 const NAV_LINK_ACTIVE =
-  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent bg-accent/10 transition-colors hover:text-accent-deep'
+  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-foreground bg-accent-soft transition-colors'
 
 export type AppNavKey =
   | 'create'
@@ -26,11 +26,14 @@ export type AppNavKey =
   | 'pricing'
   | 'documents'
 
+/**
+ * Slides and Artifacts are deliberately absent here — they're demoted
+ * surfaces, reachable from the mobile drawer, page footers, and the
+ * user menu rather than the primary nav.
+ */
 const LINKS: { key: AppNavKey; href: string; label: string }[] = [
   { key: 'create', href: '/create', label: 'Create' },
   { key: 'convert', href: '/convert', label: 'Convert' },
-  { key: 'slides', href: '/slides', label: 'Slides' },
-  { key: 'artifacts', href: '/artifacts', label: 'Artifacts' },
   { key: 'developers', href: '/developers', label: 'Developers' },
   { key: 'pricing', href: '/pricing', label: 'Pricing' },
 ]

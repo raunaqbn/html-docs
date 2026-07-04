@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft, Tag } from 'lucide-react'
+import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft, Tag, Presentation } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { href: '/documents', label: 'My documents', icon: FolderOpen },
   { href: '/create', label: 'Create', icon: PenLine },
   { href: '/convert', label: 'Convert', icon: ArrowRightLeft },
+  { href: '/slides', label: 'Slides', icon: Presentation },
   { href: '/artifacts', label: 'Artifacts', icon: Newspaper },
   { href: '/developers', label: 'Developers', icon: Code },
   { href: '/pricing', label: 'Pricing', icon: Tag },
@@ -50,8 +51,8 @@ export function MobileNav() {
                 onClick={() => setOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'text-accent bg-accent/10'
-                    : 'text-foreground hover:bg-accent/5 hover:text-accent'
+                    ? 'text-foreground bg-accent-soft'
+                    : 'text-foreground hover:bg-muted'
                 }`}
               >
                 <Icon className="h-4 w-4" />

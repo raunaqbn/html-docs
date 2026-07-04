@@ -92,6 +92,16 @@ export function UserMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link href="/slides" className="cursor-pointer">
+            Slides
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/artifacts" className="cursor-pointer">
+            Artifacts
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/settings/api-keys" className="cursor-pointer">
             <KeyRound className="mr-2 h-4 w-4" />
             API keys

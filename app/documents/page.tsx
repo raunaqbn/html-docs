@@ -3,7 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Folder as FolderIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { getSharedWithMeDocuments } from '@/lib/actions/documents'
+import { getSharedWithMeDocuments, getPublishedDocuments } from '@/lib/actions/documents'
 import {
   getRootItems,
   getFolderContents,
@@ -11,6 +11,7 @@ import {
   getSharedWithMeFolders,
 } from '@/lib/actions/folders'
 import { DocumentsList } from '@/components/documents-list'
+import { PublishedSitesList } from '@/components/dashboard/published-sites'
 import { SharedDocumentsList } from '@/components/shared-documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
@@ -29,7 +30,9 @@ interface PageProps {
 /**
  * Drive-style dashboard.
  *   - `?folder=<id>` → that folder: breadcrumb + subfolders + its documents.
- *   - no param (root) → root folders + root documents + "Shared with me".
+ *   - `?tab=shared` → folders + files shared with the user.
+ *   - `?tab=published` → the user's published sites.
+ *   - no param (root) → hero + root folders + root documents.
  */
 export default async function DocumentsPage({ searchParams }: PageProps) {
   const supabase = await createClient()
@@ -58,7 +61,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
         <AppNav active="documents" />
         <div className="flex flex-1 min-h-0">
           <Suspense fallback={null}>
-            <DashboardSidebar counts={{ all: 0, published: 0 }} />
+            <DashboardSidebar counts={{ all: 0, shared: 0, published: 0 }} />
           </Suspense>
           <div className="flex-1 overflow-y-auto">
             <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 space-y-8">
@@ -77,11 +80,18 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
   }
 
   // ── Root ───────────────────────────────────────────────────────
-  const [root, sharedDocuments, sharedFolders] = await Promise.all([
+  const tab = params.tab === 'shared' || params.tab === 'published' ? params.tab : 'all'
+  const [root, sharedDocuments, sharedFolders, publishedDocuments] = await Promise.all([
     getRootItems(),
     getSharedWithMeDocuments(),
     getSharedWithMeFolders(),
+    getPublishedDocuments(),
   ])
+  const counts = {
+    all: root.documents.length,
+    shared: sharedFolders.length + sharedDocuments.length,
+    published: publishedDocuments.length,
+  }
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
@@ -89,25 +99,13 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
 
       <div className="flex flex-1 min-h-0">
         <Suspense fallback={null}>
-          <DashboardSidebar
-            counts={{ all: root.documents.length, published: 0 }}
-          />
+          <DashboardSidebar counts={counts} />
         </Suspense>
 
         <div className="flex-1 overflow-y-auto">
-          <HeroSection />
-
-          <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8" style={{ borderColor: 'var(--border)' }}>
-            <FolderBrowser
-              breadcrumb={[]}
-              currentFolderId={null}
-              subfolders={root.folders}
-            />
-            <DocumentsList initialDocuments={root.documents} enableMove />
-          </section>
-
-          {(sharedFolders.length > 0 || sharedDocuments.length > 0) && (
-            <section className="mx-auto max-w-6xl px-6 sm:px-8 py-10 border-t space-y-6" style={{ borderColor: 'var(--border)' }}>
+          {tab === 'shared' ? (
+            /* ── Shared with me: folders + files shared by others ── */
+            <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 space-y-6">
               {sharedFolders.length > 0 && (
                 <div className="space-y-3">
                   <h2 className="text-lg font-semibold">Folders shared with me</h2>
@@ -129,11 +127,36 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
                   </div>
                 </div>
               )}
-
               {sharedDocuments.length > 0 && (
                 <SharedDocumentsList initialDocuments={sharedDocuments} />
               )}
+              {sharedFolders.length === 0 && sharedDocuments.length === 0 && (
+                <div className="rounded-xl border border-border bg-card px-6 py-16 text-center">
+                  <h2 className="text-lg font-semibold">Nothing shared with you yet</h2>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                    Files and folders that teammates share with you will show up here.
+                  </p>
+                </div>
+              )}
             </section>
+          ) : tab === 'published' ? (
+            /* ── Published sites: everything live at /site/<slug> ── */
+            <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8">
+              <PublishedSitesList sites={publishedDocuments} />
+            </section>
+          ) : (
+            <>
+              <HeroSection />
+
+              <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8" style={{ borderColor: 'var(--border)' }}>
+                <FolderBrowser
+                  breadcrumb={[]}
+                  currentFolderId={null}
+                  subfolders={root.folders}
+                />
+                <DocumentsList initialDocuments={root.documents} enableMove />
+              </section>
+            </>
           )}
         </div>
       </div>

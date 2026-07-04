@@ -2,11 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { FileText, Globe, Sparkles } from 'lucide-react'
+import { FileText, Globe, Sparkles, Users } from 'lucide-react'
 
 interface SidebarProps {
   counts: {
     all: number
+    shared: number
     published: number
   }
 }
@@ -36,6 +37,12 @@ export function DashboardSidebar({ counts }: SidebarProps) {
       count: counts.all,
     },
     {
+      label: 'Shared with me',
+      icon: <Users className="size-[18px]" />,
+      tab: 'shared',
+      count: counts.shared,
+    },
+    {
       label: 'Published Sites',
       icon: <Globe className="size-[18px]" />,
       tab: 'published',
@@ -58,7 +65,7 @@ export function DashboardSidebar({ counts }: SidebarProps) {
                 className={`
                   flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors
                   ${isActive
-                    ? 'bg-accent/10 text-accent font-semibold'
+                    ? 'bg-accent-soft text-foreground font-semibold'
                     : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                   }
                 `}
@@ -69,7 +76,7 @@ export function DashboardSidebar({ counts }: SidebarProps) {
                   className={`
                     min-w-[22px] text-center rounded-full px-1.5 py-[1px] text-[10px] font-semibold
                     ${isActive
-                      ? 'bg-accent/15 text-accent'
+                      ? 'bg-background/80 text-foreground'
                       : 'bg-muted text-muted-foreground'
                     }
                   `}

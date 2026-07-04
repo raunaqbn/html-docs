@@ -325,18 +325,6 @@ export function LandingPage() {
               Convert
             </Link>
             <Link
-              href="/slides"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Slides
-            </Link>
-            <Link
-              href="/artifacts"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Artifacts
-            </Link>
-            <Link
               href="/developers"
               className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
             >
@@ -415,9 +403,10 @@ export function LandingPage() {
                 <mark className="bg-citron-mark px-1 text-foreground">your agents.</mark>
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                One command turns any HTML file into a live, editable page.
-                You publish from the terminal; your team edits and comments in
-                the browser; your agent updates it over the API.
+                One command turns any HTML artifact — from Claude, ChatGPT,
+                or your own editor — into a live, editable page. You publish
+                from the terminal; your team edits and comments in the browser;
+                your agent updates it over the API.
               </p>
 
               <div className="space-y-3 max-w-lg">
@@ -696,7 +685,7 @@ export function LandingPage() {
                 </h3>
                 <p className="text-sm text-muted-foreground">
                   Claude Code, Codex, or any coding agent can publish, edit, and review
-                  docs through the same CLI and API — one skill install, one API key.
+                  artifacts through the same CLI and API — one skill install, one API key.
                 </p>
               </div>
             </div>
@@ -724,7 +713,7 @@ export function LandingPage() {
             <TakeawayItem
               icon={<MessageSquare className="size-4" />}
               title="Keep context"
-              body="Turn messy docs into editable regions without losing discussion."
+              body="Turn messy artifacts into editable regions without losing discussion."
             />
             <TakeawayItem
               icon={<Eye className="size-4" />}
