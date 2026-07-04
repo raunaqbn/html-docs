@@ -171,6 +171,7 @@ function preSanitize(html: string): string {
     .replace(/<link\b[^>]*\brel\s*=\s*("|')stylesheet\1[^>]*>/gi, '')
     .replace(/\s+data-editable-region\s*=\s*("[^"]*"|'[^']*')/gi, '')
     .replace(/\s+data-blank-doc\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/\s+data-canvas\s*=\s*("[^"]*"|'[^']*')/gi, '')
     .replace(
       /<mark\b[^>]*\bclass\s*=\s*("|')[^"']*comment-highlight[^"']*\1[^>]*>([\s\S]*?)<\/mark>/gi,
       '$2',

@@ -174,9 +174,22 @@ export async function createTab(
   const rootId = rootIdOf(doc)
   const position = await nextTabPosition(admin, rootId)
 
+  // New tabs inherit the canvas flavor of the tab the "+" was clicked
+  // from (data-canvas="gdoc" on its shell). A beautified doc no longer
+  // has data-blank-doc, so its new tabs correctly fall back to Notion.
+  const { data: src } = await admin
+    .from('documents')
+    .select('html_content')
+    .eq('id', documentId)
+    .single()
+  const inheritGdoc =
+    /<article[^>]*\bdata-blank-doc\b[^>]*\bdata-canvas\s*=\s*["']gdoc["']/i.test(
+      src?.html_content ?? '',
+    )
+
   const regionKey = newRegionKey()
   const shellHtml =
-    `<article data-blank-doc="true">` +
+    `<article data-blank-doc="true"${inheritGdoc ? ' data-canvas="gdoc"' : ''}>` +
     `<p data-editable-region="${regionKey}">{{${regionKey}}}</p>` +
     `</article>`
 

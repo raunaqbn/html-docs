@@ -14,8 +14,14 @@
  * Selectors are intentionally generic (p, h1, ul) so they apply to every
  * region the user types into, regardless of which block-type
  * convertRegionType() lands on.
+ *
+ * Two canvas flavors ship in one combined stylesheet (see
+ * BLANK_DOC_STYLESHEET at the bottom): the Notion-style base below, and
+ * a Google-Docs-style override layer keyed on data-canvas="gdoc". The
+ * override rules are inert unless the article carries that attribute, so
+ * every consumer can inject the combined sheet unconditionally.
  */
-export const BLANK_DOC_STYLESHEET = `
+const NOTION_BASE = `
 /* Match the app's --background (#faf9f5) so a blank doc reads as one
    continuous canvas with the editor chrome instead of a stark white
    card sitting inside it. The hex is duplicated (not via var(--background))
@@ -411,3 +417,146 @@ article[data-blank-doc] table[data-editable-region] td:empty::before {
   color: rgba(55, 53, 47, 0.25);
 }
 `
+
+/**
+ * Google-Docs-style canvas ("Docs style") — override layer for blank docs
+ * created with data-canvas="gdoc" on the article. Every selector includes
+ * the attribute, so these rules are inert for Notion-style docs; ordering
+ * (after the base) plus the extra attribute selector means they win the
+ * cascade where both match. A continuous white paper sheet — deliberately
+ * NO pagination.
+ */
+const GDOC_CANVAS_OVERRIDES = `
+/* ─── Backdrop: gray workspace behind the sheet ─────────────────────
+   :has() is already a dependency of this stylesheet (empty-figure rules
+   above). The body variant covers iframe/export/beautify-source
+   contexts where the sheet is injected into a full page instead of a
+   shadow root — body:has() (0-1-1) outranks the element-selector
+   body{} fallback appended by wrapBlankDocStylesIfNeeded. */
+:host:has(article[data-blank-doc][data-canvas="gdoc"]),
+.shadow-content:has(article[data-blank-doc][data-canvas="gdoc"]) {
+  background: #f8f9fa;
+}
+body:has(article[data-blank-doc][data-canvas="gdoc"]) {
+  background: #f8f9fa;
+  color: #000;
+}
+
+/* ─── Paper sheet: continuous 8.5in-wide white page ─────────────────
+   816px = 8.5in @ 96dpi; 96px padding = 1in margins. Font sizes in pt
+   to mirror Google Docs' defaults (11pt body). */
+article[data-blank-doc][data-canvas="gdoc"] {
+  max-width: 816px;
+  margin: 16px auto 0;
+  padding: 96px 96px 200px;
+  background: #fff;
+  box-shadow: 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.15;
+  color: #000;
+}
+@media (max-width: 640px) {
+  article[data-blank-doc][data-canvas="gdoc"] {
+    margin: 0;
+    padding: 32px 24px 120px;
+    box-shadow: none;
+  }
+}
+@media print {
+  article[data-blank-doc][data-canvas="gdoc"] {
+    margin: 0;
+    box-shadow: none;
+  }
+}
+
+/* Block rhythm — Google's tight defaults. */
+article[data-blank-doc][data-canvas="gdoc"] > * {
+  padding: 1px 2px;
+  min-height: 1.15em;
+}
+article[data-blank-doc][data-canvas="gdoc"] > * + * {
+  margin-top: 0;
+}
+
+/* Headings: Arial regular weight, Google Docs scale (H1 20pt / H2 16pt /
+   H3 14pt gray). Undo the base's serif family + negative tracking. */
+article[data-blank-doc][data-canvas="gdoc"] h1,
+article[data-blank-doc][data-canvas="gdoc"] h2,
+article[data-blank-doc][data-canvas="gdoc"] h3 {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.15;
+}
+article[data-blank-doc][data-canvas="gdoc"] h1 {
+  font-size: 20pt;
+  margin-top: 20pt;
+  margin-bottom: 6pt;
+}
+article[data-blank-doc][data-canvas="gdoc"] h2 {
+  font-size: 16pt;
+  margin-top: 18pt;
+  margin-bottom: 6pt;
+}
+article[data-blank-doc][data-canvas="gdoc"] h3 {
+  font-size: 14pt;
+  color: #434343;
+  margin-top: 16pt;
+  margin-bottom: 4pt;
+}
+
+/* Links: Google blue, full-strength underline. */
+article[data-blank-doc][data-canvas="gdoc"] a {
+  color: #1155cc;
+  text-decoration-color: currentColor;
+}
+
+/* Warm-palette blocks re-tinted neutral / Google-blue for white paper. */
+article[data-blank-doc][data-canvas="gdoc"] blockquote {
+  border-left: 3px solid #dadce0;
+  background: #f8f9fa;
+  color: #444746;
+}
+article[data-blank-doc][data-canvas="gdoc"] hr {
+  border-top: 1px solid #dadce0;
+}
+article[data-blank-doc][data-canvas="gdoc"] pre {
+  background: #f8f9fa;
+  border: 1px solid #e8eaed;
+}
+article[data-blank-doc][data-canvas="gdoc"] :not(pre) > code {
+  background: #f1f3f4;
+  color: #c5221f;
+}
+article[data-blank-doc][data-canvas="gdoc"] aside.callout {
+  background: #e8f0fe;
+  border-left-color: #1a73e8;
+}
+article[data-blank-doc][data-canvas="gdoc"] th,
+article[data-blank-doc][data-canvas="gdoc"] td {
+  border-color: #dadce0;
+}
+article[data-blank-doc][data-canvas="gdoc"] th {
+  background: #f8f9fa;
+}
+article[data-blank-doc][data-canvas="gdoc"] tr:hover td {
+  background: rgba(60, 64, 67, 0.03);
+}
+article[data-blank-doc][data-canvas="gdoc"] table[data-editable-region] th:focus,
+article[data-blank-doc][data-canvas="gdoc"] table[data-editable-region] td:focus {
+  background: rgba(26, 115, 232, 0.06);
+}
+article[data-blank-doc][data-canvas="gdoc"] div.todo > input[type="checkbox"]:checked + span {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+/* Placeholders: neutral gray on white (content: rules inherit from the
+   base layer unchanged). */
+article[data-blank-doc][data-canvas="gdoc"] [data-editable-region]:empty::before,
+article[data-blank-doc][data-canvas="gdoc"] div.todo > span:empty::before {
+  color: rgba(0, 0, 0, 0.35);
+}
+`
+
+export const BLANK_DOC_STYLESHEET = NOTION_BASE + GDOC_CANVAS_OVERRIDES

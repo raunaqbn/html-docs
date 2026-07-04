@@ -43,6 +43,7 @@ import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { importDocument, createBlankDocument } from '@/lib/actions/documents'
+import { getLastCanvasStyle } from '@/lib/canvas-style'
 import {
   createChatSession,
   getChatSessionMessages,
@@ -385,7 +386,9 @@ export function DocsmithChatPage() {
     if (creatingBlank) return
     setCreatingBlank(true)
     try {
-      const doc = await createBlankDocument()
+      // No picker here — keep the chat quick-action one click; reuse the
+      // canvas style the user last chose on the dashboard.
+      const doc = await createBlankDocument(undefined, getLastCanvasStyle())
       window.open(`/documents/${doc.id}`, '_blank', 'noopener')
     } catch {
       toast.error('Could not create blank page.')

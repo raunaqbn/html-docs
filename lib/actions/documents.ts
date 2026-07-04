@@ -20,6 +20,7 @@ import {
   type MutationEffects,
 } from '@html-docs/editor/mutations'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
+import type { CanvasStyle } from '@/lib/canvas-style'
 import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions, RefineQuestion, SharedDocument } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
@@ -1869,6 +1870,7 @@ export async function importDocument(
  */
 export async function createBlankDocument(
   customTitle?: string,
+  canvasStyle: CanvasStyle = 'notion',
 ): Promise<Document> {
   const supabase = await createClient()
   const {
@@ -1881,10 +1883,14 @@ export async function createBlankDocument(
   const regionKey = newRegionKey()
   // Wrap in <article data-blank-doc> so the viewer can detect blank-doc
   // shells visually (debug only — the authoritative signal is is_blank).
+  // The canvas flavor lives ONLY in this attribute (no DB column):
+  // data-canvas="gdoc" switches on the Google-Docs override layer in the
+  // combined blank-doc stylesheet; absence means Notion style.
   // Single empty <p> region with the placeholder is what gets persisted;
   // when the user types, updateRegion() fills it in.
+  const canvasAttr = canvasStyle === 'gdoc' ? ' data-canvas="gdoc"' : ''
   const shellHtml =
-    `<article data-blank-doc="true">` +
+    `<article data-blank-doc="true"${canvasAttr}>` +
     `<p data-editable-region="${regionKey}">{{${regionKey}}}</p>` +
     `</article>`
 

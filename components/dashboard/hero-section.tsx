@@ -13,20 +13,25 @@ import {
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 import { GenerateAiDialog } from '@/components/generate-ai-dialog'
+import { CanvasStylePicker } from '@/components/dashboard/canvas-style-picker'
 import { createBlankDocument } from '@/lib/actions/documents'
+import { setLastCanvasStyle, type CanvasStyle } from '@/lib/canvas-style'
 
 export function HeroSection() {
   const router = useRouter()
   const [creatingBlank, setCreatingBlank] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [artifactOpen, setArtifactOpen] = useState(false)
   const [generateOpen, setGenerateOpen] = useState(false)
 
-  async function handleCreateBlank() {
+  async function handleCreateBlank(style: CanvasStyle) {
     if (creatingBlank) return
     setCreatingBlank(true)
+    setLastCanvasStyle(style)
     try {
-      const doc = await createBlankDocument()
+      const doc = await createBlankDocument(undefined, style)
+      setPickerOpen(false)
       window.open(`/documents/${doc.id}`, '_blank', 'noopener')
       router.refresh()
     } catch (error) {
@@ -43,13 +48,20 @@ export function HeroSection() {
         <p className="eyebrow mb-6">Start something new</p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <HeroCard
-            icon={<Plus className="size-4" />}
-            title="Empty page"
-            caption="start from scratch"
-            onClick={handleCreateBlank}
-            loading={creatingBlank}
-          />
+          <CanvasStylePicker
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            onSelect={handleCreateBlank}
+            disabled={creatingBlank}
+          >
+            <HeroCard
+              icon={<Plus className="size-4" />}
+              title="Empty page"
+              caption="start from scratch"
+              onClick={() => setPickerOpen(true)}
+              loading={creatingBlank}
+            />
+          </CanvasStylePicker>
           <HeroCard
             icon={<Sparkles className="size-4" />}
             title="Generate with AI"
