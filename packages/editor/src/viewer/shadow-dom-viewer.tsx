@@ -596,12 +596,10 @@ export function ShadowDomViewer({
           background-color: transparent;
         }
         
-        /* Placeholder for empty regions */
-        [data-editable-region]:empty::before {
-          content: 'Click to edit...';
-          color: hsl(215 16% 47%);
-          font-style: italic;
-        }
+        /* No placeholder for empty regions: a "Click to edit..." hint
+           leaked into read-only views and empty table cells, which was
+           worse than showing nothing. Blank-doc block placeholders
+           (blank-doc-styles.ts) cover the edit-time empty states. */
 
         /* Links inside editable regions — make them visually distinct
            so users know they're clickable (underline + blue tint). In
