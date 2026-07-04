@@ -3,13 +3,14 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft, Tag, Presentation } from 'lucide-react'
+import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft, Tag, Presentation, LogIn } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { useAuth } from '@/lib/auth-context'
 
 const NAV_ITEMS = [
   { href: '/documents', label: 'My documents', icon: FolderOpen },
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
 export function MobileNav() {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
+  const { user, loading } = useAuth()
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -61,6 +63,27 @@ export function MobileNav() {
             )
           })}
         </nav>
+
+        {/* Sign in / Sign up — only shown when not authenticated */}
+        {!loading && !user && (
+          <div className="border-t px-4 py-4 mt-auto flex flex-col gap-2" style={{ borderColor: 'var(--border)' }}>
+            <Link
+              href="/auth/login"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg text-foreground hover:bg-muted transition-colors"
+            >
+              <LogIn className="h-4 w-4" />
+              Sign in
+            </Link>
+            <Link
+              href="/auth/sign-up"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-lg bg-accent text-accent-foreground hover:bg-accent-deep transition-colors"
+            >
+              Sign up
+            </Link>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   )

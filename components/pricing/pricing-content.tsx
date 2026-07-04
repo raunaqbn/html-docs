@@ -68,7 +68,7 @@ export function PricingContent() {
       <section className="mx-auto max-w-4xl px-6 pt-16 pb-10 text-center">
         <p className="eyebrow mb-3">Pricing</p>
         <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">
-          Publish HTML from your <mark className="bg-citron-mark px-1 text-foreground">command line.</mark>
+          Publish HTML from your <mark className="bg-citron-mark px-2 py-0.5 text-foreground" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>command line.</mark>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
           One command, a live URL in seconds — no hosting, no setup. Start free,
