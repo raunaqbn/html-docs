@@ -12,7 +12,7 @@
  * patterns in apps/desktop/electron-builder.yml.
  */
 
-export const DESKTOP_VERSION = '0.2.0'
+export const DESKTOP_VERSION = '0.2.1'
 export const DESKTOP_RELEASE_TAG = `desktop-v${DESKTOP_VERSION}`
 
 export type DesktopPlatformId = 'mac' | 'windows' | 'linux-x64' | 'linux-arm64'
