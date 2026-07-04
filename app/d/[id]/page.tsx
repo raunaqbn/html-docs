@@ -10,6 +10,12 @@ import { isAdmin } from '@/lib/auth/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 
+// Print-edition PDF export (an in-page server action) runs an LLM
+// re-typeset + headless-Chromium render that can take minutes; server
+// actions inherit the hosting page's maxDuration. See
+// lib/export/print-edition-pdf.ts.
+export const maxDuration = 300
+
 interface PageProps {
   params: Promise<{ id: string }>
   searchParams: Promise<{ token?: string }>

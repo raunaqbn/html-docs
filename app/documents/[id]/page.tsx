@@ -6,6 +6,12 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 
+// Print-edition PDF export (an in-page server action) runs an LLM
+// re-typeset + headless-Chromium render that can take minutes; server
+// actions inherit the hosting page's maxDuration. See
+// lib/export/print-edition-pdf.ts.
+export const maxDuration = 300
+
 // Always re-render on request. Combined with `window.location.reload()`
 // after structural mutations, this guarantees the client never sees a
 // stale doc — the prior failure mode was: delete a region, the DB

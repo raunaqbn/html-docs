@@ -10,6 +10,12 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 
+// Print-edition PDF export (an in-page server action) runs an LLM
+// re-typeset + headless-Chromium render that can take minutes; server
+// actions inherit the hosting page's maxDuration. See
+// lib/export/print-edition-pdf.ts.
+export const maxDuration = 300
+
 interface PageProps {
   params: Promise<{ code: string }>
 }
