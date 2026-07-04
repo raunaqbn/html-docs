@@ -452,20 +452,22 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
   return (
     <div className="overflow-x-auto scrollbar-hide">
       <div
-        className="flex items-center gap-0.5 px-2 sm:px-3 py-1.5 border-b border-border bg-muted min-w-max"
+        className="flex items-end gap-1 px-2 sm:px-3 py-1.5 border-b border-border bg-muted min-w-max"
         onPointerDownCapture={saveSelection}
       >
-        {/* Undo/Redo */}
-        <ToolbarButton onClick={onUndo} title="Undo (Ctrl+Z)">
-          <Undo2 className="size-4" />
-        </ToolbarButton>
-        <ToolbarButton onClick={onRedo} title="Redo (Ctrl+Y)">
-          <Redo2 className="size-4" />
-        </ToolbarButton>
-        <ToolbarDivider />
+        {/* Undo/Redo — utility actions, ungrouped */}
+        <div className="flex items-center gap-0.5 pb-[3px]">
+          <ToolbarButton onClick={onUndo} title="Undo (Ctrl+Z)">
+            <Undo2 className="size-4" />
+          </ToolbarButton>
+          <ToolbarButton onClick={onRedo} title="Redo (Ctrl+Y)">
+            <Redo2 className="size-4" />
+          </ToolbarButton>
+        </div>
+        <ToolbarDivider className="self-stretch" />
 
-        {/* Zoom - hidden on mobile */}
-        <div className="hidden sm:block">
+        {/* View */}
+        <ToolbarGroup label="view" className="hidden sm:flex">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors text-foreground">
@@ -485,137 +487,180 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </ToolbarGroup>
 
-        <ToolbarDivider className="hidden sm:block" />
+        <ToolbarDivider className="hidden sm:block self-stretch" />
 
-        {/* Heading styles */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[80px] sm:min-w-[100px] justify-between text-foreground">
-              <span className="truncate">{activeBlockLabel}</span>
-              <ChevronDown className="size-3 shrink-0" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
-            <ToolbarMenuItem
-              selected={activeBlockLabel === 'Normal text'}
-              onSelect={() => applyBlockFormat('Normal text', 'p')}
-            >
-              Normal text
-            </ToolbarMenuItem>
-            <ToolbarMenuItem
-              selected={activeBlockLabel === 'Heading 1'}
-              onSelect={() => applyBlockFormat('Heading 1', 'h1')}
-            >
-              <span className="text-2xl font-bold">Heading 1</span>
-            </ToolbarMenuItem>
-            <ToolbarMenuItem
-              selected={activeBlockLabel === 'Heading 2'}
-              onSelect={() => applyBlockFormat('Heading 2', 'h2')}
-            >
-              <span className="text-xl font-bold">Heading 2</span>
-            </ToolbarMenuItem>
-            <ToolbarMenuItem
-              selected={activeBlockLabel === 'Heading 3'}
-              onSelect={() => applyBlockFormat('Heading 3', 'h3')}
-            >
-              <span className="text-lg font-bold">Heading 3</span>
-            </ToolbarMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <ToolbarDivider />
-
-        {/* Font family — grouped picker. Hidden on mobile. */}
-        <div className="hidden md:block">
+        {/* Text */}
+        <ToolbarGroup label="text">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[120px] justify-between text-foreground">
-                <span className="truncate">{activeFontLabel}</span>
+              <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[80px] sm:min-w-[100px] justify-between text-foreground">
+                <span className="truncate">{activeBlockLabel}</span>
                 <ChevronDown className="size-3 shrink-0" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-[400px] overflow-y-auto w-56">
-              {/* Group via DropdownMenuGroup (a Radix-aware wrapper).
-                  Wrapping items in a bare <div> threw Radix's roving
-                  focus + scope tracking off and crashed the app the
-                  moment the user opened the dropdown. */}
-              {FONT_GROUPS.map((g, gi) => (
-                <DropdownMenuGroup key={g.group}>
-                  {gi > 0 && <DropdownMenuSeparator />}
-                  <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-muted-foreground py-1">
-                    {g.group}
-                  </DropdownMenuLabel>
-                  {g.fonts.map((f) => (
-                    <ToolbarMenuItem
-                      key={f.value}
-                      selected={activeFontLabel === f.label}
-                      onSelect={() => applyFont(f.label, f.value)}
-                    >
-                      <span style={{ fontFamily: f.preview }}>{f.label}</span>
-                    </ToolbarMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-              ))}
+            <DropdownMenuContent align="start" className="w-48">
+              <ToolbarMenuItem
+                selected={activeBlockLabel === 'Normal text'}
+                onSelect={() => applyBlockFormat('Normal text', 'p')}
+              >
+                Normal text
+              </ToolbarMenuItem>
+              <ToolbarMenuItem
+                selected={activeBlockLabel === 'Heading 1'}
+                onSelect={() => applyBlockFormat('Heading 1', 'h1')}
+              >
+                <span className="text-2xl font-bold">Heading 1</span>
+              </ToolbarMenuItem>
+              <ToolbarMenuItem
+                selected={activeBlockLabel === 'Heading 2'}
+                onSelect={() => applyBlockFormat('Heading 2', 'h2')}
+              >
+                <span className="text-xl font-bold">Heading 2</span>
+              </ToolbarMenuItem>
+              <ToolbarMenuItem
+                selected={activeBlockLabel === 'Heading 3'}
+                onSelect={() => applyBlockFormat('Heading 3', 'h3')}
+              >
+                <span className="text-lg font-bold">Heading 3</span>
+              </ToolbarMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
 
-        <ToolbarDivider className="hidden md:block" />
+          {/* Font family — grouped picker. Hidden on mobile. */}
+          <div className="hidden md:block">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-1 px-2 py-1 text-sm hover:bg-secondary rounded transition-colors min-w-[120px] justify-between text-foreground">
+                  <span className="truncate">{activeFontLabel}</span>
+                  <ChevronDown className="size-3 shrink-0" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-[400px] overflow-y-auto w-56">
+                {/* Group via DropdownMenuGroup (a Radix-aware wrapper).
+                    Wrapping items in a bare <div> threw Radix's roving
+                    focus + scope tracking off and crashed the app the
+                    moment the user opened the dropdown. */}
+                {FONT_GROUPS.map((g, gi) => (
+                  <DropdownMenuGroup key={g.group}>
+                    {gi > 0 && <DropdownMenuSeparator />}
+                    <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-muted-foreground py-1">
+                      {g.group}
+                    </DropdownMenuLabel>
+                    {g.fonts.map((f) => (
+                      <ToolbarMenuItem
+                        key={f.value}
+                        selected={activeFontLabel === f.label}
+                        onSelect={() => applyFont(f.label, f.value)}
+                      >
+                        <span style={{ fontFamily: f.preview }}>{f.label}</span>
+                      </ToolbarMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
-        {/* Font size */}
-        <div className="flex items-center">
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleFormat('decreaseFontSize')}
-            className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
-          >
-            −
-          </button>
-          <span className="px-2 py-1 text-sm min-w-[32px] text-center border border-border rounded bg-card text-foreground">
-            11
-          </span>
-          <button
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleFormat('increaseFontSize')}
-            className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
-          >
-            +
-          </button>
-        </div>
+          {/* Font size */}
+          <div className="flex items-center">
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleFormat('decreaseFontSize')}
+              className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
+            >
+              −
+            </button>
+            <span className="px-2 py-1 text-sm min-w-[32px] text-center border border-border rounded bg-card text-foreground">
+              11
+            </span>
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleFormat('increaseFontSize')}
+              className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
+            >
+              +
+            </button>
+          </div>
+        </ToolbarGroup>
 
-        <ToolbarDivider />
+        <ToolbarDivider className="self-stretch" />
 
-        {/* Text formatting */}
-        <ToolbarButton onClick={() => handleFormat('bold')} title="Bold (Ctrl+B)">
-          <Bold className="size-4" />
-        </ToolbarButton>
-        <ToolbarButton onClick={() => handleFormat('italic')} title="Italic (Ctrl+I)">
-          <Italic className="size-4" />
-        </ToolbarButton>
-        <ToolbarButton onClick={() => handleFormat('underline')} title="Underline (Ctrl+U)">
-          <Underline className="size-4" />
-        </ToolbarButton>
-        <ToolbarButton onClick={() => handleFormat('strikethrough')} title="Strikethrough" className="hidden sm:flex">
-          <Strikethrough className="size-4" />
-        </ToolbarButton>
+        {/* Style */}
+        <ToolbarGroup label="style">
+          <ToolbarButton onClick={() => handleFormat('bold')} title="Bold (Ctrl+B)">
+            <Bold className="size-4" />
+          </ToolbarButton>
+          <ToolbarButton onClick={() => handleFormat('italic')} title="Italic (Ctrl+I)">
+            <Italic className="size-4" />
+          </ToolbarButton>
+          <ToolbarButton onClick={() => handleFormat('underline')} title="Underline (Ctrl+U)">
+            <Underline className="size-4" />
+          </ToolbarButton>
+          <ToolbarButton onClick={() => handleFormat('strikethrough')} title="Strikethrough" className="hidden sm:flex">
+            <Strikethrough className="size-4" />
+          </ToolbarButton>
 
-        {/* Text color */}
-        <div className="hidden sm:block">
+          {/* Text color */}
+          <div className="hidden sm:block">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  title="Text color"
+                  className="p-1.5 rounded transition-colors flex items-center justify-center gap-1 hover:bg-secondary text-muted-foreground hover:text-foreground"
+                >
+                  <div className="flex flex-col items-center">
+                    <span className="text-sm font-bold leading-4">A</span>
+                    <div
+                      className="w-4 h-1 -mt-0.5 rounded-full"
+                      style={{ backgroundColor: activeTextColor }}
+                    />
+                  </div>
+                  <ChevronDown className="size-3" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="w-52"
+                onCloseAutoFocus={(event) => event.preventDefault()}
+              >
+                <DropdownMenuLabel>Text color</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => clearTextColor()}>
+                  <span className="flex size-4 items-center justify-center" />
+                  <span className="size-4 rounded-sm border border-dashed border-border bg-background" />
+                  <span>Clear</span>
+                  <span className="ml-auto font-mono text-[10px] text-muted-foreground uppercase">
+                    none
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {TEXT_COLORS.map((color) => (
+                  <ColorMenuItem
+                    key={color.value}
+                    color={color.value}
+                    label={color.label}
+                    selected={activeTextColor === color.value}
+                    onSelect={() => applyTextColor(color.value)}
+                  />
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          {/* Highlight color */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                title="Text color"
+                title="Highlight color"
                 className="p-1.5 rounded transition-colors flex items-center justify-center gap-1 hover:bg-secondary text-muted-foreground hover:text-foreground"
               >
-                <div className="flex flex-col items-center">
-                  <span className="text-sm font-bold leading-4">A</span>
-                  <div
-                    className="w-4 h-1 -mt-0.5 rounded-full"
-                    style={{ backgroundColor: activeTextColor }}
-                  />
-                </div>
+                <span
+                  className="text-sm font-bold px-0.5 leading-4 rounded-sm text-foreground"
+                  style={{ backgroundColor: activeHighlightColor }}
+                >
+                  ab
+                </span>
                 <ChevronDown className="size-3" />
               </button>
             </DropdownMenuTrigger>
@@ -624,8 +669,8 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
               className="w-52"
               onCloseAutoFocus={(event) => event.preventDefault()}
             >
-              <DropdownMenuLabel>Text color</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => clearTextColor()}>
+              <DropdownMenuLabel>Highlight color</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => clearHighlightColor()}>
                 <span className="flex size-4 items-center justify-center" />
                 <span className="size-4 rounded-sm border border-dashed border-border bg-background" />
                 <span>Clear</span>
@@ -634,73 +679,37 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
                 </span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {TEXT_COLORS.map((color) => (
+              {HIGHLIGHT_COLORS.map((color) => (
                 <ColorMenuItem
                   key={color.value}
                   color={color.value}
                   label={color.label}
-                  selected={activeTextColor === color.value}
-                  onSelect={() => applyTextColor(color.value)}
+                  selected={activeHighlightColor === color.value}
+                  onSelect={() => applyHighlightColor(color.value)}
                 />
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </ToolbarGroup>
 
-        {/* Highlight color */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              title="Highlight color"
-              className="p-1.5 rounded transition-colors flex items-center justify-center gap-1 hover:bg-secondary text-muted-foreground hover:text-foreground"
-            >
-              <span
-                className="text-sm font-bold px-0.5 leading-4 rounded-sm text-foreground"
-                style={{ backgroundColor: activeHighlightColor }}
-              >
-                ab
-              </span>
-              <ChevronDown className="size-3" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            className="w-52"
-            onCloseAutoFocus={(event) => event.preventDefault()}
-          >
-            <DropdownMenuLabel>Highlight color</DropdownMenuLabel>
-            <DropdownMenuItem onSelect={() => clearHighlightColor()}>
-              <span className="flex size-4 items-center justify-center" />
-              <span className="size-4 rounded-sm border border-dashed border-border bg-background" />
-              <span>Clear</span>
-              <span className="ml-auto font-mono text-[10px] text-muted-foreground uppercase">
-                none
-              </span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {HIGHLIGHT_COLORS.map((color) => (
-              <ColorMenuItem
-                key={color.value}
-                color={color.value}
-                label={color.label}
-                selected={activeHighlightColor === color.value}
-                onSelect={() => applyHighlightColor(color.value)}
-              />
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ToolbarDivider className="self-stretch" />
 
-        <ToolbarDivider />
+        {/* Insert */}
+        <ToolbarGroup label="insert">
+          <ToolbarButton onClick={handleLink} title="Insert link (Ctrl+K)">
+            <Link2 className="size-4" />
+          </ToolbarButton>
+          <ToolbarButton onClick={() => handleFormat('insertUnorderedList')} title="Bulleted list">
+            <List className="size-4" />
+          </ToolbarButton>
+          <ToolbarButton onClick={() => handleFormat('insertOrderedList')} title="Numbered list">
+            <ListOrdered className="size-4" />
+          </ToolbarButton>
+        </ToolbarGroup>
 
-        {/* Link */}
-        <ToolbarButton onClick={handleLink} title="Insert link (Ctrl+K)">
-          <Link2 className="size-4" />
-        </ToolbarButton>
-
-        <ToolbarDivider className="hidden sm:block" />
-
-        {/* Alignment - hidden on mobile */}
-        <div className="hidden sm:flex items-center gap-0.5">
+        {/* Layout — alignment, indent, clear formatting; hidden on mobile */}
+        <ToolbarDivider className="hidden sm:block self-stretch" />
+        <ToolbarGroup label="layout" className="hidden sm:flex">
           <ToolbarButton onClick={() => handleFormat('justifyLeft')} title="Align left">
             <AlignLeft className="size-4" />
           </ToolbarButton>
@@ -710,39 +719,19 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
           <ToolbarButton onClick={() => handleFormat('justifyRight')} title="Align right">
             <AlignRight className="size-4" />
           </ToolbarButton>
-        </div>
-
-        <ToolbarDivider className="hidden sm:block" />
-
-        {/* Lists */}
-        <ToolbarButton onClick={() => handleFormat('insertUnorderedList')} title="Bulleted list">
-          <List className="size-4" />
-        </ToolbarButton>
-        <ToolbarButton onClick={() => handleFormat('insertOrderedList')} title="Numbered list">
-          <ListOrdered className="size-4" />
-        </ToolbarButton>
-
-        <ToolbarDivider className="hidden sm:block" />
-
-        {/* Indentation - hidden on mobile */}
-        <div className="hidden sm:flex items-center gap-0.5">
           <ToolbarButton onClick={() => handleFormat('outdent')} title="Decrease indent">
             <IndentDecrease className="size-4" />
           </ToolbarButton>
           <ToolbarButton onClick={() => handleFormat('indent')} title="Increase indent">
             <IndentIncrease className="size-4" />
           </ToolbarButton>
-        </div>
-
-        <ToolbarDivider className="hidden sm:block" />
-
-        {/* Clear formatting */}
-        <ToolbarButton onClick={() => handleFormat('removeFormat')} title="Clear formatting" className="hidden sm:flex">
-          <RemoveFormatting className="size-4" />
-        </ToolbarButton>
+          <ToolbarButton onClick={() => handleFormat('removeFormat')} title="Clear formatting">
+            <RemoveFormatting className="size-4" />
+          </ToolbarButton>
+        </ToolbarGroup>
 
         {/* More — mobile only */}
-        <ToolbarDivider className="sm:hidden" />
+        <ToolbarDivider className="sm:hidden self-stretch" />
         <ToolbarButton
           onClick={() => setMoreDrawerOpen(true)}
           title="More formatting"
@@ -907,7 +896,31 @@ function ToolbarButton({
 }
 
 function ToolbarDivider({ className = '' }: { className?: string }) {
-  return <div className={`w-px h-5 bg-border mx-1 shrink-0 ${className}`} />
+  return <div className={`w-px bg-border mx-1 shrink-0 self-stretch ${className}`} />
+}
+
+/**
+ * A labeled zone in the toolbar — controls on top, an engraved mono
+ * caption underneath (e.g. "text", "style", "insert"). The caption is
+ * decorative signage, not a live status — it never changes at runtime.
+ */
+function ToolbarGroup({
+  label,
+  className = '',
+  children,
+}: {
+  label: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={`flex flex-col items-center gap-1 ${className}`}>
+      <div className="flex items-center gap-0.5">{children}</div>
+      <span className="font-mono text-[9px] uppercase tracking-wide text-muted-foreground/60">
+        {label}
+      </span>
+    </div>
+  )
 }
 
 function DrawerToolButton({

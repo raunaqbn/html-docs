@@ -152,7 +152,7 @@ export function ApiKeysManager({ initialKeys }: ApiKeysManagerProps) {
 
       {/* Existing keys */}
       <div>
-        <h2 className="mb-3 text-sm font-semibold">Your keys</h2>
+        <h2 className="mb-3 text-sm font-semibold">Active keys{keys.length > 0 ? ` · ${keys.length}` : ''}</h2>
         {keys.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
             No API keys yet. Create one above to let an agent collaborate on
