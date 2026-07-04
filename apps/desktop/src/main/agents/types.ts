@@ -33,7 +33,15 @@ export type AgentEvent =
   | { type: 'session-started'; sessionId: string; model?: string }
   | { type: 'text-delta'; text: string }
   | { type: 'assistant-message'; text: string }
-  | { type: 'tool-use'; toolName: string; inputPreview: string; toolUseId: string }
+  | {
+      type: 'tool-use'
+      toolName: string
+      inputPreview: string
+      toolUseId: string
+      /** Full tool input for a whitelist of plan/deliverable-relevant tools
+       *  (TodoWrite, Write, Edit) — undefined otherwise to keep events lean. */
+      input?: unknown
+    }
   | { type: 'tool-result'; toolUseId: string; isError: boolean }
   | {
       type: 'turn-complete'

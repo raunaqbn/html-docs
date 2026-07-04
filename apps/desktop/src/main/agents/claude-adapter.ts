@@ -22,6 +22,9 @@ function findClaudeBinary(): string {
 
 const EXTRA_PATH = '/opt/homebrew/bin:/usr/local/bin'
 
+/** Tools whose full input feeds the plan rail / stage tracking. */
+const STRUCTURED_INPUT_TOOLS = new Set(['TodoWrite', 'Write', 'Edit'])
+
 export const claudeAdapter: AgentAdapter = {
   id: 'claude',
 
@@ -97,6 +100,7 @@ export const claudeAdapter: AgentAdapter = {
                   toolName: block.name,
                   toolUseId: block.id,
                   inputPreview: previewToolInput(block.name, block.input),
+                  input: STRUCTURED_INPUT_TOOLS.has(block.name) ? block.input : undefined,
                 })
               }
             }

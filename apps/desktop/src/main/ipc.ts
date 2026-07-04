@@ -40,8 +40,20 @@ const sync = new SyncManager(vault)
 let mirror: TranscriptMirror | null = null
 
 function toSummary(record: SessionRecord) {
-  const { sentCommentIds: _s, ...rest } = record
-  return { ...rest, running: record.running ?? false, busy: record.busy ?? false }
+  const { sentCommentIds: _s, stageRelPath, ...rest } = record
+  // The deliverable file may predate the watcher's index entry; resolve at
+  // read time and fall back to the bound plan doc.
+  const stageDocId =
+    (stageRelPath ? vault.listDocs().find((d) => d.relPath === stageRelPath)?.docId : null) ??
+    record.planDocId ??
+    null
+  return {
+    ...rest,
+    todos: record.todos ?? [],
+    stageDocId,
+    running: record.running ?? false,
+    busy: record.busy ?? false,
+  }
 }
 
 function broadcast(channel: string, payload: unknown): void {

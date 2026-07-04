@@ -46,7 +46,30 @@ export function SessionDetail({
   const [diff, setDiff] = useState<DiffStat | null>(null)
   const [hasBridge, setHasBridge] = useState(false)
   const [steering, setSteering] = useState<SteeringMessage[]>([])
+  const [stageDocHtml, setStageDocHtml] = useState<string | null>(null)
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
+
+  // In-app sessions: the stage is a vault doc (plan/debrief) — assemble its
+  // shell + regions and live-refresh as the agent edits it.
+  const stageDocId = appSession?.stageDocId ?? null
+  useEffect(() => {
+    if (isTerminal || !stageDocId) {
+      setStageDocHtml(null)
+      return
+    }
+    const load = () =>
+      window.htmldocs.vault.readDoc(stageDocId).then((doc) => {
+        const html = doc.shellHtml.replace(
+          /\{\{(region-[a-z0-9-]+)\}\}/g,
+          (_m, key: string) => doc.regions[key] ?? '',
+        )
+        setStageDocHtml(html)
+      })
+    void load()
+    return window.htmldocs.vault.onDocChanged((e) => {
+      if (e.docId === stageDocId) void load()
+    })
+  }, [isTerminal, stageDocId])
 
   const refreshSteering = useCallback(() => {
     if (!session.sessionId) return
@@ -196,6 +219,30 @@ export function SessionDetail({
             <GitFork size={10} /> fork into app
           </button>
         )}
+        {!isTerminal && appSession?.kind === 'plan' && !appSession.planSubmitted && (
+          <button
+            title="Approve the plan — the agent leaves plan mode and executes it"
+            onClick={() => {
+              if (confirm('Approve the plan? The agent starts executing it.')) {
+                void window.htmldocs.agents
+                  .submitPlan(appSession.localId)
+                  .then(() => window.htmldocs.agents.get(appSession.localId).then(setAppSession))
+              }
+            }}
+            className="rounded bg-clay px-2.5 py-1 text-[10.5px] font-bold text-white hover:opacity-90"
+          >
+            Approve plan ▸
+          </button>
+        )}
+        {!isTerminal && appSession?.busy && (
+          <button
+            title="Interrupt the current turn"
+            onClick={() => void window.htmldocs.agents.interrupt(appSession.localId)}
+            className="rounded border border-white/20 px-2 py-1 text-[10.5px] text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            interrupt
+          </button>
+        )}
       </div>
 
       {/* Body */}
@@ -203,7 +250,12 @@ export function SessionDetail({
         {/* Left: stage hero + activity strip */}
         <div className="flex min-w-0 flex-1 flex-col border-r border-hairline">
           <div className="min-h-0 flex-1 overflow-hidden bg-white">
-            <StagePanel stage={stage} planMarkdown={mirror?.planMarkdown ?? null} />
+            <StagePanel
+              stage={stage}
+              planMarkdown={mirror?.planMarkdown ?? null}
+              docHtml={stageDocHtml}
+              docLabel={appSession?.kind === 'plan' && !appSession.planSubmitted ? 'Plan — under review' : 'Deliverable'}
+            />
           </div>
           <div className="h-36 shrink-0 border-t border-hairline bg-surface px-4 py-2.5">
             <div className="mb-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
@@ -221,7 +273,7 @@ export function SessionDetail({
             <div className="mb-2 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
               Plan
             </div>
-            <PlanRail steps={isTerminal ? (mirror?.todos ?? []) : []} />
+            <PlanRail steps={isTerminal ? (mirror?.todos ?? []) : (appSession?.todos ?? [])} />
           </div>
           <DiffMeter stat={diff} />
           <div className="flex min-h-0 flex-1 flex-col border-t border-hairline-soft">

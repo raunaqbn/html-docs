@@ -210,6 +210,11 @@ export interface SessionSummary {
   model: string | null
   planDocId: string | null
   planSubmitted: boolean
+  /** Latest TodoWrite, normalized for the plan rail. */
+  todos: PlanStep[]
+  /** Current deliverable doc (last plans/ or debriefs/ file written,
+   *  falling back to the bound plan doc). */
+  stageDocId: string | null
   messages: ChatMessageSummary[]
   createdAt: string
   running: boolean
@@ -294,7 +299,7 @@ export type AgentUiEvent =
   | { type: 'session-started'; sessionId: string }
   | { type: 'text-delta'; text: string }
   | { type: 'assistant-message'; text: string }
-  | { type: 'tool-use'; toolName: string; inputPreview: string; toolUseId: string }
+  | { type: 'tool-use'; toolName: string; inputPreview: string; toolUseId: string; input?: unknown }
   | { type: 'tool-result'; toolUseId: string; isError: boolean }
   | { type: 'turn-complete'; isError: boolean; resultText: string }
   | { type: 'stderr'; text: string }

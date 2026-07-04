@@ -13,8 +13,10 @@ import type { AgentAdapter, AgentEvent, AgentProcess, PermissionMode } from './t
 import { claudeAdapter } from './claude-adapter'
 import { codexAdapter } from './codex-adapter'
 import { discoverClaudeSessions, type DiscoveredSession } from './discovery'
+import { deliverablePrompt } from './prompts'
 import type { VaultManager } from '../vault/vault-manager'
 import { unresolvedComments } from '../store/comments-store'
+import type { PlanStep } from '../../shared/ipc-contract'
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'tool' | 'system'
@@ -41,6 +43,11 @@ export interface SessionRecord {
    *  original out of the discovered list (the CLI mints a new session id
    *  on resume, so sessionId alone can't dedupe). */
   forkedFromSessionId?: string | null
+  /** Latest TodoWrite, normalized for the plan rail. */
+  todos?: PlanStep[]
+  /** Vault-relative path of the current deliverable (plans/ or debriefs/
+   *  file the agent last wrote) — resolved to a docId at summary time. */
+  stageRelPath?: string | null
   sentCommentIds: string[]
   messages: ChatMessage[]
   createdAt: string
@@ -170,7 +177,12 @@ export class AgentManager {
     this.sessions.set(record.localId, record)
     this.attachProcess(record, {
       resumeSessionId: opts.resumeSessionId,
-      systemPromptAppend: opts.systemPromptAppend,
+      // Every in-app session learns the deliverable conventions (plans/,
+      // debriefs/, draw-don't-describe SVG language) on top of any
+      // session-kind prompt.
+      systemPromptAppend: [opts.systemPromptAppend, deliverablePrompt()]
+        .filter(Boolean)
+        .join('\n\n'),
     })
     await this.persist(record)
     return record
@@ -206,6 +218,7 @@ export class AgentManager {
           text: event.inputPreview,
           ts: new Date().toISOString(),
         })
+        this.captureToolIntel(record, event.toolName, event.input)
         void this.persist(record)
       } else if (event.type === 'turn-complete') {
         record.busy = false
@@ -217,6 +230,30 @@ export class AgentManager {
       }
       this.emitter?.(record.localId, event)
     })
+  }
+
+  /** Feed the plan rail and stage tracking from whitelisted tool inputs. */
+  private captureToolIntel(record: SessionRecord, toolName: string, input: unknown): void {
+    const obj = (input ?? {}) as Record<string, any>
+    if (toolName === 'TodoWrite' && Array.isArray(obj.todos)) {
+      const statusMap: Record<string, PlanStep['status']> = {
+        completed: 'done',
+        in_progress: 'doing',
+        pending: 'todo',
+      }
+      record.todos = obj.todos.map((t: any) => ({
+        status: statusMap[t?.status] ?? 'todo',
+        text: String(t?.content ?? t?.subject ?? ''),
+      }))
+    }
+    if ((toolName === 'Write' || toolName === 'Edit') && typeof obj.file_path === 'string') {
+      const root = this.vault.rootPath
+      if (!root) return
+      const rel = path.relative(root, obj.file_path).split(path.sep).join('/')
+      if ((rel.startsWith('plans/') || rel.startsWith('debriefs/')) && rel.endsWith('.html')) {
+        record.stageRelPath = rel
+      }
+    }
   }
 
   /** Ensure a (possibly restart-survived) session has a live process. */

@@ -14,10 +14,18 @@ import type { StageContent } from '../../../shared/ipc-contract'
 export function StagePanel({
   stage,
   planMarkdown,
+  docHtml,
+  docLabel,
 }: {
   stage: StageContent | null
   planMarkdown: string | null
+  /** Full vault-doc HTML (in-app sessions' plans/debriefs) — rendered as-is. */
+  docHtml?: string | null
+  docLabel?: string
 }) {
+  if (docHtml) {
+    return <StageFrame html={docHtml} fullDocument label={docLabel ?? 'Deliverable'} />
+  }
   if (stage?.html) {
     return <StageFrame html={stage.html} label={stage.source === 'debrief' ? 'Debrief' : 'Deliverable'} />
   }
@@ -80,11 +88,22 @@ const STAGE_SHELL_CSS = `
   .cv-stack .cv-fbox{display:inline-block}
 `
 
-function StageFrame({ html, label }: { html: string; label: string }) {
+function StageFrame({
+  html,
+  label,
+  fullDocument = false,
+}: {
+  html: string
+  label: string
+  /** True when html is already a complete document (vault docs). */
+  fullDocument?: boolean
+}) {
   const srcDoc = useMemo(
     () =>
-      `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${STAGE_SHELL_CSS}</style></head><body>${html}</body></html>`,
-    [html],
+      fullDocument
+        ? html
+        : `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${STAGE_SHELL_CSS}</style></head><body>${html}</body></html>`,
+    [html, fullDocument],
   )
   return (
     <div className="flex h-full flex-col">
