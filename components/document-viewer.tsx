@@ -4816,7 +4816,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       )}
 
       {/* Main content */}
-      <div className="flex flex-1 overflow-hidden min-h-0">
+      <div className="relative flex flex-1 overflow-hidden min-h-0">
         {/* Left navigation pane — tabs (top) + outline (bottom), stacked
             so they never overlap. Full-height column on desktop; a
             slide-over on mobile. Not shown for PDF docs (no editable
