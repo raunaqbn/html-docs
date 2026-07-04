@@ -213,38 +213,42 @@ function documentCard(opts: {
             paddingBottom: 8,
           }}
         >
-          {/* Brand mark */}
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  width: 44,
-                  height: 44,
-                  borderRadius: 11,
-                  backgroundColor: INK,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#fff',
-                  fontSize: 26,
-                  fontWeight: 700,
-                }}
-              >
-                H
-              </div>
-            </div>
-            <div
+          {/* Brand mark — angle bracket */}
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <span
               style={{
-                display: 'flex',
-                marginTop: 12,
-                fontSize: 15,
-                fontWeight: 700,
-                letterSpacing: 4,
-                color: INK_FAINT,
+                fontSize: 38,
+                fontWeight: 300,
+                color: '#ca8a04',
+                lineHeight: 1,
               }}
             >
-              HTML DOCS
-            </div>
+              &lt;
+            </span>
+            <span
+              style={{
+                fontSize: 28,
+                fontWeight: 700,
+                color: INK,
+                letterSpacing: -0.5,
+                borderBottom: '3px solid #ca8a04',
+                paddingBottom: 2,
+                paddingLeft: 4,
+                paddingRight: 4,
+              }}
+            >
+              HTML Docs
+            </span>
+            <span
+              style={{
+                fontSize: 38,
+                fontWeight: 300,
+                color: '#ca8a04',
+                lineHeight: 1,
+              }}
+            >
+              /&gt;
+            </span>
           </div>
 
           {/* Bottom tagline */}
