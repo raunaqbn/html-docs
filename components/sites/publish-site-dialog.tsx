@@ -23,6 +23,7 @@ import {
   type SitePage,
 } from '@/lib/actions/sites'
 import { suggestSlugFromTitle } from '@/lib/actions/publish'
+import { attachDomain, checkDomain, removeDomain, type DomainStatus } from '@/lib/actions/domains'
 
 /**
  * Publish-a-folder-as-a-site dialog. Covers the full site lifecycle for
@@ -47,6 +48,8 @@ export function PublishSiteDialog({
   const [slug, setSlug] = useState('')
   const [access, setAccess] = useState<'public' | 'private'>('public')
   const [pending, startTransition] = useTransition()
+  const [domainInput, setDomainInput] = useState('')
+  const [domainStatus, setDomainStatus] = useState<DomainStatus | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -61,6 +64,11 @@ export function PublishSiteDialog({
         setAccess(existing.access)
         const p = await getSitePages(existing.id).catch(() => [])
         if (!cancelled) setPages(p.filter((pg) => pg.page_slug))
+        const d = await checkDomain(existing.id).catch(() => null)
+        if (!cancelled && d && d.ok) {
+          setDomainStatus(d.status)
+          setDomainInput(d.status.domain ?? '')
+        }
       } else {
         setSlug(await suggestSlugFromTitle(folderTitle))
         setAccess('public')
@@ -236,6 +244,88 @@ export function PublishSiteDialog({
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Custom domain (live sites) */}
+            {site && (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Custom domain
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={domainInput}
+                    onChange={(e) => setDomainInput(e.target.value)}
+                    placeholder="docs.example.com"
+                    disabled={pending}
+                  />
+                  {domainStatus?.domain && domainStatus.domain === domainInput.trim() ? (
+                    <Button
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const r = await checkDomain(site.id)
+                          if (r.ok) {
+                            setDomainStatus(r.status)
+                            if (r.status.verified) toast.success('Domain verified!')
+                            else toast.info('Not verified yet — check your DNS records.')
+                          } else toast.error(r.error)
+                        })
+                      }
+                    >
+                      {domainStatus.verified ? 'Verified ✓' : 'Check'}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      disabled={pending || !domainInput.trim()}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const r = await attachDomain(site.id, domainInput)
+                          if (r.ok) {
+                            setDomainStatus(r.status)
+                            toast.success('Domain saved — add the DNS records below.')
+                          } else toast.error(r.error)
+                        })
+                      }
+                    >
+                      Attach
+                    </Button>
+                  )}
+                  {domainStatus?.domain && (
+                    <Button
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      disabled={pending}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const r = await removeDomain(site.id)
+                          if (r.ok) {
+                            setDomainStatus(null)
+                            setDomainInput('')
+                          } else toast.error(r.error)
+                        })
+                      }
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                {domainStatus && !domainStatus.verified && domainStatus.records && (
+                  <div className="mt-2 rounded-lg border border-border bg-muted/40 p-3">
+                    <p className="mb-1.5 text-xs font-medium">Add these DNS records:</p>
+                    {domainStatus.records.map((r, i) => (
+                      <p key={i} className="font-mono text-[11px] text-muted-foreground">
+                        {r.type} · {r.name} → {r.value}
+                      </p>
+                    ))}
+                    {domainStatus.note && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">{domainStatus.note}</p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

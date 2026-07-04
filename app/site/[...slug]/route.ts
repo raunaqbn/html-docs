@@ -67,13 +67,19 @@ export async function GET(
     // Fall through: is it a site? Serve its index page.
     const site = await safeGetSite(first)
     if (!site || !site.published_at) return html404()
-    return serveSitePage(site, null, url)
+    return serveSitePage(site, null, url, request)
   }
 
   // ── Two segments: site page ─────────────────────────────────────────
   const site = await safeGetSite(first)
   if (!site || !site.published_at) return html404()
-  return serveSitePage(site, second, url)
+
+  // Per-site sitemap + robots (also what a custom domain's /sitemap.xml
+  // and /robots.txt rewrite to via middleware).
+  if (second === 'sitemap.xml') return serveSiteSitemap(site, url, request)
+  if (second === 'robots.txt') return serveSiteRobots(site, url, request)
+
+  return serveSitePage(site, second, url, request)
 }
 
 /**
@@ -135,7 +141,16 @@ async function serveStandaloneDoc(
 
 // ── Site page serving (index when pageSlug is null) ──────────────────
 
-async function serveSitePage(site: Site, pageSlug: string | null, url: URL) {
+async function serveSitePage(
+  site: Site,
+  pageSlug: string | null,
+  url: URL,
+  request: Request,
+) {
+  // Served via a verified custom domain? Middleware stamps the original
+  // host; links + canonical URLs become root-relative there.
+  const customDomain = request.headers.get('x-hd-custom-domain')
+  const basePath = customDomain ? '' : `/site/${encodeURIComponent(site.slug)}`
   const admin = createAdminClient()
 
   // Private wiki: gate on the folder-permission cascade. Session
@@ -210,8 +225,8 @@ async function serveSitePage(site: Site, pageSlug: string | null, url: URL) {
 
   const effectivePageSlug = page.page_slug ?? ''
   const pagePath = pageSlug
-    ? `/site/${encodeURIComponent(site.slug)}/${encodeURIComponent(pageSlug)}`
-    : `/site/${encodeURIComponent(site.slug)}`
+    ? `${basePath}/${encodeURIComponent(pageSlug)}`
+    : basePath || '/'
 
   const isPrint = url.searchParams.get('print') === '1'
   const skipTracker = isPrint || url.searchParams.get('notrack') === '1'
@@ -233,6 +248,7 @@ async function serveSitePage(site: Site, pageSlug: string | null, url: URL) {
       theme: site.theme ?? {},
       pages: nav,
       currentPageSlug: pageSlug ?? effectivePageSlug,
+      basePath,
     })
     out = injectSiteChrome(out, chrome)
   }
@@ -254,6 +270,59 @@ async function serveSitePage(site: Site, pageSlug: string | null, url: URL) {
           'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
           'X-Robots-Tag': 'index, follow',
         },
+  })
+}
+
+// ── Per-site sitemap + robots ─────────────────────────────────────────
+
+async function serveSiteSitemap(site: Site, url: URL, request: Request) {
+  if (site.access === 'private') {
+    return new Response('Not found', { status: 404 })
+  }
+  const admin = createAdminClient()
+  const customDomain = request.headers.get('x-hd-custom-domain')
+  const origin = customDomain ? `https://${customDomain}` : url.origin
+  const basePath = customDomain ? '' : `/site/${encodeURIComponent(site.slug)}`
+
+  const { data: pages } = await admin
+    .from('documents')
+    .select('page_slug, updated_at')
+    .eq('site_id', site.id)
+    .not('page_slug', 'is', null)
+    .is('parent_document_id', null)
+    .order('page_position', { ascending: true })
+
+  const urls = [
+    `${origin}${basePath || '/'}`,
+    ...((pages ?? []) as Array<{ page_slug: string; updated_at: string | null }>).map(
+      (p) => `${origin}${basePath}/${encodeURIComponent(p.page_slug)}`,
+    ),
+  ]
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
+</urlset>`
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  })
+}
+
+async function serveSiteRobots(site: Site, url: URL, request: Request) {
+  const customDomain = request.headers.get('x-hd-custom-domain')
+  const origin = customDomain ? `https://${customDomain}` : url.origin
+  const basePath = customDomain ? '' : `/site/${encodeURIComponent(site.slug)}`
+  const body =
+    site.access === 'private'
+      ? 'User-agent: *\nDisallow: /\n'
+      : `User-agent: *\nAllow: /\nSitemap: ${origin}${basePath}/sitemap.xml\n`
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
   })
 }
 

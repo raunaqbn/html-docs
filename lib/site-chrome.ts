@@ -35,6 +35,11 @@ export interface SiteChromeInput {
   pages: SitePageNav[]
   /** page_slug of the page being served; '' when serving the index. */
   currentPageSlug: string
+  /**
+   * URL prefix for page links: '/site/<slug>' on html-docs.com, '' when
+   * served from a custom domain (links become root-relative there).
+   */
+  basePath?: string
 }
 
 const SIDEBAR_WIDTH = 272
@@ -56,6 +61,7 @@ export function buildSiteChrome(input: SiteChromeInput): {
   }
 
   const accent = safeCssColor(input.theme.accent) ?? INK
+  const basePath = input.basePath ?? `/site/${encodeURIComponent(input.siteSlug)}`
   const ordered = [...input.pages].sort((a, b) =>
     a.section === b.section
       ? a.position - b.position
@@ -78,7 +84,7 @@ export function buildSiteChrome(input: SiteChromeInput): {
     currentIdx >= 0 && currentIdx < flat.length - 1 ? flat[currentIdx + 1] : null
 
   const pageLink = (p: SitePageNav) => {
-    const href = `/site/${encodeURIComponent(input.siteSlug)}/${encodeURIComponent(p.pageSlug)}`
+    const href = `${basePath}/${encodeURIComponent(p.pageSlug)}`
     const current = p.pageSlug === input.currentPageSlug
     return `<a class="pg${current ? ' on' : ''}" href="${href}"${current ? ' aria-current="page"' : ''}>${escapeHtml(p.title || 'Untitled')}</a>`
   }
@@ -193,7 +199,7 @@ export function buildSiteChrome(input: SiteChromeInput): {
       <div class="accent-bar"></div>
       <div class="head">
         ${logo}
-        <a class="name" href="/site/${encodeURIComponent(input.siteSlug)}">${escapeHtml(input.siteName)}</a>
+        <a class="name" href="${basePath || '/'}">${escapeHtml(input.siteName)}</a>
       </div>
       <div class="search">
         <input type="search" placeholder="Search ${escapeHtml(input.siteName)}…" aria-label="Search this site" />
@@ -201,7 +207,7 @@ export function buildSiteChrome(input: SiteChromeInput): {
       <div class="results"></div>
       <nav>${navHtml}</nav>
       <div class="foot">
-        ${prev || next ? `<div class="pn">${prev ? `<a href="/site/${encodeURIComponent(input.siteSlug)}/${encodeURIComponent(prev.pageSlug)}">← ${escapeHtml(prev.title || 'Untitled')}</a>` : '<span style="flex:1"></span>'}${next ? `<a class="nx" href="/site/${encodeURIComponent(input.siteSlug)}/${encodeURIComponent(next.pageSlug)}">${escapeHtml(next.title || 'Untitled')} →</a>` : ''}</div>` : ''}
+        ${prev || next ? `<div class="pn">${prev ? `<a href="${basePath}/${encodeURIComponent(prev.pageSlug)}">← ${escapeHtml(prev.title || 'Untitled')}</a>` : '<span style="flex:1"></span>'}${next ? `<a class="nx" href="${basePath}/${encodeURIComponent(next.pageSlug)}">${escapeHtml(next.title || 'Untitled')} →</a>` : ''}</div>` : ''}
         ${footerText}
       </div>
     </aside>
