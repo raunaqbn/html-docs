@@ -24,8 +24,8 @@ import { useRouter } from 'next/navigation'
 import { DesktopDownloadSection } from '@/components/desktop-download-section'
 import { LandingPricing } from '@/components/pricing/landing-pricing'
 import { ImportDialog } from '@/components/import-dialog'
-import { UserMenu } from '@/components/user-menu'
-import { MobileNav } from '@/components/mobile-nav'
+import { AppNav } from '@/components/app-nav'
+import { SiteFooter } from '@/components/site-footer'
 import { importDocument, importFromLink } from '@/lib/actions/documents'
 import {
   buildClipboardImportHtml,
@@ -302,50 +302,7 @@ export function LandingPage() {
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-4 sm:px-8 py-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <MobileNav />
-            <Link href="/" className="flex items-center gap-2 min-w-0">
-              <FileText className="size-5 text-accent shrink-0" />
-              <span className="font-semibold truncate">HTML Docs</span>
-            </Link>
-          </div>
-          <nav className="flex items-center gap-1 sm:gap-4 shrink-0">
-            <Link
-              href="/create"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Create
-            </Link>
-            <Link
-              href="/convert"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Convert
-            </Link>
-            <Link
-              href="/developers"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Developers
-            </Link>
-            <Link
-              href="/pricing"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Pricing
-            </Link>
-            <a
-              href="#download"
-              className="hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep"
-            >
-              Download
-            </a>
-            <UserMenu />
-          </nav>
-        </div>
-      </header>
+      <AppNav />
 
       {/* Paste Toast */}
       {showPasteToast && (
@@ -773,6 +730,7 @@ export function LandingPage() {
 
       {/* Desktop app downloads — closing CTA. */}
       <DesktopDownloadSection />
+      <SiteFooter />
     </main>
   )
 }

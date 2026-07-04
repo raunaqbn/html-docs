@@ -506,7 +506,7 @@ export function ConvertPage() {
 
       {/* ── Page content ────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-10">
+        <div className="mx-auto max-w-3xl px-4 sm:px-8 py-10">
           {/* Title */}
           <div className="mb-10">
             <p className="eyebrow mb-2">Tools</p>
@@ -518,9 +518,7 @@ export function ConvertPage() {
             </p>
           </div>
 
-          {/* 3-panel layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px_1fr] gap-8">
-            {/* ── Left: Input ──────────────────────────────────── */}
+          {/* Input */}
             <div className="flex flex-col gap-4">
               {/* Input mode tabs */}
               <div className="flex items-center gap-4">
@@ -582,7 +580,7 @@ export function ConvertPage() {
                       ? 'border-accent bg-accent-soft scale-[1.003]'
                       : 'border-border hover:border-accent/40'
                   }`}
-                  style={{ minHeight: '680px' }}
+                  style={{ minHeight: '380px' }}
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -616,7 +614,7 @@ export function ConvertPage() {
               {parsing && (
                 <div
                   className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-muted-foreground"
-                  style={{ minHeight: '680px', borderColor: 'var(--border)' }}
+                  style={{ minHeight: '380px', borderColor: 'var(--border)' }}
                 >
                   <Loader2 className="size-6 animate-spin text-accent" />
                   <p className="text-sm font-mono">Parsing {fileName}...</p>
@@ -627,7 +625,7 @@ export function ConvertPage() {
               {parseError && !parsing && (
                 <div
                   className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed"
-                  style={{ minHeight: '680px', borderColor: 'var(--border)' }}
+                  style={{ minHeight: '380px', borderColor: 'var(--border)' }}
                 >
                   <p className="text-sm text-red-600 dark:text-red-400">{parseError}</p>
                   <button
@@ -645,7 +643,7 @@ export function ConvertPage() {
                   <textarea
                     id="convert-input"
                     className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/20 placeholder:text-muted-foreground/40"
-                    style={{ borderColor: 'var(--border)', minHeight: '680px' }}
+                    style={{ borderColor: 'var(--border)', minHeight: '380px' }}
                     placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
                     value={content}
                     onChange={(e) => {
@@ -694,8 +692,11 @@ export function ConvertPage() {
               )}
             </div>
 
-            {/* ── Middle: Options ──────────────────────────────── */}
-            <div className="flex flex-col gap-6 pt-10 lg:pt-0">
+          {/* Options + run — a single band below the input, not a competing column */}
+          <div
+            className="mt-6 flex flex-col gap-6 rounded-xl border bg-card p-5 sm:p-6"
+            style={{ borderColor: 'var(--border)' }}
+          >
               <div className="flex flex-col gap-5">
                 <div>
                   <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3">
@@ -823,10 +824,10 @@ export function ConvertPage() {
                   </>
                 )}
               </button>
-            </div>
+          </div>
 
-            {/* ── Right: Preview ───────────────────────────────── */}
-            <div className="flex flex-col gap-4">
+          {/* Preview */}
+          <div className="mt-8 flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Preview
@@ -845,7 +846,7 @@ export function ConvertPage() {
 
               <div
                 className="rounded-lg border bg-white overflow-hidden flex flex-col"
-                style={{ borderColor: 'var(--border)', minHeight: '700px' }}
+                style={{ borderColor: 'var(--border)', minHeight: '440px' }}
               >
                 {converting && !resultHtml ? (
                   <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -853,12 +854,12 @@ export function ConvertPage() {
                     <p className="text-xs font-mono">Generating...</p>
                   </div>
                 ) : resultHtml ? (
-                  <div className="relative flex-1 flex flex-col" style={{ minHeight: '700px' }}>
+                  <div className="relative flex-1 flex flex-col" style={{ minHeight: '440px' }}>
                     <iframe
                       ref={iframeRef}
                       title="Conversion preview"
                       className="w-full flex-1"
-                      style={{ minHeight: '700px', border: 'none' }}
+                      style={{ minHeight: '440px', border: 'none' }}
                       sandbox="allow-same-origin"
                     />
                     {converting && (
@@ -938,7 +939,6 @@ export function ConvertPage() {
                   )}
                 </div>
               )}
-            </div>
           </div>
         </div>
       </div>

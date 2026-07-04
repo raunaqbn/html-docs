@@ -1,0 +1,24 @@
+import Link from 'next/link'
+
+/**
+ * Shared marketing footer. Create, Slides, and Artifacts live here
+ * (not in AppNav) — the primary nav stays to Convert/Developers/Pricing
+ * so it doesn't grow every time a new surface ships.
+ */
+export function SiteFooter() {
+  return (
+    <footer className="border-t" style={{ borderColor: 'var(--border)' }}>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-sm text-muted-foreground sm:px-8">
+        <span className="font-semibold text-foreground">HTML Docs</span>
+        <Link href="/create" className="hover:text-foreground">Create</Link>
+        <Link href="/convert" className="hover:text-foreground">Convert</Link>
+        <Link href="/slides" className="hover:text-foreground">Slides</Link>
+        <Link href="/artifacts" className="hover:text-foreground">Artifacts</Link>
+        <Link href="/developers" className="hover:text-foreground">Developers</Link>
+        <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
+        <a href="#download" className="hover:text-foreground">Download for Mac</a>
+        <a href="/api/v1" className="ml-auto hover:text-foreground">API reference · v1</a>
+      </div>
+    </footer>
+  )
+}

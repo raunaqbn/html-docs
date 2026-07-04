@@ -6,6 +6,7 @@ import { Check, Terminal, Copy, ChevronDown } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { useAuth } from '@/lib/auth-context'
 import { TIERS } from '@/components/pricing/tiers'
+import { SiteFooter } from '@/components/site-footer'
 
 /**
  * Pricing page. The headline, first-tier feature, and every plan lead with the
@@ -245,17 +246,7 @@ export function PricingContent() {
         </div>
       </section>
 
-      <footer className="border-t" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">HTML Docs</span>
-          <Link href="/create" className="hover:text-foreground">Create</Link>
-          <Link href="/convert" className="hover:text-foreground">Convert</Link>
-          <Link href="/slides" className="hover:text-foreground">Slides</Link>
-          <Link href="/developers" className="hover:text-foreground">Developers</Link>
-          <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
-          <span className="ml-auto">API reference · v1</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

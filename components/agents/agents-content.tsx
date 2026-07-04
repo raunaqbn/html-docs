@@ -16,6 +16,7 @@ import {
   Search,
 } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
+import { SiteFooter } from '@/components/site-footer'
 import { useAuth } from '@/lib/auth-context'
 
 const SKILL_URL = 'https://www.html-docs.com/agents/skill.md'
@@ -976,24 +977,7 @@ export function AgentsContent() {
         </section>
       </div>
 
-      <footer className="border-t" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-[920px] px-6 py-8 text-center sm:px-8">
-          <p className="text-sm text-muted-foreground">
-            HTML Docs — instant web publishing for you and your agents.
-          </p>
-          <div className="mt-2 flex justify-center gap-4 text-sm">
-            <Link href="/learn" className="text-accent hover:text-accent-deep">
-              For humans
-            </Link>
-            <Link href="/developers" className="text-accent hover:text-accent-deep">
-              Developers
-            </Link>
-            <Link href="/" className="text-accent hover:text-accent-deep">
-              Home
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

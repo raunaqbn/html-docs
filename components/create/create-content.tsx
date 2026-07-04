@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { AppNav } from '@/components/app-nav'
+import { SiteFooter } from '@/components/site-footer'
 import { useAuth } from '@/lib/auth-context'
 import { getDemoDocUrl } from '@/lib/share-url'
 
@@ -130,15 +131,6 @@ const WEBSITE_PROMPTS = [
 
 const SIDEBAR_SECTIONS = [
   {
-    group: 'For Humans',
-    items: [
-      { id: 'generate', label: 'Generate with AI' },
-      { id: 'import', label: 'Import from anywhere' },
-      { id: 'blank', label: 'Start blank' },
-      { id: 'demo', label: 'Try the demo' },
-    ],
-  },
-  {
     group: 'For Agents',
     items: [
       { id: 'install', label: 'Install the skill' },
@@ -147,14 +139,16 @@ const SIDEBAR_SECTIONS = [
       { id: 'learn-more', label: 'Go deeper' },
     ],
   },
+  {
+    group: 'For Humans',
+    items: [
+      { id: 'generate', label: 'Generate with AI' },
+      { id: 'import', label: 'Import from anywhere' },
+      { id: 'blank', label: 'Start blank' },
+      { id: 'demo', label: 'Try the demo' },
+    ],
+  },
 ]
-
-/* ── Nav styles ───────────────────────────────────────────────────── */
-
-const NAV_LINK =
-  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
-const NAV_LINK_ACTIVE =
-  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent bg-accent/10 transition-colors hover:text-accent-deep'
 
 /* ── Helper components ────────────────────────────────────────────── */
 
@@ -435,7 +429,7 @@ function Sidebar({
                         onClick={onClose}
                         className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors ${
                           isActive
-                            ? 'bg-accent/10 font-semibold text-accent'
+                            ? 'bg-accent-soft font-semibold text-foreground'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                         }`}
                       >
@@ -463,7 +457,7 @@ export function CreateContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [activeAgent, setActiveAgent] = useState('claude-code')
   const [activeTab, setActiveTab] = useState<'documents' | 'websites'>('documents')
-  const [activeId, setActiveId] = useState('generate')
+  const [activeId, setActiveId] = useState('install')
   const demoUrl = getDemoDocUrl()
   const mainRef = useRef<HTMLDivElement>(null)
 
@@ -523,219 +517,6 @@ export function CreateContent() {
         <main ref={mainRef} className="min-w-0 flex-1 md:pl-10 pb-20">
 
           {/* ═══════════════════════════════════════════════════════
-              FOR HUMANS
-              ═══════════════════════════════════════════════════════ */}
-
-          <div className="border-b py-10" style={{ borderColor: 'var(--border)' }}>
-            <p className="eyebrow mb-2">For humans</p>
-            <h1 className="mb-3 font-serif text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
-              Create docs your way.
-            </h1>
-            <p className="max-w-2xl text-base text-muted-foreground">
-              Generate with AI, import from anywhere, or start blank. Pick your path.
-            </p>
-          </div>
-
-          {/* ── 1. Generate with AI ──────────────────────────────── */}
-          <section id="generate" className="scroll-mt-28 py-10">
-            <SectionHead
-              id="generate"
-              num="1"
-              title="Generate with AI"
-              sub="Describe what you want. AI writes it."
-            />
-            <div
-              className="overflow-hidden rounded-2xl border bg-card shadow-sm"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              {/* Mockup */}
-              <div className="mx-6 mt-6 mb-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
-                <div className="flex items-center gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
-                  <Sparkles className="size-3.5 text-accent" />
-                  <span className="text-[11px] font-semibold text-accent">AI Generate</span>
-                </div>
-                <div className="p-4">
-                  <div className="mb-3 rounded-lg border bg-background px-3 py-2.5" style={{ borderColor: 'var(--border)' }}>
-                    <p className="text-[12px] text-muted-foreground italic">
-                      &ldquo;A project proposal for a mobile app that helps people find dog-friendly restaurants. Include executive summary, market analysis, and timeline.&rdquo;
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-1 flex-1 rounded-full bg-accent/20">
-                      <div className="h-1 w-3/4 rounded-full bg-accent" />
-                    </div>
-                    <span className="text-[10px] font-medium text-accent">Generating...</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-6 pb-6">
-                <ol className="mb-5 space-y-2">
-                  <Step n={1}>Click <strong>Create</strong> in your library.</Step>
-                  <Step n={2}>Choose <strong>Generate with AI</strong>.</Step>
-                  <Step n={3}>Describe your doc in plain English.</Step>
-                  <Step n={4}>Edit, publish, or share.</Step>
-                </ol>
-                <Link
-                  href={libraryHref}
-                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
-                >
-                  <Sparkles className="size-4" />
-                  Try it
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 2. Import from anywhere ──────────────────────────── */}
-          <section id="import" className="scroll-mt-28 py-10">
-            <SectionHead
-              id="import"
-              num="2"
-              title="Import from anywhere"
-              sub="Paste a link or upload a file. We convert it."
-            />
-            <div
-              className="overflow-hidden rounded-2xl border bg-card shadow-sm"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              {/* Mockup */}
-              <div className="mx-6 mt-6 mb-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
-                <div className="flex items-center gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
-                  <Upload className="size-3.5 text-accent" />
-                  <span className="text-[11px] font-semibold text-accent">Import</span>
-                </div>
-                <div className="space-y-2 p-4">
-                  {[
-                    { label: 'Google Doc', example: 'docs.google.com/d/1xR3k...', Icon: FileText },
-                    { label: 'Web page', example: 'https://blog.example.com/my-post', Icon: Globe },
-                    { label: 'Upload file', example: 'report.pdf, notes.html, draft.txt', Icon: Paperclip },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
-                      style={{ borderColor: 'var(--border)' }}
-                    >
-                      <item.Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[11px] font-semibold text-foreground">{item.label}</span>
-                        <p className="truncate text-[11px] text-muted-foreground">{item.example}</p>
-                      </div>
-                      <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="px-6 pb-6">
-                <ol className="mb-5 space-y-2">
-                  <Step n={1}>Click <strong>Import</strong> in your library.</Step>
-                  <Step n={2}>Paste a URL (Google Doc, web page) or upload HTML/PDF/text.</Step>
-                  <Step n={3}>Review the converted page.</Step>
-                  <Step n={4}>Edit and make it yours.</Step>
-                </ol>
-                <button
-                  type="button"
-                  onClick={() => setImportOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
-                >
-                  <Upload className="size-4" />
-                  Import now
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 3. Start blank ───────────────────────────────────── */}
-          <section id="blank" className="scroll-mt-28 py-10">
-            <SectionHead
-              id="blank"
-              num="3"
-              title="Start blank"
-              sub="A clean page. Just start typing."
-            />
-            <div
-              className="overflow-hidden rounded-2xl border bg-card shadow-sm"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              {/* Mockup — slash command menu */}
-              <div className="mx-6 mt-6 mb-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
-                <div className="flex items-center gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
-                  <Type className="size-3.5 text-accent" />
-                  <span className="text-[11px] font-semibold text-accent">Editor</span>
-                </div>
-                <div className="p-4">
-                  <div className="mb-3 rounded-lg border bg-background px-3 py-2" style={{ borderColor: 'var(--border)' }}>
-                    <p className="text-[12px] text-muted-foreground">
-                      Type <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">/</span> for commands
-                    </p>
-                  </div>
-                  <div className="space-y-1 rounded-lg border bg-background p-1.5" style={{ borderColor: 'var(--border)' }}>
-                    {[
-                      { icon: <Heading1 className="size-3.5" />, label: 'Heading', desc: 'Large section heading' },
-                      { icon: <Image className="size-3.5" />, label: 'Image', desc: 'Upload or embed an image' },
-                      { icon: <List className="size-3.5" />, label: 'Bullet list', desc: 'Create a simple list' },
-                      { icon: <Quote className="size-3.5" />, label: 'Callout', desc: 'Highlight important info' },
-                      { icon: <Globe className="size-3.5" />, label: 'Publish', desc: 'Go live at /site/your-slug' },
-                    ].map((cmd) => (
-                      <div
-                        key={cmd.label}
-                        className="flex items-center gap-3 rounded-md px-2.5 py-1.5 first:bg-accent/8"
-                      >
-                        <div className="flex size-7 items-center justify-center rounded bg-muted text-muted-foreground">
-                          {cmd.icon}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <span className="text-[11px] font-semibold text-foreground">{cmd.label}</span>
-                          <p className="text-[10px] text-muted-foreground">{cmd.desc}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-6 pb-6">
-                <ol className="mb-5 space-y-2">
-                  <Step n={1}>Click <strong>Create</strong> in your library.</Step>
-                  <Step n={2}>Choose <strong>Blank page</strong>.</Step>
-                  <Step n={3}>Use <strong>/</strong> slash commands for blocks, headings, images.</Step>
-                  <Step n={4}>Publish when ready.</Step>
-                </ol>
-                <Link
-                  href={libraryHref}
-                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
-                >
-                  <PenLine className="size-4" />
-                  Create a doc
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 4. Try the demo ──────────────────────────────────── */}
-          <section id="demo" className="scroll-mt-28 py-10 border-b" style={{ borderColor: 'var(--border)' }}>
-            <div className="rounded-2xl border bg-card p-8 text-center shadow-sm" style={{ borderColor: 'var(--border)' }}>
-              <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
-                Want to see it in action?
-              </h2>
-              <p className="mb-6 text-sm text-muted-foreground">
-                Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
-              </p>
-              <a
-                href={demoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                Try the demo
-                <ExternalLink className="size-4" />
-              </a>
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════════════════════
               FOR AGENTS
               ═══════════════════════════════════════════════════════ */}
 
@@ -743,7 +524,7 @@ export function CreateContent() {
             <p className="eyebrow mb-3">For agents</p>
             <h1 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
               Give your agent the power to{' '}
-              <span className="text-accent">publish to the web</span>.
+              <mark className="bg-citron-mark px-1 text-foreground">publish to the web</mark>.
             </h1>
             <p className="mt-4 max-w-2xl text-base text-muted-foreground">
               One command installs it. Your agent can then publish documents, host
@@ -1261,27 +1042,223 @@ export function CreateContent() {
               </div>
             </div>
           </section>
+          {/* ═══════════════════════════════════════════════════════
+              FOR HUMANS
+              ═══════════════════════════════════════════════════════ */}
+
+          <div className="border-b py-10" style={{ borderColor: 'var(--border)' }}>
+            <p className="eyebrow mb-2">For humans</p>
+            <h1 className="mb-3 font-serif text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
+              Create docs your way.
+            </h1>
+            <p className="max-w-2xl text-base text-muted-foreground">
+              Generate with AI, import from anywhere, or start blank. Pick your path.
+            </p>
+          </div>
+
+          {/* ── 1. Generate with AI ──────────────────────────────── */}
+          <section id="generate" className="scroll-mt-28 py-10">
+            <SectionHead
+              id="generate"
+              num="1"
+              title="Generate with AI"
+              sub="Describe what you want. AI writes it."
+            />
+            <div
+              className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {/* Mockup */}
+              <div className="mx-6 mt-6 mb-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
+                <div className="flex items-center gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
+                  <Sparkles className="size-3.5 text-accent" />
+                  <span className="text-[11px] font-semibold text-accent">AI Generate</span>
+                </div>
+                <div className="p-4">
+                  <div className="mb-3 rounded-lg border bg-background px-3 py-2.5" style={{ borderColor: 'var(--border)' }}>
+                    <p className="text-[12px] text-muted-foreground italic">
+                      &ldquo;A project proposal for a mobile app that helps people find dog-friendly restaurants. Include executive summary, market analysis, and timeline.&rdquo;
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-1 flex-1 rounded-full bg-accent/20">
+                      <div className="h-1 w-3/4 rounded-full bg-accent" />
+                    </div>
+                    <span className="text-[10px] font-medium text-accent">Generating...</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 pb-6">
+                <ol className="mb-5 space-y-2">
+                  <Step n={1}>Click <strong>Create</strong> in your library.</Step>
+                  <Step n={2}>Choose <strong>Generate with AI</strong>.</Step>
+                  <Step n={3}>Describe your doc in plain English.</Step>
+                  <Step n={4}>Edit, publish, or share.</Step>
+                </ol>
+                <Link
+                  href={libraryHref}
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+                >
+                  <Sparkles className="size-4" />
+                  Try it
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* ── 2. Import from anywhere ──────────────────────────── */}
+          <section id="import" className="scroll-mt-28 py-10">
+            <SectionHead
+              id="import"
+              num="2"
+              title="Import from anywhere"
+              sub="Paste a link or upload a file. We convert it."
+            />
+            <div
+              className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {/* Mockup */}
+              <div className="mx-6 mt-6 mb-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
+                <div className="flex items-center gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
+                  <Upload className="size-3.5 text-accent" />
+                  <span className="text-[11px] font-semibold text-accent">Import</span>
+                </div>
+                <div className="space-y-2 p-4">
+                  {[
+                    { label: 'Google Doc', example: 'docs.google.com/d/1xR3k...', Icon: FileText },
+                    { label: 'Web page', example: 'https://blog.example.com/my-post', Icon: Globe },
+                    { label: 'Upload file', example: 'report.pdf, notes.html, draft.txt', Icon: Paperclip },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
+                      style={{ borderColor: 'var(--border)' }}
+                    >
+                      <item.Icon className="size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-semibold text-foreground">{item.label}</span>
+                        <p className="truncate text-[11px] text-muted-foreground">{item.example}</p>
+                      </div>
+                      <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="px-6 pb-6">
+                <ol className="mb-5 space-y-2">
+                  <Step n={1}>Click <strong>Import</strong> in your library.</Step>
+                  <Step n={2}>Paste a URL (Google Doc, web page) or upload HTML/PDF/text.</Step>
+                  <Step n={3}>Review the converted page.</Step>
+                  <Step n={4}>Edit and make it yours.</Step>
+                </ol>
+                <button
+                  type="button"
+                  onClick={() => setImportOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+                >
+                  <Upload className="size-4" />
+                  Import now
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* ── 3. Start blank ───────────────────────────────────── */}
+          <section id="blank" className="scroll-mt-28 py-10">
+            <SectionHead
+              id="blank"
+              num="3"
+              title="Start blank"
+              sub="A clean page. Just start typing."
+            />
+            <div
+              className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {/* Mockup — slash command menu */}
+              <div className="mx-6 mt-6 mb-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}>
+                <div className="flex items-center gap-2 border-b px-4 py-2.5" style={{ borderColor: 'var(--border)' }}>
+                  <Type className="size-3.5 text-accent" />
+                  <span className="text-[11px] font-semibold text-accent">Editor</span>
+                </div>
+                <div className="p-4">
+                  <div className="mb-3 rounded-lg border bg-background px-3 py-2" style={{ borderColor: 'var(--border)' }}>
+                    <p className="text-[12px] text-muted-foreground">
+                      Type <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">/</span> for commands
+                    </p>
+                  </div>
+                  <div className="space-y-1 rounded-lg border bg-background p-1.5" style={{ borderColor: 'var(--border)' }}>
+                    {[
+                      { icon: <Heading1 className="size-3.5" />, label: 'Heading', desc: 'Large section heading' },
+                      { icon: <Image className="size-3.5" />, label: 'Image', desc: 'Upload or embed an image' },
+                      { icon: <List className="size-3.5" />, label: 'Bullet list', desc: 'Create a simple list' },
+                      { icon: <Quote className="size-3.5" />, label: 'Callout', desc: 'Highlight important info' },
+                      { icon: <Globe className="size-3.5" />, label: 'Publish', desc: 'Go live at /site/your-slug' },
+                    ].map((cmd) => (
+                      <div
+                        key={cmd.label}
+                        className="flex items-center gap-3 rounded-md px-2.5 py-1.5 first:bg-accent/8"
+                      >
+                        <div className="flex size-7 items-center justify-center rounded bg-muted text-muted-foreground">
+                          {cmd.icon}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[11px] font-semibold text-foreground">{cmd.label}</span>
+                          <p className="text-[10px] text-muted-foreground">{cmd.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 pb-6">
+                <ol className="mb-5 space-y-2">
+                  <Step n={1}>Click <strong>Create</strong> in your library.</Step>
+                  <Step n={2}>Choose <strong>Blank page</strong>.</Step>
+                  <Step n={3}>Use <strong>/</strong> slash commands for blocks, headings, images.</Step>
+                  <Step n={4}>Publish when ready.</Step>
+                </ol>
+                <Link
+                  href={libraryHref}
+                  className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+                >
+                  <PenLine className="size-4" />
+                  Create a doc
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* ── 4. Try the demo ──────────────────────────────────── */}
+          <section id="demo" className="scroll-mt-28 py-10 border-b" style={{ borderColor: 'var(--border)' }}>
+            <div className="rounded-2xl border bg-card p-8 text-center shadow-sm" style={{ borderColor: 'var(--border)' }}>
+              <h2 className="mb-3 font-serif text-2xl font-semibold tracking-tight">
+                Want to see it in action?
+              </h2>
+              <p className="mb-6 text-sm text-muted-foreground">
+                Open a live demo doc with slash commands, comments, and publish &mdash; no signup needed.
+              </p>
+              <a
+                href={demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                Try the demo
+                <ExternalLink className="size-4" />
+              </a>
+            </div>
+          </section>
+
         </main>
       </div>
 
-      <footer className="border-t" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-6xl px-6 py-8 text-center sm:px-8">
-          <p className="text-sm text-muted-foreground">
-            HTML Docs — instant web publishing for you and your agents.
-          </p>
-          <div className="mt-2 flex justify-center gap-4 text-sm">
-            <Link href="/artifacts" className="text-accent hover:text-accent-deep">
-              Artifacts
-            </Link>
-            <Link href="/developers" className="text-accent hover:text-accent-deep">
-              Developers
-            </Link>
-            <Link href="/" className="text-accent hover:text-accent-deep">
-              Home
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       <ImportDialog
         open={importOpen}

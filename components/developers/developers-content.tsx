@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { FileText, Copy, Check, ArrowRight, Terminal } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
+import { SiteFooter } from '@/components/site-footer'
 import { useAuth } from '@/lib/auth-context'
 
 /**
@@ -1312,27 +1313,7 @@ export function DevelopersContent() {
         </article>
       </div>
 
-      <footer className="border-t" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-[1180px] px-6 py-8 text-center sm:px-8">
-          <p className="text-sm text-muted-foreground">
-            HTML Docs — the shared canvas for you and your agents.
-          </p>
-          <div className="mt-2 flex justify-center gap-4 text-sm">
-            <Link href="/create" className="text-accent hover:text-accent-deep">
-              Create
-            </Link>
-            <Link href="/artifacts" className="text-accent hover:text-accent-deep">
-              Artifacts
-            </Link>
-            <a href="/api/v1" className="text-accent hover:text-accent-deep">
-              JSON contract
-            </a>
-            <Link href="/" className="text-accent hover:text-accent-deep">
-              Home
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   )
 }

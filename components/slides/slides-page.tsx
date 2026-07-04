@@ -19,6 +19,7 @@ import {
   convertToSlides,
 } from '@/lib/actions/documents'
 import { AppNav } from '@/components/app-nav'
+import { SiteFooter } from '@/components/site-footer'
 import { useAuth } from '@/lib/auth-context'
 
 type InputMethod = 'paste' | 'upload' | 'link'
@@ -286,6 +287,7 @@ export function SlidesPage() {
           )}
         </div>
       </div>
+      <SiteFooter />
     </main>
   )
 }
