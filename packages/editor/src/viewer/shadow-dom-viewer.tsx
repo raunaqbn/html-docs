@@ -136,6 +136,13 @@ export function ShadowDomViewer({
   const shadowRootRef = useRef<ShadowRoot | null>(null)
   const [isSaving, setIsSaving] = useState<string | null>(null)
   const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
+  // Latest typed content per region, set synchronously on every input —
+  // ahead of the 500ms debounced save. getFullHtml() must prefer this over
+  // the `regions` prop: the shadow-DOM init effect below rebuilds the whole
+  // tree from getFullHtml() whenever `readOnly` flips (e.g. clicking Done),
+  // and without this, a rebuild that lands inside the debounce window would
+  // read the stale `regions` prop and revert whatever was just typed.
+  const pendingEditsRef = useRef<Record<string, string>>({})
   const lastSavedContentRef = useRef<Record<string, string>>({})
   const interactivePatternsRef = useRef<PatternCleanup[]>([])
   const imageResizeCleanupRef = useRef<(() => void) | null>(null)
@@ -209,6 +216,7 @@ export function ShadowDomViewer({
   // matching key (leaving raw {{region-xxx}} text in the output).
   const getFullHtml = useCallback(() => {
     return html.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
+      if (key in pendingEditsRef.current) return pendingEditsRef.current[key]
       if (key in regions) return regions[key]
       // Defensive: an orphan placeholder (key in shell but no row in
       // local regions) used to render as literal "{{region-xxx}}"
@@ -226,6 +234,9 @@ export function ShadowDomViewer({
   const saveRegion = useCallback(async (regionKey: string, content: string) => {
     // Skip if content hasn't changed
     if (lastSavedContentRef.current[regionKey] === content) {
+      if (pendingEditsRef.current[regionKey] === content) {
+        delete pendingEditsRef.current[regionKey]
+      }
       return
     }
     
@@ -234,6 +245,12 @@ export function ShadowDomViewer({
       await persistRegion(regionKey, content)
       lastSavedContentRef.current[regionKey] = content
       onRegionChange?.(regionKey, content)
+      // The `regions` prop now catches up (via the parent's state update)
+      // or already matches — either way this region no longer needs to
+      // override getFullHtml()'s read of `regions`.
+      if (pendingEditsRef.current[regionKey] === content) {
+        delete pendingEditsRef.current[regionKey]
+      }
     } catch (error) {
       console.error('[v0] Failed to save region:', error)
     } finally {
@@ -243,6 +260,11 @@ export function ShadowDomViewer({
 
   // Schedule a debounced save
   const scheduleSave = useCallback((regionKey: string, content: string) => {
+    // Record synchronously, ahead of the debounce, so a shadow-DOM rebuild
+    // triggered in the meantime (e.g. toggling readOnly) reads this instead
+    // of the not-yet-updated `regions` prop.
+    pendingEditsRef.current[regionKey] = content
+
     // Clear existing timeout
     if (saveTimeoutRef.current[regionKey]) {
       clearTimeout(saveTimeoutRef.current[regionKey])
@@ -1104,6 +1126,11 @@ export function ShadowDomViewer({
         if (!readOnly) linkifyElement(element)
         const content = element.innerHTML
         if (lastSavedContentRef.current[regionKey] !== content) {
+          // saveRegion is async — record synchronously first so a
+          // shadow-DOM rebuild that lands before the await resolves
+          // (e.g. the blur that precedes a "Done" click) still reads
+          // this content instead of the stale `regions` prop.
+          pendingEditsRef.current[regionKey] = content
           saveRegion(regionKey, content)
         }
       })

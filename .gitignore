@@ -25,3 +25,4 @@ apps/desktop/dist/
 .claude/canvas/state/
 .claude/settings.local.json
 .claude/canvas/fleet.json
+.env*
