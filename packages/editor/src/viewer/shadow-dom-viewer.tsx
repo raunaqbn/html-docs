@@ -102,6 +102,14 @@ interface ShadowDomViewerProps {
    *  corrects it. Returns false / undefined for ordinary html changes,
    *  where the viewer's restore is the only caret authority. */
   willFocusExternally?: () => boolean
+  /** Called once right before an image resize drag starts, and once
+   *  right before an image is removed via the click-to-select +
+   *  Delete/Backspace path. Both mutate the DOM directly and persist
+   *  via saveRegion, bypassing both the browser's native undo (no
+   *  input event fires) and the parent's structural-undo stack (which
+   *  only records entries around reloadDoc) — this is the parent's one
+   *  hook to record an undo entry for those two operations. */
+  onBeforeImageStructuralChange?: () => void
 }
 
 export function ShadowDomViewer({
@@ -131,6 +139,7 @@ export function ShadowDomViewer({
   onStructuralRedo,
   onInputActivity,
   willFocusExternally,
+  onBeforeImageStructuralChange,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -180,6 +189,7 @@ export function ShadowDomViewer({
   const onStructuralRedoRef = useRef(onStructuralRedo)
   const onInputActivityRef = useRef(onInputActivity)
   const willFocusExternallyRef = useRef(willFocusExternally)
+  const onBeforeImageStructuralChangeRef = useRef(onBeforeImageStructuralChange)
 
   // True while an IME / dead-key composition is in flight. We must NOT
   // persist partial composition text, NOR patch any region's innerHTML
@@ -201,7 +211,8 @@ export function ShadowDomViewer({
     onStructuralRedoRef.current = onStructuralRedo
     onInputActivityRef.current = onInputActivity
     willFocusExternallyRef.current = willFocusExternally
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally])
+    onBeforeImageStructuralChangeRef.current = onBeforeImageStructuralChange
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
@@ -1764,7 +1775,11 @@ export function ShadowDomViewer({
       imageResizeCleanupRef.current = null
     }
     if (!readOnly) {
-      imageResizeCleanupRef.current = setupImageResize(shadowRoot, scheduleSave)
+      imageResizeCleanupRef.current = setupImageResize(
+        shadowRoot,
+        scheduleSave,
+        () => onBeforeImageStructuralChangeRef.current?.(),
+      )
     }
 
     // Restore the caret to wherever it was before the rebuild. If the

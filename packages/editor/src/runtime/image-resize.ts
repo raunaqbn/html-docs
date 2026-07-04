@@ -93,6 +93,15 @@ interface Handle {
 export function setupImageResize(
   shadowRoot: ShadowRoot,
   onSave: SaveCallback,
+  // Called ONCE right before a resize drag starts, and once right before
+  // an image is removed via the Delete/Backspace-while-selected path.
+  // Both mutate the DOM directly (inline style / element removal) and
+  // persist via onSave — invisible to the browser's native undo (no
+  // input event) and, before this, to the app's own structural-undo
+  // stack too (nothing called pushUndo for either). Optional so callers
+  // that don't care about undo (if any exist later) aren't forced to
+  // pass a no-op.
+  onBeforeStructuralChange?: () => void,
 ): () => void {
   let selectedImg: HTMLImageElement | null = null
   let overlay: HTMLElement | null = null
@@ -253,6 +262,7 @@ export function setupImageResize(
     e.preventDefault()
     e.stopPropagation()
 
+    onBeforeStructuralChange?.()
     isDragging = true
     dragHandle = handles.find((h) => h.el === target) || null
     startX = e.clientX
@@ -365,6 +375,7 @@ export function setupImageResize(
     if (target.classList.contains('hdocs-img-resize-handle') && selectedImg) {
       e.preventDefault()
       const touch = e.touches[0]
+      onBeforeStructuralChange?.()
       isDragging = true
       dragHandle = handles.find((h) => h.el === target) || null
       startX = touch.clientX
@@ -430,6 +441,7 @@ export function setupImageResize(
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       const region = getRegion(selectedImg)
+      onBeforeStructuralChange?.()
       selectedImg.remove()
       deselectImage()
       if (region) {

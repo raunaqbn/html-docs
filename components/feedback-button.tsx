@@ -4,18 +4,35 @@ import { useState } from 'react'
 import { MessageCircleQuestion, Bug, Lightbulb, MessageSquareText, Loader2, Check } from 'lucide-react'
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { submitFeedback, type FeedbackKind } from '@/lib/actions/feedback'
+
+interface FeedbackButtonProps {
+  documentId?: string
+  /** Render with no visible trigger of its own — open state is fully
+   *  controlled via `open`/`onOpenChange`. Used when the caller wants
+   *  its own menu item (e.g. inside the user avatar menu) to open this,
+   *  mirroring the same hideTrigger convention as PublishPopover.
+   *  Rendered as a sibling of that menu's Popover, never nested inside
+   *  its PopoverContent — nesting Radix Popovers here has previously
+   *  caused the outer one's dismiss to kill the inner one. */
+  hideTrigger?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}
 
 /**
  * "Report a bug / send feedback" button — the html-docs analogue of
  * meta_docs' bug nub. Opens a small popover to capture a kind + message
  * and posts it via the feedback server action.
  */
-export function FeedbackButton({ documentId }: { documentId?: string }) {
-  const [open, setOpen] = useState(false)
+export function FeedbackButton({ documentId, hideTrigger, open: controlledOpen, onOpenChange }: FeedbackButtonProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = hideTrigger ? (controlledOpen ?? false) : uncontrolledOpen
+  const setOpen = hideTrigger && onOpenChange ? onOpenChange : setUncontrolledOpen
   const [kind, setKind] = useState<FeedbackKind>('bug')
   const [message, setMessage] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
@@ -61,15 +78,21 @@ export function FeedbackButton({ documentId }: { documentId?: string }) {
         if (!o) reset()
       }}
     >
-      <PopoverTrigger asChild>
-        <button
-          className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
-          title="Report a bug or send feedback"
-          aria-label="Report a bug or send feedback"
-        >
-          <MessageCircleQuestion className="size-4" />
-        </button>
-      </PopoverTrigger>
+      {hideTrigger ? (
+        <PopoverAnchor asChild>
+          <span className="sr-only" aria-hidden="true" />
+        </PopoverAnchor>
+      ) : (
+        <PopoverTrigger asChild>
+          <button
+            className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+            title="Report a bug or send feedback"
+            aria-label="Report a bug or send feedback"
+          >
+            <MessageCircleQuestion className="size-4" />
+          </button>
+        </PopoverTrigger>
+      )}
       <PopoverContent align="end" className="w-80 p-4">
         {state === 'sent' ? (
           <div className="flex flex-col items-center gap-2 py-4 text-center">

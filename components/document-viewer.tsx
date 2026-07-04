@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Paperclip, Trash2, Globe, RefreshCw, PanelLeftOpen } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -98,9 +98,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
@@ -375,6 +372,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeletingDocument, setIsDeletingDocument] = useState(false)
+  // User avatar menu + the feedback popover it now opens (moved out of
+  // its own top-level icon). Controlled so the menu item can close one
+  // and open the other explicitly.
+  const [showUserMenu, setShowUserMenu] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
   // "Save to Shared with me / Discard" prompt, shown when a non-owner
   // viewer exits a shared doc.
   const [showExitSaveDialog, setShowExitSaveDialog] = useState(false)
@@ -433,6 +435,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [hasEdited, setHasEdited] = useState(false)
   const [activeRegion, setActiveRegion] = useState<string | null>(null)
+  // Mirrors activeRegion for reloadDoc's undo-push (see below) to read
+  // without adding activeRegion to reloadDoc's own deps — that would
+  // recreate reloadDoc (and everything downstream holding it as a dep)
+  // on every focus change.
+  const activeRegionRef = useRef<string | null>(null)
+  useEffect(() => {
+    activeRegionRef.current = activeRegion
+  }, [activeRegion])
   const [activeBounds, setActiveBounds] = useState<DOMRect | null>(null)
   const [showRegionOutlines, setShowRegionOutlines] = useState(true)
 
@@ -738,15 +748,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         console.error('[transcription] insert failed:', result.error)
         return
       }
-      // Refetch the document to pick up new shell + regions
+      // Refetch the document to pick up new shell + regions. This
+      // bypasses reloadDoc's optimistic path (a full document replace,
+      // not an html/regions patch), so record the undo entry explicitly.
       try {
         const fresh = await getDocument(document.id)
-        if (fresh) setDocument(fresh)
+        if (fresh) {
+          pushUndo()
+          setDocument(fresh)
+        }
       } catch (e) {
         console.error('[transcription] post-insert refetch failed:', e)
       }
     },
-    [document.id, document.regions],
+    [document.id, document.regions, pushUndo],
   )
 
   const handleTranscriptionSegmentInserted = useCallback((index: number) => {
@@ -1311,6 +1326,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     broadcastChange(regionKey, newContent)
   }, [isShared, isEditing, broadcastChange, captureAutoVersion])
 
+  // Same content-replace as handleRegionChange, but for discrete,
+  // non-typed region edits (Docsmith inline edit, Refine apply, the
+  // Cmd+Enter todo toggle) instead of character-by-character typing.
+  // These land as one whole-region content swap the user didn't type —
+  // native browser undo has nothing to revert — so record an explicit
+  // undo entry first. Deliberately NOT folded into handleRegionChange
+  // itself: that fires on every keystroke, and pushing undo there would
+  // make Cmd+Z granular to the character and blow through the stack's
+  // 30-entry cap almost instantly.
+  const applyDiscreteRegionEdit = useCallback((regionKey: string, newContent: string) => {
+    pushUndo()
+    handleRegionChange(regionKey, newContent)
+  }, [pushUndo, handleRegionChange])
+
   // updateRegion no longer touches documents.updated_at or the RSC
   // cache on every keystroke (P1.4). Catch up periodically + on
   // blur/unload so dashboard recency and the /site/<slug> cache stay
@@ -1658,6 +1687,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         return
       }
 
+      // Beautify already saves a version-history rollback server-side,
+      // but also record a Cmd+Z entry — the version panel is a much
+      // heavier recovery path than a quick undo.
+      pushUndo()
       setDocument(result.document)
       setHasEdited(false)
       setShowBeautifyDialog(false)
@@ -1675,7 +1708,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     } finally {
       setIsBeautifying(false)
     }
-  }, [document.id, readOnly, user])
+  }, [document.id, readOnly, user, pushUndo])
 
   const togglePanel = (panel: PanelType) => {
     setActivePanel((current) => {
@@ -1776,6 +1809,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // (correct for inserts / new empty blocks). A mid-sentence split wants
       // 'start' so the caret sits before the tail text, not after it.
       focusCaret: 'start' | 'end' = 'end',
+      // skipUndoPush: used ONLY by handleStructuralUndo/handleStructuralRedo
+      // themselves, which apply a popped snapshot via this same optimistic
+      // path — pushing there would re-record the state undo/redo is moving
+      // AWAY from, corrupting the stack. Every other caller gets an
+      // automatic undo entry; individual mutation handlers must NOT call
+      // pushUndo() themselves anymore (that would double-push).
+      opts?: { skipUndoPush?: boolean },
     ) => {
       try {
         // Stash focus FIRST so the deferred-focus effect has it ready
@@ -1793,6 +1833,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           // truth; updating both together keeps them consistent without
           // hitting the server again.
           setDocument((prev) => {
+            // Record the pre-mutation snapshot for Cmd+Z. This is the
+            // SINGLE choke point for structural-undo bookkeeping — every
+            // caller that hands reloadDoc an optimistic patch (block
+            // split/delete/convert/move/insert, image ops, AI applies,
+            // refine, transcription) gets undo coverage for free, instead
+            // of each one having to remember to call pushUndo() itself
+            // (which is exactly how most of them ended up NOT undo-safe).
+            if (!opts?.skipUndoPush) {
+              undoStackRef.current.push({
+                htmlContent: prev.html_content,
+                regions: prev.regions.map((r) => ({
+                  region_key: r.region_key,
+                  content: r.content,
+                })),
+                focusRegionKey: activeRegionRef.current ?? undefined,
+              })
+              redoStackRef.current = []
+              if (undoStackRef.current.length > 30) undoStackRef.current.shift()
+              charEditsSinceStructuralRef.current = false
+            }
             const removed = new Set(optimistic.removedRegionKeys ?? [])
             const newKeys = new Set(
               (optimistic.newRegions ?? []).map((r) => r.region_key),
@@ -2019,11 +2079,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       focusRegionKey: activeRegion ?? undefined,
     })
 
-    // Optimistically restore local state
+    // Optimistically restore local state. skipUndoPush: this IS the undo
+    // stack's own pop — recording it again would push the state we're
+    // undoing AWAY FROM right back onto the stack.
     reloadDoc(entry.focusRegionKey, {
       newHtml: entry.htmlContent,
       newRegions: entry.regions,
-    })
+    }, 'end', { skipUndoPush: true })
 
     // Background server sync
     restoreDocumentSnapshot(document.id, entry.htmlContent, entry.regions).catch((e) => {
@@ -2053,10 +2115,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     lastStructuralOpRef.current = Date.now()
     charEditsSinceStructuralRef.current = false
 
+    // skipUndoPush: this is the redo stack's own pop, already re-recorded
+    // onto undoStackRef above — reloadDoc must not push a second time.
     reloadDoc(entry.focusRegionKey, {
       newHtml: entry.htmlContent,
       newRegions: entry.regions,
-    })
+    }, 'end', { skipUndoPush: true })
 
     restoreDocumentSnapshot(document.id, entry.htmlContent, entry.regions).catch((e) => {
       console.error('[document-viewer] structural redo server sync failed:', e)
@@ -2156,7 +2220,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       if (!blockMenu) return
       const { regionKey } = blockMenu
       setBlockMenu(null)
-      pushUndo()
+      // undo entry recorded by reloadDoc below
 
       // Determine which regions to convert. If the user had a multi-block
       // selection when they opened the block menu, convert ALL selected
@@ -2324,7 +2388,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         uploadImageInBackground(regionKey, pendingImageFile)
       }
     },
-    [blockMenu, currentSelection, document.id, reloadDoc, uploadImageInBackground, pushUndo],
+    [blockMenu, currentSelection, document.id, reloadDoc, uploadImageInBackground],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
@@ -2644,9 +2708,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     if (!blockMenu) return
     const { regionKey } = blockMenu
     setBlockMenu(null)
-    pushUndo()
+    // undo entry recorded by reloadDoc inside optimisticDelete
     optimisticDelete(regionKey, false)
-  }, [blockMenu, optimisticDelete, pushUndo])
+  }, [blockMenu, optimisticDelete])
 
   // Multi-block delete: removes fully selected regions, truncates
   // partially selected regions, then reloads the document.
@@ -2656,7 +2720,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       truncateRegions: Array<{ regionKey: string; newContent: string }>
       focusRegionKey?: string
     }) => {
-      pushUndo()
+      // undo entry recorded by reloadDoc below
       const { deleteRegionKeys, truncateRegions, focusRegionKey } = ops
       // Rewrite html_content client-side via DOMParser — same pattern
       // as optimisticDelete but for multiple regions at once.
@@ -2711,7 +2775,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         })
       }
     },
-    [document.id, document.html_content, reloadDoc, pushUndo],
+    [document.id, document.html_content, reloadDoc],
   )
 
   // Rewrite the shell client-side so a reorder lands instantly; the server
@@ -2760,20 +2824,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     ) => {
       if (sourceKey === targetKey) return
       const before = document.html_content
-      pushUndo()
+      // Only the first reloadDoc call below (the optimistic apply) is the
+      // actual user action and gets an undo entry. The rollback-on-failure
+      // and reconcile-with-server calls settle/correct THAT SAME move —
+      // recording those too would split one drag into up to three undo
+      // steps, so they pass skipUndoPush.
       const optimisticHtml = optimisticMoveShell(before, sourceKey, targetKey, position)
-      if (optimisticHtml) reloadDoc(undefined, { newHtml: optimisticHtml })
+      if (optimisticHtml) {
+        reloadDoc(undefined, { newHtml: optimisticHtml })
+      } else {
+        // Cross-section moves (different parents) fall straight through to
+        // the server call with no optimistic apply — the reconcile call
+        // below is skipUndoPush, so record the entry here instead.
+        pushUndo()
+      }
 
       const result = await moveRegionToSibling(document.id, sourceKey, targetKey, position)
       if (!result.ok) {
         toast.error(`Couldn't move block: ${result.error}`)
         // Roll back the optimistic shell to where we started.
-        if (optimisticHtml) reloadDoc(undefined, { newHtml: before })
+        if (optimisticHtml) reloadDoc(undefined, { newHtml: before }, 'end', { skipUndoPush: true })
         return
       }
       // Reconcile with the server's authoritative shell (no-op visually when
       // it matches the optimistic one).
-      reloadDoc(undefined, { newHtml: result.newHtml })
+      reloadDoc(undefined, { newHtml: result.newHtml }, 'end', { skipUndoPush: true })
     },
     [document.id, document.html_content, reloadDoc, optimisticMoveShell, pushUndo],
   )
@@ -3140,7 +3215,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         return
       }
 
-      pushUndo()
+      // undo entry recorded by reloadDoc below
       perf.start('enter')
       // Optimistic split. We compute the new region's key client-side
       // (UUID is wide enough that collisions are vanishingly unlikely),
@@ -3266,7 +3341,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })
       perf.mark('enter', 'reload-dispatched')
     },
-    [document.id, document.html_content, document.regions, reloadDoc, pushUndo],
+    [document.id, document.html_content, document.regions, reloadDoc],
   )
 
   // Backspace on an empty block deletes it AND moves cursor to the
@@ -3274,10 +3349,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // instantly and the focus jumps without waiting for the server.
   const handleDeleteEmptyBlock = useCallback(
     (regionKey: string) => {
-      pushUndo()
+      // undo entry recorded by reloadDoc inside optimisticDelete
       optimisticDelete(regionKey, true)
     },
-    [optimisticDelete, pushUndo],
+    [optimisticDelete],
   )
 
   // Empty-bullet/todo/quote + Enter → convert to paragraph (Notion
@@ -3289,7 +3364,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // anything visible changed.
   const handleExitListOnEnter = useCallback(
     (regionKey: string) => {
-      pushUndo()
+      // undo entry recorded by reloadDoc below
       const currentHtml = document.html_content
       let newHtml: string | null = null
       try {
@@ -3384,7 +3459,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         })
       })()
     },
-    [document.id, document.html_content, reloadDoc, pushUndo],
+    [document.id, document.html_content, reloadDoc],
   )
 
   // Tab / Shift+Tab → bump the region's indent level.
@@ -3414,6 +3489,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       const current = parseInt(el.getAttribute('data-indent') ?? '0', 10) || 0
       const next = Math.max(0, Math.min(3, current + (direction === 'in' ? 1 : -1)))
       if (next === current) return
+      // Record ONE undo entry per burst of Tab presses (not one per
+      // keypress) — same coalescing the persist debounce below already
+      // does. indent lives only in the live DOM (data-indent), never in
+      // document.html_content, specifically to keep Tab fast; this is
+      // the one place that state is momentarily out of sync with the
+      // DOM, so capture the snapshot BEFORE the optimistic attribute
+      // change, while it's still accurate.
+      if (indentPendingRef.current.size === 0) pushUndo()
       // 1) Optimistic DOM update so the jump is instant.
       if (next === 0) el.removeAttribute('data-indent')
       else el.setAttribute('data-indent', String(next))
@@ -3458,13 +3541,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             const fresh = await getDocument(document.id)
             if (fresh) setDocument(fresh)
           }
-          // Don't reloadDoc on success — the optimistic DOM already
-          // shows the right indent and the next structural mutation
-          // (or page refresh) will pick up the canonical attr.
         })
+        // Don't reloadDoc on success — the optimistic DOM already shows
+        // the right indent, and the next structural mutation (or page
+        // refresh) will pick up the canonical attr. The pushUndo() above
+        // (once per burst) covers Cmd+Z for this operation itself; a
+        // FUTURE undo snapshot won't include this indent change (it
+        // never touches document.html_content, by design, to keep Tab
+        // fast) — acceptable, since indent is trivially re-toggled with
+        // Tab/Shift+Tab and isn't the destructive case Cmd+Z needs to
+        // guard against.
       }, 300)
     },
-    [document.id],
+    [document.id, pushUndo],
   )
 
   // Exit a code block on a blank trailing Enter: persist the code minus the
@@ -3472,7 +3561,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // optimistic insert pattern used by handleEnterSplit.
   const handleExitCodeOnEnter = useCallback(
     (regionKey: string, trimmedContent: string) => {
-      pushUndo()
+      // undo entry recorded by reloadDoc below (only reached if newHtml
+      // computes successfully — no entry is pushed for a no-op abort)
       const newKey = `region-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8)}`
       const currentHtml = document.html_content
       let newHtml: string | null = null
@@ -3510,7 +3600,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         console.error('[document-viewer] code-exit insertEmptyRegion failed:', e),
       )
     },
-    [document.id, document.html_content, reloadDoc, pushUndo],
+    [document.id, document.html_content, reloadDoc],
   )
 
   useBlockKeymap({
@@ -3645,8 +3735,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           if (checkbox) {
             checkbox.checked = !checkbox.checked
             checkbox.dispatchEvent(new Event('change', { bubbles: true }))
-            // Persist the toggle
             const content = el.innerHTML
+            // Sync React state + record an undo entry (this used to call
+            // updateRegion directly and nothing else, which persisted the
+            // toggle but left document.regions never knowing about it,
+            // and left Cmd+Z with nothing to undo). Persistence is
+            // separate — applyDiscreteRegionEdit only updates local state.
+            applyDiscreteRegionEdit(activeRegion, content)
             void updateRegion(document.id, activeRegion, content)
           }
         }
@@ -3656,7 +3751,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     shadowRoot.addEventListener('keydown', handler)
     return () => shadowRoot.removeEventListener('keydown', handler)
-  }, [shadowRoot, readOnly, document.id, activeRegion, reloadDoc, moveByDirection])
+  }, [shadowRoot, readOnly, document.id, activeRegion, reloadDoc, moveByDirection, applyDiscreteRegionEdit])
 
   // Helper: convert a region type and apply optimistically
   const convertAndReload = useCallback(
@@ -4236,121 +4331,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   </button>
                 )}
               </div>
-              {/* Menu bar — Tools is the only entry that does anything;
-                  the dummy File / Edit / View / Insert / Format / Help
-                  items have been removed until they actually have actions. */}
-              <div className="hidden md:flex items-center gap-1 text-sm text-muted-foreground -ml-1 mt-0.5">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="px-2 py-1 rounded hover:bg-secondary transition-colors text-sm">
-                      Tools
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-64">
-                    <DropdownMenuItem
-                      onClick={() => {
-                        if (user) setTimeout(() => setPublishOpen(true), 200)
-                        else setShowSignInPrompt(true)
-                      }}
-                      disabled={isShared}
-                      className="gap-2"
-                    >
-                      <Globe className="size-4" />
-                      <span>
-                        {publishedSlug ? 'Published page settings' : 'Publish to the web'}
-                      </span>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem onClick={() => togglePanel('versions')} className="gap-2">
-                      <Clock className="size-4" />
-                      <span>Version history</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => togglePanel('appendix')} className="gap-2">
-                      <Paperclip className="size-4" />
-                      <span>Sources</span>
-                    </DropdownMenuItem>
-                    {!isShared && isEditing && (
-                      <DropdownMenuItem
-                        onClick={() => {
-                          if (isBeautifying) return
-                          if (user) setShowBeautifyDialog(true)
-                          else setShowSignInPrompt(true)
-                        }}
-                        disabled={isBeautifying}
-                        className="gap-2"
-                      >
-                        <Wand2 className="size-4" />
-                        <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem onClick={handlePresent} className="gap-2">
-                      <Presentation className="size-4" />
-                      <span>Present</span>
-                    </DropdownMenuItem>
-
-                    {/* Export — every output format lives under one
-                        entry instead of four flat items in Tools. */}
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger className="gap-2">
-                        <Download className="size-4" />
-                        <span>Export</span>
-                      </DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent className="w-72">
-                        <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
-                          <Download className="size-4" />
-                          <span>HTML</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={handleExportPrintEditionPdf}
-                          disabled={printEditionLoading}
-                          className="gap-2"
-                        >
-                          {printEditionLoading ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : (
-                            <Wand2 className="size-4" />
-                          )}
-                          <div className="flex flex-col">
-                            <span>{printEditionLoading ? 'Designing print edition…' : 'PDF — print edition'}</span>
-                            <span className="text-xs text-muted-foreground">
-                              Re-typeset for paper — cover, clean pagination
-                            </span>
-                          </div>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
-                          <Download className="size-4" />
-                          <div className="flex flex-col">
-                            <span>PDF — quick</span>
-                            <span className="text-xs text-muted-foreground">
-                              Current layout, via print dialog
-                            </span>
-                          </div>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
-                          <FileText className="size-4" />
-                          <span>Markdown</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
-                          <FileText className="size-4" />
-                          <span>Google Docs</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-                    {canDelete && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => setShowDeleteDialog(true)}
-                          className="gap-2 text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="size-4" />
-                          <span>Delete document</span>
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
             </div>
           </div>
 
@@ -4456,18 +4436,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   >
                     <Clock className="size-4 text-muted-foreground shrink-0" />
                     <span>Version history</span>
-                  </button>
-
-                  {/* Sources */}
-                  <button
-                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
-                    onClick={() => {
-                      setMobileToolsOpen(false)
-                      setTimeout(() => togglePanel('appendix'), 150)
-                    }}
-                  >
-                    <Paperclip className="size-4 text-muted-foreground shrink-0" />
-                    <span>Sources</span>
                   </button>
 
                   {/* Beautify with AI */}
@@ -4687,6 +4655,115 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </>
             )}
 
+            {/* Present */}
+            <button
+              onClick={handlePresent}
+              className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+              title="Present"
+            >
+              <Presentation className="size-4" />
+            </button>
+
+            {/* Export */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+                  title="Export"
+                  aria-label="Export"
+                >
+                  <Download className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuItem onClick={handleExportHtml} className="gap-2">
+                  <Download className="size-4" />
+                  <span>HTML</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={handleExportPrintEditionPdf}
+                  disabled={printEditionLoading}
+                  className="gap-2"
+                >
+                  {printEditionLoading ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Wand2 className="size-4" />
+                  )}
+                  <div className="flex flex-col">
+                    <span>{printEditionLoading ? 'Designing print edition…' : 'PDF — print edition'}</span>
+                    <span className="text-xs text-muted-foreground">
+                      Re-typeset for paper — cover, clean pagination
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
+                  <Download className="size-4" />
+                  <div className="flex flex-col">
+                    <span>PDF — quick</span>
+                    <span className="text-xs text-muted-foreground">
+                      Current layout, via print dialog
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
+                  <FileText className="size-4" />
+                  <span>Markdown</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
+                  <FileText className="size-4" />
+                  <span>Google Docs</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Settings — Beautify, Version history, Delete. Everything
+                that used to live in the removed "Tools" text-menu and
+                doesn't have its own icon. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+                  title="Settings"
+                  aria-label="Settings"
+                >
+                  <Settings className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                {!isShared && isEditing && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      if (isBeautifying) return
+                      if (user) setShowBeautifyDialog(true)
+                      else setShowSignInPrompt(true)
+                    }}
+                    disabled={isBeautifying}
+                    className="gap-2"
+                  >
+                    <Wand2 className="size-4" />
+                    <span>{isBeautifying ? 'Beautifying…' : 'Beautify with AI'}</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => togglePanel('versions')} className="gap-2">
+                  <Clock className="size-4" />
+                  <span>Version history</span>
+                </DropdownMenuItem>
+                {canDelete && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => setShowDeleteDialog(true)}
+                      className="gap-2 text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="size-4" />
+                      <span>Delete document</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             {/* Notifications */}
             {!isShared && <NotificationBell />}
 
@@ -4706,12 +4783,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <Share2 className="size-4" />
             </button>
 
-            {/* Report a bug / send feedback */}
-            <FeedbackButton documentId={document.id} />
+            {/* Feedback — no visible trigger of its own; opened via the
+                "Submit feedback" item inside the user avatar menu below. */}
+            <FeedbackButton
+              hideTrigger
+              open={showFeedback}
+              onOpenChange={setShowFeedback}
+              documentId={document.id}
+            />
 
-            {/* User menu */}
+            {/* User menu — Submit feedback lives here now instead of its
+                own icon; FeedbackButton renders separately with
+                hideTrigger (see below), never nested inside THIS
+                popover's content — nesting Radix Popovers has previously
+                made the outer one's dismiss kill the inner one. */}
             {user ? (
-              <Popover>
+              <Popover open={showUserMenu} onOpenChange={setShowUserMenu}>
                 <PopoverTrigger asChild>
                   <button className="flex size-8 rounded-full bg-accent items-center justify-center text-accent-foreground text-sm font-medium hover:ring-2 hover:ring-citron-signal/30 transition-all overflow-hidden">
                     {user.user_metadata?.avatar_url ? (
@@ -4731,6 +4818,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     <p className="text-sm font-medium truncate">{user.email}</p>
                   </div>
                   <hr className="my-1 border-border" />
+                  <button
+                    onClick={() => {
+                      setShowUserMenu(false)
+                      setShowFeedback(true)
+                    }}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-foreground hover:bg-secondary rounded transition-colors"
+                  >
+                    <MessageCircleQuestion className="size-4" />
+                    Submit feedback
+                  </button>
                   <button
                     onClick={() => signOut()}
                     className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
@@ -4928,6 +5025,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onStructuralRedo={handleStructuralRedo}
               onInputActivity={readOnly ? undefined : handleInputActivity}
               willFocusExternally={() => pendingFocusRef.current != null}
+              onBeforeImageStructuralChange={readOnly ? undefined : pushUndo}
             />
 
             {/* Block controls — only in editing mode */}
@@ -5027,10 +5125,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               currentSelection={currentSelection}
               activeRegionKey={activeRegion}
               onClose={() => setActivePanel('none')}
-              onEditApplied={handleRegionChange}
+              onEditApplied={applyDiscreteRegionEdit}
               onBlocksInserted={({ newHtml, newRegions }) => {
                 // Apply the new shell + regions optimistically so the
                 // document updates instantly without a refetch round-trip.
+                pushUndo()
                 setDocument((prev) => {
                   const newKeys = new Set(newRegions.map(r => r.region_key))
                   const kept = prev.regions.filter(r => !newKeys.has(r.region_key))
@@ -5106,6 +5205,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   const result = await upgradeRegionToDivWrapper(document.id, regionKey)
                   if (result.ok) {
                     // Apply both the shell upgrade and the new content.
+                    pushUndo()
                     setDocument((prev) => ({
                       ...prev,
                       html_content: result.newHtml,
@@ -5120,7 +5220,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 }
 
                 // Fallback: no block elements or upgrade failed — plain update.
-                handleRegionChange(regionKey, newContent)
+                applyDiscreteRegionEdit(regionKey, newContent)
               }}
             />
           </aside>
