@@ -9,6 +9,27 @@ export interface PatternCleanup {
 }
 
 /**
+ * Is this element inside a widget driven by the document's own live
+ * JavaScript (a Leaflet map today; anything similar tomorrow)? Native
+ * patterns exist to stand in for STRIPPED scripts — when a widget's real
+ * code is running, a pattern must not hijack its pointer events. E.g. a
+ * Leaflet container carries the class `leaflet-touch-zoom`, which matches
+ * the lightbox pattern's `[class*="zoom"]` selector, so every click on the
+ * map used to preventDefault and open a tile image in the lightbox.
+ *
+ * Must be checked at EVENT time, not wiring time: these widgets build
+ * their DOM (and classes) asynchronously, after patterns initialize.
+ */
+const LIVE_WIDGET_SELECTOR = '.leaflet-container'
+function insideLiveWidget(el: unknown): boolean {
+  return !!(
+    el instanceof Element &&
+    typeof el.closest === 'function' &&
+    el.closest(LIVE_WIDGET_SELECTOR)
+  )
+}
+
+/**
  * Initialize all interactive patterns on a Shadow DOM
  * Returns cleanup functions to call on unmount
  */
@@ -547,6 +568,9 @@ function initializeImageLightbox(shadowRoot: ShadowRoot): PatternCleanup {
 
   lightboxTriggers.forEach((trigger) => {
     const handler = (e: Event) => {
+      // A live widget (Leaflet map etc.) owns its own clicks.
+      if (insideLiveWidget(trigger) || insideLiveWidget(e.target)) return
+
       e.preventDefault()
 
       // Get image URL
