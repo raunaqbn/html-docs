@@ -355,9 +355,9 @@ export function LandingPage() {
                 document paste + .html upload tuck behind a disclosure. */}
             <div>
               <p className="eyebrow mb-3">One skill, every coding agent</p>
-              <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.05] mb-5">
+              <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.2] mb-5">
                 The shared canvas for you and{' '}
-                <mark className="bg-citron-mark px-2 py-0.5 text-foreground" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>your agents.</mark>
+                <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>your agents.</mark>
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
                 One command installs the skill — Claude Code, Codex, Cursor,
