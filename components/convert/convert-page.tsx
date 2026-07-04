@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   FileText,
   ArrowRight,
+  ArrowLeft,
   Copy,
   Check,
   Download,
@@ -18,6 +19,7 @@ import {
   X,
   Table,
   LayoutGrid,
+  Square,
 } from 'lucide-react'
 import { marked } from 'marked'
 import { BEAUTIFY_TEMPLATES, type BeautifyTemplateId } from '@/lib/beautify-templates'
@@ -42,6 +44,9 @@ type InputFormat = 'html' | 'markdown' | 'plaintext'
 type InputMode = 'paste' | 'file'
 type Transformation = 'beautify' | 'keep' | 'custom' | 'native'
 type OutputFormat = 'html-doc' | 'google-doc' | 'html-download'
+// Two-step flow: compose on the input step, then a dedicated preview step
+// that streams the conversion in real time (with stop/back controls).
+type Step = 'input' | 'preview'
 
 /* ── Native (no-AI) HTML builder ──────────────────────────────────── */
 
@@ -153,6 +158,7 @@ export function ConvertPage() {
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('html-doc')
 
   // Conversion state
+  const [step, setStep] = useState<Step>('input')
   const [converting, setConverting] = useState(false)
   const [resultHtml, setResultHtml] = useState('')
   const [error, setError] = useState('')
@@ -351,6 +357,8 @@ export function ConvertPage() {
     setError('')
     setCopied(false)
 
+    setStep('preview')
+
     // Native HTML: no LLM. Build the doc locally and preview it directly.
     if (transformation === 'native') {
       iframeReadyRef.current = false
@@ -432,6 +440,19 @@ export function ConvertPage() {
     }
   }, [content, parsedFile, detectedFormat, transformation, template, customPrompt, outputFormat])
 
+  // Stop mid-stream: abort the request but stay on the preview step with
+  // whatever has streamed so far.
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort()
+  }, [])
+
+  // Back to the input step; aborts an in-flight conversion. Input state is
+  // untouched so the user can tweak and re-convert.
+  const handleBack = useCallback(() => {
+    abortRef.current?.abort()
+    setStep('input')
+  }, [])
+
   const handlePublish = useCallback(async () => {
     if (!resultHtml) return
     if (!user) {
@@ -506,9 +527,10 @@ export function ConvertPage() {
 
       {/* ── Page content ────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 sm:px-8 py-10">
+        {step === 'input' && (
+        <div className="mx-auto max-w-3xl px-4 sm:px-8 py-8">
           {/* Title */}
-          <div className="mb-10">
+          <div className="mb-6">
             <p className="eyebrow mb-2">Tools</p>
             <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight">
               Convert anything into a page
@@ -580,7 +602,7 @@ export function ConvertPage() {
                       ? 'border-accent bg-accent-soft scale-[1.003]'
                       : 'border-border hover:border-accent/40'
                   }`}
-                  style={{ minHeight: '380px' }}
+                  style={{ minHeight: '220px' }}
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -614,7 +636,7 @@ export function ConvertPage() {
               {parsing && (
                 <div
                   className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-muted-foreground"
-                  style={{ minHeight: '380px', borderColor: 'var(--border)' }}
+                  style={{ minHeight: '220px', borderColor: 'var(--border)' }}
                 >
                   <Loader2 className="size-6 animate-spin text-accent" />
                   <p className="text-sm font-mono">Parsing {fileName}...</p>
@@ -625,7 +647,7 @@ export function ConvertPage() {
               {parseError && !parsing && (
                 <div
                   className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed"
-                  style={{ minHeight: '380px', borderColor: 'var(--border)' }}
+                  style={{ minHeight: '220px', borderColor: 'var(--border)' }}
                 >
                   <p className="text-sm text-red-600 dark:text-red-400">{parseError}</p>
                   <button
@@ -643,7 +665,7 @@ export function ConvertPage() {
                   <textarea
                     id="convert-input"
                     className="w-full rounded-lg border bg-background px-4 py-3 text-sm font-mono leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/20 placeholder:text-muted-foreground/40"
-                    style={{ borderColor: 'var(--border)', minHeight: '380px' }}
+                    style={{ borderColor: 'var(--border)', minHeight: '200px', maxHeight: '40vh' }}
                     placeholder="Paste your content here — plaintext, HTML, markdown, anything. Or drop a .html / .txt / .md / .pdf file."
                     value={content}
                     onChange={(e) => {
@@ -694,12 +716,12 @@ export function ConvertPage() {
 
           {/* Options + run — a single band below the input, not a competing column */}
           <div
-            className="mt-6 flex flex-col gap-6 rounded-xl border bg-card p-5 sm:p-6"
+            className="mt-5 flex flex-col gap-5 rounded-xl border bg-card p-4 sm:p-5"
             style={{ borderColor: 'var(--border)' }}
           >
-              <div className="flex flex-col gap-5">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3">
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">
                     Transformation
                   </h3>
                   <div className="flex flex-col gap-1.5">
@@ -738,47 +760,11 @@ export function ConvertPage() {
                   </div>
                 </div>
 
-                {transformation === 'beautify' && (
-                  <div>
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-                      Template
-                    </label>
-                    <select
-                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-citron-signal/20"
-                      style={{ borderColor: 'var(--border)' }}
-                      value={template}
-                      onChange={(e) => setTemplate(e.target.value as BeautifyTemplateId)}
-                    >
-                      {BEAUTIFY_TEMPLATES.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {transformation === 'custom' && (
-                  <div>
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-                      Instructions
-                    </label>
-                    <textarea
-                      className="w-full min-h-[80px] rounded-lg border bg-background px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/20 placeholder:text-muted-foreground/40"
-                      style={{ borderColor: 'var(--border)' }}
-                      placeholder='e.g. "Make it a slide deck" or "Summarize as a one-pager"'
-                      value={customPrompt}
-                      onChange={(e) => setCustomPrompt(e.target.value)}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3">
-                  Output format
-                </h3>
-                <div className="flex flex-col gap-1.5">
+                <div>
+                  <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">
+                    Output format
+                  </h3>
+                  <div className="flex flex-col gap-1.5">
                   <OutputOption
                     value="html-doc"
                     label="HTML Doc"
@@ -803,8 +789,44 @@ export function ConvertPage() {
                     selected={outputFormat === 'html-download'}
                     onSelect={() => setOutputFormat('html-download')}
                   />
+                  </div>
                 </div>
               </div>
+
+              {transformation === 'beautify' && (
+                <div>
+                  <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
+                    Template
+                  </label>
+                  <select
+                    className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-citron-signal/20"
+                    style={{ borderColor: 'var(--border)' }}
+                    value={template}
+                    onChange={(e) => setTemplate(e.target.value as BeautifyTemplateId)}
+                  >
+                    {BEAUTIFY_TEMPLATES.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {transformation === 'custom' && (
+                <div>
+                  <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
+                    Instructions
+                  </label>
+                  <textarea
+                    className="w-full min-h-[64px] rounded-lg border bg-background px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-citron-signal/20 placeholder:text-muted-foreground/40"
+                    style={{ borderColor: 'var(--border)' }}
+                    placeholder='e.g. "Make it a slide deck" or "Summarize as a one-pager"'
+                    value={customPrompt}
+                    onChange={(e) => setCustomPrompt(e.target.value)}
+                  />
+                </div>
+              )}
 
               {/* Convert button */}
               <button
@@ -826,121 +848,140 @@ export function ConvertPage() {
               </button>
           </div>
 
-          {/* Preview */}
-          <div className="mt-8 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Preview
-                </span>
-                {resultHtml && !converting && (
-                  <button
-                    className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
-                    onClick={handleConvert}
-                    title="Generate another visual style of the same content"
-                  >
-                    <RefreshCw className="size-3.5" />
-                    Regenerate style
-                  </button>
-                )}
-              </div>
+          {error && (
+            <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
+          )}
+        </div>
+        )}
 
-              <div
-                className="rounded-lg border bg-white overflow-hidden flex flex-col"
-                style={{ borderColor: 'var(--border)', minHeight: '440px' }}
+        {/* ── Preview step — shown as soon as Convert is clicked ──── */}
+        {step === 'preview' && (
+          <div className="mx-auto flex max-w-4xl flex-col px-4 sm:px-8 py-6">
+            {/* Header row: back, status, actions */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <button
+                onClick={handleBack}
+                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
               >
-                {converting && !resultHtml ? (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-                    <div className="size-6 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
-                    <p className="text-xs font-mono">Generating...</p>
-                  </div>
+                <ArrowLeft className="size-4" />
+                Back
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {converting ? (
+                  <>
+                    <span className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                      <span className="size-3 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
+                      Converting...
+                    </span>
+                    <button
+                      onClick={handleStop}
+                      className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-red-400 hover:text-red-600"
+                    >
+                      <Square className="size-3 fill-current" />
+                      Stop
+                    </button>
+                  </>
                 ) : resultHtml ? (
-                  <div className="relative flex-1 flex flex-col" style={{ minHeight: '440px' }}>
-                    <iframe
-                      ref={iframeRef}
-                      title="Conversion preview"
-                      className="w-full flex-1"
-                      style={{ minHeight: '440px', border: 'none' }}
-                      sandbox="allow-same-origin"
-                    />
-                    {converting && (
-                      <div
-                        className="absolute top-3 right-3 flex items-center gap-2 rounded-full bg-background/90 border px-3 py-1.5 shadow-sm"
-                        style={{ borderColor: 'var(--border)' }}
+                  <>
+                    <button
+                      className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
+                      onClick={handleConvert}
+                      title="Generate another visual style of the same content"
+                    >
+                      <RefreshCw className="size-3.5" />
+                      Regenerate style
+                    </button>
+                    {outputFormat === 'html-doc' && (
+                      <button
+                        className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent-deep disabled:opacity-40"
+                        onClick={handlePublish}
+                        disabled={publishing}
                       >
-                        <div className="size-3 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
-                        <span className="text-xs font-mono text-muted-foreground">Streaming...</span>
-                      </div>
+                        {publishing ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            Publishing...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="size-3.5" />
+                            Publish to HTML Docs
+                          </>
+                        )}
+                      </button>
                     )}
-                  </div>
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground/40 p-8">
-                    <FileText className="size-8 stroke-[1.2]" />
-                    <p className="text-xs text-center max-w-xs">
-                      Your converted document will appear here. Paste text, a
-                      Google Doc/Slides link, a web/wiki URL, or upload a file —
-                      then preview, regenerate the style, and publish, edit,
-                      beautify, or download the result.
-                    </p>
-                  </div>
-                )}
+                    {outputFormat === 'google-doc' && (
+                      <button
+                        className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent-deep"
+                        onClick={handleCopyClipboard}
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="size-3.5" />
+                            Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" />
+                            Copy to clipboard
+                          </>
+                        )}
+                      </button>
+                    )}
+                    {outputFormat === 'html-download' && (
+                      <button
+                        className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent-deep"
+                        onClick={handleDownload}
+                      >
+                        <Download className="size-3.5" />
+                        Download HTML
+                      </button>
+                    )}
+                  </>
+                ) : null}
               </div>
+            </div>
 
-              {error && (
-                <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-              )}
-
-              {resultHtml && !converting && (
-                <div className="flex gap-2">
-                  {outputFormat === 'html-doc' && (
-                    <button
-                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep disabled:opacity-40 flex items-center justify-center gap-2"
-                      onClick={handlePublish}
-                      disabled={publishing}
-                    >
-                      {publishing ? (
-                        <>
-                          <Loader2 className="size-4 animate-spin" />
-                          Publishing...
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="size-4" />
-                          Publish to HTML Docs
-                        </>
-                      )}
-                    </button>
-                  )}
-                  {outputFormat === 'google-doc' && (
-                    <button
-                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
-                      onClick={handleCopyClipboard}
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="size-4" />
-                          Copied!
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="size-4" />
-                          Copy to clipboard
-                        </>
-                      )}
-                    </button>
-                  )}
-                  {outputFormat === 'html-download' && (
-                    <button
-                      className="flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep flex items-center justify-center gap-2"
-                      onClick={handleDownload}
-                    >
-                      <Download className="size-4" />
-                      Download HTML
-                    </button>
-                  )}
+            {/* Preview canvas */}
+            <div
+              className="rounded-lg border bg-white overflow-hidden flex flex-col"
+              style={{ borderColor: 'var(--border)', minHeight: '75vh' }}
+            >
+              {resultHtml ? (
+                <iframe
+                  ref={iframeRef}
+                  title="Conversion preview"
+                  className="w-full flex-1"
+                  style={{ minHeight: '75vh', border: 'none' }}
+                  sandbox="allow-same-origin"
+                />
+              ) : converting ? (
+                <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+                  <div className="size-6 animate-spin rounded-full border-[1.5px] border-muted border-t-foreground" />
+                  <p className="text-xs font-mono">Generating...</p>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground/60 p-8">
+                  <FileText className="size-8 stroke-[1.2]" />
+                  <p className="text-sm">
+                    {error ? 'Conversion failed.' : 'Conversion stopped before any output.'}
+                  </p>
+                  <button
+                    onClick={handleBack}
+                    className="text-xs text-accent hover:underline"
+                  >
+                    Go back and try again
+                  </button>
                 </div>
               )}
+            </div>
+
+            {error && (
+              <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>
+            )}
           </div>
-        </div>
+        )}
       </div>
     </main>
   )
@@ -965,7 +1006,7 @@ function TransformOption({
 }) {
   return (
     <button
-      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${
+      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-all duration-150 ${
         selected
           ? 'border-accent bg-accent-soft'
           : 'border-transparent hover:bg-muted/50'
@@ -1005,7 +1046,7 @@ function OutputOption({
 }) {
   return (
     <button
-      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${
+      className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-all duration-150 ${
         selected
           ? 'border-accent bg-accent-soft'
           : 'border-transparent hover:bg-muted/50'
