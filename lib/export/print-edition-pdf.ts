@@ -4,6 +4,15 @@ import { getRenderedHtml } from '@/lib/actions/documents'
 import { transformToPrintEdition } from '@/lib/pdf/print-edition'
 import { renderPdf, withPrintCss, type PdfFormat } from '@/lib/pdf/render-pdf'
 
+// Matches the sibling GET /api/v1/docs/:id/pdf?edition=print route, which
+// runs the exact same LLM-transform + headless-Chromium pipeline. Without
+// this, the server action hosting this in-app export falls back to a much
+// shorter platform default (vercel.json's functions.maxDuration only
+// globs app/api/**, not server action files) and gets killed mid-render
+// on documents where the pipeline takes a couple of minutes — the request
+// dies silently instead of the caller's try/catch seeing a clean error.
+export const maxDuration = 300
+
 export type PrintEditionPdfResult =
   | { base64: string; filename: string }
   | { error: string }

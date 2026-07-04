@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -411,9 +411,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // Cache the last Google Docs export for this document so re-opening
   // the dialog doesn't burn another LLM call.
   const gdocsCacheRef = useRef<{ docId: string; result: { html: string; plain: string } } | null>(null)
-  // Print-edition PDF export runs an LLM re-typesetting pass server-side,
-  // so it can take ~1 min. Track it to show a spinner + block double-clicks.
-  const [printEditionLoading, setPrintEditionLoading] = useState(false)
+  // Print-edition PDF export: same "open dialog immediately, then swap
+  // from loading to result" pattern as the Google Docs export above.
+  // Runs an LLM re-typesetting pass + headless Chromium render
+  // server-side, so it can take a couple of minutes — a blocking modal
+  // with an explicit Download button (instead of a toast + silent
+  // auto-download) makes the wait legible and gives a persistent error
+  // state instead of one that vanishes with the toast.
+  const [printEditionDialogOpen, setPrintEditionDialogOpen] = useState(false)
+  const [printEditionResult, setPrintEditionResult] = useState<{
+    base64: string
+    filename: string
+  } | null>(null)
+  const [printEditionError, setPrintEditionError] = useState<string | null>(null)
+  const printEditionRunIdRef = useRef(0)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   // Default the presentation frame to Mobile on phone-sized viewports
   // (the explicit set in handlePresent / the auto-open effect keeps it
@@ -1501,40 +1512,65 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   // "Print edition" PDF — re-author the document into a typeset print
   // edition (cover, deliberate pagination, ink-on-paper type) server-side,
-  // render it with headless Chromium, and download the bytes. Slower
-  // (~1 min) because it runs an LLM pass, so we show a toast + spinner.
-  const handleExportPrintEditionPdf = async () => {
-    if (printEditionLoading) return
-    setPrintEditionLoading(true)
-    const toastId = toast.loading('Designing your print edition… this takes about a minute.')
-    try {
-      const result = await buildPrintEditionPdf(document.id, document.title)
-      if ('error' in result) {
-        toast.error(result.error, { id: toastId })
-        return
+  // render it with headless Chromium. Takes up to a couple of minutes
+  // (LLM pass + Chromium render), so — mirroring handleExportForGoogleDocs
+  // above — the dialog opens IMMEDIATELY and shows a blocking loading
+  // state until the result (or an error) comes back, instead of a toast
+  // that can time out or get dismissed while the request is still
+  // running. The run-id ref discards a stale response if the user
+  // cancels/retries before it lands.
+  const handleExportPrintEditionPdf = () => {
+    const runId = ++printEditionRunIdRef.current
+    setPrintEditionResult(null)
+    setPrintEditionError(null)
+    setPrintEditionDialogOpen(true)
+    void (async () => {
+      try {
+        const result = await buildPrintEditionPdf(document.id, document.title)
+        if (runId !== printEditionRunIdRef.current) return
+        if ('error' in result) {
+          setPrintEditionError(result.error)
+          return
+        }
+        setPrintEditionResult(result)
+      } catch (e) {
+        if (runId !== printEditionRunIdRef.current) return
+        console.error('[print-edition-pdf] failed:', e)
+        setPrintEditionError('Could not generate the print edition. Please try again.')
       }
-      // Decode base64 → Blob → download.
-      const byteChars = atob(result.base64)
-      const bytes = new Uint8Array(byteChars.length)
-      for (let i = 0; i < byteChars.length; i++) {
-        bytes[i] = byteChars.charCodeAt(i)
-      }
-      const blob = new Blob([bytes], { type: 'application/pdf' })
-      const url = URL.createObjectURL(blob)
-      const a = window.document.createElement('a')
-      a.href = url
-      a.download = result.filename
-      window.document.body.appendChild(a)
-      a.click()
-      window.document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      toast.success('Print edition ready.', { id: toastId })
-    } catch (e) {
-      console.error('[print-edition-pdf] failed:', e)
-      toast.error('Could not generate the print edition. Please try again.', { id: toastId })
-    } finally {
-      setPrintEditionLoading(false)
+    })()
+  }
+
+  // Called from the dialog's Download button — decode base64 → Blob →
+  // trigger the browser download as a direct result of the click, not
+  // an automatic download the moment generation finishes (which is
+  // easy to miss if you looked away during a multi-minute wait).
+  const handlePrintEditionDownload = () => {
+    if (!printEditionResult) return
+    const byteChars = atob(printEditionResult.base64)
+    const bytes = new Uint8Array(byteChars.length)
+    for (let i = 0; i < byteChars.length; i++) {
+      bytes[i] = byteChars.charCodeAt(i)
     }
+    const blob = new Blob([bytes], { type: 'application/pdf' })
+    const url = URL.createObjectURL(blob)
+    const a = window.document.createElement('a')
+    a.href = url
+    a.download = printEditionResult.filename
+    window.document.body.appendChild(a)
+    a.click()
+    window.document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  // Cancel an in-flight run, dismiss a result, or dismiss an error.
+  // Bumps the run-id so a delayed response can't pop the dialog back
+  // open or overwrite a fresh retry's result.
+  const handlePrintEditionCancel = () => {
+    printEditionRunIdRef.current += 1
+    setPrintEditionResult(null)
+    setPrintEditionError(null)
+    setPrintEditionDialogOpen(false)
   }
 
   // Open the dialog FIRST (so the user has explicit context for the
@@ -3992,6 +4028,71 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </DialogContent>
       </Dialog>
 
+      {/* Print-edition PDF export dialog — opens immediately on click,
+          same reasoning as the Google Docs dialog above: a blocking
+          modal makes a multi-minute LLM + Chromium render legible, and
+          an explicit Download button (rather than an automatic
+          download the instant it's ready) means the file isn't missed
+          if the user looked away. Errors stay in the dialog instead of
+          a toast that can vanish before it's read. */}
+      <Dialog
+        open={printEditionDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) handlePrintEditionCancel()
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {printEditionError
+                ? 'Print edition failed'
+                : printEditionResult
+                  ? 'Print edition ready'
+                  : 'Designing your print edition…'}
+            </DialogTitle>
+            <DialogDescription>
+              {printEditionError
+                ? printEditionError
+                : printEditionResult
+                  ? 'Your re-typeset PDF is ready to download.'
+                  : 'AI is re-typesetting the doc for print — cover, pagination, ink-on-paper type. This can take a couple of minutes. Keep this dialog open.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div
+            className="my-3 flex flex-col items-center justify-center gap-3 rounded-md border bg-background py-10"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            {printEditionError ? (
+              <AlertTriangle className="size-8 text-destructive" />
+            ) : printEditionResult ? (
+              <CheckCircle2 className="size-8 text-emerald-600" />
+            ) : (
+              <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-foreground" />
+            )}
+          </div>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="outline" onClick={handlePrintEditionCancel}>
+              {printEditionResult || printEditionError ? 'Close' : 'Cancel'}
+            </Button>
+            {printEditionError ? (
+              <Button onClick={handleExportPrintEditionPdf} className="gap-2">
+                <RefreshCw className="size-4" />
+                Try again
+              </Button>
+            ) : (
+              <Button
+                onClick={handlePrintEditionDownload}
+                disabled={!printEditionResult}
+                className="gap-2"
+              >
+                <Download className="size-4" />
+                Download PDF
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <BeautifyDocumentDialog
         open={showBeautifyDialog}
         onOpenChange={setShowBeautifyDialog}
@@ -4479,19 +4580,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50"
-                    disabled={printEditionLoading}
+                    disabled={printEditionDialogOpen}
                     onClick={() => {
                       setMobileToolsOpen(false)
                       setTimeout(() => handleExportPrintEditionPdf(), 150)
                     }}
                   >
-                    {printEditionLoading ? (
+                    {printEditionDialogOpen ? (
                       <Loader2 className="size-4 text-muted-foreground shrink-0 animate-spin" />
                     ) : (
                       <Wand2 className="size-4 text-muted-foreground shrink-0" />
                     )}
                     <div className="flex flex-col">
-                      <span>{printEditionLoading ? 'Designing print edition…' : 'PDF — print edition'}</span>
+                      <span>{printEditionDialogOpen ? 'Designing print edition…' : 'PDF — print edition'}</span>
                       <span className="text-xs text-muted-foreground">Re-typeset for paper</span>
                     </div>
                   </button>
@@ -4682,16 +4783,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={handleExportPrintEditionPdf}
-                  disabled={printEditionLoading}
+                  disabled={printEditionDialogOpen}
                   className="gap-2"
                 >
-                  {printEditionLoading ? (
+                  {printEditionDialogOpen ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
                     <Wand2 className="size-4" />
                   )}
                   <div className="flex flex-col">
-                    <span>{printEditionLoading ? 'Designing print edition…' : 'PDF — print edition'}</span>
+                    <span>{printEditionDialogOpen ? 'Designing print edition…' : 'PDF — print edition'}</span>
                     <span className="text-xs text-muted-foreground">
                       Re-typeset for paper — cover, clean pagination
                     </span>
