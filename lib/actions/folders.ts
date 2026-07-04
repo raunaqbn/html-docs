@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getCachedUser } from '@/lib/supabase/current-user'
 import { isAdmin } from '@/lib/auth/admin'
 import { generateShareCode } from '@/lib/share-url'
 import {
@@ -51,11 +52,7 @@ export interface BreadcrumbCrumb {
 
 /** Resolve the signed-in user, or null. */
 async function currentUser() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  return user
+  return getCachedUser()
 }
 
 /**
@@ -170,6 +167,31 @@ export async function getRootItems(): Promise<RootItems> {
     folders: (folders ?? []) as Folder[],
     documents: (documents ?? []) as unknown as Document[],
   }
+}
+
+/**
+ * Count of the user's root-level documents — a cheap head-only query (no
+ * rows transferred) for the dashboard sidebar's "All Pages" badge, so
+ * switching to another tab doesn't pay for fetching all root documents
+ * just to display a number.
+ */
+export async function getRootDocumentsCount(): Promise<number> {
+  const user = await currentUser()
+  if (!user) return 0
+  const admin = createAdminClient()
+
+  const { count, error } = await admin
+    .from('documents')
+    .select('id', { count: 'exact', head: true })
+    .eq('owner_id', user.id)
+    .is('folder_id', null)
+    .is('parent_document_id', null)
+
+  if (error) {
+    console.error('[v0] getRootDocumentsCount error:', error)
+    return 0
+  }
+  return count ?? 0
 }
 
 /** Contents of a folder (subfolders + documents), access-checked. Returns

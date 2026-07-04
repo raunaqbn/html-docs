@@ -4,11 +4,11 @@ import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  FilePlus2,
   Loader2,
   Download,
   Sparkles,
   Code2,
+  Plus,
 } from 'lucide-react'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
@@ -42,33 +42,31 @@ export function HeroSection() {
       <div className="mx-auto max-w-6xl px-8 py-10">
         <p className="eyebrow mb-6">Start something new</p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Top row: primary actions */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <HeroCard
-            icon={<Sparkles className="size-5" />}
-            title="Generate using AI"
-            description="Describe what you want and Docsmith drafts the artifact."
+            icon={<Plus className="size-4" />}
+            title="Empty page"
+            caption="start from scratch"
+            onClick={handleCreateBlank}
+            loading={creatingBlank}
+          />
+          <HeroCard
+            icon={<Sparkles className="size-4" />}
+            title="Generate with AI"
+            caption="docsmith drafts it"
             onClick={() => setGenerateOpen(true)}
           />
           <HeroCard
-            icon={<Code2 className="size-5" />}
-            title="Import an artifact"
-            description="Paste or upload HTML from Claude, ChatGPT, or any AI tool."
-            onClick={() => setArtifactOpen(true)}
-          />
-          {/* Bottom row: secondary actions */}
-          <HeroCard
-            icon={<Download className="size-5" />}
-            title="Import an existing doc"
-            description="Bring in a Google Doc, web page, or any HTML artifact."
+            icon={<Download className="size-4" />}
+            title="Import a doc"
+            caption="gdocs · html · md"
             onClick={() => setImportOpen(true)}
           />
           <HeroCard
-            icon={<FilePlus2 className="size-5" />}
-            title="Start from an empty page"
-            description="Begin with a blank document and shape it yourself."
-            onClick={handleCreateBlank}
-            loading={creatingBlank}
+            icon={<Code2 className="size-4" />}
+            title="Import an artifact"
+            caption="from claude / chatgpt"
+            onClick={() => setArtifactOpen(true)}
           />
         </div>
 
@@ -100,13 +98,13 @@ export function HeroSection() {
 function HeroCard({
   icon,
   title,
-  description,
+  caption,
   onClick,
   loading,
 }: {
   icon: ReactNode
   title: string
-  description: string
+  caption: string
   onClick?: () => void
   loading?: boolean
 }) {
@@ -114,15 +112,13 @@ function HeroCard({
     <button
       onClick={onClick}
       disabled={loading}
-      className="group flex w-full items-start gap-4 rounded-xl border border-border bg-card px-5 py-5 text-left transition-all hover:border-accent/50 hover:bg-accent/5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+      className="group flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-accent/40 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <div className="size-10 rounded-lg bg-muted text-muted-foreground flex items-center justify-center transition-colors group-hover:bg-accent/10 group-hover:text-accent shrink-0">
-        {loading ? <Loader2 className="size-5 animate-spin" /> : icon}
+      <div className="text-foreground">
+        {loading ? <Loader2 className="size-4 animate-spin" /> : icon}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-sm font-semibold">{title}</div>
-        <div className="text-[13px] text-muted-foreground mt-0.5 leading-snug">{description}</div>
-      </div>
+      <div className="text-sm font-semibold">{title}</div>
+      <div className="font-mono text-[11px] text-muted-foreground">{caption}</div>
     </button>
   )
 }

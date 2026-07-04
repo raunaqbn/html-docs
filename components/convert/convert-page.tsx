@@ -72,13 +72,6 @@ function buildNativeHtml(content: string, fmt: InputFormat): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${NATIVE_BASE_STYLE}</style></head><body>${inner}</body></html>`
 }
 
-/* ── Styling ──────────────────────────────────────────────────────── */
-
-const NAV_LINK =
-  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
-const NAV_LINK_ACTIVE =
-  'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent bg-accent/10 transition-colors hover:text-accent-deep'
-
 /* ── Format detection ─────────────────────────────────────────────── */
 
 function detectFormat(content: string): InputFormat {
@@ -516,9 +509,12 @@ export function ConvertPage() {
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-10">
           {/* Title */}
           <div className="mb-10">
-            <h1 className="text-2xl font-semibold tracking-tight">Convert</h1>
+            <p className="eyebrow mb-2">Tools</p>
+            <h1 className="font-serif text-2xl sm:text-[26px] font-semibold tracking-tight">
+              Convert anything into a page
+            </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Paste content or drop a file. Get a polished document.
+              Paste content or drop a file. Get a polished, editable document.
             </p>
           </div>
 
@@ -532,7 +528,7 @@ export function ConvertPage() {
                   <button
                     className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
                       inputMode === 'paste'
-                        ? 'bg-accent/10 text-accent'
+                        ? 'bg-accent-soft text-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                     onClick={() => { if (!parsedFile) setInputMode('paste') }}
@@ -542,7 +538,7 @@ export function ConvertPage() {
                   <button
                     className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
                       inputMode === 'file'
-                        ? 'bg-accent/10 text-accent'
+                        ? 'bg-accent-soft text-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                     }`}
                     onClick={() => setInputMode('file')}
@@ -583,7 +579,7 @@ export function ConvertPage() {
                 <label
                   className={`flex flex-col items-center justify-center gap-4 rounded-xl border-[1.5px] border-dashed cursor-pointer transition-all duration-150 ${
                     dragOver
-                      ? 'border-accent/60 bg-accent/5 scale-[1.003]'
+                      ? 'border-accent bg-accent-soft scale-[1.003]'
                       : 'border-border hover:border-accent/40'
                   }`}
                   style={{ minHeight: '680px' }}
@@ -677,7 +673,7 @@ export function ConvertPage() {
                     }
                   />
                   {richSource && (
-                    <div className="absolute right-3 top-3 flex items-center gap-2 rounded-lg bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent">
+                    <div className="absolute right-3 top-3 flex items-center gap-2 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-medium text-foreground">
                       <span>
                         {richSource === 'google-docs' ? 'Google Docs' : richSource === 'notion' ? 'Notion' : richSource === 'word' ? 'Word' : 'Rich content'} detected
                       </span>
@@ -971,7 +967,7 @@ function TransformOption({
     <button
       className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${
         selected
-          ? 'border-accent/30 bg-accent/5'
+          ? 'border-accent bg-accent-soft'
           : 'border-transparent hover:bg-muted/50'
       }`}
       style={selected ? undefined : { borderColor: 'var(--border)' }}
@@ -1011,7 +1007,7 @@ function OutputOption({
     <button
       className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all duration-150 ${
         selected
-          ? 'border-accent/30 bg-accent/5'
+          ? 'border-accent bg-accent-soft'
           : 'border-transparent hover:bg-muted/50'
       }`}
       style={selected ? undefined : { borderColor: 'var(--border)' }}

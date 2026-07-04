@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getCachedUser } from '@/lib/supabase/current-user'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 // Mermaid diagrams render client-side via the allowlisted CDN script.
@@ -2495,11 +2496,9 @@ export async function recordSharedDocument(
  * newest first. Backing data for the dashboard's "Published Sites" tab.
  */
 export async function getPublishedDocuments(): Promise<Document[]> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCachedUser()
   if (!user) return []
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('documents')
@@ -2516,6 +2515,29 @@ export async function getPublishedDocuments(): Promise<Document[]> {
 }
 
 /**
+ * Count of the signed-in user's published documents — a cheap head-only
+ * query (no rows transferred) for the dashboard sidebar badge, so the
+ * "Published Sites" count doesn't require fetching every published doc.
+ */
+export async function getPublishedDocumentsCount(): Promise<number> {
+  const user = await getCachedUser()
+  if (!user) return 0
+  const admin = createAdminClient()
+
+  const { count, error } = await admin
+    .from('documents')
+    .select('id', { count: 'exact', head: true })
+    .eq('owner_id', user.id)
+    .not('published_slug', 'is', null)
+
+  if (error) {
+    console.error('[v0] getPublishedDocumentsCount error:', error)
+    return 0
+  }
+  return count ?? 0
+}
+
+/**
  * Documents shared with the current user — the backing data for the
  * "Shared with me" dashboard section. Most-recently-opened first.
  *
@@ -2524,11 +2546,9 @@ export async function getPublishedDocuments(): Promise<Document[]> {
  * the authorizer, so a revoked doc shouldn't linger in the list.
  */
 export async function getSharedWithMeDocuments(): Promise<SharedDocument[]> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCachedUser()
   if (!user) return []
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('shared_documents')

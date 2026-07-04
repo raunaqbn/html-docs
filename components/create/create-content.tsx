@@ -790,7 +790,7 @@ export function CreateContent() {
               style={{ borderColor: 'var(--border)' }}
             >
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                <span className="inline-block rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-foreground">
+                <span className="inline-block rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
                   Recommended
                 </span>
                 <p className="text-sm text-muted-foreground">
@@ -930,7 +930,7 @@ export function CreateContent() {
                     style={{ borderColor: 'var(--border)' }}
                   >
                     {p.badge && (
-                      <span className="mb-2 inline-block self-start rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-foreground">
+                      <span className="mb-2 inline-block self-start rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
                         {p.badge}
                       </span>
                     )}
@@ -952,7 +952,7 @@ export function CreateContent() {
                     style={{ borderColor: 'var(--border)' }}
                   >
                     {p.badge && (
-                      <span className="mb-2 inline-block self-start rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-accent-foreground">
+                      <span className="mb-2 inline-block self-start rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
                         {p.badge}
                       </span>
                     )}
