@@ -339,3 +339,63 @@ subfolder comes along. Requires an agent key (folders are account-scoped).
 
 Nest with `parent_folder_id` on create, or move with
 `PATCH /api/v1/folders/:id {"parent_folder_id":"…"}` (cycles are rejected).
+
+## 9. Sites & project wikis — multi-page documentation
+
+A **site** publishes a whole folder as a navigable documentation site at
+`/site/<slug>` — every doc in the folder becomes a page at
+`/site/<slug>/<page>`, with a shared sidebar (sections from subfolders,
+search, prev/next) injected automatically. `access: "private"` makes it an
+internal wiki: only folder collaborators can view, never indexed.
+
+    # One call bootstraps folder + site
+    SITE=$(curl -sS -X POST https://www.html-docs.com/api/v1/sites \
+      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
+      -d '{"folder_title":"Acme Docs","slug":"acme-docs","access":"public"}')
+    SITE_ID=$(echo "$SITE" | jq -r .site.id)
+
+### Sync a repo's /docs folder (the second-brain loop)
+
+`POST /api/v1/sites/:id/sync` takes a manifest of markdown pages and
+upserts them idempotently — unchanged files (matching `hash`) are skipped,
+so running it on every push is cheap. Removed files are archived (never
+deleted) when `"prune": true`.
+
+    curl -sS -X POST "https://www.html-docs.com/api/v1/sites/$SITE_ID/sync" \
+      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
+      -d '{
+        "prune": true,
+        "pages": [{
+          "path": "docs/getting-started.md",
+          "slug": "getting-started",
+          "title": "Getting Started",
+          "order": 10,
+          "section": "Guides",
+          "hash": "sha256:<content-hash>",
+          "markdown": "# Getting Started\n…"
+        }]
+      }'
+
+Front-matter conventions when walking a docs tree: `title`, `slug`,
+`order`, `section`; a directory becomes the section; `README.md` /
+`index.md` becomes the site's index page. Keep manifests ≤ 50 pages per
+call and chunk larger trees. Response reports per-page
+`{created, updated, skipped, archived}`.
+
+### Maintain the wiki as you work
+
+The wiki is app-canonical: humans edit and comment in the browser; you
+update pages through the same doc APIs (`PATCH /docs/:id/regions/:key`
+preserves comment anchors; sync replaces whole pages). To learn when a
+human edits a synced page, register an account-wide webhook for
+`document.updated` and map `document_id` → your `sync_source_path` from
+the sync response (or `GET /api/v1/sites/:id`, which lists every page
+with its source path) — then open an issue/PR in the repo rather than
+overwriting their edit on the next sync (the hash check protects you:
+their edit changes nothing in the repo, so your next sync skips the file
+unless the repo side also changed).
+
+Site management: `GET /api/v1/sites` (list), `GET /api/v1/sites/:id`
+(site + pages), `PATCH /api/v1/sites/:id` (name, access, theme,
+index_document_id), `DELETE /api/v1/sites/:id` (unpublish; page URLs are
+restored if you republish the folder later).

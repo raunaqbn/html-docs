@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { guardFolderRequest, jsonError } from '../../../_helpers'
+import { syncDocumentSiteMembershipOps } from '@/lib/site-ops'
 
 export async function POST(
   req: NextRequest,
@@ -47,5 +48,11 @@ export async function POST(
     .update({ folder_id: id, updated_at: new Date().toISOString() })
     .eq('id', documentId)
   if (error) return jsonError(500, 'Failed to add document to folder.')
+  // Denormalized site membership follows the folder chain (best-effort).
+  try {
+    await syncDocumentSiteMembershipOps(admin, documentId)
+  } catch (e) {
+    console.error('[api/folders/documents] site membership sync failed:', e)
+  }
   return NextResponse.json({ ok: true, document_id: documentId, folder_id: id })
 }

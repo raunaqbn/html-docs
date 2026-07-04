@@ -146,9 +146,26 @@ export async function checkSlugAvailable(
     console.error('[publish] checkSlugAvailable error:', error)
     return { available: false, reason: 'unknown' }
   }
-  if (!data) return { available: true }
-  if (ownDocumentId && data.id === ownDocumentId) return { available: true }
-  return { available: false, reason: 'taken' }
+  if (data) {
+    if (ownDocumentId && data.id === ownDocumentId) return { available: true }
+    return { available: false, reason: 'taken' }
+  }
+
+  // Site slugs share the /site/<seg1> namespace with published docs —
+  // a slug used by a multi-page site is just as taken. Fail OPEN if the
+  // sites table doesn't exist yet (migration not applied): the DB
+  // cross-check trigger is the backstop.
+  const { data: siteHit, error: siteError } = await admin
+    .from('sites')
+    .select('id')
+    .eq('slug', validation.slug)
+    .maybeSingle()
+  if (siteError) {
+    console.error('[publish] checkSlugAvailable sites lookup error:', siteError)
+    return { available: true }
+  }
+  if (siteHit) return { available: false, reason: 'taken' }
+  return { available: true }
 }
 
 export type PublishResult =

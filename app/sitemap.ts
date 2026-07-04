@@ -54,5 +54,52 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }))
 
-  return [...staticEntries, ...publishedEntries]
+  // Multi-page sites: index + every page of PUBLIC published sites.
+  // Private (wiki-mode) sites are noindex and never listed. Fails open
+  // to no entries if the sites migration hasn't been applied yet.
+  let siteEntries: MetadataRoute.Sitemap = []
+  try {
+    const { data: sites } = await admin
+      .from('sites')
+      .select('id, slug, updated_at')
+      .eq('access', 'public')
+      .not('published_at', 'is', null)
+    if (sites && sites.length > 0) {
+      const { data: pages } = await admin
+        .from('documents')
+        .select('site_id, page_slug, updated_at')
+        .in('site_id', sites.map((s: { id: string }) => s.id))
+        .not('page_slug', 'is', null)
+        .limit(50_000)
+      const siteById = new Map(
+        (sites as Array<{ id: string; slug: string; updated_at: string | null }>).map(
+          (s) => [s.id, s],
+        ),
+      )
+      siteEntries = [
+        ...(sites as Array<{ slug: string; updated_at: string | null }>).map((s) => ({
+          url: `${baseUrl}/site/${s.slug}`,
+          lastModified: s.updated_at ? new Date(s.updated_at) : new Date(),
+          changeFrequency: 'weekly' as const,
+          priority: 0.8,
+        })),
+        ...((pages ?? []) as Array<{
+          site_id: string
+          page_slug: string
+          updated_at: string | null
+        }>)
+          .filter((p) => siteById.has(p.site_id))
+          .map((p) => ({
+            url: `${baseUrl}/site/${siteById.get(p.site_id)!.slug}/${p.page_slug}`,
+            lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
+            changeFrequency: 'weekly' as const,
+            priority: 0.7,
+          })),
+      ]
+    }
+  } catch (e) {
+    console.error('[sitemap] sites entries skipped:', e)
+  }
+
+  return [...staticEntries, ...siteEntries, ...publishedEntries]
 }

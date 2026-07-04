@@ -13,6 +13,7 @@ import {
   Share2,
   FolderInput,
   Trash2,
+  Globe,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -36,6 +37,7 @@ import { Input } from '@/components/ui/input'
 import { CreateFolderDialog } from '@/components/folders/create-folder-dialog'
 import { MoveToFolderDialog } from '@/components/folders/move-to-folder-dialog'
 import { FolderShareDialog } from '@/components/folders/folder-share-dialog'
+import { PublishSiteDialog } from '@/components/sites/publish-site-dialog'
 import { renameFolder, deleteFolder, moveFolder } from '@/lib/actions/folders'
 import type { Folder } from '@/lib/types'
 import { toast } from 'sonner'
@@ -68,6 +70,7 @@ export function FolderBrowser({
   const [renameTarget, setRenameTarget] = useState<Folder | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Folder | null>(null)
+  const [siteTarget, setSiteTarget] = useState<Folder | null>(null)
 
   const refresh = () => router.refresh()
 
@@ -125,18 +128,32 @@ export function FolderBrowser({
 
         <div className="flex shrink-0 items-center gap-2">
           {currentFolderId && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                setShareTarget({
-                  id: currentFolderId,
-                  title: currentFolderTitle || 'Folder',
-                } as Folder)
-              }
-            >
-              <Share2 className="size-4" /> Share
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setSiteTarget({
+                    id: currentFolderId,
+                    title: currentFolderTitle || 'Folder',
+                  } as Folder)
+                }
+              >
+                <Globe className="size-4" /> Publish as site
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setShareTarget({
+                    id: currentFolderId,
+                    title: currentFolderTitle || 'Folder',
+                  } as Folder)
+                }
+              >
+                <Share2 className="size-4" /> Share
+              </Button>
+            </>
           )}
           <Button size="sm" onClick={() => setCreating(true)}>
             <FolderPlus className="size-4" /> New folder
@@ -190,6 +207,9 @@ export function FolderBrowser({
                     <DropdownMenuItem onClick={() => setShareTarget(folder)}>
                       <Share2 className="size-4" /> Share
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSiteTarget(folder)}>
+                      <Globe className="size-4" /> Publish as site
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setMoveTarget(folder)}>
                       <FolderInput className="size-4" /> Move
                     </DropdownMenuItem>
@@ -223,6 +243,15 @@ export function FolderBrowser({
           folderId={shareTarget.id}
           folderTitle={shareTarget.title}
           initialVisibility={shareTarget.visibility ?? 'private'}
+        />
+      )}
+
+      {siteTarget && (
+        <PublishSiteDialog
+          open={!!siteTarget}
+          onOpenChange={(o) => !o && setSiteTarget(null)}
+          folderId={siteTarget.id}
+          folderTitle={siteTarget.title}
         />
       )}
 
