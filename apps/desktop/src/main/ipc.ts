@@ -318,6 +318,8 @@ export function registerIpcHandlers(): void {
     sync.push(cloudId, opts),
   )
 
+  ipcMain.handle('sync:publish', async (_e, docId: string) => sync.publish(docId))
+
   // ── Settings / debug ────────────────────────────────────────────────
 
   ipcMain.handle('settings:get', async () => getSettings())

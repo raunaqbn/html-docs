@@ -96,3 +96,19 @@ export async function putCloudDoc(cloudId: string, html: string): Promise<void> 
     body: html,
   })
 }
+
+export interface CreatedCloudDoc {
+  id: string
+  url: string
+  token?: string
+}
+
+/** Create a new cloud doc from a local file (first publish). */
+export async function createCloudDoc(title: string, html: string): Promise<CreatedCloudDoc> {
+  const res = await authedFetch(`/api/v1/docs?title=${encodeURIComponent(title)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/html' },
+    body: html,
+  })
+  return (await res.json()) as CreatedCloudDoc
+}

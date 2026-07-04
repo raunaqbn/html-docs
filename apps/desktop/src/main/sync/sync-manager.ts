@@ -12,7 +12,7 @@ import path from 'node:path'
 import { reconstructHtml } from '@html-docs/editor/parser'
 import type { VaultManager } from '../vault/vault-manager'
 import { withDocId } from '../vault/doc-file'
-import { getCloudDoc, listCloudDocs, putCloudDoc, type CloudDocMeta } from './sync-client'
+import { baseUrl, createCloudDoc, getCloudDoc, listCloudDocs, putCloudDoc, type CloudDocMeta } from './sync-client'
 import { findMapping, readSyncState, upsertMapping } from './sync-state'
 
 export type SyncStatus =
@@ -143,6 +143,41 @@ export class SyncManager {
       lastSyncedUpdatedAt: after.updated_at,
       lastSyncedLocalHash: sha1(local),
     })
+  }
+
+  /**
+   * Publish a vault doc to the cloud on demand: first publish creates the
+   * cloud doc and links it; later publishes delegate to push (force — the
+   * local file is the source of truth for a publish action). Returns the
+   * shareable URL. Nothing leaves the machine except through this action.
+   */
+  async publish(docId: string): Promise<{ url: string }> {
+    const root = this.root()
+    const canonical = this.vault.resolveCanonicalId(docId)
+    await this.vault.flushWrite(canonical).catch(() => {})
+    const doc = await this.vault.readDoc(canonical)
+    const abs = path.join(root, doc.relPath)
+
+    const state = await readSyncState(root)
+    const mapping = state.docs.find((m) => m.relPath === doc.relPath)
+    if (mapping) {
+      await this.push(mapping.cloudId, { force: true })
+      return { url: `${baseUrl()}/d/${mapping.cloudId}` }
+    }
+
+    const html = await fs.readFile(abs, 'utf8')
+    const created = await createCloudDoc(doc.title, html)
+    const after = await getCloudDoc(created.id)
+    await upsertMapping(root, {
+      cloudId: created.id,
+      token: created.token ?? null,
+      localDocId: canonical,
+      relPath: doc.relPath,
+      lastSyncedUpdatedAt: after.updated_at,
+      lastSyncedLocalHash: sha1(html),
+    })
+    const url = created.url?.startsWith('http') ? created.url : `${baseUrl()}${created.url ?? `/d/${created.id}`}`
+    return { url }
   }
 
   private async freshCloudPath(title: string): Promise<string> {

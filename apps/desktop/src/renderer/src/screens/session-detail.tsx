@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ExternalLink, GitFork } from 'lucide-react'
+import { ArrowLeft, ExternalLink, GitFork, UploadCloud } from 'lucide-react'
 import type {
   ActivityEntry,
   AgentUiEvent,
@@ -47,6 +47,8 @@ export function SessionDetail({
   const [hasBridge, setHasBridge] = useState(false)
   const [steering, setSteering] = useState<SteeringMessage[]>([])
   const [stageDocHtml, setStageDocHtml] = useState<string | null>(null)
+  const [publishState, setPublishState] = useState<'idle' | 'publishing' | 'done' | 'error'>('idle')
+  const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
 
   // In-app sessions: the stage is a vault doc (plan/debrief) — assemble its
@@ -241,6 +243,42 @@ export function SessionDetail({
             className="rounded border border-white/20 px-2 py-1 text-[10.5px] text-white/70 hover:bg-white/10 hover:text-white"
           >
             interrupt
+          </button>
+        )}
+        {!isTerminal && stageDocId && (
+          <button
+            title="Publish the deliverable to html-docs.com (needs an API key in Cloud)"
+            disabled={publishState === 'publishing'}
+            onClick={() => {
+              setPublishState('publishing')
+              window.htmldocs.sync
+                .publish(stageDocId)
+                .then(({ url }) => {
+                  setPublishedUrl(url)
+                  setPublishState('done')
+                  void navigator.clipboard.writeText(url).catch(() => {})
+                })
+                .catch(() => setPublishState('error'))
+            }}
+            className="flex items-center gap-1 rounded border border-white/20 px-2 py-1 text-[10.5px] text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40"
+          >
+            <UploadCloud size={10} />
+            {publishState === 'publishing'
+              ? 'publishing…'
+              : publishState === 'done'
+                ? 'published ✓ (url copied)'
+                : publishState === 'error'
+                  ? 'publish failed — API key?'
+                  : 'publish'}
+          </button>
+        )}
+        {publishedUrl && publishState === 'done' && (
+          <button
+            title={publishedUrl}
+            onClick={() => window.open(publishedUrl, '_blank')}
+            className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
+          >
+            <ExternalLink size={11} />
           </button>
         )}
       </div>

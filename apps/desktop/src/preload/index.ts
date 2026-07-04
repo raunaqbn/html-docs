@@ -89,6 +89,7 @@ const api: HtmlDocsApi = {
     list: () => ipcRenderer.invoke('sync:list'),
     pull: (cloudId, opts) => ipcRenderer.invoke('sync:pull', cloudId, opts),
     push: (cloudId, opts) => ipcRenderer.invoke('sync:push', cloudId, opts),
+    publish: (docId) => ipcRenderer.invoke('sync:publish', docId),
   },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),

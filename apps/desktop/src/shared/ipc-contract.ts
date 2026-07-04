@@ -162,6 +162,8 @@ export interface HtmlDocsApi {
     list(): Promise<CloudDocViewSummary[]>
     pull(cloudId: string, opts?: { force?: boolean }): Promise<{ relPath: string }>
     push(cloudId: string, opts?: { force?: boolean }): Promise<void>
+    /** Publish a vault doc (first publish creates + links; later ones push). */
+    publish(docId: string): Promise<{ url: string }>
   }
   settings: {
     get(): Promise<AppSettings>
