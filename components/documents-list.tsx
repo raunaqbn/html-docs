@@ -449,31 +449,16 @@ function DocumentTile({
         </button>
       </div>
 
-      {/* Document peek preview area */}
-      <div className="h-[160px] bg-muted/20 border-b border-border p-5 overflow-hidden relative">
-        {/* Faux document lines — title text displayed large + faded to
-            give a Google-Docs-like mini-preview of the document. */}
-        <div className="space-y-2.5">
-          <div
-            className="text-[13px] font-semibold leading-snug text-foreground/60 line-clamp-2"
-            aria-hidden
-          >
-            {doc.title || 'Untitled'}
-          </div>
-          {/* Simulated body lines */}
-          <div className="space-y-1.5" aria-hidden>
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-full" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-full" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-[85%]" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-full" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-[60%]" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-full" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-[90%]" />
-            <div className="h-[5px] rounded-full bg-foreground/[0.06] w-[45%]" />
-          </div>
-        </div>
-        {/* Fade-out at bottom */}
-        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-muted/20 to-transparent pointer-events-none" />
+      {/* Document preview — uses the OG image endpoint for a real
+          content-aware preview (title + body text from the actual doc). */}
+      <div className="h-[160px] bg-white border-b border-border overflow-hidden relative">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/api/og/${doc.id}`}
+          alt=""
+          loading="lazy"
+          className="w-full h-full object-cover object-left-top"
+        />
       </div>
 
       {/* Card footer: icon + title + date */}
