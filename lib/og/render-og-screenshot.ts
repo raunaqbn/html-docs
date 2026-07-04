@@ -26,10 +26,22 @@ const OG_HEIGHT = 630
 export async function renderOgScreenshot(html: string): Promise<Buffer> {
   const puppeteer = await import('puppeteer-core')
   let executablePath: string
+  let chromiumArgs: string[] = [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-gpu',
+    '--single-process',
+  ]
+  let headlessMode: boolean | 'shell' = true
 
   try {
     const chromium = await import('@sparticuz/chromium')
     executablePath = await chromium.default.executablePath()
+    // Use the package's optimized args for serverless — includes
+    // --no-zygote, --disable-extensions, GPU flags, etc.
+    chromiumArgs = chromium.default.args
+    headlessMode = chromium.default.headless
   } catch {
     const paths = [
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -49,15 +61,9 @@ export async function renderOgScreenshot(html: string): Promise<Buffer> {
   }
 
   const browser = await puppeteer.default.launch({
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-gpu',
-      '--single-process',
-    ],
+    args: chromiumArgs,
     executablePath,
-    headless: true,
+    headless: headlessMode,
   })
 
   try {
@@ -77,13 +83,17 @@ export async function renderOgScreenshot(html: string): Promise<Buffer> {
     // - Add a subtle brand footer strip
     const wrappedHtml = wrapForOgCapture(html)
 
+    // Use 'load' instead of 'networkidle0' — documents may reference
+    // external fonts/images that stall networkidle0 in serverless where
+    // DNS/egress is slower. 'load' fires once the page and its inline
+    // resources are ready, which is sufficient for OG previews.
     await page.setContent(wrappedHtml, {
-      waitUntil: 'networkidle0',
+      waitUntil: 'load',
       timeout: 15_000,
     })
 
     // Let fonts and images settle
-    await new Promise((r) => setTimeout(r, 300))
+    await new Promise((r) => setTimeout(r, 500))
 
     const screenshot = await page.screenshot({
       type: 'png',
@@ -138,8 +148,8 @@ function wrapForOgCapture(html: string): string {
     left: 0;
     right: 0;
     height: 28px;
-    background: #CC785C;
-    color: rgba(255,255,255,0.9);
+    background: #F0DC55;
+    color: rgba(21,21,19,0.8);
     font-family: system-ui, -apple-system, sans-serif;
     font-size: 11px;
     font-weight: 700;
@@ -154,6 +164,14 @@ function wrapForOgCapture(html: string): string {
   button, [role="button"], nav, .sidebar, header nav,
   [data-html-docs-scroll-spy], [data-print-hide], .no-print {
     display: none !important;
+  }
+
+  /* Force all content visible — in case of scroll-reveal or animation */
+  .reveal, .fade-in, .fade-up, .scroll-reveal,
+  [data-animate], [data-scroll], [data-aos] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 </style>
 `

@@ -184,9 +184,12 @@ export async function GET(
               'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
           },
         })
+      } else {
+        console.warn('[og] getRenderedHtml returned empty for doc:', id)
       }
-    } catch {
-      // Screenshot failed — fall through to card
+    } catch (screenshotErr) {
+      // Log the actual error so we can debug in Vercel
+      console.error('[og] screenshot failed for doc:', id, screenshotErr)
     }
 
     // Fallback: branded title card

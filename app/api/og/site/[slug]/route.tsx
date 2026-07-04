@@ -161,9 +161,11 @@ export async function GET(
               'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
           },
         })
+      } else {
+        console.warn('[og/site] getRenderedHtml returned empty for slug:', slug)
       }
-    } catch {
-      // Screenshot failed — fall through to card
+    } catch (screenshotErr) {
+      console.error('[og/site] screenshot failed for slug:', slug, screenshotErr)
     }
 
     return new ImageResponse(

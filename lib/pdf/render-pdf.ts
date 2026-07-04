@@ -29,11 +29,23 @@ export async function renderPdf(
 ): Promise<Buffer> {
   const puppeteer = await import('puppeteer-core')
   let executablePath: string
+  let chromiumArgs: string[] = [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-gpu',
+    '--single-process',
+  ]
+  let headlessMode: boolean | 'shell' = true
 
   try {
     // Production (Vercel): use @sparticuz/chromium
     const chromium = await import('@sparticuz/chromium')
     executablePath = await chromium.default.executablePath()
+    // Use the package's optimized args for serverless — includes
+    // --no-zygote, --disable-extensions, GPU flags, etc.
+    chromiumArgs = chromium.default.args
+    headlessMode = chromium.default.headless
   } catch {
     // Local dev: use system Chrome
     const paths = [
@@ -54,15 +66,9 @@ export async function renderPdf(
   }
 
   const browser = await puppeteer.default.launch({
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-gpu',
-      '--single-process',
-    ],
+    args: chromiumArgs,
     executablePath,
-    headless: true,
+    headless: headlessMode,
   })
 
   try {
