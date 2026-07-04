@@ -161,7 +161,7 @@ function documentCard(opts: {
               left: 0,
               right: 0,
               height: 100,
-              background: `linear-gradient(transparent, ${pageBg})`,
+              background: `linear-gradient(rgba(255,255,255,0), ${pageBg})`,
             }}
           />
         </div>
