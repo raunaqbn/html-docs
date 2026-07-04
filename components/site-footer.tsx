@@ -1,9 +1,10 @@
 import Link from 'next/link'
 
 /**
- * Shared marketing footer. Create, Slides, and Artifacts live here
- * (not in AppNav) — the primary nav stays to Convert/Developers/Pricing
- * so it doesn't grow every time a new surface ships.
+ * Shared marketing footer. Create, Slides, Artifacts, Developers, and
+ * Pricing live here (not in AppNav) — the primary nav stays to Convert
+ * so it doesn't grow every time a new surface ships. Signed-in users
+ * also reach Developers/Pricing from the user menu.
  */
 export function SiteFooter() {
   return (

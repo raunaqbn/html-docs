@@ -27,14 +27,13 @@ export type AppNavKey =
   | 'documents'
 
 /**
- * Create, Slides, and Artifacts are deliberately absent here — they're
- * demoted surfaces, reachable from the site footer, the mobile drawer,
- * and the user menu rather than the primary nav.
+ * Create, Slides, Artifacts, Developers, and Pricing are deliberately
+ * absent here — they're demoted surfaces, reachable from the site footer
+ * (signed-out landing), the mobile drawer, and the user menu (signed in)
+ * rather than the primary nav.
  */
 const LINKS: { key: AppNavKey; href: string; label: string }[] = [
   { key: 'convert', href: '/convert', label: 'Convert' },
-  { key: 'developers', href: '/developers', label: 'Developers' },
-  { key: 'pricing', href: '/pricing', label: 'Pricing' },
 ]
 
 export function AppNav({ active }: { active?: AppNavKey }) {
