@@ -449,15 +449,23 @@ function DocumentTile({
         </button>
       </div>
 
-      {/* Document preview — uses the OG image endpoint for a real
-          content-aware preview (title + body text from the actual doc). */}
-      <div className="h-[160px] bg-white border-b border-border overflow-hidden relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/api/og/${doc.id}`}
-          alt=""
+      {/* Document preview — scaled-down iframe of the actual page content.
+          The iframe renders the real document HTML at 800px wide, then CSS
+          transform scales it down to fit the tile. */}
+      <div className="h-[180px] bg-white border-b border-border overflow-hidden relative">
+        <iframe
+          src={`/api/thumbnail/${doc.id}`}
+          title={`Preview of ${doc.title || 'Untitled'}`}
           loading="lazy"
-          className="w-full h-full object-cover object-left-top"
+          sandbox="allow-same-origin"
+          className="absolute top-0 left-0 border-0"
+          style={{
+            width: 800,
+            height: 720,
+            transform: 'scale(0.28)',
+            transformOrigin: 'top left',
+            pointerEvents: 'none',
+          }}
         />
       </div>
 
