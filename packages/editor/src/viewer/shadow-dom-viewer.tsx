@@ -806,14 +806,20 @@ export function ShadowDomViewer({
         `<script data-html-docs-shim="true">(function(){
   if(document.__shadowShimApplied__)return;
   document.__shadowShimApplied__=true;
-  var sr=document.__currentShadowRoot__;
-  if(!sr)return;
+  // Resolve the shadow root AT CALL TIME, never capture it. The shim runs
+  // once per document (prototype patches must not stack), but the viewer
+  // mounts several times — StrictMode's throwaway mount, remounts, client
+  // navigation. A captured root routes every getElementById/querySelector
+  // to the FIRST (long-dead) shadow tree forever, so document scripts
+  // mutate a detached DOM while the visible tree stays inert.
+  var srf=function(){return document.__currentShadowRoot__;};
+  if(!srf())return;
   var dp=Document.prototype,wp=Window.prototype;
   var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
   // Shadow-root-aware DOM queries
-  dp.getElementById=function(id){try{return sr.querySelector('#'+CSS.escape(id))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
-  dp.querySelector=function(s){try{return sr.querySelector(s)||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
-  dp.querySelectorAll=function(s){try{var r=sr.querySelectorAll(s);return r.length?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
+  dp.getElementById=function(id){try{var sr=srf();return (sr&&sr.querySelector('#'+CSS.escape(id)))||_gbi.call(this,id);}catch(e){return _gbi.call(this,id);}};
+  dp.querySelector=function(s){try{var sr=srf();return (sr&&sr.querySelector(s))||_qs.call(this,s);}catch(e){return _qs.call(this,s);}};
+  dp.querySelectorAll=function(s){try{var sr=srf();var r=sr&&sr.querySelectorAll(s);return (r&&r.length)?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
   // Collect DOMContentLoaded/load callbacks — fire them only after external
   // scripts have loaded (see __fireShadowDCL__ below).
   var pending=[];
@@ -851,24 +857,29 @@ export function ShadowDomViewer({
     // it's safe to fire the deferred DOMContentLoaded callbacks.
     const extScriptLoads: Promise<void>[] = []
 
-    const reactivate = (oldScript: Element) => {
+    const reactivate = (oldScript: Element): Promise<void> | null => {
       const newScript = document.createElement('script')
       for (const attr of Array.from(oldScript.attributes)) {
         newScript.setAttribute(attr.name, attr.value)
       }
       if (oldScript.textContent) newScript.textContent = oldScript.textContent
 
-      // Track async load of external CDN scripts so we know when to fire DCL.
-      if (needsShim && newScript.src && !newScript.hasAttribute('data-html-docs-shim')) {
-        extScriptLoads.push(
-          new Promise<void>(resolve => {
-            newScript.addEventListener('load', () => resolve())
-            newScript.addEventListener('error', () => resolve()) // resolve even on error
-          })
-        )
+      // Build a settled-on-load promise for every external script: the
+      // sequential executor below awaits it so later scripts can rely on
+      // the library's globals, and (when the shim is active) the deferred
+      // DOMContentLoaded machinery keys off the same promises.
+      let loaded: Promise<void> | null = null
+      if (newScript.src && !newScript.hasAttribute('data-html-docs-shim')) {
+        loaded = new Promise<void>(resolve => {
+          newScript.addEventListener('load', () => resolve())
+          newScript.addEventListener('error', () => resolve()) // resolve even on error
+          setTimeout(resolve, 10_000) // a hung fetch must not stall the chain
+        })
+        if (needsShim) extScriptLoads.push(loaded)
       }
 
       oldScript.parentNode?.replaceChild(newScript, oldScript)
+      return loaded
     }
 
     // Strip the Tailwind CDN script before script reactivation. Inside the
@@ -931,27 +942,51 @@ export function ShadowDomViewer({
 
     const shimEl = shadowRoot.querySelector('script[data-html-docs-shim]')
     if (shimEl) reactivate(shimEl)
-    shadowRoot.querySelectorAll('script:not([data-html-docs-shim])').forEach(reactivate)
 
-    // Restore the real IntersectionObserver after document scripts have
-    // had a chance to create their observers and call observe().
-    requestAnimationFrame(() => {
-      window.IntersectionObserver = _RealIO
+    // Execute the document's scripts SEQUENTIALLY, mirroring parser
+    // semantics: a non-async external <script src> blocks every script
+    // after it until it has loaded and run. Scripts injected via
+    // innerHTML + replaceChild all fetch asynchronously, so without this
+    // ordering an inline `L.map(...)` / `new Chart(...)` runs before its
+    // CDN library defines the global and throws "X is not defined" —
+    // the classic "works in present mode, dead in doc view" bug.
+    // (`defer` scripts are treated as blocking-in-order too, which matches
+    // defer's execute-in-document-order contract; explicit `async` scripts
+    // stay fire-and-forget.)
+    const docScripts = Array.from(
+      shadowRoot.querySelectorAll('script:not([data-html-docs-shim])'),
+    )
+    const scriptsDone = (async () => {
+      for (const s of docScripts) {
+        // A re-render mid-chain rebuilds the shadow tree; scripts from the
+        // old tree are detached — running them against the new DOM would
+        // double-execute the document's JS.
+        if (!s.isConnected) return
+        const isBlockingExternal = s.hasAttribute('src') && !s.hasAttribute('async')
+        const loaded = reactivate(s)
+        if (isBlockingExternal && loaded) await loaded
+      }
+    })()
+
+    // Restore the real IntersectionObserver only after the script chain has
+    // finished — with sequential execution, inline scripts that call
+    // IntersectionObserver may run well after the first frame.
+    scriptsDone.then(() => {
+      requestAnimationFrame(() => {
+        window.IntersectionObserver = _RealIO
+      })
     })
 
-    // Once all external CDN scripts have loaded, fire the deferred
-    // DOMContentLoaded callbacks collected by the shim. A 10 s safety
-    // timeout fires it anyway in case a load event never comes.
+    // Once the script chain (and with it every external CDN load) has
+    // settled, fire the deferred DOMContentLoaded callbacks collected by
+    // the shim. A 10 s safety timeout fires it anyway in case something
+    // never settles.
     if (needsShim) {
       const fire = () => {
         ;(window as unknown as { __fireShadowDCL__?: () => void }).__fireShadowDCL__?.()
       }
-      if (extScriptLoads.length === 0) {
-        setTimeout(fire, 0)
-      } else {
-        Promise.all(extScriptLoads).then(fire)
-        setTimeout(fire, 10_000) // safety fallback
-      }
+      scriptsDone.then(() => Promise.all(extScriptLoads)).then(fire)
+      setTimeout(fire, 10_000) // safety fallback
     }
 
     // Fallback: if the document's animation script was stripped at import
