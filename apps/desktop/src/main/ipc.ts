@@ -25,13 +25,18 @@ import {
 } from './store/comments-store'
 import { AgentManager, type SessionRecord } from './agents/agent-manager'
 import type { PermissionMode } from './agents/types'
+import { FleetService } from './agents/fleet'
+import { TranscriptMirror, transcriptPath } from './agents/transcript-mirror'
+import { diffShortstat } from './util/git'
 import { SyncManager } from './sync/sync-manager'
 import { setApiKey, getApiKey } from './sync/sync-client'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
 export const agents = new AgentManager(vault)
+const fleet = new FleetService(agents)
 const sync = new SyncManager(vault)
+let mirror: TranscriptMirror | null = null
 
 function toSummary(record: SessionRecord) {
   const { sentCommentIds: _s, ...rest } = record
@@ -56,6 +61,8 @@ agents.setEmitter((localId, event) => {
   broadcast('agents:event', { localId, event })
 })
 
+fleet.setOnChange(() => broadcast('agents:fleetChanged', null))
+
 export function registerIpcHandlers(): void {
   ipcMain.handle('vault:pick', async () => {
     const result = await dialog.showOpenDialog({
@@ -69,6 +76,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('vault:open', async (_e, path: string) => {
     const info = await vault.open(path)
     await watcher.start(path)
+    await fleet.start(path)
     await patchSettings({ lastVaultPath: path })
     return info
   })
@@ -237,6 +245,36 @@ export function registerIpcHandlers(): void {
     (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d),
   )
 
+  // ── Mission Control ─────────────────────────────────────────────────
+
+  ipcMain.handle('agents:fleetList', async () => fleet.list())
+
+  ipcMain.handle('agents:openMirror', async (_e, sessionId: string) => {
+    const root = vault.rootPath
+    if (!root) throw new Error('No vault open')
+    // Only one detail view is open at a time — retarget the singleton.
+    await mirror?.close()
+    mirror = new TranscriptMirror(sessionId, transcriptPath(root, sessionId), (snap) =>
+      broadcast('agents:mirrorChanged', snap),
+    )
+    return mirror.open()
+  })
+
+  ipcMain.handle('agents:closeMirror', async (_e, sessionId: string) => {
+    if (mirror?.sessionId === sessionId) {
+      await mirror.close()
+      mirror = null
+    }
+  })
+
+  ipcMain.handle('agents:readStage', async (_e, sessionId: string) => fleet.readStage(sessionId))
+
+  ipcMain.handle('agents:diffStat', async () => {
+    const root = vault.rootPath
+    if (!root) return { isRepo: false, files: 0, insertions: 0, deletions: 0 }
+    return diffShortstat(root)
+  })
+
   // ── Cloud sync ──────────────────────────────────────────────────────
 
   ipcMain.handle('sync:setApiKey', async (_e, key: string) => setApiKey(key))
@@ -264,8 +302,10 @@ export function registerIpcHandlers(): void {
   })
 
   // Debug flags for headless smoke tests (HTMLDOCS_AUTOOPEN=1 auto-opens
-  // the first doc after the vault loads). Inert in normal runs.
+  // the first doc after the vault loads; HTMLDOCS_OPEN_SESSION=<sessionId|first>
+  // auto-opens a session detail view). Inert in normal runs.
   ipcMain.handle('debug:flags', async () => ({
     autoOpenFirstDoc: process.env.HTMLDOCS_AUTOOPEN === '1',
+    autoOpenSession: process.env.HTMLDOCS_OPEN_SESSION || null,
   }))
 }

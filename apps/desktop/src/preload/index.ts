@@ -72,6 +72,13 @@ const api: HtmlDocsApi = {
     submitPlan: (localId) => ipcRenderer.invoke('agents:submitPlan', localId),
     listDiscovered: () => ipcRenderer.invoke('agents:listDiscovered'),
     onEvent: (cb) => subscribe('agents:event', cb),
+    fleetList: () => ipcRenderer.invoke('agents:fleetList'),
+    onFleetChanged: (cb) => subscribe('agents:fleetChanged', cb),
+    openMirror: (sessionId) => ipcRenderer.invoke('agents:openMirror', sessionId),
+    closeMirror: (sessionId) => ipcRenderer.invoke('agents:closeMirror', sessionId),
+    onMirrorChanged: (cb) => subscribe('agents:mirrorChanged', cb),
+    readStage: (sessionId) => ipcRenderer.invoke('agents:readStage', sessionId),
+    diffStat: () => ipcRenderer.invoke('agents:diffStat'),
   },
   sync: {
     setApiKey: (key) => ipcRenderer.invoke('sync:setApiKey', key),

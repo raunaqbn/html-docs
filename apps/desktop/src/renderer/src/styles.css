@@ -13,6 +13,19 @@
   --accent: #c96442;
   --accent-soft: #f4ddd2;
   --border: rgba(26, 25, 21, 0.1);
+
+  /* Mission Control — quiet-system palette (matches the Session Canvas). */
+  --paper: #efece4;
+  --surface: #faf8f3;
+  --ink: #1e1b16;
+  --ink-2: #4a4540;
+  --ink-3: #8a857c;
+  --hairline: #d8d3c7;
+  --hairline-soft: #e8e3d8;
+  --clay: #bc5b3c;
+  --clay-soft: #f4e8e3;
+  --moss: #3b8456;
+  --moss-soft: #e2efe8;
 }
 
 @theme inline {
@@ -24,6 +37,18 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-border: var(--border);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+  --color-clay: var(--clay);
+  --color-clay-soft: var(--clay-soft);
+  --color-moss: var(--moss);
+  --color-moss-soft: var(--moss-soft);
+  --font-display: Georgia, 'Times New Roman', serif;
 }
 
 @layer base {
@@ -43,4 +68,141 @@
   .titlebar-drag input {
     -webkit-app-region: no-drag;
   }
+}
+
+/* ── Mission Control animations ─────────────────────────────────────── */
+
+/* Live pulse dot (working sessions). */
+@keyframes mc-glow {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.mc-pulse {
+  position: relative;
+}
+.mc-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(59, 132, 86, 0.45);
+  animation: mc-glow 1.9s ease-out infinite;
+}
+
+/* Current plan step: glowing clay ring. */
+@keyframes mc-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(188, 91, 60, 0.35);
+  }
+  60% {
+    box-shadow: 0 0 0 5px rgba(188, 91, 60, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(188, 91, 60, 0);
+  }
+}
+.mc-step-doing {
+  animation: mc-ring 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-pulse::after,
+  .mc-step-doing {
+    animation: none;
+  }
+}
+
+/* Plan-markdown rendering inside the stage hero (quiet-system typography). */
+.stage-prose {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.stage-prose h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: 24px;
+  color: var(--ink);
+  margin: 0 0 14px;
+  line-height: 1.2;
+}
+.stage-prose h2 {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 22px 0 8px;
+}
+.stage-prose h3,
+.stage-prose h4 {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 16px 0 4px;
+}
+.stage-prose p {
+  margin: 0 0 10px;
+}
+.stage-prose ul,
+.stage-prose ol {
+  padding-left: 20px;
+  margin: 8px 0 14px;
+  list-style: revert;
+}
+.stage-prose li {
+  margin: 4px 0;
+}
+.stage-prose strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.stage-prose code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12.5px;
+  background: var(--hairline-soft);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.stage-prose pre {
+  background: #1a1714;
+  color: #ddd9d1;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  padding: 16px 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 14px 0;
+}
+.stage-prose pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.stage-prose table {
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.stage-prose th,
+.stage-prose td {
+  border: 1px solid var(--hairline);
+  padding: 5px 10px;
+  text-align: left;
+}
+.stage-prose th {
+  background: var(--surface);
+  font-weight: 600;
+  color: var(--ink);
+}
+.stage-prose hr {
+  border: none;
+  border-top: 1px solid var(--hairline);
+  margin: 20px 0;
 }

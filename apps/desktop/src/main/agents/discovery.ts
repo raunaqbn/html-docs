@@ -13,6 +13,8 @@ export interface DiscoveredSession {
   adapter: 'claude'
   /** First user message, truncated — the human-readable handle. */
   preview: string
+  /** CLI-generated session title (ai-title transcript entry), if present. */
+  title: string | null
   mtimeMs: number
   cwd: string
 }
@@ -37,12 +39,13 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
     const abs = path.join(dir, file)
     try {
       const stat = await fs.stat(abs)
-      const preview = await firstUserMessage(abs)
-      if (preview === null) continue
+      const head = await scanHead(abs)
+      if (head.preview === null) continue
       sessions.push({
         sessionId: path.basename(file, '.jsonl'),
         adapter: 'claude',
-        preview,
+        preview: head.preview,
+        title: head.title,
         mtimeMs: stat.mtimeMs,
         cwd: vaultRoot,
       })
@@ -54,9 +57,12 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
   return sessions
 }
 
-async function firstUserMessage(transcriptPath: string): Promise<string | null> {
+async function scanHead(
+  transcriptPath: string,
+): Promise<{ preview: string | null; title: string | null }> {
   // Transcripts can be large; read only the head.
   const fh = await fs.open(transcriptPath, 'r')
+  let title: string | null = null
   try {
     const { buffer, bytesRead } = await fh.read(Buffer.alloc(64 * 1024), 0, 64 * 1024, 0)
     const head = buffer.subarray(0, bytesRead).toString('utf8')
@@ -64,6 +70,9 @@ async function firstUserMessage(transcriptPath: string): Promise<string | null> 
       if (!line.trim()) continue
       try {
         const entry = JSON.parse(line)
+        if (entry.type === 'ai-title' && typeof entry.aiTitle === 'string') {
+          title = entry.aiTitle
+        }
         if (entry.type === 'user') {
           const content = entry.message?.content
           const text =
@@ -76,13 +85,16 @@ async function firstUserMessage(transcriptPath: string): Promise<string | null> 
                     .join(' ')
                 : ''
           const cleaned = text.replace(/\s+/g, ' ').trim()
-          if (cleaned) return cleaned.length > 120 ? `${cleaned.slice(0, 117)}…` : cleaned
+          if (cleaned) {
+            const preview = cleaned.length > 120 ? `${cleaned.slice(0, 117)}…` : cleaned
+            return { preview, title }
+          }
         }
       } catch {
         // partial line at buffer edge — fine
       }
     }
-    return null
+    return { preview: null, title }
   } finally {
     await fh.close()
   }

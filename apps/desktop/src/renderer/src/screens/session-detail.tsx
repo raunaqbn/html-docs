@@ -1,0 +1,206 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
+import type {
+  ActivityEntry,
+  AgentUiEvent,
+  ChatMessageSummary,
+  DiffStat,
+  FleetSessionSummary,
+  MirrorSnapshot,
+  SessionSummary,
+  StageContent,
+} from '../../../shared/ipc-contract'
+import { PlanRail } from '../session/plan-rail'
+import { ActivityFeed } from '../session/activity-feed'
+import { DiffMeter } from '../session/diff-meter'
+import { StagePanel } from '../session/stage-panel'
+import { SessionChat, type ComposerMode } from '../session/session-chat'
+
+const TERMINAL_COMPOSER_REASON =
+  'This session runs in your terminal — the app mirrors it live, read-only. ' +
+  'Steering from here (delivered between the agent’s tool calls) is coming next; ' +
+  'for now, type in the terminal.'
+
+/**
+ * Live session view: stage hero + activity on the left, plan rail / diff /
+ * conversation on the right. Terminal sessions feed from the transcript
+ * mirror; in-app sessions feed from AgentManager events.
+ */
+export function SessionDetail({
+  session,
+  onBack,
+}: {
+  session: FleetSessionSummary
+  onBack: () => void
+}) {
+  const isTerminal = session.origin === 'terminal'
+
+  const [mirror, setMirror] = useState<MirrorSnapshot | null>(null)
+  const [appSession, setAppSession] = useState<SessionSummary | null>(null)
+  const [streamText, setStreamText] = useState('')
+  const [stage, setStage] = useState<StageContent | null>(null)
+  const [diff, setDiff] = useState<DiffStat | null>(null)
+  const diffTimer = useRef<NodeJS.Timeout | null>(null)
+
+  const refreshStage = useCallback(() => {
+    if (session.sessionId) {
+      void window.htmldocs.agents.readStage(session.sessionId).then(setStage)
+    }
+  }, [session.sessionId])
+
+  const refreshDiff = useCallback(() => {
+    // Throttle: activity bursts shouldn't stack up git invocations.
+    if (diffTimer.current) return
+    diffTimer.current = setTimeout(() => {
+      diffTimer.current = null
+      void window.htmldocs.agents.diffStat().then(setDiff)
+    }, 1500)
+  }, [])
+
+  // Terminal sessions: open the transcript mirror.
+  useEffect(() => {
+    if (!isTerminal || !session.sessionId) return
+    const sessionId = session.sessionId
+    let closed = false
+    void window.htmldocs.agents.openMirror(sessionId).then((snap) => {
+      if (!closed) setMirror(snap)
+    })
+    const unsub = window.htmldocs.agents.onMirrorChanged((snap) => {
+      if (snap.sessionId !== sessionId) return
+      setMirror(snap)
+      refreshStage()
+      refreshDiff()
+    })
+    return () => {
+      closed = true
+      unsub()
+      void window.htmldocs.agents.closeMirror(sessionId)
+    }
+  }, [isTerminal, session.sessionId, refreshStage, refreshDiff])
+
+  // In-app sessions: poll the record on agent events.
+  useEffect(() => {
+    if (isTerminal || !session.localId) return
+    const localId = session.localId
+    void window.htmldocs.agents.get(localId).then(setAppSession)
+    return window.htmldocs.agents.onEvent(
+      ({ localId: id, event }: { localId: string; event: AgentUiEvent }) => {
+        if (id !== localId) return
+        if (event.type === 'text-delta') setStreamText((t) => t + event.text)
+        if (event.type === 'assistant-message' || event.type === 'turn-complete') setStreamText('')
+        void window.htmldocs.agents.get(localId).then(setAppSession)
+        refreshDiff()
+      },
+    )
+  }, [isTerminal, session.localId, refreshDiff])
+
+  useEffect(() => {
+    refreshStage()
+    void window.htmldocs.agents.diffStat().then(setDiff)
+    return () => {
+      if (diffTimer.current) clearTimeout(diffTimer.current)
+    }
+  }, [refreshStage])
+
+  const title = mirror?.title ?? appSession?.title ?? session.title
+  const working = isTerminal
+    ? mirror != null && Date.now() - mirror.mtimeMs < 120_000
+    : (appSession?.busy ?? false)
+
+  const messages: ChatMessageSummary[] = isTerminal
+    ? (mirror?.messages ?? [])
+    : (appSession?.messages ?? [])
+  const activity: ActivityEntry[] = isTerminal
+    ? (mirror?.activity ?? [])
+    : (appSession?.messages ?? [])
+        .filter((m) => m.role === 'tool')
+        .map((m) => ({ ts: m.ts, tool: m.toolName ?? 'tool', detail: m.text }))
+
+  const composer: ComposerMode = isTerminal
+    ? { kind: 'disabled', reason: TERMINAL_COMPOSER_REASON }
+    : { kind: 'live' }
+
+  return (
+    <div className="flex h-full flex-col bg-paper">
+      {/* Dark topbar */}
+      <div className="titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-ink px-4">
+        <button
+          onClick={onBack}
+          title="Back to Mission Control"
+          className="rounded p-1 text-white/70 hover:bg-white/10 hover:text-white"
+        >
+          <ArrowLeft size={15} />
+        </button>
+        <span
+          className={`h-2 w-2 shrink-0 rounded-full ${working ? 'mc-pulse bg-moss' : 'bg-white/30'}`}
+        />
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-white/90">
+          {title}
+        </span>
+        <span
+          className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.1em] ${
+            working
+              ? 'border-[rgba(188,91,60,0.4)] bg-[rgba(188,91,60,0.25)] text-[#F5C4B2]'
+              : 'border-white/15 bg-white/10 text-white/50'
+          }`}
+        >
+          {working ? 'working' : 'idle'}
+        </span>
+        {session.canvasUrl && (
+          <button
+            title="Open cloud canvas"
+            onClick={() => window.open(session.canvasUrl!, '_blank')}
+            className="flex items-center gap-1 rounded px-2 py-1 text-[10.5px] text-white/60 hover:bg-white/10 hover:text-white"
+          >
+            canvas <ExternalLink size={10} />
+          </button>
+        )}
+      </div>
+
+      {/* Body */}
+      <div className="flex min-h-0 flex-1">
+        {/* Left: stage hero + activity strip */}
+        <div className="flex min-w-0 flex-1 flex-col border-r border-hairline">
+          <div className="min-h-0 flex-1 overflow-hidden bg-white">
+            <StagePanel stage={stage} planMarkdown={mirror?.planMarkdown ?? null} />
+          </div>
+          <div className="h-36 shrink-0 border-t border-hairline bg-surface px-4 py-2.5">
+            <div className="mb-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
+              Activity
+            </div>
+            <div className="h-[calc(100%-1.25rem)] overflow-hidden">
+              <ActivityFeed entries={activity} />
+            </div>
+          </div>
+        </div>
+
+        {/* Right rail: plan, diff, conversation */}
+        <div className="flex w-[22rem] shrink-0 flex-col bg-surface">
+          <div className="max-h-72 shrink-0 overflow-y-auto border-b border-hairline-soft px-4 py-3">
+            <div className="mb-2 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
+              Plan
+            </div>
+            <PlanRail steps={isTerminal ? (mirror?.todos ?? []) : []} />
+          </div>
+          <DiffMeter stat={diff} />
+          <div className="flex min-h-0 flex-1 flex-col border-t border-hairline-soft">
+            <div className="px-4 pb-1 pt-3 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
+              Conversation
+            </div>
+            <SessionChat
+              messages={messages}
+              streamText={streamText}
+              busy={!isTerminal && (appSession?.busy ?? false)}
+              composer={composer}
+              onSend={
+                isTerminal
+                  ? undefined
+                  : (text) => window.htmldocs.agents.send(session.localId!, text)
+              }
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

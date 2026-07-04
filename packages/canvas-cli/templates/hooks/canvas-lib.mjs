@@ -63,7 +63,23 @@ export async function api(pathname, { method = "GET", token, body, headers = {} 
   }
 }
 
+// Slots whose latest HTML is also mirrored to a local file so the desktop
+// app (Mission Control) can render the same content without the cloud.
+const MIRRORED_SLOTS = new Set(["stage", "debrief", "plan"]);
+
+function mirrorSlotLocally(state, slot, html) {
+  if (!MIRRORED_SLOTS.has(slot) || !state.sessionId) return;
+  try {
+    const dir = stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, `${state.sessionId}.${slot}.html`), html);
+  } catch {
+    // local mirror is best-effort; never disturb the session
+  }
+}
+
 export async function patchRegion(state, slot, html) {
+  mirrorSlotLocally(state, slot, html);
   const key = state.regions?.[slot];
   if (!key) return;
   await api(`/api/v1/docs/${state.docId}/regions/${key}`, {

@@ -51,7 +51,7 @@ async function authedFetch(pathname: string, init: RequestInit = {}): Promise<Re
   if (!res.ok) {
     let detail = `${res.status}`
     try {
-      const body = await res.json()
+      const body = (await res.json()) as { error?: string }
       if (body?.error) detail = `${res.status}: ${body.error}`
     } catch {
       // non-JSON error body
@@ -72,7 +72,7 @@ export interface CloudDocMeta {
 
 export async function listCloudDocs(): Promise<CloudDocMeta[]> {
   const res = await authedFetch('/api/v1/docs?limit=200')
-  const body = await res.json()
+  const body = (await res.json()) as { docs?: CloudDocMeta[] }
   return body.docs ?? []
 }
 
@@ -86,7 +86,7 @@ export interface CloudDoc {
 
 export async function getCloudDoc(cloudId: string): Promise<CloudDoc> {
   const res = await authedFetch(`/api/v1/docs/${cloudId}`)
-  return res.json()
+  return (await res.json()) as CloudDoc
 }
 
 export async function putCloudDoc(cloudId: string, html: string): Promise<void> {

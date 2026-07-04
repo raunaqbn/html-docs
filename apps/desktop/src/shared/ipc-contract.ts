@@ -138,6 +138,17 @@ export interface HtmlDocsApi {
     submitPlan(localId: string): Promise<void>
     listDiscovered(): Promise<DiscoveredSessionSummary[]>
     onEvent(cb: (e: { localId: string; event: AgentUiEvent }) => void): Unsubscribe
+    /** Mission Control: merged in-app + terminal sessions. */
+    fleetList(): Promise<FleetSessionSummary[]>
+    onFleetChanged(cb: () => void): Unsubscribe
+    /** Live read-only mirror of a terminal session's transcript. */
+    openMirror(sessionId: string): Promise<MirrorSnapshot>
+    closeMirror(sessionId: string): Promise<void>
+    onMirrorChanged(cb: (snap: MirrorSnapshot) => void): Unsubscribe
+    /** Hook-written deliverable HTML for a terminal session, if any. */
+    readStage(sessionId: string): Promise<StageContent>
+    /** Working-tree diff stats for the vault (diff meter). */
+    diffStat(): Promise<DiffStat>
   }
   sync: {
     /** Store (or clear with '') the hdk_ API key via safeStorage. */
@@ -153,8 +164,8 @@ export interface HtmlDocsApi {
     set(patch: Partial<AppSettings>): Promise<void>
   }
   debug: {
-    /** Smoke-test flags wired from env vars; all false in normal runs. */
-    flags(): Promise<{ autoOpenFirstDoc: boolean }>
+    /** Smoke-test flags wired from env vars; all falsy in normal runs. */
+    flags(): Promise<{ autoOpenFirstDoc: boolean; autoOpenSession: string | null }>
   }
 }
 
@@ -205,7 +216,63 @@ export interface DiscoveredSessionSummary {
   sessionId: string
   adapter: 'claude'
   preview: string
+  title: string | null
   mtimeMs: number
+}
+
+// ── Mission Control (fleet + terminal-session mirror) ──────────────────
+
+export interface FleetSessionSummary {
+  origin: 'app' | 'terminal'
+  /** Stable list key: `app:<localId>` or `term:<sessionId>`. */
+  key: string
+  localId: string | null
+  sessionId: string | null
+  title: string
+  status: 'working' | 'idle' | 'stopped'
+  /** Most recent step/activity — the card's one-liner. */
+  step: string
+  updatedAtMs: number
+  /** True when Session Canvas hooks track this session (cloud doc exists). */
+  hasCanvas: boolean
+  canvasUrl: string | null
+  kind: 'plan' | 'doc' | 'chat' | 'terminal'
+}
+
+export interface ActivityEntry {
+  ts: string
+  tool: string
+  detail: string
+}
+
+export interface PlanStep {
+  status: 'done' | 'doing' | 'todo'
+  text: string
+}
+
+/** Normalized live view of a terminal session's transcript. */
+export interface MirrorSnapshot {
+  sessionId: string
+  title: string | null
+  messages: ChatMessageSummary[]
+  activity: ActivityEntry[]
+  todos: PlanStep[]
+  /** Latest plan-mode markdown (~/.claude/plans/*.md) seen in the transcript. */
+  planMarkdown: string | null
+  mtimeMs: number
+}
+
+/** Current deliverable for the stage hero panel. */
+export interface StageContent {
+  source: 'stage' | 'debrief' | null
+  html: string | null
+}
+
+export interface DiffStat {
+  isRepo: boolean
+  files: number
+  insertions: number
+  deletions: number
 }
 
 /** Renderer-facing agent events (a subset of the adapter's AgentEvent). */

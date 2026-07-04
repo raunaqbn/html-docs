@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bot, Cloud } from 'lucide-react'
-import type { VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
+import { Bot, Cloud, FileText, FolderSync, Radar } from 'lucide-react'
+import type { FleetSessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { EditorScreen } from '../editor/editor-screen'
 import { ChatPanel, type DocsmithRequest } from '../chat/chat-panel'
 import { CloudScreen } from './cloud'
+import { MissionControl } from './mission-control'
+import { SessionDetail } from './session-detail'
+
+type Mode =
+  | { view: 'mission' }
+  | { view: 'session'; session: FleetSessionSummary }
+  | { view: 'docs' }
+  | { view: 'cloud' }
 
 /** Group flat relPaths into a one-level folder tree for the sidebar. */
 function groupByFolder(docs: VaultDocMeta[]): Map<string, VaultDocMeta[]> {
@@ -27,18 +35,27 @@ export function Workspace({
   docs: VaultDocMeta[]
   onSwitchVault: () => void
 }) {
+  const [mode, setMode] = useState<Mode>({ view: 'mission' })
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [showChat, setShowChat] = useState(false)
-  const [showCloud, setShowCloud] = useState(false)
   const [docsmithRequest, setDocsmithRequest] = useState<DocsmithRequest | null>(null)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
   // HTMLDOCS_AUTOOPEN=1 so screenshots exercise the editor screen.
   useEffect(() => {
-    void window.htmldocs.debug.flags().then((flags) => {
+    void window.htmldocs.debug.flags().then(async (flags) => {
       if (flags.autoOpenFirstDoc && docs.length > 0) {
+        setMode({ view: 'docs' })
         setActiveDocId((cur) => cur ?? docs[0].docId)
+      }
+      if (flags.autoOpenSession) {
+        const fleet = await window.htmldocs.agents.fleetList()
+        const target =
+          flags.autoOpenSession === 'first'
+            ? fleet[0]
+            : fleet.find((f) => f.sessionId === flags.autoOpenSession)
+        if (target) setMode({ view: 'session', session: target })
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -53,115 +70,147 @@ export function Workspace({
 
   const vaultName = vault.path.split('/').filter(Boolean).pop() ?? vault.path
 
+  const openDoc = (docId: string) => {
+    setActiveDocId(docId)
+    setMode({ view: 'docs' })
+  }
+
+  const railButton = (
+    view: 'mission' | 'docs' | 'cloud',
+    icon: React.ReactNode,
+    label: string,
+  ) => {
+    const active = mode.view === view || (view === 'mission' && mode.view === 'session')
+    return (
+      <button
+        title={label}
+        onClick={() => setMode({ view } as Mode)}
+        className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+          active ? 'bg-clay-soft text-clay' : 'text-ink-3 hover:bg-white/60 hover:text-ink'
+        }`}
+      >
+        {icon}
+      </button>
+    )
+  }
+
   return (
-    <div className="flex h-screen">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-muted/40">
-        <div className="titlebar-drag flex h-12 items-center px-4 pt-2">
-          <span className="truncate text-sm font-semibold" title={vault.path}>
-            {vaultName}
-          </span>
-        </div>
-        <nav className="flex-1 overflow-y-auto px-2 py-2">
-          {docs.length === 0 && (
-            <p className="px-2 py-4 text-xs text-muted-foreground">
-              No .html files in this folder yet.
-            </p>
-          )}
-          {[...groups.entries()].map(([folder, items]) => (
-            <div key={folder || '(root)'} className="mb-2">
-              {folder && (
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  {folder}
-                </div>
-              )}
-              {items.map((doc) => (
-                <button
-                  key={doc.docId}
-                  onClick={() => setActiveDocId(doc.docId)}
-                  className={`block w-full truncate rounded-md px-2 py-1.5 text-left text-sm ${
-                    doc.docId === activeDocId
-                      ? 'bg-accent-soft font-medium text-foreground'
-                      : 'text-foreground/80 hover:bg-muted'
-                  }`}
-                  title={doc.relPath}
-                >
-                  {doc.title}
-                </button>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="border-t border-border p-2">
-          <button
-            onClick={() => {
-              // window.prompt is unsupported in Electron — and the web flow
-              // doesn't ask either: create a blank doc immediately, focus
-              // the title for rename, start typing.
-              void window.htmldocs.vault
-                .createDoc({ title: 'Untitled' })
-                .then((meta) => setActiveDocId(meta.docId))
-            }}
-            className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-accent hover:bg-muted"
-          >
-            + New document
-          </button>
-          <button
-            onClick={() => setShowCloud(true)}
-            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
-          >
-            <Cloud size={12} /> Cloud
-          </button>
-          <button
-            onClick={onSwitchVault}
-            className="w-full rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted"
-          >
-            Switch vault…
-          </button>
-        </div>
-      </aside>
-
-      <main className="flex min-w-0 flex-1 flex-col">
-        {showCloud ? (
-          <CloudScreen
-            onOpenDoc={(docId) => {
-              setActiveDocId(docId)
-              setShowCloud(false)
-            }}
-            onClose={() => setShowCloud(false)}
-          />
-        ) : activeDocId ? (
-          <EditorScreen
-            key={activeDocId}
-            docId={activeDocId}
-            onDocsmith={(docId, docTitle) => {
-              setShowChat(true)
-              setDocsmithRequest((prev) => ({
-                docId,
-                docTitle,
-                nonce: (prev?.nonce ?? 0) + 1,
-              }))
-            }}
-          />
-        ) : (
-          <div className="titlebar-drag relative flex flex-1 items-center justify-center text-sm text-muted-foreground">
-            Select a document
-          </div>
-        )}
-      </main>
-
-      {!showChat && (
+    <div className="flex h-screen bg-paper">
+      {/* Icon rail */}
+      <aside className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-hairline bg-paper pb-3 pt-10">
+        <div className="titlebar-drag absolute left-0 top-0 h-9 w-12" />
+        {railButton('mission', <Radar size={17} />, 'Mission Control')}
+        {railButton('docs', <FileText size={17} />, 'Documents')}
+        {railButton('cloud', <Cloud size={17} />, 'Cloud sync')}
+        <div className="flex-1" />
         <button
           title="Agent chat"
-          onClick={() => setShowChat(true)}
-          className="fixed bottom-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white shadow-lg hover:opacity-90"
+          onClick={() => setShowChat((v) => !v)}
+          className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+            showChat ? 'bg-clay text-white' : 'text-ink-3 hover:bg-white/60 hover:text-ink'
+          }`}
         >
-          <Bot size={18} />
+          <Bot size={17} />
         </button>
+        <button
+          title="Switch vault…"
+          onClick={onSwitchVault}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-white/60 hover:text-ink"
+        >
+          <FolderSync size={16} />
+        </button>
+      </aside>
+
+      {/* Docs sidebar (docs mode only) */}
+      {mode.view === 'docs' && (
+        <aside className="flex w-60 shrink-0 flex-col border-r border-hairline bg-surface">
+          <div className="titlebar-drag flex h-12 items-center px-4 pt-2">
+            <span className="truncate text-sm font-semibold text-ink" title={vault.path}>
+              {vaultName}
+            </span>
+          </div>
+          <nav className="flex-1 overflow-y-auto px-2 py-2">
+            {docs.length === 0 && (
+              <p className="px-2 py-4 text-xs text-ink-3">No .html files in this folder yet.</p>
+            )}
+            {[...groups.entries()].map(([folder, items]) => (
+              <div key={folder || '(root)'} className="mb-2">
+                {folder && (
+                  <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3">
+                    {folder}
+                  </div>
+                )}
+                {items.map((doc) => (
+                  <button
+                    key={doc.docId}
+                    onClick={() => setActiveDocId(doc.docId)}
+                    className={`block w-full truncate rounded-md px-2 py-1.5 text-left text-sm ${
+                      doc.docId === activeDocId
+                        ? 'bg-clay-soft font-medium text-ink'
+                        : 'text-ink-2 hover:bg-white/70'
+                    }`}
+                    title={doc.relPath}
+                  >
+                    {doc.title}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="border-t border-hairline p-2">
+            <button
+              onClick={() => {
+                void window.htmldocs.vault
+                  .createDoc({ title: 'Untitled' })
+                  .then((meta) => setActiveDocId(meta.docId))
+              }}
+              className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-clay hover:bg-white/70"
+            >
+              + New document
+            </button>
+          </div>
+        </aside>
       )}
+
+      {/* Main pane */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        {mode.view === 'mission' && (
+          <MissionControl
+            vaultName={vaultName}
+            onOpenSession={(session) => setMode({ view: 'session', session })}
+          />
+        )}
+        {mode.view === 'session' && (
+          <SessionDetail session={mode.session} onBack={() => setMode({ view: 'mission' })} />
+        )}
+        {mode.view === 'cloud' && (
+          <CloudScreen onOpenDoc={openDoc} onClose={() => setMode({ view: 'mission' })} />
+        )}
+        {mode.view === 'docs' &&
+          (activeDocId ? (
+            <EditorScreen
+              key={activeDocId}
+              docId={activeDocId}
+              onDocsmith={(docId, docTitle) => {
+                setShowChat(true)
+                setDocsmithRequest((prev) => ({
+                  docId,
+                  docTitle,
+                  nonce: (prev?.nonce ?? 0) + 1,
+                }))
+              }}
+            />
+          ) : (
+            <div className="titlebar-drag relative flex flex-1 items-center justify-center text-sm text-ink-3">
+              Select a document
+            </div>
+          ))}
+      </main>
+
       {showChat && (
         <ChatPanel
           docsmithRequest={docsmithRequest}
-          onOpenDoc={(docId) => setActiveDocId(docId)}
+          onOpenDoc={openDoc}
           onClose={() => setShowChat(false)}
         />
       )}
