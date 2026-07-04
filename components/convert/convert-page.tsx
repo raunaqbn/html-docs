@@ -20,6 +20,7 @@ import {
   Table,
   LayoutGrid,
   Square,
+  FileDown,
 } from 'lucide-react'
 import { marked } from 'marked'
 import { BEAUTIFY_TEMPLATES, type BeautifyTemplateId } from '@/lib/beautify-templates'
@@ -37,13 +38,14 @@ import {
   type ParseResult,
 } from '@/lib/office-parser'
 import { extractRichPaste, type ClipboardSource } from '@/lib/clipboard-import'
+import { buildPdfFromHtml } from '@/lib/export/convert-pdf'
 
 /* ── Types ────────────────────────────────────────────────────────── */
 
 type InputFormat = 'html' | 'markdown' | 'plaintext'
 type InputMode = 'paste' | 'file'
 type Transformation = 'beautify' | 'keep' | 'custom' | 'native'
-type OutputFormat = 'html-doc' | 'google-doc' | 'html-download'
+type OutputFormat = 'html-doc' | 'google-doc' | 'html-download' | 'pdf-download'
 // Two-step flow: compose on the input step, then a dedicated preview step
 // that streams the conversion in real time (with stop/back controls).
 type Step = 'input' | 'preview'
@@ -145,9 +147,6 @@ export function ConvertPage() {
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Legacy file upload state (PDF, text files via paste-mode drag)
-  const [uploading, setUploading] = useState(false)
-
   // Rich paste state
   const [richSource, setRichSource] = useState<ClipboardSource | null>(null)
 
@@ -164,6 +163,7 @@ export function ConvertPage() {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  const [pdfRendering, setPdfRendering] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const iframeReadyRef = useRef(false)
@@ -261,6 +261,48 @@ export function ConvertPage() {
     [],
   )
 
+  // ── PDF handling (signed upload + server-side text extraction) ──
+
+  const isPdfFile = (file: File) =>
+    file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+
+  const handlePdfFile = useCallback(
+    async (file: File) => {
+      if (!user) {
+        router.push('/auth/login?redirect=/convert')
+        return
+      }
+      const baseName = file.name.replace(/\.[^.]+$/, '')
+      setError('')
+      setParseError('')
+      setParsedFile(null)
+      setFileName(file.name)
+      setInputMode('file')
+      setParsing(true)
+      try {
+        const signed = await getSignedPdfUploadUrl(file.name)
+        if (!signed.ok) throw new Error(signed.error)
+        const put = await fetch(signed.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/pdf' },
+          body: file,
+        })
+        if (!put.ok) throw new Error('Upload failed. Please try again.')
+        const res = await extractPdfText(signed.path)
+        if (!res.ok) throw new Error(res.error)
+        // Extracted text lands in the paste textarea, same as a text drop.
+        setContent(res.text)
+        setSourceTitle(res.title || baseName)
+        setInputMode('paste')
+      } catch (e) {
+        setParseError((e as Error).message || 'Could not read that PDF.')
+      } finally {
+        setParsing(false)
+      }
+    },
+    [user, router],
+  )
+
   // ── Legacy file handling (PDF + text, on paste-mode textarea) ──
 
   const handleLegacyFile = useCallback(
@@ -271,41 +313,18 @@ export function ConvertPage() {
         return
       }
 
-      setError('')
-      const baseName = file.name.replace(/\.[^.]+$/, '')
-      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-
-      if (isPdf) {
-        if (!user) {
-          router.push('/auth/login?redirect=/convert')
-          return
-        }
-        setUploading(true)
-        try {
-          const signed = await getSignedPdfUploadUrl(file.name)
-          if (!signed.ok) throw new Error(signed.error)
-          const put = await fetch(signed.signedUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/pdf' },
-            body: file,
-          })
-          if (!put.ok) throw new Error('Upload failed. Please try again.')
-          const res = await extractPdfText(signed.path)
-          if (!res.ok) throw new Error(res.error)
-          setContent(res.text)
-          setSourceTitle(res.title || baseName)
-        } catch (e) {
-          setError((e as Error).message || 'Could not read that PDF.')
-        } finally {
-          setUploading(false)
-        }
+      if (isPdfFile(file)) {
+        handlePdfFile(file)
         return
       }
+
+      setError('')
+      const baseName = file.name.replace(/\.[^.]+$/, '')
 
       const textLike =
         /\.(html?|txt|md|markdown)$/i.test(file.name) || /^text\//.test(file.type)
       if (!textLike) {
-        setError('Unsupported file type. Use the Upload tab for .docx, .xlsx, or .pptx.')
+        setError('Unsupported file type. Use the Upload tab for .docx, .xlsx, .pptx, or .pdf.')
         return
       }
       try {
@@ -316,19 +335,29 @@ export function ConvertPage() {
         setError('Could not read that file.')
       }
     },
-    [user, router, handleOfficeFile],
+    [handleOfficeFile, handlePdfFile],
   )
 
   // ── Drop zone handlers ─────────────────────────────────────────
+
+  // The Upload tab takes Office files (parsed locally) and PDFs
+  // (uploaded + text-extracted server-side).
+  const handleUploadFile = useCallback(
+    (file: File) => {
+      if (isPdfFile(file)) handlePdfFile(file)
+      else handleOfficeFile(file)
+    },
+    [handlePdfFile, handleOfficeFile],
+  )
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault()
       setDragOver(false)
       const file = e.dataTransfer.files[0]
-      if (file) handleOfficeFile(file)
+      if (file) handleUploadFile(file)
     },
-    [handleOfficeFile],
+    [handleUploadFile],
   )
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -344,9 +373,9 @@ export function ConvertPage() {
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]
-      if (file) handleOfficeFile(file)
+      if (file) handleUploadFile(file)
     },
-    [handleOfficeFile],
+    [handleUploadFile],
   )
 
   // ── Convert ────────────────────────────────────────────────────
@@ -518,6 +547,36 @@ export function ConvertPage() {
     URL.revokeObjectURL(url)
   }, [resultHtml])
 
+  // PDF download — same Chromium + print-CSS pipeline as the in-doc
+  // "Export PDF", fed the converted HTML directly (no saved doc needed).
+  const handleDownloadPdf = useCallback(async () => {
+    if (!resultHtml || pdfRendering) return
+    setPdfRendering(true)
+    setError('')
+    try {
+      const result = await buildPdfFromHtml(resultHtml, sourceTitle)
+      if ('error' in result) throw new Error(result.error)
+      const byteChars = atob(result.base64)
+      const bytes = new Uint8Array(byteChars.length)
+      for (let i = 0; i < byteChars.length; i++) {
+        bytes[i] = byteChars.charCodeAt(i)
+      }
+      const blob = new Blob([bytes], { type: 'application/pdf' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = result.filename
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setError((e as Error).message || 'Could not render the PDF.')
+    } finally {
+      setPdfRendering(false)
+    }
+  }, [resultHtml, pdfRendering, sourceTitle])
+
   const hasContent = parsedFile ? !!parsedFile.content : !!content.trim()
 
   return (
@@ -586,12 +645,6 @@ export function ConvertPage() {
                     </button>
                   </div>
                 )}
-                {inputMode === 'paste' && uploading && (
-                  <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                    <Loader2 className="size-3 animate-spin" />
-                    Reading file...
-                  </span>
-                )}
               </div>
 
               {/* File drop zone (Upload tab, no file yet) */}
@@ -610,7 +663,7 @@ export function ConvertPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept={getAcceptString()}
+                    accept={`${getAcceptString()},.pdf,application/pdf`}
                     onChange={handleFileInput}
                     className="hidden"
                   />
@@ -626,7 +679,7 @@ export function ConvertPage() {
                       <span className="text-accent underline underline-offset-2">browse</span>
                     </p>
                     <p className="mt-2 font-mono text-xs text-muted-foreground/60">
-                      .docx &middot; .xlsx &middot; .pptx &mdash; processed locally, never uploaded
+                      .docx &middot; .xlsx &middot; .pptx &mdash; processed locally &middot; .pdf &mdash; text extracted securely
                     </p>
                   </div>
                 </label>
@@ -789,6 +842,14 @@ export function ConvertPage() {
                     selected={outputFormat === 'html-download'}
                     onSelect={() => setOutputFormat('html-download')}
                   />
+                  <OutputOption
+                    value="pdf-download"
+                    label="PDF"
+                    desc="Download as .pdf"
+                    icon={<FileDown className="size-3.5" />}
+                    selected={outputFormat === 'pdf-download'}
+                    onSelect={() => setOutputFormat('pdf-download')}
+                  />
                   </div>
                 </div>
               </div>
@@ -936,6 +997,25 @@ export function ConvertPage() {
                       >
                         <Download className="size-3.5" />
                         Download HTML
+                      </button>
+                    )}
+                    {outputFormat === 'pdf-download' && (
+                      <button
+                        className="flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent-deep disabled:opacity-40"
+                        onClick={handleDownloadPdf}
+                        disabled={pdfRendering}
+                      >
+                        {pdfRendering ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" />
+                            Rendering PDF...
+                          </>
+                        ) : (
+                          <>
+                            <FileDown className="size-3.5" />
+                            Download PDF
+                          </>
+                        )}
                       </button>
                     )}
                   </>

@@ -25,7 +25,7 @@ type ConvertRequest = {
   transformation: 'beautify' | 'keep' | 'custom'
   template?: BeautifyTemplateId
   customPrompt?: string
-  outputFormat: 'html-doc' | 'google-doc' | 'html-download'
+  outputFormat: 'html-doc' | 'google-doc' | 'html-download' | 'pdf-download'
   sourceHint?: 'presentation' | null
 }
 
@@ -143,7 +143,7 @@ function buildSystemPrompt(req: ConvertRequest): string {
   // Output format instructions
   if (req.outputFormat === 'google-doc') {
     parts.push(...GOOGLE_DOCS_OUTPUT)
-  } else if (req.outputFormat === 'html-download') {
+  } else if (req.outputFormat === 'html-download' || req.outputFormat === 'pdf-download') {
     parts.push(...HTML_DOWNLOAD_OUTPUT)
   } else {
     parts.push(...HTML_DOC_OUTPUT)
