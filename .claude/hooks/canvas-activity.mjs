@@ -1,6 +1,7 @@
 // PostToolUse hook — keep the canvas activity feed, plan rail, and diff meter fresh.
 // Always exits 0; a canvas failure must never disturb the session.
 
+import { readFileSync } from "node:fs";
 import {
   chatHtml, consumeComments, esc, fetchFreshComments, git, loadState, nowTime,
   patchRegionThrottled, projectDir, readStdinJson, saveState, updateFleet,
@@ -68,6 +69,62 @@ function planHtmlFromTasks(tasks) {
   return items ? `<ul class="cv-plan">${items}</ul>` : "";
 }
 
+// Simple markdown → HTML for plan files (headings, bold, italic, lists, code blocks)
+function mdToHtml(md) {
+  const lines = md.split("\n");
+  const out = [];
+  let inCode = false;
+  let inList = false;
+
+  for (const raw of lines) {
+    if (raw.startsWith("```")) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      if (inCode) { out.push("</code></pre>"); inCode = false; }
+      else { out.push("<pre><code>"); inCode = true; }
+      continue;
+    }
+    if (inCode) { out.push(esc(raw)); continue; }
+
+    const line = raw
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/`(.+?)`/g, "<code>$1</code>");
+
+    if (/^### /.test(raw)) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<h4>${line.slice(4)}</h4>`);
+    } else if (/^## /.test(raw)) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<h3>${line.slice(3)}</h3>`);
+    } else if (/^# /.test(raw)) {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<h2>${line.slice(2)}</h2>`);
+    } else if (/^[-*] /.test(raw)) {
+      if (!inList) { out.push("<ul>"); inList = true; }
+      out.push(`<li>${line.slice(2)}</li>`);
+    } else if (raw.trim() === "") {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push("");
+    } else {
+      if (inList) { out.push("</ul>"); inList = false; }
+      out.push(`<p>${line}</p>`);
+    }
+  }
+  if (inList) out.push("</ul>");
+  if (inCode) out.push("</code></pre>");
+  return out.join("\n");
+}
+
+function planFileHtml(filePath) {
+  try {
+    const md = readFileSync(filePath, "utf8");
+    const name = filePath.split("/").pop().replace(".md", "");
+    return `<div class="cv-plan-doc"><p class="cv-eyebrow">Plan · ${esc(name)}</p>${mdToHtml(md)}</div>`;
+  } catch {
+    return "";
+  }
+}
+
 function diffHtml(shortstat) {
   // "3 files changed, 184 insertions(+), 52 deletions(-)"
   if (!shortstat) return `<p class="cv-diff">working tree clean</p>`;
@@ -115,6 +172,15 @@ async function main() {
     }
     const html = planHtmlFromTasks(state.tasks);
     if (html) patches.push(patchRegionThrottled(state, "plan", html, 0));
+  }
+
+  // Mirror plan-mode files (.claude/plans/*.md) into the stage region.
+  if (tool === "Write") {
+    const fp = input.tool_input?.file_path || "";
+    if (fp.includes(".claude/plans/") && fp.endsWith(".md")) {
+      const html = planFileHtml(fp);
+      if (html) patches.push(patchRegionThrottled(state, "stage", html, 0));
+    }
   }
 
   if (["Edit", "Write", "NotebookEdit", "Bash"].includes(tool)) {
