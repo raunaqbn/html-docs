@@ -34,8 +34,9 @@ export function SessionDetail({
 }: {
   session: FleetSessionSummary
   onBack: () => void
-  /** Fork a terminal session into an in-app session (clearly a fork). */
-  onFork?: (sessionId: string) => void
+  /** Fork a terminal session into an in-app session (clearly a fork),
+   *  optionally sending a first message right away. */
+  onFork?: (sessionId: string, firstMessage?: string) => void
 }) {
   const isTerminal = session.origin === 'terminal'
 
@@ -162,20 +163,29 @@ export function SessionDetail({
         .filter((m) => m.role === 'tool')
         .map((m) => ({ ts: m.ts, tool: m.toolName ?? 'tool', detail: m.text }))
 
+  // Terminal sessions: steering only makes sense mid-turn (hooks fire
+  // between tool calls). An idle session would just queue forever and feel
+  // hung — there, sending forks the session into the app for a real
+  // conversation. No bridge and no fork available → honest disabled state.
   const composer: ComposerMode = isTerminal
-    ? hasBridge
+    ? working && hasBridge
       ? { kind: 'steering' }
-      : { kind: 'disabled', reason: NO_BRIDGE_REASON }
+      : onFork && session.sessionId
+        ? { kind: 'forkOnSend' }
+        : { kind: 'disabled', reason: NO_BRIDGE_REASON }
     : { kind: 'live' }
 
-  const handleSend = isTerminal
-    ? hasBridge
+  const handleSend =
+    composer.kind === 'steering'
       ? async (text: string) => {
           await window.htmldocs.agents.sendSteering(session.sessionId!, text)
           refreshSteering()
         }
-      : undefined
-    : (text: string) => window.htmldocs.agents.send(session.localId!, text)
+      : composer.kind === 'forkOnSend'
+        ? (text: string) => onFork!(session.sessionId!, text)
+        : composer.kind === 'live'
+          ? (text: string) => window.htmldocs.agents.send(session.localId!, text)
+          : undefined
 
   return (
     <div className="flex h-full flex-col bg-paper">
@@ -322,7 +332,7 @@ export function SessionDetail({
               messages={messages}
               steering={isTerminal ? steering : []}
               streamText={streamText}
-              busy={!isTerminal && (appSession?.busy ?? false)}
+              busy={working}
               composer={composer}
               onSend={handleSend}
             />

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bot, Cloud, FileText, FolderSync, Radar } from 'lucide-react'
+import { Cloud, FileText, FolderSync, Radar } from 'lucide-react'
 import type { FleetSessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { EditorScreen } from '../editor/editor-screen'
-import { ChatPanel, type DocsmithRequest } from '../chat/chat-panel'
 import { CloudScreen } from './cloud'
-import { MissionControl } from './mission-control'
+import { MissionControl, toFleetCard } from './mission-control'
 import { SessionDetail } from './session-detail'
 
 type Mode =
@@ -37,8 +36,6 @@ export function Workspace({
 }) {
   const [mode, setMode] = useState<Mode>({ view: 'mission' })
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
-  const [showChat, setShowChat] = useState(false)
-  const [docsmithRequest, setDocsmithRequest] = useState<DocsmithRequest | null>(null)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -75,6 +72,15 @@ export function Workspace({
     setMode({ view: 'docs' })
   }
 
+  /** Fork a terminal session into the app, optionally sending a first
+   *  message, and swap the view to the live in-app session. */
+  const forkIntoApp = (sessionId: string, firstMessage?: string) => {
+    void window.htmldocs.agents.resumeDiscovered(sessionId).then(async (s) => {
+      if (firstMessage) await window.htmldocs.agents.send(s.localId, firstMessage)
+      setMode({ view: 'session', session: toFleetCard(s) })
+    })
+  }
+
   const railButton = (
     view: 'mission' | 'docs' | 'cloud',
     icon: React.ReactNode,
@@ -100,18 +106,9 @@ export function Workspace({
       <aside className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-hairline bg-paper pb-3 pt-10">
         <div className="titlebar-drag absolute left-0 top-0 h-9 w-12" />
         {railButton('mission', <Radar size={17} />, 'Mission Control')}
-        {railButton('docs', <FileText size={17} />, 'Documents')}
+        {railButton('docs', <FileText size={17} />, 'Documents (local vault)')}
         {railButton('cloud', <Cloud size={17} />, 'Cloud sync')}
         <div className="flex-1" />
-        <button
-          title="Agent chat"
-          onClick={() => setShowChat((v) => !v)}
-          className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-            showChat ? 'bg-clay text-white' : 'text-ink-3 hover:bg-white/60 hover:text-ink'
-          }`}
-        >
-          <Bot size={17} />
-        </button>
         <button
           title="Switch vault…"
           onClick={onSwitchVault}
@@ -124,8 +121,11 @@ export function Workspace({
       {/* Docs sidebar (docs mode only) */}
       {mode.view === 'docs' && (
         <aside className="flex w-60 shrink-0 flex-col border-r border-hairline bg-surface">
-          <div className="titlebar-drag flex h-12 items-center px-4 pt-2">
-            <span className="truncate text-sm font-semibold text-ink" title={vault.path}>
+          <div className="titlebar-drag flex h-12 flex-col justify-center px-4 pt-2">
+            <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-ink-3">
+              Local vault
+            </span>
+            <span className="truncate text-sm font-semibold leading-tight text-ink" title={vault.path}>
               {vaultName}
             </span>
           </div>
@@ -184,26 +184,7 @@ export function Workspace({
           <SessionDetail
             session={mode.session}
             onBack={() => setMode({ view: 'mission' })}
-            onFork={(sessionId) => {
-              void window.htmldocs.agents.resumeDiscovered(sessionId).then((s) => {
-                setMode({
-                  view: 'session',
-                  session: {
-                    origin: 'app',
-                    key: `app:${s.localId}`,
-                    localId: s.localId,
-                    sessionId: s.sessionId,
-                    title: s.title,
-                    status: 'idle',
-                    step: '',
-                    updatedAtMs: Date.now(),
-                    hasCanvas: false,
-                    canvasUrl: null,
-                    kind: s.kind,
-                  },
-                })
-              })
-            }}
+            onFork={forkIntoApp}
           />
         )}
         {mode.view === 'cloud' && (
@@ -211,32 +192,13 @@ export function Workspace({
         )}
         {mode.view === 'docs' &&
           (activeDocId ? (
-            <EditorScreen
-              key={activeDocId}
-              docId={activeDocId}
-              onDocsmith={(docId, docTitle) => {
-                setShowChat(true)
-                setDocsmithRequest((prev) => ({
-                  docId,
-                  docTitle,
-                  nonce: (prev?.nonce ?? 0) + 1,
-                }))
-              }}
-            />
+            <EditorScreen key={activeDocId} docId={activeDocId} />
           ) : (
             <div className="titlebar-drag relative flex flex-1 items-center justify-center text-sm text-ink-3">
               Select a document
             </div>
           ))}
       </main>
-
-      {showChat && (
-        <ChatPanel
-          docsmithRequest={docsmithRequest}
-          onOpenDoc={openDoc}
-          onClose={() => setShowChat(false)}
-        />
-      )}
     </div>
   )
 }

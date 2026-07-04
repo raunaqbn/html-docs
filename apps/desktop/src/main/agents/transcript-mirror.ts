@@ -68,7 +68,15 @@ export class TranscriptMirror {
 
   async open(): Promise<MirrorSnapshot> {
     await this.consumeNew()
-    this.watcher = chokidar.watch(this.file, { ignoreInitial: true })
+    // Poll rather than trust FSEvents: macOS coalesces rapid appends and can
+    // sit on events for seconds, which reads as a frozen "live" view. One
+    // stat/second on a single file is free and bounds latency at ~1.25 s.
+    this.watcher = chokidar.watch(this.file, {
+      ignoreInitial: true,
+      usePolling: true,
+      interval: 1000,
+      alwaysStat: true,
+    })
     this.watcher.on('change', () => {
       void this.consumeNew().then(() => this.scheduleEmit())
     })

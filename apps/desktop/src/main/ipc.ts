@@ -231,7 +231,10 @@ export function registerIpcHandlers(): void {
     toSummary(
       await agents.start({
         adapter: 'claude',
-        permissionMode: 'default',
+        // acceptEdits, not default: app sessions are non-interactive, so a
+        // 'default' permission prompt can never be answered and every file
+        // write gets blocked (agents then detour to /tmp).
+        permissionMode: 'acceptEdits',
         title: 'Resumed session',
         resumeSessionId: sessionId,
       }),

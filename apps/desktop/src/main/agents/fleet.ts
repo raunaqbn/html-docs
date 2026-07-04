@@ -164,7 +164,10 @@ export class FleetService {
     for (const slot of ['stage', 'debrief'] as const) {
       try {
         const html = await fs.readFile(path.join(dir, `${sessionId}.${slot}.html`), 'utf8')
-        if (html.trim()) return { source: slot, html }
+        // Hooks mirror the canvas verbatim, including its empty-state
+        // placeholders — those must not mask the plan-markdown fallback.
+        const isPlaceholder = /cv-(stage|debrief)-empty/.test(html)
+        if (html.trim() && !isPlaceholder) return { source: slot, html }
       } catch {
         // no mirror for this slot
       }

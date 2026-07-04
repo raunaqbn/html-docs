@@ -8,19 +8,12 @@ import { SlashCommandMenu } from '@html-docs/editor/blocks/slash-command-menu'
 import { BlockMenu } from '@html-docs/editor/blocks/block-menu'
 import type { BlockType } from '@html-docs/editor/blocks/block-types'
 import type { DbCommentRow } from '@html-docs/editor/model/comment-shape'
-import { History, MessageSquare, Sparkles } from 'lucide-react'
+import { History, MessageSquare } from 'lucide-react'
 import { useEditorController } from './use-editor-controller'
 import { VersionPanel } from './version-panel'
 import { CommentPanel } from './comment-panel'
 
-export function EditorScreen({
-  docId,
-  onDocsmith,
-}: {
-  docId: string
-  /** Open the agent panel bound to this document (Docsmith). */
-  onDocsmith?: (docId: string, docTitle: string) => void
-}) {
+export function EditorScreen({ docId }: { docId: string }) {
   const ctl = useEditorController(docId)
   const { doc, error } = ctl
   const [shadowRootState, setShadowRootState] = useState<ShadowRoot | null>(null)
@@ -167,15 +160,6 @@ export function EditorScreen({
           }}
         />
         <span className="truncate text-xs text-muted-foreground">{doc.relPath}</span>
-        {onDocsmith && (
-          <button
-            title="Docsmith — chat with an agent about this document"
-            onClick={() => onDocsmith(docId, doc.title)}
-            className="flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-accent hover:bg-muted"
-          >
-            <Sparkles size={14} /> Docsmith
-          </button>
-        )}
         <button
           title="Comments"
           onClick={() => {

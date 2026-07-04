@@ -5,7 +5,8 @@ import { MarkdownMessage } from '../chat/markdown-message'
 
 export type ComposerMode =
   | { kind: 'live' } // in-app session: agents.send, instant
-  | { kind: 'steering' } // terminal session with hooks: queued → delivered
+  | { kind: 'steering' } // terminal session with hooks, mid-turn: queued → delivered
+  | { kind: 'forkOnSend' } // idle terminal session: sending continues it in-app (fork)
   | { kind: 'disabled'; reason: string } // terminal session without a bridge
 
 /**
@@ -137,7 +138,11 @@ export function SessionChat({
                   }
                 }}
                 placeholder={
-                  composer.kind === 'steering' ? 'Steer the session…' : 'Message the session…'
+                  composer.kind === 'steering'
+                    ? 'Steer the session…'
+                    : composer.kind === 'forkOnSend'
+                      ? 'Continue the conversation…'
+                      : 'Message the session…'
                 }
                 className="h-14 w-full resize-none bg-transparent px-3 py-2 text-xs text-ink outline-none"
               />
@@ -145,19 +150,35 @@ export function SessionChat({
                 {composer.kind === 'steering' ? (
                   <span className="flex items-center gap-1 text-[9.5px] text-ink-3">
                     <Check size={9} className="text-moss" />
-                    delivers between tool calls; at the next prompt when idle
+                    delivers between tool calls while the session works
+                  </span>
+                ) : composer.kind === 'forkOnSend' ? (
+                  <span className="text-[9.5px] text-ink-3">
+                    session is idle in your terminal — sending continues it here as a fork; the
+                    terminal keeps its own copy
                   </span>
                 ) : (
                   <span />
                 )}
-                <button
-                  title="Send"
-                  disabled={!input.trim()}
-                  onClick={send}
-                  className="rounded-md bg-clay p-1.5 text-white disabled:opacity-40"
-                >
-                  <Send size={12} />
-                </button>
+                {composer.kind === 'forkOnSend' ? (
+                  <button
+                    title="Fork this session into the app and send"
+                    disabled={!input.trim()}
+                    onClick={send}
+                    className="shrink-0 rounded-md bg-clay px-2.5 py-1.5 text-[10.5px] font-bold text-white disabled:opacity-40"
+                  >
+                    Send &amp; continue in app
+                  </button>
+                ) : (
+                  <button
+                    title="Send"
+                    disabled={!input.trim()}
+                    onClick={send}
+                    className="rounded-md bg-clay p-1.5 text-white disabled:opacity-40"
+                  >
+                    <Send size={12} />
+                  </button>
+                )}
               </div>
             </div>
           </>
