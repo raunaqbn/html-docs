@@ -59,6 +59,22 @@ export const USAGE = {
       'Register a webhook (agent key). Omit document_id to watch every doc you own.',
     'GET    /api/v1/webhooks': 'List your webhooks.',
     'DELETE /api/v1/webhooks/:webhookId': 'Revoke a webhook.',
+    'GET    /api/v1/sites': 'List your multi-page sites (agent key).',
+    'POST   /api/v1/sites':
+      'Publish a folder as a multi-page site: { folder_id | folder_title, slug, ' +
+      "name?, access?: 'public'|'private' }. Pages serve at /site/<slug>/<page> " +
+      'with a shared nav sidebar; access=private gates the site to folder collaborators.',
+    'GET    /api/v1/sites/:id': 'Site settings + every page (incl. sync source paths).',
+    'PATCH  /api/v1/sites/:id': 'Update name / access / theme / index_document_id.',
+    'DELETE /api/v1/sites/:id': 'Unpublish (page URLs restore if you republish).',
+    'GET    /api/v1/search':
+      'Full-text search. ?site=<slug>&q= searches one published site (public; ' +
+      'private sites require a session with a folder role). ?q= alone with an ' +
+      "agent key searches the key user's whole workspace (title + body).",
+    'POST   /api/v1/sites/:id/sync':
+      'Idempotent repo→site markdown sync. Manifest of pages {path, slug?, title?, ' +
+      'order?, section?, hash?, markdown|html}; matching hash skips; prune:true ' +
+      'archives pages missing from the manifest (never deletes). ≤50 pages/call.',
   },
   webhooks: {
     about:

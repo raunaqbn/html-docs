@@ -130,7 +130,25 @@ export async function getPublishedPageCount(
     console.error('[billing] page count failed:', error.message)
     return 0
   }
-  return count ?? 0
+
+  // Multi-page sites: every page of a live site consumes a plan slot,
+  // same as a standalone published doc. Fails open (0) if the sites
+  // migration hasn't been applied — reads never block on billing.
+  let sitePages = 0
+  const { count: siteCount, error: siteError } = await admin
+    .from('documents')
+    .select('id', { count: 'exact', head: true })
+    .eq('owner_id', userId)
+    .is('published_slug', null)
+    .not('site_id', 'is', null)
+    .not('page_slug', 'is', null)
+  if (siteError) {
+    console.error('[billing] site page count skipped:', siteError.message)
+  } else {
+    sitePages = siteCount ?? 0
+  }
+
+  return (count ?? 0) + sitePages
 }
 
 export type PublishGate =

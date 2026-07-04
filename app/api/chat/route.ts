@@ -23,6 +23,7 @@ import { openai, createOpenAI } from '@ai-sdk/openai'
 import { convertToModelMessages, streamText, tool, type UIMessage } from 'ai'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { retrieve } from '@/lib/search/retrieve'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndDebitCredits } from '@/lib/billing-ops'
 import {
@@ -239,10 +240,11 @@ export async function POST(req: Request) {
     sourcesBlock,
     knowledgeBlock,
     'How to behave:',
-    '- You have FOUR tools:',
+    '- You have FIVE tools:',
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
+    '  • searchWiki — search the OTHER pages of this document\'s site/wiki. Use when the user asks about something likely covered elsewhere in the project docs (architecture, runbooks, decisions). Cite hits by page title and link.',
     '  • addComments — ADD review comments that highlight specific text passages. Use when the user asks you to "review", "critique", "give feedback", "check", "proofread", or "comment on" the document. For each comment, pick a specific text passage (verbatim substring from a block) and write a constructive comment. Aim for 3-8 comments covering different aspects (clarity, accuracy, tone, structure, missing info). Each comment must reference a real regionKey and a real substring of that block\'s content.',
     '- When ATTACHED SOURCES are present above, use them to inform your responses and edits. Reference specific content from attached sources when relevant. If the user asks you to incorporate content from an attached source, use proposeEdits or insertBlocks to add it to the document.',
     '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
@@ -423,6 +425,51 @@ export async function POST(req: Request) {
         }),
         // Client tool — the chat panel creates the comments via server
         // action and renders a summary card.
+      }),
+      searchWiki: tool({
+        description:
+          "Search the rest of this document's site/wiki (all its other pages) and return the top matching passages with links. Use when the user asks about something this document doesn't contain but a sibling page might — architecture decisions, runbooks, API details, prior write-ups. Cite results by page title and link. Only useful when the document belongs to a site; returns empty results otherwise.",
+        inputSchema: z.object({
+          query: z
+            .string()
+            .describe('What to look for, as a natural-language or keyword query.'),
+        }),
+        // Server tool — executes retrieval over the site's pages via the
+        // FTS seam (lib/search/retrieve.ts) and returns real results.
+        execute: async ({ query }) => {
+          try {
+            const admin = createAdminClient()
+            const { data: doc } = await admin
+              .from('documents')
+              .select('site_id')
+              .eq('id', documentId)
+              .maybeSingle()
+            if (!doc?.site_id) {
+              return { results: [], note: 'This document is not part of a site.' }
+            }
+            const { data: site } = await admin
+              .from('sites')
+              .select('id, slug')
+              .eq('id', doc.site_id)
+              .maybeSingle()
+            if (!site) return { results: [], note: 'Site not found.' }
+            const hits = await retrieve(
+              { kind: 'site', siteId: site.id, siteSlug: site.slug },
+              query,
+              8,
+            )
+            return {
+              results: hits.map((h) => ({
+                title: h.title,
+                url: h.url,
+                snippet: h.snippet.replace(/<\/?b>/g, ''),
+              })),
+            }
+          } catch (e) {
+            console.error('[chat] searchWiki failed:', e)
+            return { results: [], note: 'Search unavailable.' }
+          }
+        },
       }),
     },
   })

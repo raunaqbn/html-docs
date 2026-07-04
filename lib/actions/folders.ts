@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
 import { isAdmin } from '@/lib/auth/admin'
 import { generateShareCode } from '@/lib/share-url'
+import { syncDocumentSiteMembershipOps } from '@/lib/site-ops'
 import {
   getFolderChain,
   folderRoleForUser,
@@ -354,6 +355,15 @@ export async function moveDocumentToFolder(
   if (error) {
     console.error('[folders] moveDocumentToFolder error:', error)
     return false
+  }
+  // Keep the denormalized documents.site_id in step with the folder
+  // chain (a doc moving into/out of a published site's tree gains/loses
+  // its page membership). Best-effort — the sites table may not be
+  // migrated yet.
+  try {
+    await syncDocumentSiteMembershipOps(admin, documentId)
+  } catch (e) {
+    console.error('[folders] site membership sync failed:', e)
   }
   revalidatePath('/documents')
   return true
