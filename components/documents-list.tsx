@@ -452,7 +452,7 @@ function DocumentTile({
       {/* Document preview — scaled-down iframe of the actual page content.
           The iframe renders the real document HTML at 800px wide, then CSS
           transform scales it down to fit the tile. */}
-      <div className="h-[180px] bg-white border-b border-border overflow-hidden relative">
+      <div className="h-[180px] bg-white border-b border-border overflow-hidden relative pointer-events-none">
         <iframe
           src={`/api/thumbnail/${doc.id}`}
           title={`Preview of ${doc.title || 'Untitled'}`}
@@ -470,7 +470,7 @@ function DocumentTile({
       </div>
 
       {/* Card footer: icon + title + date */}
-      <div className="relative z-10 px-3 py-2.5">
+      <div className="relative z-10 px-3 py-2.5 pointer-events-none">
         <div className="flex items-start gap-2.5">
           <div
             className={
