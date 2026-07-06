@@ -140,10 +140,14 @@ interface DocumentToolbarProps {
   onZoomChange?: (scale: number) => void
   onUndo?: () => void
   onRedo?: () => void
-  /** Region-preserving block-type change (heading/paragraph). Preferred over
-   *  execCommand('formatBlock'), which strips the region's data-editable-region
-   *  + contenteditable and leaves a dead, un-typable block. */
-  onSetBlockType?: (regionKey: string, blockTypeId: 'text' | 'h1' | 'h2' | 'h3') => void
+  /** Region-preserving block-type change (heading/paragraph/list/quote/etc).
+   *  Preferred over execCommand('formatBlock'/'insertUnorderedList'), which
+   *  either strips the region's data-editable-region + contenteditable (dead
+   *  block) or nests a <ul>/<ol> INSIDE the paragraph (malformed). */
+  onSetBlockType?: (
+    regionKey: string,
+    blockTypeId: 'text' | 'h1' | 'h2' | 'h3' | 'bullet' | 'numbered' | 'quote' | 'code' | 'callout',
+  ) => void
 }
 
 export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }: DocumentToolbarProps) {
@@ -427,17 +431,27 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
     setActiveHighlightColor(DEFAULT_HIGHLIGHT_COLOR)
   }
 
+  // Route a block-type change through the region-preserving converter. Returns
+  // true if it was handled (so callers can skip the lossy execCommand path).
+  const convertBlock = (
+    blockTypeId: 'text' | 'h1' | 'h2' | 'h3' | 'bullet' | 'numbered' | 'quote' | 'code' | 'callout',
+  ): boolean => {
+    const regionKey = savedSelectionRef.current?.regionElement?.getAttribute(
+      'data-editable-region',
+    )
+    if (onSetBlockType && regionKey) {
+      onSetBlockType(regionKey, blockTypeId)
+      return true
+    }
+    return false
+  }
+
   const applyBlockFormat = (label: string, value: string) => {
     // Prefer the region-preserving converter: execCommand('formatBlock')
     // replaces the block element and drops its data-editable-region +
     // contenteditable, producing a dead block you can't type into.
-    const regionKey = savedSelectionRef.current?.regionElement?.getAttribute(
-      'data-editable-region',
-    )
     const blockTypeId = value === 'p' ? 'text' : (value as 'h1' | 'h2' | 'h3')
-    if (onSetBlockType && regionKey) {
-      onSetBlockType(regionKey, blockTypeId)
-    } else {
+    if (!convertBlock(blockTypeId)) {
       handleFormat('formatBlock', value)
     }
     setActiveBlockLabel(label)
@@ -724,10 +738,16 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
           <ToolbarButton onClick={handleLink} title="Insert link (Ctrl+K)">
             <Link2 className="size-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => handleFormat('insertUnorderedList')} title="Bulleted list">
+          <ToolbarButton
+            onClick={() => { if (!convertBlock('bullet')) handleFormat('insertUnorderedList') }}
+            title="Bulleted list"
+          >
             <List className="size-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => handleFormat('insertOrderedList')} title="Numbered list">
+          <ToolbarButton
+            onClick={() => { if (!convertBlock('numbered')) handleFormat('insertOrderedList') }}
+            title="Numbered list"
+          >
             <ListOrdered className="size-4" />
           </ToolbarButton>
         </ToolbarGroup>
