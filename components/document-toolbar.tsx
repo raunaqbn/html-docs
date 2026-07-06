@@ -515,7 +515,17 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
                 <ChevronDown className="size-3 shrink-0" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuContent
+              align="start"
+              className="w-48"
+              // Don't return focus to the trigger button on close — a block-type
+              // change rebuilds the doc and re-focuses the converted region
+              // (so the user can type immediately). Radix's default
+              // focus-the-trigger would steal that focus back to the toolbar,
+              // leaving the caret out of the document ("pick Heading, then
+              // typing does nothing").
+              onCloseAutoFocus={(e) => e.preventDefault()}
+            >
               <ToolbarMenuItem
                 selected={activeBlockLabel === 'Normal text'}
                 onSelect={() => applyBlockFormat('Normal text', 'p')}

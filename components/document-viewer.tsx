@@ -2441,6 +2441,40 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       const type = BLOCK_TYPES.find((t) => t.id === blockTypeId)
       if (!type) return
 
+      // The toolbar dropdown is a Radix menu that traps focus while open and,
+      // on close, returns focus to its trigger button — which fights the
+      // pendingFocus caret placement, leaving the caret OUT of the document
+      // ("pick Heading, then typing does nothing"). Re-assert focus into the
+      // converted region a couple of ticks later, after the menu has fully
+      // closed and the shadow tree has rebuilt. onCloseAutoFocus on the menu
+      // stops the button steal; this makes the caret reliably land in the block.
+      const refocusRegionAtEndSoon = (key: string) => {
+        const attempt = () => {
+          const root = shadowRootRef.current
+          const el = root?.querySelector(
+            `[data-editable-region="${CSS.escape(key)}"]`,
+          ) as HTMLElement | null
+          if (!el) return
+          el.focus({ preventScroll: true })
+          try {
+            const range = window.document.createRange()
+            range.selectNodeContents(el)
+            range.collapse(false) // caret at END so typing continues the text
+            const sel =
+              (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
+              window.getSelection()
+            if (sel) {
+              sel.removeAllRanges()
+              sel.addRange(range)
+            }
+          } catch {
+            /* selection can throw during a transient rebuild; the retry covers it */
+          }
+        }
+        setTimeout(attempt, 90)
+        setTimeout(attempt, 220)
+      }
+
       const optimistic = optimisticConvertShell(document.html_content, regionKey, type)
       if (optimistic) {
         // For a plain tag swap (p ↔ h1/h2/h3, quote, callout) the TEXT must
@@ -2452,6 +2486,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           newHtml: optimistic.newHtml,
           newRegions: [{ region_key: regionKey, content: preserved }],
         })
+        refocusRegionAtEndSoon(regionKey)
         void (async () => {
           try {
             const result = await convertRegionType(document.id, regionKey, type.id)
@@ -2476,6 +2511,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               { region_key: result.newRegionKey ?? regionKey, content: result.newRegionContent ?? '' },
             ],
           })
+          refocusRegionAtEndSoon(result.newRegionKey ?? regionKey)
         } else {
           toast.error(`Couldn't change block type: ${result.error}`)
         }
