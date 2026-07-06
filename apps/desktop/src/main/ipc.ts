@@ -339,5 +339,6 @@ export function registerIpcHandlers(): void {
     autoOpenFirstDoc: process.env.HTMLDOCS_AUTOOPEN === '1',
     autoOpenSession: process.env.HTMLDOCS_OPEN_SESSION || null,
     stageDocRelPath: process.env.HTMLDOCS_STAGE_DOC || null,
+    startPlanGoal: process.env.HTMLDOCS_START_PLAN || null,
   }))
 }

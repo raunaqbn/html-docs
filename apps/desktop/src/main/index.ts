@@ -66,6 +66,7 @@ app.whenReady().then(() => {
   // normal runs.
   const screenshotPath = process.env.HTMLDOCS_SCREENSHOT
   if (screenshotPath) {
+    const delayMs = Number(process.env.HTMLDOCS_SCREENSHOT_DELAY_MS) || 4000
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
         try {
@@ -75,7 +76,7 @@ app.whenReady().then(() => {
         } finally {
           app.quit()
         }
-      }, 4000)
+      }, delayMs)
     })
   }
 

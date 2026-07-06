@@ -175,6 +175,7 @@ export interface HtmlDocsApi {
       autoOpenFirstDoc: boolean
       autoOpenSession: string | null
       stageDocRelPath: string | null
+      startPlanGoal: string | null
     }>
   }
 }

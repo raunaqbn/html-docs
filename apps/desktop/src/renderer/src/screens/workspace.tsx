@@ -56,6 +56,10 @@ export function Workspace({
             : fleet.find((f) => f.sessionId === flags.autoOpenSession)
         if (target) setMode({ view: 'session', session: target })
       }
+      if (flags.startPlanGoal) {
+        const { session } = await window.htmldocs.agents.startPlan(flags.startPlanGoal, null)
+        setMode({ view: 'session', session: toFleetCard(session) })
+      }
       if (flags.stageDocRelPath) {
         const meta = docs.find((d) => d.relPath === flags.stageDocRelPath)
         if (meta) {
