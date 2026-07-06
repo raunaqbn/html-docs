@@ -252,6 +252,13 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('agents:remove', async (_e, localId: string) => agents.remove(localId))
 
+  ipcMain.handle('agents:deleteDiscovered', async (_e, sessionId: string) => {
+    await agents.deleteDiscovered(sessionId)
+    // The fleet watcher covers the transcript dir (unlink → poke), but nudge
+    // a refresh directly so the card disappears immediately.
+    broadcast('agents:fleetChanged', null)
+  })
+
   ipcMain.handle('agents:setPermissionMode', async (_e, localId: string, mode: PermissionMode) =>
     agents.setPermissionMode(localId, mode),
   )

@@ -246,15 +246,27 @@ export function MissionControl({
                 </span>
               )}
               <span>{timeAgo(s.updatedAtMs)}</span>
-              {s.origin === 'app' && s.status !== 'working' && s.localId && (
+              {s.status !== 'working' && (s.origin === 'app' ? s.localId : s.sessionId) && (
                 <span
                   role="button"
-                  title="Delete this session record"
-                  className="hidden text-ink-3 hover:text-clay group-hover:inline-flex"
+                  title={
+                    s.origin === 'app'
+                      ? 'Delete this session record'
+                      : "Remove this terminal session (deletes its Claude Code transcript — you won't be able to resume it)"
+                  }
+                  className="inline-flex text-ink-3/40 hover:text-clay"
                   onClick={(e) => {
                     e.stopPropagation()
-                    if (confirm(`Delete session "${s.title}"? This removes its local record.`)) {
-                      void window.htmldocs.agents.remove(s.localId!).then(refresh)
+                    if (s.origin === 'app') {
+                      if (confirm(`Delete session "${s.title}"? This removes its local record.`)) {
+                        void window.htmldocs.agents.remove(s.localId!).then(refresh)
+                      }
+                    } else if (
+                      confirm(
+                        `Remove "${s.title}" from Mission Control?\n\nThis permanently deletes its Claude Code transcript — you won't be able to resume it in the terminal.`,
+                      )
+                    ) {
+                      void window.htmldocs.agents.deleteDiscovered(s.sessionId!).then(refresh)
                     }
                   }}
                 >

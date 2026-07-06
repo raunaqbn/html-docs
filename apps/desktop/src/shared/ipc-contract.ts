@@ -134,6 +134,8 @@ export interface HtmlDocsApi {
     interrupt(localId: string): Promise<void>
     stop(localId: string): Promise<void>
     remove(localId: string): Promise<void>
+    /** Delete a discovered terminal session's transcript (+ canvas mirrors). */
+    deleteDiscovered(sessionId: string): Promise<void>
     setPermissionMode(localId: string, mode: AgentPermissionMode): Promise<void>
     submitPlan(localId: string): Promise<void>
     listDiscovered(): Promise<DiscoveredSessionSummary[]>

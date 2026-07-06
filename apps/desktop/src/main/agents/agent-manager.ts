@@ -7,12 +7,14 @@
  */
 
 import { promises as fs } from 'node:fs'
+import os from 'node:os'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import type { AgentAdapter, AgentEvent, AgentProcess, PermissionMode } from './types'
 import { claudeAdapter } from './claude-adapter'
 import { codexAdapter } from './codex-adapter'
 import { discoverClaudeSessions, type DiscoveredSession } from './discovery'
+import { cwdSlug } from './transcript-mirror'
 import { deliverablePrompt } from './prompts'
 import type { VaultManager } from '../vault/vault-manager'
 import { unresolvedComments } from '../store/comments-store'
@@ -349,6 +351,31 @@ export class AgentManager {
       await fs.rm(path.join(this.sessionsDir(), `${localId}.json`), { force: true })
     } catch {
       // already gone
+    }
+  }
+
+  /**
+   * Delete a discovered terminal session: remove its Claude Code transcript
+   * (so it stops appearing in Mission Control and can't be --resumed) plus any
+   * Session Canvas mirror/state files for it. These accumulate fast — every
+   * `claude -p` run in the vault (app-spawned plans, canvas ambient sessions,
+   * throwaway one-shots) leaves a jsonl behind — and until now the terminal
+   * cards had no delete affordance at all.
+   */
+  async deleteDiscovered(sessionId: string): Promise<void> {
+    const root = this.vault.rootPath
+    if (!root) return
+    const transcript = path.join(
+      os.homedir(),
+      '.claude',
+      'projects',
+      cwdSlug(root),
+      `${sessionId}.jsonl`,
+    )
+    await fs.rm(transcript, { force: true }).catch(() => {})
+    const stateDir = path.join(root, '.claude', 'canvas', 'state')
+    for (const suffix of ['.json', '.stage.html', '.debrief.html', '.chat.html']) {
+      await fs.rm(path.join(stateDir, `${sessionId}${suffix}`), { force: true }).catch(() => {})
     }
   }
 

@@ -67,6 +67,7 @@ const api: HtmlDocsApi = {
     interrupt: (localId) => ipcRenderer.invoke('agents:interrupt', localId),
     stop: (localId) => ipcRenderer.invoke('agents:stop', localId),
     remove: (localId) => ipcRenderer.invoke('agents:remove', localId),
+    deleteDiscovered: (sessionId) => ipcRenderer.invoke('agents:deleteDiscovered', sessionId),
     setPermissionMode: (localId, mode) =>
       ipcRenderer.invoke('agents:setPermissionMode', localId, mode),
     submitPlan: (localId) => ipcRenderer.invoke('agents:submitPlan', localId),

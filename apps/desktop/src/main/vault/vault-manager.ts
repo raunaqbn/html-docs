@@ -558,8 +558,11 @@ export const PLAN_HEAD_STYLE = `<style>
   body.blank-doc h2{font-family:Georgia,serif;font-weight:400;font-size:21px;color:#1E1B16;
     margin:26px 0 8px;max-width:720px}
   body.blank-doc p,body.blank-doc li{max-width:720px}
-  .plan-status{display:inline-block;font-size:11px;font-weight:600;color:#BC5B3C;
-    background:#F4E8E3;border-radius:20px;padding:4px 12px;margin:6px 0 20px}
+  .plan-status{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;
+    color:#BC5B3C;background:#F4E8E3;border-radius:20px;padding:5px 13px;margin:6px 0 20px}
+  .plan-status::before{content:"";width:7px;height:7px;border-radius:50%;background:#BC5B3C;
+    animation:hd-plan-pulse 1.1s ease-in-out infinite}
+  @keyframes hd-plan-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.55)}}
   .plan-ph{color:#8A857C;font-style:italic}
   .plan-diagram{max-width:720px;border:1px dashed #D8D3C7;border-radius:8px;background:#FAF8F3;
     padding:30px;text-align:center;color:#8A857C;font-size:13px;margin:16px 0}
@@ -576,7 +579,7 @@ export const PLAN_HEAD_STYLE = `<style>
 export function planTemplateBody(goal: string): string {
   const g = goal.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').trim()
   return `
-<p class="plan-status">● Drafting — the agent is designing this plan</p>
+<p class="plan-status">Drafting — the agent is designing this plan</p>
 <h2>Goal</h2>
 <p>${g || 'The agent is capturing the goal…'}</p>
 <h2>Approach</h2>

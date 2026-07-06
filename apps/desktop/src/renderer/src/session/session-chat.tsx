@@ -114,12 +114,21 @@ export function SessionChat({
             <MarkdownMessage text={streamText} />
           </div>
         )}
-        {busy && !streamText && (
-          <div className="flex items-center gap-1.5 px-1 text-[11px] text-ink-3">
-            <Loader2 size={11} className="animate-spin text-clay" />
-            {planActions?.drafting ? 'Drafting the plan — writing the document…' : 'working…'}
-          </div>
-        )}
+        {busy &&
+          !streamText &&
+          (planActions?.drafting ? (
+            <div className="hd-drafting mb-1 flex items-center gap-2 rounded-md border border-clay/20 px-2.5 py-2 text-[11.5px] font-semibold text-clay">
+              <Loader2 size={14} className="animate-spin" />
+              <span>
+                Drafting the plan<span className="hd-ellipsis" />
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-1 text-[11px] text-ink-3">
+              <Loader2 size={12} className="animate-spin text-clay" />
+              working…
+            </div>
+          ))}
 
         {/* Steering messages, honest about delivery: queued until a hook
             actually consumed them (id lands in the session's seen set). */}
