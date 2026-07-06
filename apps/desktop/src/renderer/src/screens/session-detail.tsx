@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ExternalLink, GitFork, UploadCloud } from 'lucide-react'
 import type {
   ActivityEntry,
@@ -15,7 +15,7 @@ import { PlanRail } from '../session/plan-rail'
 import { ActivityFeed } from '../session/activity-feed'
 import { DiffMeter } from '../session/diff-meter'
 import { StagePanel } from '../session/stage-panel'
-import { SessionChat, type ComposerMode } from '../session/session-chat'
+import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
 
 const NO_BRIDGE_REASON =
   'This session runs in your terminal and this repo has no Session Canvas hooks, ' +
@@ -149,7 +149,21 @@ export function SessionDetail({
     return window.htmldocs.agents.onFleetChanged(refreshSteering)
   }, [isTerminal, session.sessionId, refreshSteering])
 
-  const title = mirror?.title ?? appSession?.title ?? session.title
+  // The stage doc's own <h1>/<title> is the truest name for what's on screen
+  // (a concise plan headline), and it sharpens as the agent drafts — prefer
+  // it over the session record title so the topbar never shows a run-on goal.
+  const docTitle = useMemo(() => {
+    if (!stageDocHtml) return null
+    try {
+      const d = new DOMParser().parseFromString(stageDocHtml, 'text/html')
+      const h1 = d.querySelector('h1')?.textContent?.trim()
+      const t = d.querySelector('title')?.textContent?.trim()
+      return h1 || t || null
+    } catch {
+      return null
+    }
+  }, [stageDocHtml])
+  const title = docTitle ?? mirror?.title ?? appSession?.title ?? session.title
   const working = isTerminal
     ? mirror != null && Date.now() - mirror.mtimeMs < 120_000
     : (appSession?.busy ?? false)
@@ -206,6 +220,38 @@ export function SessionDetail({
     },
     [isTerminal, appSession, approvePlan],
   )
+
+  // Plan-action bar for the conversation pane: mirror the agent's own
+  // data-hd-action buttons out of the plan doc so Approve / Refine live in
+  // the chat too, and never look empty before the agent has written any.
+  const isPlan = !isTerminal && appSession?.kind === 'plan'
+  const sawAssistant = (appSession?.messages ?? []).some((m) => m.role === 'assistant')
+  const planActions: PlanActions | null = useMemo(() => {
+    if (!isPlan || !appSession) return null
+    const suggestions: Array<{ label: string; text: string }> = []
+    if (stageDocHtml) {
+      try {
+        const doc = new DOMParser().parseFromString(stageDocHtml, 'text/html')
+        doc.querySelectorAll('[data-hd-action]').forEach((b) => {
+          const action = b.getAttribute('data-hd-action')
+          if (action === 'message' || action === 'refine') {
+            const text = (b.getAttribute('data-hd-text') || b.textContent || '').trim()
+            const label = (b.textContent || text).trim()
+            if (text && !suggestions.some((s) => s.text === text)) suggestions.push({ label, text })
+          }
+        })
+      } catch {
+        // malformed doc mid-write — no suggestions this pass
+      }
+    }
+    return {
+      onApprove: approvePlan,
+      onRefine: (text: string) => void window.htmldocs.agents.send(appSession.localId, text),
+      suggestions: suggestions.slice(0, 4),
+      submitted: !!appSession.planSubmitted,
+      drafting: !appSession.planSubmitted && !!appSession.busy && !sawAssistant,
+    }
+  }, [isPlan, appSession, stageDocHtml, sawAssistant, approvePlan])
 
   return (
     <div className="flex h-full flex-col bg-paper">
@@ -352,6 +398,7 @@ export function SessionDetail({
               busy={working}
               composer={composer}
               onSend={handleSend}
+              planActions={planActions}
             />
           </div>
         </div>

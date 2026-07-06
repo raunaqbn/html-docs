@@ -551,10 +551,16 @@ export const PLAN_HEAD_STYLE = `<style>
   .plan-actions button[data-hd-action="message"]{background:#fff;color:#4A4540;border:1px solid #D8D3C7}
 </style>`
 
-export const PLAN_TEMPLATE_BODY = `
+/** The initial plan-scaffold body. Shows the user's real goal immediately
+ *  (under Goal), a phased-approach placeholder, a diagram frame, and the
+ *  live Approve / Keep-refining buttons — so the stage reads as a designed
+ *  plan the instant "New plan" is clicked, before the agent drafts. */
+export function planTemplateBody(goal: string): string {
+  const g = goal.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').trim()
+  return `
 <p class="plan-status">● Drafting — the agent is designing this plan</p>
 <h2>Goal</h2>
-<p class="plan-ph">The agent is capturing the goal…</p>
+<p>${g || 'The agent is capturing the goal…'}</p>
 <h2>Approach</h2>
 <p class="plan-ph">A phased approach appears here as the agent maps the work.</p>
 <div class="plan-diagram">◇ Architecture diagram — sketched here once the agent maps the code</div>
@@ -565,3 +571,4 @@ export const PLAN_TEMPLATE_BODY = `
 <button data-hd-action="message" data-hd-text="Keep refining the plan — add more detail on the trickiest phase before I approve">Keep refining</button>
 </div>
 `
+}

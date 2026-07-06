@@ -383,6 +383,7 @@ export class AgentManager {
       `DRAW, DON'T DESCRIBE: render structure (flows, architecture, before/after, phases) as inline SVG diagrams — rounded-rect boxes, an arrowhead marker (<marker id="ah"><path d="M0 0L10 5L0 10z"/></marker>), every box and non-obvious arrow labeled. Neutral box fill #FAF8F3 stroke #8A857C; the 1-2 elements under discussion fill #F4E8E3 stroke #BC5B3C; done/success fill #E2EFE8 stroke #3B8456; <= 8 boxes per diagram; width:100% with a max-width. Prose goes under diagrams, not inside them.`,
       ``,
       `STRUCTURE the plan as: an eyebrow + title, a one-line goal, a Context section, a phased approach (numbered, each phase a short paragraph + the files it touches), an inline SVG diagram of the flow or architecture, and a Verification section.`,
+      `TITLE: the <h1> and <title> must be a SHORT outcome-naming headline (at most ~7 words, e.g. "Fix editor toolbar & text-loss bugs") — NOT a restatement of the goal sentence. Put the user's full goal in the one-line goal under the title, never in the heading. The app shows the <h1> in the window titlebar, so keep it tight.`,
       ``,
       `GENERATIVE UI — embed real action buttons the user clicks to drive this session. Use these EXACT markers (the app wires them to live actions; do not add your own JS):`,
       `  <button data-hd-action="approve">Approve &amp; run this plan</button>`,
@@ -400,11 +401,15 @@ export class AgentManager {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
 
-    const { PLAN_TEMPLATE_BODY, PLAN_HEAD_STYLE } = await import('../vault/vault-manager')
+    const { planTemplateBody, PLAN_HEAD_STYLE } = await import('../vault/vault-manager')
+    // The goal is the user's full request; the title on the topbar and the
+    // plan's <h1> is a short, readable distillation of it (the raw goal was
+    // being dumped as the heading — a run-on, unreadable title).
+    const shortTitle = conciseTitle(title)
     const meta = await this.vault.createDoc({
-      title,
+      title: shortTitle,
       folder: 'plans',
-      bodyHtml: PLAN_TEMPLATE_BODY,
+      bodyHtml: planTemplateBody(title),
       headHtml: PLAN_HEAD_STYLE,
     })
     const planAbs = path.join(root, meta.relPath)
@@ -416,7 +421,7 @@ export class AgentManager {
     const record = await this.start({
       adapter: 'claude',
       permissionMode: 'acceptEdits',
-      title: `Plan: ${title}`,
+      title: shortTitle,
       kind: 'plan',
       model: model ?? null,
       planDocId: meta.docId,
@@ -491,4 +496,34 @@ export class AgentManager {
   async stopAll(): Promise<void> {
     for (const localId of [...this.processes.keys()]) await this.stop(localId)
   }
+}
+
+/** Distill a freeform goal into a short, readable title for the topbar and
+ *  the plan's <h1>. The full goal still lives in the plan's Goal section and
+ *  the system prompt — this is purely presentational so the header stops
+ *  being a run-on restatement of the whole request. */
+export function conciseTitle(goal: string): string {
+  let s = goal.replace(/\s+/g, ' ').trim()
+  // Peel conversational lead-ins ("I want you to go through…") repeatedly.
+  const lead =
+    /^(?:please|can you|could you|i(?:'d| would)? (?:really )?(?:want|like|need)(?: you)?(?: to)?|i want you to|help me|let'?s|we (?:need|want) to|go (?:through|over)|look (?:at|into)|review|fix)\s+/i
+  let prev = ''
+  while (s && s !== prev) {
+    prev = s
+    s = s.replace(lead, '')
+  }
+  // Keep the first clause only (before a comma/semicolon/colon/dash aside).
+  const cut = s.search(/[,;:]|\s[—-]\s/)
+  if (cut > 20) s = s.slice(0, cut)
+  s = s.trim().replace(/[,\s]+$/, '')
+  // Word-boundary length cap so the header never wraps into a paragraph.
+  const MAX = 52
+  if (s.length > MAX) {
+    s = s.slice(0, MAX)
+    const sp = s.lastIndexOf(' ')
+    if (sp > 20) s = s.slice(0, sp)
+    s = s.replace(/[,\s]+$/, '') + '…'
+  }
+  s = s.charAt(0).toUpperCase() + s.slice(1)
+  return s || 'New plan'
 }

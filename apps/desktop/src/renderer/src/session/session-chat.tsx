@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Clock3, Send, TerminalSquare } from 'lucide-react'
+import { Check, CheckCircle2, Clock3, Loader2, Send, Sparkles, TerminalSquare } from 'lucide-react'
 import type { ChatMessageSummary, SteeringMessage } from '../../../shared/ipc-contract'
 import { MarkdownMessage } from '../chat/markdown-message'
 
@@ -8,6 +8,19 @@ export type ComposerMode =
   | { kind: 'steering' } // terminal session with hooks, mid-turn: queued → delivered
   | { kind: 'forkOnSend' } // idle terminal session: sending continues it in-app (fork)
   | { kind: 'disabled'; reason: string } // terminal session without a bridge
+
+/** Generative-UI plan controls surfaced in the conversation pane — the same
+ *  Approve / Refine affordances the agent embeds in the plan doc, mirrored
+ *  here so the right rail is actionable without scrolling the stage. */
+export type PlanActions = {
+  onApprove: () => void
+  onRefine: (text: string) => void
+  /** Refine suggestions lifted from the plan doc's data-hd-action buttons. */
+  suggestions: Array<{ label: string; text: string }>
+  submitted: boolean
+  /** True while the very first draft is still being written. */
+  drafting: boolean
+}
 
 /**
  * Origin-agnostic conversation panel: transcript bubbles + composer.
@@ -22,6 +35,7 @@ export function SessionChat({
   busy,
   composer,
   onSend,
+  planActions,
 }: {
   messages: ChatMessageSummary[]
   steering?: SteeringMessage[]
@@ -29,6 +43,8 @@ export function SessionChat({
   busy?: boolean
   composer: ComposerMode
   onSend?: (text: string) => void | Promise<void>
+  /** When present (unsubmitted plan session), renders the Approve / Refine bar. */
+  planActions?: PlanActions | null
 }) {
   const [input, setInput] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -98,7 +114,12 @@ export function SessionChat({
             <MarkdownMessage text={streamText} />
           </div>
         )}
-        {busy && !streamText && <div className="px-1 text-[11px] text-ink-3">working…</div>}
+        {busy && !streamText && (
+          <div className="flex items-center gap-1.5 px-1 text-[11px] text-ink-3">
+            <Loader2 size={11} className="animate-spin text-clay" />
+            {planActions?.drafting ? 'Drafting the plan — writing the document…' : 'working…'}
+          </div>
+        )}
 
         {/* Steering messages, honest about delivery: queued until a hook
             actually consumed them (id lands in the session's seen set). */}
@@ -128,6 +149,44 @@ export function SessionChat({
           </div>
         ))}
       </div>
+
+      {/* Generative-UI plan controls — mirrors the plan doc's own buttons. */}
+      {planActions && (
+        <div className="border-t border-hairline bg-clay-soft/30 px-3 py-2.5">
+          {planActions.submitted ? (
+            <div className="flex items-center gap-1.5 rounded-md border border-moss/40 bg-moss/10 px-3 py-2 text-[11px] font-semibold text-moss">
+              <CheckCircle2 size={13} /> Plan approved — the agent is executing it
+            </div>
+          ) : (
+            <>
+              <div className="mb-1.5 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.12em] text-ink-3">
+                <Sparkles size={9} className="text-clay" /> Plan actions
+              </div>
+              <button
+                onClick={planActions.onApprove}
+                title="Approve the plan — the agent leaves plan mode and executes it"
+                className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-clay px-3 py-2 text-[12px] font-bold text-white shadow-[0_2px_10px_rgba(188,91,60,0.25)] hover:opacity-90"
+              >
+                Approve &amp; run this plan ▸
+              </button>
+              {planActions.suggestions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {planActions.suggestions.map((s) => (
+                    <button
+                      key={s.text}
+                      onClick={() => planActions.onRefine(s.text)}
+                      title={s.text}
+                      className="rounded-full border border-hairline bg-white px-2.5 py-1 text-[10.5px] font-medium text-ink-2 hover:border-clay hover:text-clay"
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="border-t border-hairline px-3 py-2.5">
         {composer.kind === 'disabled' ? (
