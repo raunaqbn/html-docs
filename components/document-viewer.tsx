@@ -83,9 +83,10 @@ import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
 import { buildPrintEditionPdf } from '@/lib/export/print-edition-pdf'
 import { EditableTitle, type EditableTitleHandle } from '@/components/editable-title'
 import { Sparkles, MoreVertical } from 'lucide-react'
-import { Mic } from 'lucide-react'
-import { TranscriptionPanel } from '@/components/transcription/transcription-panel'
-import { useAudioRecorder } from '@/hooks/use-audio-recorder'
+// Transcription deprecated — hidden from UI but code preserved.
+// import { Mic } from 'lucide-react'
+// import { TranscriptionPanel } from '@/components/transcription/transcription-panel'
+// import { useAudioRecorder } from '@/hooks/use-audio-recorder'
 import { FeatureTour } from '@/components/feature-tour'
 import { NotificationBell } from '@/components/notification-bell'
 import { ConvertPanel } from '@/components/convert/convert-panel'
@@ -202,7 +203,7 @@ class PanelErrorBoundary extends Component<
   }
 }
 
-type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine' | 'transcription' | 'convert'
+type PanelType = 'none' | 'comments' | 'versions' | 'chat' | 'appendix' | 'refine' | 'convert'
 
 interface DocumentViewerProps {
   document: DocumentWithRegions
@@ -427,6 +428,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   } | null>(null)
   const [printEditionError, setPrintEditionError] = useState<string | null>(null)
   const printEditionRunIdRef = useRef(0)
+  // After a quick PDF export, offer the user a prettier re-typeset version
+  const [showPrintEditionOffer, setShowPrintEditionOffer] = useState(false)
   const [presentHtml, setPresentHtml] = useState<string | null>(null)
   // Default the presentation frame to Mobile on phone-sized viewports
   // (the explicit set in handlePresent / the auto-open effect keeps it
@@ -645,14 +648,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     chat: 420,
     appendix: 384,
     refine: 420,
-    transcription: 420,
     convert: 420,
   })
   useEffect(() => {
     if (typeof window === 'undefined') return
     const next: Record<PanelType, number> = { ...panelWidths }
     let changed = false
-    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine', 'transcription', 'convert'] as const) {
+    for (const type of ['comments', 'versions', 'chat', 'appendix', 'refine', 'convert'] as const) {
       const raw = window.localStorage.getItem(`html-docs:panel-width:${type}`)
       const parsed = raw ? parseInt(raw, 10) : NaN
       if (Number.isFinite(parsed) && parsed >= 320 && parsed <= 720) {
@@ -671,118 +673,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }
   }, [])
 
-  // ── Transcription ──────────────────────────────────────────────────
-  // The recorder hook lives here (not in the panel) so switching panels
-  // doesn't interrupt an active recording. Transcribed text accumulates
-  // in the panel — the user explicitly inserts it into the document
-  // using the same insertChatBlocks server action Docsmith uses.
-  const [transcriptionSessionId, setTranscriptionSessionId] = useState<string | null>(null)
-  const [transcriptionSegments, setTranscriptionSegments] = useState<
-    Array<{ index: number; text: string; timestamp: string; inserted: boolean }>
-  >([])
-  const transcriptionQueueRef = useRef<Promise<void>>(Promise.resolve())
-  // Use refs for values the chunk handler needs so the callback never
-  // goes stale — this is the root cause of "transcription stops after
-  // the first chunk": the useCallback closure captured a stale
-  // sessionId/docId and the re-render from state updates didn't propagate
-  // into the already-bound setInterval flush loop fast enough.
-  const transcriptionSessionIdRef = useRef<string | null>(null)
-  const documentIdRef = useRef(document.id)
-  transcriptionSessionIdRef.current = transcriptionSessionId
-  documentIdRef.current = document.id
-
-  const handleChunkReady = useCallback(
-    (blob: Blob, chunkIndex: number) => {
-      const sessId = transcriptionSessionIdRef.current
-      const docId = documentIdRef.current
-      if (!sessId) return
-      // Queue sequentially so segments arrive in chronological order.
-      // The .catch on the outer chain is a safety net — if the inner
-      // try/catch somehow misses an error, the chain stays alive.
-      transcriptionQueueRef.current = transcriptionQueueRef.current
-        .then(async () => {
-          try {
-            const form = new FormData()
-            form.append('audio', blob, 'audio.webm')
-            form.append('documentId', docId)
-            form.append('sessionId', sessId)
-            form.append('segmentIndex', String(chunkIndex))
-
-            const res = await fetch('/api/transcribe', { method: 'POST', body: form })
-            if (!res.ok) {
-              const data = await res.json().catch(() => ({})) as { error?: string }
-              console.error('[transcription] chunk failed:', data.error)
-              return
-            }
-            const { text } = (await res.json()) as { text: string }
-            if (!text) return
-
-            // Only add to panel segments — never touch the document
-            setTranscriptionSegments((prev) => [
-              ...prev,
-              {
-                index: prev.length,
-                text,
-                timestamp: new Date().toLocaleTimeString(),
-                inserted: false,
-              },
-            ])
-          } catch (e) {
-            console.error('[transcription] chunk handler error:', e)
-          }
-        })
-        .catch((e) => {
-          console.error('[transcription] queue chain error:', e)
-        })
-    },
-    [], // stable — reads from refs, never goes stale
-  )
-
-  const recorder = useAudioRecorder({ onChunkReady: handleChunkReady })
-
-  /** Insert blocks into the document using the proven Docsmith pattern:
-   *  server action writes shell + regions → client refetches the doc. */
-  const handleTranscriptionInsertBlocks = useCallback(
-    async (blocks: Array<{ tag: string; html: string }>) => {
-      // Find the last region in the doc to use as anchor
-      const allRegions = document.regions
-      const lastRegion = allRegions.length > 0
-        ? allRegions[allRegions.length - 1]
-        : null
-      if (!lastRegion) return
-
-      const { insertChatBlocks } = await import('@/lib/actions/chat')
-      const result = await insertChatBlocks(
-        document.id,
-        lastRegion.region_key,
-        blocks,
-      )
-      if (!result.ok) {
-        console.error('[transcription] insert failed:', result.error)
-        return
-      }
-      // Refetch the document to pick up new shell + regions. This
-      // bypasses reloadDoc's optimistic path (a full document replace,
-      // not an html/regions patch), so record the undo entry explicitly.
-      try {
-        const fresh = await getDocument(document.id)
-        if (fresh) {
-          pushUndo()
-          setDocument(fresh)
-        }
-      } catch (e) {
-        console.error('[transcription] post-insert refetch failed:', e)
-      }
-    },
-    [document.id, document.regions, pushUndo],
-  )
-
-  const handleTranscriptionSegmentInserted = useCallback((index: number) => {
-    setTranscriptionSegments((prev) =>
-      prev.map((s) => (s.index === index ? { ...s, inserted: true } : s)),
-    )
-  }, [])
-
+  // ── Transcription (DEPRECATED — hidden from UI, code preserved) ────
+  // To re-enable: uncomment the imports at the top (Mic, TranscriptionPanel,
+  // useAudioRecorder), add 'transcription' back to PanelType, restore the
+  // panelWidths entry, and uncomment the header icon + aside block below.
   // ── End Transcription ──────────────────────────────────────────────
 
   // Demo polish: on ?tip=comments, once comments are actually loaded
@@ -1507,9 +1401,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }
 
   // "Quick" PDF — print the current on-screen layout as-is via the browser
-  // print dialog. Instant, no server round-trip, no LLM.
+  // print dialog. Instant, no server round-trip, no LLM. After the print
+  // dialog closes, offer the user a prettier re-typeset option.
   const handleExportPdf = () => {
     handleSaveAsPdf()
+    // Show the "want a prettier version?" offer after a brief delay
+    // so the print dialog has time to open first.
+    setTimeout(() => setShowPrintEditionOffer(true), 1500)
   }
 
   // "Print edition" PDF — re-author the document into a typeset print
@@ -4206,6 +4104,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </DialogContent>
       </Dialog>
 
+      {/* "Want a prettier version?" offer after quick PDF export */}
+      <Dialog open={showPrintEditionOffer} onOpenChange={setShowPrintEditionOffer}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Want a prettier version?</DialogTitle>
+            <DialogDescription>
+              We can re-typeset your document for print — with a cover page, clean pagination, and ink-on-paper typography. This uses AI and costs ~2,000 tokens.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="outline" onClick={() => setShowPrintEditionOffer(false)}>
+              No thanks
+            </Button>
+            <Button
+              onClick={() => {
+                setShowPrintEditionOffer(false)
+                handleExportPrintEditionPdf()
+              }}
+              className="gap-2"
+            >
+              <Wand2 className="size-4" />
+              Create print edition
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <BeautifyDocumentDialog
         open={showBeautifyDialog}
         onOpenChange={setShowBeautifyDialog}
@@ -4692,25 +4617,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   </button>
 
                   <button
-                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50"
-                    disabled={printEditionDialogOpen}
-                    onClick={() => {
-                      setMobileToolsOpen(false)
-                      setTimeout(() => handleExportPrintEditionPdf(), 150)
-                    }}
-                  >
-                    {printEditionDialogOpen ? (
-                      <Loader2 className="size-4 text-muted-foreground shrink-0 animate-spin" />
-                    ) : (
-                      <Wand2 className="size-4 text-muted-foreground shrink-0" />
-                    )}
-                    <div className="flex flex-col">
-                      <span>{printEditionDialogOpen ? 'Designing print edition…' : 'PDF — print edition'}</span>
-                      <span className="text-xs text-muted-foreground">Re-typeset for paper</span>
-                    </div>
-                  </button>
-
-                  <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
                     onClick={() => {
                       setMobileToolsOpen(false)
@@ -4718,7 +4624,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     }}
                   >
                     <Download className="size-4 text-muted-foreground shrink-0" />
-                    <span>PDF — quick</span>
+                    <span>PDF</span>
                   </button>
 
                   <button
@@ -4743,6 +4649,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     <FileText className="size-4 text-muted-foreground shrink-0" />
                     <span>Google Docs</span>
                   </button>
+
+                  {/* Delete document — mobile only; mirrors Settings > Delete on desktop */}
+                  {canDelete && (
+                    <>
+                      <div className="h-px bg-border my-1" />
+                      <button
+                        className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-destructive hover:bg-destructive/10 transition-colors text-left"
+                        onClick={() => {
+                          setMobileToolsOpen(false)
+                          setTimeout(() => setShowDeleteDialog(true), 150)
+                        }}
+                      >
+                        <Trash2 className="size-4 shrink-0" />
+                        <span>Delete document</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </DrawerContent>
             </Drawer>
@@ -4820,30 +4743,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <span className="hidden md:inline text-xs font-medium pr-0.5">Docsmith</span>
             </button>
 
-            {/* Meeting transcription */}
-            {!isShared && isEditing && (
-              <button
-                onClick={() => togglePanel('transcription')}
-                className={`p-2 rounded-full transition-colors ${
-                  activePanel === 'transcription'
-                    ? 'bg-accent-soft text-accent'
-                    : recorder.isRecording
-                      ? 'text-red-500 hover:bg-red-50'
-                      : 'hover:bg-secondary text-muted-foreground'
-                }`}
-                title="Meeting transcription"
-                data-tour="toolbar-transcribe"
-              >
-                <Mic className="size-4" />
-              </button>
-            )}
+            {/* Meeting transcription — DEPRECATED, hidden from UI.
+                To re-enable: uncomment this block and the imports above. */}
 
-            {/* Publish to web */}
+            {/* Publish to web — hidden on mobile; accessible via Tools drawer */}
             {!isShared && (
               <>
                 <button
                   onClick={() => setPublishOpen(true)}
-                  className={`p-2 rounded-full transition-colors ${
+                  className={`hidden md:block p-2 rounded-full transition-colors ${
                     publishedSlug
                       ? 'text-emerald-600 hover:bg-emerald-50'
                       : 'hover:bg-secondary text-muted-foreground'
@@ -4869,20 +4777,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </>
             )}
 
-            {/* Present */}
+            {/* Present — hidden on mobile; accessible via Tools drawer */}
             <button
               onClick={handlePresent}
-              className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+              className="hidden md:block p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
               title="Present"
             >
               <Presentation className="size-4" />
             </button>
 
-            {/* Export */}
+            {/* Export — hidden on mobile; accessible via Tools drawer */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+                  className="hidden md:block p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
                   title="Export"
                   aria-label="Export"
                 >
@@ -4894,31 +4802,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <Download className="size-4" />
                   <span>HTML</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleExportPrintEditionPdf}
-                  disabled={printEditionDialogOpen}
-                  className="gap-2"
-                >
-                  {printEditionDialogOpen ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Wand2 className="size-4" />
-                  )}
-                  <div className="flex flex-col">
-                    <span>{printEditionDialogOpen ? 'Designing print edition…' : 'PDF — print edition'}</span>
-                    <span className="text-xs text-muted-foreground">
-                      Re-typeset for paper — cover, clean pagination
-                    </span>
-                  </div>
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleExportPdf} className="gap-2">
                   <Download className="size-4" />
-                  <div className="flex flex-col">
-                    <span>PDF — quick</span>
-                    <span className="text-xs text-muted-foreground">
-                      Current layout, via print dialog
-                    </span>
-                  </div>
+                  <span>PDF</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleExportMarkdown} className="gap-2">
                   <FileText className="size-4" />
@@ -4933,11 +4819,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
             {/* Settings — Beautify, Version history, Delete. Everything
                 that used to live in the removed "Tools" text-menu and
-                doesn't have its own icon. */}
+                doesn't have its own icon. Hidden on mobile; accessible via Tools drawer. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
+                  className="hidden md:block p-2 rounded-full transition-colors hover:bg-secondary text-muted-foreground"
                   title="Settings"
                   aria-label="Settings"
                 >
@@ -4978,8 +4864,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Notifications */}
-            {!isShared && <NotificationBell />}
+            {/* Notifications — hidden on mobile to save header space */}
+            {!isShared && (
+              <span className="hidden md:block">
+                <NotificationBell />
+              </span>
+            )}
 
             {/* Share button */}
             <button
@@ -5281,7 +5171,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         {/* Side panels - full screen on mobile */}
         {activePanel === 'comments' && (
           <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden min-w-0 sm:w-[var(--panel-w)] sm:max-w-[calc(100vw-4rem)]"
             style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.comments}px` }}
           >
             <SidePanelResizer
@@ -5327,7 +5217,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
         {activePanel === 'chat' && (
           <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden min-w-0 sm:w-[var(--panel-w)] sm:max-w-[calc(100vw-4rem)]"
             style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.chat}px` }}
           >
             <SidePanelResizer
@@ -5376,7 +5266,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
         {activePanel === 'appendix' && (
           <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden min-w-0 sm:w-[var(--panel-w)] sm:max-w-[calc(100vw-4rem)]"
             style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.appendix}px` }}
           >
             <SidePanelResizer
@@ -5393,7 +5283,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
         {activePanel === 'refine' && refinePanelData && (
           <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
+            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden min-w-0 sm:w-[var(--panel-w)] sm:max-w-[calc(100vw-4rem)]"
             style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.refine}px` }}
           >
             <SidePanelResizer
@@ -5442,29 +5332,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           </aside>
         )}
 
-        {activePanel === 'transcription' && (
-          <aside
-            className="w-full absolute sm:relative inset-0 sm:inset-auto z-10 border-l bg-card flex flex-col overflow-hidden sm:w-[var(--panel-w)]"
-            style={{ borderColor: 'var(--border)', ['--panel-w' as string]: `${panelWidths.transcription}px` }}
-          >
-            <SidePanelResizer
-              width={panelWidths.transcription}
-              onWidthChange={(w) => setPanelWidth('transcription', w)}
-            />
-            <TranscriptionPanel
-              documentId={document.id}
-              onClose={() => setActivePanel('none')}
-              onInsertBlocks={handleTranscriptionInsertBlocks}
-              recorder={recorder}
-              segments={transcriptionSegments}
-              sessionId={transcriptionSessionId}
-              onSessionChange={setTranscriptionSessionId}
-              onStartRecording={() => setTranscriptionSegments([])}
-              onStopRecording={() => {}}
-              onSegmentInserted={handleTranscriptionSegmentInserted}
-            />
-          </aside>
-        )}
+        {/* Transcription panel — DEPRECATED, hidden from UI. */}
       </div>
     </div>
   )

@@ -20,6 +20,8 @@ import { useCallback, useEffect, useRef } from 'react'
 
 const MIN_WIDTH = 320
 const MAX_WIDTH = 720
+// Leave at least this much space for the editor beside the panel.
+const MIN_EDITOR_WIDTH = 200
 
 interface SidePanelResizerProps {
   width: number
@@ -31,16 +33,24 @@ export function SidePanelResizer({ width, onWidthChange }: SidePanelResizerProps
   const startXRef = useRef(0)
   const startWidthRef = useRef(0)
 
+  /** Viewport-aware max: never let the panel exceed viewport minus
+   *  a reasonable minimum editor width. Falls back to MAX_WIDTH if
+   *  window is large enough. */
+  const effectiveMax = useCallback(() => {
+    if (typeof window === 'undefined') return MAX_WIDTH
+    return Math.min(MAX_WIDTH, window.innerWidth - MIN_EDITOR_WIDTH)
+  }, [])
+
   const onMouseMove = useCallback(
     (e: MouseEvent) => {
       if (!draggingRef.current) return
       // Panel sits on the right edge; dragging LEFT (negative dx)
       // should make it WIDER. So subtract dx from the start width.
       const dx = e.clientX - startXRef.current
-      const next = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, startWidthRef.current - dx))
+      const next = Math.max(MIN_WIDTH, Math.min(effectiveMax(), startWidthRef.current - dx))
       onWidthChange(next)
     },
-    [onWidthChange],
+    [onWidthChange, effectiveMax],
   )
 
   const stopDragging = useCallback(() => {
@@ -60,6 +70,17 @@ export function SidePanelResizer({ width, onWidthChange }: SidePanelResizerProps
       window.removeEventListener('blur', stopDragging)
     }
   }, [onMouseMove, stopDragging])
+
+  // On window resize, clamp current width to the new viewport-aware max
+  // so the panel doesn't overflow if the user shrinks the browser.
+  useEffect(() => {
+    const handleResize = () => {
+      const max = effectiveMax()
+      if (width > max) onWidthChange(max)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [width, onWidthChange, effectiveMax])
 
   const onMouseDown = (e: React.MouseEvent) => {
     e.preventDefault()

@@ -38,12 +38,7 @@ const TOUR_STEPS: TourStep[] = [
     description: 'Ask AI to edit, rewrite, or generate content. It can propose edits, insert new blocks, and answer questions about your document.',
     position: 'bottom',
   },
-  {
-    selector: '[data-tour="toolbar-transcribe"]',
-    title: 'Meeting Transcription',
-    description: 'Record and transcribe meetings live. Refine the transcript with AI and insert structured meeting notes.',
-    position: 'bottom',
-  },
+  // Transcription tour step removed — feature deprecated.
   {
     selector: '[data-tour="toolbar-share"]',
     title: 'Share & Collaborate',

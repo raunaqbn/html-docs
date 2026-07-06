@@ -187,10 +187,10 @@ export function AttachmentMenu({
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <button
-            className="rounded-lg p-1.5 text-muted-foreground hover:text-accent hover:bg-muted transition-colors cursor-pointer"
+            className="size-7 rounded-full border border-border bg-background flex items-center justify-center text-muted-foreground hover:text-accent hover:border-accent/30 hover:bg-accent-soft/40 transition-colors cursor-pointer"
             title="Attach (images, files, documents, URLs)"
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5" />
           </button>
         </PopoverTrigger>
         <PopoverContent

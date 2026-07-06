@@ -708,7 +708,7 @@ export function ChatPanel({
                   ) : (
                     <LinkIcon className="size-3 text-accent shrink-0" />
                   )}
-                  <span className="truncate max-w-[140px] text-foreground/80">
+                  <span className="truncate max-w-[40%] min-w-[60px] text-foreground/80">
                     {source.type === 'document'
                       ? source.title || 'Untitled'
                       : source.type === 'section'
@@ -813,7 +813,7 @@ export function ChatPanel({
               className="w-full resize-none text-sm border border-border rounded-lg px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:ring-citron-signal/20 focus:border-accent"
             />
             {/* + attachment menu button inside textarea */}
-            <div className="absolute right-1.5 bottom-1.5">
+            <div className="absolute right-2 bottom-2">
               <AttachmentMenu
                 currentDocumentId={documentId}
                 onImageFiles={(files) => addImageFiles(files)}
@@ -827,25 +827,22 @@ export function ChatPanel({
             </div>
           </div>
           {isStreaming ? (
-            <Button
-              variant="outline"
-              size="icon"
+            <button
               onClick={() => stop()}
-              className="h-9 w-9 shrink-0"
+              className="size-9 shrink-0 rounded-full border border-border bg-background flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
               title="Stop"
             >
               <XCircle className="size-4" />
-            </Button>
+            </button>
           ) : (
-            <Button
-              size="icon"
+            <button
               onClick={handleSend}
               disabled={!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0}
-              className="h-9 w-9 shrink-0 bg-accent text-accent-foreground hover:bg-accent-deep"
+              className="size-9 shrink-0 rounded-full bg-accent text-accent-foreground flex items-center justify-center hover:bg-accent-deep transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
               title="Send"
             >
               <Send className="size-4" />
-            </Button>
+            </button>
           )}
         </div>
         <div className="flex items-center gap-2 mt-1.5 px-1">
@@ -895,7 +892,7 @@ function EmptyState() {
         <Sparkles className="size-5" />
       </div>
       <p className="text-sm font-medium">Hi, I&rsquo;m Docsmith.</p>
-      <p className="text-xs text-muted-foreground mt-1 max-w-[220px] mx-auto">
+      <p className="text-xs text-muted-foreground mt-1 max-w-[80%] sm:max-w-[220px] mx-auto">
         Ask about the document, request a rewrite, or have me draft a new section. I&rsquo;ll show edits as cards before applying anything.
       </p>
     </div>
