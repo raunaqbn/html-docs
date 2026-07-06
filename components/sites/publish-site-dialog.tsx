@@ -19,9 +19,11 @@ import {
   getSitePages,
   reorderPages,
   updateSiteSettings,
-  type Site,
-  type SitePage,
 } from '@/lib/actions/sites'
+// Types come from the plain core module, NOT the 'use server' actions module:
+// a client component importing a type from a server-actions file leaves the
+// symbol as an unresolved runtime binding (ReferenceError: Site is not defined).
+import type { Site, SitePage } from '@/lib/site-ops'
 import { suggestSlugFromTitle } from '@/lib/actions/publish'
 import { attachDomain, checkDomain, removeDomain, type DomainStatus } from '@/lib/actions/domains'
 

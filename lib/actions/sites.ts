@@ -19,9 +19,12 @@ import {
  * Sites — session-authenticated server actions for the dashboard UI.
  * The shared core lives in lib/site-ops.ts (also used by the agent-key
  * API routes under app/api/v1/sites/).
+ *
+ * NOTE: a 'use server' module may only export async functions. Do NOT
+ * re-export types here — importers should pull Site/SitePage straight from
+ * lib/site-ops. Re-exporting them made a client importer resolve `Site` to
+ * an undefined runtime binding (ReferenceError: Site is not defined).
  */
-
-export type { Site, SitePage }
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
