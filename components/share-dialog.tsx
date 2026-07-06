@@ -32,6 +32,7 @@ import {
   Pencil,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ShareSocial } from '@/components/share-social'
 import { getShareBaseUrl, getShortShareUrl, generateShareCode } from '@/lib/share-url'
 import {
   getCollaborators,
@@ -373,6 +374,11 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                 </button>
               )}
             </div>
+          )}
+
+          {/* Social sharing buttons */}
+          {visibility !== 'private' && shareLink && (
+            <ShareSocial shareUrl={shareLink} documentTitle={documentTitle} />
           )}
 
           {/* Divider between link sharing and email invitations */}
