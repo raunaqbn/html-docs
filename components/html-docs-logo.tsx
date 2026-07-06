@@ -34,11 +34,11 @@ const SIZES = {
     padding: 'px-1 pb-0.5',
   },
   lg: {
-    bracket: 'text-8xl leading-none',
-    text: 'text-6xl font-bold tracking-tight',
-    underline: 'border-b-[6px]',
+    bracket: 'text-[2.75rem] leading-none',
+    text: 'text-[1.75rem] font-serif font-semibold tracking-tight',
+    underline: 'border-b-[3px]',
     gap: 'gap-0',
-    padding: 'px-3 pb-2',
+    padding: 'px-1.5 pb-1',
   },
 }
 
@@ -46,18 +46,19 @@ function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const s = SIZES[size]
   return (
     <span className={cn('inline-flex items-baseline', s.gap)}>
-      <span className={cn(s.bracket, 'font-light text-yellow-600 select-none')}>&lt;</span>
+      <span className={cn(s.bracket, 'font-light select-none')} style={{ color: '#ca8a04' }}>&lt;</span>
       <span
         className={cn(
           s.text,
           s.underline,
           s.padding,
-          'border-yellow-600 text-foreground',
+          'text-foreground',
         )}
+        style={{ borderColor: '#ca8a04' }}
       >
         HTML Docs
       </span>
-      <span className={cn(s.bracket, 'font-light text-yellow-600 select-none')}>/&gt;</span>
+      <span className={cn(s.bracket, 'font-light select-none')} style={{ color: '#ca8a04' }}>/&gt;</span>
     </span>
   )
 }

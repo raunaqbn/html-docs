@@ -526,9 +526,10 @@ export function LandingPage() {
                 "Live" pill in the top corner echoes the hosted-page
                 badge from the dashboard. */}
             <div className="relative hidden md:block">
-              {/* Brand mark — large, right-aligned above the mock doc */}
-              <div className="flex justify-end mb-4">
-                <HtmlDocsLogo href="/" size="lg" />
+              {/* Brand mark — centered above mock, sized to complement
+                  the hero headline across the grid */}
+              <div className="flex justify-center mb-6">
+                <HtmlDocsLogo size="lg" />
               </div>
               <div
                 className="relative bg-white rounded-xl border shadow-2xl overflow-hidden"
