@@ -376,7 +376,7 @@ export class AgentManager {
       ``,
       `WHERE: the plan is a single self-contained HTML file at ${planAbsPath}. Build the ENTIRE plan by editing that file (Write the whole file, or Edit it). It renders live in the app's stage panel as you save — make it beautiful.`,
       ``,
-      `FIRST STEP: immediately (before deep investigation) Write a first draft of the plan doc so the user sees structure, then refine it as you explore the codebase.`,
+      `FIRST STEP (do this before any codebase exploration): your VERY FIRST tool call must Write the whole plan file — replace the drafting scaffold with a complete, styled first pass that already has the eyebrow+title, goal, a phased approach, at least one inline SVG diagram, a verification section, and the action buttons, using what you already know. ONLY THEN Read/Grep the codebase and Edit the file to sharpen it with concrete findings. Never leave the placeholder scaffold in place while you explore.`,
       ``,
       `DESIGN SYSTEM (the "quiet system"): a self-contained HTML doc, inline <style> only, no external assets, no <script>. White background, ink text #1E1B16 / #4A4540 / #8A857C, ONE clay accent #BC5B3C (plus green #3B8456 for done/success), serif display headings (Georgia), hairline rules #D8D3C7, radius <= 8px, generous whitespace, measure <= 720px.`,
       ``,
@@ -400,11 +400,12 @@ export class AgentManager {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
 
-    const { PLAN_TEMPLATE_BODY } = await import('../vault/vault-manager')
+    const { PLAN_TEMPLATE_BODY, PLAN_HEAD_STYLE } = await import('../vault/vault-manager')
     const meta = await this.vault.createDoc({
       title,
       folder: 'plans',
       bodyHtml: PLAN_TEMPLATE_BODY,
+      headHtml: PLAN_HEAD_STYLE,
     })
     const planAbs = path.join(root, meta.relPath)
 

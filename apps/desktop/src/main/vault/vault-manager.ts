@@ -271,6 +271,8 @@ export class VaultManager {
     folder?: string
     /** Optional body markup replacing the default empty paragraph. */
     bodyHtml?: string
+    /** Optional extra markup injected into <head> (e.g. plan-scaffold styles). */
+    headHtml?: string
   }): Promise<VaultDocMeta> {
     if (!this.root) throw new Error('No vault open')
     const docId = randomUUID()
@@ -290,7 +292,7 @@ export class VaultManager {
     // Parse + reconstruct so the file is born with data-editable-region
     // attributes — agents and external editors then edit inside stable
     // regions from the very first revision (comment anchors depend on it).
-    const raw = blankDocTemplate(safe, docId, opts.bodyHtml)
+    const raw = blankDocTemplate(safe, docId, opts.bodyHtml, opts.headHtml)
     const parsed = parseHtml(raw, { allowInlineScripts: true })
     const html = reconstructHtml(parsed.shellHtml, parsed.regions)
     const abs = path.join(this.root, relPath)
@@ -493,7 +495,12 @@ function sha1(content: string): string {
   return createHash('sha1').update(content, 'utf8').digest('hex')
 }
 
-function blankDocTemplate(safeTitle: string, docId: string, bodyHtml?: string): string {
+function blankDocTemplate(
+  safeTitle: string,
+  docId: string,
+  bodyHtml?: string,
+  headHtml?: string,
+): string {
   return `<!doctype html>
 <html>
 <head>
@@ -508,6 +515,7 @@ function blankDocTemplate(safeTitle: string, docId: string, bodyHtml?: string): 
   body.blank-doc h1, body.blank-doc h2 { font-family: Georgia, serif; }
   body.blank-doc h1 { font-size: 2rem; }
 </style>
+${headHtml ?? ''}
 </head>
 <body class="blank-doc">
 <h1>${safeTitle}</h1>
@@ -517,14 +525,43 @@ ${bodyHtml ?? '<p></p>'}
 `
 }
 
+/** Head styles that turn the initial plan scaffold into a design-system doc
+ *  the moment "New plan" is clicked — so the stage looks intentional and the
+ *  Approve button is present before the agent has drafted anything. Overrides
+ *  the blank-doc defaults; the agent replaces the whole file as it drafts. */
+export const PLAN_HEAD_STYLE = `<style>
+  body.blank-doc{max-width:none;margin:0;padding:40px 48px;background:#fff;color:#4A4540;
+    font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.65;font-size:14.5px}
+  body.blank-doc h1{font-family:Georgia,serif;font-weight:400;font-size:34px;color:#1E1B16;
+    line-height:1.15;margin:0 0 6px;max-width:720px}
+  body.blank-doc h1::before{content:"IMPLEMENTATION PLAN";display:block;
+    font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.16em;color:#BC5B3C;margin-bottom:14px}
+  body.blank-doc h2{font-family:Georgia,serif;font-weight:400;font-size:21px;color:#1E1B16;
+    margin:26px 0 8px;max-width:720px}
+  body.blank-doc p,body.blank-doc li{max-width:720px}
+  .plan-status{display:inline-block;font-size:11px;font-weight:600;color:#BC5B3C;
+    background:#F4E8E3;border-radius:20px;padding:4px 12px;margin:6px 0 20px}
+  .plan-ph{color:#8A857C;font-style:italic}
+  .plan-diagram{max-width:720px;border:1px dashed #D8D3C7;border-radius:8px;background:#FAF8F3;
+    padding:30px;text-align:center;color:#8A857C;font-size:13px;margin:16px 0}
+  .plan-actions{max-width:720px;margin:30px 0 8px;padding-top:22px;border-top:1px solid #E8E3D8}
+  .plan-actions button{background:#BC5B3C;color:#fff;border:none;border-radius:6px;padding:9px 16px;
+    font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
+  .plan-actions button[data-hd-action="message"]{background:#fff;color:#4A4540;border:1px solid #D8D3C7}
+</style>`
+
 export const PLAN_TEMPLATE_BODY = `
-<p><em>Status: drafting — iterate with the agent in the chat panel, then Submit.</em></p>
+<p class="plan-status">● Drafting — the agent is designing this plan</p>
 <h2>Goal</h2>
-<p></p>
+<p class="plan-ph">The agent is capturing the goal…</p>
 <h2>Approach</h2>
-<p></p>
+<p class="plan-ph">A phased approach appears here as the agent maps the work.</p>
+<div class="plan-diagram">◇ Architecture diagram — sketched here once the agent maps the code</div>
 <h2>Steps</h2>
-<ul><li></li></ul>
-<h2>Open questions</h2>
-<ul><li></li></ul>
+<ul><li class="plan-ph">Steps appear here as the plan takes shape…</li></ul>
+<div class="plan-actions">
+<button data-hd-action="approve">Approve &amp; run this plan</button>
+<button data-hd-action="message" data-hd-text="Keep refining the plan — add more detail on the trickiest phase before I approve">Keep refining</button>
+</div>
 `
