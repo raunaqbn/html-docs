@@ -34,11 +34,11 @@ const SIZES = {
     padding: 'px-1 pb-0.5',
   },
   lg: {
-    bracket: 'text-4xl leading-none',
-    text: 'text-2xl font-bold tracking-tight',
-    underline: 'border-b-[4px]',
+    bracket: 'text-6xl leading-none',
+    text: 'text-4xl font-bold tracking-tight',
+    underline: 'border-b-[5px]',
     gap: 'gap-0',
-    padding: 'px-1.5 pb-1',
+    padding: 'px-2 pb-1.5',
   },
 }
 
