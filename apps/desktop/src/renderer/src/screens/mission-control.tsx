@@ -33,6 +33,15 @@ function timeAgo(ms: number): string {
 
 type OriginTab = 'all' | 'app' | 'terminal'
 
+/** Models offered for new sessions — passed to `claude --model` (accepts
+ *  aliases). null = the CLI's configured default. */
+const MODELS: Array<{ value: string | null; label: string }> = [
+  { value: null, label: 'Default model' },
+  { value: 'opus', label: 'Opus' },
+  { value: 'sonnet', label: 'Sonnet' },
+  { value: 'haiku', label: 'Haiku' },
+]
+
 /**
  * The fleet grid — one card per agent session (terminal + in-app), live.
  */
@@ -47,6 +56,7 @@ export function MissionControl({
   const [tab, setTab] = useState<OriginTab>('all')
   const [showStale, setShowStale] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [model, setModel] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
     void window.htmldocs.agents.fleetList().then(setFleet)
@@ -75,12 +85,13 @@ export function MissionControl({
       const session = await window.htmldocs.agents.start({
         adapter: 'claude',
         permissionMode: 'acceptEdits',
+        model,
       })
       onOpenSession(toFleetCard(session))
     } finally {
       setStarting(false)
     }
-  }, [onOpenSession])
+  }, [onOpenSession, model])
 
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
   const byTab = (fleet ?? []).filter((s) => tab === 'all' || s.origin === tab)
@@ -120,13 +131,28 @@ export function MissionControl({
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            disabled={starting}
-            onClick={() => void startSession()}
-            className="flex items-center gap-1.5 rounded-md bg-clay px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
-          >
-            <Sparkles size={12} /> {starting ? 'Starting…' : 'New plan'}
-          </button>
+          <div className="flex items-stretch overflow-hidden rounded-md bg-clay text-white">
+            <button
+              disabled={starting}
+              onClick={() => void startSession()}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold hover:bg-clay/90 disabled:opacity-40"
+            >
+              <Sparkles size={12} /> {starting ? 'Starting…' : 'New plan'}
+            </button>
+            <select
+              value={model ?? ''}
+              onChange={(e) => setModel(e.target.value || null)}
+              title="Model for new sessions"
+              disabled={starting}
+              className="border-l border-white/25 bg-clay py-1.5 pl-2 pr-1 text-[11px] font-medium text-white/90 outline-none hover:bg-clay/90 disabled:opacity-40"
+            >
+              {MODELS.map((m) => (
+                <option key={m.label} value={m.value ?? ''} className="text-ink">
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="mx-1 h-5 w-px bg-hairline" />
           {tabButton('all', 'All', (fleet ?? []).length)}
           {tabButton('app', 'From app', (fleet ?? []).filter((s) => s.origin === 'app').length)}
