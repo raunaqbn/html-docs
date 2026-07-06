@@ -13,7 +13,8 @@ import { BlockMenu } from '@/components/blocks/block-menu'
 import { SlashCommandMenu } from '@/components/blocks/slash-command-menu'
 import { useSlashTrigger } from '@/components/blocks/use-slash-trigger'
 import { useBlockKeymap } from '@/components/blocks/use-block-keymap'
-import type { BlockType } from '@/components/blocks/block-types'
+import type { BlockType, BlockTypeId } from '@/components/blocks/block-types'
+import { BLOCK_TYPES } from '@/components/blocks/block-types'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Room } from '@/components/collaboration/room'
@@ -2425,6 +2426,57 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
     },
     [blockMenu, currentSelection, document.id, reloadDoc, uploadImageInBackground],
+  )
+
+  // Region-preserving block-type change for the TOOLBAR ("Normal text /
+  // Heading 1/2/3"). The toolbar used to call execCommand('formatBlock'),
+  // which replaces the <p data-editable-region contenteditable> with a bare
+  // <h1> that drops BOTH the region attribute and contenteditable — the block
+  // then can't hold a caret and typing silently does nothing. Route it through
+  // the same optimistic shell rewrite the block menu uses so the region key +
+  // editability survive and the caret lands back in the converted block.
+  const handleSetBlockType = useCallback(
+    (regionKey: string, blockTypeId: BlockTypeId) => {
+      if (!regionKey) return
+      const type = BLOCK_TYPES.find((t) => t.id === blockTypeId)
+      if (!type) return
+
+      const optimistic = optimisticConvertShell(document.html_content, regionKey, type)
+      if (optimistic) {
+        reloadDoc(regionKey, {
+          newHtml: optimistic.newHtml,
+          newRegions: [{ region_key: regionKey, content: optimistic.newRowContent }],
+        })
+        void (async () => {
+          try {
+            const result = await convertRegionType(document.id, regionKey, type.id)
+            if (!result.ok) {
+              const fresh = await getDocument(document.id)
+              if (fresh) setDocument(fresh)
+            }
+          } catch (e) {
+            console.error('[document-viewer] toolbar block-type convert failed:', e)
+          }
+        })()
+        return
+      }
+
+      // No optimistic path (rare) — go straight to the server and reload.
+      void (async () => {
+        const result = await convertRegionType(document.id, regionKey, type.id)
+        if (result.ok) {
+          reloadDoc(result.newRegionKey ?? regionKey, {
+            newHtml: result.newHtml,
+            newRegions: [
+              { region_key: result.newRegionKey ?? regionKey, content: result.newRegionContent ?? '' },
+            ],
+          })
+        } else {
+          toast.error(`Couldn't change block type: ${result.error}`)
+        }
+      })()
+    },
+    [document.id, document.html_content, reloadDoc],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
@@ -4953,6 +5005,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         {isEditing && !isShared && (
           <DocumentToolbar
             onZoomChange={setContentZoom}
+            onSetBlockType={handleSetBlockType}
             onUndo={() => {
               // Try structural undo first (block split/delete/convert ops).
               // If none pending, dispatch native undo into the active region

@@ -140,9 +140,13 @@ interface DocumentToolbarProps {
   onZoomChange?: (scale: number) => void
   onUndo?: () => void
   onRedo?: () => void
+  /** Region-preserving block-type change (heading/paragraph). Preferred over
+   *  execCommand('formatBlock'), which strips the region's data-editable-region
+   *  + contenteditable and leaves a dead, un-typable block. */
+  onSetBlockType?: (regionKey: string, blockTypeId: 'text' | 'h1' | 'h2' | 'h3') => void
 }
 
-export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolbarProps) {
+export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }: DocumentToolbarProps) {
   // Track the most recently picked font so the trigger button reflects
   // the user's choice. We don't try to read the current selection's
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
@@ -424,7 +428,18 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange }: DocumentToolba
   }
 
   const applyBlockFormat = (label: string, value: string) => {
-    handleFormat('formatBlock', value)
+    // Prefer the region-preserving converter: execCommand('formatBlock')
+    // replaces the block element and drops its data-editable-region +
+    // contenteditable, producing a dead block you can't type into.
+    const regionKey = savedSelectionRef.current?.regionElement?.getAttribute(
+      'data-editable-region',
+    )
+    const blockTypeId = value === 'p' ? 'text' : (value as 'h1' | 'h2' | 'h3')
+    if (onSetBlockType && regionKey) {
+      onSetBlockType(regionKey, blockTypeId)
+    } else {
+      handleFormat('formatBlock', value)
+    }
     setActiveBlockLabel(label)
   }
 
