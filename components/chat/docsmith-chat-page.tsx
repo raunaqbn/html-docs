@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
@@ -99,11 +99,14 @@ function rowsToUIMessages(rows: ChatSessionMessage[]): AnyMessage[] {
 
 export function DocsmithChatPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [input, setInput] = useState('')
 
   // Session management -- null means "new chat" (empty state).
   // When the user sends their first message, a session is created in the DB.
-  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [sessionId, setSessionId] = useState<string | null>(
+    searchParams.get('session'),
+  )
   const [sidebarRefreshKey, setSidebarRefreshKey] = useState(0)
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
