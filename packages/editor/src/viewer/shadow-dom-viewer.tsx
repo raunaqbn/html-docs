@@ -1397,6 +1397,24 @@ export function ShadowDomViewer({
         return null
       }
 
+      // Resolve the region for a range endpoint, tolerant of the empty-block
+      // case. When the caret sits in an EMPTY block (e.g. a heading just
+      // created by a block conversion), that block has no text node to hold
+      // the caret, so the browser reports the container as the editing HOST
+      // with an offset pointing AT the empty region element. Walking up from
+      // the host finds no region, so a plain regionElFor() returns null and
+      // the guard mistakes a normal keystroke for a cross-region edit. Fall
+      // back to the child node at (or just before) the caret offset.
+      const regionElForPoint = (container: Node | null, offset: number): HTMLElement | null => {
+        const direct = regionElFor(container)
+        if (direct) return direct
+        if (container && container.nodeType === 1) {
+          const kids = (container as Element).childNodes
+          return regionElFor(kids[offset] ?? null) || regionElFor(kids[offset - 1] ?? null)
+        }
+        return null
+      }
+
       const liveSelection = (): Selection | null =>
         (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
         window.getSelection()
@@ -1593,8 +1611,8 @@ export function ShadowDomViewer({
           let region: HTMLElement | null = null
           let targetRangesOk = true
           for (const r of ranges) {
-            const a = regionElFor(r.startContainer)
-            const b = regionElFor(r.endContainer)
+            const a = regionElForPoint(r.startContainer, r.startOffset)
+            const b = regionElForPoint(r.endContainer, r.endOffset)
             if (!a || a !== b || (region && region !== a)) {
               targetRangesOk = false
               break
@@ -1613,8 +1631,9 @@ export function ShadowDomViewer({
           // wrapper, not the individual region element. Fall through to
           // the live-selection check which resolves correctly.
           const sel = liveSelection()
-          const sa = regionElFor(sel?.anchorNode ?? null)
-          const sb = regionElFor(sel?.focusNode ?? null)
+          const r0 = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null
+          const sa = r0 ? regionElForPoint(r0.startContainer, r0.startOffset) : null
+          const sb = r0 ? regionElForPoint(r0.endContainer, r0.endOffset) : null
           if (sa && sa === sb) {
             console.debug('[beforeinput] live sel in single region, allowing. region=%s inputType=%s', sa?.getAttribute('data-editable-region'), e.inputType)
             return // live selection is within one region — allow
@@ -1629,8 +1648,9 @@ export function ShadowDomViewer({
         // No target ranges (some browsers omit them for a collapsed-caret
         // insertText) — fall back to the live selection endpoints.
         const sel = liveSelection()
-        const a = regionElFor(sel?.anchorNode ?? null)
-        const b = regionElFor(sel?.focusNode ?? null)
+        const r0 = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null
+        const a = r0 ? regionElForPoint(r0.startContainer, r0.startOffset) : regionElFor(sel?.anchorNode ?? null)
+        const b = r0 ? regionElForPoint(r0.endContainer, r0.endOffset) : regionElFor(sel?.focusNode ?? null)
         if (!a || a !== b) {
           // Cross-region edit detected — try multi-block delete
           if (tryMultiBlockDelete()) return
@@ -1657,7 +1677,11 @@ export function ShadowDomViewer({
           return
         }
 
-        const region = regionElFor(liveSelection()?.anchorNode ?? null)
+        const sel = liveSelection()
+        const r0 = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null
+        const region = r0
+          ? regionElForPoint(r0.startContainer, r0.startOffset)
+          : regionElFor(sel?.anchorNode ?? null)
         const regionKey = region?.getAttribute('data-editable-region')
         if (region && regionKey) {
           onInputActivityRef.current?.()
