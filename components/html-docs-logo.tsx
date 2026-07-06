@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 interface HtmlDocsLogoProps {
   href?: string
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
   className?: string
 }
 
@@ -33,9 +33,16 @@ const SIZES = {
     gap: 'gap-0',
     padding: 'px-1 pb-0.5',
   },
+  lg: {
+    bracket: 'text-4xl leading-none',
+    text: 'text-2xl font-bold tracking-tight',
+    underline: 'border-b-[4px]',
+    gap: 'gap-0',
+    padding: 'px-1.5 pb-1',
+  },
 }
 
-function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
+function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const s = SIZES[size]
   return (
     <span className={cn('inline-flex items-baseline', s.gap)}>

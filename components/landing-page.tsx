@@ -25,6 +25,7 @@ import { DesktopDownloadSection } from '@/components/desktop-download-section'
 import { LandingPricing } from '@/components/pricing/landing-pricing'
 import { ImportDialog } from '@/components/import-dialog'
 import { AppNav } from '@/components/app-nav'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import { SiteFooter } from '@/components/site-footer'
 import { importDocument, importFromLink } from '@/lib/actions/documents'
 import {
@@ -525,6 +526,10 @@ export function LandingPage() {
                 "Live" pill in the top corner echoes the hosted-page
                 badge from the dashboard. */}
             <div className="relative hidden md:block">
+              {/* Brand mark — large, right-aligned above the mock doc */}
+              <div className="flex justify-end mb-4">
+                <HtmlDocsLogo href="/" size="lg" />
+              </div>
               <div
                 className="relative bg-white rounded-xl border shadow-2xl overflow-hidden"
                 style={{ borderColor: 'var(--border)' }}
