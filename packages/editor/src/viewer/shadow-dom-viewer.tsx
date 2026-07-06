@@ -1467,13 +1467,11 @@ export function ShadowDomViewer({
           const isDelete = inputType.startsWith('delete')
           const isInsert = inputType === 'insertText' || inputType === 'insertParagraph' || inputType.startsWith('insertFrom')
           if ((!isDelete && !isInsert) || !onMultiBlockDeleteRef.current) {
-            console.debug('[multi-block] bail: inputType=%s isDelete=%s isInsert=%s hasCallback=%s', inputType, isDelete, isInsert, !!onMultiBlockDeleteRef.current)
             return false
           }
 
           const sel = liveSelection()
           if (!sel || sel.isCollapsed) {
-            console.debug('[multi-block] bail: sel=%s collapsed=%s', !!sel, sel?.isCollapsed)
             return false
           }
 
@@ -1521,7 +1519,6 @@ export function ShadowDomViewer({
           const anchorRegion = regionElFor(anchorNode)
           const focusRegion = regionElFor(focusNode)
           if (!anchorRegion || !focusRegion) {
-            console.debug('[multi-block] bail: anchorNode=%o focusNode=%o anchorRegion=%o focusRegion=%o', anchorNode, focusNode, anchorRegion, focusRegion)
             return false
           }
 
@@ -1620,7 +1617,6 @@ export function ShadowDomViewer({
             region = a
           }
           if (targetRangesOk) {
-            console.debug('[beforeinput] target ranges OK — single region, allowing. region=%s inputType=%s', region?.getAttribute('data-editable-region'), e.inputType)
             return // edit stays within one region — allow
           }
 
@@ -1635,12 +1631,10 @@ export function ShadowDomViewer({
           const sa = r0 ? regionElForPoint(r0.startContainer, r0.startOffset) : null
           const sb = r0 ? regionElForPoint(r0.endContainer, r0.endOffset) : null
           if (sa && sa === sb) {
-            console.debug('[beforeinput] live sel in single region, allowing. region=%s inputType=%s', sa?.getAttribute('data-editable-region'), e.inputType)
             return // live selection is within one region — allow
           }
 
           // Cross-region edit detected — try multi-block delete
-          console.debug('[beforeinput] cross-region detected via target ranges. sa=%s sb=%s inputType=%s', sa?.getAttribute('data-editable-region'), sb?.getAttribute('data-editable-region'), e.inputType)
           if (tryMultiBlockDelete()) return
           e.preventDefault()
           return
