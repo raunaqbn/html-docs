@@ -2443,9 +2443,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
       const optimistic = optimisticConvertShell(document.html_content, regionKey, type)
       if (optimistic) {
+        // For a plain tag swap (p ↔ h1/h2/h3, quote, callout) the TEXT must
+        // carry over — optimisticConvertShell returns '' for these (it has no
+        // access to the row content), so preserve the existing region content
+        // here. Types with their own initialContent (todo/code) keep it.
+        const preserved = type.initialContent ?? regionsMap[regionKey] ?? optimistic.newRowContent
         reloadDoc(regionKey, {
           newHtml: optimistic.newHtml,
-          newRegions: [{ region_key: regionKey, content: optimistic.newRowContent }],
+          newRegions: [{ region_key: regionKey, content: preserved }],
         })
         void (async () => {
           try {
@@ -2476,7 +2481,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         }
       })()
     },
-    [document.id, document.html_content, reloadDoc],
+    [document.id, document.html_content, regionsMap, reloadDoc],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
