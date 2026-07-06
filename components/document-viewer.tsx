@@ -102,6 +102,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
+import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import {
   Dialog,
   DialogContent,
@@ -4475,11 +4476,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   setShowExitSaveDialog(true)
                 }
               }}
-              className="flex items-center justify-center shrink-0 size-9 sm:size-10 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+              className="flex items-center justify-center shrink-0 rounded-full hover:bg-secondary transition-colors"
               title="Go to your documents"
               aria-label="Go to your documents"
             >
-              <FileText className="size-5 text-accent" />
+              <HtmlDocsLogo href="" size="sm" className="px-2 py-1" />
             </a>
 
             {/* Navigation pane toggle (tabs + outline) — placed beside the

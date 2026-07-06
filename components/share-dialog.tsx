@@ -376,10 +376,6 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
             </div>
           )}
 
-          {/* Social sharing buttons */}
-          {visibility !== 'private' && shareLink && (
-            <ShareSocial shareUrl={shareLink} documentTitle={documentTitle} />
-          )}
 
           {/* Divider between link sharing and email invitations */}
           {isOwner && visibility !== 'private' && (
@@ -476,6 +472,11 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                 ))}
               </div>
             </div>
+          )}
+
+          {/* Social sharing buttons */}
+          {visibility !== 'private' && shareLink && (
+            <ShareSocial shareUrl={shareLink} documentTitle={documentTitle} />
           )}
 
           {/* Not signed in message */}
