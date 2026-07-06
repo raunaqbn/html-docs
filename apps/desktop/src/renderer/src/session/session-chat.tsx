@@ -56,7 +56,17 @@ export function SessionChat({
           </p>
         )}
         {messages.map((m, i) => {
-          if (m.role === 'tool' || m.role === 'system') return null
+          if (m.role === 'tool') return null
+          if (m.role === 'system') {
+            return (
+              <div
+                key={i}
+                className="mb-2.5 whitespace-pre-wrap rounded-md border border-clay/30 bg-clay-soft/40 px-3 py-2 text-[11px] leading-relaxed text-ink-2"
+              >
+                {m.text}
+              </div>
+            )
+          }
           const isUser = m.role === 'user'
           return (
             <div key={i} className="mb-2.5">

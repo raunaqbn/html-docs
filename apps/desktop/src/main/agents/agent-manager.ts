@@ -204,11 +204,18 @@ export class AgentManager {
     this.processes.set(record.localId, proc)
     record.running = true
 
+    // Failures must be visible in the chat, not just swallowed: -p exits
+    // and error results (usage limits, bad --resume ids, auth) otherwise
+    // read as "the agent ignored me".
+    let stderrTail = ''
+    let sawAssistantText = false
+
     proc.onEvent((event) => {
       if (event.type === 'session-started') {
         record.sessionId = event.sessionId
         void this.persist(record)
       } else if (event.type === 'assistant-message') {
+        sawAssistantText = true
         record.messages.push({ role: 'assistant', text: event.text, ts: new Date().toISOString() })
         void this.persist(record)
       } else if (event.type === 'tool-use') {
@@ -222,11 +229,33 @@ export class AgentManager {
         void this.persist(record)
       } else if (event.type === 'turn-complete') {
         record.busy = false
+        if (event.isError && event.resultText) {
+          record.messages.push({
+            role: 'system',
+            text: event.resultText,
+            ts: new Date().toISOString(),
+          })
+        }
         void this.persist(record)
+      } else if (event.type === 'stderr') {
+        stderrTail = `${stderrTail}\n${event.text}`.slice(-600)
       } else if (event.type === 'exit') {
         record.running = false
         record.busy = false
         this.processes.delete(record.localId)
+        // An exit before any reply is a failure the user must see. The CLI
+        // sometimes exits 0 with the error only on stderr (e.g. resume of a
+        // locked session), so a clean code alone doesn't mean success.
+        if (!sawAssistantText && ((event.code ?? 0) !== 0 || stderrTail.trim())) {
+          record.messages.push({
+            role: 'system',
+            text:
+              `The agent process exited without replying.` +
+              (stderrTail.trim() ? `\n${stderrTail.trim()}` : ` (code ${event.code})`),
+            ts: new Date().toISOString(),
+          })
+          void this.persist(record)
+        }
       }
       this.emitter?.(record.localId, event)
     })

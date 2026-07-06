@@ -227,19 +227,20 @@ export function registerIpcHandlers(): void {
     toSummary(await agents.startDocChat(docId, model)),
   )
 
-  ipcMain.handle('agents:resumeDiscovered', async (_e, sessionId: string) =>
-    toSummary(
+  ipcMain.handle('agents:resumeDiscovered', async (_e, sessionId: string) => {
+    const found = (await agents.listDiscovered()).find((d) => d.sessionId === sessionId)
+    return toSummary(
       await agents.start({
         adapter: 'claude',
         // acceptEdits, not default: app sessions are non-interactive, so a
         // 'default' permission prompt can never be answered and every file
         // write gets blocked (agents then detour to /tmp).
         permissionMode: 'acceptEdits',
-        title: 'Resumed session',
+        title: found?.title ?? found?.preview.slice(0, 60) ?? 'Resumed session',
         resumeSessionId: sessionId,
       }),
-    ),
-  )
+    )
+  })
 
   ipcMain.handle('agents:send', async (_e, localId: string, text: string) =>
     agents.send(localId, text),

@@ -54,7 +54,10 @@ export const claudeAdapter: AgentAdapter = {
       '--permission-mode',
       opts.permissionMode,
     ]
-    if (opts.resumeSessionId) args.push('--resume', opts.resumeSessionId)
+    // --fork-session: branch a copy instead of erroring when the original
+    // session is still running (e.g. live in a terminal). -p resumes mint a
+    // new session id either way, so this only removes the running-lock.
+    if (opts.resumeSessionId) args.push('--resume', opts.resumeSessionId, '--fork-session')
     if (opts.model) args.push('--model', opts.model)
     if (opts.systemPromptAppend) args.push('--append-system-prompt', opts.systemPromptAppend)
 
