@@ -447,8 +447,26 @@ export class VaultManager {
         }
       }
 
-      await this.indexFile(relPath)
-      this.events?.onDocsListChanged(this.listDocs())
+      // A save that surfaces as 'add' rather than 'change' — an atomic
+      // temp→rename write, or macOS/chokidar coalescing a create+rewrite (the
+      // plan scaffold immediately overwritten by the agent's draft) into a
+      // single event — must still refresh an already-open doc. Route it
+      // through the external-change path so the open model reloads and
+      // onDocChanged fires; otherwise the editor/stage keeps rendering stale
+      // content (the scaffold) even though disk holds the new draft. Cancel
+      // any pending self-removal for this path so the reindex isn't undone.
+      const pending = this.pendingRemovals.get(relPath)
+      if (pending) {
+        clearTimeout(pending)
+        this.pendingRemovals.delete(relPath)
+      }
+      const isOpen = [...this.models.values()].some((m) => m.relPath === relPath)
+      if (isOpen) {
+        await this.applyExternalChange(relPath)
+      } else {
+        await this.indexFile(relPath)
+        this.events?.onDocsListChanged(this.listDocs())
+      }
     })().catch(() => {})
   }
 

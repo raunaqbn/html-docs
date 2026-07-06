@@ -9,6 +9,21 @@ import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { VaultManager } from './vault-manager'
 
+/** Directories a code-repo vault carries that must never be recursively
+ *  watched — they'd swamp chokidar's startup and starve real doc events. */
+const IGNORE_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  'out',
+  'coverage',
+  '.next',
+  '.turbo',
+  '.cache',
+  'target',
+  'vendor',
+])
+
 export class VaultWatcher {
   private watcher: FSWatcher | null = null
 
@@ -20,6 +35,11 @@ export class VaultWatcher {
       ignored: (p, stats) => {
         const base = path.basename(p)
         if (base.startsWith('.')) return true // .htmldocs, .git, dotfiles
+        // Heavy directories a repo vault carries: descending into them makes
+        // chokidar spend its startup building tens of thousands of watches
+        // (and on macOS drop or never deliver events for the few dirs we
+        // actually care about — plans/, debriefs/…). Prune them outright.
+        if (IGNORE_DIRS.has(base)) return true
         if (base.endsWith('.htmldocs-tmp~')) return true
         if (stats?.isFile() && !base.toLowerCase().endsWith('.html')) return true
         return false
@@ -47,11 +67,10 @@ export class VaultWatcher {
     })
 
     this.watcher.on('add', (abs) => {
-      const relPath = rel(abs)
-      // Our own atomic-rename writes surface as 'add' on some platforms;
-      // the hash check inside applyExternalChange path handles dedupe via
-      // handleFileAdded being index-only (no model clobber).
-      this.vault.handleFileAdded(relPath)
+      // On macOS a save often surfaces as 'add' (atomic rename, or a
+      // create+rewrite coalesced by awaitWriteFinish). handleFileAdded now
+      // reloads an already-open doc for external adds, not just re-indexes.
+      this.vault.handleFileAdded(rel(abs))
     })
 
     this.watcher.on('unlink', (abs) => {
