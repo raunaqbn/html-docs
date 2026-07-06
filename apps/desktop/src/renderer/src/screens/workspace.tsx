@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Cloud, FileText, FolderSync, Radar } from 'lucide-react'
+import { Cloud, FileText, FolderSync, Radar, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { EditorScreen } from '../editor/editor-screen'
 import { CloudScreen } from './cloud'
@@ -141,18 +141,30 @@ export function Workspace({
                   </div>
                 )}
                 {items.map((doc) => (
-                  <button
-                    key={doc.docId}
-                    onClick={() => setActiveDocId(doc.docId)}
-                    className={`block w-full truncate rounded-md px-2 py-1.5 text-left text-sm ${
-                      doc.docId === activeDocId
-                        ? 'bg-clay-soft font-medium text-ink'
-                        : 'text-ink-2 hover:bg-white/70'
-                    }`}
-                    title={doc.relPath}
-                  >
-                    {doc.title}
-                  </button>
+                  <div key={doc.docId} className="group flex items-center">
+                    <button
+                      onClick={() => setActiveDocId(doc.docId)}
+                      className={`min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left text-sm ${
+                        doc.docId === activeDocId
+                          ? 'bg-clay-soft font-medium text-ink'
+                          : 'text-ink-2 hover:bg-white/70'
+                      }`}
+                      title={doc.relPath}
+                    >
+                      {doc.title}
+                    </button>
+                    <button
+                      title={`Delete ${doc.relPath}`}
+                      className="hidden shrink-0 rounded p-1 text-ink-3 hover:bg-white/70 hover:text-clay group-hover:block"
+                      onClick={() => {
+                        if (confirm(`Delete "${doc.title}"? This permanently deletes ${doc.relPath}.`)) {
+                          void window.htmldocs.vault.deleteDoc(doc.docId)
+                        }
+                      }}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
                 ))}
               </div>
             ))}

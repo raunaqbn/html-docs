@@ -12,6 +12,7 @@ import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { FleetSessionSummary, StageContent } from '../../shared/ipc-contract'
 import type { AgentManager } from './agent-manager'
+import { discoverClaudeSessions } from './discovery'
 import { cwdSlug } from './transcript-mirror'
 
 /** Transcript writes stop while a session waits for input; newer than this
@@ -101,11 +102,22 @@ export class FleetService {
 
   async list(): Promise<FleetSessionSummary[]> {
     if (!this.vaultRoot) return []
-    const [appSessions, discovered, canvasFleet] = await Promise.all([
+    const [appSessions, allDiscovered, canvasFleet] = await Promise.all([
       this.agents.listSessions(),
-      this.agents.listDiscovered(),
+      discoverClaudeSessions(this.vaultRoot),
       this.readCanvasFleet(),
     ])
+
+    // Dedupe policy for Mission Control: hide a terminal session only while
+    // a RUNNING app record is that same conversation (sessionId match). A
+    // fork is a copy — the original stays independent in the terminal and
+    // keeps its card — and stopped app records are historical copies that
+    // must never hide anything (a resumed-but-never-messaged record keeps
+    // the original's sessionId forever).
+    const appIds = new Set(
+      appSessions.filter((s) => s.running).map((s) => s.sessionId).filter(Boolean) as string[],
+    )
+    const discovered = allDiscovered.filter((d) => !appIds.has(d.sessionId))
 
     const out: FleetSessionSummary[] = []
 

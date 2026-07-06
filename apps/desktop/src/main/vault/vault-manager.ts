@@ -32,6 +32,13 @@ import {
 import { createVersion } from '../store/versions-store'
 
 const SKIP_DIRS = new Set(['.htmldocs', 'node_modules', '.git'])
+
+/** Markers that the vault root is a code repository rather than a pure
+ *  document folder. In repo vaults only DOC_DIRS (plus root-level .html)
+ *  are indexed — otherwise app source like src/renderer/index.html shows
+ *  up as a "document" and deleting it deletes source code. */
+const REPO_MARKERS = ['package.json', 'pnpm-workspace.yaml', 'Cargo.toml', 'go.mod', 'pyproject.toml']
+const DOC_DIRS = new Set(['plans', 'debriefs', 'cloud', 'docs'])
 const WRITE_DEBOUNCE_MS = 1000
 const VERSION_IDLE_MS = 30_000
 
@@ -86,18 +93,34 @@ export class VaultManager {
     return { path: rootPath, docCount: this.metaCache.size }
   }
 
+  /** True when the open vault is a code repository (see REPO_MARKERS). */
+  isRepoVault = false
+
   async rescan(): Promise<VaultDocMeta[]> {
     if (!this.root) throw new Error('No vault open')
     this.index.clear()
     this.metaCache.clear()
 
-    const walk = async (dir: string): Promise<void> => {
+    this.isRepoVault = (
+      await Promise.all(
+        REPO_MARKERS.map((m) =>
+          fs.access(path.join(this.root!, m)).then(
+            () => true,
+            () => false,
+          ),
+        ),
+      )
+    ).some(Boolean)
+
+    const walk = async (dir: string, isRoot: boolean): Promise<void> => {
       const entries = await fs.readdir(dir, { withFileTypes: true })
       for (const entry of entries) {
         if (entry.isDirectory()) {
-          if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.')) {
-            await walk(path.join(dir, entry.name))
-          }
+          if (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.')) continue
+          // Repo vaults: recurse only into document folders, so source
+          // HTML (src/renderer/index.html…) never becomes a "document".
+          if (this.isRepoVault && isRoot && !DOC_DIRS.has(entry.name)) continue
+          await walk(path.join(dir, entry.name), false)
           continue
         }
         if (!entry.name.toLowerCase().endsWith('.html')) continue
@@ -110,7 +133,7 @@ export class VaultManager {
         }
       }
     }
-    await walk(this.root)
+    await walk(this.root, true)
     return this.listDocs()
   }
 
@@ -352,8 +375,18 @@ export class VaultManager {
 
   // ── External changes (fed by the watcher) ───────────────────────────
 
+  /** Whether a relPath is eligible to be a document under the current
+   *  vault policy (repo vaults index only root-level .html + DOC_DIRS). */
+  isIndexablePath(relPath: string): boolean {
+    if (!relPath.toLowerCase().endsWith('.html')) return false
+    if (!this.isRepoVault) return true
+    const top = relPath.split('/')[0]
+    return !relPath.includes('/') || DOC_DIRS.has(top)
+  }
+
   async applyExternalChange(relPath: string): Promise<void> {
     if (!this.root) return
+    if (!this.isIndexablePath(relPath)) return
     const previous = this.metaCache.get(relPath)
     let meta: VaultDocMeta
     try {
@@ -384,6 +417,7 @@ export class VaultManager {
   private pendingRemovals = new Map<string, NodeJS.Timeout>()
 
   handleFileAdded(relPath: string): void {
+    if (!this.isIndexablePath(relPath)) return
     void (async () => {
       const abs = path.join(this.root!, relPath)
       const raw = await fs.readFile(abs, 'utf8')

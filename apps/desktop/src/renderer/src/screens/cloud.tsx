@@ -20,6 +20,7 @@ export function CloudScreen({
 }) {
   const [hasKey, setHasKey] = useState<boolean | null>(null)
   const [keyInput, setKeyInput] = useState('')
+  const [showKeyForm, setShowKeyForm] = useState(false)
   const [docs, setDocs] = useState<CloudDocViewSummary[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -31,9 +32,16 @@ export function CloudScreen({
     try {
       const ok = await window.htmldocs.sync.hasApiKey()
       setHasKey(ok)
-      if (ok) setDocs(await window.htmldocs.sync.list())
+      if (ok) {
+        setDocs(await window.htmldocs.sync.list())
+        setShowKeyForm(false)
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      const msg = e instanceof Error ? e.message : String(e)
+      setError(msg)
+      // A stored-but-rejected key is a dead end without re-entry: surface
+      // the key form so the user can paste a fresh one.
+      if (/401|403|invalid|revoked/i.test(msg)) setShowKeyForm(true)
     } finally {
       setLoading(false)
     }
@@ -62,6 +70,15 @@ export function CloudScreen({
         <Cloud size={15} className="text-accent" />
         <h1 className="text-sm font-semibold">Cloud — html-docs.com</h1>
         <div className="flex-1" />
+        {hasKey && (
+          <button
+            title="Replace API key"
+            onClick={() => setShowKeyForm((v) => !v)}
+            className="rounded-md p-1.5 hover:bg-muted"
+          >
+            <KeyRound size={14} />
+          </button>
+        )}
         <button
           title="Refresh"
           onClick={() => void refresh()}
@@ -75,14 +92,16 @@ export function CloudScreen({
       </header>
 
       <div className="flex-1 overflow-y-auto p-6">
-        {hasKey === false && (
-          <div className="mx-auto max-w-md rounded-lg border border-border bg-card p-4">
+        {(hasKey === false || showKeyForm) && (
+          <div className="mx-auto mb-4 max-w-md rounded-lg border border-border bg-card p-4">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-              <KeyRound size={14} /> Connect your account
+              <KeyRound size={14} />{' '}
+              {hasKey ? 'Replace your API key' : 'Connect your account'}
             </div>
             <p className="mb-3 text-xs text-muted-foreground">
-              Paste an API key (hdk_…) from html-docs.com → Settings →
-              Developers. It's stored encrypted on this machine.
+              {hasKey
+                ? 'The stored key was rejected (invalid or revoked). Generate a new API key at html-docs.com → Settings → Developers and paste it here.'
+                : "Paste an API key (hdk_…) from html-docs.com → Settings → Developers. It's stored encrypted on this machine."}
             </p>
             <div className="flex gap-2">
               <input
@@ -94,11 +113,12 @@ export function CloudScreen({
               <button
                 disabled={!keyInput.trim().startsWith('hdk_')}
                 className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
-                onClick={() =>
+                onClick={() => {
+                  setKeyInput('')
                   void window.htmldocs.sync.setApiKey(keyInput.trim()).then(refresh)
-                }
+                }}
               >
-                Connect
+                {hasKey ? 'Replace' : 'Connect'}
               </button>
             </div>
           </div>

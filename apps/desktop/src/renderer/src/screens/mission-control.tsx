@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, TerminalSquare, Bot, Sparkles } from 'lucide-react'
+import { ExternalLink, TerminalSquare, Bot, Sparkles, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, SessionSummary } from '../../../shared/ipc-contract'
 
 /** Sessions idle longer than this are tucked behind "Show older". */
@@ -189,6 +189,21 @@ export function MissionControl({
                 </span>
               )}
               <span>{timeAgo(s.updatedAtMs)}</span>
+              {s.origin === 'app' && s.status !== 'working' && s.localId && (
+                <span
+                  role="button"
+                  title="Delete this session record"
+                  className="hidden text-ink-3 hover:text-clay group-hover:inline-flex"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (confirm(`Delete session "${s.title}"? This removes its local record.`)) {
+                      void window.htmldocs.agents.remove(s.localId!).then(refresh)
+                    }
+                  }}
+                >
+                  <Trash2 size={11} />
+                </span>
+              )}
             </div>
           </button>
         ))}
