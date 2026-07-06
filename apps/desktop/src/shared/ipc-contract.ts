@@ -171,7 +171,11 @@ export interface HtmlDocsApi {
   }
   debug: {
     /** Smoke-test flags wired from env vars; all falsy in normal runs. */
-    flags(): Promise<{ autoOpenFirstDoc: boolean; autoOpenSession: string | null }>
+    flags(): Promise<{
+      autoOpenFirstDoc: boolean
+      autoOpenSession: string | null
+      stageDocRelPath: string | null
+    }>
   }
 }
 

@@ -187,6 +187,26 @@ export function SessionDetail({
           ? (text: string) => window.htmldocs.agents.send(session.localId!, text)
           : undefined
 
+  const approvePlan = useCallback(() => {
+    if (!appSession || appSession.planSubmitted) return
+    void window.htmldocs.agents
+      .submitPlan(appSession.localId)
+      .then(() => window.htmldocs.agents.get(appSession.localId).then(setAppSession))
+  }, [appSession])
+
+  // Generative-UI buttons the agent embeds in the plan doc.
+  const handleStageAction = useCallback(
+    ({ action, text }: { action: string; text: string }) => {
+      if (isTerminal || !appSession) return
+      if (action === 'approve') {
+        if (confirm('Approve the plan? The agent starts executing it.')) approvePlan()
+      } else if ((action === 'message' || action === 'refine') && text.trim()) {
+        void window.htmldocs.agents.send(appSession.localId, text.trim())
+      }
+    },
+    [isTerminal, appSession, approvePlan],
+  )
+
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* Dark topbar */}
@@ -235,11 +255,7 @@ export function SessionDetail({
           <button
             title="Approve the plan — the agent leaves plan mode and executes it"
             onClick={() => {
-              if (confirm('Approve the plan? The agent starts executing it.')) {
-                void window.htmldocs.agents
-                  .submitPlan(appSession.localId)
-                  .then(() => window.htmldocs.agents.get(appSession.localId).then(setAppSession))
-              }
+              if (confirm('Approve the plan? The agent starts executing it.')) approvePlan()
             }}
             className="rounded bg-clay px-2.5 py-1 text-[10.5px] font-bold text-white hover:opacity-90"
           >
@@ -303,6 +319,7 @@ export function SessionDetail({
               planMarkdown={mirror?.planMarkdown ?? null}
               docHtml={stageDocHtml}
               docLabel={appSession?.kind === 'plan' && !appSession.planSubmitted ? 'Plan — under review' : 'Deliverable'}
+              onAction={handleStageAction}
             />
           </div>
           <div className="h-36 shrink-0 border-t border-hairline bg-surface px-4 py-2.5">

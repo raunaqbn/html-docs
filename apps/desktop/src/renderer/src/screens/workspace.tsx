@@ -5,6 +5,7 @@ import { EditorScreen } from '../editor/editor-screen'
 import { CloudScreen } from './cloud'
 import { MissionControl, toFleetCard } from './mission-control'
 import { SessionDetail } from './session-detail'
+import { StagePanel, type StageAction } from '../session/stage-panel'
 
 type Mode =
   | { view: 'mission' }
@@ -36,6 +37,7 @@ export function Workspace({
 }) {
   const [mode, setMode] = useState<Mode>({ view: 'mission' })
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
+  const [debugStageHtml, setDebugStageHtml] = useState<string | null>(null)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -53,6 +55,17 @@ export function Workspace({
             ? fleet[0]
             : fleet.find((f) => f.sessionId === flags.autoOpenSession)
         if (target) setMode({ view: 'session', session: target })
+      }
+      if (flags.stageDocRelPath) {
+        const meta = docs.find((d) => d.relPath === flags.stageDocRelPath)
+        if (meta) {
+          const doc = await window.htmldocs.vault.readDoc(meta.docId)
+          const html = doc.shellHtml.replace(
+            /\{\{(region-[a-z0-9-]+)\}\}/g,
+            (_m, key: string) => doc.regions[key] ?? '',
+          )
+          setDebugStageHtml(html)
+        }
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,6 +110,21 @@ export function Workspace({
       >
         {icon}
       </button>
+    )
+  }
+
+  // Debug: render a plan doc straight into the stage (verifies generative UI).
+  if (debugStageHtml !== null) {
+    return (
+      <div className="h-screen bg-white">
+        <StagePanel
+          stage={null}
+          planMarkdown={null}
+          docHtml={debugStageHtml}
+          docLabel="Plan — under review"
+          onAction={(a: StageAction) => console.log('stage action:', a)}
+        />
+      </div>
     )
   }
 

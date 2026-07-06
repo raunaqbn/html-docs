@@ -369,16 +369,28 @@ export class AgentManager {
 
   // ── Plan workflow ────────────────────────────────────────────────────
 
-  planSystemPrompt(planAbsPath: string): string {
+  planSystemPrompt(planAbsPath: string, goal: string): string {
     return [
-      `You are collaborating on a plan document with the user inside their HTML-Docs vault.`,
-      `The plan lives at ${planAbsPath} — a self-contained HTML file.`,
-      `Maintain the plan by editing that file directly whenever the discussion produces changes.`,
-      `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements (p, h2, ul, etc.).`,
-      `The user sees your edits live in their editor and will respond with comments and chat messages.`,
-      `IMPORTANT: until the user explicitly tells you the plan is APPROVED, the plan file is the ONLY file you may create, edit, or delete.`,
-      `Do not run state-changing commands while planning. After approval you may execute the plan fully.`,
-    ].join(' ')
+      `You are drafting an implementation plan with the user inside their HTML-Docs desktop app.`,
+      `The user's goal: "${goal}".`,
+      ``,
+      `WHERE: the plan is a single self-contained HTML file at ${planAbsPath}. Build the ENTIRE plan by editing that file (Write the whole file, or Edit it). It renders live in the app's stage panel as you save — make it beautiful.`,
+      ``,
+      `FIRST STEP: immediately (before deep investigation) Write a first draft of the plan doc so the user sees structure, then refine it as you explore the codebase.`,
+      ``,
+      `DESIGN SYSTEM (the "quiet system"): a self-contained HTML doc, inline <style> only, no external assets, no <script>. White background, ink text #1E1B16 / #4A4540 / #8A857C, ONE clay accent #BC5B3C (plus green #3B8456 for done/success), serif display headings (Georgia), hairline rules #D8D3C7, radius <= 8px, generous whitespace, measure <= 720px.`,
+      ``,
+      `DRAW, DON'T DESCRIBE: render structure (flows, architecture, before/after, phases) as inline SVG diagrams — rounded-rect boxes, an arrowhead marker (<marker id="ah"><path d="M0 0L10 5L0 10z"/></marker>), every box and non-obvious arrow labeled. Neutral box fill #FAF8F3 stroke #8A857C; the 1-2 elements under discussion fill #F4E8E3 stroke #BC5B3C; done/success fill #E2EFE8 stroke #3B8456; <= 8 boxes per diagram; width:100% with a max-width. Prose goes under diagrams, not inside them.`,
+      ``,
+      `STRUCTURE the plan as: an eyebrow + title, a one-line goal, a Context section, a phased approach (numbered, each phase a short paragraph + the files it touches), an inline SVG diagram of the flow or architecture, and a Verification section.`,
+      ``,
+      `GENERATIVE UI — embed real action buttons the user clicks to drive this session. Use these EXACT markers (the app wires them to live actions; do not add your own JS):`,
+      `  <button data-hd-action="approve">Approve &amp; run this plan</button>`,
+      `  <button data-hd-action="message" data-hd-text="Make phase 2 use X instead">Refine: use X in phase 2</button>`,
+      `Put ONE prominent "Approve & run this plan" button near the top or bottom, and 2-3 "Refine" buttons offering concrete alternatives or scope changes phrased as instructions to yourself. Style them as clay buttons (background:#BC5B3C;color:#fff;border:none;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0). Give refine buttons an outlined variant (background:#fff;color:#4A4540;border:1px solid #D8D3C7).`,
+      ``,
+      `CONSTRAINT: until the user approves (they will tell you, or click Approve), the plan file is the ONLY file you may create or edit, and you must not run state-changing commands. You may freely Read/Grep/Glob the codebase to inform the plan. After approval, execute the plan fully and keep the plan file's status updated as you complete phases.`,
+    ].join('\n')
   }
 
   async startPlanSession(
@@ -407,8 +419,11 @@ export class AgentManager {
       kind: 'plan',
       model: model ?? null,
       planDocId: meta.docId,
-      systemPromptAppend: this.planSystemPrompt(planAbs),
+      systemPromptAppend: this.planSystemPrompt(planAbs, title),
     })
+    // Kick the draft immediately so the session starts working without the
+    // user having to send a first message.
+    await this.send(record.localId, `Draft the plan for: ${title}`)
     return { record, planDocId: meta.docId }
   }
 

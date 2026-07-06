@@ -1,7 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { StageContent } from '../../../shared/ipc-contract'
+
+export type StageAction = { action: string; text: string }
 
 /**
  * The deliverable hero. Sources, best first:
@@ -16,18 +18,27 @@ export function StagePanel({
   planMarkdown,
   docHtml,
   docLabel,
+  onAction,
 }: {
   stage: StageContent | null
   planMarkdown: string | null
   /** Full vault-doc HTML (in-app sessions' plans/debriefs) — rendered as-is. */
   docHtml?: string | null
   docLabel?: string
+  /** Fired when the user clicks a generative-UI button (data-hd-action). */
+  onAction?: (a: StageAction) => void
 }) {
   if (docHtml) {
-    return <StageFrame html={docHtml} fullDocument label={docLabel ?? 'Deliverable'} />
+    return <StageFrame html={docHtml} fullDocument label={docLabel ?? 'Deliverable'} onAction={onAction} />
   }
   if (stage?.html) {
-    return <StageFrame html={stage.html} label={stage.source === 'debrief' ? 'Debrief' : 'Deliverable'} />
+    return (
+      <StageFrame
+        html={stage.html}
+        label={stage.source === 'debrief' ? 'Debrief' : 'Deliverable'}
+        onAction={onAction}
+      />
+    )
   }
   if (planMarkdown) {
     return (
@@ -88,32 +99,70 @@ const STAGE_SHELL_CSS = `
   .cv-stack .cv-fbox{display:inline-block}
 `
 
+/** Injected into the stage iframe: turns data-hd-action button clicks into
+ *  postMessages to the parent, and gives those buttons a default clay look.
+ *  Runs under sandbox="allow-scripts" WITHOUT allow-same-origin, so it can
+ *  only postMessage — it cannot touch the app's DOM, storage, or cookies. */
+const STAGE_BRIDGE = `<style>
+  [data-hd-action]{background:#BC5B3C;color:#fff;border:none;border-radius:6px;
+    padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
+  [data-hd-action="message"],[data-hd-action="refine"]{background:#fff;color:#4A4540;border:1px solid #D8D3C7}
+  [data-hd-action]:hover{filter:brightness(0.96)}
+</style>
+<script>
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-hd-action]');
+    if(!b)return;
+    e.preventDefault();
+    parent.postMessage({source:'hd-stage',action:b.getAttribute('data-hd-action'),
+      text:b.getAttribute('data-hd-text')||''},'*');
+  });
+</script>`
+
 function StageFrame({
   html,
   label,
   fullDocument = false,
+  onAction,
 }: {
   html: string
   label: string
   /** True when html is already a complete document (vault docs). */
   fullDocument?: boolean
+  onAction?: (a: StageAction) => void
 }) {
-  const srcDoc = useMemo(
-    () =>
-      fullDocument
-        ? html
-        : `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${STAGE_SHELL_CSS}</style></head><body>${html}</body></html>`,
-    [html, fullDocument],
-  )
+  const srcDoc = useMemo(() => {
+    const body = fullDocument
+      ? html
+      : `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${STAGE_SHELL_CSS}</style></head><body>${html}</body></html>`
+    // Append the bridge so data-hd-action buttons work regardless of source.
+    return body.includes('</body>')
+      ? body.replace('</body>', `${STAGE_BRIDGE}</body>`)
+      : body + STAGE_BRIDGE
+  }, [html, fullDocument])
+
+  const onActionRef = useRef(onAction)
+  onActionRef.current = onAction
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      const d = e.data
+      if (d && d.source === 'hd-stage' && typeof d.action === 'string') {
+        onActionRef.current?.({ action: d.action, text: typeof d.text === 'string' ? d.text : '' })
+      }
+    }
+    window.addEventListener('message', handler)
+    return () => window.removeEventListener('message', handler)
+  }, [])
+
   return (
     <div className="flex h-full flex-col">
       <p className="px-6 pt-4 text-[9.5px] font-bold uppercase tracking-[0.15em] text-clay">
         {label}
       </p>
       <iframe
-        // sandbox with no allowances: scripts, forms, and navigation are all
-        // blocked — agent-authored HTML renders as inert content.
-        sandbox=""
+        // allow-scripts only (no allow-same-origin): the injected bridge can
+        // postMessage to us but is otherwise fully isolated from the app.
+        sandbox="allow-scripts"
         srcDoc={srcDoc}
         title="Session deliverable"
         className="min-h-0 w-full flex-1 border-0"

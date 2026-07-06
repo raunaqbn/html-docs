@@ -57,6 +57,8 @@ export function MissionControl({
   const [showStale, setShowStale] = useState(false)
   const [starting, setStarting] = useState(false)
   const [model, setModel] = useState<string | null>(null)
+  /** null = form closed; string = the goal being typed. */
+  const [planGoal, setPlanGoal] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
     void window.htmldocs.agents.fleetList().then(setFleet)
@@ -75,23 +77,22 @@ export function MissionControl({
     }
   }, [refresh])
 
-  // One button, one meaning: start a session that plans first (the
-  // deliverable prompt makes it write plans/ + todos). acceptEdits because
-  // app sessions are non-interactive — 'default' would block every file
-  // write behind a permission prompt nobody can answer.
-  const startSession = useCallback(async () => {
-    setStarting(true)
-    try {
-      const session = await window.htmldocs.agents.start({
-        adapter: 'claude',
-        permissionMode: 'acceptEdits',
-        model,
-      })
-      onOpenSession(toFleetCard(session))
-    } finally {
-      setStarting(false)
-    }
-  }, [onOpenSession, model])
+  // New plan spawns a plan session bound to a plans/<slug>.html doc: the
+  // agent drafts a beautiful, diagrammed plan there (rendered in the stage
+  // with live Approve/Refine buttons), then executes on approval.
+  const startPlan = useCallback(
+    async (goal: string) => {
+      setStarting(true)
+      try {
+        const { session } = await window.htmldocs.agents.startPlan(goal, model)
+        setPlanGoal(null)
+        onOpenSession(toFleetCard(session))
+      } finally {
+        setStarting(false)
+      }
+    },
+    [onOpenSession, model],
+  )
 
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
   const byTab = (fleet ?? []).filter((s) => tab === 'all' || s.origin === tab)
@@ -131,28 +132,13 @@ export function MissionControl({
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div className="flex items-stretch overflow-hidden rounded-md bg-clay text-white">
-            <button
-              disabled={starting}
-              onClick={() => void startSession()}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold hover:bg-clay/90 disabled:opacity-40"
-            >
-              <Sparkles size={12} /> {starting ? 'Starting…' : 'New plan'}
-            </button>
-            <select
-              value={model ?? ''}
-              onChange={(e) => setModel(e.target.value || null)}
-              title="Model for new sessions"
-              disabled={starting}
-              className="border-l border-white/25 bg-clay py-1.5 pl-2 pr-1 text-[11px] font-medium text-white/90 outline-none hover:bg-clay/90 disabled:opacity-40"
-            >
-              {MODELS.map((m) => (
-                <option key={m.label} value={m.value ?? ''} className="text-ink">
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <button
+            disabled={starting}
+            onClick={() => setPlanGoal((g) => (g === null ? '' : null))}
+            className="flex items-center gap-1.5 rounded-md bg-clay px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
+          >
+            <Sparkles size={12} /> New plan
+          </button>
           <div className="mx-1 h-5 w-px bg-hairline" />
           {tabButton('all', 'All', (fleet ?? []).length)}
           {tabButton('app', 'From app', (fleet ?? []).filter((s) => s.origin === 'app').length)}
@@ -162,6 +148,51 @@ export function MissionControl({
             (fleet ?? []).filter((s) => s.origin === 'terminal').length,
           )}
         </div>
+
+        {planGoal !== null && (
+          <div className="mt-3 rounded-lg border border-hairline bg-white p-3 shadow-[0_2px_12px_rgba(30,27,22,0.05)]">
+            <textarea
+              autoFocus
+              value={planGoal}
+              onChange={(e) => setPlanGoal(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && planGoal.trim() && !starting)
+                  void startPlan(planGoal.trim())
+                if (e.key === 'Escape') setPlanGoal(null)
+              }}
+              placeholder="What should this plan accomplish? e.g. Test and fix the Google-Docs-style editor canvas issues"
+              className="h-16 w-full resize-none rounded-md border border-hairline bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-clay"
+            />
+            <div className="mt-2 flex items-center gap-2">
+              <select
+                value={model ?? ''}
+                onChange={(e) => setModel(e.target.value || null)}
+                title="Model for this plan"
+                className="rounded-md border border-hairline bg-white px-2 py-1 text-[11px] font-medium text-ink-2 outline-none"
+              >
+                {MODELS.map((m) => (
+                  <option key={m.label} value={m.value ?? ''}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+              <div className="flex-1" />
+              <button
+                onClick={() => setPlanGoal(null)}
+                className="rounded-md px-2.5 py-1 text-[11px] text-ink-3 hover:bg-surface"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={!planGoal.trim() || starting}
+                onClick={() => void startPlan(planGoal.trim())}
+                className="rounded-md bg-clay px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+              >
+                {starting ? 'Starting…' : 'Draft plan ▸'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mx-auto grid max-w-5xl grid-cols-1 gap-4 px-8 md:grid-cols-2 xl:grid-cols-3">
