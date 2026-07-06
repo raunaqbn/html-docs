@@ -11,6 +11,7 @@ import {
   FolderInput,
   List,
   LayoutGrid,
+  X as XIcon,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { EditableTitle } from '@/components/editable-title'
@@ -19,6 +20,7 @@ import { MoveToFolderDialog } from '@/components/folders/move-to-folder-dialog'
 import {
   deleteDocument,
   updateDocumentTitle,
+  removeSharedDocument,
 } from '@/lib/actions/documents'
 import { moveDocumentToFolder } from '@/lib/actions/folders'
 import type { Document } from '@/lib/types'
@@ -37,15 +39,21 @@ interface DocumentsListProps {
   initialDocuments: Document[]
   /** Show a "Move to folder" action per row (dashboard/folder views). */
   enableMove?: boolean
+  /** "Shared with me" mode: rows link to share URLs, actions are
+   *  limited to "remove from shared" instead of rename/delete/move. */
+  sharedMode?: boolean
+  /** Eyebrow text above the list. Defaults to "Pick up where you left off". */
+  eyebrow?: string
 }
 
-export function DocumentsList({ initialDocuments, enableMove = false }: DocumentsListProps) {
+export function DocumentsList({ initialDocuments, enableMove = false, sharedMode = false, eyebrow }: DocumentsListProps) {
   const router = useRouter()
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
   const [moveTarget, setMoveTarget] = useState<Document | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
 
   const filteredDocuments = useMemo(() => {
@@ -88,11 +96,26 @@ export function DocumentsList({ initialDocuments, enableMove = false }: Document
     }
   }
 
+  /** Remove a doc from "Shared with me" (does not revoke access). */
+  const handleRemoveShared = async (doc: Document) => {
+    setRemovingId(doc.id)
+    const previous = documents
+    setDocuments((prev) => prev.filter((d) => d.id !== doc.id))
+    try {
+      await removeSharedDocument(doc.id)
+    } catch {
+      setDocuments(previous)
+      toast.error("Couldn't remove from Shared with me")
+    } finally {
+      setRemovingId(null)
+    }
+  }
+
   return (
     <div className="space-y-4">
       {/* Header bar: eyebrow, view toggle, search */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-        <p className="eyebrow">Pick up where you left off</p>
+        <p className="eyebrow">{eyebrow ?? 'Pick up where you left off'}</p>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           {/* View mode toggle */}
@@ -143,11 +166,15 @@ export function DocumentsList({ initialDocuments, enableMove = false }: Document
             <FileText className="size-8 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-medium mb-2">
-            {documents.length === 0 ? 'No pages yet' : 'No results found'}
+            {documents.length === 0
+              ? (sharedMode ? 'Nothing shared with you yet' : 'No pages yet')
+              : 'No results found'}
           </h3>
           <p className="text-sm text-muted-foreground">
             {documents.length === 0
-              ? 'Use the buttons above to create or import a page.'
+              ? (sharedMode
+                  ? 'Files that teammates share with you will show up here.'
+                  : 'Use the buttons above to create or import a page.')
               : 'Try a different search query.'}
           </p>
         </div>
@@ -159,9 +186,12 @@ export function DocumentsList({ initialDocuments, enableMove = false }: Document
               key={doc.id}
               doc={doc}
               isDeleting={deletingId === doc.id}
-              onRename={(next) => handleRename(doc, next)}
-              onDelete={() => setDeleteTarget({ id: doc.id, title: doc.title })}
-              onMove={enableMove ? () => setMoveTarget(doc) : undefined}
+              onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
+              onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
+              onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
+              onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
+              isRemoving={removingId === doc.id}
+              href={sharedMode ? shareHref(doc) : undefined}
             />
           ))}
         </div>
@@ -173,9 +203,12 @@ export function DocumentsList({ initialDocuments, enableMove = false }: Document
               key={doc.id}
               doc={doc}
               isDeleting={deletingId === doc.id}
-              onRename={(next) => handleRename(doc, next)}
-              onDelete={() => setDeleteTarget({ id: doc.id, title: doc.title })}
-              onMove={enableMove ? () => setMoveTarget(doc) : undefined}
+              onRename={sharedMode ? undefined : (next) => handleRename(doc, next)}
+              onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
+              onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
+              onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
+              isRemoving={removingId === doc.id}
+              href={sharedMode ? shareHref(doc) : undefined}
             />
           ))}
         </div>
@@ -235,6 +268,19 @@ export function DocumentsList({ initialDocuments, enableMove = false }: Document
 /*  Shared helpers                                                     */
 /* ================================================================== */
 
+/**
+ * Build a working share link for a "Shared with me" row from the doc's
+ * current sharing fields. Prefer the clean /s/<code> link; fall back to
+ * the long /d/<id>?token=... form for docs that never got a code.
+ */
+function shareHref(doc: Document): string {
+  if (doc.share_code) return `/s/${doc.share_code}`
+  if (doc.visibility === 'unlisted' && doc.share_token) {
+    return `/d/${doc.id}?token=${encodeURIComponent(doc.share_token)}`
+  }
+  return `/d/${doc.id}`
+}
+
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
@@ -258,9 +304,14 @@ function iconColors(doc: Document) {
 interface DocumentRowProps {
   doc: Document
   isDeleting: boolean
-  onRename: (next: string) => Promise<void>
-  onDelete: () => void
+  onRename?: (next: string) => Promise<void>
+  onDelete?: () => void
   onMove?: () => void
+  /** "Remove from Shared with me" action — shared mode only. */
+  onRemoveShared?: () => void
+  isRemoving?: boolean
+  /** Override the default /documents/<id> href. */
+  href?: string
 }
 
 function DocumentRow({
@@ -269,6 +320,9 @@ function DocumentRow({
   onRename,
   onDelete,
   onMove,
+  onRemoveShared,
+  isRemoving,
+  href,
 }: DocumentRowProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
   const [editing, setEditing] = useState(false)
@@ -279,7 +333,7 @@ function DocumentRow({
       {/* Full-row anchor behind inline controls. Hidden during rename. */}
       {!editing && (
         <a
-          href={`/documents/${doc.id}`}
+          href={href ?? `/documents/${doc.id}`}
           target="_blank"
           rel="noopener"
           className="absolute inset-0 z-0"
@@ -311,6 +365,7 @@ function DocumentRow({
               onSave={onRename}
               onEditingChange={setEditing}
               editOnClick={false}
+              readOnly={!onRename}
               placeholder="Untitled"
               className="font-medium text-foreground truncate text-sm"
             />
@@ -345,24 +400,47 @@ function DocumentRow({
             <FolderInput className="size-3.5" />
           </button>
         )}
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            e.preventDefault()
-            titleRef.current?.startEditing()
-          }}
-          className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 cursor-pointer"
-          title="Rename page"
-        >
-          <Pencil className="size-3.5" />
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            e.preventDefault()
-            onDelete()
-          }}
-          disabled={isDeleting}
+        {onRename && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              titleRef.current?.startEditing()
+            }}
+            className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 cursor-pointer"
+            title="Rename page"
+          >
+            <Pencil className="size-3.5" />
+          </button>
+        )}
+        {onDelete && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onDelete()
+            }}
+            disabled={isDeleting}
+            className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
+            title="Delete page"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        )}
+        {onRemoveShared && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onRemoveShared()
+            }}
+            disabled={isRemoving}
+            className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
+            title="Remove from Shared with me"
+          >
+            <XIcon className="size-3.5" />
+          </button>
+        )}
           className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
           title="Delete page"
         >
@@ -380,9 +458,12 @@ function DocumentRow({
 interface DocumentTileProps {
   doc: Document
   isDeleting: boolean
-  onRename: (next: string) => Promise<void>
-  onDelete: () => void
+  onRename?: (next: string) => Promise<void>
+  onDelete?: () => void
   onMove?: () => void
+  onRemoveShared?: () => void
+  isRemoving?: boolean
+  href?: string
 }
 
 function DocumentTile({
@@ -391,6 +472,9 @@ function DocumentTile({
   onRename,
   onDelete,
   onMove,
+  onRemoveShared,
+  isRemoving,
+  href,
 }: DocumentTileProps) {
   const titleRef = useRef<{ startEditing: () => void } | null>(null)
   const [editing, setEditing] = useState(false)
@@ -401,7 +485,7 @@ function DocumentTile({
       {/* Full-card anchor behind everything. Hidden during rename. */}
       {!editing && (
         <a
-          href={`/documents/${doc.id}`}
+          href={href ?? `/documents/${doc.id}`}
           target="_blank"
           rel="noopener"
           className="absolute inset-0 z-0"
@@ -424,29 +508,47 @@ function DocumentTile({
             <FolderInput className="size-3.5" />
           </button>
         )}
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            e.preventDefault()
-            titleRef.current?.startEditing()
-          }}
-          className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer shadow-sm"
-          title="Rename page"
-        >
-          <Pencil className="size-3.5" />
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            e.preventDefault()
-            onDelete()
-          }}
-          disabled={isDeleting}
-          className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
-          title="Delete page"
-        >
-          <Trash2 className="size-3.5" />
-        </button>
+        {onRename && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              titleRef.current?.startEditing()
+            }}
+            className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer shadow-sm"
+            title="Rename page"
+          >
+            <Pencil className="size-3.5" />
+          </button>
+        )}
+        {onDelete && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onDelete()
+            }}
+            disabled={isDeleting}
+            className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+            title="Delete page"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        )}
+        {onRemoveShared && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onRemoveShared()
+            }}
+            disabled={isRemoving}
+            className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+            title="Remove from Shared with me"
+          >
+            <XIcon className="size-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Document preview — scaled-down iframe of the actual page content.
@@ -494,6 +596,7 @@ function DocumentTile({
                 onSave={onRename}
                 onEditingChange={setEditing}
                 editOnClick={false}
+                readOnly={!onRename}
                 placeholder="Untitled"
                 className="font-medium text-foreground truncate text-sm"
               />

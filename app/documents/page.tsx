@@ -17,7 +17,6 @@ import {
 } from '@/lib/actions/folders'
 import { DocumentsList } from '@/components/documents-list'
 import { PublishedSitesList } from '@/components/dashboard/published-sites'
-import { SharedDocumentsList } from '@/components/shared-documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { FolderBrowser } from '@/components/folders/folder-browser'
@@ -158,7 +157,7 @@ async function TabBody({ tab }: { tab: Tab }) {
           </div>
         )}
         {sharedDocuments.length > 0 && (
-          <SharedDocumentsList initialDocuments={sharedDocuments} />
+          <DocumentsList initialDocuments={sharedDocuments} sharedMode eyebrow="Shared with me" />
         )}
         {sharedFolders.length === 0 && sharedDocuments.length === 0 && (
           <div className="rounded-xl border border-border bg-card px-6 py-16 text-center">
