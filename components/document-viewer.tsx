@@ -52,6 +52,7 @@ import {
   commitSlashInsertAfter,
   commitSplitRegion,
   convertRegionType,
+  setRegionStyle,
   deleteDocumentAuthorized,
   deleteRegion,
   duplicateRegion,
@@ -2518,6 +2519,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })()
     },
     [document.id, document.html_content, regionsMap, reloadDoc],
+  )
+
+  // Persist block-level styles (align, indent) on a region's shell wrapper.
+  const handleSetRegionStyle = useCallback(
+    (regionKey: string, patch: Record<string, string | null>) => {
+      if (!regionKey) return
+      void (async () => {
+        const res = await setRegionStyle(document.id, regionKey, patch)
+        if (!res.ok) {
+          toast.error(`Couldn't apply: ${res.error}`)
+          return
+        }
+        reloadDoc(regionKey, {
+          newHtml: res.newHtml,
+          newRegions: [{ region_key: regionKey, content: regionsMap[regionKey] ?? '' }],
+        })
+      })()
+    },
+    [document.id, regionsMap, reloadDoc],
   )
 
   const handleDuplicateBlock = useCallback(async () => {
@@ -5047,6 +5067,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           <DocumentToolbar
             onZoomChange={setContentZoom}
             onSetBlockType={handleSetBlockType}
+            onSetRegionStyle={handleSetRegionStyle}
             onUndo={() => {
               // Try structural undo first (block split/delete/convert ops).
               // If none pending, dispatch native undo into the active region

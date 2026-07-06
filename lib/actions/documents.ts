@@ -4274,6 +4274,60 @@ export async function upgradeRegionToDivWrapper(
   }
 }
 
+/**
+ * Merge block-level inline styles onto a region's wrapper element in the SHELL
+ * (e.g. text-align for alignment, margin-left for indent). These live on the
+ * region element itself — NOT its innerHTML — so the normal per-region save
+ * (which persists only innerHTML) drops them. This writes them into the shell
+ * html_content so they survive reload. Pass a value of null to remove a prop.
+ */
+export async function setRegionStyle(
+  documentId: string,
+  regionKey: string,
+  patch: Record<string, string | null>,
+): Promise<{ ok: true; newHtml: string } | { ok: false; error: string }> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    // Fragment mode (isDocument=false) — do NOT wrap in <html>/<body>, which
+    // would corrupt the shell fragment + its {{region-xxx}} placeholders.
+    const $ = cheerio.load(html, undefined, false)
+    const el = $(`[data-editable-region="${regionKey}"]`).first()
+    if (!el.length) return { ok: false, error: 'Region not found' }
+
+    // Parse → merge → serialize the inline style.
+    const style: Record<string, string> = {}
+    for (const decl of (el.attr('style') || '').split(';')) {
+      const i = decl.indexOf(':')
+      if (i > 0) style[decl.slice(0, i).trim().toLowerCase()] = decl.slice(i + 1).trim()
+    }
+    for (const [k, v] of Object.entries(patch)) {
+      const key = k.trim().toLowerCase()
+      if (v === null || v === '') delete style[key]
+      else style[key] = v
+    }
+    const serialized = Object.entries(style)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('; ')
+    if (serialized) el.attr('style', serialized)
+    else el.removeAttr('style')
+
+    const newHtml = $.html()
+    const { error } = await admin
+      .from('documents')
+      .update({ html_content: newHtml, updated_at: new Date().toISOString() })
+      .eq('id', documentId)
+    if (error) return { ok: false, error: error.message }
+    await bustDocumentCache(documentId)
+    return { ok: true, newHtml }
+  } catch (error) {
+    console.error('[v0] setRegionStyle error:', error)
+    return { ok: false, error: (error as Error).message ?? 'Set style failed' }
+  }
+}
+
 export async function convertRegionType(
   documentId: string,
   regionKey: string,

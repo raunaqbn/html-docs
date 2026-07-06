@@ -148,14 +148,19 @@ interface DocumentToolbarProps {
     regionKey: string,
     blockTypeId: 'text' | 'h1' | 'h2' | 'h3' | 'bullet' | 'numbered' | 'quote' | 'code' | 'callout',
   ) => void
+  /** Persist block-level styles (text-align, margin-left) on the region's
+   *  wrapper in the shell. execCommand alignment/indent only touch the DOM and
+   *  are lost on reload because per-region save keeps only innerHTML. */
+  onSetRegionStyle?: (regionKey: string, patch: Record<string, string | null>) => void
 }
 
-export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }: DocumentToolbarProps) {
+export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, onSetRegionStyle }: DocumentToolbarProps) {
   // Track the most recently picked font so the trigger button reflects
   // the user's choice. We don't try to read the current selection's
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
   // label that resets when the user picks again.
   const [activeFontLabel, setActiveFontLabel] = useState<string>(DEFAULT_FONT_LABEL)
+  const [fontSizePx, setFontSizePx] = useState<number>(16)
   const [activeZoom, setActiveZoom] = useState<string>('100%')
   const [activeBlockLabel, setActiveBlockLabel] = useState<string>('Normal text')
   const [activeTextColor, setActiveTextColor] = useState<string>(DEFAULT_TEXT_COLOR)
@@ -446,6 +451,36 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
     return false
   }
 
+  // Persist a block-level style (align, indent) on the region wrapper via the
+  // shell. Returns true if handled. Falls back to execCommand otherwise.
+  const applyBlockStyle = (patch: Record<string, string | null>): boolean => {
+    const regionKey = savedSelectionRef.current?.regionElement?.getAttribute(
+      'data-editable-region',
+    )
+    if (onSetRegionStyle && regionKey) {
+      onSetRegionStyle(regionKey, patch)
+      return true
+    }
+    return false
+  }
+
+  // Current indent (px) read off the region wrapper's inline margin-left.
+  const currentIndentPx = (): number => {
+    const el = savedSelectionRef.current?.regionElement
+    const m = el ? parseInt(el.style.marginLeft || '0', 10) : 0
+    return Number.isFinite(m) ? m : 0
+  }
+
+  // Font size: apply as an inline style on the selection (persists in
+  // innerHTML), replacing the defunct execCommand('increase/decreaseFontSize').
+  const changeFontSize = (delta: number) => {
+    const next = Math.max(8, Math.min(96, fontSizePx + delta))
+    setFontSizePx(next)
+    if (!applyInlineStyle({ 'font-size': `${next}px` })) {
+      // no selection to style — the size still updates for the next typing run
+    }
+  }
+
   const applyBlockFormat = (label: string, value: string) => {
     // Prefer the region-preserving converter: execCommand('formatBlock')
     // replaces the block element and drops its data-editable-region +
@@ -606,17 +641,17 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
           <div className="flex items-center">
             <button
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleFormat('decreaseFontSize')}
+              onClick={() => changeFontSize(-1)}
               className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
             >
               −
             </button>
             <span className="px-2 py-1 text-sm min-w-[32px] text-center border border-border rounded bg-card text-foreground">
-              11
+              {fontSizePx}
             </span>
             <button
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleFormat('increaseFontSize')}
+              onClick={() => changeFontSize(1)}
               className="px-1.5 py-1 hover:bg-secondary rounded transition-colors text-sm text-foreground"
             >
               +
@@ -755,19 +790,19 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
         {/* Layout — alignment, indent, clear formatting; hidden on mobile */}
         <ToolbarDivider className="hidden sm:block self-stretch" />
         <ToolbarGroup label="layout" className="hidden sm:flex">
-          <ToolbarButton onClick={() => handleFormat('justifyLeft')} title="Align left">
+          <ToolbarButton onClick={() => { if (!applyBlockStyle({ 'text-align': null })) handleFormat('justifyLeft') }} title="Align left">
             <AlignLeft className="size-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => handleFormat('justifyCenter')} title="Align center">
+          <ToolbarButton onClick={() => { if (!applyBlockStyle({ 'text-align': 'center' })) handleFormat('justifyCenter') }} title="Align center">
             <AlignCenter className="size-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => handleFormat('justifyRight')} title="Align right">
+          <ToolbarButton onClick={() => { if (!applyBlockStyle({ 'text-align': 'right' })) handleFormat('justifyRight') }} title="Align right">
             <AlignRight className="size-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => handleFormat('outdent')} title="Decrease indent">
+          <ToolbarButton onClick={() => { const n = Math.max(0, currentIndentPx() - 40); if (!applyBlockStyle({ 'margin-left': n > 0 ? `${n}px` : null })) handleFormat('outdent') }} title="Decrease indent">
             <IndentDecrease className="size-4" />
           </ToolbarButton>
-          <ToolbarButton onClick={() => handleFormat('indent')} title="Increase indent">
+          <ToolbarButton onClick={() => { const n = Math.min(400, currentIndentPx() + 40); if (!applyBlockStyle({ 'margin-left': `${n}px` })) handleFormat('indent') }} title="Increase indent">
             <IndentIncrease className="size-4" />
           </ToolbarButton>
           <ToolbarButton onClick={() => handleFormat('removeFormat')} title="Clear formatting">
@@ -806,9 +841,9 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
             <section>
               <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Alignment</h4>
               <div className="grid grid-cols-4 gap-2">
-                <DrawerToolButton icon={<AlignLeft className="size-5" />} label="Left" onClick={() => withDrawerFocus(() => handleFormat('justifyLeft'))} />
-                <DrawerToolButton icon={<AlignCenter className="size-5" />} label="Center" onClick={() => withDrawerFocus(() => handleFormat('justifyCenter'))} />
-                <DrawerToolButton icon={<AlignRight className="size-5" />} label="Right" onClick={() => withDrawerFocus(() => handleFormat('justifyRight'))} />
+                <DrawerToolButton icon={<AlignLeft className="size-5" />} label="Left" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': null })) handleFormat('justifyLeft') })} />
+                <DrawerToolButton icon={<AlignCenter className="size-5" />} label="Center" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': 'center' })) handleFormat('justifyCenter') })} />
+                <DrawerToolButton icon={<AlignRight className="size-5" />} label="Right" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': 'right' })) handleFormat('justifyRight') })} />
               </div>
             </section>
 
@@ -816,8 +851,8 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType }
             <section>
               <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Indentation</h4>
               <div className="grid grid-cols-4 gap-2">
-                <DrawerToolButton icon={<IndentDecrease className="size-5" />} label="Decrease" onClick={() => withDrawerFocus(() => handleFormat('outdent'))} />
-                <DrawerToolButton icon={<IndentIncrease className="size-5" />} label="Increase" onClick={() => withDrawerFocus(() => handleFormat('indent'))} />
+                <DrawerToolButton icon={<IndentDecrease className="size-5" />} label="Decrease" onClick={() => withDrawerFocus(() => { const n = Math.max(0, currentIndentPx() - 40); if (!applyBlockStyle({ 'margin-left': n > 0 ? `${n}px` : null })) handleFormat('outdent') })} />
+                <DrawerToolButton icon={<IndentIncrease className="size-5" />} label="Increase" onClick={() => withDrawerFocus(() => { const n = Math.min(400, currentIndentPx() + 40); if (!applyBlockStyle({ 'margin-left': `${n}px` })) handleFormat('indent') })} />
               </div>
             </section>
 
