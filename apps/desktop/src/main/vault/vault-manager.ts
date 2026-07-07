@@ -38,7 +38,7 @@ const SKIP_DIRS = new Set(['.htmldocs', 'node_modules', '.git'])
  *  are indexed — otherwise app source like src/renderer/index.html shows
  *  up as a "document" and deleting it deletes source code. */
 const REPO_MARKERS = ['package.json', 'pnpm-workspace.yaml', 'Cargo.toml', 'go.mod', 'pyproject.toml']
-const DOC_DIRS = new Set(['plans', 'debriefs', 'cloud', 'docs'])
+const DOC_DIRS = new Set(['plans', 'debriefs', 'canvas', 'cloud', 'docs'])
 const WRITE_DEBOUNCE_MS = 1000
 const VERSION_IDLE_MS = 30_000
 

@@ -389,7 +389,9 @@ export function SessionDetail({
             ? planCount > 1
               ? `Plan ${a.round}`
               : 'Plan'
-            : 'Deliverable',
+            : a.relPath.startsWith('canvas/')
+              ? 'Canvas'
+              : 'Deliverable',
         html: (a.docId && docsHtml[a.docId]) || PLAN_LOADING_HTML,
       })
     }
@@ -431,7 +433,8 @@ export function SessionDetail({
   ])
 
   // Smart default tab: the CURRENT round's Plan while it's under review — the
-  // thing to approve — else the live Status. The user's pick always wins.
+  // thing to approve; a non-plan session's live Canvas; else Status. The
+  // user's pick always wins.
   const defaultTab = useMemo(() => {
     if (!tabs || tabs.length === 0) return 'status'
     const underReview = !isTerminal && appSession?.kind === 'plan' && !appSession.planSubmitted
@@ -440,6 +443,8 @@ export function SessionDetail({
       const current = planTabs.at(-1)
       if (current) return current.id
     }
+    const canvas = tabs.find((t) => t.label === 'Canvas')
+    if (canvas) return canvas.id
     return tabs[0].id
   }, [tabs, isTerminal, appSession])
   // If the user picked a tab that no longer exists, fall back to the default.
@@ -448,7 +453,7 @@ export function SessionDetail({
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* Dark topbar (permanent-dark chrome — does not follow the theme) */}
-      <div className="pl-tl titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-chrome px-4">
+      <div className="titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-chrome px-4">
         <button
           onClick={onBack}
           title="Back to Mission Control"

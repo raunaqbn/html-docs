@@ -21,7 +21,7 @@ import { claudeAdapter } from './claude-adapter'
 import { codexAdapter } from './codex-adapter'
 import { discoverClaudeSessions, type DiscoveredSession } from './discovery'
 import { cwdSlug } from './transcript-mirror'
-import { deliverablePrompt } from './prompts'
+import { canvasPrompt, deliverablePrompt } from './prompts'
 import type { VaultManager } from '../vault/vault-manager'
 import { unresolvedComments } from '../store/comments-store'
 import { getVersionSnapshot, listVersions } from '../store/versions-store'
@@ -233,8 +233,13 @@ export class AgentManager {
       resumeSessionId: opts.resumeSessionId,
       // Every in-app session learns the deliverable conventions (plans/,
       // debriefs/, draw-don't-describe SVG language) on top of any
-      // session-kind prompt.
-      systemPromptAppend: [opts.systemPromptAppend, deliverablePrompt()]
+      // session-kind prompt. Non-plan sessions additionally keep a live
+      // canvas/ doc — the plan doc plays that role for plan sessions.
+      systemPromptAppend: [
+        opts.systemPromptAppend,
+        deliverablePrompt(),
+        opts.planDocId ? null : canvasPrompt(),
+      ]
         .filter(Boolean)
         .join('\n\n'),
     })
@@ -506,7 +511,10 @@ export class AgentManager {
       const root = this.vault.rootPath
       if (!root) return
       const rel = path.relative(root, obj.file_path).split(path.sep).join('/')
-      if ((rel.startsWith('plans/') || rel.startsWith('debriefs/')) && rel.endsWith('.html')) {
+      if (
+        (rel.startsWith('plans/') || rel.startsWith('debriefs/') || rel.startsWith('canvas/')) &&
+        rel.endsWith('.html')
+      ) {
         // Frozen-plan write guard: revert instead of tracking.
         const frozen = this.ledgerOf(record).find(
           (a) => a.relPath === rel && a.role === 'plan' && a.status === 'approved',
@@ -550,6 +558,7 @@ export class AgentManager {
       }
     }
     parts.push(deliverablePrompt())
+    if (!record.planDocId) parts.push(canvasPrompt())
     return parts.join('\n\n')
   }
 

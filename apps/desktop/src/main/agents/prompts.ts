@@ -34,3 +34,23 @@ export function deliverablePrompt(): string {
     `Never on plain status updates.`,
   ].join(' ')
 }
+
+/**
+ * Appended to NON-plan sessions (direct/ask/chat): they have no plan doc, but
+ * the user still watches a visual canvas — so the agent keeps one alive.
+ */
+export function canvasPrompt(): string {
+  return [
+    `SESSION CANVAS: the user follows this session on a visual canvas, not the`,
+    `chat log. EARLY in the session (right after you understand the ask), Write`,
+    `canvas/<short-slug>.html — one self-contained HTML doc that visualizes what`,
+    `you're doing — and keep it updated as you work (rewrite or Edit it at each`,
+    `meaningful step). Contents: a short headline + one-line goal, an inline SVG`,
+    `diagram of the system/flow you're touching, findings or decisions as they`,
+    `land, and a compact before/after or results section when you finish. Same`,
+    `design contract as deliverables (quiet system, white background, inline`,
+    `<style>, no <script>, draw-don't-describe). Think of it as your live`,
+    `whiteboard: if you learned something worth explaining, it belongs on the`,
+    `canvas as a diagram, not buried in chat prose.`,
+  ].join(' ')
+}

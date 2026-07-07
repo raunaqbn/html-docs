@@ -137,9 +137,10 @@ export function Workspace({
 
   return (
     <div className="flex h-screen bg-paper">
-      {/* Icon rail */}
-      <aside className="flex w-12 shrink-0 flex-col items-center gap-1 border-r border-hairline bg-paper pb-3 pt-10">
-        <div className="titlebar-drag absolute left-0 top-0 h-9 w-12" />
+      {/* Icon rail — 64px wide so the macOS traffic lights (x:7, ~52px wide)
+          sit fully inside it, above the icons. */}
+      <aside className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-hairline bg-paper pb-3 pt-11">
+        <div className="titlebar-drag absolute left-0 top-0 h-10 w-16" />
         {railButton('mission', <Radar size={17} />, 'Mission Control')}
         {railButton('docs', <FileText size={17} />, 'Documents (local vault)')}
         {railButton('cloud', <Cloud size={17} />, 'Cloud sync')}
@@ -163,7 +164,7 @@ export function Workspace({
       {/* Docs sidebar (docs mode only) */}
       {mode.view === 'docs' && (
         <aside className="flex w-60 shrink-0 flex-col border-r border-hairline bg-surface">
-          <div className="pl-tl titlebar-drag flex h-12 flex-col justify-center px-4 pt-2">
+          <div className="titlebar-drag flex h-12 flex-col justify-center px-4 pt-2">
             <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-ink-3">
               Local vault
             </span>
