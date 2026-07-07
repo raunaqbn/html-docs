@@ -32,6 +32,7 @@ import {
 import { AgentManager, type SessionRecord } from './agents/agent-manager'
 import type { PermissionMode } from './agents/types'
 import { FleetService } from './agents/fleet'
+import { TitleService } from './agents/titles'
 import { hasSteeringBridge, listSteering, sendSteering } from './agents/steering'
 import { TranscriptMirror, transcriptPath } from './agents/transcript-mirror'
 import { diffShortstat } from './util/git'
@@ -41,7 +42,8 @@ import { setApiKey, getApiKey, createFolder } from './sync/sync-client'
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
 export const agents = new AgentManager(vault)
-const fleet = new FleetService(agents)
+const titles = new TitleService()
+const fleet = new FleetService(agents, titles)
 const sync = new SyncManager(vault)
 let mirror: TranscriptMirror | null = null
 
@@ -99,6 +101,8 @@ agents.setEmitter((localId, event) => {
 })
 
 fleet.setOnChange(() => broadcast('agents:fleetChanged', null))
+// A freshly generated short name repaints the grid like any fleet change.
+titles.setOnChange(() => broadcast('agents:fleetChanged', null))
 
 export function registerIpcHandlers(): void {
   ipcMain.handle('vault:pick', async () => {
@@ -114,6 +118,7 @@ export function registerIpcHandlers(): void {
     const info = await vault.open(path)
     await watcher.start(path)
     await fleet.start(path)
+    await titles.start(path)
     await patchSettings({ lastVaultPath: path })
     return info
   })

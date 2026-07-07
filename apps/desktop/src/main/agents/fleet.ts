@@ -39,7 +39,10 @@ export class FleetService {
   private onChange: (() => void) | null = null
   private vaultRoot: string | null = null
 
-  constructor(private readonly agents: AgentManager) {}
+  constructor(
+    private readonly agents: AgentManager,
+    private readonly titles?: import('./titles').TitleService,
+  ) {}
 
   setOnChange(fn: () => void): void {
     this.onChange = fn
@@ -128,7 +131,13 @@ export class FleetService {
         key: `app:${s.localId}`,
         localId: s.localId,
         sessionId: s.sessionId,
-        title: s.title,
+        // 2-3 word generated name (stable, cached) — falls back to the
+        // record title until it lands.
+        title:
+          this.titles?.nameFor(
+            `app:${s.localId}`,
+            s.messages.find((m) => m.role === 'user')?.text ?? s.title,
+          ) ?? s.title,
         status: s.running ? (s.busy ? 'working' : 'idle') : 'stopped',
         step: s.messages.at(-1)?.text.slice(0, 80) ?? '',
         updatedAtMs: Date.parse(s.messages.at(-1)?.ts ?? s.createdAt) || Date.now(),
@@ -165,11 +174,15 @@ export class FleetService {
         key: `term:${d.sessionId}`,
         localId: null,
         sessionId: d.sessionId,
-        // STABLE identity: the CLI's ai-title (fixed once written) else the
+        // STABLE identity: the 2-3 word generated name (cached forever),
+        // falling back to the CLI's ai-title (fixed once written) else the
         // first user message. Never the hooks' live card title — that's a
         // status line and made card names churn confusingly; it stays in
         // `step` below.
-        title: d.title ?? d.preview,
+        title:
+          this.titles?.nameFor(`term:${d.sessionId}`, d.title ?? d.preview) ??
+          d.title ??
+          d.preview,
         status: d.turnActive && now - d.mtimeMs < WORKING_WINDOW_MS ? 'working' : 'idle',
         step:
           card?.step ??

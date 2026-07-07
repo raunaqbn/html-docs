@@ -52,6 +52,8 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
       const stat = await fs.stat(abs)
       const head = await scanHead(abs)
       if (head.preview === null) continue
+      // Never surface the TitleService's own naming calls as sessions.
+      if (head.preview.startsWith('Name this coding session')) continue
       const tail =
         Date.now() - stat.mtimeMs < TAIL_SCAN_WINDOW_MS
           ? await scanTail(abs, stat.size)
