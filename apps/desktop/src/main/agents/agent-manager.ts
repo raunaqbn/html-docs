@@ -271,6 +271,12 @@ export class AgentManager {
     let sawAssistantText = false
 
     proc.onEvent((event) => {
+      // A killed/replaced process still flushes events — its 'exit' ALWAYS
+      // arrives async. Only the CURRENT process may touch the record: a
+      // respawn (permission/model switch, plan approval) otherwise gets its
+      // running/busy flags clobbered and its live process UNMAPPED by the
+      // old one's exit — sessions showed IDLE while actively executing.
+      if (this.processes.get(record.localId) !== proc) return
       if (event.type === 'session-started') {
         record.sessionId = event.sessionId
         void this.persist(record)
