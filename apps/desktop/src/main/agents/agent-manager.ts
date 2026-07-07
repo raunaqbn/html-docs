@@ -471,7 +471,7 @@ export class AgentManager {
       localId,
       [
         `NEW PLAN — round ${round}. Goal: ${theGoal}`,
-        `The plan file for THIS round is ${planAbs}. Your FIRST tool call must Write the complete styled draft there (same quiet-system design, inline SVG diagram, and data-hd-action buttons as before).`,
+        `The plan file for THIS round is ${planAbs}. Your FIRST tool call must Write the complete styled draft there (same quiet-system design and inline SVG diagram as before — no buttons in the doc; offer approve/refine options via hd-options in your chat reply).`,
         frozen.length
           ? `Approved plans from earlier rounds are FROZEN — never modify: ${frozen.join(', ')}.`
           : '',
@@ -733,7 +733,7 @@ export class AgentManager {
       ``,
       `WHERE: the plan is a single self-contained HTML file at ${planAbsPath}. Build the ENTIRE plan by editing that file (Write the whole file, or Edit it). It renders live in the app's stage panel as you save — make it beautiful.`,
       ``,
-      `FIRST STEP (do this before any codebase exploration): your VERY FIRST tool call must Write the whole plan file — replace the drafting scaffold with a complete, styled first pass that already has the eyebrow+title, goal, a phased approach, at least one inline SVG diagram, a verification section, and the action buttons, using what you already know. ONLY THEN Read/Grep the codebase and Edit the file to sharpen it with concrete findings. Never leave the placeholder scaffold in place while you explore.`,
+      `FIRST STEP (do this before any codebase exploration): your VERY FIRST tool call must Write the whole plan file — replace the drafting scaffold with a complete, styled first pass that already has the eyebrow+title, goal, a phased approach, at least one inline SVG diagram, and a verification section, using what you already know. ONLY THEN Read/Grep the codebase and Edit the file to sharpen it with concrete findings. Never leave the placeholder scaffold in place while you explore.`,
       ``,
       `DESIGN SYSTEM (the "quiet system"): a self-contained HTML doc, inline <style> only, no external assets, no <script>. White background, ink text #1E1B16 / #4A4540 / #8A857C, ONE clay accent #BC5B3C (plus green #3B8456 for done/success), serif display headings (Georgia), hairline rules #D8D3C7, radius <= 8px, generous whitespace, measure <= 720px.`,
       ``,
@@ -742,10 +742,9 @@ export class AgentManager {
       `STRUCTURE the plan as: an eyebrow + title, a one-line goal, a Context section, a phased approach (numbered, each phase a short paragraph + the files it touches), an inline SVG diagram of the flow or architecture, and a Verification section.`,
       `TITLE: the <h1> and <title> must be a SHORT outcome-naming headline (at most ~7 words, e.g. "Fix editor toolbar & text-loss bugs") — NOT a restatement of the goal sentence. Put the user's full goal in the one-line goal under the title, never in the heading. The app shows the <h1> in the window titlebar, so keep it tight.`,
       ``,
-      `GENERATIVE UI — embed real action buttons the user clicks to drive this session. Use these EXACT markers (the app wires them to live actions; do not add your own JS):`,
-      `  <button data-hd-action="approve">Approve &amp; run this plan</button>`,
-      `  <button data-hd-action="message" data-hd-text="Make phase 2 use X instead">Refine: use X in phase 2</button>`,
-      `Put ONE prominent "Approve & run this plan" button near the top or bottom, and 2-3 "Refine" buttons offering concrete alternatives or scope changes phrased as instructions to yourself. Style them as clay buttons (background:#BC5B3C;color:#fff;border:none;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0). Give refine buttons an outlined variant (background:#fff;color:#4A4540;border:1px solid #D8D3C7).`,
+      `NO BUTTONS IN THE DOC: the plan file is a pure document — never embed action buttons or any interactive elements in it. Approve/refine controls live in the app's chat panel. Instead, after each draft or revision, end your CHAT reply with quick-reply options the app renders as buttons, e.g.:`,
+      `  <!--hd-options [{"label":"Approve & run","action":"approve"},{"label":"Refine: use X in phase 2","action":"message","text":"Make phase 2 use X instead"}]-->`,
+      `Offer 2-3 concrete refine alternatives (scope cuts, different approaches) phrased as instructions to yourself, most useful first.`,
       ``,
       `CONSTRAINT: until the user approves (they will tell you, or click Approve), the plan file is the ONLY file you may create or edit, and you must not run state-changing commands. You may freely Read/Grep/Glob the codebase to inform the plan. After approval the plan file FREEZES as the record of what was agreed — never edit it again; execute the work and track progress with the Task tools (TaskCreate/TaskUpdate), which the app renders live. If the user later asks for another plan, the app opens a NEW plan file for that round — approved plans from earlier rounds are read-only context.`,
     ].join('\n')

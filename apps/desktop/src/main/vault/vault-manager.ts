@@ -544,9 +544,8 @@ ${bodyHtml ?? '<p></p>'}
 }
 
 /** Head styles that turn the initial plan scaffold into a design-system doc
- *  the moment "New plan" is clicked — so the stage looks intentional and the
- *  Approve button is present before the agent has drafted anything. Overrides
- *  the blank-doc defaults; the agent replaces the whole file as it drafts. */
+ *  the moment "New plan" is clicked. The doc is a pure document — Approve and
+ *  refine actions live in the chat panel, never inside the plan itself. */
 export const PLAN_HEAD_STYLE = `<style>
   body.blank-doc{max-width:none;margin:0;padding:40px 48px;background:#fff;color:#4A4540;
     font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.65;font-size:14.5px}
@@ -566,16 +565,11 @@ export const PLAN_HEAD_STYLE = `<style>
   .plan-ph{color:#8A857C;font-style:italic}
   .plan-diagram{max-width:720px;border:1px dashed #D8D3C7;border-radius:8px;background:#FAF8F3;
     padding:30px;text-align:center;color:#8A857C;font-size:13px;margin:16px 0}
-  .plan-actions{max-width:720px;margin:30px 0 8px;padding-top:22px;border-top:1px solid #E8E3D8}
-  .plan-actions button{background:#BC5B3C;color:#fff;border:none;border-radius:6px;padding:9px 16px;
-    font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
-  .plan-actions button[data-hd-action="message"]{background:#fff;color:#4A4540;border:1px solid #D8D3C7}
 </style>`
 
 /** The initial plan-scaffold body. Shows the user's real goal immediately
- *  (under Goal), a phased-approach placeholder, a diagram frame, and the
- *  live Approve / Keep-refining buttons — so the stage reads as a designed
- *  plan the instant "New plan" is clicked, before the agent drafts. */
+ *  (under Goal), a phased-approach placeholder, and a diagram frame — a pure
+ *  document. Approve/refine controls live in the chat panel and topbar. */
 export function planTemplateBody(goal: string): string {
   const g = goal.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').trim()
   return `
@@ -587,9 +581,5 @@ export function planTemplateBody(goal: string): string {
 <div class="plan-diagram">◇ Architecture diagram — sketched here once the agent maps the code</div>
 <h2>Steps</h2>
 <ul><li class="plan-ph">Steps appear here as the plan takes shape…</li></ul>
-<div class="plan-actions">
-<button data-hd-action="approve">Approve &amp; run this plan</button>
-<button data-hd-action="message" data-hd-text="Keep refining the plan — add more detail on the trickiest phase before I approve">Keep refining</button>
-</div>
 `
 }

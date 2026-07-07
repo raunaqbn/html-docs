@@ -58,3 +58,21 @@ export function useTheme(): [Theme, () => void, (t: Theme) => void] {
   const toggle = useCallback(() => setThemeState((t) => (t === 'dark' ? 'light' : 'dark')), [])
   return [theme, toggle, setTheme]
 }
+
+/**
+ * True while the app renders dark. Unlike useTheme (whose state is per-hook
+ * instance), this observes the `.dark` class on <html> itself, so any
+ * component stays in sync no matter where the toggle lives. Use for content
+ * that must match the app theme (e.g. synthesized Status docs).
+ */
+export function useIsDark(): boolean {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const obs = new MutationObserver(() =>
+      setDark(document.documentElement.classList.contains('dark')),
+    )
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => obs.disconnect()
+  }, [])
+  return dark
+}

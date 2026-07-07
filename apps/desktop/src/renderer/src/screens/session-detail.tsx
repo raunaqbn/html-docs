@@ -23,6 +23,7 @@ import {
   type StatusPhase,
 } from '../session/build-status-html'
 import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
+import { useIsDark } from '../theme'
 
 const NO_BRIDGE_REASON =
   'This session runs in your terminal and this repo has no Session Canvas hooks, ' +
@@ -61,6 +62,7 @@ export function SessionDetail({
   onFork?: (sessionId: string, firstMessage?: string) => void
 }) {
   const isTerminal = session.origin === 'terminal'
+  const isDark = useIsDark()
 
   const [mirror, setMirror] = useState<MirrorSnapshot | null>(null)
   const [appSession, setAppSession] = useState<SessionSummary | null>(null)
@@ -345,6 +347,7 @@ export function SessionDetail({
         todos: (isTerminal ? mirror?.todos : appSession?.todos) ?? [],
         diff,
         activity,
+        dark: isDark,
       }),
     })
 
@@ -411,6 +414,7 @@ export function SessionDetail({
           outcome,
           diff,
           todos: appSession.todos ?? [],
+          dark: isDark,
         }),
       })
     }
@@ -430,6 +434,7 @@ export function SessionDetail({
     stageDocHtml,
     stageDocId,
     docsHtml,
+    isDark,
   ])
 
   // Smart default tab: the CURRENT round's Plan while it's under review — the
