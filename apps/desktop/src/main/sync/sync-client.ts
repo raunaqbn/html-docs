@@ -68,12 +68,62 @@ export interface CloudDocMeta {
   visibility: string
   published_slug: string | null
   token: string | null
+  /** Absent until the server ships folder_id on the list endpoint. */
+  folder_id?: string | null
 }
 
 export async function listCloudDocs(): Promise<CloudDocMeta[]> {
-  const res = await authedFetch('/api/v1/docs?limit=200')
-  const body = (await res.json()) as { docs?: CloudDocMeta[] }
-  return body.docs ?? []
+  // The API caps a page at 200; accounts can hold more. Walk pages until a
+  // short one, bounded so a misbehaving server can't loop us forever.
+  const all: CloudDocMeta[] = []
+  for (let offset = 0; offset < 2000; offset += 200) {
+    const res = await authedFetch(`/api/v1/docs?limit=200&offset=${offset}`)
+    const body = (await res.json()) as { docs?: CloudDocMeta[] }
+    const page = body.docs ?? []
+    all.push(...page)
+    if (page.length < 200) break
+  }
+  return all
+}
+
+export interface CloudFolderMeta {
+  id: string
+  parent_folder_id: string | null
+  title: string
+  visibility: string
+  updated_at: string
+}
+
+export async function listFolders(): Promise<CloudFolderMeta[]> {
+  const res = await authedFetch('/api/v1/folders?limit=200')
+  const body = (await res.json()) as { folders?: CloudFolderMeta[] }
+  return body.folders ?? []
+}
+
+export async function createFolder(name: string): Promise<CloudFolderMeta> {
+  const res = await authedFetch('/api/v1/folders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  const body = (await res.json()) as { folder: CloudFolderMeta }
+  return body.folder
+}
+
+export interface CloudSiteMeta {
+  id: string
+  folder_id: string
+  slug: string
+  name: string | null
+  access: string
+  published_at: string | null
+  updated_at: string
+}
+
+export async function listSites(): Promise<CloudSiteMeta[]> {
+  const res = await authedFetch('/api/v1/sites')
+  const body = (await res.json()) as { sites?: CloudSiteMeta[] }
+  return body.sites ?? []
 }
 
 export interface CloudDoc {

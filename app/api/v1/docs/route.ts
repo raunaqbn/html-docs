@@ -96,7 +96,7 @@ export async function GET(req: NextRequest) {
 
       const { data: docs, error } = await admin
         .from('documents')
-        .select('id, title, updated_at, visibility, published_slug, share_token')
+        .select('id, title, updated_at, visibility, published_slug, share_token, folder_id')
         .eq('owner_id', keyRow.user_id)
         .order('updated_at', { ascending: false })
         .range(offset, offset + limit - 1)
@@ -110,6 +110,7 @@ export async function GET(req: NextRequest) {
           visibility: d.visibility,
           published_slug: d.published_slug,
           token: d.share_token,
+          folder_id: d.folder_id ?? null,
         })),
         limit,
         offset,

@@ -174,10 +174,18 @@ export interface HtmlDocsApi {
     hasApiKey(): Promise<boolean>
     /** Cloud docs merged with local sync state. */
     list(): Promise<CloudDocViewSummary[]>
+    /** Docs + folders + sites for the library screen. `cached: true`
+     *  returns the last snapshot instantly (null before the first fetch). */
+    library(opts?: { cached?: boolean }): Promise<CloudLibraryView | null>
     pull(cloudId: string, opts?: { force?: boolean }): Promise<{ relPath: string }>
     push(cloudId: string, opts?: { force?: boolean }): Promise<void>
     /** Publish a vault doc (first publish creates + links; later ones push). */
     publish(docId: string): Promise<{ url: string }>
+    /** "Empty page" card: blank cloud doc, pulled + linked, ready to open. */
+    createEmptyDoc(title: string): Promise<{ cloudId: string }>
+    /** "Import a doc" card: file picker → publish → pull. Null on cancel. */
+    importDocFile(): Promise<{ cloudId: string } | null>
+    createFolder(name: string): Promise<void>
   }
   settings: {
     get(): Promise<AppSettings>
@@ -213,6 +221,35 @@ export interface CloudDocViewSummary {
   published_slug: string | null
   status: CloudSyncStatus
   relPath: string | null
+  /** Absent until the server ships folder_id on the list endpoint. */
+  folder_id?: string | null
+}
+
+export interface CloudFolderSummary {
+  id: string
+  parent_folder_id: string | null
+  title: string
+  visibility: string
+  updated_at: string
+}
+
+export interface CloudSiteSummary {
+  id: string
+  folder_id: string
+  slug: string
+  name: string | null
+  access: string
+  published_at: string | null
+  updated_at: string
+}
+
+/** One-call payload for the Cloud library screen. */
+export interface CloudLibraryView {
+  docs: CloudDocViewSummary[]
+  folders: CloudFolderSummary[]
+  sites: CloudSiteSummary[]
+  baseUrl: string
+  fetchedAt: string
 }
 
 export type AgentPermissionMode = 'plan' | 'default' | 'acceptEdits' | 'bypassPermissions'

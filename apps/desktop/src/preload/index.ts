@@ -91,9 +91,13 @@ const api: HtmlDocsApi = {
     setApiKey: (key) => ipcRenderer.invoke('sync:setApiKey', key),
     hasApiKey: () => ipcRenderer.invoke('sync:hasApiKey'),
     list: () => ipcRenderer.invoke('sync:list'),
+    library: (opts) => ipcRenderer.invoke('sync:library', opts),
     pull: (cloudId, opts) => ipcRenderer.invoke('sync:pull', cloudId, opts),
     push: (cloudId, opts) => ipcRenderer.invoke('sync:push', cloudId, opts),
     publish: (docId) => ipcRenderer.invoke('sync:publish', docId),
+    createEmptyDoc: (title) => ipcRenderer.invoke('sync:createEmptyDoc', title),
+    importDocFile: () => ipcRenderer.invoke('sync:importDocFile'),
+    createFolder: (name) => ipcRenderer.invoke('sync:createFolder', name),
   },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),

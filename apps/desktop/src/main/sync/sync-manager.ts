@@ -12,7 +12,18 @@ import path from 'node:path'
 import { reconstructHtml } from '@html-docs/editor/parser'
 import type { VaultManager } from '../vault/vault-manager'
 import { withDocId } from '../vault/doc-file'
-import { baseUrl, createCloudDoc, getCloudDoc, listCloudDocs, putCloudDoc, type CloudDocMeta } from './sync-client'
+import {
+  baseUrl,
+  createCloudDoc,
+  getCloudDoc,
+  listCloudDocs,
+  listFolders,
+  listSites,
+  putCloudDoc,
+  type CloudDocMeta,
+  type CloudFolderMeta,
+  type CloudSiteMeta,
+} from './sync-client'
 import { findMapping, readSyncState, upsertMapping } from './sync-state'
 
 export type SyncStatus =
@@ -28,6 +39,14 @@ export interface CloudDocView extends CloudDocMeta {
   relPath: string | null
 }
 
+export interface CloudLibrary {
+  docs: CloudDocView[]
+  folders: CloudFolderMeta[]
+  sites: CloudSiteMeta[]
+  baseUrl: string
+  fetchedAt: string
+}
+
 function sha1(content: string): string {
   return createHash('sha1').update(content, 'utf8').digest('hex')
 }
@@ -35,10 +54,61 @@ function sha1(content: string): string {
 export class SyncManager {
   constructor(private readonly vault: VaultManager) {}
 
+  private lastLibrary: CloudLibrary | null = null
+
   private root(): string {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
     return root
+  }
+
+  /**
+   * Everything the Cloud library screen needs in one call. With
+   * `cached: true` it returns the last fetched snapshot immediately (null
+   * on first run) so the tab paints instantly; a plain call fetches fresh.
+   * Folders/sites tolerate failure (older server, endpoint missing) — the
+   * doc list is the only hard requirement.
+   */
+  async library(opts: { cached?: boolean } = {}): Promise<CloudLibrary | null> {
+    if (opts.cached) return this.lastLibrary
+    const [docs, folders, sites] = await Promise.all([
+      this.listWithStatus(),
+      listFolders().catch(() => [] as CloudFolderMeta[]),
+      listSites().catch(() => [] as CloudSiteMeta[]),
+    ])
+    this.lastLibrary = {
+      docs,
+      folders,
+      sites,
+      baseUrl: baseUrl(),
+      fetchedAt: new Date().toISOString(),
+    }
+    return this.lastLibrary
+  }
+
+  /**
+   * "Empty page" card: create a blank cloud doc, pull it into the vault
+   * (so it's linked and editable right away), return the cloud id.
+   */
+  async createEmptyDoc(title: string): Promise<{ cloudId: string }> {
+    const safeTitle = title.trim() || 'Untitled'
+    const created = await createCloudDoc(safeTitle, blankDocHtml(safeTitle))
+    await this.pull(created.id, { force: true })
+    return { cloudId: created.id }
+  }
+
+  /**
+   * "Import a doc" card: publish a local HTML file as a new cloud doc and
+   * pull the server-parsed version back into the vault.
+   */
+  async importDocFile(filePath: string): Promise<{ cloudId: string }> {
+    const html = await fs.readFile(filePath, 'utf8')
+    const title =
+      /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ||
+      path.basename(filePath).replace(/\.html?$/i, '')
+    const created = await createCloudDoc(title, html)
+    await this.pull(created.id, { force: true })
+    return { cloudId: created.id }
   }
 
   async listWithStatus(): Promise<CloudDocView[]> {
@@ -198,4 +268,26 @@ export class SyncManager {
       }
     }
   }
+}
+
+/** Starter shell for the "Empty page" card — mirrors the web's blank doc. */
+function blankDocHtml(title: string): string {
+  const esc = title.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  return `<!DOCTYPE html><html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc}</title>
+<style>
+  body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
+    font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
+    background: #faf9f5; line-height: 1.6; }
+  body.blank-doc h1, body.blank-doc h2 { font-family: Georgia, serif; }
+  body.blank-doc h1 { font-size: 2rem; }
+</style>
+</head>
+<body class="blank-doc">
+<h1>${esc}</h1>
+<p>Start writing…</p>
+</body></html>
+`
 }

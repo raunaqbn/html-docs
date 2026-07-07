@@ -36,7 +36,7 @@ import { hasSteeringBridge, listSteering, sendSteering } from './agents/steering
 import { TranscriptMirror, transcriptPath } from './agents/transcript-mirror'
 import { diffShortstat } from './util/git'
 import { SyncManager } from './sync/sync-manager'
-import { setApiKey, getApiKey } from './sync/sync-client'
+import { setApiKey, getApiKey, createFolder } from './sync/sync-client'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
@@ -366,6 +366,33 @@ export function registerIpcHandlers(): void {
   )
 
   ipcMain.handle('sync:publish', async (_e, docId: string) => sync.publish(docId))
+
+  ipcMain.handle('sync:library', async (_e, opts?: { cached?: boolean }) => sync.library(opts))
+
+  ipcMain.handle('sync:createEmptyDoc', async (_e, title: string) => {
+    const result = await sync.createEmptyDoc(title)
+    broadcast('vault:docsListChanged', vault.listDocs())
+    return result
+  })
+
+  ipcMain.handle('sync:importDocFile', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const picked = win
+      ? await dialog.showOpenDialog(win, {
+          title: 'Import a doc',
+          filters: [{ name: 'HTML documents', extensions: ['html', 'htm'] }],
+          properties: ['openFile'],
+        })
+      : { canceled: true as const, filePaths: [] as string[] }
+    if (picked.canceled || picked.filePaths.length === 0) return null
+    const result = await sync.importDocFile(picked.filePaths[0])
+    broadcast('vault:docsListChanged', vault.listDocs())
+    return result
+  })
+
+  ipcMain.handle('sync:createFolder', async (_e, name: string) => {
+    await createFolder(name)
+  })
 
   // ── Settings / debug ────────────────────────────────────────────────
 
