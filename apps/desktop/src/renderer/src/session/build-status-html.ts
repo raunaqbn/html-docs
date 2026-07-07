@@ -115,6 +115,66 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+/**
+ * A final status report for a session — the Summary artifact. Frames the
+ * outcome (the agent's own wrap-up), the working-tree diff, and the completed
+ * checklist as a report rather than a live dashboard. Appears once execution
+ * is underway/done.
+ */
+export function buildSummaryHtml(opts: {
+  title: string
+  done: boolean
+  outcome?: string | null
+  diff: DiffStat | null
+  todos: PlanStep[]
+}): string {
+  const { title, done, outcome, diff, todos } = opts
+  const completed = todos.filter((t) => t.status === 'done')
+  const total = todos.length
+  const changed = diff && diff.isRepo && diff.files > 0
+  const tiles = changed
+    ? `<div class="tiles">
+        <div class="tile"><div class="n">${diff!.files}</div><div class="l">files</div></div>
+        <div class="tile"><div class="n add">+${diff!.insertions}</div><div class="l">added</div></div>
+        <div class="tile"><div class="n del">−${diff!.deletions}</div><div class="l">removed</div></div>
+        ${total ? `<div class="tile"><div class="n">${completed.length}/${total}</div><div class="l">steps</div></div>` : ''}
+       </div>`
+    : `<p class="none">No file changes recorded yet.</p>`
+  const doneList = completed.length
+    ? `<ul>${completed.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>`
+    : `<p class="none">No completed steps recorded.</p>`
+
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;color:#4A4540;background:#fff;
+    line-height:1.65;font-size:14.5px;padding:40px 48px 60px}
+  .wrap{max-width:720px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    color:${done ? '#3B8456' : '#BC5B3C'};margin-bottom:14px}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:32px;color:#1E1B16;line-height:1.15;margin-bottom:20px}
+  h2{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A857C;
+    margin:26px 0 10px;border-bottom:1px solid #E8E3D8;padding-bottom:6px}
+  p{margin:0 0 11px}.none{color:#8A857C;font-style:italic;font-size:13px}
+  .outcome{font-size:15px;color:#1E1B16;border-left:3px solid ${done ? '#3B8456' : '#BC5B3C'};padding-left:16px}
+  .tiles{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}
+  .tile{flex:1;min-width:88px;background:#FAF8F3;border:1px solid #E8E3D8;border-radius:8px;padding:14px 16px}
+  .tile .n{font-family:Georgia,serif;font-size:26px;color:#1E1B16;line-height:1}
+  .tile .n.add{color:#3B8456}.tile .n.del{color:#BC5B3C}
+  .tile .l{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A857C;margin-top:7px}
+  ul{list-style:none;margin:6px 0}li{padding:5px 0 5px 22px;position:relative;font-size:14px}
+  li::before{content:"✓";position:absolute;left:0;color:#3B8456;font-weight:700}
+  </style></head><body><div class="wrap">
+  <div class="eyebrow">Session summary · ${done ? 'complete' : 'in progress'}</div>
+  <h1>${esc(title)}</h1>
+  <h2>Outcome</h2>
+  ${outcome ? `<p class="outcome">${esc(outcome).slice(0, 900)}</p>` : `<p class="none">The agent's wrap-up appears here when the turn completes.</p>`}
+  <h2>Changes</h2>
+  ${tiles}
+  <h2>Completed</h2>
+  ${doneList}
+  </div></body></html>`
+}
+
 export function buildStatusHtml(opts: {
   title: string
   goal?: string | null

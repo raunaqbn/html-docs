@@ -16,7 +16,12 @@ import { PlanRail } from '../session/plan-rail'
 import { ActivityFeed } from '../session/activity-feed'
 import { DiffMeter } from '../session/diff-meter'
 import { StagePanel, type StageTab } from '../session/stage-panel'
-import { buildStatusHtml, markdownToDocHtml, type StatusPhase } from '../session/build-status-html'
+import {
+  buildStatusHtml,
+  buildSummaryHtml,
+  markdownToDocHtml,
+  type StatusPhase,
+} from '../session/build-status-html'
 import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
 
 const NO_BRIDGE_REASON =
@@ -330,6 +335,25 @@ export function SessionDetail({
         kind: appSession.kind === 'plan' ? 'plan' : 'summary',
         label: appSession.kind === 'plan' ? 'Plan' : 'Deliverable',
         html: stageDocHtml,
+      })
+    }
+    // Once execution is underway (plan approved), a Summary report artifact —
+    // the 'final status report after the diff' — sits alongside the frozen
+    // Plan and the live Status.
+    if (appSession.planSubmitted) {
+      const outcome =
+        [...(appSession.messages ?? [])].reverse().find((m) => m.role === 'assistant')?.text ?? null
+      out.push({
+        id: 'summary',
+        kind: 'summary',
+        label: 'Summary',
+        html: buildSummaryHtml({
+          title: docTitle ?? appSession.title,
+          done: !working,
+          outcome,
+          diff,
+          todos: appSession.todos ?? [],
+        }),
       })
     }
     return out
