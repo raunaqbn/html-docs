@@ -15,6 +15,7 @@ import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 import { GenerateAiDialog } from '@/components/generate-ai-dialog'
 import { CanvasStylePicker } from '@/components/dashboard/canvas-style-picker'
 import { createBlankDocument } from '@/lib/actions/documents'
+import { openDocumentAfterAsync } from '@/lib/open-document'
 import { setLastCanvasStyle, type CanvasStyle } from '@/lib/canvas-style'
 
 export function HeroSection() {
@@ -32,8 +33,8 @@ export function HeroSection() {
     try {
       const doc = await createBlankDocument(undefined, style)
       setPickerOpen(false)
-      window.open(`/documents/${doc.id}`, '_blank', 'noopener')
-      router.refresh()
+      const opened = openDocumentAfterAsync(router, `/documents/${doc.id}`, true)
+      if (opened === 'new-tab') router.refresh()
     } catch (error) {
       console.error('[v0] Create blank doc error:', error)
       toast.error('Could not create page. Please try again.')

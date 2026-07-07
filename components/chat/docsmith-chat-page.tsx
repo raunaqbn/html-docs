@@ -43,6 +43,7 @@ import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { importDocument, createBlankDocument } from '@/lib/actions/documents'
+import { openDocumentAfterAsync } from '@/lib/open-document'
 import { getLastCanvasStyle } from '@/lib/canvas-style'
 import {
   createChatSession,
@@ -392,13 +393,13 @@ export function DocsmithChatPage() {
       // No picker here — keep the chat quick-action one click; reuse the
       // canvas style the user last chose on the dashboard.
       const doc = await createBlankDocument(undefined, getLastCanvasStyle())
-      window.open(`/documents/${doc.id}`, '_blank', 'noopener')
+      openDocumentAfterAsync(router, `/documents/${doc.id}`, true)
     } catch {
       toast.error('Could not create blank page.')
     } finally {
       setCreatingBlank(false)
     }
-  }, [creatingBlank])
+  }, [creatingBlank, router])
 
   // ── Auto-resize textarea ─────────────────────────────────────────
 

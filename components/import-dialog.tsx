@@ -29,6 +29,7 @@ import {
   looksLikeHtmlMarkup,
   readClipboardImportHtml,
 } from '@/lib/clipboard-import'
+import { openDocumentAfterAsync } from '@/lib/open-document'
 
 interface ImportDialogProps {
   onImport: () => void
@@ -331,22 +332,10 @@ export function ImportDialog({
       // 500ms flashed by too quickly to read. ~1.2s reads as an
       // intentional "spinning up" transition without feeling slow.
       setTimeout(() => {
-        const url = `/documents/${document.id}`
-        if (openInNewTab) {
-          // Try opening in a new tab; fall back to same-tab navigation
-          // if the browser's popup blocker prevents it (common with ad
-          // blockers). This replaces the old silent-failure path where
-          // users were left on the dashboard with no indication that the
-          // import succeeded.
-          const win = window.open(url, '_blank', 'noopener')
-          if (!win) {
-            // Popup was blocked — navigate in the same tab instead
-            router.push(url)
-          }
-          setShowLoadingScreen(false)
-        } else {
-          router.push(url)
-        }
+        const opened = openDocumentAfterAsync(router, `/documents/${document.id}`, openInNewTab)
+        // Keep the loading screen up when we navigate in-tab — it covers
+        // the transition until the editor route takes over.
+        if (opened === 'new-tab') setShowLoadingScreen(false)
       }, 1200)
     } catch (error) {
       console.error('Failed to import document:', error)

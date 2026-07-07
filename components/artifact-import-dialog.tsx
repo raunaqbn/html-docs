@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { importDocument } from '@/lib/actions/documents'
+import { openDocumentAfterAsync } from '@/lib/open-document'
 import {
   buildClipboardImportHtml,
   extractRichPaste,
@@ -139,11 +140,7 @@ export function ArtifactImportDialog({
       handleClose()
       onImport()
       setTimeout(() => {
-        if (openInNewTab) {
-          window.open(`/documents/${document.id}`, '_blank', 'noopener')
-        } else {
-          router.push(`/documents/${document.id}`)
-        }
+        openDocumentAfterAsync(router, `/documents/${document.id}`, openInNewTab)
       }, 300)
     } catch (err) {
       console.error('Failed to import artifact:', err)

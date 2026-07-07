@@ -30,6 +30,7 @@ import {
   refineGeneratePrompt,
   importDocument,
 } from '@/lib/actions/documents'
+import { openDocumentAfterAsync } from '@/lib/open-document'
 import type { GenerateAppendixFile, RefineQuestion } from '@/lib/types'
 
 /* ------------------------------------------------------------------ */
@@ -299,14 +300,8 @@ export function GenerateAiDialog({
       handleClose()
       onGenerated()
       setTimeout(() => {
-        const url = `/documents/${document.id}`
-        if (openInNewTab) {
-          const win = window.open(url, '_blank', 'noopener')
-          if (!win) router.push(url)
-          setShowLoadingScreen(false)
-        } else {
-          router.push(url)
-        }
+        const opened = openDocumentAfterAsync(router, `/documents/${document.id}`, openInNewTab)
+        if (opened === 'new-tab') setShowLoadingScreen(false)
       }, 500)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to generate document.')
@@ -330,14 +325,8 @@ export function GenerateAiDialog({
       handleClose()
       onGenerated()
       setTimeout(() => {
-        const url = `/documents/${document.id}`
-        if (openInNewTab) {
-          const win = window.open(url, '_blank', 'noopener')
-          if (!win) router.push(url)
-          setShowLoadingScreen(false)
-        } else {
-          router.push(url)
-        }
+        const opened = openDocumentAfterAsync(router, `/documents/${document.id}`, openInNewTab)
+        if (opened === 'new-tab') setShowLoadingScreen(false)
       }, 500)
     } catch (e) {
       setPasteError(e instanceof Error ? e.message : 'Failed to create document.')
