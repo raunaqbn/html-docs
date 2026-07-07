@@ -2,8 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, TerminalSquare, Bot, Sparkles, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, SessionSummary } from '../../../shared/ipc-contract'
 
-/** Sessions idle longer than this are tucked behind "Show older". */
+/** Boundary between Recent and Idle: not-working sessions older than this
+ *  land in the Idle view. */
 const STALE_MS = 48 * 60 * 60 * 1000
+
+/** Primary view buckets: what the sessions are DOING right now. */
+type StatusTab = 'active' | 'recent' | 'idle'
+const STATUS_TABS: Array<{ id: StatusTab; label: string; hint: string }> = [
+  { id: 'active', label: 'Active', hint: 'working right now' },
+  { id: 'recent', label: 'Recent', hint: 'touched in the last 48h' },
+  { id: 'idle', label: 'Idle', hint: 'older, not running' },
+]
 
 export function toFleetCard(s: SessionSummary): FleetSessionSummary {
   return {
@@ -75,7 +84,9 @@ export function MissionControl({
 }) {
   const [fleet, setFleet] = useState<FleetSessionSummary[] | null>(null)
   const [tab, setTab] = useState<OriginTab>('all')
-  const [showStale, setShowStale] = useState(false)
+  /** User-picked status view; null = smart default (Active when anything is
+   *  working, else Recent). */
+  const [pickedStatus, setPickedStatus] = useState<StatusTab | null>(null)
   const [starting, setStarting] = useState(false)
   const [model, setModel] = useState<string | null>(null)
   const [perm, setPerm] = useState<Perm>('acceptEdits')
@@ -132,9 +143,35 @@ export function MissionControl({
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
   const byTab = (fleet ?? []).filter((s) => tab === 'all' || s.origin === tab)
   const now = Date.now()
-  const fresh = byTab.filter((s) => s.status === 'working' || now - s.updatedAtMs < STALE_MS)
-  const stale = byTab.filter((s) => s.status !== 'working' && now - s.updatedAtMs >= STALE_MS)
-  const visible = showStale ? [...fresh, ...stale] : fresh
+  // Status buckets (mutually exclusive): Active = working right now;
+  // Recent = touched in the last 48h; Idle = older and not running.
+  const bucketOf = (s: FleetSessionSummary): StatusTab =>
+    s.status === 'working' ? 'active' : now - s.updatedAtMs < STALE_MS ? 'recent' : 'idle'
+  const counts: Record<StatusTab, number> = { active: 0, recent: 0, idle: 0 }
+  for (const s of byTab) counts[bucketOf(s)]++
+  const statusTab = pickedStatus ?? (counts.active > 0 ? 'active' : 'recent')
+  const visible = byTab.filter((s) => bucketOf(s) === statusTab)
+
+  const statusButton = (t: { id: StatusTab; label: string; hint: string }) => (
+    <button
+      key={t.id}
+      title={t.hint}
+      onClick={() => setPickedStatus(t.id)}
+      className={`relative rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+        statusTab === t.id
+          ? 'bg-ink text-paper'
+          : 'text-ink-3 hover:bg-surface hover:text-ink'
+      }`}
+    >
+      {t.id === 'active' && counts.active > 0 && (
+        <span className="mc-pulse mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-moss align-[1px]" />
+      )}
+      {t.label}{' '}
+      <span className={statusTab === t.id ? 'text-paper/60' : 'text-ink-3/70'}>
+        {counts[t.id]}
+      </span>
+    </button>
+  )
 
   const tabButton = (id: OriginTab, label: string, count: number) => (
     <button
@@ -174,6 +211,10 @@ export function MissionControl({
           >
             <Sparkles size={12} /> New session
           </button>
+          <div className="mx-1 h-5 w-px bg-hairline" />
+          <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-card p-0.5">
+            {STATUS_TABS.map(statusButton)}
+          </div>
           <div className="mx-1 h-5 w-px bg-hairline" />
           {tabButton('all', 'All', (fleet ?? []).length)}
           {tabButton('app', 'From app', (fleet ?? []).filter((s) => s.origin === 'app').length)}
@@ -364,15 +405,10 @@ export function MissionControl({
       </div>
 
       <div className="mx-auto max-w-5xl px-8 pb-16 pt-4">
-        {stale.length > 0 && (
-          <button
-            onClick={() => setShowStale((v) => !v)}
-            className="text-[11.5px] font-medium text-ink-3 hover:text-ink"
-          >
-            {showStale
-              ? 'Hide older sessions'
-              : `Show ${stale.length} older session${stale.length === 1 ? '' : 's'} (idle > 48 h)`}
-          </button>
+        {visible.length === 0 && fleet !== null && fleet.length > 0 && (
+          <p className="text-[12px] text-ink-3">
+            No {statusTab} sessions{tab !== 'all' ? ` from ${tab}` : ''} — check the other views.
+          </p>
         )}
       </div>
     </div>
