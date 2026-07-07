@@ -441,11 +441,6 @@ function DocumentRow({
             <XIcon className="size-3.5" />
           </button>
         )}
-          className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
-          title="Delete page"
-        >
-          <Trash2 className="size-3.5" />
-        </button>
       </div>
     </div>
   )
