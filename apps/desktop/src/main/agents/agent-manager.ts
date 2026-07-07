@@ -24,7 +24,7 @@ import { cwdSlug } from './transcript-mirror'
 import { deliverablePrompt } from './prompts'
 import type { VaultManager } from '../vault/vault-manager'
 import { unresolvedComments } from '../store/comments-store'
-import { getVersionSnapshot } from '../store/versions-store'
+import { getVersionSnapshot, listVersions } from '../store/versions-store'
 import type { PlanStep, SessionArtifact } from '../../shared/ipc-contract'
 
 export interface ChatMessage {
@@ -380,15 +380,19 @@ export class AgentManager {
     void (async () => {
       try {
         const root = this.vault.rootPath
-        if (!root || !artifact.versionId) return
+        if (!root) return
         const docId = this.vault.listDocs().find((d) => d.relPath === artifact.relPath)?.docId
         if (!docId) return
-        const snapshot = await getVersionSnapshot(
-          root,
-          this.vault.resolveCanonicalId(docId),
-          artifact.versionId,
-        )
+        const canonical = this.vault.resolveCanonicalId(docId)
+        // Fall back to the newest stored version when the row predates the
+        // approve-time snapshot (or that capture no-oped).
+        const versionId =
+          artifact.versionId ?? (await listVersions(root, canonical))[0]?.id
+        if (!versionId) return
+        const snapshot = await getVersionSnapshot(root, canonical, versionId)
         if (!snapshot) return
+        // restoreSnapshot needs the doc's model open — ensure it is.
+        await this.vault.readDoc(docId)
         await this.vault.restoreSnapshot(docId, {
           shellHtml: snapshot.html_content,
           regions: Object.fromEntries(snapshot.regions.map((r) => [r.region_key, r.content])),
@@ -828,12 +832,14 @@ export class AgentManager {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
 
+    // readDoc FIRST: captureVersion silently no-ops unless the doc's model is
+    // open (nothing may have read it yet — e.g. approving straight from
+    // Mission Control), and the freeze depends on this snapshot existing.
+    const doc = await this.vault.readDoc(record.planDocId)
     const version = await this.vault.captureVersion(record.planDocId, { name: 'Approved plan' })
     // Make sure the latest in-memory edits are on disk before the agent
     // reads the file.
     await this.vault.flushWrite(record.planDocId)
-
-    const doc = await this.vault.readDoc(record.planDocId)
     const planAbs = path.join(root, doc.relPath)
 
     await this.setPermissionMode(localId, 'acceptEdits')
