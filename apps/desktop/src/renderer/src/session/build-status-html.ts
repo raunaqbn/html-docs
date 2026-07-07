@@ -1,0 +1,114 @@
+import type { PlanStep, DiffStat, ActivityEntry } from '../../../shared/ipc-contract'
+
+/**
+ * Synthesise a beautiful, self-contained "current state" HTML doc for a
+ * session from live data — todos, working diff, recent activity. This is the
+ * always-current Status artifact of the canvas: it works for ANY session
+ * (app or terminal) with zero hooks, because it's derived from data we
+ * already have. Rendered in the stage iframe like any other artifact.
+ */
+
+export type StatusPhase = 'drafting' | 'reviewing' | 'executing' | 'idle' | 'done'
+
+const PHASE_LABEL: Record<StatusPhase, string> = {
+  drafting: 'Drafting the plan',
+  reviewing: 'Plan under review',
+  executing: 'Executing',
+  idle: 'Idle — awaiting input',
+  done: 'Complete',
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+export function buildStatusHtml(opts: {
+  title: string
+  goal?: string | null
+  phase: StatusPhase
+  active: boolean
+  todos: PlanStep[]
+  diff: DiffStat | null
+  activity: ActivityEntry[]
+}): string {
+  const { title, goal, phase, active, todos, diff, activity } = opts
+  const done = todos.filter((t) => t.status === 'done').length
+  const total = todos.length
+  const pct = total ? Math.round((done / total) * 100) : phase === 'done' ? 100 : 0
+
+  const todoRows = todos.length
+    ? todos
+        .map((t) => {
+          const cls = t.status === 'done' ? 'done' : t.status === 'doing' ? 'doing' : 'todo'
+          const mark = t.status === 'done' ? '✓' : ''
+          return `<li class="t ${cls}"><span class="tick">${mark}</span><span class="tx">${esc(t.text)}</span></li>`
+        })
+        .join('')
+    : `<li class="t empty">No checklist yet — appears when the agent plans its steps.</li>`
+
+  const acts = activity.slice(-7).reverse()
+  const actRows = acts.length
+    ? acts
+        .map(
+          (a) =>
+            `<div class="act"><span class="tool">${esc(a.tool)}</span><span class="detail">${esc(a.detail || '')}</span></div>`,
+        )
+        .join('')
+    : `<div class="act empty">Tool activity appears here as the agent works.</div>`
+
+  const diffLine =
+    diff && diff.isRepo
+      ? diff.files === 0
+        ? `<span class="clean">working tree clean</span>`
+        : `<b>${diff.files}</b> file${diff.files === 1 ? '' : 's'} · <span class="ins">+${diff.insertions}</span> <span class="del">−${diff.deletions}</span>`
+      : `<span class="clean">not a git repo</span>`
+
+  const dotClass = active ? 'live' : ''
+
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;color:#4A4540;background:#fff;
+    line-height:1.6;font-size:14.5px;padding:40px 48px 60px}
+  .wrap{max-width:720px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#BC5B3C;
+    display:flex;align-items:center;gap:9px;margin-bottom:16px}
+  .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:#8A857C}
+  .eyebrow .dot.live{background:#BC5B3C;animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.55)}}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:32px;color:#1E1B16;line-height:1.15;margin-bottom:8px}
+  .goal{font-size:15px;color:#4A4540;border-left:3px solid #E8E3D8;padding-left:16px;margin:14px 0 26px}
+  .goal.none{display:none}
+  .bar{height:8px;border-radius:6px;background:#Eee9df;overflow:hidden;margin:6px 0 4px;max-width:360px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#3B8456,#5BB37E);transition:width .4s}
+  .pct{font-size:12px;color:#8A857C;margin-bottom:26px}
+  h2{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A857C;
+    margin:24px 0 10px;border-bottom:1px solid #E8E3D8;padding-bottom:6px}
+  ul{list-style:none}
+  .t{display:flex;align-items:flex-start;gap:11px;padding:5px 0;font-size:14px}
+  .tick{width:17px;height:17px;border-radius:5px;border:1.5px solid #D8D3C7;flex:none;margin-top:1px;
+    display:grid;place-items:center;font-size:11px;color:#fff}
+  .t.done .tick{background:#3B8456;border-color:#3B8456}
+  .t.done .tx{color:#8A857C;text-decoration:line-through;text-decoration-color:#D8D3C7}
+  .t.doing .tick{border-color:#BC5B3C;box-shadow:0 0 0 3px rgba(188,91,60,.14)}
+  .t.doing .tx{color:#1E1B16;font-weight:600}
+  .t.empty,.act.empty{color:#8A857C;font-style:italic;font-size:13px}
+  .diff{font-size:14px;font-family:ui-monospace,Menlo,monospace;color:#4A4540}
+  .diff .ins{color:#3B8456}.diff .del{color:#BC5B3C}.diff .clean{color:#8A857C}
+  .act{display:flex;gap:12px;padding:5px 0;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+    border-bottom:1px solid #F2EEE6}
+  .act .tool{color:#BC5B3C;font-weight:600;flex:none;min-width:74px}
+  .act .detail{color:#8A857C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  </style></head><body><div class="wrap">
+  <div class="eyebrow"><span class="dot ${dotClass}"></span>Live status · ${esc(PHASE_LABEL[phase])}</div>
+  <h1>${esc(title)}</h1>
+  <p class="goal ${goal ? '' : 'none'}">${esc(goal || '')}</p>
+  <div class="bar"><i style="width:${pct}%"></i></div>
+  <div class="pct">${total ? `${done} of ${total} steps · ${pct}%` : `${pct}% complete`}</div>
+  <h2>Checklist</h2>
+  <ul>${todoRows}</ul>
+  <h2>Working tree</h2>
+  <p class="diff">${diffLine}</p>
+  <h2>Recent activity</h2>
+  <div class="acts">${actRows}</div>
+  </div></body></html>`
+}

@@ -5,8 +5,27 @@ import type { StageContent } from '../../../shared/ipc-contract'
 
 export type StageAction = { action: string; text: string }
 
+/** One artifact in the session canvas: a live Status doc, a (preserved) Plan,
+ *  or a final Summary — each a self-contained HTML document. The canvas shows
+ *  these as tabs so no artifact ever overwrites another (the original plan
+ *  stays visible while a live Status tab tracks execution). */
+export type StageTab = {
+  id: string
+  kind: 'status' | 'plan' | 'summary'
+  label: string
+  html: string
+}
+
+const TAB_DOT: Record<StageTab['kind'], string> = {
+  status: 'bg-moss',
+  plan: 'bg-clay',
+  summary: 'bg-amber-500',
+}
+
 /**
- * The deliverable hero. Sources, best first:
+ * The deliverable hero. When `tabs` is provided it renders the tabbed canvas
+ * (Status / Plan / Summary artifacts). Otherwise it falls back to a single
+ * source, best first:
  * 1. Hook-written canvas mirror HTML (the exact fragment the cloud canvas
  *    shows — agent-authored SVG diagrams included), rendered in a sandboxed
  *    iframe so scripts never run and styles never leak.
@@ -19,6 +38,9 @@ export function StagePanel({
   docHtml,
   docLabel,
   onAction,
+  tabs,
+  activeTabId,
+  onTabChange,
 }: {
   stage: StageContent | null
   planMarkdown: string | null
@@ -27,7 +49,47 @@ export function StagePanel({
   docLabel?: string
   /** Fired when the user clicks a generative-UI button (data-hd-action). */
   onAction?: (a: StageAction) => void
+  /** When present, render the tabbed canvas instead of a single source. */
+  tabs?: StageTab[]
+  activeTabId?: string
+  onTabChange?: (id: string) => void
 }) {
+  if (tabs && tabs.length > 0) {
+    const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0]
+    return (
+      <div className="flex h-full flex-col">
+        <div className="flex shrink-0 items-center gap-1 border-b border-hairline bg-surface px-3 pt-2">
+          {tabs.map((t) => {
+            const on = t.id === active.id
+            return (
+              <button
+                key={t.id}
+                onClick={() => onTabChange?.(t.id)}
+                className={`flex items-center gap-2 rounded-t-md border border-b-0 px-3.5 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                  on
+                    ? 'border-hairline bg-white text-ink'
+                    : 'border-transparent text-ink-3 hover:text-ink-2'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${TAB_DOT[t.kind]}`} />
+                {t.label}
+              </button>
+            )
+          })}
+        </div>
+        <div className="min-h-0 flex-1">
+          <StageFrame
+            key={active.id}
+            html={active.html}
+            fullDocument
+            label={active.label}
+            showLabel={false}
+            onAction={onAction}
+          />
+        </div>
+      </div>
+    )
+  }
   if (docHtml) {
     return <StageFrame html={docHtml} fullDocument label={docLabel ?? 'Deliverable'} onAction={onAction} />
   }
@@ -176,12 +238,15 @@ function StageFrame({
   html,
   label,
   fullDocument = false,
+  showLabel = true,
   onAction,
 }: {
   html: string
   label: string
   /** True when html is already a complete document (vault docs). */
   fullDocument?: boolean
+  /** Suppress the clay label header (the tab strip already names the artifact). */
+  showLabel?: boolean
   onAction?: (a: StageAction) => void
 }) {
   const srcDoc = useMemo(() => {
@@ -209,9 +274,11 @@ function StageFrame({
 
   return (
     <div className="flex h-full flex-col">
-      <p className="px-6 pt-4 text-[9.5px] font-bold uppercase tracking-[0.15em] text-clay">
-        {label}
-      </p>
+      {showLabel && (
+        <p className="px-6 pt-4 text-[9.5px] font-bold uppercase tracking-[0.15em] text-clay">
+          {label}
+        </p>
+      )}
       <iframe
         // allow-scripts only (no allow-same-origin): the injected bridge can
         // postMessage to us but is otherwise fully isolated from the app.

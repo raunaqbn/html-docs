@@ -14,7 +14,8 @@ import type {
 import { PlanRail } from '../session/plan-rail'
 import { ActivityFeed } from '../session/activity-feed'
 import { DiffMeter } from '../session/diff-meter'
-import { StagePanel } from '../session/stage-panel'
+import { StagePanel, type StageTab } from '../session/stage-panel'
+import { buildStatusHtml, type StatusPhase } from '../session/build-status-html'
 import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
 
 const NO_BRIDGE_REASON =
@@ -50,6 +51,8 @@ export function SessionDetail({
   const [stageDocHtml, setStageDocHtml] = useState<string | null>(null)
   const [publishState, setPublishState] = useState<'idle' | 'publishing' | 'done' | 'error'>('idle')
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
+  /** User-picked canvas tab; null = follow the smart default. */
+  const [pickedTab, setPickedTab] = useState<string | null>(null)
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
 
   // In-app sessions: the stage is a vault doc (plan/debrief) — assemble its
@@ -253,6 +256,66 @@ export function SessionDetail({
     }
   }, [isPlan, appSession, stageDocHtml, sawAssistant, approvePlan])
 
+  // ── The canvas: tabbed artifacts (Status / Plan). A live Status doc is
+  // synthesised from session state so the original Plan artifact stays put on
+  // its own tab even once execution starts (you never lose the plan). Only
+  // in-app sessions for now; terminal sessions keep the single-source stage.
+  const goal = useMemo(() => {
+    const first = (appSession?.messages ?? []).find((m) => m.role === 'user')?.text ?? ''
+    return first.replace(/^Draft the plan for:\s*/i, '').trim() || null
+  }, [appSession])
+
+  const phase: StatusPhase = !appSession
+    ? 'idle'
+    : appSession.kind === 'plan' && !appSession.planSubmitted
+      ? working
+        ? 'drafting'
+        : 'reviewing'
+      : appSession.planSubmitted
+        ? working
+          ? 'executing'
+          : 'idle'
+        : working
+          ? 'executing'
+          : 'idle'
+
+  const tabs: StageTab[] | undefined = useMemo(() => {
+    if (isTerminal || !appSession) return undefined
+    const out: StageTab[] = [
+      {
+        id: 'status',
+        kind: 'status',
+        label: 'Status',
+        html: buildStatusHtml({
+          title: docTitle ?? appSession.title,
+          goal,
+          phase,
+          active: working,
+          todos: appSession.todos ?? [],
+          diff,
+          activity,
+        }),
+      },
+    ]
+    if (stageDocHtml) {
+      out.push({
+        id: 'plan',
+        kind: appSession.kind === 'plan' ? 'plan' : 'summary',
+        label: appSession.kind === 'plan' ? 'Plan' : 'Deliverable',
+        html: stageDocHtml,
+      })
+    }
+    return out
+  }, [isTerminal, appSession, docTitle, goal, phase, working, diff, activity, stageDocHtml])
+
+  // Smart default tab: the Plan while it's under review (the thing to approve),
+  // the live Status once execution starts. The user's pick always wins.
+  const defaultTab =
+    appSession && appSession.kind === 'plan' && !appSession.planSubmitted && stageDocHtml
+      ? 'plan'
+      : 'status'
+  const activeTab = pickedTab ?? defaultTab
+
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* Dark topbar */}
@@ -387,6 +450,9 @@ export function SessionDetail({
               docHtml={stageDocHtml}
               docLabel={appSession?.kind === 'plan' && !appSession.planSubmitted ? 'Plan — under review' : 'Deliverable'}
               onAction={handleStageAction}
+              tabs={tabs}
+              activeTabId={activeTab}
+              onTabChange={setPickedTab}
             />
           </div>
           <div className="h-36 shrink-0 border-t border-hairline bg-surface px-4 py-2.5">
