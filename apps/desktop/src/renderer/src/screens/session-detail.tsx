@@ -6,6 +6,8 @@ import type {
   AgentUiEvent,
   ChatMessageSummary,
   DiffStat,
+  GitSyncState,
+  UsageTotals,
   FleetSessionSummary,
   MirrorSnapshot,
   SessionSummary,
@@ -17,6 +19,7 @@ import { ActivityFeed } from '../session/activity-feed'
 import { DiffMeter } from '../session/diff-meter'
 import { StagePanel, type StageTab } from '../session/stage-panel'
 import {
+  buildDiffHtml,
   buildStatusHtml,
   buildSummaryHtml,
   markdownToDocHtml,
@@ -24,6 +27,7 @@ import {
 } from '../session/build-status-html'
 import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
 import { useIsDark } from '../theme'
+import { fmtTokens } from './settings'
 
 const NO_BRIDGE_REASON =
   'This session runs in your terminal and this repo has no Session Canvas hooks, ' +
@@ -69,6 +73,15 @@ export function SessionDetail({
   const [streamText, setStreamText] = useState('')
   const [stage, setStage] = useState<StageContent | null>(null)
   const [diff, setDiff] = useState<DiffStat | null>(null)
+  const [gitSync, setGitSync] = useState<GitSyncState | null>(null)
+  const [diffText, setDiffText] = useState<{
+    working: string
+    unpushed: string
+    capped: boolean
+  } | null>(null)
+  const [pushing, setPushing] = useState(false)
+  const [pushResult, setPushResult] = useState<string | null>(null)
+  const [usage, setUsage] = useState<UsageTotals | null>(null)
   const [hasBridge, setHasBridge] = useState(false)
   const [steering, setSteering] = useState<SteeringMessage[]>([])
   /** docId → assembled HTML for every plan/deliverable doc this session owns. */
@@ -80,6 +93,13 @@ export function SessionDetail({
   const [newPlanOpen, setNewPlanOpen] = useState(false)
   const [newPlanGoal, setNewPlanGoal] = useState('')
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
+
+  // Smoke-test hook: pre-select a canvas tab for screenshot runs.
+  useEffect(() => {
+    void window.htmldocs.debug.flags().then((f) => {
+      if (f.sessionTab) setPickedTab(f.sessionTab)
+    })
+  }, [])
 
   const startNewRound = () => {
     if (!appSession || !newPlanGoal.trim()) return
@@ -137,14 +157,21 @@ export function SessionDetail({
     }
   }, [session.sessionId])
 
+  const usageSessionId = appSession?.sessionId ?? session.sessionId
   const refreshDiff = useCallback(() => {
     // Throttle: activity bursts shouldn't stack up git invocations.
     if (diffTimer.current) return
     diffTimer.current = setTimeout(() => {
       diffTimer.current = null
       void window.htmldocs.agents.diffStat().then(setDiff)
+      void window.htmldocs.agents.gitSync().then(setGitSync)
+      if (usageSessionId) void window.htmldocs.agents.sessionUsage(usageSessionId).then(setUsage)
     }, 1500)
-  }, [])
+  }, [usageSessionId])
+
+  useEffect(() => {
+    if (usageSessionId) void window.htmldocs.agents.sessionUsage(usageSessionId).then(setUsage)
+  }, [usageSessionId])
 
   // Terminal sessions: open the transcript mirror.
   useEffect(() => {
@@ -186,6 +213,7 @@ export function SessionDetail({
   useEffect(() => {
     refreshStage()
     void window.htmldocs.agents.diffStat().then(setDiff)
+    void window.htmldocs.agents.gitSync().then(setGitSync)
     return () => {
       if (diffTimer.current) clearTimeout(diffTimer.current)
     }
@@ -390,8 +418,19 @@ export function SessionDetail({
             outcome: lastAssistant,
             diff,
             todos: mirror.todos,
+            sync: gitSync,
             dark: isDark,
           }),
+        })
+      }
+      if (gitSync?.isRepo && ((diff?.files ?? 0) > 0 || gitSync.ahead > 0)) {
+        out.push({
+          id: 'diff',
+          kind: 'diff',
+          label: 'Diff',
+          html: diffText
+            ? buildDiffHtml({ ...diffText, sync: gitSync, dark: isDark })
+            : PLAN_LOADING_HTML,
         })
       }
       const thinDebrief =
@@ -449,8 +488,19 @@ export function SessionDetail({
           outcome,
           diff,
           todos: appSession.todos ?? [],
+          sync: gitSync,
           dark: isDark,
         }),
+      })
+    }
+    if (gitSync?.isRepo && ((diff?.files ?? 0) > 0 || gitSync.ahead > 0)) {
+      out.push({
+        id: 'diff',
+        kind: 'diff',
+        label: 'Diff',
+        html: diffText
+          ? buildDiffHtml({ ...diffText, sync: gitSync, dark: isDark })
+          : PLAN_LOADING_HTML,
       })
     }
     return out
@@ -470,6 +520,8 @@ export function SessionDetail({
     stageDocId,
     docsHtml,
     isDark,
+    gitSync,
+    diffText,
   ])
 
   // Smart default tab: the CURRENT round's Plan while it's under review — the
@@ -489,6 +541,13 @@ export function SessionDetail({
   }, [tabs, isTerminal, appSession])
   // If the user picked a tab that no longer exists, fall back to the default.
   const activeTab = tabs?.some((t) => t.id === pickedTab) ? pickedTab! : defaultTab
+
+  // Diff text is heavy — fetch it only while the Diff tab is open, and
+  // refresh it as the working tree moves underneath.
+  useEffect(() => {
+    if (activeTab !== 'diff') return
+    void window.htmldocs.agents.diffFull().then(setDiffText)
+  }, [activeTab, diff?.files, diff?.insertions, diff?.deletions, gitSync?.ahead])
 
   return (
     <div className="flex h-full flex-col bg-paper">
@@ -711,6 +770,70 @@ export function SessionDetail({
             <PlanRail steps={isTerminal ? (mirror?.todos ?? []) : (appSession?.todos ?? [])} />
           </div>
           <DiffMeter stat={diff} />
+          {usage && usage.messages > 0 && (
+            <div className="border-t border-hairline-soft px-4 py-2">
+              <div className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
+                Tokens
+              </div>
+              <div className="flex gap-4 font-mono text-[10.5px] text-ink-2">
+                <span title="generated by the model">
+                  <b className="text-ink">{fmtTokens(usage.output)}</b> out
+                </span>
+                <span title="fresh (uncached) prompt tokens">
+                  <b className="text-ink">{fmtTokens(usage.input)}</b> in
+                </span>
+                <span className="text-ink-3" title="context replayed from the prompt cache">
+                  {fmtTokens(usage.cacheRead)} cached
+                </span>
+              </div>
+            </div>
+          )}
+          {/* Ship control: nothing leaves this machine unless the user says so.
+              Agents are instructed never to push; this button is the only gate. */}
+          {gitSync?.isRepo && !gitSync.noUpstream && (gitSync.ahead > 0 || pushResult) && (
+            <div className="border-t border-hairline-soft px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-[11px] text-ink-2">
+                  {gitSync.ahead > 0 ? (
+                    <>
+                      <b className="text-ink">{gitSync.ahead}</b> commit
+                      {gitSync.ahead === 1 ? '' : 's'} ready ·{' '}
+                      <button
+                        className="text-clay underline-offset-2 hover:underline"
+                        onClick={() => setPickedTab('diff')}
+                      >
+                        review diff
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-moss">✓ pushed</span>
+                  )}
+                </span>
+                {gitSync.ahead > 0 && (
+                  <button
+                    disabled={pushing}
+                    title={`git push (${gitSync.branch})`}
+                    onClick={() => {
+                      if (!confirm(`Push ${gitSync.ahead} commit${gitSync.ahead === 1 ? '' : 's'} to origin/${gitSync.branch}?`)) return
+                      setPushing(true)
+                      setPushResult(null)
+                      void window.htmldocs.agents.push().then((r) => {
+                        setPushing(false)
+                        setPushResult(r.ok ? 'pushed' : r.message.slice(0, 200))
+                        void window.htmldocs.agents.gitSync().then(setGitSync)
+                      })
+                    }}
+                    className="shrink-0 rounded-md bg-accent px-2.5 py-1 text-[10.5px] font-bold text-accent-foreground disabled:opacity-40"
+                  >
+                    {pushing ? 'Pushing…' : 'Push ▸'}
+                  </button>
+                )}
+              </div>
+              {pushResult && pushResult !== 'pushed' && (
+                <p className="mt-1 text-[10px] leading-snug text-clay">{pushResult}</p>
+              )}
+            </div>
+          )}
           <div className="flex min-h-0 flex-1 flex-col border-t border-hairline-soft">
             <div className="px-4 pb-1 pt-3 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-3">
               Conversation

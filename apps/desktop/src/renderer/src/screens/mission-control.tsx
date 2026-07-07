@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, TerminalSquare, Bot, Sparkles, Trash2 } from 'lucide-react'
+import { ExternalLink, TerminalSquare, Bot, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, SessionSummary } from '../../../shared/ipc-contract'
 
 /** Boundary between Recent and Idle: not-working sessions older than this
@@ -109,6 +109,14 @@ export function MissionControl({
   const [launchMode, setLaunchMode] = useState<LaunchMode>('plan')
   /** null = form closed; string = the goal being typed. */
   const [planGoal, setPlanGoal] = useState<string | null>(null)
+  /** Card being renamed (fleet key) + the value being typed. */
+  const [renamingKey, setRenamingKey] = useState<string | null>(null)
+  const [renameVal, setRenameVal] = useState('')
+
+  const commitRename = (key: string) => {
+    setRenamingKey(null)
+    void window.htmldocs.agents.setTitle(key, renameVal.trim()).then(refresh)
+  }
 
   const refresh = useCallback(() => {
     void window.htmldocs.agents.fleetList().then(setFleet)
@@ -368,9 +376,39 @@ export function MissionControl({
                   </span>
                 )
               })()}
-              <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
-                {s.title}
-              </span>
+              {renamingKey === s.key ? (
+                <input
+                  autoFocus
+                  value={renameVal}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => setRenameVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRename(s.key)
+                    if (e.key === 'Escape') setRenamingKey(null)
+                  }}
+                  onBlur={() => commitRename(s.key)}
+                  maxLength={40}
+                  className="min-w-0 flex-1 rounded border border-accent bg-card px-1.5 py-0.5 text-[13px] font-semibold text-ink outline-none"
+                />
+              ) : (
+                <span className="group/t flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="min-w-0 truncate text-[13.5px] font-semibold text-ink">
+                    {s.title}
+                  </span>
+                  <span
+                    role="button"
+                    title="Rename this session"
+                    className="hidden shrink-0 text-ink-3/50 hover:text-clay group-hover:inline-flex"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setRenameVal(s.title)
+                      setRenamingKey(s.key)
+                    }}
+                  >
+                    <Pencil size={11} />
+                  </span>
+                </span>
+              )}
               <span
                 className={`shrink-0 rounded-full border px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.1em] ${
                   s.status === 'working'

@@ -33,9 +33,10 @@ import { AgentManager, type SessionRecord } from './agents/agent-manager'
 import type { PermissionMode } from './agents/types'
 import { FleetService } from './agents/fleet'
 import { TitleService } from './agents/titles'
+import { sessionUsage, usageReport } from './agents/usage'
 import { hasSteeringBridge, listSteering, sendSteering } from './agents/steering'
 import { TranscriptMirror, transcriptPath } from './agents/transcript-mirror'
-import { diffShortstat } from './util/git'
+import { diffShortstat, diffFull, gitSyncState, gitPush } from './util/git'
 import { SyncManager } from './sync/sync-manager'
 import { setApiKey, getApiKey, createFolder } from './sync/sync-client'
 
@@ -340,6 +341,35 @@ export function registerIpcHandlers(): void {
     return diffShortstat(root)
   })
 
+  ipcMain.handle('agents:diffFull', async () => {
+    const root = vault.rootPath
+    if (!root) return { working: '', unpushed: '', capped: false }
+    return diffFull(root)
+  })
+
+  ipcMain.handle('agents:gitSync', async () => {
+    const root = vault.rootPath
+    if (!root)
+      return { isRepo: false, branch: '', ahead: 0, behind: 0, noUpstream: false, dirtyFiles: 0 }
+    return gitSyncState(root)
+  })
+
+  ipcMain.handle('agents:push', async () => {
+    const root = vault.rootPath
+    if (!root) return { ok: false, message: 'No vault open' }
+    return gitPush(root)
+  })
+
+  ipcMain.handle('agents:setTitle', async (_e, key: string, title: string) =>
+    titles.set(key, title),
+  )
+
+  ipcMain.handle('agents:sessionUsage', async (_e, sessionId: string) =>
+    sessionUsage(requireRoot(), sessionId),
+  )
+
+  ipcMain.handle('agents:usageReport', async () => usageReport(requireRoot()))
+
   ipcMain.handle('agents:hasSteeringBridge', async (_e, sessionId: string) =>
     hasSteeringBridge(requireRoot(), sessionId),
   )
@@ -421,5 +451,9 @@ export function registerIpcHandlers(): void {
     screenshotMode: !!process.env.HTMLDOCS_SCREENSHOT,
     // Pre-select a Mission Control status view (active|recent|idle).
     mcTab: process.env.HTMLDOCS_MC_TAB || null,
+    // Pre-select a session canvas tab (status|summary|diff|plan ids).
+    sessionTab: process.env.HTMLDOCS_SESSION_TAB || null,
+    // Open a rail view directly (settings|mission|docs|cloud).
+    openView: process.env.HTMLDOCS_OPEN_VIEW || null,
   }))
 }

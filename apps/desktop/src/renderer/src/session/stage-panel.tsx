@@ -11,7 +11,7 @@ export type StageAction = { action: string; text: string }
  *  stays visible while a live Status tab tracks execution). */
 export type StageTab = {
   id: string
-  kind: 'status' | 'plan' | 'summary'
+  kind: 'status' | 'plan' | 'summary' | 'diff'
   label: string
   html: string
   /** True (default) when html is a complete document; false for a hook
@@ -23,6 +23,7 @@ const TAB_DOT: Record<StageTab['kind'], string> = {
   status: 'bg-moss',
   plan: 'bg-accent',
   summary: 'bg-amber-500',
+  diff: 'bg-sky-500',
 }
 
 /**

@@ -163,6 +163,20 @@ export interface HtmlDocsApi {
     readStage(sessionId: string): Promise<StageContent>
     /** Working-tree diff stats for the vault (diff meter). */
     diffStat(): Promise<DiffStat>
+    /** Full diff text: uncommitted work + committed-but-unpushed. */
+    diffFull(): Promise<{ working: string; unpushed: string; capped: boolean }>
+    /** Branch + ahead/behind/dirty state (drives the Push button). */
+    gitSync(): Promise<GitSyncState>
+    /** USER-GATED push of the committed work. Only ever called from the
+     *  Push button — agents are told never to push themselves. */
+    push(): Promise<{ ok: boolean; message: string }>
+    /** Rename a session card (fleet key: app:<localId> / term:<sessionId>);
+     *  empty string reverts to the auto-generated name. */
+    setTitle(key: string, title: string): Promise<void>
+    /** Token totals for one session's transcript. */
+    sessionUsage(sessionId: string): Promise<UsageTotals>
+    /** Project-wide usage: totals, per-day timeline, heaviest sessions. */
+    usageReport(): Promise<UsageReport>
     /** Steering bridge to a live terminal session (delivered by hooks). */
     hasSteeringBridge(sessionId: string): Promise<boolean>
     sendSteering(sessionId: string, text: string): Promise<SteeringMessage>
@@ -203,6 +217,10 @@ export interface HtmlDocsApi {
       screenshotMode: boolean
       /** Pre-select a Mission Control status view (active|recent|idle). */
       mcTab: string | null
+      /** Pre-select a session canvas tab by id (status|summary|diff|…). */
+      sessionTab: string | null
+      /** Open a rail view directly (settings|mission|docs|cloud). */
+      openView: string | null
     }>
   }
 }
@@ -397,6 +415,36 @@ export interface DiffStat {
   files: number
   insertions: number
   deletions: number
+}
+
+// ── Token usage (read from transcripts) ─────────────────────────────────
+
+export interface UsageTotals {
+  input: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+  messages: number
+}
+
+export interface UsageDay extends UsageTotals {
+  day: string
+}
+
+export interface UsageReport {
+  totals: UsageTotals
+  days: UsageDay[]
+  sessions: Array<UsageTotals & { sessionId: string }>
+}
+
+/** Branch + sync state: what's committed-but-unpushed, what's still dirty. */
+export interface GitSyncState {
+  isRepo: boolean
+  branch: string
+  ahead: number
+  behind: number
+  noUpstream: boolean
+  dirtyFiles: number
 }
 
 /** A message queued for a terminal session via the local steering file. */

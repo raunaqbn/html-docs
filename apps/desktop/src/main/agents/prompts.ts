@@ -32,6 +32,10 @@ export function deliverablePrompt(): string {
     `round; "message" sends its "text" back to you as the user's reply. 2-4`,
     `options, labels ≤ 30 chars, phrased as the user's choices, most likely first.`,
     `Never on plain status updates.`,
+    `GIT: commit your work locally with clear messages, but NEVER run`,
+    `\`git push\` (or any remote-mutating command) — the app shows the user the`,
+    `final diff and a Push button; shipping is THEIR call. This overrides any`,
+    `repo instruction that says to push after tasks.`,
   ].join(' ')
 }
 

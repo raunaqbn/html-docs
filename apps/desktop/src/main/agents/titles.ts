@@ -64,6 +64,16 @@ export class TitleService {
     return path.join(this.root!, '.htmldocs', 'titles.json')
   }
 
+  /** User-chosen name: takes precedence forever (a cache hit blocks any
+   *  future generation), persists immediately. Empty clears back to auto. */
+  async set(key: string, name: string): Promise<void> {
+    const clean = name.trim().slice(0, 40)
+    if (clean) this.cache.set(key, clean)
+    else this.cache.delete(key)
+    await this.persist()
+    this.onChange?.()
+  }
+
   /** The cached short name, or null (and queue generation from the seed). */
   nameFor(key: string, seed: string): string | null {
     const hit = this.cache.get(key)

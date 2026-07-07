@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Cloud, FileText, FolderSync, Moon, Radar, Sun, Trash2 } from 'lucide-react'
+import { Cloud, FileText, FolderSync, Moon, Radar, Settings, Sun, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { useTheme } from '../theme'
 import { EditorScreen } from '../editor/editor-screen'
 import { CloudScreen } from './cloud'
 import { MissionControl, toFleetCard } from './mission-control'
 import { SessionDetail } from './session-detail'
+import { SettingsScreen } from './settings'
 import { StagePanel, type StageAction } from '../session/stage-panel'
 
 type Mode =
@@ -13,6 +14,7 @@ type Mode =
   | { view: 'session'; session: FleetSessionSummary }
   | { view: 'docs' }
   | { view: 'cloud' }
+  | { view: 'settings' }
 
 /** Group flat relPaths into a one-level folder tree for the sidebar. */
 function groupByFolder(docs: VaultDocMeta[]): Map<string, VaultDocMeta[]> {
@@ -49,6 +51,9 @@ export function Workspace({
       if (flags.autoOpenFirstDoc && docs.length > 0) {
         setMode({ view: 'docs' })
         setActiveDocId((cur) => cur ?? docs[0].docId)
+      }
+      if (flags.openView === 'settings' || flags.openView === 'cloud' || flags.openView === 'docs') {
+        setMode({ view: flags.openView } as Mode)
       }
       if (flags.autoOpenSession) {
         const fleet = await window.htmldocs.agents.fleetList()
@@ -102,7 +107,7 @@ export function Workspace({
   }
 
   const railButton = (
-    view: 'mission' | 'docs' | 'cloud',
+    view: 'mission' | 'docs' | 'cloud' | 'settings',
     icon: React.ReactNode,
     label: string,
   ) => {
@@ -145,6 +150,7 @@ export function Workspace({
         {railButton('docs', <FileText size={17} />, 'Documents (local vault)')}
         {railButton('cloud', <Cloud size={17} />, 'Cloud sync')}
         <div className="flex-1" />
+        {railButton('settings', <Settings size={16} />, 'Settings & usage analytics')}
         <button
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           onClick={toggleTheme}
@@ -245,6 +251,7 @@ export function Workspace({
         {mode.view === 'cloud' && (
           <CloudScreen onOpenDoc={openDoc} onClose={() => setMode({ view: 'mission' })} />
         )}
+        {mode.view === 'settings' && <SettingsScreen vaultPath={vault.path} />}
         {mode.view === 'docs' &&
           (activeDocId ? (
             <EditorScreen key={activeDocId} docId={activeDocId} />

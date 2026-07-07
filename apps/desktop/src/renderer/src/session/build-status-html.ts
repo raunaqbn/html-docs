@@ -1,4 +1,4 @@
-import type { PlanStep, DiffStat, ActivityEntry } from '../../../shared/ipc-contract'
+import type { PlanStep, DiffStat, ActivityEntry, GitSyncState } from '../../../shared/ipc-contract'
 
 /**
  * Synthesise a beautiful, self-contained "current state" HTML doc for a
@@ -127,57 +127,213 @@ export function buildSummaryHtml(opts: {
   outcome?: string | null
   diff: DiffStat | null
   todos: PlanStep[]
+  sync?: GitSyncState | null
   dark?: boolean
 }): string {
-  const { title, done, outcome, diff, todos, dark } = opts
+  const { title, done, outcome, diff, todos, sync, dark } = opts
   const T = dark
-    ? { scheme: 'dark', bg: '#191916', ink: '#F0EEE6', text: '#C9C6BA', dim: '#8F8C81', hair: '#2E2D27', soft: '#22211C', green: '#7FBF95', gold: '#E5CF3A' }
-    : { scheme: 'light', bg: '#fff', ink: '#1E1B16', text: '#4A4540', dim: '#8A857C', hair: '#E8E3D8', soft: '#FAF8F3', green: '#3B8456', gold: '#9A7D00' }
+    ? { scheme: 'dark', bg: '#191916', ink: '#F0EEE6', text: '#C9C6BA', dim: '#8F8C81', hair: '#2E2D27', soft: '#22211C', green: '#7FBF95', greenSoft: 'rgba(127,191,149,.13)', gold: '#E5CF3A', goldSoft: 'rgba(229,207,58,.13)', goldInk: '#171714' }
+    : { scheme: 'light', bg: '#fff', ink: '#1E1B16', text: '#4A4540', dim: '#8A857C', hair: '#E8E3D8', soft: '#FAF8F3', green: '#3B8456', greenSoft: 'rgba(59,132,86,.10)', gold: '#9A7D00', goldSoft: 'rgba(154,125,0,.10)', goldInk: '#fff' }
   const completed = todos.filter((t) => t.status === 'done')
   const total = todos.length
   const changed = diff && diff.isRepo && diff.files > 0
+
+  // ── The journey: completed steps cascading in ─────────────────────────
+  const MAXJ = 8
+  const shown = completed.slice(0, MAXJ)
+  const journey = shown.length
+    ? `<h2>The journey</h2><div class="jr">${shown
+        .map(
+          (t, i) =>
+            `<div class="jn" style="animation-delay:${140 * i}ms">
+               <span class="jnum">${i + 1}</span><span>${esc(t.text)}</span>
+             </div>`,
+        )
+        .join('')}${
+        completed.length > MAXJ
+          ? `<div class="jn more" style="animation-delay:${140 * MAXJ}ms">+${completed.length - MAXJ} more</div>`
+          : ''
+      }</div>`
+    : ''
+
+  // ── Shipping diagram: work → commits → remote, push state animated ────
+  const ship = (() => {
+    if (!sync?.isRepo) return ''
+    const dirty = sync.dirtyFiles > 0
+    const ahead = sync.ahead
+    const pushed = !sync.noUpstream && ahead === 0
+    const branch = esc(sync.branch)
+    const arrow = (x1: number, x2: number, live: boolean, delay: string) =>
+      `<line x1="${x1}" y1="62" x2="${x2}" y2="62" stroke="${live ? T.gold : T.hair}"
+        stroke-width="2" ${live ? `class="march"` : ''} marker-end="url(#sa)" style="animation-delay:${delay}"/>`
+    return `<h2>Shipping</h2>
+    <svg class="ship" viewBox="0 0 660 124" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui,sans-serif">
+      <defs><marker id="sa" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+        <path d="M0 0L9 4.5L0 9z" fill="${T.dim}"/></marker></defs>
+      <g class="pop" style="animation-delay:.05s">
+        <rect x="8" y="36" width="180" height="52" rx="10" fill="${T.soft}" stroke="${dirty ? T.gold : T.hair}" stroke-width="1.5"/>
+        <text x="98" y="58" font-size="12.5" font-weight="700" fill="${T.ink}" text-anchor="middle">working tree</text>
+        <text x="98" y="76" font-size="10.5" fill="${dirty ? T.gold : T.dim}" text-anchor="middle">${dirty ? `${sync.dirtyFiles} file${sync.dirtyFiles === 1 ? '' : 's'} uncommitted` : 'clean'}</text>
+      </g>
+      ${arrow(190, 232, dirty, '.3s')}
+      <g class="pop" style="animation-delay:.35s">
+        <rect x="236" y="36" width="180" height="52" rx="10" fill="${ahead > 0 ? T.goldSoft : T.soft}" stroke="${ahead > 0 ? T.gold : T.hair}" stroke-width="1.5"/>
+        <text x="326" y="58" font-size="12.5" font-weight="700" fill="${T.ink}" text-anchor="middle">local commits</text>
+        <text x="326" y="76" font-size="10.5" fill="${ahead > 0 ? T.gold : T.dim}" text-anchor="middle">${sync.noUpstream ? 'no upstream' : ahead > 0 ? `${ahead} ready to push` : 'in sync'}</text>
+      </g>
+      ${arrow(418, 460, ahead > 0, '.6s')}
+      <g class="pop" style="animation-delay:.65s">
+        <rect x="464" y="36" width="188" height="52" rx="10" fill="${pushed ? T.greenSoft : T.soft}" stroke="${pushed ? T.green : T.hair}" stroke-width="1.5" ${ahead > 0 ? 'stroke-dasharray="5 4"' : ''}/>
+        <text x="558" y="58" font-size="12.5" font-weight="700" fill="${T.ink}" text-anchor="middle">${branch.length > 22 ? 'remote' : `origin/${branch}`}</text>
+        <text x="558" y="76" font-size="10.5" fill="${pushed ? T.green : T.dim}" text-anchor="middle">${pushed ? '✓ everything shipped' : ahead > 0 ? 'awaiting your push' : '—'}</text>
+      </g>
+      ${ahead > 0 ? `<text x="326" y="118" font-size="11" font-weight="600" fill="${T.gold}" text-anchor="middle" class="pop" style="animation-delay:.9s">nothing leaves this machine until you press Push</text>` : ''}
+    </svg>`
+  })()
+
   const tiles = changed
     ? `<div class="tiles">
-        <div class="tile"><div class="n">${diff!.files}</div><div class="l">files</div></div>
-        <div class="tile"><div class="n add">+${diff!.insertions}</div><div class="l">added</div></div>
-        <div class="tile"><div class="n del">−${diff!.deletions}</div><div class="l">removed</div></div>
-        ${total ? `<div class="tile"><div class="n">${completed.length}/${total}</div><div class="l">steps</div></div>` : ''}
+        <div class="tile pop" style="animation-delay:.1s"><div class="n">${diff!.files}</div><div class="l">files</div></div>
+        <div class="tile pop" style="animation-delay:.2s"><div class="n add">+${diff!.insertions}</div><div class="l">added</div></div>
+        <div class="tile pop" style="animation-delay:.3s"><div class="n del">−${diff!.deletions}</div><div class="l">removed</div></div>
+        ${total ? `<div class="tile pop" style="animation-delay:.4s"><div class="n">${completed.length}/${total}</div><div class="l">steps</div></div>` : ''}
        </div>`
     : `<p class="none">No file changes recorded yet.</p>`
-  const doneList = completed.length
-    ? `<ul>${completed.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>`
-    : `<p class="none">No completed steps recorded.</p>`
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   :root{color-scheme:${T.scheme}}
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:Inter,system-ui,-apple-system,sans-serif;color:${T.text};background:${T.bg};
     line-height:1.65;font-size:14.5px;padding:40px 48px 60px}
-  .wrap{max-width:720px}
+  .wrap{max-width:760px}
   .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
     color:${done ? T.green : T.gold};margin-bottom:14px}
   h1{font-family:Georgia,serif;font-weight:400;font-size:32px;color:${T.ink};line-height:1.15;margin-bottom:20px}
   h2{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${T.dim};
-    margin:26px 0 10px;border-bottom:1px solid ${T.hair};padding-bottom:6px}
+    margin:26px 0 12px;border-bottom:1px solid ${T.hair};padding-bottom:6px}
   p{margin:0 0 11px}.none{color:${T.dim};font-style:italic;font-size:13px}
   .outcome{font-size:15px;color:${T.ink};border-left:3px solid ${done ? T.green : T.gold};padding-left:16px}
+  @keyframes pop{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  .pop{opacity:0;animation:pop .5s cubic-bezier(.2,.7,.3,1) forwards}
+  @keyframes march{to{stroke-dashoffset:-13}}
+  .march{stroke-dasharray:7 6;animation:march .6s linear infinite}
+  line.pop,line.march{opacity:1}
+  .ship{width:100%;max-width:680px;display:block;margin:2px 0 4px}
+  .jr{display:flex;flex-wrap:wrap;gap:8px}
+  .jn{opacity:0;animation:pop .5s cubic-bezier(.2,.7,.3,1) forwards;
+    display:flex;align-items:flex-start;gap:9px;flex:1 1 200px;min-width:170px;max-width:280px;
+    border:1.5px solid ${T.green};background:${T.greenSoft};border-radius:9px;padding:10px 13px;
+    font-size:12.5px;line-height:1.45;color:${T.text}}
+  .jn.more{border-style:dashed;border-color:${T.hair};background:${T.bg};color:${T.dim};align-items:center;justify-content:center;flex:0 0 92px;min-width:92px}
+  .jnum{flex:none;width:19px;height:19px;border-radius:50%;background:${T.green};color:${T.bg};
+    display:grid;place-items:center;font-size:10.5px;font-weight:700;margin-top:1px}
   .tiles{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}
   .tile{flex:1;min-width:88px;background:${T.soft};border:1px solid ${T.hair};border-radius:8px;padding:14px 16px}
   .tile .n{font-family:Georgia,serif;font-size:26px;color:${T.ink};line-height:1}
   .tile .n.add{color:${T.green}}.tile .n.del{color:${T.gold}}
   .tile .l{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:${T.dim};margin-top:7px}
-  ul{list-style:none;margin:6px 0}li{padding:5px 0 5px 22px;position:relative;font-size:14px}
-  li::before{content:"✓";position:absolute;left:0;color:${T.green};font-weight:700}
+  @media (prefers-reduced-motion: reduce){.pop,.jn{animation-duration:.01s}.march{animation:none}}
   </style></head><body><div class="wrap">
   <div class="eyebrow">Session summary · ${done ? 'complete' : 'in progress'}</div>
   <h1>${esc(title)}</h1>
   <h2>Outcome</h2>
   ${outcome ? `<p class="outcome">${esc(outcome).slice(0, 900)}</p>` : `<p class="none">The agent's wrap-up appears here when the turn completes.</p>`}
+  ${ship}
+  ${journey}
   <h2>Changes</h2>
   ${tiles}
-  <h2>Completed</h2>
-  ${doneList}
   </div></body></html>`
+}
+
+/**
+ * Pretty, theme-aware rendering of unified diffs — the Diff tab. Two
+ * sections: what a push would send (committed, unpushed) and what's still
+ * uncommitted. File headers, hunk markers, +/− coloring; no highlighting
+ * libraries.
+ */
+export function buildDiffHtml(opts: {
+  working: string
+  unpushed: string
+  capped: boolean
+  sync: GitSyncState | null
+  dark?: boolean
+}): string {
+  const { working, unpushed, capped, sync, dark } = opts
+  const P = dark
+    ? { scheme: 'dark', bg: '#191916', ink: '#F0EEE6', text: '#C9C6BA', dim: '#8F8C81', hair: '#2E2D27', soft: '#22211C', add: '#7FBF95', addBg: 'rgba(127,191,149,.10)', del: '#E0876C', delBg: 'rgba(224,135,108,.10)', hunk: '#8FA7C9', accent: '#E5CF3A' }
+    : { scheme: 'light', bg: '#fff', ink: '#1E1B16', text: '#4A4540', dim: '#8A857C', hair: '#E8E3D8', soft: '#FAF8F3', add: '#2E7147', addBg: 'rgba(59,132,86,.08)', del: '#A4442E', delBg: 'rgba(164,68,46,.08)', hunk: '#4A6285', accent: '#9A7D00' }
+
+  const renderDiff = (text: string): string => {
+    if (!text.trim()) return `<p class="none">Nothing here — clean.</p>`
+    const out: string[] = []
+    let lines = 0
+    for (const raw of text.split('\n')) {
+      if (++lines > 4000) {
+        out.push(`<div class="ln dim">… diff truncated for display …</div>`)
+        break
+      }
+      const l = esc(raw)
+      if (raw.startsWith('diff --git')) {
+        const file = raw.match(/ b\/(.*)$/)?.[1] ?? raw.slice(11)
+        out.push(`<div class="file">${esc(file)}</div>`)
+      } else if (
+        raw.startsWith('index ') ||
+        raw.startsWith('--- ') ||
+        raw.startsWith('+++ ') ||
+        raw.startsWith('new file') ||
+        raw.startsWith('deleted file')
+      ) {
+        // metadata noise — skip
+      } else if (raw.startsWith('@@')) {
+        out.push(`<div class="ln hunk">${l}</div>`)
+      } else if (raw.startsWith('+')) {
+        out.push(`<div class="ln add">${l}</div>`)
+      } else if (raw.startsWith('-')) {
+        out.push(`<div class="ln del">${l}</div>`)
+      } else {
+        out.push(`<div class="ln">${l}</div>`)
+      }
+    }
+    return `<div class="diff">${out.join('')}</div>`
+  }
+
+  const pushLine = sync?.isRepo
+    ? sync.noUpstream
+      ? `branch <b>${esc(sync.branch)}</b> has no upstream`
+      : `branch <b>${esc(sync.branch)}</b> · <b>${sync.ahead}</b> commit${sync.ahead === 1 ? '' : 's'} ahead${sync.behind ? ` · ${sync.behind} behind` : ''}`
+    : ''
+
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  :root{color-scheme:${P.scheme}}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Inter,system-ui,sans-serif;color:${P.text};background:${P.bg};font-size:14px;
+    line-height:1.6;padding:36px 40px 60px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:${P.accent};margin-bottom:10px}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:26px;color:${P.ink};margin-bottom:4px}
+  .sub{font-size:12.5px;color:${P.dim};margin-bottom:8px}.sub b{color:${P.ink}}
+  h2{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${P.dim};
+    margin:28px 0 10px;border-bottom:1px solid ${P.hair};padding-bottom:6px}
+  .none{color:${P.dim};font-style:italic;font-size:13px}
+  .diff{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;border:1px solid ${P.hair};
+    border-radius:8px;overflow-x:auto;background:${P.soft}}
+  .file{position:sticky;top:0;background:${P.bg};color:${P.ink};font-weight:700;font-size:12px;
+    padding:7px 12px;border-top:1px solid ${P.hair};border-bottom:1px solid ${P.hair}}
+  .diff .file:first-child{border-top:0;border-radius:8px 8px 0 0}
+  .ln{padding:0 12px;white-space:pre}
+  .ln.add{background:${P.addBg};color:${P.add}}
+  .ln.del{background:${P.delBg};color:${P.del}}
+  .ln.hunk{color:${P.hunk};padding-top:4px}
+  .dim{color:${P.dim}}
+  </style></head><body>
+  <div class="eyebrow">Review before shipping</div>
+  <h1>The diff</h1>
+  ${pushLine ? `<p class="sub">${pushLine}</p>` : ''}
+  ${capped ? `<p class="sub">⚠ very large diff — display truncated</p>` : ''}
+  <h2>Would be pushed (committed, not on the remote)</h2>
+  ${renderDiff(unpushed)}
+  <h2>Not committed yet (stays local)</h2>
+  ${renderDiff(working)}
+  </body></html>`
 }
 
 /** Trailing-path → { name, dir } for the focus map. Accepts bare basenames
