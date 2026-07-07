@@ -18,7 +18,13 @@ function createWindow(): BrowserWindow {
     minWidth: 800,
     minHeight: 560,
     title: 'HTML Docs',
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    // macOS: hide the OS title bar but keep the traffic lights, pinned to a
+    // known spot so the renderer can reserve a matching top-left safe zone
+    // (see --tl-safe-* in styles.css). 'hidden' — not 'hiddenInset' — is the
+    // style that honours trafficLightPosition.
+    titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
+    trafficLightPosition:
+      process.platform === 'darwin' ? { x: 18, y: 14 } : undefined,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,

@@ -45,6 +45,12 @@
 
   --chrome: #151513; /* permanent-dark chrome bar (never flips) */
   --chrome-foreground: #e8e8e2;
+
+  /* macOS traffic-light safe zone: the cluster (pinned at x:18,y:14) spans
+     ~x0–72px. Panes reserve --tl-safe-w from the window's left edge so no
+     control lands under the buttons. Non-mac uses a native title bar → 0. */
+  --tl-safe-w: 80px;
+  --tl-safe-h: 40px;
 }
 
 .dark {
@@ -116,7 +122,7 @@
       -apple-system,
       sans-serif;
   }
-  /* macOS hiddenInset titlebar: keep a draggable strip at the top. */
+  /* macOS titlebar: keep a draggable strip at the top. */
   .titlebar-drag {
     -webkit-app-region: drag;
   }
@@ -127,6 +133,14 @@
   .titlebar-drag a {
     -webkit-app-region: no-drag;
   }
+}
+
+/* Reserve the traffic-light overhang for a pane sitting directly right of the
+   48px (3rem) icon rail. Unlayered so it overrides Tailwind's px-* utilities.
+   macOS only — gated by the .is-mac flag on <html>; elsewhere the native title
+   bar means no overhang, so this is a no-op there. */
+.is-mac .pl-tl {
+  padding-left: calc(var(--tl-safe-w) - 3rem);
 }
 
 /* ── Mission Control animations ─────────────────────────────────────── */

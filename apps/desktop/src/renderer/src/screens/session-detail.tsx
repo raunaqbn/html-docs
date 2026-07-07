@@ -414,7 +414,7 @@ export function SessionDetail({
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* Dark topbar (permanent-dark chrome — does not follow the theme) */}
-      <div className="titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-chrome px-4">
+      <div className="pl-tl titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-chrome px-4">
         <button
           onClick={onBack}
           title="Back to Mission Control"

@@ -163,7 +163,7 @@ export function Workspace({
       {/* Docs sidebar (docs mode only) */}
       {mode.view === 'docs' && (
         <aside className="flex w-60 shrink-0 flex-col border-r border-hairline bg-surface">
-          <div className="titlebar-drag flex h-12 flex-col justify-center px-4 pt-2">
+          <div className="pl-tl titlebar-drag flex h-12 flex-col justify-center px-4 pt-2">
             <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-ink-3">
               Local vault
             </span>
