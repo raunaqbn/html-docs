@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { DocsmithChatPage } from '@/components/chat/docsmith-chat-page'
 
 export const metadata = {
@@ -7,5 +8,9 @@ export const metadata = {
 }
 
 export default function ChatPage() {
-  return <DocsmithChatPage />
+  return (
+    <Suspense>
+      <DocsmithChatPage />
+    </Suspense>
+  )
 }
