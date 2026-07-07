@@ -356,11 +356,11 @@ export function SessionDetail({
       const out: StageTab[] = [statusTab(mirror.title ?? session.title)]
       // Hook-written HTML (exact cloud-canvas fragment) is the richest plan/
       // deliverable; else render the transcript's plan-mode markdown.
-      if (stage?.html) {
+      if (stage?.html && stage.source !== 'debrief') {
         out.push({
           id: 'deliverable',
-          kind: stage.source === 'debrief' ? 'summary' : 'plan',
-          label: stage.source === 'debrief' ? 'Summary' : 'Deliverable',
+          kind: 'plan',
+          label: 'Deliverable',
           html: stage.html,
           fullDocument: false,
         })
@@ -370,6 +370,41 @@ export function SessionDetail({
           kind: 'plan',
           label: 'Plan',
           html: markdownToDocHtml(mirror.planMarkdown, 'Plan'),
+        })
+      }
+      // Summary: synthesized like app sessions get (theme-aware, tiles,
+      // checklist, the agent's own wrap-up) — the hooks' thin auto-debrief
+      // ("Turn ended … 2 files changed") reads as broken, so it's replaced;
+      // its facts (diff, checklist) live here. A RICH agent-authored debrief
+      // is preserved as its own tab.
+      const lastAssistant =
+        [...mirror.messages].reverse().find((m) => m.role === 'assistant')?.text ?? null
+      if (mirror.messages.length > 0) {
+        out.push({
+          id: 'summary',
+          kind: 'summary',
+          label: 'Summary',
+          html: buildSummaryHtml({
+            title: mirror.title ?? session.title,
+            done: !working,
+            outcome: lastAssistant,
+            diff,
+            todos: mirror.todos,
+            dark: isDark,
+          }),
+        })
+      }
+      const thinDebrief =
+        stage?.source === 'debrief' &&
+        !!stage.html &&
+        (stage.html.includes('Turn ended') || stage.html.length < 700)
+      if (stage?.html && stage.source === 'debrief' && !thinDebrief) {
+        out.push({
+          id: 'debrief',
+          kind: 'summary',
+          label: 'Debrief',
+          html: stage.html,
+          fullDocument: false,
         })
       }
       return out
