@@ -151,7 +151,7 @@ export function SessionChat({
                         {m.attachments.map((name, j) => (
                           <span
                             key={j}
-                            className="flex items-center gap-1 rounded border border-clay/25 bg-white/60 px-1.5 py-0.5 text-[10px] font-medium text-clay"
+                            className="flex items-center gap-1 rounded border border-clay/25 bg-card/60 px-1.5 py-0.5 text-[10px] font-medium text-clay"
                           >
                             <Paperclip size={9} /> {name}
                           </span>
@@ -232,7 +232,7 @@ export function SessionChat({
               <button
                 onClick={planActions.onApprove}
                 title="Approve the plan — the agent leaves plan mode and executes it"
-                className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-clay px-3 py-2 text-[12px] font-bold text-white shadow-[0_2px_10px_rgba(188,91,60,0.25)] hover:opacity-90"
+                className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-[12px] font-bold text-accent-foreground shadow-[0_2px_10px_rgba(255,216,77,0.35)] hover:opacity-90"
               >
                 Approve &amp; run this plan ▸
               </button>
@@ -243,7 +243,7 @@ export function SessionChat({
                       key={s.text}
                       onClick={() => planActions.onRefine(s.text)}
                       title={s.text}
-                      className="rounded-full border border-hairline bg-white px-2.5 py-1 text-[10.5px] font-medium text-ink-2 hover:border-clay hover:text-clay"
+                      className="rounded-full border border-hairline bg-card px-2.5 py-1 text-[10.5px] font-medium text-ink-2 hover:border-clay hover:text-clay"
                     >
                       {s.label}
                     </button>
@@ -264,7 +264,7 @@ export function SessionChat({
         ) : (
           <>
             <div
-              className="rounded-lg border-[1.5px] border-clay bg-white shadow-[0_2px_12px_rgba(188,91,60,0.1)]"
+              className="rounded-lg border-[1.5px] border-clay bg-card shadow-[0_2px_12px_rgba(255,216,77,0.14)]"
               onDragOver={canAttach ? (e) => e.preventDefault() : undefined}
               onDrop={
                 canAttach
@@ -289,7 +289,7 @@ export function SessionChat({
                       <button
                         title="Remove"
                         onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
-                        className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-white shadow"
+                        className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-chrome text-chrome-foreground shadow"
                       >
                         <X size={9} />
                       </button>
@@ -369,7 +369,7 @@ export function SessionChat({
                     title="Fork this session into the app and send"
                     disabled={!input.trim()}
                     onClick={send}
-                    className="shrink-0 rounded-md bg-clay px-2.5 py-1.5 text-[10.5px] font-bold text-white disabled:opacity-40"
+                    className="shrink-0 rounded-md bg-accent px-2.5 py-1.5 text-[10.5px] font-bold text-accent-foreground disabled:opacity-40"
                   >
                     Send &amp; continue in app
                   </button>
@@ -378,7 +378,7 @@ export function SessionChat({
                     title="Send"
                     disabled={!input.trim() && attachments.length === 0}
                     onClick={send}
-                    className="rounded-md bg-clay p-1.5 text-white disabled:opacity-40"
+                    className="rounded-md bg-accent p-1.5 text-accent-foreground disabled:opacity-40"
                   >
                     <Send size={12} />
                   </button>

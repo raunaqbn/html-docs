@@ -67,7 +67,7 @@ export function CloudScreen({
   return (
     <div className="flex h-full flex-col">
       <header className="titlebar-drag flex h-12 shrink-0 items-center gap-2 border-b border-border px-4 pt-2">
-        <Cloud size={15} className="text-accent" />
+        <Cloud size={15} className="text-clay" />
         <h1 className="text-sm font-semibold">Cloud — html-docs.com</h1>
         <div className="flex-1" />
         {hasKey && (
@@ -112,7 +112,7 @@ export function CloudScreen({
               />
               <button
                 disabled={!keyInput.trim().startsWith('hdk_')}
-                className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+                className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground disabled:opacity-40"
                 onClick={() => {
                   setKeyInput('')
                   void window.htmldocs.sync.setApiKey(keyInput.trim()).then(refresh)

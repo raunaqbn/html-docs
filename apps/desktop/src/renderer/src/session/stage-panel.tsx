@@ -21,7 +21,7 @@ export type StageTab = {
 
 const TAB_DOT: Record<StageTab['kind'], string> = {
   status: 'bg-moss',
-  plan: 'bg-clay',
+  plan: 'bg-accent',
   summary: 'bg-amber-500',
 }
 
@@ -70,7 +70,7 @@ export function StagePanel({
                 onClick={() => onTabChange?.(t.id)}
                 className={`flex items-center gap-2 rounded-t-md border border-b-0 px-3.5 py-1.5 text-[11.5px] font-semibold transition-colors ${
                   on
-                    ? 'border-hairline bg-white text-ink'
+                    ? 'border-hairline bg-card text-ink'
                     : 'border-transparent text-ink-3 hover:text-ink-2'
                 }`}
               >
@@ -134,7 +134,7 @@ export function StagePanel({
  *  serif headings). Kept in sync with .claude/canvas/template.html. */
 const STAGE_SHELL_CSS = `
   :root{--surface:#FAF8F3;--ink:#1E1B16;--ink-2:#4A4540;--ink-3:#8A857C;--line:#D8D3C7;
-    --line-soft:#E8E3D8;--accent:#BC5B3C;--accent-light:#F4E8E3;--green:#3B8456;--green-light:#E2EFE8}
+    --line-soft:#E8E3D8;--accent:#9A7D00;--accent-light:#F4EFC0;--green:#3B8456;--green-light:#E2EFE8}
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14.5px;
     line-height:1.65;color:var(--ink-2);background:#fff;padding:28px 32px}
@@ -163,14 +163,14 @@ const STAGE_SHELL_CSS = `
   .cv-stack{border-left:2px solid var(--line);margin:14px 0 14px 4px;padding-left:16px;display:flex;flex-direction:column;gap:6px}
   .cv-stack .cv-fbox{display:inline-block}
   @keyframes glow{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.5);opacity:0}}
-  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(188,91,60,.35)}60%{box-shadow:0 0 0 5px rgba(188,91,60,0)}100%{box-shadow:0 0 0 0 rgba(188,91,60,0)}}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(154,125,0,.4)}60%{box-shadow:0 0 0 5px rgba(154,125,0,0)}100%{box-shadow:0 0 0 0 rgba(154,125,0,0)}}
   @media(prefers-reduced-motion:reduce){.cv-track-now .dot::after,.cv-tk-dot.doing{animation:none}}
   /* live stage tracker (hero) */
   .cv-track{margin:6px 0 4px}
   .cv-track-now{display:flex;align-items:center;gap:11px;margin-bottom:22px;background:var(--accent-light);
-    border:1px solid rgba(188,91,60,.3);border-radius:8px;padding:11px 15px}
+    border:1px solid rgba(154,125,0,.3);border-radius:8px;padding:11px 15px}
   .cv-track-now .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0;position:relative}
-  .cv-track-now .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(188,91,60,.4);animation:glow 1.9s ease-out infinite}
+  .cv-track-now .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(154,125,0,.4);animation:glow 1.9s ease-out infinite}
   .cv-track-now .lbl{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);flex-shrink:0}
   .cv-track-now .txt{font-size:12.5px;color:var(--ink-2);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cv-track-step{display:flex;gap:14px}
@@ -218,11 +218,11 @@ const STAGE_SHELL_CSS = `
 `
 
 /** Injected into the stage iframe: turns data-hd-action button clicks into
- *  postMessages to the parent, and gives those buttons a default clay look.
+ *  postMessages to the parent, and gives those buttons a default citron look.
  *  Runs under sandbox="allow-scripts" WITHOUT allow-same-origin, so it can
  *  only postMessage — it cannot touch the app's DOM, storage, or cookies. */
 const STAGE_BRIDGE = `<style>
-  [data-hd-action]{background:#BC5B3C;color:#fff;border:none;border-radius:6px;
+  [data-hd-action]{background:#E5CF3A;color:#1E1B16;border:none;border-radius:6px;
     padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
   [data-hd-action="message"],[data-hd-action="refine"]{background:#fff;color:#4A4540;border:1px solid #D8D3C7}
   [data-hd-action]:hover{filter:brightness(0.96)}

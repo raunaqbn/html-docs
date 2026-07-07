@@ -92,7 +92,7 @@ export function VersionPanel({ docId, onClose }: { docId: string; onClose: () =>
               </div>
             )}
             {v.author_type === 'agent' && (
-              <div className="mt-0.5 text-[11px] text-accent">by {v.agent_name ?? 'agent'}</div>
+              <div className="mt-0.5 text-[11px] text-clay">by {v.agent_name ?? 'agent'}</div>
             )}
           </div>
         ))}

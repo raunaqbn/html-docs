@@ -104,7 +104,7 @@ export function CommentPanel({
               Cancel
             </button>
             <button
-              className="rounded bg-accent px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
+              className="rounded bg-accent px-2 py-1 text-xs font-medium text-accent-foreground disabled:opacity-50"
               disabled={!replyText.trim()}
               onClick={() => {
                 const parent = tree.find((c) => c.id === replyTo)
@@ -152,7 +152,7 @@ function CommentCard({
         <span className="truncate text-xs font-semibold">
           {comment.author_name}
           {comment.author_type === 'agent' && (
-            <span className="ml-1 rounded bg-accent-soft px-1 text-[10px] text-accent">agent</span>
+            <span className="ml-1 rounded bg-accent-soft px-1 text-[10px] text-clay">agent</span>
           )}
         </span>
         <div className="hidden shrink-0 items-center gap-1 group-hover:flex">

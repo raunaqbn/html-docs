@@ -54,6 +54,10 @@ export interface SessionRecord {
   forkedFromSessionId?: string | null
   /** Latest TodoWrite, normalized for the plan rail. */
   todos?: PlanStep[]
+  /** Checklist built from the Task tools (TaskCreate/TaskUpdate), keyed by the
+   *  harness's sequential task id. Used when a session tracks work via Tasks
+   *  instead of TodoWrite. */
+  taskItems?: { id: string; text: string; status: PlanStep['status'] }[]
   /** Vault-relative path of the current deliverable (plans/ or debriefs/
    *  file the agent last wrote) — resolved to a docId at summary time. */
   stageRelPath?: string | null
@@ -71,6 +75,14 @@ export interface SessionRecord {
 const ADAPTERS: Record<string, AgentAdapter> = {
   claude: claudeAdapter,
   codex: codexAdapter,
+}
+
+/** Maps TodoWrite/Task tool status strings to the checklist's three states. */
+const TASK_STATUS: Record<string, PlanStep['status']> = {
+  completed: 'done',
+  in_progress: 'doing',
+  pending: 'todo',
+  cancelled: 'todo',
 }
 
 export class AgentManager {
@@ -297,15 +309,25 @@ export class AgentManager {
   private captureToolIntel(record: SessionRecord, toolName: string, input: unknown): void {
     const obj = (input ?? {}) as Record<string, any>
     if (toolName === 'TodoWrite' && Array.isArray(obj.todos)) {
-      const statusMap: Record<string, PlanStep['status']> = {
-        completed: 'done',
-        in_progress: 'doing',
-        pending: 'todo',
-      }
       record.todos = obj.todos.map((t: any) => ({
-        status: statusMap[t?.status] ?? 'todo',
+        status: TASK_STATUS[t?.status] ?? 'todo',
         text: String(t?.content ?? t?.subject ?? ''),
       }))
+    }
+    // Some sessions track work with the Task tools instead of TodoWrite. Build
+    // the same checklist from TaskCreate (adds an item, id = sequential harness
+    // number) + TaskUpdate (mutates one item's status).
+    if (toolName === 'TaskCreate' && typeof obj.subject === 'string') {
+      record.taskItems ??= []
+      record.taskItems.push({
+        id: String(record.taskItems.length + 1),
+        text: obj.subject,
+        status: 'todo',
+      })
+    }
+    if (toolName === 'TaskUpdate' && obj.taskId != null) {
+      const item = (record.taskItems ??= []).find((t) => t.id === String(obj.taskId))
+      if (item && TASK_STATUS[obj.status]) item.status = TASK_STATUS[obj.status]
     }
     if ((toolName === 'Write' || toolName === 'Edit') && typeof obj.file_path === 'string') {
       const root = this.vault.rootPath

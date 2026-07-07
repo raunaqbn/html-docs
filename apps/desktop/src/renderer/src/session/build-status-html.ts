@@ -15,7 +15,7 @@ const DOC_STYLE = `<style>
   body{font-family:Inter,system-ui,-apple-system,sans-serif;color:#4A4540;background:#fff;
     line-height:1.65;font-size:14.5px;padding:40px 48px 60px}
   .wrap{max-width:720px}
-  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#BC5B3C;margin-bottom:14px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9A7D00;margin-bottom:14px}
   h1{font-family:Georgia,serif;font-weight:400;font-size:30px;color:#1E1B16;line-height:1.18;margin:0 0 6px}
   h2{font-family:Georgia,serif;font-weight:400;font-size:20px;color:#1E1B16;margin:26px 0 8px}
   h3{font-size:15px;font-weight:600;color:#1E1B16;margin:18px 0 4px}
@@ -150,16 +150,16 @@ export function buildSummaryHtml(opts: {
     line-height:1.65;font-size:14.5px;padding:40px 48px 60px}
   .wrap{max-width:720px}
   .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-    color:${done ? '#3B8456' : '#BC5B3C'};margin-bottom:14px}
+    color:${done ? '#3B8456' : '#9A7D00'};margin-bottom:14px}
   h1{font-family:Georgia,serif;font-weight:400;font-size:32px;color:#1E1B16;line-height:1.15;margin-bottom:20px}
   h2{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A857C;
     margin:26px 0 10px;border-bottom:1px solid #E8E3D8;padding-bottom:6px}
   p{margin:0 0 11px}.none{color:#8A857C;font-style:italic;font-size:13px}
-  .outcome{font-size:15px;color:#1E1B16;border-left:3px solid ${done ? '#3B8456' : '#BC5B3C'};padding-left:16px}
+  .outcome{font-size:15px;color:#1E1B16;border-left:3px solid ${done ? '#3B8456' : '#9A7D00'};padding-left:16px}
   .tiles{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0}
   .tile{flex:1;min-width:88px;background:#FAF8F3;border:1px solid #E8E3D8;border-radius:8px;padding:14px 16px}
   .tile .n{font-family:Georgia,serif;font-size:26px;color:#1E1B16;line-height:1}
-  .tile .n.add{color:#3B8456}.tile .n.del{color:#BC5B3C}
+  .tile .n.add{color:#3B8456}.tile .n.del{color:#9A7D00}
   .tile .l{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A857C;margin-top:7px}
   ul{list-style:none;margin:6px 0}li{padding:5px 0 5px 22px;position:relative;font-size:14px}
   li::before{content:"✓";position:absolute;left:0;color:#3B8456;font-weight:700}
@@ -223,10 +223,10 @@ export function buildStatusHtml(opts: {
   body{font-family:Inter,system-ui,-apple-system,sans-serif;color:#4A4540;background:#fff;
     line-height:1.6;font-size:14.5px;padding:40px 48px 60px}
   .wrap{max-width:720px}
-  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#BC5B3C;
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9A7D00;
     display:flex;align-items:center;gap:9px;margin-bottom:16px}
   .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:#8A857C}
-  .eyebrow .dot.live{background:#BC5B3C;animation:pulse 1.1s ease-in-out infinite}
+  .eyebrow .dot.live{background:#9A7D00;animation:pulse 1.1s ease-in-out infinite}
   @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.55)}}
   h1{font-family:Georgia,serif;font-weight:400;font-size:32px;color:#1E1B16;line-height:1.15;margin-bottom:8px}
   .goal{font-size:15px;color:#4A4540;border-left:3px solid #E8E3D8;padding-left:16px;margin:14px 0 26px}
@@ -242,14 +242,14 @@ export function buildStatusHtml(opts: {
     display:grid;place-items:center;font-size:11px;color:#fff}
   .t.done .tick{background:#3B8456;border-color:#3B8456}
   .t.done .tx{color:#8A857C;text-decoration:line-through;text-decoration-color:#D8D3C7}
-  .t.doing .tick{border-color:#BC5B3C;box-shadow:0 0 0 3px rgba(188,91,60,.14)}
+  .t.doing .tick{border-color:#9A7D00;box-shadow:0 0 0 3px rgba(154,125,0,.18)}
   .t.doing .tx{color:#1E1B16;font-weight:600}
   .t.empty,.act.empty{color:#8A857C;font-style:italic;font-size:13px}
   .diff{font-size:14px;font-family:ui-monospace,Menlo,monospace;color:#4A4540}
-  .diff .ins{color:#3B8456}.diff .del{color:#BC5B3C}.diff .clean{color:#8A857C}
+  .diff .ins{color:#3B8456}.diff .del{color:#9A7D00}.diff .clean{color:#8A857C}
   .act{display:flex;gap:12px;padding:5px 0;font-family:ui-monospace,Menlo,monospace;font-size:12px;
     border-bottom:1px solid #F2EEE6}
-  .act .tool{color:#BC5B3C;font-weight:600;flex:none;min-width:74px}
+  .act .tool{color:#9A7D00;font-weight:600;flex:none;min-width:74px}
   .act .detail{color:#8A857C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   </style></head><body><div class="wrap">
   <div class="eyebrow"><span class="dot ${dotClass}"></span>Live status · ${esc(PHASE_LABEL[phase])}</div>

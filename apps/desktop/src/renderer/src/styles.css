@@ -3,29 +3,79 @@
 /* Scan the shared editing engine for utility classes it uses. */
 @source '../../../../../packages/editor/src';
 
-/* Warm Editorial tokens — kept in sync with the web app's globals.css. */
-:root {
-  --background: #faf9f5;
-  --foreground: #1a1915;
-  --card: #ffffff;
-  --muted: #f3f1ea;
-  --muted-foreground: #7a7770;
-  --accent: #c96442;
-  --accent-soft: #f4ddd2;
-  --border: rgba(26, 25, 21, 0.1);
+/* ─────────────────────────────────────────────────────────────────────
+   Paper · Ink · Citron — the web app's design system (app/globals.css).
+   Light is warm paper + ink; dark (.dark) is "black & citron".
+   Semantic tokens flip in .dark, so components using bg-paper / text-ink /
+   text-clay / bg-accent adapt automatically — no per-component dark: variants.
 
-  /* Mission Control — quiet-system palette (matches the Session Canvas). */
-  --paper: #efece4;
-  --surface: #faf8f3;
-  --ink: #1e1b16;
-  --ink-2: #4a4540;
-  --ink-3: #8a857c;
-  --hairline: #d8d3c7;
-  --hairline-soft: #e8e3d8;
-  --clay: #bc5b3c;
-  --clay-soft: #f4e8e3;
-  --moss: #3b8456;
-  --moss-soft: #e2efe8;
+   Accent model (faithful to the web app): the brand is carried by INK; CITRON
+   annotates. So solid actions are citron (--accent) with ink text
+   (--accent-foreground); selected surfaces get a citron wash (--*-soft);
+   focus/live use the citron signal (--ring / --citron-signal). --clay is the
+   readable "citron ink" for accent text/borders (dark-gold on light, bright
+   citron on dark). --chrome is a permanent-dark bar that never flips.
+   ───────────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+  --background: #fafaf7;
+  --foreground: #151513;
+  --card: #ffffff;
+  --muted: #f1f1ea;
+  --muted-foreground: #7c7b72;
+  --accent: #e5cf3a; /* citron — solid actions */
+  --accent-foreground: #151513; /* ink on citron */
+  --accent-soft: #f2edc0; /* citron wash — selected states */
+  --border: rgba(21, 21, 19, 0.1);
+
+  --paper: #f1f1ea;
+  --surface: #ffffff;
+  --ink: #151513;
+  --ink-2: #4b4a44;
+  --ink-3: #7c7b72;
+  --hairline: rgba(21, 21, 19, 0.12);
+  --hairline-soft: rgba(21, 21, 19, 0.07);
+  --clay: #9a7d00; /* readable citron-ink: accent text / borders */
+  --clay-soft: #f2edc0; /* citron wash */
+  --citron: #f0dc55; /* citron mark */
+  --citron-signal: #ffd84d; /* focus / live */
+  --ring: #ffd84d;
+  --moss: #4c8a55;
+  --moss-soft: #e1ede2;
+
+  --chrome: #151513; /* permanent-dark chrome bar (never flips) */
+  --chrome-foreground: #e8e8e2;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #151513;
+  --foreground: #e8e8e2;
+  --card: #201f1c;
+  --muted: #26251f;
+  --muted-foreground: #8b8a80;
+  --accent: #ecd94a; /* citron — brighter on black */
+  --accent-foreground: #151513;
+  --accent-soft: #3a371f; /* citron wash (dark) */
+  --border: rgba(232, 232, 226, 0.1);
+
+  --paper: #121210;
+  --surface: #201f1c;
+  --ink: #e8e8e2;
+  --ink-2: #b7b6ad;
+  --ink-3: #8b8a80;
+  --hairline: rgba(232, 232, 226, 0.12);
+  --hairline-soft: rgba(232, 232, 226, 0.06);
+  --clay: #f0dc55; /* bright citron text / borders on black */
+  --clay-soft: #3a371f;
+  --citron: #f0dc55;
+  --citron-signal: #ffd84d;
+  --ring: #ffd84d;
+  --moss: #5cae74;
+  --moss-soft: #22302a;
+
+  --chrome: #0e0d0c;
+  --chrome-foreground: #e8e8e2;
 }
 
 @theme inline {
@@ -35,6 +85,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
   --color-border: var(--border);
   --color-paper: var(--paper);
@@ -46,8 +97,13 @@
   --color-hairline-soft: var(--hairline-soft);
   --color-clay: var(--clay);
   --color-clay-soft: var(--clay-soft);
+  --color-citron: var(--citron);
+  --color-citron-signal: var(--citron-signal);
+  --color-ring: var(--ring);
   --color-moss: var(--moss);
   --color-moss-soft: var(--moss-soft);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
   --font-display: Georgia, 'Times New Roman', serif;
 }
 
@@ -98,16 +154,16 @@
   animation: mc-glow 1.9s ease-out infinite;
 }
 
-/* Current plan step: glowing clay ring. */
+/* Current plan step: glowing citron ring. */
 @keyframes mc-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(188, 91, 60, 0.35);
+    box-shadow: 0 0 0 0 rgba(255, 216, 77, 0.45);
   }
   60% {
-    box-shadow: 0 0 0 5px rgba(188, 91, 60, 0);
+    box-shadow: 0 0 0 5px rgba(255, 216, 77, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(188, 91, 60, 0);
+    box-shadow: 0 0 0 0 rgba(255, 216, 77, 0);
   }
 }
 .mc-step-doing {
@@ -118,10 +174,10 @@
 @keyframes hd-breathe {
   0%,
   100% {
-    background-color: rgba(188, 91, 60, 0.07);
+    background-color: rgba(255, 216, 77, 0.1);
   }
   50% {
-    background-color: rgba(188, 91, 60, 0.16);
+    background-color: rgba(255, 216, 77, 0.22);
   }
 }
 .hd-drafting {

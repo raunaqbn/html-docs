@@ -49,7 +49,12 @@ function toSummary(record: SessionRecord) {
   const { sentCommentIds: _s, stageRelPath, ...rest } = record
   // The deliverable file may predate the watcher's index entry; resolve at
   // read time and fall back to the bound plan doc.
-  const { planRelPaths, ...rest2 } = rest
+  const { planRelPaths, taskItems, ...rest2 } = rest
+  // The checklist comes from TodoWrite when present, else the Task tools.
+  const todos =
+    record.todos && record.todos.length > 0
+      ? record.todos
+      : (taskItems ?? []).map((t) => ({ status: t.status, text: t.text }))
   const docs = vault.listDocs()
   const stageDocId =
     (stageRelPath ? docs.find((d) => d.relPath === stageRelPath)?.docId : null) ??
@@ -63,7 +68,7 @@ function toSummary(record: SessionRecord) {
   ].filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
   return {
     ...rest2,
-    todos: record.todos ?? [],
+    todos,
     stageDocId,
     planDocIds,
     running: record.running ?? false,

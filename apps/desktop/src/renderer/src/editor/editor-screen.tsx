@@ -332,7 +332,7 @@ export function EditorScreen({ docId }: { docId: string }) {
                   Cancel
                 </button>
                 <button
-                  className="rounded bg-accent px-2 py-1 text-xs font-medium text-white disabled:opacity-50"
+                  className="rounded bg-accent px-2 py-1 text-xs font-medium text-accent-foreground disabled:opacity-50"
                   disabled={!composerText.trim()}
                   onClick={() => void submitComposer()}
                 >

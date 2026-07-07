@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Cloud, FileText, FolderSync, Radar, Trash2 } from 'lucide-react'
+import { Cloud, FileText, FolderSync, Moon, Radar, Sun, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
+import { useTheme } from '../theme'
 import { EditorScreen } from '../editor/editor-screen'
 import { CloudScreen } from './cloud'
 import { MissionControl, toFleetCard } from './mission-control'
@@ -36,6 +37,7 @@ export function Workspace({
   onSwitchVault: () => void
 }) {
   const [mode, setMode] = useState<Mode>({ view: 'mission' })
+  const [theme, toggleTheme] = useTheme()
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [debugStageHtml, setDebugStageHtml] = useState<string | null>(null)
   const groups = useMemo(() => groupByFolder(docs), [docs])
@@ -110,7 +112,7 @@ export function Workspace({
         title={label}
         onClick={() => setMode({ view } as Mode)}
         className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-          active ? 'bg-clay-soft text-clay' : 'text-ink-3 hover:bg-white/60 hover:text-ink'
+          active ? 'bg-accent-soft text-ink' : 'text-ink-3 hover:bg-ink/5 hover:text-ink'
         }`}
       >
         {icon}
@@ -121,7 +123,7 @@ export function Workspace({
   // Debug: render a plan doc straight into the stage (verifies generative UI).
   if (debugStageHtml !== null) {
     return (
-      <div className="h-screen bg-white">
+      <div className="h-screen bg-card">
         <StagePanel
           stage={null}
           planMarkdown={null}
@@ -143,9 +145,16 @@ export function Workspace({
         {railButton('cloud', <Cloud size={17} />, 'Cloud sync')}
         <div className="flex-1" />
         <button
+          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          onClick={toggleTheme}
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-ink/5 hover:text-ink"
+        >
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+        </button>
+        <button
           title="Switch vault…"
           onClick={onSwitchVault}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-white/60 hover:text-ink"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-ink/5 hover:text-ink"
         >
           <FolderSync size={16} />
         </button>
@@ -179,8 +188,8 @@ export function Workspace({
                       onClick={() => setActiveDocId(doc.docId)}
                       className={`min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left text-sm ${
                         doc.docId === activeDocId
-                          ? 'bg-clay-soft font-medium text-ink'
-                          : 'text-ink-2 hover:bg-white/70'
+                          ? 'bg-accent-soft font-medium text-ink'
+                          : 'text-ink-2 hover:bg-ink/5'
                       }`}
                       title={doc.relPath}
                     >
@@ -188,7 +197,7 @@ export function Workspace({
                     </button>
                     <button
                       title={`Delete ${doc.relPath}`}
-                      className="hidden shrink-0 rounded p-1 text-ink-3 hover:bg-white/70 hover:text-clay group-hover:block"
+                      className="hidden shrink-0 rounded p-1 text-ink-3 hover:bg-ink/5 hover:text-clay group-hover:block"
                       onClick={() => {
                         if (confirm(`Delete "${doc.title}"? This permanently deletes ${doc.relPath}.`)) {
                           void window.htmldocs.vault.deleteDoc(doc.docId)
@@ -209,7 +218,7 @@ export function Workspace({
                   .createDoc({ title: 'Untitled' })
                   .then((meta) => setActiveDocId(meta.docId))
               }}
-              className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-clay hover:bg-white/70"
+              className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-clay hover:bg-ink/5"
             >
               + New document
             </button>

@@ -10,7 +10,7 @@ export function VaultPicker({ onPick }: { onPick: () => void }) {
       </div>
       <button
         onClick={onPick}
-        className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-90"
+        className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground shadow-sm hover:opacity-90"
       >
         Choose vault folder
       </button>

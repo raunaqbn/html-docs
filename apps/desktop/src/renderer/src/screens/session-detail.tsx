@@ -409,8 +409,8 @@ export function SessionDetail({
 
   return (
     <div className="flex h-full flex-col bg-paper">
-      {/* Dark topbar */}
-      <div className="titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-ink px-4">
+      {/* Dark topbar (permanent-dark chrome — does not follow the theme) */}
+      <div className="titlebar-drag flex h-12 shrink-0 items-center gap-3 bg-chrome px-4">
         <button
           onClick={onBack}
           title="Back to Mission Control"
@@ -427,7 +427,7 @@ export function SessionDetail({
         <span
           className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.1em] ${
             working
-              ? 'border-[rgba(188,91,60,0.4)] bg-[rgba(188,91,60,0.25)] text-[#F5C4B2]'
+              ? 'border-[rgba(255,216,77,0.45)] bg-[rgba(255,216,77,0.18)] text-[#ffd84d]'
               : 'border-white/15 bg-white/10 text-white/50'
           }`}
         >
@@ -446,7 +446,7 @@ export function SessionDetail({
             }}
             className={`shrink-0 rounded border bg-white/5 px-1.5 py-1 text-[10px] font-semibold outline-none disabled:opacity-40 ${
               appSession.permissionMode === 'bypassPermissions'
-                ? 'border-[#F5C4B2]/40 text-[#F5C4B2]'
+                ? 'border-[#ffd84d]/40 text-[#ffd84d]'
                 : 'border-white/15 text-white/60'
             }`}
           >
@@ -478,7 +478,7 @@ export function SessionDetail({
             onClick={() => {
               if (confirm('Approve the plan? The agent starts executing it.')) approvePlan()
             }}
-            className="rounded bg-clay px-2.5 py-1 text-[10.5px] font-bold text-white hover:opacity-90"
+            className="rounded bg-accent px-2.5 py-1 text-[10.5px] font-bold text-accent-foreground hover:opacity-90"
           >
             Approve plan ▸
           </button>
@@ -534,7 +534,7 @@ export function SessionDetail({
       <div className="flex min-h-0 flex-1">
         {/* Left: stage hero + activity strip */}
         <div className="flex min-w-0 flex-1 flex-col border-r border-hairline">
-          <div className="min-h-0 flex-1 overflow-hidden bg-white">
+          <div className="min-h-0 flex-1 overflow-hidden bg-card">
             <StagePanel
               stage={stage}
               planMarkdown={mirror?.planMarkdown ?? null}

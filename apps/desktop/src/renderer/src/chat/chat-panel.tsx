@@ -212,7 +212,7 @@ export function ChatPanel({
             </button>
             <button
               disabled={!planTitle.trim() || starting}
-              className="rounded bg-accent px-2 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+              className="rounded bg-accent px-2 py-1 text-[11px] font-medium text-accent-foreground disabled:opacity-50"
               onClick={() => void startPlan(planTitle.trim())}
             >
               {starting ? 'Starting…' : 'Start plan'}
@@ -226,7 +226,7 @@ export function ChatPanel({
     <div className="flex flex-col gap-2">
       <button
         disabled={!claudeAvailable || starting}
-        className="flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-medium text-white disabled:opacity-40"
+        className="flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-2 text-xs font-medium text-accent-foreground disabled:opacity-40"
         onClick={() => setPlanTitle('')}
       >
         <Sparkles size={13} /> New plan — iterate on a plan doc, then submit
@@ -250,12 +250,12 @@ export function ChatPanel({
           onClick={() => setShowPicker((v) => !v)}
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1 text-left text-sm font-semibold hover:bg-muted"
         >
-          <Bot size={14} className="shrink-0 text-accent" />
+          <Bot size={14} className="shrink-0 text-clay" />
           <span className="truncate">{active ? active.title : 'Agent chat'}</span>
           <ChevronDown size={13} className="shrink-0 text-muted-foreground" />
         </button>
         {active && (
-          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-clay">
             {active.model ?? active.permissionMode}
           </span>
         )}
@@ -276,7 +276,7 @@ export function ChatPanel({
           <div className="mb-1 flex gap-1">
             <button
               disabled={!claudeAvailable || starting}
-              className="flex flex-1 items-center justify-center gap-1 rounded-md bg-accent px-2 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+              className="flex flex-1 items-center justify-center gap-1 rounded-md bg-accent px-2 py-1.5 text-xs font-medium text-accent-foreground disabled:opacity-40"
               onClick={() => setPlanTitle('')}
             >
               <Sparkles size={12} /> New plan
@@ -380,9 +380,9 @@ export function ChatPanel({
           )}
           {active?.planDocId && active.kind === 'doc' && (
             <div className="flex items-center gap-1.5 border-b border-border bg-accent-soft/40 px-3 py-1.5">
-              <FileText size={12} className="text-accent" />
+              <FileText size={12} className="text-clay" />
               <button
-                className="truncate text-xs text-accent underline-offset-2 hover:underline"
+                className="truncate text-xs text-clay underline-offset-2 hover:underline"
                 onClick={() => onOpenDoc(active.planDocId!)}
               >
                 {active.title.replace(/^Docsmith: /, '')}
@@ -426,7 +426,7 @@ export function ChatPanel({
                   key={i}
                   className={`mb-2 max-w-[92%] rounded-lg px-3 py-2 text-xs leading-relaxed ${
                     m.role === 'user'
-                      ? 'ml-auto whitespace-pre-wrap bg-accent text-white'
+                      ? 'ml-auto whitespace-pre-wrap bg-accent text-accent-foreground'
                       : 'border border-border bg-card'
                   }`}
                 >
@@ -490,7 +490,7 @@ export function ChatPanel({
                   <button
                     title="Send"
                     disabled={!input.trim()}
-                    className="rounded-md bg-accent p-1.5 text-white disabled:opacity-40"
+                    className="rounded-md bg-accent p-1.5 text-accent-foreground disabled:opacity-40"
                     onClick={() => void sendMessage()}
                   >
                     <Send size={13} />

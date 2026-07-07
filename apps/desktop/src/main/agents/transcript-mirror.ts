@@ -57,6 +57,8 @@ export class TranscriptMirror {
   private messages: ChatMessageSummary[] = []
   private activity: ActivityEntry[] = []
   private todos: PlanStep[] = []
+  /** Checklist from the Task tools, when a session uses them over TodoWrite. */
+  private taskItems: { id: string; text: string; status: PlanStep['status'] }[] = []
   private planMarkdown: string | null = null
   private mtimeMs = 0
 
@@ -95,7 +97,10 @@ export class TranscriptMirror {
       title: this.title,
       messages: this.messages.slice(-MESSAGE_CAP),
       activity: this.activity.slice(-ACTIVITY_CAP),
-      todos: this.todos,
+      todos:
+        this.todos.length > 0
+          ? this.todos
+          : this.taskItems.map((t) => ({ status: t.status, text: t.text })),
       planMarkdown: this.planMarkdown,
       mtimeMs: this.mtimeMs,
     }
@@ -213,6 +218,20 @@ export class TranscriptMirror {
         status: TODO_STATUS[t?.status] ?? 'todo',
         text: String(t?.content ?? t?.subject ?? ''),
       }))
+    }
+    // Sessions that track work via the Task tools instead of TodoWrite:
+    // TaskCreate appends an item (id = sequential harness number), TaskUpdate
+    // mutates one item's status.
+    if (name === 'TaskCreate' && typeof input.subject === 'string') {
+      this.taskItems.push({
+        id: String(this.taskItems.length + 1),
+        text: input.subject,
+        status: 'todo',
+      })
+    }
+    if (name === 'TaskUpdate' && input.taskId != null) {
+      const item = this.taskItems.find((t) => t.id === String(input.taskId))
+      if (item && TODO_STATUS[input.status]) item.status = TODO_STATUS[input.status]
     }
 
     // Plan mode writes/edits ~/.claude/plans/<slug>.md — keep the latest

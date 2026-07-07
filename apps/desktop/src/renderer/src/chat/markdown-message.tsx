@@ -37,7 +37,7 @@ const components: Components = {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="text-accent underline underline-offset-2"
+      className="text-clay underline underline-offset-2"
     >
       {children}
     </a>
