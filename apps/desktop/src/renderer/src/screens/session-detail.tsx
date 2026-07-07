@@ -54,34 +54,46 @@ export function SessionDetail({
   const [diff, setDiff] = useState<DiffStat | null>(null)
   const [hasBridge, setHasBridge] = useState(false)
   const [steering, setSteering] = useState<SteeringMessage[]>([])
-  const [stageDocHtml, setStageDocHtml] = useState<string | null>(null)
+  /** docId → assembled HTML for every plan/deliverable doc this session owns. */
+  const [docsHtml, setDocsHtml] = useState<Record<string, string>>({})
   const [publishState, setPublishState] = useState<'idle' | 'publishing' | 'done' | 'error'>('idle')
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
   /** User-picked canvas tab; null = follow the smart default. */
   const [pickedTab, setPickedTab] = useState<string | null>(null)
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
 
-  // In-app sessions: the stage is a vault doc (plan/debrief) — assemble its
-  // shell + regions and live-refresh as the agent edits it.
+  // In-app sessions: the stage docs are vault files (each plan + the current
+  // deliverable). Load them all and live-refresh as the agent edits — a
+  // session can own several plans, each a preserved tab.
   const stageDocId = appSession?.stageDocId ?? null
+  const docIdsKey = [...new Set([...(appSession?.planDocIds ?? []), stageDocId].filter(Boolean))]
+    .join(',')
   useEffect(() => {
-    if (isTerminal || !stageDocId) {
-      setStageDocHtml(null)
+    const ids = docIdsKey ? docIdsKey.split(',') : []
+    if (isTerminal || ids.length === 0) {
+      setDocsHtml({})
       return
     }
-    const load = () =>
-      window.htmldocs.vault.readDoc(stageDocId).then((doc) => {
+    let cancelled = false
+    const loadOne = (id: string) =>
+      window.htmldocs.vault.readDoc(id).then((doc) => {
         const html = doc.shellHtml.replace(
           /\{\{(region-[a-z0-9-]+)\}\}/g,
           (_m, key: string) => doc.regions[key] ?? '',
         )
-        setStageDocHtml(html)
+        if (!cancelled) setDocsHtml((prev) => ({ ...prev, [id]: html }))
       })
-    void load()
-    return window.htmldocs.vault.onDocChanged((e) => {
-      if (e.docId === stageDocId) void load()
+    ids.forEach((id) => void loadOne(id))
+    const unsub = window.htmldocs.vault.onDocChanged((e) => {
+      if (ids.includes(e.docId)) void loadOne(e.docId)
     })
-  }, [isTerminal, stageDocId])
+    return () => {
+      cancelled = true
+      unsub()
+    }
+  }, [isTerminal, docIdsKey])
+
+  const stageDocHtml = stageDocId ? (docsHtml[stageDocId] ?? null) : null
 
   const refreshSteering = useCallback(() => {
     if (!session.sessionId) return
@@ -329,13 +341,21 @@ export function SessionDetail({
 
     if (!appSession) return undefined
     const out: StageTab[] = [statusTab(docTitle ?? appSession.title)]
-    if (stageDocHtml) {
-      out.push({
-        id: 'plan',
-        kind: appSession.kind === 'plan' ? 'plan' : 'summary',
-        label: appSession.kind === 'plan' ? 'Plan' : 'Deliverable',
-        html: stageDocHtml,
+    // One preserved Plan tab per plan the session authored (numbered when
+    // there's more than one). Non-plan sessions surface their stage doc as a
+    // single Deliverable tab.
+    const planIds = (appSession.planDocIds ?? []).filter((id) => docsHtml[id])
+    if (appSession.kind === 'plan' && planIds.length > 0) {
+      planIds.forEach((id, i) => {
+        out.push({
+          id: `plan:${id}`,
+          kind: 'plan',
+          label: planIds.length > 1 ? `Plan ${i + 1}` : 'Plan',
+          html: docsHtml[id],
+        })
       })
+    } else if (stageDocHtml) {
+      out.push({ id: 'plan', kind: 'summary', label: 'Deliverable', html: stageDocHtml })
     }
     // Once execution is underway (plan approved), a Summary report artifact —
     // the 'final status report after the diff' — sits alongside the frozen
@@ -370,15 +390,22 @@ export function SessionDetail({
     diff,
     activity,
     stageDocHtml,
+    docsHtml,
   ])
 
-  // Smart default tab: the Plan while it's under review (the thing to approve),
-  // the live Status once execution starts. The user's pick always wins.
-  const defaultTab =
-    !isTerminal && appSession && appSession.kind === 'plan' && !appSession.planSubmitted && stageDocHtml
-      ? 'plan'
-      : 'status'
-  const activeTab = pickedTab ?? defaultTab
+  // Smart default tab: the (first) Plan while it's under review — the thing to
+  // approve — else the live Status. The user's pick always wins.
+  const defaultTab = useMemo(() => {
+    if (!tabs || tabs.length === 0) return 'status'
+    const underReview = !isTerminal && appSession?.kind === 'plan' && !appSession.planSubmitted
+    if (underReview) {
+      const firstPlan = tabs.find((t) => t.kind === 'plan')
+      if (firstPlan) return firstPlan.id
+    }
+    return tabs[0].id
+  }, [tabs, isTerminal, appSession])
+  // If the user picked a tab that no longer exists, fall back to the default.
+  const activeTab = tabs?.some((t) => t.id === pickedTab) ? pickedTab! : defaultTab
 
   return (
     <div className="flex h-full flex-col bg-paper">

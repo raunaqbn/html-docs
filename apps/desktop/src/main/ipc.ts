@@ -49,14 +49,23 @@ function toSummary(record: SessionRecord) {
   const { sentCommentIds: _s, stageRelPath, ...rest } = record
   // The deliverable file may predate the watcher's index entry; resolve at
   // read time and fall back to the bound plan doc.
+  const { planRelPaths, ...rest2 } = rest
+  const docs = vault.listDocs()
   const stageDocId =
-    (stageRelPath ? vault.listDocs().find((d) => d.relPath === stageRelPath)?.docId : null) ??
+    (stageRelPath ? docs.find((d) => d.relPath === stageRelPath)?.docId : null) ??
     record.planDocId ??
     null
+  // Every plan this session authored (bound plan + any plans/ files written),
+  // deduped in first-seen order — each becomes its own preserved Plan tab.
+  const planDocIds = [
+    record.planDocId,
+    ...(planRelPaths ?? []).map((rel) => docs.find((d) => d.relPath === rel)?.docId ?? null),
+  ].filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
   return {
-    ...rest,
+    ...rest2,
     todos: record.todos ?? [],
     stageDocId,
+    planDocIds,
     running: record.running ?? false,
     busy: record.busy ?? false,
   }

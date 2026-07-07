@@ -53,7 +53,8 @@ export function Workspace({
         const target =
           flags.autoOpenSession === 'first'
             ? fleet[0]
-            : fleet.find((f) => f.sessionId === flags.autoOpenSession)
+            : fleet.find((f) => f.sessionId === flags.autoOpenSession) ??
+              fleet.find((f) => f.localId === flags.autoOpenSession)
         if (target) setMode({ view: 'session', session: target })
       }
       if (flags.startPlanGoal) {

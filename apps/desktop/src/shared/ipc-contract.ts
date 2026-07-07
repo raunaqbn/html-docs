@@ -238,6 +238,9 @@ export interface SessionSummary {
   /** Current deliverable doc (last plans/ or debriefs/ file written,
    *  falling back to the bound plan doc). */
   stageDocId: string | null
+  /** Every plan doc this session authored, first-seen order — one preserved
+   *  Plan tab each. Always includes the bound plan. */
+  planDocIds: string[]
   messages: ChatMessageSummary[]
   createdAt: string
   running: boolean

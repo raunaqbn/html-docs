@@ -57,6 +57,9 @@ export interface SessionRecord {
   /** Vault-relative path of the current deliverable (plans/ or debriefs/
    *  file the agent last wrote) — resolved to a docId at summary time. */
   stageRelPath?: string | null
+  /** Every distinct plans/ file this session has authored, in first-seen
+   *  order — a session can produce multiple plans, each a preserved tab. */
+  planRelPaths?: string[]
   sentCommentIds: string[]
   messages: ChatMessage[]
   createdAt: string
@@ -75,6 +78,9 @@ export class AgentManager {
   private processes = new Map<string, AgentProcess>()
   private emitter: ((localId: string, event: AgentEvent) => void) | null = null
   private loadedVault: string | null = null
+  /** In-flight load, so concurrent callers await one read instead of racing
+   *  a half-cleared sessions map. */
+  private loading: { root: string; promise: Promise<void> } | null = null
 
   constructor(private readonly vault: VaultManager) {}
 
@@ -100,24 +106,41 @@ export class AgentManager {
   async loadPersisted(): Promise<void> {
     const root = this.vault.rootPath
     if (!root || this.loadedVault === root) return
-    this.loadedVault = root
-    this.sessions.clear()
-    try {
-      const dir = this.sessionsDir()
-      for (const file of await fs.readdir(dir)) {
-        if (!file.endsWith('.json')) continue
-        try {
-          const record: SessionRecord = JSON.parse(
-            await fs.readFile(path.join(dir, file), 'utf8'),
-          )
-          record.running = false
-          this.sessions.set(record.localId, record)
-        } catch {
-          // corrupt session file — skip
+    // Coalesce concurrent loads: the first caller reads from disk, the rest
+    // await the same promise. Crucially, `loadedVault` is only set AFTER the
+    // fresh records are in place — a racing caller must never observe a
+    // cleared-but-not-yet-populated map (that dropped every app session).
+    if (this.loading?.root === root) return this.loading.promise
+    const promise = (async () => {
+      const loaded = new Map<string, SessionRecord>()
+      try {
+        const dir = this.sessionsDir()
+        for (const file of await fs.readdir(dir)) {
+          if (!file.endsWith('.json')) continue
+          try {
+            const record: SessionRecord = JSON.parse(
+              await fs.readFile(path.join(dir, file), 'utf8'),
+            )
+            record.running = false
+            loaded.set(record.localId, record)
+          } catch {
+            // corrupt session file — skip
+          }
         }
+      } catch {
+        // no sessions dir yet
       }
-    } catch {
-      // no sessions dir yet
+      // Swap in synchronously (no await between clear and repopulate) so the
+      // map is never transiently empty for another caller.
+      this.sessions.clear()
+      for (const [id, rec] of loaded) this.sessions.set(id, rec)
+      this.loadedVault = root
+    })()
+    this.loading = { root, promise }
+    try {
+      await promise
+    } finally {
+      if (this.loading?.promise === promise) this.loading = null
     }
   }
 
@@ -290,6 +313,10 @@ export class AgentManager {
       const rel = path.relative(root, obj.file_path).split(path.sep).join('/')
       if ((rel.startsWith('plans/') || rel.startsWith('debriefs/')) && rel.endsWith('.html')) {
         record.stageRelPath = rel
+        if (rel.startsWith('plans/')) {
+          record.planRelPaths ??= []
+          if (!record.planRelPaths.includes(rel)) record.planRelPaths.push(rel)
+        }
       }
     }
   }
