@@ -9,6 +9,7 @@ import type {
   VaultDocMeta,
   DocChangedEvent,
   AgentPermissionMode,
+  AgentImageInput,
 } from '../shared/ipc-contract'
 import type { StructuralOp } from '@html-docs/editor/mutations'
 import { VaultManager } from './vault/vault-manager'
@@ -250,8 +251,10 @@ export function registerIpcHandlers(): void {
     )
   })
 
-  ipcMain.handle('agents:send', async (_e, localId: string, text: string) =>
-    agents.send(localId, text),
+  ipcMain.handle(
+    'agents:send',
+    async (_e, localId: string, text: string, images?: AgentImageInput[]) =>
+      agents.send(localId, text, images),
   )
 
   ipcMain.handle('agents:interrupt', async (_e, localId: string) => agents.interrupt(localId))

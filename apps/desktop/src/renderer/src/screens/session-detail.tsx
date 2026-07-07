@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ExternalLink, GitFork, UploadCloud } from 'lucide-react'
 import type {
   ActivityEntry,
+  AgentImageInput,
   AgentUiEvent,
   ChatMessageSummary,
   DiffStat,
@@ -201,7 +202,8 @@ export function SessionDetail({
       : composer.kind === 'forkOnSend'
         ? (text: string) => onFork!(session.sessionId!, text)
         : composer.kind === 'live'
-          ? (text: string) => window.htmldocs.agents.send(session.localId!, text)
+          ? (text: string, images?: AgentImageInput[]) =>
+              window.htmldocs.agents.send(session.localId!, text, images)
           : undefined
 
   const approvePlan = useCallback(() => {

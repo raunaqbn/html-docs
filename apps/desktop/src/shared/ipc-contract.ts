@@ -134,7 +134,7 @@ export interface HtmlDocsApi {
     startDocChat(docId: string, model?: string | null): Promise<SessionSummary>
     /** Resume a discovered (terminal-started) session inside the app. */
     resumeDiscovered(sessionId: string): Promise<SessionSummary>
-    send(localId: string, text: string): Promise<void>
+    send(localId: string, text: string, images?: AgentImageInput[]): Promise<void>
     interrupt(localId: string): Promise<void>
     stop(localId: string): Promise<void>
     remove(localId: string): Promise<void>
@@ -211,6 +211,16 @@ export interface ChatMessageSummary {
   text: string
   toolName?: string
   ts: string
+  /** Filenames of images the user attached to this message (for display). */
+  attachments?: string[]
+}
+
+/** An image attached to a chat message, sent to the agent as a base64
+ *  content block. `data` is base64 without the data: URI prefix. */
+export interface AgentImageInput {
+  name: string
+  mediaType: string
+  data: string
 }
 
 export interface SessionSummary {

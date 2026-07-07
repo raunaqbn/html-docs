@@ -1,7 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, CheckCircle2, Clock3, Loader2, Send, Sparkles, TerminalSquare } from 'lucide-react'
-import type { ChatMessageSummary, SteeringMessage } from '../../../shared/ipc-contract'
+import {
+  Check,
+  CheckCircle2,
+  Clock3,
+  ImagePlus,
+  Loader2,
+  Paperclip,
+  Send,
+  Sparkles,
+  TerminalSquare,
+  X,
+} from 'lucide-react'
+import type {
+  AgentImageInput,
+  ChatMessageSummary,
+  SteeringMessage,
+} from '../../../shared/ipc-contract'
 import { MarkdownMessage } from '../chat/markdown-message'
+
+/** Read an image File into the base64 content-block shape the agent expects. */
+function fileToImage(file: File): Promise<AgentImageInput> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(reader.error)
+    reader.onload = () => {
+      const result = String(reader.result)
+      const data = result.slice(result.indexOf(',') + 1)
+      resolve({ name: file.name || 'image.png', mediaType: file.type || 'image/png', data })
+    }
+    reader.readAsDataURL(file)
+  })
+}
 
 export type ComposerMode =
   | { kind: 'live' } // in-app session: agents.send, instant
@@ -42,12 +71,24 @@ export function SessionChat({
   streamText?: string
   busy?: boolean
   composer: ComposerMode
-  onSend?: (text: string) => void | Promise<void>
+  onSend?: (text: string, images?: AgentImageInput[]) => void | Promise<void>
   /** When present (unsubmitted plan session), renders the Approve / Refine bar. */
   planActions?: PlanActions | null
 }) {
   const [input, setInput] = useState('')
+  const [attachments, setAttachments] = useState<AgentImageInput[]>([])
+  const fileRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Images are only meaningful for the live in-app composer (stdin content
+  // blocks); steering/fork paths are text-only.
+  const canAttach = composer.kind === 'live'
+
+  const addFiles = async (files: FileList | File[]) => {
+    const imgs = await Promise.all(
+      [...files].filter((f) => f.type.startsWith('image/')).map(fileToImage),
+    )
+    if (imgs.length) setAttachments((a) => [...a, ...imgs])
+  }
 
   const deliveredCount = steering.filter((s) => s.delivered).length
   const visibleSteering = steering
@@ -58,9 +99,12 @@ export function SessionChat({
 
   const send = () => {
     const text = input.trim()
-    if (!text || composer.kind === 'disabled') return
+    if (composer.kind === 'disabled') return
+    if (!text && attachments.length === 0) return
+    const imgs = attachments
     setInput('')
-    void onSend?.(text)
+    setAttachments([])
+    void onSend?.(text, imgs.length ? imgs : undefined)
   }
 
   return (
@@ -101,7 +145,21 @@ export function SessionChat({
                 }`}
               >
                 {isUser ? (
-                  <span className="whitespace-pre-wrap">{m.text}</span>
+                  <>
+                    {m.attachments && m.attachments.length > 0 && (
+                      <div className="mb-1.5 flex flex-wrap gap-1">
+                        {m.attachments.map((name, j) => (
+                          <span
+                            key={j}
+                            className="flex items-center gap-1 rounded border border-clay/25 bg-white/60 px-1.5 py-0.5 text-[10px] font-medium text-clay"
+                          >
+                            <Paperclip size={9} /> {name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {m.text && <span className="whitespace-pre-wrap">{m.text}</span>}
+                  </>
                 ) : (
                   <MarkdownMessage text={m.text} />
                 )}
@@ -205,10 +263,57 @@ export function SessionChat({
           </div>
         ) : (
           <>
-            <div className="rounded-lg border-[1.5px] border-clay bg-white shadow-[0_2px_12px_rgba(188,91,60,0.1)]">
+            <div
+              className="rounded-lg border-[1.5px] border-clay bg-white shadow-[0_2px_12px_rgba(188,91,60,0.1)]"
+              onDragOver={canAttach ? (e) => e.preventDefault() : undefined}
+              onDrop={
+                canAttach
+                  ? (e) => {
+                      if (e.dataTransfer.files.length) {
+                        e.preventDefault()
+                        void addFiles(e.dataTransfer.files)
+                      }
+                    }
+                  : undefined
+              }
+            >
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2 border-b border-hairline-soft px-2.5 pb-2 pt-2.5">
+                  {attachments.map((img, i) => (
+                    <div key={i} className="group relative">
+                      <img
+                        src={`data:${img.mediaType};base64,${img.data}`}
+                        alt={img.name}
+                        className="h-12 w-12 rounded-md border border-hairline object-cover"
+                      />
+                      <button
+                        title="Remove"
+                        onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
+                        className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-white shadow"
+                      >
+                        <X size={9} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onPaste={
+                  canAttach
+                    ? (e) => {
+                        const files = [...e.clipboardData.items]
+                          .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+                          .map((it) => it.getAsFile())
+                          .filter((f): f is File => !!f)
+                        if (files.length) {
+                          e.preventDefault()
+                          void addFiles(files)
+                        }
+                      }
+                    : undefined
+                }
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault()
@@ -220,7 +325,7 @@ export function SessionChat({
                     ? 'Steer the session…'
                     : composer.kind === 'forkOnSend'
                       ? 'Continue the conversation…'
-                      : 'Message the session…'
+                      : 'Message the session — paste or attach a screenshot…'
                 }
                 className="h-14 w-full resize-none bg-transparent px-3 py-2 text-xs text-ink outline-none"
               />
@@ -235,6 +340,27 @@ export function SessionChat({
                     session is idle in your terminal — sending continues it here as a fork; the
                     terminal keeps its own copy
                   </span>
+                ) : canAttach ? (
+                  <>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        if (e.target.files?.length) void addFiles(e.target.files)
+                        e.target.value = ''
+                      }}
+                    />
+                    <button
+                      title="Attach a screenshot or image"
+                      onClick={() => fileRef.current?.click()}
+                      className="flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-medium text-ink-3 hover:bg-surface hover:text-clay"
+                    >
+                      <ImagePlus size={12} /> image
+                    </button>
+                  </>
                 ) : (
                   <span />
                 )}
@@ -250,7 +376,7 @@ export function SessionChat({
                 ) : (
                   <button
                     title="Send"
-                    disabled={!input.trim()}
+                    disabled={!input.trim() && attachments.length === 0}
                     onClick={send}
                     className="rounded-md bg-clay p-1.5 text-white disabled:opacity-40"
                   >

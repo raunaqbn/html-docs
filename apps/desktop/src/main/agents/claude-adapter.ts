@@ -155,12 +155,18 @@ export const claudeAdapter: AgentAdapter = {
     })
 
     return {
-      send(text: string) {
+      send(text: string, images) {
+        // Anthropic content-block order: images first, then the text prompt.
+        const content: Array<Record<string, unknown>> = []
+        for (const img of images ?? []) {
+          content.push({
+            type: 'image',
+            source: { type: 'base64', media_type: img.mediaType, data: img.data },
+          })
+        }
+        content.push({ type: 'text', text })
         child.stdin.write(
-          JSON.stringify({
-            type: 'user',
-            message: { role: 'user', content: [{ type: 'text', text }] },
-          }) + '\n',
+          JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n',
         )
       },
       interrupt() {

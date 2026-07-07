@@ -10,7 +10,13 @@ import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
-import type { AgentAdapter, AgentEvent, AgentProcess, PermissionMode } from './types'
+import type {
+  AgentAdapter,
+  AgentEvent,
+  AgentImageInput,
+  AgentProcess,
+  PermissionMode,
+} from './types'
 import { claudeAdapter } from './claude-adapter'
 import { codexAdapter } from './codex-adapter'
 import { discoverClaudeSessions, type DiscoveredSession } from './discovery'
@@ -25,6 +31,7 @@ export interface ChatMessage {
   text: string
   toolName?: string
   ts: string
+  attachments?: string[]
 }
 
 export interface SessionRecord {
@@ -294,7 +301,7 @@ export class AgentManager {
     this.attachProcess(record, { resumeSessionId: record.sessionId })
   }
 
-  async send(localId: string, text: string): Promise<void> {
+  async send(localId: string, text: string, images?: AgentImageInput[]): Promise<void> {
     const record = this.sessions.get(localId)
     if (!record) throw new Error(`Unknown session: ${localId}`)
     this.ensureRunning(record)
@@ -306,10 +313,17 @@ export class AgentManager {
       if (block) outgoing = `${block}\n\n${text}`
     }
 
-    record.messages.push({ role: 'user', text, ts: new Date().toISOString() })
+    // Persist only the attachment filenames (for display) — never the base64
+    // bytes, which would bloat the session json rewritten on every message.
+    record.messages.push({
+      role: 'user',
+      text,
+      ts: new Date().toISOString(),
+      ...(images?.length ? { attachments: images.map((i) => i.name) } : {}),
+    })
     record.busy = true
     await this.persist(record)
-    this.processes.get(localId)!.send(outgoing)
+    this.processes.get(localId)!.send(outgoing, images)
   }
 
   private async pendingCommentsBlock(record: SessionRecord): Promise<string | null> {

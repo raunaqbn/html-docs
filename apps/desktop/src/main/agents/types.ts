@@ -25,8 +25,15 @@ export interface AgentAdapter {
   start(opts: AgentStartOpts): AgentProcess
 }
 
+export interface AgentImageInput {
+  name: string
+  mediaType: string
+  /** base64, no data: URI prefix */
+  data: string
+}
+
 export interface AgentProcess {
-  send(text: string): void
+  send(text: string, images?: AgentImageInput[]): void
   interrupt(): void
   kill(): void
   onEvent(cb: (e: AgentEvent) => void): () => void

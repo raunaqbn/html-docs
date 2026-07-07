@@ -64,7 +64,7 @@ const api: HtmlDocsApi = {
       ipcRenderer.invoke('agents:startPlan', title, model, permissionMode),
     startDocChat: (docId, model) => ipcRenderer.invoke('agents:startDocChat', docId, model),
     resumeDiscovered: (sessionId) => ipcRenderer.invoke('agents:resumeDiscovered', sessionId),
-    send: (localId, text) => ipcRenderer.invoke('agents:send', localId, text),
+    send: (localId, text, images) => ipcRenderer.invoke('agents:send', localId, text, images),
     interrupt: (localId) => ipcRenderer.invoke('agents:interrupt', localId),
     stop: (localId) => ipcRenderer.invoke('agents:stop', localId),
     remove: (localId) => ipcRenderer.invoke('agents:remove', localId),
