@@ -295,6 +295,9 @@ export interface MirrorSnapshot {
   /** Latest plan-mode markdown (~/.claude/plans/*.md) seen in the transcript. */
   planMarkdown: string | null
   mtimeMs: number
+  /** True while the assistant is mid-turn (derived from the transcript's last
+   *  message, not file freshness). False once a turn ends / awaits input. */
+  turnActive: boolean
 }
 
 /** Current deliverable for the stage hero panel. */

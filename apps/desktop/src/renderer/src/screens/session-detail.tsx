@@ -185,8 +185,12 @@ export function SessionDetail({
     }
   }, [stageDocHtml])
   const title = docTitle ?? mirror?.title ?? appSession?.title ?? session.title
+  // Terminal sessions are "working" when the transcript's last message shows an
+  // in-progress turn — not merely because the file was touched recently. The
+  // mtime is only a staleness backstop: a session killed mid-tool would keep
+  // turnActive=true forever, so treat a long-silent transcript as idle.
   const working = isTerminal
-    ? mirror != null && Date.now() - mirror.mtimeMs < 120_000
+    ? mirror != null && mirror.turnActive && Date.now() - mirror.mtimeMs < 180_000
     : (appSession?.busy ?? false)
 
   const messages: ChatMessageSummary[] = isTerminal

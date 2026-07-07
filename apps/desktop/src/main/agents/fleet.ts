@@ -15,9 +15,10 @@ import type { AgentManager } from './agent-manager'
 import { discoverClaudeSessions } from './discovery'
 import { cwdSlug } from './transcript-mirror'
 
-/** Transcript writes stop while a session waits for input; newer than this
- *  window ⇒ the agent is actively working. */
-const WORKING_WINDOW_MS = 120_000
+/** Staleness backstop: a mid-turn session whose transcript has been silent
+ *  longer than this is treated as idle (it likely crashed mid-tool). The
+ *  primary "working" signal is the transcript's turn state, not file mtime. */
+const WORKING_WINDOW_MS = 180_000
 
 interface CanvasSessionState {
   url?: string
@@ -148,7 +149,7 @@ export class FleetService {
         localId: null,
         sessionId: d.sessionId,
         title: d.title ?? card?.title ?? d.preview,
-        status: now - d.mtimeMs < WORKING_WINDOW_MS ? 'working' : 'idle',
+        status: d.turnActive && now - d.mtimeMs < WORKING_WINDOW_MS ? 'working' : 'idle',
         step:
           card?.step ??
           (lastActivity ? `${lastActivity.tool} ${lastActivity.detail}`.trim() : d.preview),

@@ -38,6 +38,10 @@ const TODO_STATUS: Record<string, PlanStep['status']> = {
   pending: 'todo',
 }
 
+/** stop_reason values that mean the assistant ENDED its turn (now awaiting the
+ *  user). Anything else (tool_use, null/streaming) means it's mid-turn. */
+const TURN_ENDING = new Set(['end_turn', 'stop_sequence', 'max_tokens'])
+
 /** Prompts that are command echoes / harness plumbing, not the user talking. */
 function isPlumbingText(text: string): boolean {
   const t = text.trimStart()
@@ -61,6 +65,11 @@ export class TranscriptMirror {
   private taskItems: { id: string; text: string; status: PlanStep['status'] }[] = []
   private planMarkdown: string | null = null
   private mtimeMs = 0
+  /** Content-derived turn state: true while the assistant is mid-turn (last
+   *  assistant message paused for a tool, or a user/tool_result awaits a
+   *  reply); false once a turn ended (awaiting input). Far more accurate than
+   *  file-mtime freshness for "is this session working right now". */
+  private turnActive = false
 
   constructor(
     readonly sessionId: string,
@@ -103,6 +112,7 @@ export class TranscriptMirror {
           : this.taskItems.map((t) => ({ status: t.status, text: t.text })),
       planMarkdown: this.planMarkdown,
       mtimeMs: this.mtimeMs,
+      turnActive: this.turnActive,
     }
   }
 
@@ -173,6 +183,16 @@ export class TranscriptMirror {
     }
 
     const ts: string = typeof entry.timestamp === 'string' ? entry.timestamp : new Date().toISOString()
+
+    // Turn state: a user entry (fresh prompt OR tool_result) means the
+    // assistant is expected to produce output next → mid-turn. An assistant
+    // entry ends the turn only when its stop_reason is a turn-ending one;
+    // stop_reason 'tool_use' means it paused to run a tool → still mid-turn.
+    if (entry.type === 'user') {
+      this.turnActive = true
+    } else if (entry.type === 'assistant') {
+      this.turnActive = !TURN_ENDING.has(entry.message?.stop_reason)
+    }
 
     if (entry.type === 'user') {
       const content = entry.message?.content

@@ -17,7 +17,16 @@ export interface DiscoveredSession {
   title: string | null
   mtimeMs: number
   cwd: string
+  /** True when the transcript's last message shows an in-progress turn (the
+   *  session is generating), from the tail — not just recent file mtime. */
+  turnActive: boolean
 }
+
+/** stop_reason values that mean the assistant ended its turn (awaiting input). */
+const TURN_ENDING = new Set(['end_turn', 'stop_sequence', 'max_tokens'])
+/** Only bother reading the tail of sessions touched this recently; anything
+ *  older is unambiguously idle, and tail-reading every transcript is wasteful. */
+const TAIL_SCAN_WINDOW_MS = 30 * 60_000
 
 /** Claude encodes a project cwd by replacing path separators and dots. */
 function cwdSlug(cwd: string): string {
@@ -41,6 +50,8 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
       const stat = await fs.stat(abs)
       const head = await scanHead(abs)
       if (head.preview === null) continue
+      const turnActive =
+        Date.now() - stat.mtimeMs < TAIL_SCAN_WINDOW_MS ? await scanTailTurnActive(abs, stat.size) : false
       sessions.push({
         sessionId: path.basename(file, '.jsonl'),
         adapter: 'claude',
@@ -48,6 +59,7 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
         title: head.title,
         mtimeMs: stat.mtimeMs,
         cwd: vaultRoot,
+        turnActive,
       })
     } catch {
       // unreadable transcript — skip
@@ -95,6 +107,43 @@ async function scanHead(
       }
     }
     return { preview: null, title }
+  } finally {
+    await fh.close()
+  }
+}
+
+/**
+ * Read the tail of a transcript and decide whether the session is mid-turn.
+ * Walks entries from the end to the last meaningful (non-meta) message:
+ * an assistant that ended its turn ⇒ idle; anything else (assistant paused for
+ * a tool, or a trailing user/tool_result awaiting a reply) ⇒ working.
+ */
+async function scanTailTurnActive(transcriptPath: string, size: number): Promise<boolean> {
+  const fh = await fs.open(transcriptPath, 'r')
+  try {
+    const readLen = Math.min(128 * 1024, size)
+    const { buffer, bytesRead } = await fh.read(
+      Buffer.alloc(readLen),
+      0,
+      readLen,
+      Math.max(0, size - readLen),
+    )
+    const lines = buffer.subarray(0, bytesRead).toString('utf8').split('\n')
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i].trim()
+      if (!line) continue
+      let entry: any
+      try {
+        entry = JSON.parse(line)
+      } catch {
+        continue // partial line at the buffer edge, or non-JSON
+      }
+      if (entry.isMeta || entry.isSidechain) continue
+      if (entry.type === 'assistant') return !TURN_ENDING.has(entry.message?.stop_reason)
+      if (entry.type === 'user') return true
+      // system / ai-title → keep looking backwards for the real last message
+    }
+    return false
   } finally {
     await fh.close()
   }
