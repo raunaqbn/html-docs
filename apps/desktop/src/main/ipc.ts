@@ -4,7 +4,12 @@
  */
 
 import { ipcMain, dialog, BrowserWindow } from 'electron'
-import type { AppSettings, VaultDocMeta, DocChangedEvent } from '../shared/ipc-contract'
+import type {
+  AppSettings,
+  VaultDocMeta,
+  DocChangedEvent,
+  AgentPermissionMode,
+} from '../shared/ipc-contract'
 import type { StructuralOp } from '@html-docs/editor/mutations'
 import { VaultManager } from './vault/vault-manager'
 import { VaultWatcher } from './vault/watcher'
@@ -218,10 +223,13 @@ export function registerIpcHandlers(): void {
     ) => toSummary(await agents.start(opts)),
   )
 
-  ipcMain.handle('agents:startPlan', async (_e, title: string, model?: string | null) => {
-    const { record, planDocId } = await agents.startPlanSession(title, model)
-    return { session: toSummary(record), planDocId }
-  })
+  ipcMain.handle(
+    'agents:startPlan',
+    async (_e, title: string, model?: string | null, permissionMode?: AgentPermissionMode) => {
+      const { record, planDocId } = await agents.startPlanSession(title, model, permissionMode)
+      return { session: toSummary(record), planDocId }
+    },
+  )
 
   ipcMain.handle('agents:startDocChat', async (_e, docId: string, model?: string | null) =>
     toSummary(await agents.startDocChat(docId, model)),

@@ -60,7 +60,8 @@ const api: HtmlDocsApi = {
     list: () => ipcRenderer.invoke('agents:list'),
     get: (localId) => ipcRenderer.invoke('agents:get', localId),
     start: (opts) => ipcRenderer.invoke('agents:start', opts),
-    startPlan: (title, model) => ipcRenderer.invoke('agents:startPlan', title, model),
+    startPlan: (title, model, permissionMode) =>
+      ipcRenderer.invoke('agents:startPlan', title, model, permissionMode),
     startDocChat: (docId, model) => ipcRenderer.invoke('agents:startDocChat', docId, model),
     resumeDiscovered: (sessionId) => ipcRenderer.invoke('agents:resumeDiscovered', sessionId),
     send: (localId, text) => ipcRenderer.invoke('agents:send', localId, text),

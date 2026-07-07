@@ -424,6 +424,7 @@ export class AgentManager {
   async startPlanSession(
     title: string,
     model?: string | null,
+    permissionMode: PermissionMode = 'acceptEdits',
   ): Promise<{ record: SessionRecord; planDocId: string }> {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
@@ -447,7 +448,7 @@ export class AgentManager {
     // semantics with the live-document UX.
     const record = await this.start({
       adapter: 'claude',
-      permissionMode: 'acceptEdits',
+      permissionMode,
       title: shortTitle,
       kind: 'plan',
       model: model ?? null,

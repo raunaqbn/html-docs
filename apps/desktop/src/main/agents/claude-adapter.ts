@@ -51,9 +51,16 @@ export const claudeAdapter: AgentAdapter = {
       '--output-format',
       'stream-json',
       '--include-partial-messages',
-      '--permission-mode',
-      opts.permissionMode,
     ]
+    // bypassPermissions maps to the dedicated flag (the reliable way to skip
+    // every gate in headless -p), all other modes to --permission-mode.
+    if (opts.permissionMode === 'bypassPermissions') {
+      args.push('--dangerously-skip-permissions')
+    } else {
+      args.push('--permission-mode', opts.permissionMode)
+    }
+    if (opts.allowedTools?.length) args.push('--allowedTools', opts.allowedTools.join(','))
+    if (opts.disallowedTools?.length) args.push('--disallowedTools', opts.disallowedTools.join(','))
     // --fork-session: branch a copy instead of erroring when the original
     // session is still running (e.g. live in a terminal). -p resumes mint a
     // new session id either way, so this only removes the running-lock.

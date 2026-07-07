@@ -14,6 +14,9 @@ export interface AgentStartOpts {
   model?: string
   /** Extra system prompt (plan-doc conventions etc.). */
   systemPromptAppend?: string
+  /** Restrict/expand the tool surface (→ --allowedTools/--disallowedTools). */
+  allowedTools?: string[]
+  disallowedTools?: string[]
 }
 
 export interface AgentAdapter {

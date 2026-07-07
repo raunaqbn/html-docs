@@ -125,7 +125,11 @@ export interface HtmlDocsApi {
       model?: string | null
     }): Promise<SessionSummary>
     /** Create plans/<slug>.html + start a plan-mode session bound to it. */
-    startPlan(title: string, model?: string | null): Promise<{ session: SessionSummary; planDocId: string }>
+    startPlan(
+      title: string,
+      model?: string | null,
+      permissionMode?: AgentPermissionMode,
+    ): Promise<{ session: SessionSummary; planDocId: string }>
     /** Docsmith: doc-bound assistant session for the given vault doc. */
     startDocChat(docId: string, model?: string | null): Promise<SessionSummary>
     /** Resume a discovered (terminal-started) session inside the app. */

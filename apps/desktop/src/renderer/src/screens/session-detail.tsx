@@ -279,6 +279,27 @@ export function SessionDetail({
         >
           {working ? 'working' : 'idle'}
         </span>
+        {!isTerminal && appSession && (
+          <select
+            value={appSession.permissionMode}
+            disabled={appSession.busy}
+            title="Permission mode for this session — Skip-all runs with no gates (dangerous). Applies to the next turn."
+            onChange={(e) => {
+              const mode = e.target.value as typeof appSession.permissionMode
+              void window.htmldocs.agents
+                .setPermissionMode(appSession.localId, mode)
+                .then(() => window.htmldocs.agents.get(appSession.localId).then(setAppSession))
+            }}
+            className={`shrink-0 rounded border bg-white/5 px-1.5 py-1 text-[10px] font-semibold outline-none disabled:opacity-40 ${
+              appSession.permissionMode === 'bypassPermissions'
+                ? 'border-[#F5C4B2]/40 text-[#F5C4B2]'
+                : 'border-white/15 text-white/60'
+            }`}
+          >
+            <option value="acceptEdits">auto-accept</option>
+            <option value="bypassPermissions">skip perms ⚠</option>
+          </select>
+        )}
         {session.canvasUrl && (
           <button
             title="Open cloud canvas"

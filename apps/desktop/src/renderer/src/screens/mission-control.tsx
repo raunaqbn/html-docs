@@ -42,6 +42,15 @@ const MODELS: Array<{ value: string | null; label: string }> = [
   { value: 'haiku', label: 'Haiku' },
 ]
 
+/** Permission surface for a session (→ CLI flags). In headless `claude -p`,
+ *  'default' blocks all edits, so the meaningful choices are auto-accept vs
+ *  skip-everything. */
+type Perm = 'acceptEdits' | 'bypassPermissions'
+const PERMS: Array<{ value: Perm; label: string }> = [
+  { value: 'acceptEdits', label: 'Auto-accept edits' },
+  { value: 'bypassPermissions', label: 'Skip all permissions ⚠' },
+]
+
 /**
  * The fleet grid — one card per agent session (terminal + in-app), live.
  */
@@ -57,6 +66,7 @@ export function MissionControl({
   const [showStale, setShowStale] = useState(false)
   const [starting, setStarting] = useState(false)
   const [model, setModel] = useState<string | null>(null)
+  const [perm, setPerm] = useState<Perm>('acceptEdits')
   /** null = form closed; string = the goal being typed. */
   const [planGoal, setPlanGoal] = useState<string | null>(null)
 
@@ -84,14 +94,14 @@ export function MissionControl({
     async (goal: string) => {
       setStarting(true)
       try {
-        const { session } = await window.htmldocs.agents.startPlan(goal, model)
+        const { session } = await window.htmldocs.agents.startPlan(goal, model, perm)
         setPlanGoal(null)
         onOpenSession(toFleetCard(session))
       } finally {
         setStarting(false)
       }
     },
-    [onOpenSession, model],
+    [onOpenSession, model, perm],
   )
 
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
@@ -173,6 +183,22 @@ export function MissionControl({
                 {MODELS.map((m) => (
                   <option key={m.label} value={m.value ?? ''}>
                     {m.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={perm}
+                onChange={(e) => setPerm(e.target.value as Perm)}
+                title="Permission mode — how the agent is allowed to act. Skip-all runs with no gates (dangerous)."
+                className={`rounded-md border bg-white px-2 py-1 text-[11px] font-medium outline-none ${
+                  perm === 'bypassPermissions'
+                    ? 'border-clay/50 text-clay'
+                    : 'border-hairline text-ink-2'
+                }`}
+              >
+                {PERMS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
                   </option>
                 ))}
               </select>

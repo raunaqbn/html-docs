@@ -97,6 +97,59 @@ const STAGE_SHELL_CSS = `
   .cv-flabel{display:block;font-size:9.5px;color:var(--ink-3);text-align:center;margin-top:3px}
   .cv-stack{border-left:2px solid var(--line);margin:14px 0 14px 4px;padding-left:16px;display:flex;flex-direction:column;gap:6px}
   .cv-stack .cv-fbox{display:inline-block}
+  @keyframes glow{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.5);opacity:0}}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(188,91,60,.35)}60%{box-shadow:0 0 0 5px rgba(188,91,60,0)}100%{box-shadow:0 0 0 0 rgba(188,91,60,0)}}
+  @media(prefers-reduced-motion:reduce){.cv-track-now .dot::after,.cv-tk-dot.doing{animation:none}}
+  /* live stage tracker (hero) */
+  .cv-track{margin:6px 0 4px}
+  .cv-track-now{display:flex;align-items:center;gap:11px;margin-bottom:22px;background:var(--accent-light);
+    border:1px solid rgba(188,91,60,.3);border-radius:8px;padding:11px 15px}
+  .cv-track-now .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0;position:relative}
+  .cv-track-now .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid rgba(188,91,60,.4);animation:glow 1.9s ease-out infinite}
+  .cv-track-now .lbl{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);flex-shrink:0}
+  .cv-track-now .txt{font-size:12.5px;color:var(--ink-2);font-family:ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cv-track-step{display:flex;gap:14px}
+  .cv-tk-mcol{display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:22px}
+  .cv-tk-dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .cv-tk-dot.done{background:var(--green)}
+  .cv-tk-dot.doing{border:2.5px solid var(--accent);animation:ring 2s ease-out infinite}
+  .cv-tk-dot.todo{border:2px solid var(--line)}
+  .cv-tk-line{flex:1;width:2px;background:var(--line);min-height:14px;margin:4px 0}
+  .cv-tk-body{padding:1px 0 20px;min-width:0}
+  .cv-tk-text{font-size:15px;font-weight:600;color:var(--ink);line-height:1.4}
+  .cv-tk-text.done{color:var(--ink-3);text-decoration:line-through;font-weight:400}
+  .cv-tk-text.todo{color:var(--ink-3);font-weight:400}
+  .cv-tk-sub{font-size:12px;color:var(--accent);margin-top:3px;font-family:ui-monospace,Menlo,monospace}
+  /* report: stat tiles + Report/Diff tabs */
+  .cv-tiles{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 24px}
+  .cv-tile{flex:1;min-width:92px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .cv-tile-n{font-family:Georgia,serif;font-size:26px;color:var(--ink);line-height:1}
+  .cv-tile-n.add{color:var(--green)}
+  .cv-tile-n.del{color:var(--accent)}
+  .cv-tile-l{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-top:7px}
+  .cv-report{max-width:100%}
+  .cv-tab-in{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+  .cv-tabs{display:inline-flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px;margin:4px 0 20px}
+  .cv-tab{font-size:12px;font-weight:600;color:var(--ink-3);padding:6px 16px;border-radius:6px;cursor:pointer;user-select:none}
+  .cv-tab-panel{display:none}
+  #rpt-report:checked~.cv-tabs .t-report,#rpt-diff:checked~.cv-tabs .t-diff{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  #rpt-report:checked~.cv-panel-report,#rpt-diff:checked~.cv-panel-diff{display:block}
+  /* rich per-file code diff */
+  .cv-codediff{font-family:ui-monospace,Menlo,monospace;font-size:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cv-df-file{border-top:1px solid var(--line-soft)}
+  .cv-df-file:first-child{border-top:none}
+  .cv-df-head{display:flex;align-items:center;gap:10px;background:var(--surface);padding:8px 12px;border-bottom:1px solid var(--line-soft)}
+  .cv-df-path{font-weight:700;color:var(--ink);font-size:12px;word-break:break-all}
+  .cv-df-stat{margin-left:auto;font-size:11px;white-space:nowrap}
+  .cv-df-stat .add{color:var(--green);font-weight:700}
+  .cv-df-stat .del{color:var(--accent);font-weight:700}
+  .cv-df-body{overflow-x:auto}
+  .cv-dl{display:block;white-space:pre;padding:0 12px;line-height:1.6}
+  .cv-dl.add{background:var(--green-light);color:#1F5C39}
+  .cv-dl.del{background:var(--accent-light);color:#9A4025}
+  .cv-dl.meta{color:var(--ink-3);background:var(--surface)}
+  .cv-dl.ctx{color:var(--ink-2)}
+  .cv-df-more{color:var(--ink-3);font-size:11px;padding:7px 12px;font-style:italic}
 `
 
 /** Injected into the stage iframe: turns data-hd-action button clicks into
