@@ -201,6 +201,8 @@ export interface HtmlDocsApi {
       /** Screenshot harness run — the stage iframe relaxes its sandbox so
        *  capturePage can composite it (OOPIFs capture blank otherwise). */
       screenshotMode: boolean
+      /** Pre-select a Mission Control status view (active|recent|idle). */
+      mcTab: string | null
     }>
   }
 }
@@ -354,6 +356,8 @@ export interface FleetSessionSummary {
   kind: 'plan' | 'doc' | 'chat' | 'terminal'
   /** Plan rounds this session has opened (app sessions; 0 = none yet). */
   rounds?: number
+  /** Checklist progress (planned steps done/total), when the session has one. */
+  steps?: { done: number; total: number }
 }
 
 export interface ActivityEntry {

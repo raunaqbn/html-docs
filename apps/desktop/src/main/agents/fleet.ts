@@ -137,6 +137,21 @@ export class FleetService {
         kind: s.kind,
         rounds:
           s.artifacts?.filter((a) => a.role === 'plan').length ?? (s.planDocId ? 1 : 0),
+        ...(() => {
+          // Checklist progress: TodoWrite when present, else the Task tools.
+          const todos =
+            s.todos && s.todos.length > 0
+              ? s.todos
+              : (s.taskItems ?? []).map((t) => ({ status: t.status }))
+          return todos.length > 0
+            ? {
+                steps: {
+                  done: todos.filter((t) => t.status === 'done').length,
+                  total: todos.length,
+                },
+              }
+            : {}
+        })(),
       })
     }
 
@@ -150,7 +165,11 @@ export class FleetService {
         key: `term:${d.sessionId}`,
         localId: null,
         sessionId: d.sessionId,
-        title: d.title ?? card?.title ?? d.preview,
+        // STABLE identity: the CLI's ai-title (fixed once written) else the
+        // first user message. Never the hooks' live card title — that's a
+        // status line and made card names churn confusingly; it stays in
+        // `step` below.
+        title: d.title ?? d.preview,
         status: d.turnActive && now - d.mtimeMs < WORKING_WINDOW_MS ? 'working' : 'idle',
         step:
           card?.step ??
@@ -159,6 +178,7 @@ export class FleetService {
         hasCanvas: Boolean(card?.url || state?.url),
         canvasUrl: card?.url ?? state?.url ?? null,
         kind: 'terminal',
+        ...(d.steps ? { steps: d.steps } : {}),
       })
     }
 

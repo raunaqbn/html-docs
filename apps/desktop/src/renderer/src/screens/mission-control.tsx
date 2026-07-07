@@ -6,6 +6,22 @@ import type { FleetSessionSummary, SessionSummary } from '../../../shared/ipc-co
  *  land in the Idle view. */
 const STALE_MS = 48 * 60 * 60 * 1000
 
+/**
+ * A deterministic creature avatar per session — a stable visual identity so
+ * cards are recognisable at a glance (titles alone all read alike). Hash of
+ * the stable key picks a creature + hue; same session, same face, forever.
+ */
+const CREATURES = [
+  '🦊','🐙','🦉','🐢','🦜','🐝','🦔','🐋','🦎','🐺',
+  '🦁','🐸','🦄','🦩','🐉','🦕','🐌','🦋','🐬','🦭',
+  '🐿️','🦥','🦦','🦡','🐧','🦅','🐠','🦀','🐴','🐯',
+]
+function sessionAvatar(key: string): { emoji: string; hue: number } {
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0
+  return { emoji: CREATURES[h % CREATURES.length], hue: h % 360 }
+}
+
 /** Primary view buckets: what the sessions are DOING right now. */
 type StatusTab = 'active' | 'recent' | 'idle'
 const STATUS_TABS: Array<{ id: StatusTab; label: string; hint: string }> = [
@@ -96,6 +112,15 @@ export function MissionControl({
 
   const refresh = useCallback(() => {
     void window.htmldocs.agents.fleetList().then(setFleet)
+  }, [])
+
+  // Smoke-test hook: pre-select a status view for screenshot runs.
+  useEffect(() => {
+    void window.htmldocs.debug.flags().then((f) => {
+      if (f.mcTab === 'active' || f.mcTab === 'recent' || f.mcTab === 'idle') {
+        setPickedStatus(f.mcTab)
+      }
+    })
   }, [])
 
   useEffect(() => {
@@ -326,15 +351,23 @@ export function MissionControl({
             className="group flex flex-col rounded-lg border border-hairline bg-card p-4 text-left transition-shadow hover:shadow-[0_2px_16px_rgba(30,27,22,0.08)]"
           >
             <div className="flex items-center gap-2">
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full ${
-                  s.status === 'working'
-                    ? 'mc-pulse bg-moss'
-                    : s.status === 'idle'
-                      ? 'bg-ink-3/50'
-                      : 'bg-hairline'
-                }`}
-              />
+              {(() => {
+                const av = sessionAvatar(s.key)
+                return (
+                  <span
+                    className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[19px] leading-none"
+                    style={{
+                      background: `hsl(${av.hue} 45% 50% / 0.16)`,
+                      border: `1px solid hsl(${av.hue} 45% 50% / 0.35)`,
+                    }}
+                  >
+                    {av.emoji}
+                    {s.status === 'working' && (
+                      <span className="mc-pulse absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-moss ring-2 ring-card" />
+                    )}
+                  </span>
+                )
+              })()}
               <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
                 {s.title}
               </span>
@@ -357,6 +390,22 @@ export function MissionControl({
                 {s.origin === 'terminal' ? 'terminal' : s.kind}
                 {(s.rounds ?? 0) > 1 ? ` · ${s.rounds} rounds` : ''}
               </span>
+              {s.steps && s.steps.total > 0 && (
+                <span
+                  title={`${s.steps.done} of ${s.steps.total} planned steps done`}
+                  className="flex items-center gap-1.5"
+                >
+                  <span className="inline-block h-1 w-9 overflow-hidden rounded-full bg-ink/10">
+                    <span
+                      className="block h-full rounded-full bg-moss"
+                      style={{ width: `${Math.round((s.steps.done / s.steps.total) * 100)}%` }}
+                    />
+                  </span>
+                  <span className={s.steps.done === s.steps.total ? 'text-moss' : ''}>
+                    {s.steps.done}/{s.steps.total}
+                  </span>
+                </span>
+              )}
               <span className="flex-1" />
               {s.canvasUrl && (
                 <span

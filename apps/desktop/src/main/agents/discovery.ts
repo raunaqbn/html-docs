@@ -20,6 +20,8 @@ export interface DiscoveredSession {
   /** True when the transcript's last message shows an in-progress turn (the
    *  session is generating), from the tail — not just recent file mtime. */
   turnActive: boolean
+  /** Latest checklist progress found in the tail (last TodoWrite), if any. */
+  steps?: { done: number; total: number }
 }
 
 /** stop_reason values that mean the assistant ended its turn (awaiting input). */
@@ -50,8 +52,10 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
       const stat = await fs.stat(abs)
       const head = await scanHead(abs)
       if (head.preview === null) continue
-      const turnActive =
-        Date.now() - stat.mtimeMs < TAIL_SCAN_WINDOW_MS ? await scanTailTurnActive(abs, stat.size) : false
+      const tail =
+        Date.now() - stat.mtimeMs < TAIL_SCAN_WINDOW_MS
+          ? await scanTail(abs, stat.size)
+          : { turnActive: false, steps: undefined }
       sessions.push({
         sessionId: path.basename(file, '.jsonl'),
         adapter: 'claude',
@@ -59,7 +63,8 @@ export async function discoverClaudeSessions(vaultRoot: string): Promise<Discove
         title: head.title,
         mtimeMs: stat.mtimeMs,
         cwd: vaultRoot,
-        turnActive,
+        turnActive: tail.turnActive,
+        ...(tail.steps ? { steps: tail.steps } : {}),
       })
     } catch {
       // unreadable transcript — skip
@@ -113,12 +118,17 @@ async function scanHead(
 }
 
 /**
- * Read the tail of a transcript and decide whether the session is mid-turn.
- * Walks entries from the end to the last meaningful (non-meta) message:
- * an assistant that ended its turn ⇒ idle; anything else (assistant paused for
- * a tool, or a trailing user/tool_result awaiting a reply) ⇒ working.
+ * Read the tail of a transcript: decide whether the session is mid-turn, and
+ * grab the latest checklist progress. Turn state comes from the last
+ * meaningful (non-meta) message — an assistant that ended its turn ⇒ idle;
+ * anything else (assistant paused for a tool, or a trailing user/tool_result
+ * awaiting a reply) ⇒ working. Steps come from the last TodoWrite call seen
+ * in the same tail window.
  */
-async function scanTailTurnActive(transcriptPath: string, size: number): Promise<boolean> {
+async function scanTail(
+  transcriptPath: string,
+  size: number,
+): Promise<{ turnActive: boolean; steps?: { done: number; total: number } }> {
   const fh = await fs.open(transcriptPath, 'r')
   try {
     const readLen = Math.min(128 * 1024, size)
@@ -129,9 +139,17 @@ async function scanTailTurnActive(transcriptPath: string, size: number): Promise
       Math.max(0, size - readLen),
     )
     const lines = buffer.subarray(0, bytesRead).toString('utf8').split('\n')
+    let turnActive: boolean | null = null
+    let steps: { done: number; total: number } | undefined
     for (let i = lines.length - 1; i >= 0; i--) {
       const line = lines[i].trim()
       if (!line) continue
+      // Cheap pre-filter: only the newest TodoWrite matters.
+      const wantTodos = steps === undefined && line.includes('"TodoWrite"')
+      if (turnActive !== null && !wantTodos) {
+        if (steps !== undefined) break
+        continue
+      }
       let entry: any
       try {
         entry = JSON.parse(line)
@@ -139,11 +157,24 @@ async function scanTailTurnActive(transcriptPath: string, size: number): Promise
         continue // partial line at the buffer edge, or non-JSON
       }
       if (entry.isMeta || entry.isSidechain) continue
-      if (entry.type === 'assistant') return !TURN_ENDING.has(entry.message?.stop_reason)
-      if (entry.type === 'user') return true
-      // system / ai-title → keep looking backwards for the real last message
+      if (wantTodos && Array.isArray(entry.message?.content)) {
+        for (const b of entry.message.content) {
+          if (b?.type === 'tool_use' && b.name === 'TodoWrite' && Array.isArray(b.input?.todos)) {
+            const todos = b.input.todos
+            steps = {
+              done: todos.filter((t: any) => t?.status === 'completed').length,
+              total: todos.length,
+            }
+          }
+        }
+      }
+      if (turnActive === null) {
+        if (entry.type === 'assistant') turnActive = !TURN_ENDING.has(entry.message?.stop_reason)
+        else if (entry.type === 'user') turnActive = true
+        // system / ai-title → keep looking backwards for the real last message
+      }
     }
-    return false
+    return { turnActive: turnActive ?? false, steps }
   } finally {
     await fh.close()
   }

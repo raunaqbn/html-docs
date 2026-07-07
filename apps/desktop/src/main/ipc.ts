@@ -414,5 +414,7 @@ export function registerIpcHandlers(): void {
     // (the sandboxed stage), so screenshot runs relax the stage sandbox to
     // same-origin so it captures. Never set in normal runs.
     screenshotMode: !!process.env.HTMLDOCS_SCREENSHOT,
+    // Pre-select a Mission Control status view (active|recent|idle).
+    mcTab: process.env.HTMLDOCS_MC_TAB || null,
   }))
 }
