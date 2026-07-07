@@ -15,7 +15,7 @@ import { PlanRail } from '../session/plan-rail'
 import { ActivityFeed } from '../session/activity-feed'
 import { DiffMeter } from '../session/diff-meter'
 import { StagePanel, type StageTab } from '../session/stage-panel'
-import { buildStatusHtml, type StatusPhase } from '../session/build-status-html'
+import { buildStatusHtml, markdownToDocHtml, type StatusPhase } from '../session/build-status-html'
 import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
 
 const NO_BRIDGE_REASON =
@@ -256,47 +256,72 @@ export function SessionDetail({
     }
   }, [isPlan, appSession, stageDocHtml, sawAssistant, approvePlan])
 
-  // ── The canvas: tabbed artifacts (Status / Plan). A live Status doc is
-  // synthesised from session state so the original Plan artifact stays put on
-  // its own tab even once execution starts (you never lose the plan). Only
-  // in-app sessions for now; terminal sessions keep the single-source stage.
+  // ── The canvas: tabbed artifacts (Status / Plan / Deliverable). A live
+  // Status doc is synthesised from session state (works for ANY session, no
+  // hooks) so the original Plan artifact stays put on its own tab even once
+  // execution starts — you never lose the plan.
   const goal = useMemo(() => {
-    const first = (appSession?.messages ?? []).find((m) => m.role === 'user')?.text ?? ''
-    return first.replace(/^Draft the plan for:\s*/i, '').trim() || null
-  }, [appSession])
+    const src = isTerminal ? mirror?.messages : appSession?.messages
+    const first = (src ?? []).find((m) => m.role === 'user')?.text ?? ''
+    return first.replace(/^Draft the plan for:\s*/i, '').slice(0, 240).trim() || null
+  }, [isTerminal, mirror, appSession])
 
-  const phase: StatusPhase = !appSession
-    ? 'idle'
-    : appSession.kind === 'plan' && !appSession.planSubmitted
-      ? working
-        ? 'drafting'
-        : 'reviewing'
-      : appSession.planSubmitted
+  const phase: StatusPhase = isTerminal
+    ? working
+      ? 'executing'
+      : 'idle'
+    : !appSession
+      ? 'idle'
+      : appSession.kind === 'plan' && !appSession.planSubmitted
         ? working
-          ? 'executing'
-          : 'idle'
+          ? 'drafting'
+          : 'reviewing'
         : working
           ? 'executing'
           : 'idle'
 
   const tabs: StageTab[] | undefined = useMemo(() => {
-    if (isTerminal || !appSession) return undefined
-    const out: StageTab[] = [
-      {
-        id: 'status',
-        kind: 'status',
-        label: 'Status',
-        html: buildStatusHtml({
-          title: docTitle ?? appSession.title,
-          goal,
-          phase,
-          active: working,
-          todos: appSession.todos ?? [],
-          diff,
-          activity,
-        }),
-      },
-    ]
+    const statusTab = (title: string): StageTab => ({
+      id: 'status',
+      kind: 'status',
+      label: 'Status',
+      html: buildStatusHtml({
+        title,
+        goal,
+        phase,
+        active: working,
+        todos: (isTerminal ? mirror?.todos : appSession?.todos) ?? [],
+        diff,
+        activity,
+      }),
+    })
+
+    if (isTerminal) {
+      if (!mirror) return undefined
+      const out: StageTab[] = [statusTab(mirror.title ?? session.title)]
+      // Hook-written HTML (exact cloud-canvas fragment) is the richest plan/
+      // deliverable; else render the transcript's plan-mode markdown.
+      if (stage?.html) {
+        out.push({
+          id: 'deliverable',
+          kind: stage.source === 'debrief' ? 'summary' : 'plan',
+          label: stage.source === 'debrief' ? 'Summary' : 'Deliverable',
+          html: stage.html,
+          fullDocument: false,
+        })
+      } else if (mirror.planMarkdown) {
+        out.push({
+          id: 'plan',
+          kind: 'plan',
+          label: 'Plan',
+          html: markdownToDocHtml(mirror.planMarkdown, 'Plan'),
+        })
+      }
+      return out
+    }
+
+    if (!appSession) return undefined
+    const out: StageTab[] = [statusTab(docTitle ?? appSession.title)]
     if (stageDocHtml) {
       out.push({
         id: 'plan',
@@ -306,12 +331,25 @@ export function SessionDetail({
       })
     }
     return out
-  }, [isTerminal, appSession, docTitle, goal, phase, working, diff, activity, stageDocHtml])
+  }, [
+    isTerminal,
+    mirror,
+    session.title,
+    stage,
+    appSession,
+    docTitle,
+    goal,
+    phase,
+    working,
+    diff,
+    activity,
+    stageDocHtml,
+  ])
 
   // Smart default tab: the Plan while it's under review (the thing to approve),
   // the live Status once execution starts. The user's pick always wins.
   const defaultTab =
-    appSession && appSession.kind === 'plan' && !appSession.planSubmitted && stageDocHtml
+    !isTerminal && appSession && appSession.kind === 'plan' && !appSession.planSubmitted && stageDocHtml
       ? 'plan'
       : 'status'
   const activeTab = pickedTab ?? defaultTab

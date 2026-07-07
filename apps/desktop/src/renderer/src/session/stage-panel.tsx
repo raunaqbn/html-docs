@@ -14,6 +14,9 @@ export type StageTab = {
   kind: 'status' | 'plan' | 'summary'
   label: string
   html: string
+  /** True (default) when html is a complete document; false for a hook
+   *  fragment that needs the shared shell CSS wrapped around it. */
+  fullDocument?: boolean
 }
 
 const TAB_DOT: Record<StageTab['kind'], string> = {
@@ -81,7 +84,7 @@ export function StagePanel({
           <StageFrame
             key={active.id}
             html={active.html}
-            fullDocument
+            fullDocument={active.fullDocument !== false}
             label={active.label}
             showLabel={false}
             onAction={onAction}

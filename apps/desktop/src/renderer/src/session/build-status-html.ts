@@ -10,6 +10,99 @@ import type { PlanStep, DiffStat, ActivityEntry } from '../../../shared/ipc-cont
 
 export type StatusPhase = 'drafting' | 'reviewing' | 'executing' | 'idle' | 'done'
 
+const DOC_STYLE = `<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;color:#4A4540;background:#fff;
+    line-height:1.65;font-size:14.5px;padding:40px 48px 60px}
+  .wrap{max-width:720px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#BC5B3C;margin-bottom:14px}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:30px;color:#1E1B16;line-height:1.18;margin:0 0 6px}
+  h2{font-family:Georgia,serif;font-weight:400;font-size:20px;color:#1E1B16;margin:26px 0 8px}
+  h3{font-size:15px;font-weight:600;color:#1E1B16;margin:18px 0 4px}
+  p{margin:0 0 11px}ul,ol{margin:8px 0 14px;padding-left:22px}li{margin:4px 0}
+  strong{font-weight:600;color:#1E1B16}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#F2EEE6;padding:1px 5px;border-radius:3px}
+  pre{background:#1A1714;color:#DDD9D1;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+    padding:14px 18px;border-radius:8px;overflow-x:auto;margin:12px 0}
+  pre code{background:none;padding:0;color:inherit}
+  hr{border:none;border-top:1px solid #E8E3D8;margin:20px 0}
+</style>`
+
+/**
+ * Minimal, dependency-free Markdown → styled HTML doc. Good enough for the
+ * plan-mode markdown a terminal Claude session emits (headings, lists, bold,
+ * inline + fenced code) so it can render as a canvas artifact like any other.
+ */
+export function markdownToDocHtml(md: string, eyebrow = 'Plan'): string {
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const inline = (s: string) =>
+    esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(?<!\*)\*(?!\*)([^*]+)\*(?!\*)/g, '<em>$1</em>')
+
+  const lines = md.replace(/\r\n/g, '\n').split('\n')
+  const out: string[] = []
+  let i = 0
+  let listType: 'ul' | 'ol' | null = null
+  const closeList = () => {
+    if (listType) {
+      out.push(`</${listType}>`)
+      listType = null
+    }
+  }
+  while (i < lines.length) {
+    const line = lines[i]
+    if (line.startsWith('```')) {
+      closeList()
+      const buf: string[] = []
+      i++
+      while (i < lines.length && !lines[i].startsWith('```')) buf.push(lines[i++])
+      i++
+      out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`)
+      continue
+    }
+    const h = line.match(/^(#{1,4})\s+(.*)$/)
+    if (h) {
+      closeList()
+      const lvl = Math.min(h[1].length, 3)
+      out.push(`<h${lvl}>${inline(h[2])}</h${lvl}>`)
+      i++
+      continue
+    }
+    const ul = line.match(/^\s*[-*]\s+(.*)$/)
+    const ol = line.match(/^\s*\d+\.\s+(.*)$/)
+    if (ul || ol) {
+      const want = ul ? 'ul' : 'ol'
+      if (listType !== want) {
+        closeList()
+        out.push(`<${want}>`)
+        listType = want
+      }
+      out.push(`<li>${inline((ul ? ul[1] : ol![1]))}</li>`)
+      i++
+      continue
+    }
+    if (/^\s*(---|\*\*\*)\s*$/.test(line)) {
+      closeList()
+      out.push('<hr>')
+      i++
+      continue
+    }
+    if (line.trim() === '') {
+      closeList()
+      i++
+      continue
+    }
+    closeList()
+    out.push(`<p>${inline(line)}</p>`)
+    i++
+  }
+  closeList()
+  return `<!doctype html><html><head><meta charset="utf-8">${DOC_STYLE}</head><body><div class="wrap"><p class="eyebrow">${esc(eyebrow)}</p>${out.join('\n')}</div></body></html>`
+}
+
 const PHASE_LABEL: Record<StatusPhase, string> = {
   drafting: 'Drafting the plan',
   reviewing: 'Plan under review',
