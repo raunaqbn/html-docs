@@ -1,6 +1,6 @@
 {
   "name": "@html-docs/desktop",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "HTML-Docs Desktop — local-first vault editor with agent planning",
   "author": "HTML Docs",
