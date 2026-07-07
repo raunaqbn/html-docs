@@ -123,6 +123,9 @@ export interface HtmlDocsApi {
       permissionMode: AgentPermissionMode
       title?: string
       model?: string | null
+      /** Tool names the CLI must refuse (--disallowedTools) — e.g. Ask mode
+       *  blocks Write/Edit/Bash for read-only exploration. */
+      disallowedTools?: string[]
     }): Promise<SessionSummary>
     /** Create plans/<slug>.html + start a plan-mode session bound to it. */
     startPlan(
@@ -142,6 +145,11 @@ export interface HtmlDocsApi {
     deleteDiscovered(sessionId: string): Promise<void>
     setPermissionMode(localId: string, mode: AgentPermissionMode): Promise<void>
     submitPlan(localId: string): Promise<void>
+    /** Open the next plan round: new plans/ file, new ledger row, round-aware
+     *  draft instruction. Works for any session kind. */
+    newPlanRound(localId: string, goal?: string): Promise<SessionSummary>
+    /** Switch the model mid-session (fork-respawn, history preserved). */
+    setModel(localId: string, model: string | null): Promise<void>
     listDiscovered(): Promise<DiscoveredSessionSummary[]>
     onEvent(cb: (e: { localId: string; event: AgentUiEvent }) => void): Unsubscribe
     /** Mission Control: merged in-app + terminal sessions. */
@@ -182,6 +190,9 @@ export interface HtmlDocsApi {
       autoOpenSession: string | null
       stageDocRelPath: string | null
       startPlanGoal: string | null
+      /** Screenshot harness run — the stage iframe relaxes its sandbox so
+       *  capturePage can composite it (OOPIFs capture blank otherwise). */
+      screenshotMode: boolean
     }>
   }
 }
@@ -223,6 +234,35 @@ export interface AgentImageInput {
   data: string
 }
 
+// ── The artifact ledger ─────────────────────────────────────────────────
+// A session is a flight of rounds: plan → review → approve → execute →
+// summarize. Every artifact a session produces is an append-only ledger row;
+// canvas tabs derive 1:1 from rows, labels from `role` — never a fallback
+// chain. relPath is the key; docId is resolved lazily at read time.
+
+export type ArtifactRole = 'plan' | 'deliverable' | 'summary'
+export type ArtifactStatus =
+  | 'drafting'
+  | 'review'
+  | 'approved'
+  | 'executing'
+  | 'done'
+  | 'superseded'
+
+export interface SessionArtifact {
+  id: string
+  role: ArtifactRole
+  /** Plan round this artifact belongs to (1, 2, 3…). */
+  round: number
+  /** Vault-relative path — the stable key for the artifact's doc. */
+  relPath: string
+  status: ArtifactStatus
+  createdAt: string
+  approvedAt?: string
+  /** Vault version snapshot captured at approval (the freeze point). */
+  versionId?: string
+}
+
 export interface SessionSummary {
   localId: string
   adapter: 'claude' | 'codex'
@@ -241,6 +281,9 @@ export interface SessionSummary {
   /** Every plan doc this session authored, first-seen order — one preserved
    *  Plan tab each. Always includes the bound plan. */
   planDocIds: string[]
+  /** The artifact ledger with docIds resolved at read time (null while the
+   *  vault hasn't indexed a fresh file yet). */
+  artifacts: (SessionArtifact & { docId: string | null })[]
   messages: ChatMessageSummary[]
   createdAt: string
   running: boolean
@@ -272,6 +315,8 @@ export interface FleetSessionSummary {
   hasCanvas: boolean
   canvasUrl: string | null
   kind: 'plan' | 'doc' | 'chat' | 'terminal'
+  /** Plan rounds this session has opened (app sessions; 0 = none yet). */
+  rounds?: number
 }
 
 export interface ActivityEntry {

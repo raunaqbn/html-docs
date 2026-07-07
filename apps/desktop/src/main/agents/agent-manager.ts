@@ -24,7 +24,8 @@ import { cwdSlug } from './transcript-mirror'
 import { deliverablePrompt } from './prompts'
 import type { VaultManager } from '../vault/vault-manager'
 import { unresolvedComments } from '../store/comments-store'
-import type { PlanStep } from '../../shared/ipc-contract'
+import { getVersionSnapshot } from '../store/versions-store'
+import type { PlanStep, SessionArtifact } from '../../shared/ipc-contract'
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'tool' | 'system'
@@ -45,6 +46,9 @@ export interface SessionRecord {
   kind: 'plan' | 'doc' | 'chat'
   /** Model override passed to the CLI (--model); null = CLI default. */
   model: string | null
+  /** Tool names the CLI must refuse (→ --disallowedTools); Ask-mode sessions
+   *  block Write/Edit/Bash for read-only exploration. */
+  disallowedTools?: string[]
   /** Vault docId this session is bound to (plan doc or Docsmith target). */
   planDocId: string | null
   planSubmitted: boolean
@@ -62,8 +66,12 @@ export interface SessionRecord {
    *  file the agent last wrote) — resolved to a docId at summary time. */
   stageRelPath?: string | null
   /** Every distinct plans/ file this session has authored, in first-seen
-   *  order — a session can produce multiple plans, each a preserved tab. */
+   *  order — a session can produce multiple plans, each a preserved tab.
+   *  Legacy: superseded by `artifacts`; kept for migration. */
   planRelPaths?: string[]
+  /** The artifact ledger — append-only rows for every plan/deliverable the
+   *  session produces. Tabs and labels derive from this, nothing else. */
+  artifacts?: SessionArtifact[]
   sentCommentIds: string[]
   messages: ChatMessage[]
   createdAt: string
@@ -196,6 +204,7 @@ export class AgentManager {
     planDocId?: string | null
     resumeSessionId?: string
     systemPromptAppend?: string
+    disallowedTools?: string[]
   }): Promise<SessionRecord> {
     await this.loadPersisted()
     const root = this.vault.rootPath
@@ -209,6 +218,7 @@ export class AgentManager {
       permissionMode: opts.permissionMode,
       kind: opts.kind ?? (opts.planDocId ? 'plan' : 'chat'),
       model: opts.model ?? null,
+      ...(opts.disallowedTools?.length ? { disallowedTools: opts.disallowedTools } : {}),
       planDocId: opts.planDocId ?? null,
       planSubmitted: false,
       forkedFromSessionId: opts.resumeSessionId ?? null,
@@ -244,6 +254,7 @@ export class AgentManager {
       resumeSessionId: opts.resumeSessionId ?? record.sessionId ?? undefined,
       model: record.model ?? undefined,
       systemPromptAppend: opts.systemPromptAppend,
+      disallowedTools: record.disallowedTools,
     })
     this.processes.set(record.localId, proc)
     record.running = true
@@ -305,6 +316,164 @@ export class AgentManager {
     })
   }
 
+  /**
+   * The session's artifact ledger — append-only rows for every plan and
+   * deliverable. Migrates the legacy pointer fields (planDocId /
+   * planRelPaths / stageRelPath) into rows on first access. Public because
+   * ipc.toSummary reads it.
+   */
+  ledgerOf(record: SessionRecord): SessionArtifact[] {
+    if (record.artifacts) return record.artifacts
+    const rows: SessionArtifact[] = []
+    const seen = new Set<string>()
+    const push = (role: SessionArtifact['role'], relPath: string | undefined, status: SessionArtifact['status']) => {
+      if (!relPath || seen.has(relPath)) return
+      seen.add(relPath)
+      const planRounds = rows.filter((r) => r.role === 'plan').length
+      rows.push({
+        id: randomUUID().slice(0, 8),
+        role,
+        round: role === 'plan' ? planRounds + 1 : Math.max(1, planRounds),
+        relPath,
+        status,
+        createdAt: record.createdAt,
+      })
+    }
+    // The bound plan doc leads the ledger; its docId resolves to a relPath
+    // via the vault index. If the index hasn't caught up yet, DON'T cache —
+    // retry on the next access rather than freezing a ledger with no plan.
+    let unresolvedBoundPlan = false
+    if (record.planDocId) {
+      const rel = this.vault.listDocs().find((d) => d.docId === record.planDocId)?.relPath
+      if (rel) push('plan', rel, record.planSubmitted ? 'approved' : 'review')
+      else unresolvedBoundPlan = true
+    }
+    for (const rel of record.planRelPaths ?? []) push('plan', rel, 'review')
+    if (record.stageRelPath?.startsWith('debriefs/')) push('deliverable', record.stageRelPath, 'done')
+    if (!unresolvedBoundPlan) record.artifacts = rows
+    return rows
+  }
+
+  /** Append a row for a newly-seen artifact file the agent wrote. */
+  private recordArtifact(record: SessionRecord, relPath: string): void {
+    const ledger = this.ledgerOf(record)
+    if (ledger.some((a) => a.relPath === relPath)) return
+    const isPlan = relPath.startsWith('plans/')
+    const planRounds = ledger.filter((a) => a.role === 'plan').length
+    ledger.push({
+      id: randomUUID().slice(0, 8),
+      role: isPlan ? 'plan' : 'deliverable',
+      round: isPlan ? planRounds + 1 : Math.max(1, planRounds),
+      relPath,
+      status: isPlan ? 'drafting' : 'done',
+      createdAt: new Date().toISOString(),
+    })
+  }
+
+  /**
+   * WRITE GUARD: approved plans are frozen. If the agent writes into a
+   * frozen plan's file anyway, restore the approval snapshot and tell both
+   * sides — a system message in the chat, and a corrective user message the
+   * agent sees on its next turn. Belt-and-braces on top of the prompt.
+   */
+  private guardFrozenPlan(record: SessionRecord, artifact: SessionArtifact): void {
+    void (async () => {
+      try {
+        const root = this.vault.rootPath
+        if (!root || !artifact.versionId) return
+        const docId = this.vault.listDocs().find((d) => d.relPath === artifact.relPath)?.docId
+        if (!docId) return
+        const snapshot = await getVersionSnapshot(
+          root,
+          this.vault.resolveCanonicalId(docId),
+          artifact.versionId,
+        )
+        if (!snapshot) return
+        await this.vault.restoreSnapshot(docId, {
+          shellHtml: snapshot.html_content,
+          regions: Object.fromEntries(snapshot.regions.map((r) => [r.region_key, r.content])),
+        })
+        record.messages.push({
+          role: 'system',
+          text: `Plan ${artifact.round} is approved and frozen — the agent's edit to ${artifact.relPath} was reverted to the approval snapshot.`,
+          ts: new Date().toISOString(),
+        })
+        await this.persist(record)
+        // Correct the agent on its next turn (stdin messages queue mid-turn).
+        this.processes
+          .get(record.localId)
+          ?.send(
+            `SYSTEM: ${artifact.relPath} is an APPROVED, FROZEN plan from round ${artifact.round}; your edit was reverted. Never modify approved plans — new work goes in the current round's plan file or the code itself.`,
+          )
+      } catch {
+        // restore is best-effort; the prompt remains the primary defense
+      }
+    })()
+  }
+
+  /**
+   * Open the next plan round: a NEW plans/ file, a new ledger row, and a
+   * round-aware draft instruction. Earlier approved plans stay frozen; an
+   * un-approved current plan is superseded. Works for any session kind —
+   * a chat/forked session becomes a plan session from here on.
+   */
+  async newPlanRound(localId: string, goal?: string): Promise<SessionRecord> {
+    const record = this.sessions.get(localId)
+    if (!record) throw new Error(`Unknown session: ${localId}`)
+    const root = this.vault.rootPath
+    if (!root) throw new Error('No vault open')
+
+    const ledger = this.ledgerOf(record)
+    for (const a of ledger) {
+      if (a.role === 'plan' && (a.status === 'drafting' || a.status === 'review')) {
+        a.status = 'superseded'
+      }
+    }
+    const round = ledger.filter((a) => a.role === 'plan').length + 1
+    const theGoal = goal?.trim() || record.title
+
+    const { planTemplateBody, PLAN_HEAD_STYLE } = await import('../vault/vault-manager')
+    const meta = await this.vault.createDoc({
+      title: `${conciseTitle(theGoal)} (round ${round})`,
+      folder: 'plans',
+      bodyHtml: planTemplateBody(theGoal),
+      headHtml: PLAN_HEAD_STYLE,
+    })
+    ledger.push({
+      id: randomUUID().slice(0, 8),
+      role: 'plan',
+      round,
+      relPath: meta.relPath,
+      status: 'drafting',
+      createdAt: new Date().toISOString(),
+    })
+    // Rebind the round machinery: the new doc is the current plan; approval
+    // gates this round again.
+    record.planDocId = meta.docId
+    record.planSubmitted = false
+    record.kind = 'plan'
+    await this.persist(record)
+
+    const planAbs = path.join(root, meta.relPath)
+    const frozen = ledger
+      .filter((a) => a.role === 'plan' && a.status === 'approved')
+      .map((a) => a.relPath)
+    await this.send(
+      localId,
+      [
+        `NEW PLAN — round ${round}. Goal: ${theGoal}`,
+        `The plan file for THIS round is ${planAbs}. Your FIRST tool call must Write the complete styled draft there (same quiet-system design, inline SVG diagram, and data-hd-action buttons as before).`,
+        frozen.length
+          ? `Approved plans from earlier rounds are FROZEN — never modify: ${frozen.join(', ')}.`
+          : '',
+        `Until this round's plan is approved, that plan file is the ONLY file you may create or edit; no state-changing commands.`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    return record
+  }
+
   /** Feed the plan rail and stage tracking from whitelisted tool inputs. */
   private captureToolIntel(record: SessionRecord, toolName: string, input: unknown): void {
     const obj = (input ?? {}) as Record<string, any>
@@ -334,33 +503,67 @@ export class AgentManager {
       if (!root) return
       const rel = path.relative(root, obj.file_path).split(path.sep).join('/')
       if ((rel.startsWith('plans/') || rel.startsWith('debriefs/')) && rel.endsWith('.html')) {
+        // Frozen-plan write guard: revert instead of tracking.
+        const frozen = this.ledgerOf(record).find(
+          (a) => a.relPath === rel && a.role === 'plan' && a.status === 'approved',
+        )
+        if (frozen) {
+          this.guardFrozenPlan(record, frozen)
+          return
+        }
         record.stageRelPath = rel
         if (rel.startsWith('plans/')) {
           record.planRelPaths ??= []
           if (!record.planRelPaths.includes(rel)) record.planRelPaths.push(rel)
         }
+        this.recordArtifact(record, rel)
       }
     }
   }
 
   /** Ensure a (possibly restart-survived) session has a live process. */
-  private ensureRunning(record: SessionRecord): void {
+  /** Rebuild the full system prompt for a (re)spawn from the session record —
+   *  resumes must carry the same contract as the original spawn, or a
+   *  continued plan session forgets the plan file, the design system, and the
+   *  deliverable conventions entirely. */
+  private async rebuildSystemPrompt(record: SessionRecord): Promise<string> {
+    const parts: string[] = []
+    if (record.kind === 'plan' && record.planDocId) {
+      try {
+        const doc = await this.vault.readDoc(record.planDocId)
+        const planAbs = path.join(this.vault.rootPath!, doc.relPath)
+        parts.push(this.planSystemPrompt(planAbs, record.title))
+        if (record.planSubmitted) {
+          parts.push(
+            'NOTE: the plan above has been APPROVED and you are executing it. ' +
+              'The only-edit-the-plan-file constraint no longer applies — but the ' +
+              'plan file itself is FROZEN; never edit it. Track progress with the ' +
+              'Task tools.',
+          )
+        }
+      } catch {
+        // plan doc gone — fall through to the base prompt only
+      }
+    }
+    parts.push(deliverablePrompt())
+    return parts.join('\n\n')
+  }
+
+  /** Ensure a (possibly restart-survived) session has a live process. A
+   *  session with no resume id gets a FRESH spawn (chat history in the record
+   *  survives; the CLI conversation restarts) — never a dead-end throw. */
+  private async ensureRunning(record: SessionRecord): Promise<void> {
     if (this.processes.has(record.localId)) return
-    if (!record.sessionId) throw new Error('Session has no process and no resume id')
-    this.attachProcess(record, { resumeSessionId: record.sessionId })
+    const systemPromptAppend = await this.rebuildSystemPrompt(record)
+    this.attachProcess(record, {
+      ...(record.sessionId ? { resumeSessionId: record.sessionId } : {}),
+      systemPromptAppend,
+    })
   }
 
   async send(localId: string, text: string, images?: AgentImageInput[]): Promise<void> {
     const record = this.sessions.get(localId)
     if (!record) throw new Error(`Unknown session: ${localId}`)
-    this.ensureRunning(record)
-
-    let outgoing = text
-    // Plan sessions: prepend any unresolved comments not yet relayed.
-    if (record.planDocId) {
-      const block = await this.pendingCommentsBlock(record)
-      if (block) outgoing = `${block}\n\n${text}`
-    }
 
     // Persist only the attachment filenames (for display) — never the base64
     // bytes, which would bloat the session json rewritten on every message.
@@ -370,9 +573,39 @@ export class AgentManager {
       ts: new Date().toISOString(),
       ...(images?.length ? { attachments: images.map((i) => i.name) } : {}),
     })
-    record.busy = true
-    await this.persist(record)
-    this.processes.get(localId)!.send(outgoing, images)
+
+    try {
+      await this.ensureRunning(record)
+
+      let outgoing = text
+      // Plan sessions: prepend any unresolved comments not yet relayed.
+      if (record.planDocId) {
+        const block = await this.pendingCommentsBlock(record)
+        if (block) outgoing = `${block}\n\n${text}`
+      }
+
+      record.busy = true
+      await this.persist(record)
+      this.processes.get(localId)!.send(outgoing, images)
+    } catch (err) {
+      // Nothing may fail silently: the failure lands in the chat where the
+      // user can see it, and the session stays continuable.
+      record.busy = false
+      record.messages.push({
+        role: 'system',
+        text: `Couldn't deliver that message: ${err instanceof Error ? err.message : String(err)}. Try sending again — the session will respawn.`,
+        ts: new Date().toISOString(),
+      })
+      this.processes.delete(localId)
+      record.running = false
+      await this.persist(record)
+      this.emitter?.(localId, {
+        type: 'turn-complete',
+        isError: true,
+        resultText: '',
+        sessionId: record.sessionId ?? '',
+      })
+    }
   }
 
   private async pendingCommentsBlock(record: SessionRecord): Promise<string | null> {
@@ -448,11 +681,32 @@ export class AgentManager {
     if (!record) throw new Error(`Unknown session: ${localId}`)
     if (record.permissionMode === mode) return
     record.permissionMode = mode
-    const proc = this.processes.get(localId)
+    await this.respawnWithConfig(record)
+  }
+
+  /** Switch the model mid-session (fork-respawn, history preserved). */
+  async setModel(localId: string, model: string | null): Promise<void> {
+    const record = this.sessions.get(localId)
+    if (!record) throw new Error(`Unknown session: ${localId}`)
+    if (record.model === model) return
+    record.model = model
+    await this.respawnWithConfig(record)
+  }
+
+  /** Kill + resume with the record's current config. The rebuilt system
+   *  prompt rides along — a config switch must never strip the session's
+   *  plan/deliverable contract. */
+  private async respawnWithConfig(record: SessionRecord): Promise<void> {
+    const proc = this.processes.get(record.localId)
     if (proc) {
       proc.kill()
-      this.processes.delete(localId)
-      if (record.sessionId) this.attachProcess(record, { resumeSessionId: record.sessionId })
+      this.processes.delete(record.localId)
+      if (record.sessionId) {
+        this.attachProcess(record, {
+          resumeSessionId: record.sessionId,
+          systemPromptAppend: await this.rebuildSystemPrompt(record),
+        })
+      }
     }
     await this.persist(record)
   }
@@ -480,7 +734,7 @@ export class AgentManager {
       `  <button data-hd-action="message" data-hd-text="Make phase 2 use X instead">Refine: use X in phase 2</button>`,
       `Put ONE prominent "Approve & run this plan" button near the top or bottom, and 2-3 "Refine" buttons offering concrete alternatives or scope changes phrased as instructions to yourself. Style them as clay buttons (background:#BC5B3C;color:#fff;border:none;border-radius:6px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0). Give refine buttons an outlined variant (background:#fff;color:#4A4540;border:1px solid #D8D3C7).`,
       ``,
-      `CONSTRAINT: until the user approves (they will tell you, or click Approve), the plan file is the ONLY file you may create or edit, and you must not run state-changing commands. You may freely Read/Grep/Glob the codebase to inform the plan. After approval, execute the plan fully and keep the plan file's status updated as you complete phases.`,
+      `CONSTRAINT: until the user approves (they will tell you, or click Approve), the plan file is the ONLY file you may create or edit, and you must not run state-changing commands. You may freely Read/Grep/Glob the codebase to inform the plan. After approval the plan file FREEZES as the record of what was agreed — never edit it again; execute the work and track progress with the Task tools (TaskCreate/TaskUpdate), which the app renders live. If the user later asks for another plan, the app opens a NEW plan file for that round — approved plans from earlier rounds are read-only context.`,
     ].join('\n')
   }
 
@@ -518,6 +772,19 @@ export class AgentManager {
       planDocId: meta.docId,
       systemPromptAppend: this.planSystemPrompt(planAbs, title),
     })
+    // Seed the ledger with round 1 directly — we know the relPath here, so
+    // there's no docId-resolution race to lose.
+    record.artifacts = [
+      {
+        id: randomUUID().slice(0, 8),
+        role: 'plan',
+        round: 1,
+        relPath: meta.relPath,
+        status: 'drafting',
+        createdAt: new Date().toISOString(),
+      },
+    ]
+    await this.persist(record)
     // Kick the draft immediately so the session starts working without the
     // user having to send a first message.
     await this.send(record.localId, `Draft the plan for: ${title}`)
@@ -561,7 +828,7 @@ export class AgentManager {
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
 
-    await this.vault.captureVersion(record.planDocId, { name: 'Approved plan' })
+    const version = await this.vault.captureVersion(record.planDocId, { name: 'Approved plan' })
     // Make sure the latest in-memory edits are on disk before the agent
     // reads the file.
     await this.vault.flushWrite(record.planDocId)
@@ -571,6 +838,17 @@ export class AgentManager {
 
     await this.setPermissionMode(localId, 'acceptEdits')
     record.planSubmitted = true
+    // Freeze the round in the ledger: the approved plan is immutable from
+    // here — a "new plan" opens the next round as a new file.
+    const ledger = this.ledgerOf(record)
+    const current = [...ledger]
+      .reverse()
+      .find((a) => a.role === 'plan' && a.status !== 'approved' && a.status !== 'superseded')
+    if (current) {
+      current.status = 'approved'
+      current.approvedAt = new Date().toISOString()
+      if (version?.id) current.versionId = version.id
+    }
     await this.persist(record)
     await this.send(
       localId,
@@ -578,8 +856,9 @@ export class AgentManager {
         `The plan has been reviewed and is APPROVED. Execute it now.`,
         `Read the approved plan from ${planAbs} (it may have changed since`,
         `your last edit — the user annotates and edits it directly) and`,
-        `carry out the work it describes. Update the plan file's status as`,
-        `you complete steps.`,
+        `carry out the work it describes. The plan file is now FROZEN as the`,
+        `record of what was agreed — do not edit it. Track progress with the`,
+        `Task tools (TaskCreate/TaskUpdate) instead; the app renders them live.`,
       ].join('\n'),
     )
   }

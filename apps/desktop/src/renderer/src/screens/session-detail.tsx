@@ -29,6 +29,21 @@ const NO_BRIDGE_REASON =
   'so the app can only mirror it read-only. Install the hooks (npx @html-docs/canvas init) ' +
   'to steer from here, or fork the session into the app.'
 
+/** Skeleton shown in a Plan tab while its doc HTML is still loading — the tab
+ *  keeps its Plan label instead of falling through to a different one. */
+const PLAN_LOADING_HTML = `<!doctype html><html><head><style>
+  body{font-family:Inter,system-ui,sans-serif;padding:48px;background:#fff}
+  .sk{background:linear-gradient(90deg,#F0EDE5 25%,#FAF8F3 50%,#F0EDE5 75%);
+    background-size:200% 100%;animation:sh 1.2s infinite;border-radius:6px}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style></head><body>
+  <div class="sk" style="width:140px;height:12px;margin-bottom:18px"></div>
+  <div class="sk" style="width:60%;height:34px;margin-bottom:26px"></div>
+  <div class="sk" style="width:90%;height:13px;margin-bottom:10px"></div>
+  <div class="sk" style="width:82%;height:13px;margin-bottom:10px"></div>
+  <div class="sk" style="width:70%;height:13px"></div>
+</body></html>`
+
 /**
  * Live session view: stage hero + activity on the left, plan rail / diff /
  * conversation on the right. Terminal sessions feed from the transcript
@@ -60,14 +75,28 @@ export function SessionDetail({
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
   /** User-picked canvas tab; null = follow the smart default. */
   const [pickedTab, setPickedTab] = useState<string | null>(null)
+  const [newPlanOpen, setNewPlanOpen] = useState(false)
+  const [newPlanGoal, setNewPlanGoal] = useState('')
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
+
+  const startNewRound = () => {
+    if (!appSession || !newPlanGoal.trim()) return
+    const goal = newPlanGoal.trim()
+    setNewPlanOpen(false)
+    setNewPlanGoal('')
+    setPickedTab(null) // follow the smart default to the new round's Plan tab
+    void window.htmldocs.agents.newPlanRound(appSession.localId, goal).then(setAppSession)
+  }
 
   // In-app sessions: the stage docs are vault files (each plan + the current
   // deliverable). Load them all and live-refresh as the agent edits — a
   // session can own several plans, each a preserved tab.
   const stageDocId = appSession?.stageDocId ?? null
-  const docIdsKey = [...new Set([...(appSession?.planDocIds ?? []), stageDocId].filter(Boolean))]
-    .join(',')
+  const docIdsKey = [
+    ...new Set(
+      [...(appSession?.artifacts ?? []).map((a) => a.docId), stageDocId].filter(Boolean),
+    ),
+  ].join(',')
   useEffect(() => {
     const ids = docIdsKey ? docIdsKey.split(',') : []
     if (isTerminal || ids.length === 0) {
@@ -345,21 +374,24 @@ export function SessionDetail({
 
     if (!appSession) return undefined
     const out: StageTab[] = [statusTab(docTitle ?? appSession.title)]
-    // One preserved Plan tab per plan the session authored (numbered when
-    // there's more than one). Non-plan sessions surface their stage doc as a
-    // single Deliverable tab.
-    const planIds = (appSession.planDocIds ?? []).filter((id) => docsHtml[id])
-    if (appSession.kind === 'plan' && planIds.length > 0) {
-      planIds.forEach((id, i) => {
-        out.push({
-          id: `plan:${id}`,
-          kind: 'plan',
-          label: planIds.length > 1 ? `Plan ${i + 1}` : 'Plan',
-          html: docsHtml[id],
-        })
+    // Tabs derive 1:1 from the artifact ledger. Labels come from each row's
+    // ROLE (a plan is a Plan for any session kind — never a fallback chain);
+    // rounds number the plans when there's more than one. A doc whose HTML
+    // is still loading renders a skeleton under its own label.
+    const ledger = appSession.artifacts ?? []
+    const planCount = ledger.filter((a) => a.role === 'plan').length
+    for (const a of ledger) {
+      out.push({
+        id: `art:${a.id}`,
+        kind: a.role === 'plan' ? 'plan' : 'summary',
+        label:
+          a.role === 'plan'
+            ? planCount > 1
+              ? `Plan ${a.round}`
+              : 'Plan'
+            : 'Deliverable',
+        html: (a.docId && docsHtml[a.docId]) || PLAN_LOADING_HTML,
       })
-    } else if (stageDocHtml) {
-      out.push({ id: 'plan', kind: 'summary', label: 'Deliverable', html: stageDocHtml })
     }
     // Once execution is underway (plan approved), a Summary report artifact —
     // the 'final status report after the diff' — sits alongside the frozen
@@ -394,17 +426,19 @@ export function SessionDetail({
     diff,
     activity,
     stageDocHtml,
+    stageDocId,
     docsHtml,
   ])
 
-  // Smart default tab: the (first) Plan while it's under review — the thing to
-  // approve — else the live Status. The user's pick always wins.
+  // Smart default tab: the CURRENT round's Plan while it's under review — the
+  // thing to approve — else the live Status. The user's pick always wins.
   const defaultTab = useMemo(() => {
     if (!tabs || tabs.length === 0) return 'status'
     const underReview = !isTerminal && appSession?.kind === 'plan' && !appSession.planSubmitted
     if (underReview) {
-      const firstPlan = tabs.find((t) => t.kind === 'plan')
-      if (firstPlan) return firstPlan.id
+      const planTabs = tabs.filter((t) => t.kind === 'plan')
+      const current = planTabs.at(-1)
+      if (current) return current.id
     }
     return tabs[0].id
   }, [tabs, isTerminal, appSession])
@@ -454,8 +488,29 @@ export function SessionDetail({
                 : 'border-white/15 text-white/60'
             }`}
           >
+            <option value="default">ask first</option>
             <option value="acceptEdits">auto-accept</option>
+            <option value="plan">plan mode</option>
             <option value="bypassPermissions">skip perms ⚠</option>
+          </select>
+        )}
+        {!isTerminal && appSession && (
+          <select
+            title="Model — switching respawns the session with history preserved"
+            value={appSession.model ?? ''}
+            disabled={appSession.busy}
+            onChange={(e) => {
+              const model = e.target.value || null
+              void window.htmldocs.agents
+                .setModel(appSession.localId, model)
+                .then(() => window.htmldocs.agents.get(appSession.localId).then(setAppSession))
+            }}
+            className="shrink-0 rounded border border-white/15 bg-white/5 px-1.5 py-1 text-[10px] font-semibold text-white/60 outline-none disabled:opacity-40"
+          >
+            <option value="">model: default</option>
+            <option value="opus">opus</option>
+            <option value="sonnet">sonnet</option>
+            <option value="haiku">haiku</option>
           </select>
         )}
         {session.canvasUrl && (
@@ -485,6 +540,15 @@ export function SessionDetail({
             className="rounded bg-accent px-2.5 py-1 text-[10.5px] font-bold text-accent-foreground hover:opacity-90"
           >
             Approve plan ▸
+          </button>
+        )}
+        {!isTerminal && appSession && !appSession.busy && (
+          <button
+            title="Open the next plan round — a new plan file; approved plans stay frozen"
+            onClick={() => setNewPlanOpen((v) => !v)}
+            className="rounded border border-white/20 px-2 py-1 text-[10.5px] font-semibold text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            ＋ new plan
           </button>
         )}
         {!isTerminal && appSession?.busy && (
@@ -534,6 +598,39 @@ export function SessionDetail({
         )}
       </div>
 
+      {/* New-plan-round goal form (Electron has no window.prompt) */}
+      {newPlanOpen && appSession && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-hairline bg-surface px-4 py-2.5">
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-3">
+            Plan round {(appSession.artifacts?.filter((a) => a.role === 'plan').length ?? 0) + 1}
+          </span>
+          <input
+            autoFocus
+            value={newPlanGoal}
+            onChange={(e) => setNewPlanGoal(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') startNewRound()
+              if (e.key === 'Escape') setNewPlanOpen(false)
+            }}
+            placeholder="What should this round accomplish? (Enter to start)"
+            className="min-w-0 flex-1 rounded-md border border-hairline bg-card px-3 py-1.5 text-xs text-ink outline-none focus:border-accent"
+          />
+          <button
+            onClick={startNewRound}
+            disabled={!newPlanGoal.trim()}
+            className="shrink-0 rounded-md bg-accent px-3 py-1.5 text-[11px] font-bold text-accent-foreground disabled:opacity-40"
+          >
+            Draft plan ▸
+          </button>
+          <button
+            onClick={() => setNewPlanOpen(false)}
+            className="shrink-0 rounded-md px-2 py-1.5 text-[11px] text-ink-3 hover:text-ink"
+          >
+            cancel
+          </button>
+        </div>
+      )}
+
       {/* Body */}
       <div className="flex min-h-0 flex-1">
         {/* Left: stage hero + activity strip */}
@@ -581,6 +678,7 @@ export function SessionDetail({
               composer={composer}
               onSend={handleSend}
               planActions={planActions}
+              onNewPlan={!isTerminal && appSession ? () => setNewPlanOpen(true) : undefined}
             />
           </div>
         </div>

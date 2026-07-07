@@ -51,6 +51,81 @@ export type PlanActions = {
   drafting: boolean
 }
 
+/** A quick-reply option the agent embedded via an hd-options comment. */
+type HdOption = { label: string; action: 'approve' | 'new-plan' | 'message'; text?: string }
+
+const HD_OPTIONS_RE = /<!--\s*hd-options\s*(\[[\s\S]*?\])\s*-->/
+
+/** Split an assistant message into its display text and any quick-reply
+ *  options the agent appended as an hd-options HTML comment. */
+function parseHdOptions(text: string): { text: string; options: HdOption[] } {
+  const m = text.match(HD_OPTIONS_RE)
+  if (!m) return { text, options: [] }
+  let options: HdOption[] = []
+  try {
+    const parsed = JSON.parse(m[1])
+    if (Array.isArray(parsed)) {
+      options = parsed
+        .filter(
+          (o: any) =>
+            o &&
+            typeof o.label === 'string' &&
+            ['approve', 'new-plan', 'message'].includes(o.action),
+        )
+        .slice(0, 4)
+        .map((o: any) => ({
+          label: String(o.label).slice(0, 40),
+          action: o.action,
+          ...(typeof o.text === 'string' ? { text: o.text } : {}),
+        }))
+    }
+  } catch {
+    // malformed JSON — hide the comment, render no chips
+  }
+  return { text: text.replace(HD_OPTIONS_RE, '').trimEnd(), options }
+}
+
+/** Quick-reply chips under the latest assistant message. A chip whose action
+ *  has no wired handler is hidden rather than dead. */
+function HdOptionChips({
+  options,
+  onApprove,
+  onNewPlan,
+  onMessage,
+}: {
+  options: HdOption[]
+  onApprove?: () => void
+  onNewPlan?: () => void
+  onMessage?: (text: string) => void
+}) {
+  const actionable = options.filter((o) =>
+    o.action === 'approve' ? !!onApprove : o.action === 'new-plan' ? !!onNewPlan : !!onMessage,
+  )
+  if (actionable.length === 0) return null
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {actionable.map((o, i) => (
+        <button
+          key={i}
+          title={o.action === 'message' ? (o.text ?? o.label) : o.action}
+          onClick={() => {
+            if (o.action === 'approve') onApprove!()
+            else if (o.action === 'new-plan') onNewPlan!()
+            else onMessage!(o.text ?? o.label)
+          }}
+          className={
+            i === 0
+              ? 'rounded-full bg-clay px-3 py-1.5 text-[11px] font-bold text-white shadow-[0_1px_6px_rgba(188,91,60,0.3)] hover:opacity-90'
+              : 'rounded-full border border-hairline bg-card px-3 py-1.5 text-[11px] font-semibold text-ink-2 hover:border-clay hover:text-clay'
+          }
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Origin-agnostic conversation panel: transcript bubbles + composer.
  * In-app sessions send over stdin (instant); terminal sessions with canvas
@@ -65,6 +140,7 @@ export function SessionChat({
   composer,
   onSend,
   planActions,
+  onNewPlan,
 }: {
   messages: ChatMessageSummary[]
   steering?: SteeringMessage[]
@@ -74,6 +150,8 @@ export function SessionChat({
   onSend?: (text: string, images?: AgentImageInput[]) => void | Promise<void>
   /** When present (unsubmitted plan session), renders the Approve / Refine bar. */
   planActions?: PlanActions | null
+  /** Open the next plan round (wired to hd-options "new-plan" chips). */
+  onNewPlan?: () => void
 }) {
   const [input, setInput] = useState('')
   const [attachments, setAttachments] = useState<AgentImageInput[]>([])
@@ -92,6 +170,7 @@ export function SessionChat({
 
   const deliveredCount = steering.filter((s) => s.delivered).length
   const visibleSteering = steering
+  const lastAssistantIdx = messages.map((m) => m.role).lastIndexOf('assistant')
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
@@ -161,9 +240,19 @@ export function SessionChat({
                     {m.text && <span className="whitespace-pre-wrap">{m.text}</span>}
                   </>
                 ) : (
-                  <MarkdownMessage text={m.text} />
+                  <MarkdownMessage text={parseHdOptions(m.text).text} />
                 )}
               </div>
+              {/* Agent-generated quick replies — only on the latest assistant
+                  message while idle, so stale decision chips never linger. */}
+              {!isUser && i === lastAssistantIdx && !busy && (
+                <HdOptionChips
+                  options={parseHdOptions(m.text).options}
+                  onApprove={planActions && !planActions.submitted ? planActions.onApprove : undefined}
+                  onNewPlan={onNewPlan}
+                  onMessage={onSend ? (t) => void onSend(t) : undefined}
+                />
+              )}
             </div>
           )
         })}

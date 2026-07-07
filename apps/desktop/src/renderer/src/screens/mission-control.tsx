@@ -18,6 +18,7 @@ export function toFleetCard(s: SessionSummary): FleetSessionSummary {
     hasCanvas: false,
     canvasUrl: null,
     kind: s.kind,
+    rounds: s.artifacts?.filter((a) => a.role === 'plan').length ?? (s.planDocId ? 1 : 0),
   }
 }
 
@@ -51,6 +52,17 @@ const PERMS: Array<{ value: Perm; label: string }> = [
   { value: 'bypassPermissions', label: 'Skip all permissions ⚠' },
 ]
 
+/** How a session launches. Plan-first gates execution behind an approvable
+ *  plan doc; Direct executes immediately; Ask is read-only exploration. */
+type LaunchMode = 'plan' | 'direct' | 'ask'
+const LAUNCH_MODES: Array<{ value: LaunchMode; label: string; hint: string }> = [
+  { value: 'plan', label: 'Plan first', hint: 'drafts an approvable plan doc, executes on approval' },
+  { value: 'direct', label: 'Direct', hint: 'starts working immediately — no plan gate' },
+  { value: 'ask', label: 'Ask', hint: 'read-only: explores and answers, cannot edit or run commands' },
+]
+/** Ask mode's tool blocklist (read-only exploration). */
+const ASK_DISALLOWED = ['Write', 'Edit', 'NotebookEdit', 'Bash']
+
 /**
  * The fleet grid — one card per agent session (terminal + in-app), live.
  */
@@ -67,6 +79,7 @@ export function MissionControl({
   const [starting, setStarting] = useState(false)
   const [model, setModel] = useState<string | null>(null)
   const [perm, setPerm] = useState<Perm>('acceptEdits')
+  const [launchMode, setLaunchMode] = useState<LaunchMode>('plan')
   /** null = form closed; string = the goal being typed. */
   const [planGoal, setPlanGoal] = useState<string | null>(null)
 
@@ -87,21 +100,33 @@ export function MissionControl({
     }
   }, [refresh])
 
-  // New plan spawns a plan session bound to a plans/<slug>.html doc: the
-  // agent drafts a beautiful, diagrammed plan there (rendered in the stage
-  // with live Approve/Refine buttons), then executes on approval.
-  const startPlan = useCallback(
+  // Launch a session per the selected mode. Plan-first binds a plans/<slug>
+  // doc the agent drafts (live Approve/Refine buttons), executing on
+  // approval; Direct starts working immediately; Ask is read-only.
+  const startSession = useCallback(
     async (goal: string) => {
       setStarting(true)
       try {
-        const { session } = await window.htmldocs.agents.startPlan(goal, model, perm)
+        let session
+        if (launchMode === 'plan') {
+          ;({ session } = await window.htmldocs.agents.startPlan(goal, model, perm))
+        } else {
+          session = await window.htmldocs.agents.start({
+            adapter: 'claude',
+            permissionMode: launchMode === 'ask' ? 'default' : perm,
+            title: goal.length > 60 ? `${goal.slice(0, 57)}…` : goal,
+            model,
+            ...(launchMode === 'ask' ? { disallowedTools: ASK_DISALLOWED } : {}),
+          })
+          await window.htmldocs.agents.send(session.localId, goal)
+        }
         setPlanGoal(null)
         onOpenSession(toFleetCard(session))
       } finally {
         setStarting(false)
       }
     },
-    [onOpenSession, model, perm],
+    [onOpenSession, model, perm, launchMode],
   )
 
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
@@ -147,7 +172,7 @@ export function MissionControl({
             onClick={() => setPlanGoal((g) => (g === null ? '' : null))}
             className="flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-40"
           >
-            <Sparkles size={12} /> New plan
+            <Sparkles size={12} /> New session
           </button>
           <div className="mx-1 h-5 w-px bg-hairline" />
           {tabButton('all', 'All', (fleet ?? []).length)}
@@ -161,16 +186,41 @@ export function MissionControl({
 
         {planGoal !== null && (
           <div className="mt-3 rounded-lg border border-hairline bg-card p-3 shadow-[0_2px_12px_rgba(30,27,22,0.05)]">
+            <div className="mb-2 flex items-center gap-1">
+              {LAUNCH_MODES.map((m) => (
+                <button
+                  key={m.value}
+                  title={m.hint}
+                  onClick={() => setLaunchMode(m.value)}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    launchMode === m.value
+                      ? 'bg-ink text-paper'
+                      : 'text-ink-3 hover:bg-surface hover:text-ink'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+              <span className="ml-2 min-w-0 truncate text-[10.5px] text-ink-3">
+                {LAUNCH_MODES.find((m) => m.value === launchMode)?.hint}
+              </span>
+            </div>
             <textarea
               autoFocus
               value={planGoal}
               onChange={(e) => setPlanGoal(e.target.value)}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && planGoal.trim() && !starting)
-                  void startPlan(planGoal.trim())
+                  void startSession(planGoal.trim())
                 if (e.key === 'Escape') setPlanGoal(null)
               }}
-              placeholder="What should this plan accomplish? e.g. Test and fix the Google-Docs-style editor canvas issues"
+              placeholder={
+                launchMode === 'plan'
+                  ? 'What should this plan accomplish? e.g. Test and fix the editor canvas issues'
+                  : launchMode === 'direct'
+                    ? 'What should the agent do? It starts immediately.'
+                    : 'Ask anything about this codebase — the agent can read but never edit.'
+              }
               className="h-16 w-full resize-none rounded-md border border-hairline bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-clay"
             />
             <div className="mt-2 flex items-center gap-2">
@@ -211,10 +261,16 @@ export function MissionControl({
               </button>
               <button
                 disabled={!planGoal.trim() || starting}
-                onClick={() => void startPlan(planGoal.trim())}
+                onClick={() => void startSession(planGoal.trim())}
                 className="rounded-md bg-accent px-3 py-1 text-[11px] font-semibold text-accent-foreground disabled:opacity-40"
               >
-                {starting ? 'Starting…' : 'Draft plan ▸'}
+                {starting
+                  ? 'Starting…'
+                  : launchMode === 'plan'
+                    ? 'Draft plan ▸'
+                    : launchMode === 'direct'
+                      ? 'Start ▸'
+                      : 'Ask ▸'}
               </button>
             </div>
           </div>
@@ -256,7 +312,10 @@ export function MissionControl({
             </p>
             <div className="mt-3 flex items-center gap-1.5 border-t border-hairline-soft pt-2.5 text-[10.5px] text-ink-3">
               {s.origin === 'terminal' ? <TerminalSquare size={11} /> : <Bot size={11} />}
-              <span>{s.origin === 'terminal' ? 'terminal' : s.kind}</span>
+              <span>
+                {s.origin === 'terminal' ? 'terminal' : s.kind}
+                {(s.rounds ?? 0) > 1 ? ` · ${s.rounds} rounds` : ''}
+              </span>
               <span className="flex-1" />
               {s.canvasUrl && (
                 <span

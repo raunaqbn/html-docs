@@ -73,9 +73,15 @@ app.whenReady().then(() => {
   const screenshotPath = process.env.HTMLDOCS_SCREENSHOT
   if (screenshotPath) {
     const delayMs = Number(process.env.HTMLDOCS_SCREENSHOT_DELAY_MS) || 4000
+    // Keep the window unoccluded: a covered window (macOS) stops compositing
+    // its out-of-process iframes (the sandboxed srcdoc stage), which then
+    // captures as a black pane. Screenshot runs float above everything.
+    win.setAlwaysOnTop(true, 'screen-saver')
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
         try {
+          win.show()
+          win.focus()
           const image = await win.webContents.capturePage()
           const { promises: fs } = await import('node:fs')
           await fs.writeFile(screenshotPath, image.toPNG())

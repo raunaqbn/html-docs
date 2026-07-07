@@ -135,6 +135,8 @@ export class FleetService {
         hasCanvas: false,
         canvasUrl: null,
         kind: s.kind,
+        rounds:
+          s.artifacts?.filter((a) => a.role === 'plan').length ?? (s.planDocId ? 1 : 0),
       })
     }
 

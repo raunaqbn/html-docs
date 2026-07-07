@@ -221,6 +221,14 @@ const STAGE_SHELL_CSS = `
  *  postMessages to the parent, and gives those buttons a default citron look.
  *  Runs under sandbox="allow-scripts" WITHOUT allow-same-origin, so it can
  *  only postMessage — it cannot touch the app's DOM, storage, or cookies. */
+/** Screenshot-harness escape hatch: capturePage composites cross-origin
+ *  OOPIFs as blank, so screenshot runs relax the stage sandbox to
+ *  same-origin. Set once at boot from debug.flags(); false in normal runs. */
+let SCREENSHOT_MODE = false
+void window.htmldocs?.debug.flags().then((f) => {
+  SCREENSHOT_MODE = f.screenshotMode
+})
+
 const STAGE_BRIDGE = `<style>
   [data-hd-action]{background:#E5CF3A;color:#1E1B16;border:none;border-radius:6px;
     padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
@@ -253,9 +261,17 @@ function StageFrame({
   onAction?: (a: StageAction) => void
 }) {
   const srcDoc = useMemo(() => {
-    const body = fullDocument
+    let body = fullDocument
       ? html
       : `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${STAGE_SHELL_CSS}</style></head><body>${html}</body></html>`
+    // Artifact docs are light-canvas by design (quiet system). When the app
+    // chrome runs dark, its color-scheme propagates into the sandboxed
+    // srcdoc frame and Chromium paints the canvas dark unless the document
+    // declares its own scheme — so pin it to light when the doc doesn't.
+    if (!body.includes('color-scheme')) {
+      const pin = '<style>:root{color-scheme:light}</style>'
+      body = body.includes('<head>') ? body.replace('<head>', `<head>${pin}`) : pin + body
+    }
     // Append the bridge so data-hd-action buttons work regardless of source.
     return body.includes('</body>')
       ? body.replace('</body>', `${STAGE_BRIDGE}</body>`)
@@ -285,7 +301,9 @@ function StageFrame({
       <iframe
         // allow-scripts only (no allow-same-origin): the injected bridge can
         // postMessage to us but is otherwise fully isolated from the app.
-        sandbox="allow-scripts"
+        // Screenshot harness runs add same-origin so capturePage composites
+        // the frame (cross-origin OOPIFs capture as a blank pane).
+        sandbox={SCREENSHOT_MODE ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
         srcDoc={srcDoc}
         title="Session deliverable"
         className="min-h-0 w-full flex-1 border-0"

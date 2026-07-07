@@ -24,5 +24,13 @@ export function deliverablePrompt(): string {
     `≤ 8 boxes per diagram, viewBox sized to content, width:100% with a max-width.`,
     `Keep prose under diagrams, not inside them. Track multi-step work with the`,
     `TodoWrite tool so the user's plan rail stays live.`,
+    `QUICK REPLIES: when a reply ends at a genuine decision point (approve? which`,
+    `option? continue how?), append ONE final line — an HTML comment the app`,
+    `renders as clickable buttons (invisible anywhere else), e.g.`,
+    `<!--hd-options [{"label":"Approve & run","action":"approve"},{"label":"Do X instead","action":"message","text":"Do X instead"}]-->`,
+    `Actions: "approve" approves the current plan; "new-plan" opens the next plan`,
+    `round; "message" sends its "text" back to you as the user's reply. 2-4`,
+    `options, labels ≤ 30 chars, phrased as the user's choices, most likely first.`,
+    `Never on plain status updates.`,
   ].join(' ')
 }

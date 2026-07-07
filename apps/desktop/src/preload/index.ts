@@ -72,6 +72,8 @@ const api: HtmlDocsApi = {
     setPermissionMode: (localId, mode) =>
       ipcRenderer.invoke('agents:setPermissionMode', localId, mode),
     submitPlan: (localId) => ipcRenderer.invoke('agents:submitPlan', localId),
+    newPlanRound: (localId, goal) => ipcRenderer.invoke('agents:newPlanRound', localId, goal),
+    setModel: (localId, model) => ipcRenderer.invoke('agents:setModel', localId, model),
     listDiscovered: () => ipcRenderer.invoke('agents:listDiscovered'),
     onEvent: (cb) => subscribe('agents:event', cb),
     fleetList: () => ipcRenderer.invoke('agents:fleetList'),

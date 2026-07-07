@@ -47,30 +47,34 @@ let mirror: TranscriptMirror | null = null
 
 function toSummary(record: SessionRecord) {
   const { sentCommentIds: _s, stageRelPath, ...rest } = record
-  // The deliverable file may predate the watcher's index entry; resolve at
-  // read time and fall back to the bound plan doc.
-  const { planRelPaths, taskItems, ...rest2 } = rest
+  const { planRelPaths: _p, taskItems, artifacts: _a, ...rest2 } = rest
   // The checklist comes from TodoWrite when present, else the Task tools.
   const todos =
     record.todos && record.todos.length > 0
       ? record.todos
       : (taskItems ?? []).map((t) => ({ status: t.status, text: t.text }))
   const docs = vault.listDocs()
+  // The deliverable file may predate the watcher's index entry; resolve at
+  // read time and fall back to the bound plan doc.
   const stageDocId =
     (stageRelPath ? docs.find((d) => d.relPath === stageRelPath)?.docId : null) ??
     record.planDocId ??
     null
-  // Every plan this session authored (bound plan + any plans/ files written),
-  // deduped in first-seen order — each becomes its own preserved Plan tab.
-  const planDocIds = [
-    record.planDocId,
-    ...(planRelPaths ?? []).map((rel) => docs.find((d) => d.relPath === rel)?.docId ?? null),
-  ].filter((v, i, a): v is string => !!v && a.indexOf(v) === i)
+  // The artifact ledger, docIds resolved lazily (null until the vault indexes
+  // a fresh file — the renderer shows a skeleton under the right label).
+  const artifacts = agents
+    .ledgerOf(record)
+    .map((a) => ({ ...a, docId: docs.find((d) => d.relPath === a.relPath)?.docId ?? null }))
+  // Legacy mirror of the ledger's plan rows (kept for compatibility).
+  const planDocIds = artifacts
+    .filter((a) => a.role === 'plan' && a.docId)
+    .map((a) => a.docId as string)
   return {
     ...rest2,
     todos,
     stageDocId,
     planDocIds,
+    artifacts,
     running: record.running ?? false,
     busy: record.busy ?? false,
   }
@@ -234,6 +238,7 @@ export function registerIpcHandlers(): void {
         permissionMode: PermissionMode
         title?: string
         model?: string | null
+        disallowedTools?: string[]
       },
     ) => toSummary(await agents.start(opts)),
   )
@@ -289,6 +294,12 @@ export function registerIpcHandlers(): void {
   )
 
   ipcMain.handle('agents:submitPlan', async (_e, localId: string) => agents.submitPlan(localId))
+  ipcMain.handle('agents:newPlanRound', async (_e, localId: string, goal?: string) =>
+    toSummary(await agents.newPlanRound(localId, goal)),
+  )
+  ipcMain.handle('agents:setModel', async (_e, localId: string, model: string | null) =>
+    agents.setModel(localId, model),
+  )
 
   ipcMain.handle('agents:listDiscovered', async () =>
     (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d),
@@ -372,5 +383,9 @@ export function registerIpcHandlers(): void {
     autoOpenSession: process.env.HTMLDOCS_OPEN_SESSION || null,
     stageDocRelPath: process.env.HTMLDOCS_STAGE_DOC || null,
     startPlanGoal: process.env.HTMLDOCS_START_PLAN || null,
+    // Screenshot harness: capturePage can't composite cross-origin OOPIFs
+    // (the sandboxed stage), so screenshot runs relax the stage sandbox to
+    // same-origin so it captures. Never set in normal runs.
+    screenshotMode: !!process.env.HTMLDOCS_SCREENSHOT,
   }))
 }
