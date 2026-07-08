@@ -109,7 +109,11 @@ export function DocsmithChatPage() {
     searchParams.get('session'),
   )
   const [sidebarRefreshKey, setSidebarRefreshKey] = useState(0)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  // Default sidebar closed on mobile (< 768px), open on desktop
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === 'undefined') return true
+    return window.innerWidth >= 768
+  })
 
   // Source attachment state
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
@@ -702,17 +706,39 @@ export function DocsmithChatPage() {
   return (
     <div className="flex h-screen flex-col bg-background">
       <AppNav />
-      <div className="flex flex-1 min-h-0">
-        {/* Sidebar */}
+      <div className="relative flex flex-1 min-h-0">
+        {/* Sidebar — overlay on mobile, inline on md+ */}
         {sidebarOpen && (
-          <div className="shrink-0 w-64 h-full">
-            <ChatSidebar
-              activeSessionId={sessionId}
-              onSelectSession={handleSelectSession}
-              onNewChat={handleNewChat}
-              refreshKey={sidebarRefreshKey}
+          <>
+            {/* Backdrop on mobile */}
+            <div
+              className="absolute inset-0 z-30 bg-black/30 md:hidden"
+              onClick={() => setSidebarOpen(false)}
             />
-          </div>
+            <div className={cn(
+              'shrink-0 w-64 h-full z-40',
+              'absolute inset-y-0 left-0',
+              'md:relative md:inset-auto md:z-auto',
+            )}>
+              <ChatSidebar
+                activeSessionId={sessionId}
+                onSelectSession={(id) => {
+                  handleSelectSession(id)
+                  // Auto-close sidebar on mobile after selection
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    setSidebarOpen(false)
+                  }
+                }}
+                onNewChat={() => {
+                  handleNewChat()
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    setSidebarOpen(false)
+                  }
+                }}
+                refreshKey={sidebarRefreshKey}
+              />
+            </div>
+          </>
         )}
 
         {/* Main area -- splits into chat + preview when a doc is previewed */}
