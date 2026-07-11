@@ -1,35 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { guardDocRequest, jsonError } from '../../../_helpers'
 import { getRenderedHtml } from '@/lib/actions/documents'
-import { renderPdf, withPrintCss } from '@/lib/pdf/render-pdf'
-import { transformToPrintEdition } from '@/lib/pdf/print-edition'
+import { buildPrintEdition, type PdfFormat } from '@/lib/pdf/print-edition-builder'
+import { adaptForLimitedCss } from '@/lib/pdf/adapt-for-limited-css'
+import { renderToPdf } from '@/lib/pdf/render-to-pdf'
 
 export const runtime = 'nodejs'
-// Print-edition mode runs an LLM re-typesetting pass before Chromium, so
-// allow more headroom than the plain screen→PDF path.
+// The cascade may fall through several engines and reads the PDF back to
+// verify it, so allow generous headroom.
 export const maxDuration = 300
 
 /**
  * GET /api/v1/docs/:id/pdf
  *
- * Renders the document to a real PDF using a headless Chromium browser.
- * Returns `application/pdf` bytes — a proper, high-fidelity PDF that
- * preserves the document's full visual styling (fonts, colors, layouts,
- * backgrounds, gradients) exactly as it appears on screen.
+ * Renders the document to a native, layout-aware PDF. A deterministic
+ * "print edition" is built first (cover, table of contents, section breaks,
+ * keep-together, running header/footer with page numbers via CSS Paged Media),
+ * then rendered through a fidelity-ordered cascade: Chromium+Paged.js (exact),
+ * then wkhtmltopdf / LibreOffice / xhtml2pdf (adapted), then a self-paginating
+ * HTML fallback. Every PDF is read back and verified before it's returned.
  *
  * Query params:
  *   ?format=letter|a4|legal  — page size (default: letter)
  *   ?landscape=1             — landscape orientation
- *   ?edition=print           — re-author the document into a typeset
- *                              "print edition" (cover, deliberate
- *                              pagination, ink-on-paper type) before
- *                              rendering, instead of printing the screen
- *                              layout as-is. Slower (runs an LLM pass).
- *   ?html=1                  — return print-ready HTML instead of PDF
- *                              (for agents that want to run their own
- *                              PDF converter); honors ?edition=print too
+ *   ?toc=0                   — omit the generated table of contents
+ *   ?html=1                  — return the self-paginating print-edition HTML
+ *                              (paginates in any browser via embedded Paged.js)
+ *   ?download=1              — with ?html=1, send as a file attachment
  *
- * Auth: same as every other v1 endpoint — agent key or doc token.
+ * Response headers: `X-PDF-Tier` (which engine rendered it) and
+ * `X-PDF-Fidelity` (`exact` | `adapted` | `html-only`).
+ *
+ * Auth: agent key or doc token.
  */
 export async function GET(
   req: NextRequest,
@@ -45,65 +47,85 @@ export async function GET(
     return jsonError(404, 'Document content not found.')
   }
 
-  const title = (document.title || 'Document').replace(/[^\w\s-]/g, '').trim()
-  const safeTitle = title.slice(0, 80) || 'document'
   const url = new URL(req.url)
+  const formatParam = url.searchParams.get('format')?.toLowerCase()
+  const format = (['letter', 'a4', 'legal'].includes(formatParam ?? '')
+    ? formatParam!
+    : 'letter') as PdfFormat
+  const landscape = url.searchParams.get('landscape') === '1'
+  const toc = url.searchParams.get('toc') !== '0'
 
-  // ?edition=print → re-author the document into a print edition first.
-  // Falls back to the original HTML if the transform fails so the export
-  // still produces a usable PDF rather than erroring out.
-  const printEdition = url.searchParams.get('edition') === 'print'
-  let html = rendered
-  if (printEdition) {
-    try {
-      const result = await transformToPrintEdition(rendered, document.title || 'Document')
-      html = result.html
-    } catch (err) {
-      console.error('[pdf] print-edition transform failed; using source HTML:', err)
-    }
-  }
+  const rawTitle = document.title || 'Document'
+  const safeTitle = rawTitle.replace(/[^\w\s-]/g, '').trim().slice(0, 80) || 'document'
 
-  // ?html=1 → return the print-ready HTML for agents that want to run
-  // their own PDF tool (wkhtmltopdf, Chrome headless, Prince, etc.)
+  // Build the deterministic, layout-aware print edition (self-paginating).
+  const edition = buildPrintEdition(rendered, { title: rawTitle, format, landscape, toc })
+
+  // ?html=1 → hand back the print-edition HTML (downloadable, self-paginating).
   if (url.searchParams.get('html') === '1') {
+    const download = url.searchParams.get('download') === '1'
     const accept = req.headers.get('accept') || ''
     if (accept.includes('application/json')) {
       return NextResponse.json({
-        html: withPrintCss(html),
+        html: edition.html,
         title: document.title,
-        filename: `${safeTitle}.pdf`,
+        filename: `${safeTitle}.html`,
       })
     }
-    return new Response(withPrintCss(html), {
+    return new Response(edition.html, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
+        ...(download
+          ? { 'Content-Disposition': `attachment; filename="${safeTitle}.html"` }
+          : {}),
       },
     })
   }
 
-  // Parse options
-  const formatParam = url.searchParams.get('format')?.toLowerCase()
-  const format = (['letter', 'a4', 'legal'].includes(formatParam ?? '')
-    ? formatParam!
-    : 'letter') as 'letter' | 'a4' | 'legal'
-  const landscape = url.searchParams.get('landscape') === '1'
-
-  // Render PDF with headless Chromium
-  let pdfBuffer: Buffer
+  // Render through the cascade.
+  const adaptedHtml = adaptForLimitedCss(rendered, { format, landscape })
+  let result
   try {
-    pdfBuffer = await renderPdf(withPrintCss(html), { format, landscape })
+    result = await renderToPdf({
+      printHtml: edition.html,
+      adaptedHtml,
+      expectSnippets: [edition.title],
+      format,
+      landscape,
+    })
   } catch (err) {
-    console.error('[pdf] render failed:', err)
+    console.error('[pdf] cascade failed:', err)
     return jsonError(502, 'PDF generation failed. Please try again.')
   }
 
-  return new Response(pdfBuffer, {
+  const notesHeader = result.notes.length
+    ? { 'X-PDF-Notes': encodeURIComponent(result.notes.join(' ')) }
+    : {}
+
+  // No engine available → return the self-paginating HTML with guidance.
+  if (!result.pdf) {
+    return new Response(result.html, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${safeTitle}.html"`,
+        'Cache-Control': 'no-store',
+        'X-PDF-Tier': result.tier,
+        'X-PDF-Fidelity': result.fidelity,
+        ...notesHeader,
+      },
+    })
+  }
+
+  return new Response(result.pdf, {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="${safeTitle}.pdf"`,
-      'Content-Length': String(pdfBuffer.length),
+      'Content-Length': String(result.pdf.length),
       'Cache-Control': 'no-store',
+      'X-PDF-Tier': result.tier,
+      'X-PDF-Fidelity': result.fidelity,
+      ...notesHeader,
     },
   })
 }
