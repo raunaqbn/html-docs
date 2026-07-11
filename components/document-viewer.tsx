@@ -322,7 +322,7 @@ function regionSibling(
 function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, signOut } = useAuth()
+  const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
 
   // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
@@ -2996,8 +2996,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // Presence runs only on the Supabase backend (Liveblocks has its own
   // presence) and only for the HTML editor — the PDF viewer is a separate
   // surface with its own coordinate space.
+  // Wait for auth to settle before joining presence. Otherwise, during the
+  // async session hydration window (auth-context starts user=null,
+  // loading=true), an authenticated owner announces a throwaway "Guest
+  // <random>" identity into the channel — which then lingers as a phantom peer
+  // because the roster is filtered by userId and the pre-auth anon id never
+  // matches the resolved user id. See selfIdentity's anon fallback above.
   const presenceEnabled =
-    COLLAB_BACKEND === 'supabase' && document.type !== 'pdf'
+    COLLAB_BACKEND === 'supabase' && document.type !== 'pdf' && !authLoading
   const {
     online: presenceOnline,
     cursorsRef: presenceCursorsRef,

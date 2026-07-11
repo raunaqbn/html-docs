@@ -53,8 +53,11 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
   const channelRef = useRef<RealtimeChannel | null>(null)
   const subscribedRef = useRef(false)
 
-  // Read latest self without making it a subscription dependency (we don't
-  // want to tear down the channel just because the display name resolved).
+  // Read latest self without making it a subscription dependency for the
+  // *mutable* fields (name/avatar/color) — those re-announce via track() below
+  // without tearing down the channel. The channel IS keyed by userId, though,
+  // so an identity flip (anon → signed-in, or sign-out) must recreate it (see
+  // the effect deps) or the old presence key lingers as a phantom peer.
   const selfRef = useRef(self)
   selfRef.current = self
 
@@ -64,7 +67,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
     const supabase = createClient()
     const channel = supabase.channel(`presence:doc:${documentId}`, {
       config: {
-        presence: { key: selfRef.current.userId },
+        presence: { key: self.userId },
         broadcast: { self: false },
       },
     })
@@ -134,7 +137,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
       supabase.removeChannel(channel)
       channelRef.current = null
     }
-  }, [documentId, enabled])
+  }, [documentId, enabled, self.userId])
 
   // Parts of the identity resolve asynchronously (display name from the
   // profile, avatar/Gravatar URL from a hash) — re-announce so peers see
