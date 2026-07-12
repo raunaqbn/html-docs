@@ -14,6 +14,7 @@ import { randomUUID } from 'crypto'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { parseHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
+import { isSpaCandidate, snapshotSpaHtml } from '@/lib/spa-snapshot'
 import { preRenderMermaidForHtml } from '@/lib/mermaid-prerender'
 import { bustDocumentCache } from '@/lib/actions/documents'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
@@ -176,20 +177,54 @@ export async function replaceDocumentContent(
   const preparedHtml = await precompileTailwindForHtml(mermaidRendered)
   // Trust existing content's inline scripts — the doc already lives in our DB
   // and the API caller is token-authorized (same posture as redetectRegions).
-  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+  let { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
 
-  const update: { html_content: string; updated_at: string; title?: string } = {
+  // If the replacement HTML is a script-generated SPA, snapshot it so the new
+  // content is editable and preserve the original in source_html. If it's
+  // static, clear source_html so it always reflects the CURRENT source (a doc
+  // that stops being an SPA shouldn't keep a stale snapshot source around).
+  let sourceHtml: string | null = null
+  if (isSpaCandidate(shellHtml, regions)) {
+    const snapshot = await snapshotSpaHtml(preparedHtml)
+    if (snapshot) {
+      sourceHtml = preparedHtml
+      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      shellHtml = reParsed.shellHtml
+      regions = reParsed.regions
+    }
+  }
+
+  const update: {
+    html_content: string
+    updated_at: string
+    title?: string
+    source_html?: string | null
+  } = {
     html_content: shellHtml,
     updated_at: new Date().toISOString(),
+    source_html: sourceHtml,
   }
   if (typeof title === 'string' && title.trim()) {
     update.title = title.trim()
   }
 
-  const { error: updateError } = await admin
+  let { error: updateError } = await admin
     .from('documents')
     .update(update)
     .eq('id', documentId)
+  // Degrade gracefully if the source_html migration hasn't been applied yet:
+  // retry without the column rather than failing the whole update.
+  if (updateError && /source_html|PGRST204/i.test(String((updateError as { message?: string })?.message || ''))) {
+    console.warn(
+      '[document-api-ops] documents.source_html missing — updating without it. ' +
+        'Run scripts/sql/documents_source_html.sql.',
+    )
+    delete update.source_html
+    ;({ error: updateError } = await admin
+      .from('documents')
+      .update(update)
+      .eq('id', documentId))
+  }
   if (updateError) throw updateError
 
   const { error: deleteError } = await admin
@@ -302,7 +337,22 @@ export async function createDocumentFromApi(
   // include JS for dashboards, interactive sites, charts, etc. The legacy path
   // stripped scripts because importDocument() defaults to no source — that was
   // a bug for the API use case.
-  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+  let { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+
+  // The API is the highest-volume source of script-generated docs (agents
+  // building dashboards / interactive sites). When one renders to ~zero
+  // regions, snapshot it in headless Chromium and re-parse the rendered DOM so
+  // edit and comment work. The original is preserved in source_html.
+  let sourceHtml: string | null = null
+  if (isSpaCandidate(shellHtml, regions)) {
+    const snapshot = await snapshotSpaHtml(preparedHtml)
+    if (snapshot) {
+      sourceHtml = preparedHtml
+      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      shellHtml = reParsed.shellHtml
+      regions = reParsed.regions
+    }
+  }
 
   // Mint share metadata up front so we don't need a second round trip.
   const shareToken = randomUUID().slice(0, 8)
@@ -318,6 +368,9 @@ export async function createDocumentFromApi(
       is_blank: false,
       share_token: shareToken,
       share_code: shareCode,
+      // Only reference the column when a snapshot occurred, so non-SPA docs
+      // never depend on the (possibly lagging) migration.
+      ...(sourceHtml ? { source_html: sourceHtml } : {}),
     })
     .select('id, owner_id, title, visibility, share_token, share_code')
     .single()

@@ -12,6 +12,8 @@
  * Server-only: imports puppeteer-core / @sparticuz/chromium lazily.
  */
 
+import { launchBrowser } from '@/lib/chromium'
+
 const OG_WIDTH = 1200
 const OG_HEIGHT = 630
 
@@ -24,47 +26,7 @@ const OG_HEIGHT = 630
  * attributed to HTML Docs even when cropped.
  */
 export async function renderOgScreenshot(html: string): Promise<Buffer> {
-  const puppeteer = await import('puppeteer-core')
-  let executablePath: string
-  let chromiumArgs: string[] = [
-    '--no-sandbox',
-    '--disable-setuid-sandbox',
-    '--disable-dev-shm-usage',
-    '--disable-gpu',
-    '--single-process',
-  ]
-  let headlessMode: boolean | 'shell' = true
-
-  try {
-    const chromium = await import('@sparticuz/chromium')
-    executablePath = await chromium.default.executablePath()
-    // Use the package's optimized args for serverless — includes
-    // --no-zygote, --disable-extensions, GPU flags, etc.
-    chromiumArgs = chromium.default.args
-    headlessMode = chromium.default.headless
-  } catch {
-    const paths = [
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      '/usr/local/bin/google-chrome',
-      '/usr/bin/google-chrome',
-      '/usr/bin/chromium-browser',
-      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    ]
-    const { existsSync } = await import('fs')
-    const found = paths.find((p) => existsSync(p))
-    if (!found) {
-      throw new Error(
-        'No Chrome/Chromium binary found. Install Google Chrome or @sparticuz/chromium.',
-      )
-    }
-    executablePath = found
-  }
-
-  const browser = await puppeteer.default.launch({
-    args: chromiumArgs,
-    executablePath,
-    headless: headlessMode,
-  })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()

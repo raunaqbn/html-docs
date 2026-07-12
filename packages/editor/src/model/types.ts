@@ -57,6 +57,12 @@ export interface Document {
   // access to its documents (enforced in lib/access/folder-access.ts).
   // See scripts/sql/folders.sql.
   folder_id?: string | null
+  // Original script-generated HTML for auto-snapshotted SPA documents.
+  // NULL for normal docs. When set, html_content holds the headless-rendered
+  // snapshot (with editable regions) and source_html preserves the
+  // pre-render source for re-snapshotting. See lib/spa-snapshot.ts and
+  // scripts/sql/documents_source_html.sql.
+  source_html?: string | null
 }
 
 /** Roles on a folder (and, by cascade, its contents). Mirrors

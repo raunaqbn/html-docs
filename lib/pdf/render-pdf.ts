@@ -9,6 +9,12 @@
  * module never gets pulled into a client bundle.
  */
 
+import { launchBrowser, isChromeEnvBlocked } from '@/lib/chromium'
+
+// Re-exported for existing importers (e.g. render-to-pdf.ts) that pull
+// isChromeEnvBlocked from this module.
+export { isChromeEnvBlocked }
+
 export type PdfFormat = 'letter' | 'a4' | 'legal'
 
 export interface RenderPdfOptions {
@@ -27,9 +33,7 @@ export async function renderPdf(
   html: string,
   opts: RenderPdfOptions,
 ): Promise<Buffer> {
-  const puppeteer = await import('puppeteer-core')
-  const { executablePath, args, headless } = await resolveChromium()
-  const browser = await puppeteer.default.launch({ args, executablePath, headless })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()
@@ -66,70 +70,6 @@ export async function renderPdf(
 }
 
 /**
- * Resolve the Chromium binary + launch args for this environment.
- * Production (Vercel) uses @sparticuz/chromium; locally, system Chrome.
- */
-async function resolveChromium(): Promise<{
-  executablePath: string
-  args: string[]
-  headless: boolean | 'shell'
-}> {
-  try {
-    // Production (Vercel): use @sparticuz/chromium
-    const chromium = await import('@sparticuz/chromium')
-    return {
-      executablePath: await chromium.default.executablePath(),
-      args: chromium.default.args,
-      headless: chromium.default.headless,
-    }
-  } catch {
-    // Local dev: use system Chrome
-    const paths = [
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      '/usr/local/bin/google-chrome',
-      '/usr/bin/google-chrome',
-      '/usr/bin/chromium-browser',
-      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    ]
-    const { existsSync } = await import('fs')
-    const found = paths.find((p) => existsSync(p))
-    if (!found) {
-      throw new Error(
-        'No Chrome/Chromium binary found. Install Google Chrome or @sparticuz/chromium.',
-      )
-    }
-    return {
-      executablePath: found,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-        '--single-process',
-      ],
-      headless: true,
-    }
-  }
-}
-
-/**
- * True when Chrome can't run in this environment (e.g. a sandboxed macOS
- * session where headless Chrome dies registering its Mach service with
- * "MachPortRendezvousServer ... Permission denied (1100)"). No flag fixes
- * this — the caller should abandon Chrome and fall down the cascade rather
- * than retry.
- */
-export function isChromeEnvBlocked(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err)
-  return (
-    /MachPortRendezvous/i.test(msg) ||
-    /Permission denied \(1100\)/i.test(msg) ||
-    /Failed to launch the browser process/i.test(msg) ||
-    /No Chrome\/Chromium binary found/i.test(msg)
-  )
-}
-
-/**
  * Render already-print-editioned HTML to PDF, letting **Paged.js** (embedded in
  * the HTML) do the pagination in the DOM first; Chromium only writes the pages.
  *
@@ -142,9 +82,7 @@ export async function renderPdfPaged(
   opts: { timeoutMs?: number } = {},
 ): Promise<Buffer> {
   const timeoutMs = opts.timeoutMs ?? 120_000
-  const puppeteer = await import('puppeteer-core')
-  const { executablePath, args, headless } = await resolveChromium()
-  const browser = await puppeteer.default.launch({ args, executablePath, headless })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()

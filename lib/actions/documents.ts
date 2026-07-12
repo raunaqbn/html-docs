@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
+import { isSpaCandidate, snapshotSpaHtml } from '@/lib/spa-snapshot'
 // Mermaid diagrams render client-side via the allowlisted CDN script.
 // The server-side Kroki pre-render (preRenderMermaidForHtml) was removed
 // because Kroki silently fails on many valid diagrams, leaving raw syntax
@@ -1800,7 +1801,7 @@ export async function importDocument(
     // so without this the imported doc loses every Tailwind utility.
     const preparedHtml = await precompileTailwindForHtml(importHtml)
 
-    const { shellHtml, regions } = parseHtml(preparedHtml, {
+    let { shellHtml, regions } = parseHtml(preparedHtml, {
       // Preserve inline <script> blocks for user-supplied HTML (paste/upload)
       // and for Google Slides, where we inject a fixed trusted navigation
       // script after rejecting any model-authored scripts. URL-fetched HTML
@@ -1808,7 +1809,21 @@ export async function importDocument(
       // stripped there.
       allowInlineScripts: source === 'upload' || source === 'paste' || source === 'google-slides',
     })
-    
+
+    // Script-generated docs (SPAs) yield ~zero regions because their content
+    // lives in JS. Render them headless and re-parse the rendered DOM so edit
+    // and comment work. Non-destructive: the original is kept in source_html.
+    let sourceHtml: string | null = null
+    if (isSpaCandidate(shellHtml, regions)) {
+      const snapshot = await snapshotSpaHtml(preparedHtml)
+      if (snapshot) {
+        sourceHtml = preparedHtml
+        const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+        shellHtml = reParsed.shellHtml
+        regions = reParsed.regions
+      }
+    }
+
     // Create the document (with or without owner)
     const { data: document, error: docError } = await supabase
       .from('documents')
@@ -1818,6 +1833,9 @@ export async function importDocument(
         html_content: shellHtml,
         visibility: user ? 'private' : 'unlisted', // Anonymous docs are unlisted by default
         is_blank: usedPlainTextFallback,
+        // Only reference the column when a snapshot occurred, so docs without
+        // scripts never depend on the (possibly lagging) migration.
+        ...(sourceHtml ? { source_html: sourceHtml } : {}),
       })
       .select()
       .single()
@@ -2369,7 +2387,21 @@ export async function generateDocumentWithAi(
   const preparedHtml = await precompileTailwindForHtml(generatedHtml)
   // The injected scroll-spy script is the only inline script we ship in
   // generated docs; allowInlineScripts preserves it through the parser.
-  const { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+  let { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+
+  // The generator emits static HTML, so this rarely fires — but if a
+  // generation ever produces a script-driven SPA, snapshot it so its content
+  // is editable. Wired for completeness / parity with the import paths.
+  let sourceHtml: string | null = null
+  if (isSpaCandidate(shellHtml, regions)) {
+    const snapshot = await snapshotSpaHtml(preparedHtml)
+    if (snapshot) {
+      sourceHtml = preparedHtml
+      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      shellHtml = reParsed.shellHtml
+      regions = reParsed.regions
+    }
+  }
 
   const { data: document, error: docError } = await supabase
     .from('documents')
@@ -2379,6 +2411,7 @@ export async function generateDocumentWithAi(
       html_content: shellHtml,
       visibility: 'private',
       is_blank: false,
+      ...(sourceHtml ? { source_html: sourceHtml } : {}),
     })
     .select()
     .single()
@@ -3364,7 +3397,13 @@ export async function redetectRegions(documentId: string) {
     return acc
   }, {} as Record<string, string>)
   
-  const fullHtml = reconstructHtml(document.html_content, oldRegionMap)
+  // For an auto-snapshotted SPA, the editable shell has no scripts (they were
+  // stripped at snapshot time), so reconstructing from it can't reproduce the
+  // app. Re-snapshot from the preserved original instead.
+  const existingSourceHtml: string | null = document.source_html ?? null
+  const fullHtml = existingSourceHtml
+    ? existingSourceHtml
+    : reconstructHtml(document.html_content, oldRegionMap)
 
   // Run the Tailwind precompile in case the doc was imported before the
   // precompile-resolution fix (commit ac161f4). Without this, hitting
@@ -3377,14 +3416,32 @@ export async function redetectRegions(documentId: string) {
   // already lives in our database, so we trust its existing content
   // (same posture as paste/upload import). Without this, redetecting
   // regions on a JS-driven SPA permanently strips its inline scripts.
-  const { shellHtml, regions: newRegions } = parseHtml(preparedHtml, { allowInlineScripts: true })
-  
+  let { shellHtml, regions: newRegions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+
+  // Re-snapshot when this is (or becomes) a script-generated SPA: either it
+  // already had a preserved source, or the reparse shows the SPA signature
+  // (an older doc imported before auto-snapshot existed). Keep source_html
+  // pointing at the pre-render source.
+  let sourceHtml: string | null = existingSourceHtml
+  if (existingSourceHtml || isSpaCandidate(shellHtml, newRegions)) {
+    const snapshot = await snapshotSpaHtml(preparedHtml)
+    if (snapshot) {
+      sourceHtml = preparedHtml
+      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      shellHtml = reParsed.shellHtml
+      newRegions = reParsed.regions
+    }
+  }
+
   // Update document's html_content to new shell
   const { error: updateError } = await supabase
     .from('documents')
-    .update({ 
+    .update({
       html_content: shellHtml,
       updated_at: new Date().toISOString(),
+      // Only touch the column when there's a source to record, so redetect on
+      // ordinary docs never depends on the migration.
+      ...(sourceHtml ? { source_html: sourceHtml } : {}),
     })
     .eq('id', documentId)
   
