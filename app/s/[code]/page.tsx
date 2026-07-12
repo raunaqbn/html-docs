@@ -45,7 +45,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = document.title || 'Untitled Document'
 
   const ogImage = {
-    url: `/api/og/${document.id}`,
+    // `?v=` busts any CDN-cached broken fallback PNG so the fixed screenshot
+    // path regenerates. Bump when the OG rendering changes materially.
+    url: `/api/og/${document.id}?v=2`,
     width: 1200,
     height: 630,
     alt: `${title} — HTML Docs`,

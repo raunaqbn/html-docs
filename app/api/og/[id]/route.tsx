@@ -18,8 +18,16 @@ import { renderOgScreenshot } from '@/lib/og/render-og-screenshot'
  * docs that have no share_token/share_code are excluded.
  */
 
+// Pin the Node runtime: this route launches headless Chromium
+// (puppeteer-core + @sparticuz/chromium) for the real screenshot, which
+// cannot run on the Edge runtime. Without this, the Chromium import can be
+// unavailable and every preview silently degrades to the branded card.
+export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+// Chromium cold start + setContent + screenshot needs headroom. 30s was tight
+// enough that cold renders timed out and fell back to the branded card; give
+// the real screenshot room to land.
+export const maxDuration = 60
 
 const WIDTH = 1200
 const HEIGHT = 630
@@ -27,7 +35,6 @@ const HEIGHT = 630
 // Citron design tokens for fallback card
 const INK = '#151513'
 const INK_SOFT = '#5C574F'
-const INK_FAINT = '#8A847A'
 const CITRON = '#F0DC55'
 const CREAM = '#F0EEE6'
 
@@ -77,6 +84,10 @@ function titleFontSize(len: number): number {
 }
 
 function fallbackCard(title: string, bodyText: string) {
+  // Centered layout: link unfurlers (WhatsApp especially) often crop the
+  // 1200×630 to a center square thumbnail. Centering the title + wordmark keeps
+  // the preview legible under a square crop AND as a full-width banner, instead
+  // of the old 68/32 split that stranded the brand column off-frame.
   return (
     <div
       style={{
@@ -84,87 +95,64 @@ function fallbackCard(title: string, bodyText: string) {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        textAlign: 'center',
         backgroundColor: CREAM,
         fontFamily: 'sans-serif',
         position: 'relative',
+        padding: '72px 110px',
       }}
     >
-      <div style={{ display: 'flex', width: '100%', height: 8, backgroundColor: CITRON }} />
-      <div style={{ display: 'flex', flexGrow: 1, padding: '28px 40px' }}>
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            width: '68%',
-            backgroundColor: '#FFFFFF',
-            borderRadius: 8,
-            padding: '36px 40px',
-            boxShadow: '0 2px 16px rgba(0,0,0,0.08)',
-            overflow: 'hidden',
-            position: 'relative',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              fontSize: titleFontSize(title.length),
-              fontWeight: 700,
-              color: INK,
-              lineHeight: 1.25,
-              letterSpacing: -0.5,
-            }}
-          >
-            {title.length > 120 ? title.slice(0, 117) + '…' : title}
-          </div>
-          {bodyText && (
-            <div
-              style={{
-                display: 'flex',
-                marginTop: 20,
-                fontSize: 18,
-                color: INK_SOFT,
-                lineHeight: 1.55,
-              }}
-            >
-              {bodyText}
-            </div>
-          )}
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            width: '32%',
-            paddingLeft: 32,
-            justifyContent: 'space-between',
-            paddingTop: 8,
-            paddingBottom: 8,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: 38, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>&lt;</span>
-            <span
-              style={{
-                fontSize: 28,
-                fontWeight: 700,
-                color: INK,
-                letterSpacing: -0.5,
-                borderBottom: '3px solid #ca8a04',
-                paddingBottom: 2,
-                paddingLeft: 4,
-                paddingRight: 4,
-              }}
-            >
-              HTML Docs
-            </span>
-            <span style={{ fontSize: 38, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>/&gt;</span>
-          </div>
-          <div style={{ display: 'flex', fontSize: 16, color: INK_FAINT, lineHeight: 1.4 }}>
-            Beautiful documents with the richness of HTML
-          </div>
-        </div>
+      <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: CITRON }} />
+
+      <div
+        style={{
+          display: 'flex',
+          fontSize: titleFontSize(title.length) + 6,
+          fontWeight: 700,
+          color: INK,
+          lineHeight: 1.2,
+          letterSpacing: -0.5,
+          maxWidth: 920,
+        }}
+      >
+        {title.length > 110 ? title.slice(0, 107) + '…' : title}
       </div>
-      <div style={{ display: 'flex', width: '100%', height: 6, backgroundColor: CITRON }} />
+
+      {bodyText && (
+        <div
+          style={{
+            display: 'flex',
+            marginTop: 24,
+            fontSize: 22,
+            color: INK_SOFT,
+            lineHeight: 1.5,
+            maxWidth: 820,
+          }}
+        >
+          {bodyText.length > 150 ? bodyText.slice(0, 147) + '…' : bodyText}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', marginTop: 44 }}>
+        <span style={{ fontSize: 32, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>&lt;</span>
+        <span
+          style={{
+            fontSize: 26,
+            fontWeight: 700,
+            color: INK,
+            letterSpacing: -0.5,
+            borderBottom: '3px solid #ca8a04',
+            padding: '0 6px 2px',
+          }}
+        >
+          HTML Docs
+        </span>
+        <span style={{ fontSize: 32, fontWeight: 300, color: '#ca8a04', lineHeight: 1 }}>/&gt;</span>
+      </div>
+
+      <div style={{ display: 'flex', position: 'absolute', bottom: 0, left: 0, right: 0, height: 10, backgroundColor: CITRON }} />
     </div>
   )
 }
