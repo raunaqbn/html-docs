@@ -366,6 +366,7 @@ export async function createDocumentFromApi(
       html_content: shellHtml,
       visibility: userId ? 'private' : 'unlisted',
       is_blank: false,
+      source: 'api',
       share_token: shareToken,
       share_code: shareCode,
       // Only reference the column when a snapshot occurred, so non-SPA docs

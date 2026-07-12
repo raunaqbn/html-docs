@@ -1836,6 +1836,7 @@ export async function importDocument(
         // Only reference the column when a snapshot occurred, so docs without
         // scripts never depend on the (possibly lagging) migration.
         ...(sourceHtml ? { source_html: sourceHtml } : {}),
+        source: source || 'unknown',
       })
       .select()
       .single()
@@ -1922,6 +1923,7 @@ export async function createBlankDocument(
       html_content: shellHtml,
       visibility: 'private',
       is_blank: true,
+      source: 'blank',
     })
     .select()
     .single()
@@ -2412,6 +2414,7 @@ export async function generateDocumentWithAi(
       visibility: 'private',
       is_blank: false,
       ...(sourceHtml ? { source_html: sourceHtml } : {}),
+      source: 'ai-generate',
     })
     .select()
     .single()
@@ -3559,6 +3562,7 @@ async function createRollbackDocumentCopyAdmin(
       html_content: document.html_content,
       visibility: 'private',
       is_blank: Boolean(document.is_blank),
+      source: 'blank',
     })
     .select('id')
     .single()
@@ -4863,6 +4867,7 @@ export async function importPdfAsNative(
         is_blank: false,
         type: 'pdf',
         pdf_storage_path: storagePath,
+        source: 'pdf',
       })
       .select('id, title')
       .single()
