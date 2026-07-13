@@ -23,6 +23,12 @@ interface HtmlDocsLogoProps {
    * blinking citron caret; the CLI-forward hero treatment.
    */
   variant?: 'brackets' | 'knockout' | 'terminal'
+  /**
+   * Terminal variant only — render the trailing blinking caret. Defaults to
+   * `true`; set `false` for compact placements (e.g. the top nav) where a
+   * blinking cursor is distracting.
+   */
+  caret?: boolean
   className?: string
 }
 
@@ -129,7 +135,7 @@ const TERM_TEXT: Record<LogoSize, string> = {
  * `$ html-docs` set in mono on a dark shell chip with a blinking citron
  * caret — the CLI-forward hero treatment.
  */
-function TerminalMark({ size = 'md' }: { size?: LogoSize }) {
+function TerminalMark({ size = 'md', caret = true }: { size?: LogoSize; caret?: boolean }) {
   const s = SIZES[size]
   return (
     <span
@@ -145,18 +151,20 @@ function TerminalMark({ size = 'md' }: { size?: LogoSize }) {
       </span>
       <span className="inline-flex items-center">
         html-docs
-        <span
-          aria-hidden="true"
-          className="hd-caret"
-          style={{
-            display: 'inline-block',
-            width: '0.55em',
-            height: '1.05em',
-            marginLeft: '0.14em',
-            borderRadius: '1px',
-            background: 'var(--citron-mark)',
-          }}
-        />
+        {caret && (
+          <span
+            aria-hidden="true"
+            className="hd-caret"
+            style={{
+              display: 'inline-block',
+              width: '0.55em',
+              height: '1.05em',
+              marginLeft: '0.14em',
+              borderRadius: '1px',
+              background: 'var(--citron-mark)',
+            }}
+          />
+        )}
       </span>
     </span>
   )
@@ -166,24 +174,23 @@ export function HtmlDocsLogo({
   href = '/',
   size = 'md',
   variant = 'brackets',
+  caret = true,
   className,
 }: HtmlDocsLogoProps) {
-  const Mark =
-    variant === 'knockout'
-      ? KnockoutMark
-      : variant === 'terminal'
-        ? TerminalMark
-        : LogoMark
+  const mark =
+    variant === 'knockout' ? (
+      <KnockoutMark size={size} />
+    ) : variant === 'terminal' ? (
+      <TerminalMark size={size} caret={caret} />
+    ) : (
+      <LogoMark size={size} />
+    )
   if (href) {
     return (
       <Link href={href} className={cn('inline-flex items-center', className)}>
-        <Mark size={size} />
+        {mark}
       </Link>
     )
   }
-  return (
-    <span className={cn('inline-flex items-center', className)}>
-      <Mark size={size} />
-    </span>
-  )
+  return <span className={cn('inline-flex items-center', className)}>{mark}</span>
 }
