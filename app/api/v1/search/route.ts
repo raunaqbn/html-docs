@@ -25,6 +25,7 @@ import { folderRoleForUser } from '@/lib/access/folder-access'
 import { workspaceRoleForUser } from '@/lib/access/workspace-access'
 import { getSiteBySlugOps } from '@/lib/site-ops'
 import { retrieve } from '@/lib/search/retrieve'
+import { durableRateLimit } from '@/lib/rate-limit-durable'
 import { resolveAccountAuth } from '../_auth'
 import { jsonError } from '../_helpers'
 import { checkRateLimit } from '@/lib/rate-limit'
@@ -95,7 +96,9 @@ export async function GET(req: NextRequest) {
     if (!wsAuth.ok) {
       return jsonError(wsAuth.status, 'Workspace search requires an agent key.')
     }
-    const wsLimit = checkRateLimit(wsAuth.credentialId, 'read')
+    // Durable (cross-instance) limit — this is an account-wide org endpoint,
+    // so the per-instance in-memory limiter isn't enough. 600/min per key.
+    const wsLimit = await durableRateLimit(`ws-search:${wsAuth.credentialId}`, 600, 60)
     if (!wsLimit.ok) return jsonError(429, 'Rate limit exceeded. Retry shortly.')
 
     const admin = createAdminClient()
