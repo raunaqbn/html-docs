@@ -5,12 +5,12 @@ import { cn } from '@/lib/utils'
  * The `< HTML Docs />` angle-bracket logo — the canonical brand mark.
  *
  * Renders as an inline-flex element so it tucks neatly into nav bars
- * and toolbars. The golden angle brackets are drawn with utility
+ * and toolbars. The citron brackets and text are drawn with utility
  * classes, not an image, so the mark scales with the font.
  *
  * Pass `href` to make the whole mark a link (defaults to `/`).
  * Pass `size="sm"` for toolbars, `size="md"` (default) for nav headers,
- * `size="lg"` for the hero.
+ * `size="lg"` for the hero / landing page.
  */
 
 interface HtmlDocsLogoProps {
@@ -19,36 +19,41 @@ interface HtmlDocsLogoProps {
   className?: string
 }
 
+/** Citron mark — the brand accent. */
+const CITRON = '#f0dc55'
+
 const SIZES = {
   sm: {
-    bracket: 'text-lg leading-none font-normal',
-    text: 'text-sm font-bold tracking-tight',
+    bracket: 'text-xl leading-none font-semibold',
+    text: 'text-sm font-extrabold tracking-tight uppercase',
     gap: 'gap-0.5',
-    padding: 'px-0.5',
   },
   md: {
-    bracket: 'text-2xl leading-none font-normal',
-    text: 'text-base font-bold tracking-tight',
-    gap: 'gap-0.5',
-    padding: 'px-1',
+    bracket: 'text-3xl leading-none font-semibold',
+    text: 'text-lg font-extrabold tracking-tight uppercase',
+    gap: 'gap-1',
   },
   lg: {
-    bracket: 'text-[3.5rem] leading-none font-medium',
-    text: 'text-[2.25rem] font-serif font-bold tracking-tight',
-    gap: 'gap-1.5',
-    padding: 'px-1.5',
+    bracket: 'text-[5rem] leading-none font-bold',
+    text: 'text-[3rem] font-extrabold tracking-tight uppercase',
+    gap: 'gap-2',
   },
 }
 
 function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const s = SIZES[size]
+  const isLg = size === 'lg'
   return (
     <span className={cn('inline-flex items-baseline select-none', s.gap)}>
-      <span className={cn(s.bracket)} style={{ color: '#ca8a04' }}>&lt;</span>
-      <span className={cn(s.text, s.padding, 'text-foreground')}>
-        HTML Docs
+      <span className={cn(s.bracket)} style={{ color: CITRON }}>&lt;</span>
+      <span
+        className={cn(s.text)}
+        style={{ color: 'var(--foreground, #151513)' }}
+      >
+        HTML{' '}
+        <span style={{ color: CITRON }}>Docs</span>
       </span>
-      <span className={cn(s.bracket)} style={{ color: '#ca8a04' }}>/&gt;</span>
+      <span className={cn(s.bracket)} style={{ color: CITRON }}>/&gt;</span>
     </span>
   )
 }
