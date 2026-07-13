@@ -26,3 +26,7 @@ apps/desktop/dist/
 .claude/settings.local.json
 .claude/canvas/fleet.json
 .env*
+.merged_document-api-ops.ts
+.merged_documents.ts
+admin-analytics.patch
+push-admin-analytics.sh

@@ -9,6 +9,7 @@ import {
   Search,
   Pencil,
   FolderInput,
+  FolderMinus,
   List,
   LayoutGrid,
   X as XIcon,
@@ -23,6 +24,7 @@ import {
   removeSharedDocument,
 } from '@/lib/actions/documents'
 import { moveDocumentToFolder } from '@/lib/actions/folders'
+import { setDocumentWorkspace } from '@/lib/actions/workspaces'
 import type { Document } from '@/lib/types'
 import {
   AlertDialog,
@@ -44,9 +46,11 @@ interface DocumentsListProps {
   sharedMode?: boolean
   /** Eyebrow text above the list. Defaults to "Pick up where you left off". */
   eyebrow?: string
+  /** When set, each row gets a "Remove from workspace" action. */
+  workspaceId?: string
 }
 
-export function DocumentsList({ initialDocuments, enableMove = false, sharedMode = false, eyebrow }: DocumentsListProps) {
+export function DocumentsList({ initialDocuments, enableMove = false, sharedMode = false, eyebrow, workspaceId }: DocumentsListProps) {
   const router = useRouter()
   const [documents, setDocuments] = useState(initialDocuments)
   const [searchQuery, setSearchQuery] = useState('')
@@ -54,6 +58,7 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null)
   const [moveTarget, setMoveTarget] = useState<Document | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [removingWsId, setRemovingWsId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list')
 
   const filteredDocuments = useMemo(() => {
@@ -108,6 +113,22 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
       toast.error("Couldn't remove from Shared with me")
     } finally {
       setRemovingId(null)
+    }
+  }
+
+  /** Remove a doc from its workspace (set workspace_id = null). */
+  const handleRemoveFromWorkspace = async (doc: Document) => {
+    setRemovingWsId(doc.id)
+    const previous = documents
+    setDocuments((prev) => prev.filter((d) => d.id !== doc.id))
+    try {
+      await setDocumentWorkspace(doc.id, null)
+      router.refresh()
+    } catch {
+      setDocuments(previous)
+      toast.error("Couldn't remove from workspace")
+    } finally {
+      setRemovingWsId(null)
     }
   }
 
@@ -190,7 +211,8 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
               onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
               onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
               onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
-              isRemoving={removingId === doc.id}
+              onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
+              isRemoving={removingId === doc.id || removingWsId === doc.id}
               href={sharedMode ? shareHref(doc) : undefined}
             />
           ))}
@@ -207,7 +229,8 @@ export function DocumentsList({ initialDocuments, enableMove = false, sharedMode
               onDelete={sharedMode ? undefined : () => setDeleteTarget({ id: doc.id, title: doc.title })}
               onMove={enableMove && !sharedMode ? () => setMoveTarget(doc) : undefined}
               onRemoveShared={sharedMode ? () => handleRemoveShared(doc) : undefined}
-              isRemoving={removingId === doc.id}
+              onRemoveFromWorkspace={workspaceId ? () => handleRemoveFromWorkspace(doc) : undefined}
+              isRemoving={removingId === doc.id || removingWsId === doc.id}
               href={sharedMode ? shareHref(doc) : undefined}
             />
           ))}
@@ -309,6 +332,8 @@ interface DocumentRowProps {
   onMove?: () => void
   /** "Remove from Shared with me" action — shared mode only. */
   onRemoveShared?: () => void
+  /** Remove doc from its workspace. */
+  onRemoveFromWorkspace?: () => void
   isRemoving?: boolean
   /** Override the default /documents/<id> href. */
   href?: string
@@ -321,6 +346,7 @@ function DocumentRow({
   onDelete,
   onMove,
   onRemoveShared,
+  onRemoveFromWorkspace,
   isRemoving,
   href,
 }: DocumentRowProps) {
@@ -386,7 +412,7 @@ function DocumentRow({
         </div>
       </div>
 
-      <div className="relative z-10 ml-4 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="relative z-10 ml-4 flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         {onMove && (
           <button
             onClick={(e) => {
@@ -441,6 +467,20 @@ function DocumentRow({
             <XIcon className="size-3.5" />
           </button>
         )}
+        {onRemoveFromWorkspace && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onRemoveFromWorkspace()
+            }}
+            disabled={isRemoving}
+            className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 cursor-pointer"
+            title="Remove from workspace"
+          >
+            <FolderMinus className="size-3.5" />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -457,6 +497,7 @@ interface DocumentTileProps {
   onDelete?: () => void
   onMove?: () => void
   onRemoveShared?: () => void
+  onRemoveFromWorkspace?: () => void
   isRemoving?: boolean
   href?: string
 }
@@ -468,6 +509,7 @@ function DocumentTile({
   onDelete,
   onMove,
   onRemoveShared,
+  onRemoveFromWorkspace,
   isRemoving,
   href,
 }: DocumentTileProps) {
@@ -489,7 +531,7 @@ function DocumentTile({
       )}
 
       {/* Hover toolbar — overlaid top-right of preview area */}
-      <div className="absolute top-2 right-2 z-20 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute top-2 right-2 z-20 flex items-center gap-0.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         {onMove && (
           <button
             onClick={(e) => {
@@ -542,6 +584,20 @@ function DocumentTile({
             title="Remove from Shared with me"
           >
             <XIcon className="size-3.5" />
+          </button>
+        )}
+        {onRemoveFromWorkspace && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              e.preventDefault()
+              onRemoveFromWorkspace()
+            }}
+            disabled={isRemoving}
+            className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+            title="Remove from workspace"
+          >
+            <FolderMinus className="size-3.5" />
           </button>
         )}
       </div>

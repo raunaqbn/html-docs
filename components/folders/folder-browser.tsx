@@ -180,7 +180,7 @@ export function FolderBrowser({
               <span className="pointer-events-none z-10 min-w-0 flex-1 truncate text-sm font-medium">
                 {folder.title}
               </span>
-              <div className="relative z-10 opacity-0 transition-opacity group-hover:opacity-100">
+              <div className="relative z-10 sm:opacity-0 transition-opacity sm:group-hover:opacity-100">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button

@@ -14,6 +14,7 @@ import type {
   WorkspaceDomain,
   WorkspaceRole,
 } from '@/lib/workspace-types'
+import type { Document } from '@/lib/types'
 
 /**
  * Server actions for Workspaces (org-scoped shared docs; scripts/sql/workspaces.sql).
@@ -282,16 +283,37 @@ export async function getWorkspaceBySlug(
   return { workspace: ws as Workspace, role }
 }
 
-/** List documents in a workspace (membership-gated). */
+/** Columns returned for list views — mirrors DOCUMENT_LIST_COLUMNS in documents.ts. */
+const WORKSPACE_DOC_COLUMNS =
+  'id, owner_id, title, visibility, share_token, created_at, updated_at, type, pdf_storage_path, is_blank, published_slug, published_at, share_can_edit, shared_to_articles, share_code, folder_id'
+
+/** List documents in a workspace (membership-gated). Returns full Document shape. */
 export async function listWorkspaceDocuments(
   workspaceId: string,
-): Promise<{ id: string; title: string; updated_at: string }[]> {
+): Promise<Document[]> {
   await requireMember(workspaceId)
   const admin = createAdminClient()
   const { data } = await admin
     .from('documents')
-    .select('id, title, updated_at')
+    .select(WORKSPACE_DOC_COLUMNS)
     .eq('workspace_id', workspaceId)
+    .order('updated_at', { ascending: false })
+    .limit(200)
+  return (data ?? []) as Document[]
+}
+
+/** User's own docs not in any workspace — for the "Add doc" picker. */
+export async function listUserDocsNotInWorkspace(): Promise<
+  { id: string; title: string; updated_at: string }[]
+> {
+  const user = await currentUser()
+  if (!user) return []
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('documents')
+    .select('id, title, updated_at')
+    .eq('owner_id', user.id)
+    .is('workspace_id', null)
     .order('updated_at', { ascending: false })
     .limit(200)
   return (data ?? []).map((d) => ({
