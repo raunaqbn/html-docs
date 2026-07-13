@@ -1,12 +1,20 @@
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getWorkspaceBySlug, listWorkspaceDocuments } from '@/lib/actions/workspaces'
-import { WorkspaceHome } from '@/components/workspace-home'
+import {
+  getWorkspaceBySlug,
+  listWorkspaceDocuments,
+  listWorkspaceMembers,
+} from '@/lib/actions/workspaces'
+import { DocumentsList } from '@/components/documents-list'
+import { HeroSection } from '@/components/dashboard/hero-section'
+import { WorkspaceSidebar } from '@/components/workspace-sidebar'
+import { WorkspaceSearch } from '@/components/workspace-search'
 import { AppNav } from '@/components/app-nav'
 
 /**
- * Workspace home — the shared "context" view: every doc in the workspace plus
- * an "Ask this workspace" agentic search box. Membership-gated; non-members 404.
+ * Workspace home — mirrors the /documents dashboard layout exactly.
+ * Same AppNav, same sidebar (workspace-flavored), same HeroSection +
+ * DocumentsList — just scoped to docs in the workspace.
  */
 export default async function WorkspacePage({
   params,
@@ -24,20 +32,40 @@ export default async function WorkspacePage({
 
   const ctx = await getWorkspaceBySlug(slug)
   if (!ctx) notFound()
-  const documents = await listWorkspaceDocuments(ctx.workspace.id)
+
+  const [documents, members] = await Promise.all([
+    listWorkspaceDocuments(ctx.workspace.id),
+    listWorkspaceMembers(ctx.workspace.id),
+  ])
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
       <AppNav active="documents" />
 
-      <div className="flex-1 overflow-y-auto">
-        <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8">
-          <WorkspaceHome
-            workspace={ctx.workspace}
-            role={ctx.role}
-            documents={documents}
-          />
-        </section>
+      <div className="flex flex-1 min-h-0">
+        <WorkspaceSidebar
+          workspace={ctx.workspace}
+          role={ctx.role}
+          members={members}
+          docCount={documents.length}
+        />
+
+        <div className="flex-1 overflow-y-auto">
+          <HeroSection workspaceId={ctx.workspace.id} />
+
+          <section
+            className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <WorkspaceSearch workspace={ctx.workspace} />
+            <DocumentsList
+              initialDocuments={documents}
+              enableMove
+              workspaceId={ctx.workspace.id}
+              eyebrow="Workspace docs"
+            />
+          </section>
+        </div>
       </div>
     </main>
   )

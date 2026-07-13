@@ -17,14 +17,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { DocumentsList } from '@/components/documents-list'
 import {
   searchMyWorkspace,
   setDocumentWorkspace,
   listUserDocsNotInWorkspace,
 } from '@/lib/actions/workspaces'
-import type { Workspace, WorkspaceRole } from '@/lib/workspace-types'
-import type { Document } from '@/lib/types'
+import type { Workspace } from '@/lib/workspace-types'
 
 interface SearchHit {
   documentId: string
@@ -35,18 +33,10 @@ interface SearchHit {
 }
 
 /**
- * Workspace home: header (name / badge / count), "Ask this workspace" search,
- * an "Add doc" button, and the standard DocumentsList for workspace docs.
+ * Compact workspace search bar + "Add doc" button + results.
+ * Renders above the DocumentsList in the workspace view.
  */
-export function WorkspaceHome({
-  workspace,
-  role,
-  documents,
-}: {
-  workspace: Workspace
-  role: WorkspaceRole
-  documents: Document[]
-}) {
+export function WorkspaceSearch({ workspace }: { workspace: Workspace }) {
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
@@ -67,25 +57,7 @@ export function WorkspaceHome({
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-semibold">{workspace.name}</h1>
-          <span
-            className="text-xs rounded-full border px-2 py-0.5 text-muted-foreground"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            {role}
-          </span>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {documents.length} shared {documents.length === 1 ? 'doc' : 'docs'} ·
-          ask anything across the whole workspace.
-        </p>
-      </div>
-
-      {/* Ask this workspace + Add doc */}
+    <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -143,14 +115,6 @@ export function WorkspaceHome({
           )}
         </div>
       )}
-
-      {/* Docs list — reuses the standard DocumentsList */}
-      <DocumentsList
-        initialDocuments={documents}
-        enableMove
-        workspaceId={workspace.id}
-        eyebrow="Workspace docs"
-      />
 
       {/* Add doc dialog */}
       <AddDocDialog

@@ -47,6 +47,7 @@ interface ImportDialogProps {
   openInNewTab?: boolean
   initialMode?: ImportMode
   folderId?: string | null
+  workspaceId?: string | null
 }
 
 type ImportMode = 'link' | 'upload' | 'paste'
@@ -147,6 +148,7 @@ export function ImportDialog({
   openInNewTab,
   initialMode = 'paste',
   folderId,
+  workspaceId,
 }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
@@ -308,21 +310,21 @@ export function ImportDialog({
 
         if (pdfImportMode === 'keep') {
           // Native PDF — store the original and extract text only
-          const result = await importPdfAsNative({ storagePath: uploadResult.path, title: title.trim() || undefined }, folderId)
+          const result = await importPdfAsNative({ storagePath: uploadResult.path, title: title.trim() || undefined }, folderId, workspaceId)
           if (!result.ok) throw new Error(result.error)
           document = result.document
         } else {
           // Convert to HTML — existing AI vision pipeline
-          const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined }, folderId)
+          const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined }, folderId, workspaceId)
           if (!result.ok) throw new Error(result.error)
           document = result.document
         }
       } else if (mode === 'link') {
-        const result = await importFromLink(url, title || undefined, folderId)
+        const result = await importFromLink(url, title || undefined, folderId, workspaceId)
         if (!result.ok) throw new Error(result.error)
         document = result.document
       } else {
-        document = await importDocument(htmlContent, title || undefined, mode, folderId)
+        document = await importDocument(htmlContent, title || undefined, mode, folderId, workspaceId)
       }
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)

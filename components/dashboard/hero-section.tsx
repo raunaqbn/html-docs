@@ -18,7 +18,7 @@ import { createBlankDocument } from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
 import { setLastCanvasStyle, type CanvasStyle } from '@/lib/canvas-style'
 
-export function HeroSection({ folderId }: { folderId?: string | null }) {
+export function HeroSection({ folderId, workspaceId }: { folderId?: string | null; workspaceId?: string | null }) {
   const router = useRouter()
   const [creatingBlank, setCreatingBlank] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -31,7 +31,7 @@ export function HeroSection({ folderId }: { folderId?: string | null }) {
     setCreatingBlank(true)
     setLastCanvasStyle(style)
     try {
-      const doc = await createBlankDocument(undefined, style, folderId)
+      const doc = await createBlankDocument(undefined, style, folderId, workspaceId)
       setPickerOpen(false)
       const opened = openDocumentAfterAsync(router, `/documents/${doc.id}`, true)
       if (opened === 'new-tab') router.refresh()
@@ -91,6 +91,7 @@ export function HeroSection({ folderId }: { folderId?: string | null }) {
           openInNewTab
           initialMode="link"
           folderId={folderId}
+          workspaceId={workspaceId}
         />
         <ArtifactImportDialog
           open={artifactOpen}
@@ -98,6 +99,7 @@ export function HeroSection({ folderId }: { folderId?: string | null }) {
           onImport={() => router.refresh()}
           openInNewTab
           folderId={folderId}
+          workspaceId={workspaceId}
         />
         <GenerateAiDialog
           open={generateOpen}
@@ -105,6 +107,7 @@ export function HeroSection({ folderId }: { folderId?: string | null }) {
           onGenerated={() => router.refresh()}
           openInNewTab
           folderId={folderId}
+          workspaceId={workspaceId}
         />
       </div>
     </section>
