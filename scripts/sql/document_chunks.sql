@@ -34,3 +34,18 @@ alter table document_chunks disable row level security;
 
 comment on table document_chunks is
   'Per-document text chunks + pgvector embeddings + FTS for workspace hybrid search. Populated by the async workspace indexer.';
+
+-- Maintain the FTS vector (and updated_at) from content so the indexer only has
+-- to write content + embedding. Mirrors the trigger style in search_fts.sql.
+create or replace function document_chunks_tsv_update() returns trigger as $$
+begin
+  new.tsv := to_tsvector('english', coalesce(new.content, ''));
+  new.updated_at := now();
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists document_chunks_tsv_trigger on document_chunks;
+create trigger document_chunks_tsv_trigger
+  before insert or update of content on document_chunks
+  for each row execute function document_chunks_tsv_update();
