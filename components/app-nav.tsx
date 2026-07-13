@@ -48,7 +48,7 @@ export function AppNav({ active }: { active?: AppNavKey }) {
       <div className="mx-auto flex max-w-full items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-4">
         <div className="flex items-center gap-2 min-w-0">
           <MobileNav />
-          <HtmlDocsLogo href="/" size="sm" />
+          <HtmlDocsLogo href="/" variant="terminal" size="sm" />
           <WorkspaceSwitcher />
         </div>
         <nav className="flex shrink-0 items-center gap-1 sm:gap-4">
