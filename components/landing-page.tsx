@@ -527,10 +527,12 @@ export function LandingPage() {
                 "Live" pill in the top corner echoes the hosted-page
                 badge from the dashboard. */}
             <div className="relative hidden md:block">
-              {/* Brand mark — centered above mock, sized to complement
-                  the hero headline across the grid */}
-              <div className="flex justify-center mb-6">
-                <HtmlDocsLogo size="lg" />
+              {/* Brand mark — the terminal wordmark ($ html-docs with a
+                  blinking caret), sized large to fill the space above the
+                  mock and balance the tall hero headline in the left
+                  column. */}
+              <div className="flex justify-center items-center mb-8 min-h-[132px]">
+                <HtmlDocsLogo variant="terminal" size="xl" />
               </div>
               <div
                 className="relative bg-white rounded-xl border shadow-2xl overflow-hidden"

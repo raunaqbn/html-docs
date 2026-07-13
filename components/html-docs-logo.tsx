@@ -14,7 +14,15 @@ import { cn } from '@/lib/utils'
 
 interface HtmlDocsLogoProps {
   href?: string
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+  /**
+   * `brackets` (default) — the inline `<HTML Docs/>` angle-bracket mark.
+   * `knockout` — the wordmark reversed out of a solid ink block with a
+   * citron `/>`, for hero placements that need a large, weighty mark.
+   * `terminal` — `$ html-docs` set in mono on a dark shell chip with a
+   * blinking citron caret; the CLI-forward hero treatment.
+   */
+  variant?: 'brackets' | 'knockout' | 'terminal'
   className?: string
 }
 
@@ -25,6 +33,10 @@ const SIZES = {
     underline: 'border-b-2',
     gap: 'gap-0',
     padding: 'px-0.5 pb-px',
+    // knockout: block padding + slash size
+    block: 'px-3 py-2 rounded-lg gap-1.5',
+    knockText: 'text-lg font-serif font-semibold tracking-tight',
+    slash: 'text-lg',
   },
   md: {
     bracket: 'text-2xl leading-none',
@@ -32,6 +44,9 @@ const SIZES = {
     underline: 'border-b-[3px]',
     gap: 'gap-0',
     padding: 'px-1 pb-0.5',
+    block: 'px-4 py-2.5 rounded-xl gap-2',
+    knockText: 'text-2xl font-serif font-semibold tracking-tight',
+    slash: 'text-2xl',
   },
   lg: {
     bracket: 'text-[2.75rem] leading-none',
@@ -39,10 +54,25 @@ const SIZES = {
     underline: 'border-b-[3px]',
     gap: 'gap-0',
     padding: 'px-1.5 pb-1',
+    block: 'px-6 py-4 rounded-xl gap-2.5',
+    knockText: 'text-[2rem] font-serif font-semibold tracking-tight',
+    slash: 'text-[2rem]',
+  },
+  xl: {
+    bracket: 'text-[4rem] leading-none',
+    text: 'text-[2.5rem] font-serif font-semibold tracking-tight',
+    underline: 'border-b-4',
+    gap: 'gap-0',
+    padding: 'px-2 pb-1.5',
+    block: 'px-8 py-6 rounded-2xl gap-3',
+    knockText: 'text-[2.75rem] sm:text-[3.25rem] font-serif font-semibold tracking-tight leading-none',
+    slash: 'text-[2.75rem] sm:text-[3.25rem]',
   },
 }
 
-function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+type LogoSize = 'sm' | 'md' | 'lg' | 'xl'
+
+function LogoMark({ size = 'md' }: { size?: LogoSize }) {
   const s = SIZES[size]
   return (
     <span className={cn('inline-flex items-baseline', s.gap)}>
@@ -63,17 +93,97 @@ function LogoMark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   )
 }
 
-export function HtmlDocsLogo({ href = '/', size = 'md', className }: HtmlDocsLogoProps) {
+/**
+ * The wordmark reversed out of a solid ink block, with a citron `/>` — a
+ * large, weighty treatment for hero placements.
+ */
+function KnockoutMark({ size = 'md' }: { size?: LogoSize }) {
+  const s = SIZES[size]
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center bg-foreground text-background select-none',
+        s.block,
+      )}
+    >
+      <span className={s.knockText}>HTML Docs</span>
+      <span
+        className={cn(s.slash, 'font-mono font-bold leading-none')}
+        style={{ color: 'var(--citron-mark)' }}
+      >
+        /&gt;
+      </span>
+    </span>
+  )
+}
+
+/** Mono font-size per logo size for the terminal chip. */
+const TERM_TEXT: Record<LogoSize, string> = {
+  sm: 'text-base',
+  md: 'text-xl',
+  lg: 'text-3xl',
+  xl: 'text-4xl sm:text-5xl',
+}
+
+/**
+ * `$ html-docs` set in mono on a dark shell chip with a blinking citron
+ * caret — the CLI-forward hero treatment.
+ */
+function TerminalMark({ size = 'md' }: { size?: LogoSize }) {
+  const s = SIZES[size]
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center font-mono font-semibold leading-none select-none',
+        s.block,
+        TERM_TEXT[size],
+      )}
+      style={{ background: 'var(--code-bg)', color: 'var(--code-ink)' }}
+    >
+      <span className="font-normal" style={{ color: 'var(--citron-mark)' }}>
+        $
+      </span>
+      <span className="inline-flex items-center">
+        html-docs
+        <span
+          aria-hidden="true"
+          className="hd-caret"
+          style={{
+            display: 'inline-block',
+            width: '0.55em',
+            height: '1.05em',
+            marginLeft: '0.14em',
+            borderRadius: '1px',
+            background: 'var(--citron-mark)',
+          }}
+        />
+      </span>
+    </span>
+  )
+}
+
+export function HtmlDocsLogo({
+  href = '/',
+  size = 'md',
+  variant = 'brackets',
+  className,
+}: HtmlDocsLogoProps) {
+  const Mark =
+    variant === 'knockout'
+      ? KnockoutMark
+      : variant === 'terminal'
+        ? TerminalMark
+        : LogoMark
   if (href) {
     return (
       <Link href={href} className={cn('inline-flex items-center', className)}>
-        <LogoMark size={size} />
+        <Mark size={size} />
       </Link>
     )
   }
   return (
     <span className={cn('inline-flex items-center', className)}>
-      <LogoMark size={size} />
+      <Mark size={size} />
     </span>
   )
 }

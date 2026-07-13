@@ -315,6 +315,17 @@
   display: none;
 }
 
+/* Terminal wordmark caret — hard blink like a real shell cursor. */
+@keyframes hd-caret-blink {
+  50% { opacity: 0; }
+}
+.hd-caret {
+  animation: hd-caret-blink 1.05s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-caret { animation: none; }
+}
+
 /* TipTap Editor Styles */
 .ProseMirror {
   outline: none;
