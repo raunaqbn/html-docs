@@ -355,15 +355,16 @@ export function LandingPage() {
                 URL, update. The link input is the secondary path;
                 document paste + .html upload tuck behind a disclosure. */}
             <div>
-              <p className="eyebrow mb-3">One skill, every coding agent</p>
+              <p className="eyebrow mb-3">Share AI artifacts instantly</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.2] mb-5">
-                The shared canvas for you and{' '}
-                <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>your agents.</mark>
+                The fastest way to{' '}
+                <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>share, edit, and collaborate</mark>{' '}
+                on AI artifacts.
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                One command installs the skill — Claude Code, Codex, Cursor,
-                or any agent can then publish HTML, host live pages, and edit
-                them for you. No account needed to start.
+                Paste HTML from Claude, ChatGPT, or any AI — get a live page
+                with comments, version history, and real-time collaboration.
+                One click to share, one command to publish. No setup needed.
               </p>
 
               <div className="space-y-3 max-w-lg">
