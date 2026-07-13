@@ -399,3 +399,26 @@ Site management: `GET /api/v1/sites` (list), `GET /api/v1/sites/:id`
 (site + pages), `PATCH /api/v1/sites/:id` (name, access, theme,
 index_document_id), `DELETE /api/v1/sites/:id` (unpublish; page URLs are
 restored if you republish the folder later).
+
+## 10. Workspaces — agentic team knowledge search
+
+A **workspace** is an org-scoped collection of docs shared with all its members
+(invited by email, or auto-joined via a verified email domain). Any member can
+search the workspace's entire knowledge from wherever they work — this API, an
+MCP tool, or in-app.
+
+List the workspaces your key belongs to (each returns a ready `search_url`):
+
+    curl -sS https://www.html-docs.com/api/v1/workspaces \
+      -H "Authorization: Bearer $HTML_DOCS_KEY"
+
+Search across the whole workspace — hybrid semantic + keyword, ranked, with links:
+
+    curl -sS "https://www.html-docs.com/api/v1/search?workspace=<slug>&q=on-call%20escalation%20policy" \
+      -H "Authorization: Bearer $HTML_DOCS_KEY"
+    # → { results: [{ document_id, title, url, snippet, snippet_text, score }] }
+
+Results span every doc in the workspace regardless of author; a non-member gets
+`403`. `GET /api/v1/workspaces/:id` returns your role and the roster. In
+MCP-capable tools the `search_workspace` tool wraps this endpoint so an agent can
+pull the team's knowledge without leaving its editor.
