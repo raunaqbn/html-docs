@@ -30,6 +30,7 @@ interface ArtifactImportDialogProps {
   onImport: () => void
   /** Open the imported doc in a new tab (dashboard behavior) */
   openInNewTab?: boolean
+  folderId?: string | null
 }
 
 type ArtifactMode = 'paste' | 'upload'
@@ -39,6 +40,7 @@ export function ArtifactImportDialog({
   onOpenChange,
   onImport,
   openInNewTab,
+  folderId,
 }: ArtifactImportDialogProps) {
   const router = useRouter()
   const [mode, setMode] = useState<ArtifactMode>('paste')
@@ -135,7 +137,7 @@ export function ArtifactImportDialog({
     setIsLoading(true)
     setError('')
     try {
-      const document = await importDocument(htmlContent, title || undefined, mode)
+      const document = await importDocument(htmlContent, title || undefined, mode, folderId)
       localStorage.setItem('pendingClaimDocId', document.id)
       handleClose()
       onImport()

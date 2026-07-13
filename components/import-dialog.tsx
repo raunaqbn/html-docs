@@ -46,6 +46,7 @@ interface ImportDialogProps {
    */
   openInNewTab?: boolean
   initialMode?: ImportMode
+  folderId?: string | null
 }
 
 type ImportMode = 'link' | 'upload' | 'paste'
@@ -145,6 +146,7 @@ export function ImportDialog({
   hideTrigger,
   openInNewTab,
   initialMode = 'paste',
+  folderId,
 }: ImportDialogProps) {
   const router = useRouter()
   const [internalOpen, setInternalOpen] = useState(false)
@@ -306,21 +308,21 @@ export function ImportDialog({
 
         if (pdfImportMode === 'keep') {
           // Native PDF — store the original and extract text only
-          const result = await importPdfAsNative({ storagePath: uploadResult.path, title: title.trim() || undefined })
+          const result = await importPdfAsNative({ storagePath: uploadResult.path, title: title.trim() || undefined }, folderId)
           if (!result.ok) throw new Error(result.error)
           document = result.document
         } else {
           // Convert to HTML — existing AI vision pipeline
-          const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined })
+          const result = await importPdfDocument({ storagePath: uploadResult.path, title: title.trim() || undefined }, folderId)
           if (!result.ok) throw new Error(result.error)
           document = result.document
         }
       } else if (mode === 'link') {
-        const result = await importFromLink(url, title || undefined)
+        const result = await importFromLink(url, title || undefined, folderId)
         if (!result.ok) throw new Error(result.error)
         document = result.document
       } else {
-        document = await importDocument(htmlContent, title || undefined, mode)
+        document = await importDocument(htmlContent, title || undefined, mode, folderId)
       }
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)

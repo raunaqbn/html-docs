@@ -73,7 +73,8 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
             <DashboardSidebar counts={{ all: 0, shared: 0, published: 0 }} />
           </Suspense>
           <div className="flex-1 overflow-y-auto">
-            <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 space-y-8">
+            <HeroSection folderId={folderId} />
+            <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8" style={{ borderColor: 'var(--border)' }}>
               <FolderBrowser
                 breadcrumb={breadcrumb}
                 currentFolderId={folderId}

@@ -18,7 +18,7 @@ import { createBlankDocument } from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
 import { setLastCanvasStyle, type CanvasStyle } from '@/lib/canvas-style'
 
-export function HeroSection() {
+export function HeroSection({ folderId }: { folderId?: string | null }) {
   const router = useRouter()
   const [creatingBlank, setCreatingBlank] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -31,7 +31,7 @@ export function HeroSection() {
     setCreatingBlank(true)
     setLastCanvasStyle(style)
     try {
-      const doc = await createBlankDocument(undefined, style)
+      const doc = await createBlankDocument(undefined, style, folderId)
       setPickerOpen(false)
       const opened = openDocumentAfterAsync(router, `/documents/${doc.id}`, true)
       if (opened === 'new-tab') router.refresh()
@@ -90,18 +90,21 @@ export function HeroSection() {
           hideTrigger
           openInNewTab
           initialMode="link"
+          folderId={folderId}
         />
         <ArtifactImportDialog
           open={artifactOpen}
           onOpenChange={setArtifactOpen}
           onImport={() => router.refresh()}
           openInNewTab
+          folderId={folderId}
         />
         <GenerateAiDialog
           open={generateOpen}
           onOpenChange={setGenerateOpen}
           onGenerated={() => router.refresh()}
           openInNewTab
+          folderId={folderId}
         />
       </div>
     </section>

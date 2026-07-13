@@ -1194,6 +1194,7 @@ function googleImportErrorMessage(sourceLabel: 'Google Doc' | 'Google Slides', e
 export async function importGoogleDoc(
   url: string,
   customTitle?: string,
+  folderId?: string | null,
 ): Promise<GoogleDocImportResult> {
   try {
     const supabase = await createClient()
@@ -1204,7 +1205,7 @@ export async function importGoogleDoc(
     const { title: exportedTitle, sourceHtml } = cleanGoogleDocExport(html, exportUrl)
     const title = customTitle?.trim() || exportedTitle
     const redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, title, 'Google Doc')
-    const document = await importDocument(redesignedHtml, title, 'google-doc')
+    const document = await importDocument(redesignedHtml, title, 'google-doc', folderId)
 
     return { ok: true, document: document as Document }
   } catch (error) {
@@ -1226,6 +1227,7 @@ export async function importGoogleDoc(
 export async function importGoogleSlides(
   url: string,
   customTitle?: string,
+  folderId?: string | null,
 ): Promise<GoogleSlidesImportResult> {
   try {
     const supabase = await createClient()
@@ -1244,7 +1246,7 @@ export async function importGoogleSlides(
     const title = customTitle?.trim() || exportedTitle
     const redesignedHtml = await redesignSourceWithOpenAI(sourceHtml, title, 'Google Slides')
     const slideDeckHtml = injectTrustedSlideNavigation(redesignedHtml)
-    const document = await importDocument(slideDeckHtml, title, 'google-slides')
+    const document = await importDocument(slideDeckHtml, title, 'google-slides', folderId)
 
     return { ok: true, document: document as Document }
   } catch (error) {
@@ -1521,6 +1523,7 @@ export async function convertToSlides(input: {
  */
 export async function importPdfDocument(
   input: FormData | { storagePath: string; title?: string },
+  folderId?: string | null,
 ): Promise<PdfImportResult> {
   try {
     const supabase = await createClient()
@@ -1588,7 +1591,7 @@ export async function importPdfDocument(
 
       console.log(`[pdf] Vision pipeline complete: ${result.visionPages} vision, ${result.fallbackPages} fallback, ${result.totalPages} total`)
 
-      const document = await importDocument(result.html, result.title, 'pdf')
+      const document = await importDocument(result.html, result.title, 'pdf', folderId)
       return { ok: true, document: document as Document }
     } catch (visionError) {
       // If the vision pipeline fails entirely, fall through to legacy
@@ -1640,7 +1643,7 @@ export async function importPdfDocument(
       instructions:
         'The source is a PDF, most likely an academic paper or report. Preserve the scholarly structure: the title, any authors and affiliations, the abstract, numbered section headings, body prose, tables, figure captions, and the complete reference or bibliography list. Keep in-text citations and numeric data verbatim. Treat each <figure> image as a paper figure and keep it near its caption. Do not summarise, shorten, or drop the references.',
     })
-    const document = await importDocument(redesignedHtml, title, 'pdf')
+    const document = await importDocument(redesignedHtml, title, 'pdf', folderId)
     return { ok: true, document: document as Document }
   } catch (error) {
     console.error('[v0] PDF import failed:', error)
@@ -1721,18 +1724,19 @@ function buildPdfSourceHtml(
 export async function importFromLink(
   url: string,
   customTitle?: string,
+  folderId?: string | null,
 ): Promise<LinkImportResult> {
   try {
     const detectedType = detectLinkImportType(url)
 
     if (detectedType === 'google-doc') {
-      const result = await importGoogleDoc(url, customTitle)
+      const result = await importGoogleDoc(url, customTitle, folderId)
       if (!result.ok) return result
       return { ok: true, document: result.document, detectedType }
     }
 
     if (detectedType === 'google-slides') {
-      const result = await importGoogleSlides(url, customTitle)
+      const result = await importGoogleSlides(url, customTitle, folderId)
       if (!result.ok) return result
       return { ok: true, document: result.document, detectedType }
     }
@@ -1741,7 +1745,7 @@ export async function importFromLink(
     // Strip site chrome (menus, search, language links, footers, nav /
     // sidebars) so a wiki/article import yields just the main content.
     const cleaned = extractReadableArticleHtml(html, customTitle?.trim() || title)
-    const document = await importDocument(cleaned, customTitle?.trim() || title, 'url')
+    const document = await importDocument(cleaned, customTitle?.trim() || title, 'url', folderId)
     return { ok: true, document: document as Document, detectedType }
   } catch (error) {
     console.error('[v0] Link import failed:', error)
@@ -1766,6 +1770,7 @@ export async function importDocument(
   rawHtml: string,
   customTitle?: string,
   source?: ImportSource,
+  folderId?: string | null,
 ) {
   try {
     const supabase = await createClient()
@@ -1837,6 +1842,7 @@ export async function importDocument(
         // scripts never depend on the (possibly lagging) migration.
         ...(sourceHtml ? { source_html: sourceHtml } : {}),
         source: source || 'unknown',
+        ...(folderId ? { folder_id: folderId } : {}),
       })
       .select()
       .single()
@@ -1890,6 +1896,7 @@ export async function importDocument(
 export async function createBlankDocument(
   customTitle?: string,
   canvasStyle: CanvasStyle = 'notion',
+  folderId?: string | null,
 ): Promise<Document> {
   const supabase = await createClient()
   const {
@@ -1924,6 +1931,7 @@ export async function createBlankDocument(
       visibility: 'private',
       is_blank: true,
       source: 'blank',
+      ...(folderId ? { folder_id: folderId } : {}),
     })
     .select()
     .single()
@@ -2346,6 +2354,7 @@ export async function generateDocumentWithAi(
   customTitle?: string,
   appendix: GenerateAppendixFile[] = [],
   options?: GenerateAiOptions,
+  folderId?: string | null,
 ): Promise<Document> {
   const trimmedPrompt = prompt?.trim() ?? ''
   if (!trimmedPrompt) {
@@ -2415,6 +2424,7 @@ export async function generateDocumentWithAi(
       is_blank: false,
       ...(sourceHtml ? { source_html: sourceHtml } : {}),
       source: 'ai-generate',
+      ...(folderId ? { folder_id: folderId } : {}),
     })
     .select()
     .single()
@@ -4820,6 +4830,7 @@ interface PdfNativeImportResult {
  */
 export async function importPdfAsNative(
   input: { storagePath: string; title?: string },
+  folderId?: string | null,
 ): Promise<PdfNativeImportResult | { ok: false; error: string }> {
   'use server'
   try {
@@ -4868,6 +4879,7 @@ export async function importPdfAsNative(
         type: 'pdf',
         pdf_storage_path: storagePath,
         source: 'pdf',
+        ...(folderId ? { folder_id: folderId } : {}),
       })
       .select('id, title')
       .single()

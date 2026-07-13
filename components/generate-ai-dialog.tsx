@@ -42,6 +42,7 @@ interface GenerateAiDialogProps {
   onOpenChange: (open: boolean) => void
   onGenerated: () => void
   openInNewTab?: boolean
+  folderId?: string | null
 }
 
 const GENERATION_STEPS = [
@@ -80,6 +81,7 @@ export function GenerateAiDialog({
   onOpenChange,
   onGenerated,
   openInNewTab,
+  folderId,
 }: GenerateAiDialogProps) {
   const router = useRouter()
   const [title, setTitle] = useState('')
@@ -295,7 +297,7 @@ export function GenerateAiDialog({
         mimeType,
         content,
       }))
-      const document = await generateDocumentWithAi(prompt, title, payload)
+      const document = await generateDocumentWithAi(prompt, title, payload, undefined, folderId)
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -320,6 +322,7 @@ export function GenerateAiDialog({
         pasteHtml,
         pasteTitle.trim() || undefined,
         'paste',
+        folderId,
       )
       setShowLoadingScreen(true)
       handleClose()
