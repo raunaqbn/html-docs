@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
+import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -138,6 +139,26 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
       if (fa.folderRole) collaboratorRole = fa.folderRole
       else if (fa.canEdit) collaboratorRole = 'editor'
       else if (fa.canView) collaboratorRole = 'viewer'
+    }
+
+    // Cascade: fall back to shared-workspace membership (org-scoped docs).
+    // workspace_id is fetched locally to avoid depending on the cached doc
+    // select / the shared Document type.
+    if (!collaboratorRole) {
+      const { data: wsDoc } = await adminClient
+        .from('documents')
+        .select('workspace_id')
+        .eq('id', id)
+        .maybeSingle()
+      if (wsDoc?.workspace_id) {
+        const wa = await effectiveWorkspaceAccessForDoc(
+          adminClient,
+          { workspace_id: wsDoc.workspace_id },
+          { userId: user.id, email: user.email ?? null },
+        )
+        if (wa.canEdit) collaboratorRole = 'editor'
+        else if (wa.canView) collaboratorRole = 'viewer'
+      }
     }
   }
 
