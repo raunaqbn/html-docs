@@ -7,6 +7,7 @@ import { getCachedUser } from '@/lib/supabase/current-user'
 import { isAdmin } from '@/lib/auth/admin'
 import { getUserPlan } from '@/lib/billing-ops'
 import { workspaceRoleForUser } from '@/lib/access/workspace-access'
+import { retrieve } from '@/lib/search/retrieve'
 import type {
   Workspace,
   WorkspaceMember,
@@ -257,4 +258,56 @@ export async function setDocumentWorkspace(
     .eq('id', documentId)
 
   revalidatePath('/documents')
+}
+
+/** Resolve a workspace by slug for the caller (membership-gated). */
+export async function getWorkspaceBySlug(
+  slug: string,
+): Promise<{ workspace: Workspace; role: WorkspaceRole } | null> {
+  const user = await currentUser()
+  if (!user) return null
+  const admin = createAdminClient()
+  const { data: ws } = await admin
+    .from('workspaces')
+    .select(WORKSPACE_COLUMNS)
+    .eq('slug', slug)
+    .maybeSingle()
+  if (!ws) return null
+  const role = await workspaceRoleForUser(admin, {
+    userId: user.id,
+    email: user.email,
+    workspaceId: ws.id,
+  })
+  if (!role) return null
+  return { workspace: ws as Workspace, role }
+}
+
+/** List documents in a workspace (membership-gated). */
+export async function listWorkspaceDocuments(
+  workspaceId: string,
+): Promise<{ id: string; title: string; updated_at: string }[]> {
+  await requireMember(workspaceId)
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('documents')
+    .select('id, title, updated_at')
+    .eq('workspace_id', workspaceId)
+    .order('updated_at', { ascending: false })
+    .limit(200)
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    title: d.title || 'Untitled',
+    updated_at: d.updated_at,
+  }))
+}
+
+/** Agentic hybrid search within a workspace for a signed-in member (UI path). */
+export async function searchMyWorkspace(
+  workspaceId: string,
+  query: string,
+): Promise<
+  { documentId: string; title: string; url: string; snippet: string; score: number }[]
+> {
+  await requireMember(workspaceId)
+  return retrieve({ kind: 'workspace-org', workspaceId }, query, 12)
 }
