@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
+import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -92,7 +93,24 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
       )
       folderGrantsAccess = fa.canView
     }
+    // Cascade: shared-workspace membership also grants access (org-scoped docs).
+    let workspaceGrantsAccess = false
     if (!collab && !folderGrantsAccess) {
+      const { data: wsDoc } = await adminClient
+        .from('documents')
+        .select('workspace_id')
+        .eq('id', id)
+        .maybeSingle()
+      if (wsDoc?.workspace_id) {
+        const wa = await effectiveWorkspaceAccessForDoc(
+          adminClient,
+          { workspace_id: wsDoc.workspace_id },
+          { userId: user.id, email: user.email ?? null },
+        )
+        workspaceGrantsAccess = wa.canView
+      }
+    }
+    if (!collab && !folderGrantsAccess && !workspaceGrantsAccess) {
       // Show Request Access page instead of 404
       let ownerName: string | null = null
       if (document.owner_id) {

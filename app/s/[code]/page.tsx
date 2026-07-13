@@ -9,6 +9,7 @@ import { getDocumentByShareCode } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
+import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -130,6 +131,25 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
         collab = emailCollab
       }
       collaboratorRole = collab?.role ?? null
+
+      // Cascade: fall back to shared-workspace membership (org-scoped docs).
+      // workspace_id fetched locally to avoid depending on the doc select/type.
+      if (!collaboratorRole) {
+        const { data: wsDoc } = await adminClient
+          .from('documents')
+          .select('workspace_id')
+          .eq('id', document.id)
+          .maybeSingle()
+        if (wsDoc?.workspace_id) {
+          const wa = await effectiveWorkspaceAccessForDoc(
+            adminClient,
+            { workspace_id: wsDoc.workspace_id },
+            { userId: user.id, email: user.email ?? null },
+          )
+          if (wa.canEdit) collaboratorRole = 'editor'
+          else if (wa.canView) collaboratorRole = 'viewer'
+        }
+      }
     }
   }
 

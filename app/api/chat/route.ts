@@ -245,6 +245,7 @@ export async function POST(req: Request) {
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
     '  • searchWiki — search the OTHER pages of this document\'s site/wiki. Use when the user asks about something likely covered elsewhere in the project docs (architecture, runbooks, decisions). Cite hits by page title and link.',
+    '  • searchWorkspace — search this document\'s shared TEAM WORKSPACE (every doc across all authors) with hybrid semantic search. Use when the answer likely lives in a teammate\'s doc or the org knowledge base, not this doc or its site. Cite hits by title and link.',
     '  • addComments — ADD review comments that highlight specific text passages. Use when the user asks you to "review", "critique", "give feedback", "check", "proofread", or "comment on" the document. For each comment, pick a specific text passage (verbatim substring from a block) and write a constructive comment. Aim for 3-8 comments covering different aspects (clarity, accuracy, tone, structure, missing info). Each comment must reference a real regionKey and a real substring of that block\'s content.',
     '- When ATTACHED SOURCES are present above, use them to inform your responses and edits. Reference specific content from attached sources when relevant. If the user asks you to incorporate content from an attached source, use proposeEdits or insertBlocks to add it to the document.',
     '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
@@ -467,6 +468,45 @@ export async function POST(req: Request) {
             }
           } catch (e) {
             console.error('[chat] searchWiki failed:', e)
+            return { results: [], note: 'Search unavailable.' }
+          }
+        },
+      }),
+      searchWorkspace: tool({
+        description:
+          "Search this document's shared WORKSPACE — every doc in the team's workspace, across all authors — with hybrid semantic + keyword retrieval. Use for questions the whole team's knowledge base might answer (policies, runbooks, decisions, other people's write-ups). Cite results by title and link. Returns empty if this document isn't in a workspace.",
+        inputSchema: z.object({
+          query: z
+            .string()
+            .describe('What to look for, as a natural-language question or keywords.'),
+        }),
+        // Server tool — hybrid retrieval over the workspace's embedded chunks
+        // via the seam (lib/search/retrieve.ts, kind: 'workspace-org').
+        execute: async ({ query }) => {
+          try {
+            const admin = createAdminClient()
+            const { data: doc } = await admin
+              .from('documents')
+              .select('workspace_id')
+              .eq('id', documentId)
+              .maybeSingle()
+            if (!doc?.workspace_id) {
+              return { results: [], note: 'This document is not part of a workspace.' }
+            }
+            const hits = await retrieve(
+              { kind: 'workspace-org', workspaceId: doc.workspace_id },
+              query,
+              8,
+            )
+            return {
+              results: hits.map((h) => ({
+                title: h.title,
+                url: h.url,
+                snippet: h.snippet.replace(/<\/?b>/g, ''),
+              })),
+            }
+          } catch (e) {
+            console.error('[chat] searchWorkspace failed:', e)
             return { results: [], note: 'Search unavailable.' }
           }
         },

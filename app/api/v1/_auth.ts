@@ -27,6 +27,7 @@ import {
   getFolderChain,
   folderChainGrantsLinkAccess,
 } from '@/lib/access/folder-access'
+import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -42,6 +43,7 @@ export interface ApiDocument {
   title: string | null
   visibility: string | null
   folder_id: string | null
+  workspace_id: string | null
 }
 
 export type ApiAuthContext =
@@ -82,7 +84,7 @@ function docToken(req: NextRequest): string {
   )
 }
 
-const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility, folder_id'
+const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility, folder_id, workspace_id'
 
 /**
  * Resolve a request to an authorization context for one document.
@@ -167,6 +169,23 @@ export async function resolveDocAuth(
         { userId: keyRow.user_id },
       )
       authorized = need === 'read' ? fa.canView : fa.canEdit
+    }
+
+    if (!authorized && document.workspace_id) {
+      // Cascade: the key's owner may reach this doc via workspace membership
+      // (explicit member/admin, or a verified email domain). We need their
+      // email for the domain/email match, so resolve it from the users table.
+      const { data: keyUser } = await admin
+        .from('users')
+        .select('email')
+        .eq('id', keyRow.user_id)
+        .maybeSingle()
+      const wa = await effectiveWorkspaceAccessForDoc(
+        admin,
+        { workspace_id: document.workspace_id },
+        { userId: keyRow.user_id, email: keyUser?.email ?? null },
+      )
+      authorized = need === 'read' ? wa.canView : wa.canEdit
     }
 
     if (!authorized) {

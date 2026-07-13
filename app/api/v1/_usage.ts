@@ -68,9 +68,16 @@ export const USAGE = {
     'PATCH  /api/v1/sites/:id': 'Update name / access / theme / index_document_id.',
     'DELETE /api/v1/sites/:id': 'Unpublish (page URLs restore if you republish).',
     'GET    /api/v1/search':
-      'Full-text search. ?site=<slug>&q= searches one published site (public; ' +
-      'private sites require a session with a folder role). ?q= alone with an ' +
-      "agent key searches the key user's whole workspace (title + body).",
+      'Search. ?site=<slug>&q= searches one published site (public; private ' +
+      'sites require a session with a folder role). ?q= alone (agent key) ' +
+      "searches the key user's own docs. ?workspace=<slug>&q= (agent key) runs " +
+      'HYBRID semantic search across every doc in a shared workspace you belong ' +
+      "to — the agentic knowledge search over a team's docs.",
+    'GET    /api/v1/workspaces':
+      'List the shared workspaces you belong to (explicit member or verified ' +
+      'email domain); each entry includes a ready-to-use search_url.',
+    'GET    /api/v1/workspaces/:id':
+      'Workspace details + your role + roster (members only; 404 otherwise).',
     'POST   /api/v1/sites/:id/sync':
       'Idempotent repo→site markdown sync. Manifest of pages {path, slug?, title?, ' +
       'order?, section?, hash?, markdown|html}; matching hash skips; prune:true ' +

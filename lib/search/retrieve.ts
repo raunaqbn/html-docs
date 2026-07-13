@@ -6,6 +6,7 @@
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { embedText, toVectorLiteral } from '@/lib/ai/embeddings'
 
 export interface RetrievedChunk {
   documentId: string
@@ -19,6 +20,9 @@ export interface RetrievedChunk {
 export type RetrieveScope =
   | { kind: 'site'; siteId: string; siteSlug: string }
   | { kind: 'workspace'; ownerId: string }
+  // Org-scoped shared workspace — hybrid (vector + FTS) over document_chunks.
+  // Membership MUST be checked by the caller before calling retrieve().
+  | { kind: 'workspace-org'; workspaceId: string }
 
 export async function retrieve(
   scope: RetrieveScope,
@@ -29,6 +33,42 @@ export async function retrieve(
   if (q.length < 2) return []
 
   const admin = createAdminClient()
+
+  // Org workspace: semantic + keyword hybrid over embedded chunks.
+  if (scope.kind === 'workspace-org') {
+    let embedding: number[]
+    try {
+      embedding = await embedText(q)
+    } catch (e) {
+      console.error('[retrieve] query embed failed:', e)
+      return []
+    }
+    const { data, error } = await admin.rpc('search_workspace_chunks', {
+      p_workspace_id: scope.workspaceId,
+      p_query_embedding: toVectorLiteral(embedding),
+      p_query_text: q,
+      p_limit: limit,
+    })
+    if (error) {
+      // Fails open (e.g. search_workspace.sql / document_chunks.sql not applied).
+      console.error('[retrieve] search_workspace_chunks rpc error:', error.message)
+      return []
+    }
+    type WRow = {
+      document_id: string
+      title: string | null
+      snippet: string | null
+      score: number
+    }
+    return ((data ?? []) as WRow[]).map((row) => ({
+      documentId: row.document_id,
+      title: row.title || 'Untitled',
+      url: `/d/${row.document_id}`,
+      snippet: stripHeadlineMarkup(row.snippet ?? ''),
+      score: row.score,
+    }))
+  }
+
   const { data, error } = await admin.rpc('search_pages', {
     p_query: q,
     p_site_id: scope.kind === 'site' ? scope.siteId : null,
