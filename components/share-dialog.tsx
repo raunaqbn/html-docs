@@ -39,6 +39,8 @@ import {
   addCollaborator,
   removeCollaborator as removeCollaboratorAction,
   updateCollaboratorRole as updateCollaboratorRoleAction,
+  getKnownPeople,
+  type KnownPerson,
 } from '@/lib/actions/collaborators'
 
 interface ShareDialogProps {
@@ -78,6 +80,8 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   // access. Only meaningful when visibility != 'private'. Toggle
   // hidden for private docs.
   const [shareCanEdit, setShareCanEdit] = useState(false)
+  // People the owner has shared with before, for one-click invites.
+  const [knownPeople, setKnownPeople] = useState<KnownPerson[]>([])
   const [savingCanEdit, setSavingCanEdit] = useState(false)
 
   useEffect(() => {
@@ -130,6 +134,11 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     } catch (e) {
       console.error('[share-dialog] getCollaborators failed:', e)
     }
+
+    // Sharing-history suggestions (owner only; harmless if it fails).
+    getKnownPeople()
+      .then(setKnownPeople)
+      .catch(() => setKnownPeople([]))
     
     setLoading(false)
   }
@@ -173,7 +182,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   }
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareLink)
+    navigator.clipboard.writeText(
+      visibility === 'private' ? `${getShareBaseUrl()}/d/${documentId}` : shareLink,
+    )
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -304,16 +315,25 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
             </div>
           )}
 
-          {/* Share link — Anyone with the link */}
-          {visibility !== 'private' && (
+          {/* Share link — always available. For private docs it's the
+              collaborators-only URL (invitees sign in; access is checked
+              server-side), so owners can still copy-paste something. */}
+          {(
             <div className="space-y-2">
               <div className="flex items-center gap-2 mb-1">
                 <Link2 className="h-4 w-4 text-muted-foreground" />
-                <Label className="text-sm font-medium">Anyone with the link</Label>
+                <Label className="text-sm font-medium">
+                  {visibility === 'private' ? 'Link for invited people' : 'Anyone with the link'}
+                </Label>
               </div>
+              {visibility === 'private' && (
+                <p className="text-xs text-muted-foreground -mt-1">
+                  Only people invited below can open it — they'll be asked to sign in.
+                </p>
+              )}
               <div className="flex gap-2">
                 <Input
-                  value={shareLink}
+                  value={visibility === 'private' ? `${getShareBaseUrl()}/d/${documentId}` : shareLink}
                   readOnly
                   className="flex-1 text-sm bg-muted"
                 />
@@ -403,6 +423,43 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                   onChange={(e) => setNewEmail(e.target.value)}
                   type="email"
                 />
+                {(() => {
+                  const existing = new Set(collaborators.map((c) => c.email?.toLowerCase()))
+                  const q = newEmail.trim().toLowerCase()
+                  const suggestions = knownPeople.filter(
+                    (person) =>
+                      !existing.has(person.email) &&
+                      (q.length === 0 ||
+                        person.email.includes(q) ||
+                        (person.display_name ?? '').toLowerCase().includes(q)),
+                  )
+                  if (suggestions.length === 0) return null
+                  return (
+                    <div className="mt-2">
+                      <p className="mb-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">
+                        People you've shared with
+                      </p>
+                      <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                        {suggestions.slice(0, 8).map((person) => (
+                          <button
+                            key={person.email}
+                            type="button"
+                            onClick={() => setNewEmail(person.email)}
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs transition-colors hover:border-accent hover:bg-accent-soft"
+                            title={person.email}
+                          >
+                            <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary text-[9px] font-semibold text-secondary-foreground">
+                              {(person.display_name ?? person.email)[0].toUpperCase()}
+                            </span>
+                            <span className="truncate">
+                              {person.display_name ? `${person.display_name} · ${person.email}` : person.email}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
               <div className="flex gap-2">
                 <Select value={newRole} onValueChange={(v) => setNewRole(v as 'viewer' | 'commenter' | 'editor')}>

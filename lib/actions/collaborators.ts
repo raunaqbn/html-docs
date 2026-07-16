@@ -63,7 +63,7 @@ export async function getCollaborators(
  */
 export async function addCollaborator(
   documentId: string,
-  email: string,
+  rawEmail: string,
   role: 'viewer' | 'commenter' | 'editor',
 ): Promise<
   | { ok: true; collaborator: CollaboratorRow }
@@ -71,14 +71,36 @@ export async function addCollaborator(
 > {
   const user = await requireDocOwner(documentId)
 
+  const email = rawEmail.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Enter a valid email address.' }
+  }
+  if (email === user.email?.toLowerCase()) {
+    return { ok: false, error: "That's you — owners already have full access." }
+  }
+
   const admin = createAdminClient()
 
-  // Check for existing
+  // Link to an existing account up front: every access check in the app
+  // (versions, tabs, beautify, /d/[id]…) matches on user_id, so an
+  // email-only row grants nothing until it's linked. Invitees without an
+  // account get linked by the auth-callback linker on first login.
+  const { data: account } = await admin
+    .from('users')
+    .select('id')
+    .eq('email', email)
+    .maybeSingle()
+
+  // Duplicate check by email OR resolved account id.
+  const orFilter = account
+    ? `email.eq.${email},user_id.eq.${account.id}`
+    : `email.eq.${email}`
   const { data: existing } = await admin
     .from('document_collaborators')
     .select('id')
     .eq('document_id', documentId)
-    .eq('email', email)
+    .or(orFilter)
+    .limit(1)
     .maybeSingle()
 
   if (existing) {
@@ -90,6 +112,7 @@ export async function addCollaborator(
     .insert({
       document_id: documentId,
       email,
+      user_id: account?.id ?? null,
       role,
       invited_by: user.id,
     })
@@ -102,6 +125,78 @@ export async function addCollaborator(
   }
 
   return { ok: true, collaborator: data as CollaboratorRow }
+}
+
+export interface KnownPerson {
+  email: string
+  display_name: string | null
+  /** True when the email belongs to a registered account. */
+  has_account: boolean
+}
+
+/**
+ * People the caller has shared with before — across their documents AND
+ * folders — for the share dialog's suggestions. Deliberately scoped to
+ * the caller's own sharing history (never a global user directory).
+ */
+export async function getKnownPeople(): Promise<KnownPerson[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const admin = createAdminClient()
+
+  const [docCollabs, folderCollabs] = await Promise.all([
+    admin
+      .from('document_collaborators')
+      .select('email, user_id, created_at, documents!inner(owner_id)')
+      .eq('documents.owner_id', user.id)
+      .not('email', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(200),
+    admin
+      .from('folder_collaborators')
+      .select('email, user_id, created_at, folders!inner(owner_id)')
+      .eq('folders.owner_id', user.id)
+      .not('email', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ])
+
+  type Row = { email: string | null; user_id: string | null; created_at: string }
+  const seen = new Map<string, { user_id: string | null }>()
+  for (const row of [
+    ...((docCollabs.data ?? []) as unknown as Row[]),
+    ...((folderCollabs.data ?? []) as unknown as Row[]),
+  ]) {
+    const email = row.email?.trim().toLowerCase()
+    if (!email || email === user.email?.toLowerCase()) continue
+    if (!seen.has(email)) seen.set(email, { user_id: row.user_id })
+  }
+  if (seen.size === 0) return []
+
+  // Display names for linked accounts, in one query.
+  const userIds = [...seen.values()]
+    .map((v) => v.user_id)
+    .filter(Boolean) as string[]
+  const names = new Map<string, string>()
+  if (userIds.length > 0) {
+    const { data: users } = await admin
+      .from('users')
+      .select('id, display_name')
+      .in('id', userIds)
+    for (const u of (users ?? []) as Array<{ id: string; display_name: string | null }>) {
+      if (u.display_name) names.set(u.id, u.display_name)
+    }
+  }
+
+  return [...seen.entries()].slice(0, 30).map(([email, v]) => ({
+    email,
+    display_name: v.user_id ? (names.get(v.user_id) ?? null) : null,
+    has_account: !!v.user_id,
+  }))
 }
 
 /**
