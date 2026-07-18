@@ -73,7 +73,10 @@ function getPagedPolyfill(): string {
   const candidates: string[] = []
   try {
     const req = createRequire(import.meta.url)
-    candidates.push(req.resolve('pagedjs/dist/paged.polyfill.min.js'))
+    // Use the package's exported polyfill entry rather than its private
+    // dist path. Newer package exports block deep resolution during Next's
+    // server bundle, even though the fallback filesystem path exists.
+    candidates.push(req.resolve('pagedjs/polyfill'))
   } catch {
     // require.resolve unavailable in this context — fall back to cwd paths.
   }
