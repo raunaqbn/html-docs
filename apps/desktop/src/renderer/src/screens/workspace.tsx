@@ -155,7 +155,7 @@ export function Workspace({
         <div className="mb-5 flex items-center justify-between px-1"><span className="text-xl font-semibold tracking-tight">Harness</span><Search size={17} className="text-white/55" /></div>
         <button onClick={() => setMode({ view: 'mission' })} className="mb-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[13px] font-bold text-chrome"><Plus size={16} /> New task</button>
         <nav className="space-y-0.5">
-          {railButton('mission', <Radar size={16} />, 'Agent sessions')}
+          {railButton('mission', <Radar size={16} />, 'Mission Control')}
           {railButton('docs', <FileText size={16} />, 'Project canvas')}
           {railButton('cloud', <Cloud size={16} />, 'Cloud & account')}
           <button title="GitHub pull-request integrations can be added through Plugins." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitPullRequest size={16} /> Pull requests <span className="ml-auto text-[10px]">soon</span></button>
