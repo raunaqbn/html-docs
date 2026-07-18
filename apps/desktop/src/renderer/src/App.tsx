@@ -11,6 +11,9 @@ type AppState =
 export function App() {
   const [state, setState] = useState<AppState>({ phase: 'booting' })
   const [projects, setProjects] = useState<ProjectRef[]>([])
+  /** A project-scoped launcher survives the vault switch needed to run its
+   * task in that project's working directory. */
+  const [pendingTaskProjectPath, setPendingTaskProjectPath] = useState<string | null>(null)
 
   const openVault = useCallback(async (path: string) => {
     const vault = await window.htmldocs.vault.open(path)
@@ -74,6 +77,12 @@ export function App() {
       docs={state.docs}
       projects={projects}
       onOpenProject={openVault}
+      pendingTaskProjectPath={pendingTaskProjectPath}
+      onStartProjectTask={async (path) => {
+        setPendingTaskProjectPath(path)
+        if (path !== state.vault.path) await openVault(path)
+      }}
+      onPendingTaskHandled={() => setPendingTaskProjectPath(null)}
       onSwitchVault={async () => {
         const path = await window.htmldocs.vault.pick()
         if (path) await openVault(path)
