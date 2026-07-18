@@ -24,9 +24,15 @@ import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
-/** Agent identity attributed to a version captured via the API. */
+/** Identity attributed to a version captured via the API. */
 export interface ApiVersionAuthor {
   name: string
+  /** Credential owner's user id — recorded as created_by for user actors. */
+  userId?: string | null
+  /** 'user' = human persona (device session): the version is recorded as
+   *  the account's own (author_type 'human', created_by set) instead of
+   *  as an agent. Defaults to 'agent'. */
+  type?: 'agent' | 'user'
 }
 
 /** List a document's versions, newest first. */
@@ -136,6 +142,13 @@ export async function createVersionAdmin(
 
   const trimmedName = opts.name?.trim() || null
   const agentName = opts.author.name
+  const isUserActor = opts.author.type === 'user'
+  // For the immediate response: resolve the human display name when the
+  // row belongs to the acting user (list reads resolve via the users table).
+  const humanNameFor = (row: { created_by: string | null }) =>
+    isUserActor && row.created_by && row.created_by === opts.author.userId
+      ? opts.author.name
+      : undefined
 
   const { data: latestRows } = await admin
     .from('document_versions')
@@ -165,9 +178,12 @@ export async function createVersionAdmin(
         .eq('id', latest.id)
         .select('*')
         .single()
-      if (renamed) return toDocumentVersion(renamed)
+      if (renamed) return toDocumentVersion(renamed, humanNameFor(renamed))
     }
-    return toDocumentVersion({ ...latest, document_id: documentId })
+    return toDocumentVersion(
+      { ...latest, document_id: documentId },
+      humanNameFor(latest),
+    )
   }
 
   const nextVersion = (latest?.version_number || 0) + 1
@@ -191,9 +207,11 @@ export async function createVersionAdmin(
       version_number: nextVersion,
       name: trimmedName,
       snapshot,
-      created_by: null,
-      author_type: 'agent',
-      agent_name: agentName,
+      // A user actor (device session) records the version as the account's
+      // own; an agent actor keeps the distinct agent identity.
+      created_by: isUserActor ? (opts.author.userId ?? null) : null,
+      author_type: isUserActor ? 'human' : 'agent',
+      agent_name: isUserActor ? null : agentName,
     },
     ['name', 'author_type', 'agent_name'],
   )
@@ -213,7 +231,7 @@ export async function createVersionAdmin(
       console.error('[versions-api-ops] prune error:', e),
     )
   }
-  return toDocumentVersion(created)
+  return toDocumentVersion(created, humanNameFor(created))
 }
 
 /**
@@ -282,18 +300,23 @@ export async function restoreVersionAdmin(
   return true
 }
 
-/** Shape a raw version row into the UI `DocumentVersion`. */
-function toDocumentVersion(row: {
-  id: string
-  document_id: string
-  version_number: number
-  name: string | null
-  snapshot: VersionSnapshot
-  created_by: string | null
-  created_at: string
-  author_type: 'human' | 'agent' | null
-  agent_name: string | null
-}): DocumentVersion {
+/** Shape a raw version row into the UI `DocumentVersion`. `humanName` is
+ *  an already-resolved display name for a human-authored row (list reads
+ *  resolve it from the users table instead). */
+function toDocumentVersion(
+  row: {
+    id: string
+    document_id: string
+    version_number: number
+    name: string | null
+    snapshot: VersionSnapshot
+    created_by: string | null
+    created_at: string
+    author_type: 'human' | 'agent' | null
+    agent_name: string | null
+  },
+  humanName?: string,
+): DocumentVersion {
   const authorType: 'human' | 'agent' = row.author_type === 'agent' ? 'agent' : 'human'
   return {
     id: row.id,
@@ -305,6 +328,7 @@ function toDocumentVersion(row: {
     created_at: row.created_at,
     author_type: authorType,
     agent_name: row.agent_name ?? null,
-    created_by_name: authorType === 'agent' ? row.agent_name || 'Agent' : 'Anonymous',
+    created_by_name:
+      authorType === 'agent' ? row.agent_name || 'Agent' : humanName ?? 'Anonymous',
   }
 }

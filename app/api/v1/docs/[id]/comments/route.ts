@@ -6,6 +6,7 @@ import {
   type CreateCommentInput,
 } from '@/lib/comments-api-ops'
 import { guardDocRequest, jsonError } from '../../../_helpers'
+import { apiActor } from '../../../_auth'
 
 /**
  * Comments on a document.
@@ -60,7 +61,7 @@ export async function POST(
     const { id } = await params
     const guard = await guardDocRequest(req, id, 'write')
     if ('error' in guard) return guard.error
-    const { admin, agentName, userId } = guard.ctx
+    const { admin } = guard.ctx
 
     let body: Record<string, unknown>
     try {
@@ -107,10 +108,7 @@ export async function POST(
         typeof body.anchor_offset === 'number' ? body.anchor_offset : null,
     }
 
-    const comment = await createCommentAdmin(admin, id, input, {
-      name: agentName,
-      userId,
-    })
+    const comment = await createCommentAdmin(admin, id, input, apiActor(guard.ctx))
     if (!comment) return jsonError(500, 'Failed to create comment.')
 
     // Surface the new comment to human viewers of either doc route.

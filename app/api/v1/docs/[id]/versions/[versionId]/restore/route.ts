@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { restoreVersionAdmin } from '@/lib/versions-api-ops'
 import { guardDocRequest, jsonError } from '../../../../../_helpers'
+import { apiActor } from '../../../../../_auth'
 
 /**
  * Restore a document to a previous version.
@@ -21,9 +22,9 @@ export async function POST(
     const { id, versionId } = await params
     const guard = await guardDocRequest(req, id, 'write')
     if ('error' in guard) return guard.error
-    const { admin, agentName } = guard.ctx
+    const { admin } = guard.ctx
 
-    const ok = await restoreVersionAdmin(admin, id, versionId, { name: agentName })
+    const ok = await restoreVersionAdmin(admin, id, versionId, apiActor(guard.ctx))
     if (!ok) {
       return jsonError(404, 'Version not found for this document.')
     }
