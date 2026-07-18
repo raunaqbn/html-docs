@@ -409,7 +409,7 @@ export function SessionDetail({
           id: 'brief',
           kind: 'plan',
           label: 'Brief',
-          html: buildConversationHtml(mirror.title ?? session.title, mirror.messages),
+          html: buildConversationHtml(mirror.title ?? session.title, mirror.messages, isDark),
         })
       }
       // Results: synthesized like app sessions get (theme-aware, tiles,
@@ -474,7 +474,7 @@ export function SessionDetail({
         id: 'brief',
         kind: 'plan',
         label: 'Brief',
-        html: buildConversationHtml(docTitle ?? appSession.title, appSession.messages),
+        html: buildConversationHtml(docTitle ?? appSession.title, appSession.messages, isDark),
       })
     }
     for (const a of ledger) {
@@ -555,14 +555,21 @@ export function SessionDetail({
       const current = planTabs.at(-1)
       if (current) return current.id
     }
-    const canvas = tabs.find((t) => t.label === 'Canvas')
-    if (canvas) return canvas.id
     const brief = tabs.find((t) => t.id === 'brief')
     if (brief) return brief.id
+    const canvas = tabs.find((t) => t.label === 'Canvas')
+    if (canvas) return canvas.id
     return tabs[0].id
   }, [tabs, isTerminal, appSession])
   // If the user picked a tab that no longer exists, fall back to the default.
-  const activeTab = tabs?.some((t) => t.id === pickedTab) ? pickedTab! : defaultTab
+  const hasFormalPlan = tabs?.some((t) => t.kind === 'plan' && t.id !== 'brief') ?? false
+  const briefTab = tabs?.find((t) => t.id === 'brief')
+  const activeTab =
+    !hasManualTabChoice && !hasFormalPlan && briefTab
+      ? briefTab.id
+      : tabs?.some((t) => t.id === pickedTab)
+        ? pickedTab!
+        : defaultTab
 
   // Artifact focus follows the lifecycle until the person deliberately picks
   // a different surface: plans open on review, live work opens Status, and a

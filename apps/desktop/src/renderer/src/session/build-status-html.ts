@@ -130,20 +130,40 @@ export function markdownToDocHtml(md: string, eyebrow = 'Plan'): string {
 export function buildConversationHtml(
   title: string,
   messages: Array<{ role: string; text: string }>,
+  dark = false,
 ): string {
+  const T = dark
+    ? { bg: '#191916', card: '#22211c', ink: '#f0eee6', text: '#c9c6ba', dim: '#8f8c81', line: '#35342d', accent: '#ffd84d', accentSoft: '#3a371f', user: '#7fbf95', userSoft: 'rgba(127,191,149,.13)' }
+    : { bg: '#fff', card: '#faf8f3', ink: '#1e1b16', text: '#4a4540', dim: '#8a857c', line: '#e8e3d8', accent: '#9a7d00', accentSoft: '#f4efc0', user: '#3b8456', userSoft: 'rgba(59,132,86,.10)' }
+  const escText = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const inline = (s: string) =>
+    escText(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  const prose = (text: string) =>
+    text
+      .trim()
+      .split(/\n{2,}/)
+      .map((paragraph) => `<p>${inline(paragraph).replace(/\n/g, '<br>')}</p>`)
+      .join('')
   const visible = messages.filter(
     (message) => message.text.trim() && message.role !== 'tool' && message.role !== 'system',
   )
-  const transcript = visible
-    .map((message) => {
-      const heading = message.role === 'user' ? 'Your request' : 'Agent explanation'
-      return `## ${heading}\n\n${message.text.trim()}`
-    })
-    .join('\n\n---\n\n')
-  return markdownToDocHtml(
-    `# ${title}\n\n${transcript || 'The task brief will appear here when the conversation starts.'}`,
-    'Task brief · conversation',
-  )
+  const firstRequest = visible.find((message) => message.role === 'user')?.text ?? ''
+  const transcript = visible.length
+    ? visible
+        .map((message, index) => {
+          const user = message.role === 'user'
+          return `<article class="message ${user ? 'request' : 'explanation'}" style="animation-delay:${120 * index}ms">
+            <div class="meta"><span class="dot"></span>${user ? 'Your request' : 'Agent explanation'}</div>
+            <div class="copy">${prose(message.text)}</div>
+          </article>`
+        })
+        .join('')
+    : '<p class="empty">The task brief will appear here when the conversation starts.</p>'
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    :root{color-scheme:${dark ? 'dark' : 'light'}}*{box-sizing:border-box}body{margin:0;background:${T.bg};color:${T.text};font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.65;padding:38px 46px 64px}.wrap{max-width:820px}.eyebrow{margin:0 0 12px;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:${T.accent}}h1{margin:0;color:${T.ink};font:400 34px/1.14 Georgia,serif}.lede{margin:13px 0 0;color:${T.dim};font-size:14px}.map{margin:28px 0 32px;padding:20px;border:1px solid ${T.line};border-radius:14px;background:${T.card}}.map-label{margin:0 0 12px;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:${T.dim}}svg{display:block;width:100%;max-width:700px;margin:auto}.node{opacity:0;transform-origin:center;animation:pop .5s cubic-bezier(.2,.75,.3,1) forwards}.flow{stroke-dasharray:8 7;animation:dash 1.2s linear infinite}.message{opacity:0;animation:rise .45s ease-out forwards;margin:0 0 16px;border:1px solid ${T.line};border-radius:12px;overflow:hidden;background:${T.card}}.message.request{border-left:3px solid ${T.user};background:${T.userSoft}}.message.explanation{border-left:3px solid ${T.accent}}.meta{display:flex;gap:8px;align-items:center;padding:10px 15px;border-bottom:1px solid ${T.line};font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:${T.dim}}.dot{width:7px;height:7px;border-radius:50%;background:${T.accent}}.request .dot{background:${T.user}}.copy{padding:14px 16px}.copy p{margin:0 0 11px}.copy p:last-child{margin-bottom:0}.copy strong{color:${T.ink}}code{padding:1px 4px;border-radius:4px;background:${T.accentSoft};color:${T.ink};font:12px ui-monospace,monospace}.empty{padding:26px;border:1px dashed ${T.line};border-radius:10px;color:${T.dim};font-style:italic}@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}@keyframes dash{to{stroke-dashoffset:-30}}@media(prefers-reduced-motion:reduce){.node,.message{animation-duration:.01ms;opacity:1}.flow{animation:none}}</style></head><body><main class="wrap"><p class="eyebrow">Task brief · full conversation</p><h1>${escText(title)}</h1><p class="lede">Read the request, the agent’s reasoning, and the next decision in one place.</p><section class="map"><p class="map-label">Conversation map</p><svg viewBox="0 0 700 150" role="img" aria-label="Request flows through agent explanation to the next decision"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${T.dim}"/></marker></defs><line class="flow" x1="190" y1="75" x2="275" y2="75" stroke="${T.accent}" stroke-width="2" marker-end="url(#arrow)"/><line class="flow" x1="425" y1="75" x2="510" y2="75" stroke="${T.accent}" stroke-width="2" marker-end="url(#arrow)"/><g class="node" style="animation-delay:.05s"><rect x="20" y="39" width="168" height="72" rx="12" fill="${T.userSoft}" stroke="${T.user}"/><text x="104" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="${T.ink}">Your request</text><text x="104" y="91" text-anchor="middle" font-size="11" fill="${T.dim}">${escText(firstRequest.slice(0, 26) || 'Task context')}</text></g><g class="node" style="animation-delay:.2s"><rect x="278" y="39" width="146" height="72" rx="12" fill="${T.accentSoft}" stroke="${T.accent}"/><text x="351" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="${T.ink}">Agent reasoning</text><text x="351" y="91" text-anchor="middle" font-size="11" fill="${T.dim}">Context + options</text></g><g class="node" style="animation-delay:.35s"><rect x="512" y="39" width="168" height="72" rx="12" fill="${T.card}" stroke="${T.line}"/><text x="596" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="${T.ink}">Next decision</text><text x="596" y="91" text-anchor="middle" font-size="11" fill="${T.dim}">Reply or draft plan</text></g></svg></section>${transcript}</main></body></html>`
 }
 
 const PHASE_LABEL: Record<StatusPhase, string> = {
