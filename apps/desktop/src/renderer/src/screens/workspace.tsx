@@ -47,6 +47,8 @@ export function Workspace({
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [debugStageHtml, setDebugStageHtml] = useState<string | null>(null)
   const [recentSessions, setRecentSessions] = useState<SessionSummary[]>([])
+  /** null = cross-project Mission Control; a path = that project's tasks. */
+  const [projectScope, setProjectScope] = useState<string | null>(null)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -126,7 +128,10 @@ export function Workspace({
     return (
       <button
         title={label}
-        onClick={() => setMode({ view } as Mode)}
+        onClick={() => {
+          if (view === 'mission') setProjectScope(null)
+          setMode({ view } as Mode)
+        }}
         className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
           active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/7 hover:text-white'
         }`}
@@ -160,7 +165,6 @@ export function Workspace({
         <button onClick={() => setMode({ view: 'mission' })} className="mb-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[13px] font-bold text-chrome"><Plus size={16} /> New task</button>
         <nav className="space-y-0.5">
           {railButton('mission', <Radar size={16} />, 'Mission Control')}
-          {railButton('docs', <FileText size={16} />, 'Project canvas')}
           {railButton('cloud', <Cloud size={16} />, 'Cloud & account')}
           <button title="GitHub pull-request integrations can be added through Plugins." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitPullRequest size={16} /> Pull requests <span className="ml-auto text-[10px]">soon</span></button>
           <button title="Scheduled agent runs will appear here." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Clock3 size={16} /> Scheduled <span className="ml-auto text-[10px]">soon</span></button>
@@ -168,9 +172,9 @@ export function Workspace({
         </nav>
         <div className="mt-7 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40"><span>Projects</span><button title="Add project" onClick={onSwitchVault} className="text-white/65 hover:text-white"><Plus size={14} /></button></div>
         <div className="mt-1 space-y-0.5">
-          {projects.map((project) => <button key={project.path} onClick={() => { if (project.path === vault.path) setMode({ view: 'docs' }); else void onOpenProject(project.path) }} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium ${project.path === vault.path ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/7 hover:text-white'}`}><FolderSync size={16} /><span className="truncate">{project.name}</span>{project.path === vault.path && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-citron" />}</button>)}
+          {projects.map((project) => <button key={project.path} onClick={() => { setProjectScope(project.path); setMode({ view: 'mission' }); if (project.path !== vault.path) void onOpenProject(project.path) }} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium ${projectScope === project.path ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/7 hover:text-white'}`}><FolderSync size={16} /><span className="truncate">{project.name}</span>{project.path === vault.path && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-citron" />}</button>)}
         </div>
-        <div className="mt-5 px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">{vaultName} tasks</div>
+        <div className="mt-5 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40"><span>{vaultName} tasks</span><button title="Open project files" onClick={() => setMode({ view: 'docs' })} className="text-white/55 hover:text-white"><FileText size={13} /></button></div>
         <div className="mt-1 min-h-0 flex-1 overflow-y-auto">
           {recentSessions.length === 0 ? <p className="px-2 py-3 text-xs text-white/35">No sessions yet</p> : recentSessions.slice(0, 9).map((session) => <button key={session.localId} onClick={() => setMode({ view: 'session', session: toFleetCard(session) })} className={`mb-0.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${mode.view === 'session' && mode.session.localId === session.localId ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/7 hover:text-white'}`}><Bot size={14} className={session.busy ? 'text-citron' : 'text-white/40'} /><span className="truncate">{session.title}</span>{session.busy && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-moss" />}</button>)}
         </div>
@@ -265,6 +269,8 @@ export function Workspace({
           <MissionControl
             vaultName={vaultName}
             projects={projects}
+            projectScope={projectScope}
+            onShowAllProjects={() => setProjectScope(null)}
             onOpenSession={(session) => setMode({ view: 'session', session })}
           />
         )}
