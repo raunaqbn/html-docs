@@ -8,6 +8,7 @@ export const USAGE = {
   service: 'HTML Docs Collaboration API',
   version: 'v1',
   base_url: '/api/v1',
+  discovery_url: '/api/v1/help',
   description:
     'HTML Docs collaboration API — lets agents create, read, edit, comment ' +
     'on, and version documents alongside human collaborators.',
