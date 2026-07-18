@@ -548,7 +548,7 @@ export function buildStatusHtml(opts: {
       <path d="M51 83 H388" fill="none" stroke="${P.hair}" stroke-width="2" stroke-dasharray="5 7"/>
       <path d="M51 83 H388" fill="none" stroke="url(#route)" stroke-width="4" pathLength="100" stroke-dasharray="${Math.max(6, pct)} 100" stroke-linecap="round"/>
       <g class="orbit orbit-a"><circle cx="82" cy="83" r="25" fill="${doneN ? P.greenSoft : P.soft}" stroke="${doneN ? P.green : P.hair}" stroke-width="2"/><text x="82" y="89" text-anchor="middle" fill="${doneN ? P.green : P.dim}" font-size="18" font-weight="700">${doneN || '—'}</text></g>
-      <g class="orbit orbit-b"><circle cx="221" cy="83" r="31" fill="${P.accentSoft}" stroke="${P.accent}" stroke-width="2"/><path d="M207 83h28M221 69v28" stroke="${P.accent}" stroke-width="2" stroke-linecap="round"/><circle class="traveler" cx="221" cy="83" r="5" fill="${P.accent}" filter="url(#glow)"/></g>
+      <g class="orbit orbit-b"><circle cx="221" cy="83" r="31" fill="${P.accentSoft}" stroke="${P.accent}" stroke-width="2"/><path d="M207 83h28M221 69v28" stroke="${P.accent}" stroke-width="2" stroke-linecap="round"/></g>
       <g class="orbit orbit-c"><circle cx="380" cy="83" r="25" fill="${P.soft}" stroke="${P.hair}" stroke-width="2"/><text x="380" y="89" text-anchor="middle" fill="${P.dim}" font-size="18" font-weight="700">${total ? remainingN : '…'}</text></g>
       <text x="82" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">DONE</text><text x="221" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">NOW</text><text x="380" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">NEXT</text>
     </svg>
@@ -630,8 +630,8 @@ export function buildStatusHtml(opts: {
     margin:19px 0 20px;padding:17px 18px;border:1px solid ${P.hair};border-radius:14px;background:linear-gradient(115deg,${P.soft},${P.bg})}
   .scene-copy{display:flex;z-index:1;flex-direction:column;gap:2px;min-width:105px}.scene-kicker{font-size:9.5px;font-weight:700;
     letter-spacing:.14em;text-transform:uppercase;color:${P.dim}}.scene-copy strong{font-family:Georgia,serif;font-size:22px;color:${P.ink};font-weight:400;text-transform:capitalize}.scene-copy span:last-child{font-size:11px;color:${P.dim}}
-  .scene svg{width:min(61%,440px);min-width:230px;overflow:visible}.orbit{transform-origin:center;animation:orbit 4.5s ease-in-out infinite}.orbit-b{animation-delay:-1.5s}.orbit-c{animation-delay:-3s}.traveler{animation:travel 2.4s ease-in-out infinite}
-  @keyframes orbit{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes travel{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.65)}}
+  .scene svg{width:min(61%,440px);min-width:230px;overflow:visible}.orbit{transform-origin:center;animation:orbit 4.5s ease-in-out infinite}.orbit-b{animation-delay:-1.5s}.orbit-c{animation-delay:-3s}
+  @keyframes orbit{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
   .bar{height:9px;border-radius:6px;background:${P.soft};border:1px solid ${P.hair};overflow:hidden;max-width:420px}
   .bar .fill{display:block;height:100%;background:linear-gradient(90deg,${P.green},${P.accent});border-radius:6px}
   .bar .fill.hot{background:repeating-linear-gradient(-45deg,${P.accent},${P.accent} 8px,${P.green} 8px,${P.green} 16px);

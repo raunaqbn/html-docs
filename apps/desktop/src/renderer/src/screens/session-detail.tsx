@@ -50,6 +50,24 @@ const PLAN_LOADING_HTML = `<!doctype html><html><head><style>
   <div class="sk" style="width:70%;height:13px"></div>
 </body></html>`
 
+/** Convert a copied/pasted or chat-sized prompt into a title that scans in a
+ * canvas tab. The full request stays in the Goal block below it. */
+function conciseTaskTitle(raw: string): string {
+  const clean = raw
+    .replace(/\[[^\]]{0,80}\]/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^draft the plan for:\s*/i, '')
+    .trim()
+  if (/\b(overall|comprehensive) plan\b.*\b(documents?|articles?|content)\b/i.test(clean)) {
+    return 'Create document strategy'
+  }
+  if (/\bplan\b.*\bworkspace[- ]read\b/i.test(clean)) return 'Plan workspace-read feature'
+  if (/\bplan\b.*\b(codex|harness)\b/i.test(clean)) return 'Plan harness integration'
+  const sentence = clean.split(/[.!?]/)[0]?.trim() || 'Task overview'
+  return sentence.length > 58 ? `${sentence.slice(0, 55).trimEnd()}…` : sentence
+}
+
 /** A terminal agent often proposes a detailed plan in its reply before it
  * writes todos or a formal plans/ artifact. Treat that as a first-class plan
  * instead of making people hunt through the conversation rail for it. */
@@ -260,7 +278,8 @@ export function SessionDetail({
       return null
     }
   }, [stageDocHtml])
-  const title = docTitle ?? mirror?.title ?? appSession?.title ?? session.title
+  const rawTitle = docTitle ?? mirror?.title ?? appSession?.title ?? session.title
+  const title = conciseTaskTitle(rawTitle)
   // Terminal sessions are "working" when the transcript's last message shows an
   // in-progress turn — not merely because the file was touched recently. The
   // mtime is only a staleness backstop: a session killed mid-tool would keep
@@ -415,7 +434,7 @@ export function SessionDetail({
 
     if (isTerminal) {
       if (!mirror) return undefined
-      const out: StageTab[] = [statusTab(mirror.title ?? session.title)]
+      const out: StageTab[] = [statusTab(title)]
       // Hook-written HTML (exact cloud-canvas fragment) is the richest plan/
       // deliverable; else render the transcript's plan-mode markdown.
       if (stage?.html && stage.source !== 'debrief') {
@@ -510,7 +529,7 @@ export function SessionDetail({
     }
 
     if (!appSession) return undefined
-    const out: StageTab[] = [statusTab(docTitle ?? appSession.title)]
+    const out: StageTab[] = [statusTab(title)]
     // Tabs derive 1:1 from the artifact ledger. Labels come from each row's
     // ROLE (a plan is a Plan for any session kind — never a fallback chain);
     // rounds number the plans when there's more than one. A doc whose HTML
@@ -593,6 +612,7 @@ export function SessionDetail({
     isTerminal,
     mirror,
     session.title,
+    title,
     stage,
     appSession,
     docTitle,
