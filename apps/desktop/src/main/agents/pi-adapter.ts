@@ -76,7 +76,7 @@ export const piAdapter: AgentAdapter = {
     if (opts.systemPromptAppend) args.push('--append-system-prompt', opts.systemPromptAppend)
     // Pi has no interactive approval prompt in RPC mode. Its explicit tool
     // allowlist gives Ask/plan sessions a genuinely read-only surface.
-    if (opts.permissionMode === 'plan' || opts.disallowedTools?.length) {
+    if (opts.permissionMode === 'plan' || opts.permissionMode === 'default' || opts.disallowedTools?.length) {
       args.push('--tools', READ_ONLY_TOOLS.join(','))
     }
 

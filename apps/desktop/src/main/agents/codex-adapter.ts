@@ -5,7 +5,7 @@
  */
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -13,10 +13,12 @@ import type { AgentAdapter, AgentEvent, AgentImageInput, AgentProcess, AgentStar
 import { createNdjsonParser } from './ndjson'
 
 function findCodexBinary(): string {
-  // GUI-launched Electron apps do not receive a shell's PATH. The packaged
-  // Codex app location covers the local desktop install; an override keeps
-  // this usable for homebrew/npm installations and tests.
-  return process.env.HTMLDOCS_CODEX_BIN || 'codex'
+  if (process.env.HTMLDOCS_CODEX_BIN) return process.env.HTMLDOCS_CODEX_BIN
+  // Prefer the standalone CLI bundled with the ChatGPT desktop app. A global
+  // `codex` may be a stale pnpm shim whose absolute target no longer exists;
+  // the shim then fails before the agent can emit a useful event.
+  const desktopCli = '/Applications/ChatGPT.app/Contents/Resources/codex'
+  return existsSync(desktopCli) ? desktopCli : 'codex'
 }
 
 const EXTRA_PATH = '/opt/homebrew/bin:/usr/local/bin:/Applications/ChatGPT.app/Contents/Resources'
@@ -85,7 +87,9 @@ export const codexAdapter: AgentAdapter = {
         if (opts.model) args.push('--model', opts.model)
         for (const file of imagePaths) args.push('--image', file)
         // Closest supported equivalents for the desktop's permission modes.
-        if (!isResume && opts.permissionMode === 'plan') args.push('--sandbox', 'read-only')
+        if (!isResume && (opts.permissionMode === 'plan' || opts.permissionMode === 'default' || opts.disallowedTools?.length)) {
+          args.push('--sandbox', 'read-only')
+        }
         else if (!isResume && opts.permissionMode === 'bypassPermissions') {
           args.push('--dangerously-bypass-approvals-and-sandbox')
         } else if (!isResume) args.push('--sandbox', 'workspace-write')

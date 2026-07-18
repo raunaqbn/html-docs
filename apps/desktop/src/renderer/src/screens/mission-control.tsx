@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, TerminalSquare, Bot, Pencil, Sparkles, Trash2 } from 'lucide-react'
-import type { AiProviderConfig, FleetSessionSummary, ProjectRef, ProjectTaskSummary, SessionSummary } from '../../../shared/ipc-contract'
+import type { AgentPermissionMode, AiProviderConfig, FleetSessionSummary, ProjectRef, ProjectTaskSummary, SessionSummary } from '../../../shared/ipc-contract'
 
 /** Boundary between Recent and Idle: not-working sessions older than this
  *  land in the Idle view. */
@@ -62,23 +62,39 @@ function timeAgo(ms: number): string {
 
 type OriginTab = 'all' | 'app' | 'terminal'
 
-/** Models offered for new sessions — passed to `claude --model` (accepts
- *  aliases). null = the CLI's configured default. */
-const MODELS: Array<{ value: string | null; label: string }> = [
-  { value: null, label: 'Default model' },
-  { value: 'opus', label: 'Opus' },
-  { value: 'sonnet', label: 'Sonnet' },
-  { value: 'haiku', label: 'Haiku' },
-]
+type LocalAgent = 'claude' | 'codex' | 'pi'
 
-/** Permission surface for a session (→ CLI flags). In headless `claude -p`,
- *  'default' blocks all edits, so the meaningful choices are auto-accept vs
- *  skip-everything. */
-type Perm = 'acceptEdits' | 'bypassPermissions'
-const PERMS: Array<{ value: Perm; label: string }> = [
-  { value: 'acceptEdits', label: 'Auto-accept edits' },
-  { value: 'bypassPermissions', label: 'Skip all permissions ⚠' },
-]
+/** Model suggestions remain editable: Codex accepts account-specific model
+ * names, and Pi's available models come from the user's configured providers. */
+const MODEL_SUGGESTIONS: Record<LocalAgent, string[]> = {
+  claude: ['opus', 'sonnet', 'haiku'],
+  codex: [],
+  pi: [],
+}
+
+const MODEL_PLACEHOLDER: Record<LocalAgent, string> = {
+  claude: 'Default Claude model',
+  codex: 'Default Codex model',
+  pi: 'Default Pi model',
+}
+
+const PERMISSIONS: Record<LocalAgent, Array<{ value: AgentPermissionMode; label: string }>> = {
+  claude: [
+    { value: 'default', label: 'Ask before edits' },
+    { value: 'acceptEdits', label: 'Auto-accept edits' },
+    { value: 'bypassPermissions', label: 'Skip all permissions ⚠' },
+  ],
+  codex: [
+    { value: 'default', label: 'Read-only' },
+    { value: 'acceptEdits', label: 'Workspace write' },
+    { value: 'bypassPermissions', label: 'Full access ⚠' },
+  ],
+  pi: [
+    { value: 'default', label: 'Read-only' },
+    { value: 'acceptEdits', label: 'Workspace tools' },
+    { value: 'bypassPermissions', label: 'All Pi tools ⚠' },
+  ],
+}
 
 /** How a session launches. Plan-first gates execution behind an approvable
  *  plan doc; Direct executes immediately; Ask is read-only exploration. */
@@ -117,7 +133,7 @@ export function MissionControl({
   const [pickedStatus, setPickedStatus] = useState<StatusTab | null>(null)
   const [starting, setStarting] = useState(false)
   const [model, setModel] = useState<string | null>(null)
-  const [perm, setPerm] = useState<Perm>('acceptEdits')
+  const [perm, setPerm] = useState<AgentPermissionMode>('acceptEdits')
   const [launchMode, setLaunchMode] = useState<LaunchMode>('plan')
   /** null = form closed; string = the goal being typed. */
   const [planGoal, setPlanGoal] = useState<string | null>(null)
@@ -127,6 +143,10 @@ export function MissionControl({
   const [provider, setProvider] = useState<AiProviderConfig | null>(null)
   const [agentChoice, setAgentChoice] = useState<'claude' | 'codex' | 'pi' | 'openai-compatible'>('claude')
   const [projectTasks, setProjectTasks] = useState<ProjectTaskSummary[]>([])
+  const isLocalAgent = agentChoice !== 'openai-compatible'
+  const localAgent = isLocalAgent ? agentChoice : null
+  const modelSuggestions = localAgent ? MODEL_SUGGESTIONS[localAgent] : []
+  const permissionOptions = localAgent ? PERMISSIONS[localAgent] : []
 
   const commitRename = (key: string) => {
     setRenamingKey(null)
@@ -278,7 +298,13 @@ export function MissionControl({
             <Sparkles size={12} /> New session
           </button>
           <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${provider?.id === 'openai-compatible' ? 'bg-clay-soft text-clay' : 'bg-moss-soft text-moss'}`}>
-            {agentChoice === 'openai-compatible' ? `API · ${provider?.model ?? 'configure'}` : 'Claude Code'}
+            {agentChoice === 'openai-compatible'
+              ? `API · ${provider?.model ?? 'configure'}`
+              : agentChoice === 'codex'
+                ? 'Codex'
+                : agentChoice === 'pi'
+                  ? 'Pi'
+                  : 'Claude Code'}
           </span>
           <div className="mx-1 h-5 w-px bg-hairline" />
           <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-card p-0.5">
@@ -293,7 +319,7 @@ export function MissionControl({
         {planGoal !== null && (
           <div className="mt-3 rounded-lg border border-hairline bg-card p-3 shadow-[0_2px_12px_rgba(30,27,22,0.05)]">
             <div className="mb-2 flex items-center gap-1">
-              {(agentChoice === 'openai-compatible' ? LAUNCH_MODES.filter((m) => m.value !== 'plan') : LAUNCH_MODES).map((m) => (
+              {(agentChoice === 'claude' ? LAUNCH_MODES : LAUNCH_MODES.filter((m) => m.value !== 'plan')).map((m) => (
                 <button
                   key={m.value}
                   title={m.hint}
@@ -337,6 +363,8 @@ export function MissionControl({
                 onChange={(e) => {
                   const next = e.target.value as 'claude' | 'codex' | 'pi' | 'openai-compatible'
                   setAgentChoice(next)
+                  setModel(null)
+                  setPerm(next === 'codex' || next === 'pi' ? 'default' : 'acceptEdits')
                   if (next !== 'claude' && launchMode === 'plan') setLaunchMode('direct')
                 }}
                 title="Agent for this task"
@@ -347,34 +375,35 @@ export function MissionControl({
                 <option value="pi">Pi · local tools</option>
                 <option value="openai-compatible">{`API provider · ${provider?.model ?? 'configure'}`}</option>
               </select>
-              <select
-                value={model ?? ''}
-                onChange={(e) => setModel(e.target.value || null)}
-                title="Model for this plan"
-                className="rounded-md border border-hairline bg-card px-2 py-1 text-[11px] font-medium text-ink-2 outline-none"
-              >
-                {MODELS.map((m) => (
-                  <option key={m.label} value={m.value ?? ''}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={perm}
-                onChange={(e) => setPerm(e.target.value as Perm)}
-                title="Permission mode — how the agent is allowed to act. Skip-all runs with no gates (dangerous)."
-                className={`rounded-md border bg-card px-2 py-1 text-[11px] font-medium outline-none ${
-                  perm === 'bypassPermissions'
-                    ? 'border-clay/50 text-clay'
-                    : 'border-hairline text-ink-2'
-                }`}
-              >
-                {PERMS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
+              {agentChoice === 'openai-compatible' ? (
+                <span className="rounded-md border border-hairline bg-surface px-2 py-1 text-[11px] text-ink-3">
+                  {provider?.model ?? 'Configure API model'} · no local tools
+                </span>
+              ) : (
+                <>
+                  <input
+                    value={model ?? ''}
+                    onChange={(e) => setModel(e.target.value || null)}
+                    list="agent-model-suggestions"
+                    placeholder={MODEL_PLACEHOLDER[localAgent!]}
+                    title="Optional model override. Leave blank to use the agent's configured default."
+                    className="w-40 rounded-md border border-hairline bg-card px-2 py-1 text-[11px] font-medium text-ink-2 outline-none placeholder:text-ink-3"
+                  />
+                  <datalist id="agent-model-suggestions">
+                    {modelSuggestions.map((value) => <option key={value} value={value} />)}
+                  </datalist>
+                  <select
+                    value={perm}
+                    onChange={(e) => setPerm(e.target.value as AgentPermissionMode)}
+                    title="Permission mode for this agent."
+                    className={`rounded-md border bg-card px-2 py-1 text-[11px] font-medium outline-none ${
+                      perm === 'bypassPermissions' ? 'border-clay/50 text-clay' : 'border-hairline text-ink-2'
+                    }`}
+                  >
+                    {permissionOptions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                  </select>
+                </>
+              )}
               <div className="flex-1" />
               <button
                 onClick={() => setPlanGoal(null)}
