@@ -1,26 +1,160 @@
 /**
- * Codex CLI adapter — skeleton. Codex's `exec --json` emits one JSON event
- * stream per turn and exits, so the process model is per-turn rather than
- * long-lived; resume goes through `codex exec resume <id>`. Untested on
- * this machine (no codex install) — detect() gates it in the UI.
+ * Codex CLI adapter. Unlike Claude's stream-json mode, `codex exec --json`
+ * runs one turn per process. A session is continued with `codex exec resume
+ * <thread-id>`, so this adapter owns a short-lived child for each `send`.
  */
 
-import { execFile } from 'node:child_process'
-import type { AgentAdapter, AgentProcess, AgentStartOpts } from './types'
+import { execFile, spawn, type ChildProcess } from 'node:child_process'
+import { promises as fs } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+import type { AgentAdapter, AgentEvent, AgentImageInput, AgentProcess, AgentStartOpts } from './types'
+import { createNdjsonParser } from './ndjson'
+
+function findCodexBinary(): string {
+  // GUI-launched Electron apps do not receive a shell's PATH. The packaged
+  // Codex app location covers the local desktop install; an override keeps
+  // this usable for homebrew/npm installations and tests.
+  return process.env.HTMLDOCS_CODEX_BIN || 'codex'
+}
+
+const EXTRA_PATH = '/opt/homebrew/bin:/usr/local/bin:/Applications/ChatGPT.app/Contents/Resources'
 
 export const codexAdapter: AgentAdapter = {
   id: 'codex',
 
   detect() {
     return new Promise((resolve) => {
-      execFile('codex', ['--version'], (err, stdout) => {
-        if (err) resolve({ available: false })
-        else resolve({ available: true, version: stdout.trim() })
-      })
+      execFile(
+        findCodexBinary(),
+        ['--version'],
+        { env: { ...process.env, PATH: `${process.env.PATH}:${EXTRA_PATH}` } },
+        (err, stdout) => {
+          if (err) resolve({ available: false })
+          else resolve({ available: true, version: stdout.trim() })
+        },
+      )
     })
   },
 
-  start(_opts: AgentStartOpts): AgentProcess {
-    throw new Error('Codex adapter not implemented yet — install codex and check back')
+  start(opts: AgentStartOpts): AgentProcess {
+    const listeners = new Set<(e: AgentEvent) => void>()
+    const emit = (e: AgentEvent) => listeners.forEach((cb) => cb(e))
+    let sessionId = opts.resumeSessionId
+    let child: ChildProcess | null = null
+    let killed = false
+
+    return {
+      send(text: string, images?: AgentImageInput[]) {
+        if (child) throw new Error('Codex is still completing the previous turn')
+        void runTurn(text, images ?? [])
+      },
+      interrupt() {
+        child?.kill('SIGINT')
+      },
+      kill() {
+        killed = true
+        child?.kill()
+      },
+      onEvent(cb) {
+        listeners.add(cb)
+        return () => listeners.delete(cb)
+      },
+    }
+
+    async function runTurn(text: string, images: AgentImageInput[]): Promise<void> {
+      const imagePaths: string[] = []
+      try {
+        for (const image of images) {
+          const extension = image.mediaType.split('/')[1] || 'png'
+          const file = path.join(os.tmpdir(), `htmldocs-codex-${randomUUID()}.${extension}`)
+          await fs.writeFile(file, Buffer.from(image.data, 'base64'))
+          imagePaths.push(file)
+        }
+        const prompt = opts.systemPromptAppend
+          ? `${opts.systemPromptAppend}\n\nUser message:\n${text}`
+          : text
+        const isResume = Boolean(sessionId)
+        // `exec resume` intentionally has a smaller option surface: it gets
+        // cwd and sandbox policy from the original thread, so passing the
+        // new-session flags causes Codex to reject the turn before it starts.
+        const args = isResume ? ['exec', 'resume', sessionId!] : ['exec']
+        args.push('--json')
+        if (!isResume) args.push('--cd', opts.cwd)
+        if (opts.model) args.push('--model', opts.model)
+        for (const file of imagePaths) args.push('--image', file)
+        // Closest supported equivalents for the desktop's permission modes.
+        if (!isResume && opts.permissionMode === 'plan') args.push('--sandbox', 'read-only')
+        else if (!isResume && opts.permissionMode === 'bypassPermissions') {
+          args.push('--dangerously-bypass-approvals-and-sandbox')
+        } else if (!isResume) args.push('--sandbox', 'workspace-write')
+        args.push(prompt)
+
+        killed = false
+        const childProcess = spawn(findCodexBinary(), args, {
+          cwd: opts.cwd,
+          env: { ...process.env, PATH: `${process.env.PATH}:${EXTRA_PATH}` },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        child = childProcess
+        let resultText = ''
+        let sawFailure = false
+        let stderr = ''
+        childProcess.stdout.on('data', createNdjsonParser((value) => {
+          const event = value as Record<string, any>
+          if (event.type === 'thread.started' && typeof event.thread_id === 'string') {
+            sessionId = event.thread_id
+            emit({ type: 'session-started', sessionId })
+          } else if (event.type === 'item.completed') {
+            const item = event.item ?? {}
+            if (item.type === 'agent_message' && typeof item.text === 'string') {
+              resultText += item.text
+              emit({ type: 'assistant-message', text: item.text })
+            } else if (item.type === 'command_execution') {
+              emit({
+                type: 'tool-use', toolName: 'Bash', toolUseId: item.id ?? randomUUID(),
+                inputPreview: preview(item.command ?? item), input: item.command ? { command: item.command } : undefined,
+              })
+              emit({ type: 'tool-result', toolUseId: item.id ?? '', isError: item.exit_code != null && item.exit_code !== 0 })
+            }
+          } else if (event.type === 'turn.failed' || event.type === 'error') {
+            sawFailure = true
+            const message = event.error?.message ?? event.message
+            if (typeof message === 'string') emit({ type: 'stderr', text: message })
+          } else if (event.type === 'turn.completed') {
+            emit({ type: 'turn-complete', isError: sawFailure, resultText, sessionId: sessionId ?? '' })
+          }
+        }))
+        childProcess.stderr.on('data', (chunk: Buffer) => {
+          const message = chunk.toString('utf8').trim()
+          if (message) {
+            stderr = `${stderr}\n${message}`.slice(-600)
+            emit({ type: 'stderr', text: message })
+          }
+        })
+        childProcess.on('error', (error: Error) => {
+          emit({ type: 'stderr', text: `spawn error: ${error.message}` })
+        })
+        await new Promise<void>((resolve) => childProcess.on('exit', (code: number | null) => {
+          if (child === childProcess) child = null
+          if (code !== 0 && !killed) {
+            emit({ type: 'turn-complete', isError: true, resultText: stderr, sessionId: sessionId ?? '' })
+          }
+          emit({ type: 'exit', code })
+          resolve()
+        }))
+      } catch (error) {
+        emit({ type: 'stderr', text: error instanceof Error ? error.message : String(error) })
+        emit({ type: 'turn-complete', isError: true, resultText: '', sessionId: sessionId ?? '' })
+      } finally {
+        await Promise.all(imagePaths.map((file) => fs.rm(file, { force: true }).catch(() => undefined)))
+      }
+    }
   },
+}
+
+function preview(input: unknown): string {
+  const text = typeof input === 'string' ? input : JSON.stringify(input)
+  return text.length > 80 ? `${text.slice(0, 77)}…` : text
 }

@@ -11,3 +11,5 @@ allowBuilds:
   electron: true
   esbuild: true
   sharp: false
+  # Required by ESLint's resolver after adding the project lint configuration.
+  unrs-resolver: true
