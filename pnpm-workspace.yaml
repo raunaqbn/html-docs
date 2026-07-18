@@ -12,6 +12,7 @@ allowBuilds:
   electron: true
   es5-ext: false
   esbuild: true
+  koffi: true
   sharp: false
   # Required by ESLint's resolver after adding the project lint configuration.
   unrs-resolver: true
