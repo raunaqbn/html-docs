@@ -543,7 +543,7 @@ function makeBootstrap(readOnly: boolean): string {
       var matchEnd=matchStart+selectedText.length;
       // Wrap each overlapping text-node slice in its own <mark>; adjacent
       // marks render as one continuous highlight. splitText only shortens
-      // the current node, so other entries in `segments` stay valid.
+      // the current node, so other entries in the segments list stay valid.
       for(var s=0;s<segments.length;s++){
         var seg=segments[s];
         if(seg.end<=matchStart)continue;
