@@ -50,6 +50,18 @@ const PLAN_LOADING_HTML = `<!doctype html><html><head><style>
   <div class="sk" style="width:70%;height:13px"></div>
 </body></html>`
 
+/** A terminal agent often proposes a detailed plan in its reply before it
+ * writes todos or a formal plans/ artifact. Treat that as a first-class plan
+ * instead of making people hunt through the conversation rail for it. */
+function proposedPlan(messages: ChatMessageSummary[]): string | null {
+  const text = [...messages].reverse().find((message) => message.role === 'assistant')?.text?.trim()
+  if (!text) return null
+  const hasPlanShape =
+    /\b(plan|phase|approach|implementation)\b/i.test(text) &&
+    (/(^|\n)#{1,3}\s/m.test(text) || /(^|\n)\s*(?:[-*]|\d+\.)\s/m.test(text))
+  return hasPlanShape && text.length >= 180 ? text : null
+}
+
 /**
  * Live session view: stage hero + activity on the left, plan rail / diff /
  * conversation on the right. Terminal sessions feed from the transcript
@@ -404,7 +416,18 @@ export function SessionDetail({
           label: 'Plan',
           html: markdownToDocHtml(mirror.planMarkdown, 'Plan'),
         })
-      } else if (mirror.messages.length > 0) {
+      } else {
+        const proposal = proposedPlan(mirror.messages)
+        if (proposal) {
+          out.push({
+            id: 'agent-plan',
+            kind: 'plan',
+            label: 'Plan',
+            html: markdownToDocHtml(proposal, 'Agent-proposed plan · ready to review'),
+          })
+        }
+      }
+      if (mirror.messages.length > 0) {
         out.push({
           id: 'brief',
           kind: 'plan',
@@ -477,6 +500,15 @@ export function SessionDetail({
     // is still loading renders a skeleton under its own label.
     const ledger = appSession.artifacts ?? []
     const planCount = ledger.filter((a) => a.role === 'plan').length
+    const proposal = proposedPlan(appSession.messages)
+    if (planCount === 0 && proposal) {
+      out.push({
+        id: 'agent-plan',
+        kind: 'plan',
+        label: 'Plan',
+        html: markdownToDocHtml(proposal, 'Agent-proposed plan · ready to review'),
+      })
+    }
     if (planCount === 0 && appSession.messages.length > 0) {
       out.push({
         id: 'brief',
@@ -571,6 +603,8 @@ export function SessionDetail({
       const current = planTabs.at(-1)
       if (current) return current.id
     }
+    const proposed = tabs.find((t) => t.id === 'agent-plan')
+    if (proposed) return proposed.id
     const brief = tabs.find((t) => t.id === 'brief')
     if (brief) return brief.id
     const canvas = tabs.find((t) => t.label === 'Canvas')
@@ -579,10 +613,13 @@ export function SessionDetail({
   }, [tabs, isTerminal, appSession])
   // If the user picked a tab that no longer exists, fall back to the default.
   const hasFormalPlan = tabs?.some((t) => t.kind === 'plan' && t.id !== 'brief') ?? false
+  const proposedPlanTab = tabs?.find((t) => t.id === 'agent-plan')
   const briefTab = tabs?.find((t) => t.id === 'brief')
   const activeTab =
-    !hasManualTabChoice && !hasFormalPlan && briefTab
-      ? briefTab.id
+    !hasManualTabChoice && proposedPlanTab
+      ? proposedPlanTab.id
+      : !hasManualTabChoice && !hasFormalPlan && briefTab
+        ? briefTab.id
       : tabs?.some((t) => t.id === pickedTab)
         ? pickedTab!
         : defaultTab
