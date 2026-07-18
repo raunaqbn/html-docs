@@ -94,10 +94,14 @@ const ASK_DISALLOWED = ['Write', 'Edit', 'NotebookEdit', 'Bash']
 export function MissionControl({
   vaultName,
   projects,
+  projectScope,
+  onShowAllProjects,
   onOpenSession,
 }: {
   vaultName: string
   projects: ProjectRef[]
+  projectScope: string | null
+  onShowAllProjects: () => void
   onOpenSession: (session: FleetSessionSummary) => void
 }) {
   const [fleet, setFleet] = useState<FleetSessionSummary[] | null>(null)
@@ -198,6 +202,10 @@ export function MissionControl({
   for (const s of byTab) counts[bucketOf(s)]++
   const statusTab = pickedStatus ?? (counts.active > 0 ? 'active' : 'recent')
   const visible = byTab.filter((s) => bucketOf(s) === statusTab)
+  const scopedProject = projects.find((project) => project.path === projectScope) ?? null
+  const portfolioTasks = projectScope
+    ? projectTasks.filter((task) => task.projectPath === projectScope)
+    : projectTasks
 
   const statusButton = (t: { id: StatusTab; label: string; hint: string }) => (
     <button
@@ -237,17 +245,19 @@ export function MissionControl({
     <div className="h-full overflow-y-auto bg-paper">
       <div className="titlebar-drag mx-auto max-w-5xl px-8 pb-4 pt-9">
         <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-clay">
-          Mission Control
+          {scopedProject ? 'Project tasks' : 'Mission Control'}
         </p>
         <h1 className="mt-1 font-display text-[28px] font-normal leading-tight text-ink">
-          {vaultName}
+          {scopedProject ? scopedProject.name : 'All projects'}
         </h1>
         <p className="mt-1 text-[13px] text-ink-3">
           {fleet === null
             ? 'Scanning sessions…'
             : fleet.length === 0
               ? 'No agent sessions yet — start one below or run claude in this folder.'
-              : `${fleet.length} live session${fleet.length === 1 ? '' : 's'} · ${working} working · ${projectTasks.length} tasks across ${projects.length} project${projects.length === 1 ? '' : 's'}`}
+              : scopedProject
+                ? `${portfolioTasks.length} task${portfolioTasks.length === 1 ? '' : 's'} in this project · ${working} live in the active project`
+                : `${fleet.length} live session${fleet.length === 1 ? '' : 's'} · ${working} working · ${projectTasks.length} tasks across ${projects.length} project${projects.length === 1 ? '' : 's'}`}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -265,14 +275,10 @@ export function MissionControl({
           <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-card p-0.5">
             {STATUS_TABS.map(statusButton)}
           </div>
-          <div className="mx-1 h-5 w-px bg-hairline" />
-          {tabButton('all', 'All', (fleet ?? []).length)}
-          {tabButton('app', 'From app', (fleet ?? []).filter((s) => s.origin === 'app').length)}
-          {tabButton(
-            'terminal',
-            'From terminal',
-            (fleet ?? []).filter((s) => s.origin === 'terminal').length,
-          )}
+          {scopedProject ? <button onClick={onShowAllProjects} className="ml-1 rounded-full border border-hairline bg-card px-3 py-1 text-[11px] font-semibold text-ink-2 hover:bg-surface">View all projects</button> : <><div className="mx-1 h-5 w-px bg-hairline" />
+            {tabButton('all', 'All', (fleet ?? []).length)}
+            {tabButton('app', 'From app', (fleet ?? []).filter((s) => s.origin === 'app').length)}
+            {tabButton('terminal', 'From terminal', (fleet ?? []).filter((s) => s.origin === 'terminal').length)}</>}
         </div>
 
         {planGoal !== null && (
@@ -526,15 +532,15 @@ export function MissionControl({
           </button>
         ))}
       </div>
-      {projectTasks.length > 0 && (
+      {portfolioTasks.length > 0 && (
         <section className="mx-auto mt-8 max-w-5xl px-8 pb-12">
-          <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-3">Task portfolio · all registered projects</div>
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-3">{scopedProject ? `${scopedProject.name} · task history` : 'Task portfolio · all registered projects'}</div>
           <div className="overflow-hidden rounded-lg border border-hairline bg-card">
-            {projectTasks.slice(0, 16).map((task, index) => (
+            {portfolioTasks.slice(0, 16).map((task, index) => (
               <div key={`${task.projectPath}:${task.localId}`} className={`flex items-center gap-3 px-4 py-2.5 ${index ? 'border-t border-hairline-soft' : ''}`}>
                 <span className="grid h-6 w-6 place-items-center rounded-md bg-accent-soft text-[10px] font-bold text-clay">{task.kind === 'plan' ? 'P' : task.kind === 'doc' ? 'D' : 'C'}</span>
                 <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink">{task.title}</span>
-                <span className="max-w-32 truncate text-[10.5px] text-ink-3">{task.projectName}</span>
+                {!scopedProject && <span className="max-w-32 truncate text-[10.5px] text-ink-3">{task.projectName}</span>}
                 <span className="hidden text-[10px] text-ink-3 sm:inline">{task.model ?? 'default'}</span>
               </div>
             ))}
