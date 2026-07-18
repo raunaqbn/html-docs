@@ -1,7 +1,6 @@
 import 'server-only'
 import * as cheerio from 'cheerio'
 import { readFileSync } from 'fs'
-import { createRequire } from 'module'
 
 /**
  * Deterministic, layout-aware "print edition" builder.
@@ -70,19 +69,12 @@ let cachedPolyfill: string | null = null
 /** Read and cache the Paged.js polyfill source so it can be inlined. */
 function getPagedPolyfill(): string {
   if (cachedPolyfill != null) return cachedPolyfill
-  const candidates: string[] = []
-  try {
-    const req = createRequire(import.meta.url)
-    // Use the package's exported polyfill entry rather than its private
-    // dist path. Newer package exports block deep resolution during Next's
-    // server bundle, even though the fallback filesystem path exists.
-    candidates.push(req.resolve('pagedjs/polyfill'))
-  } catch {
-    // require.resolve unavailable in this context — fall back to cwd paths.
-  }
-  candidates.push(
+  // Paged.js does not export its distributable polyfill subpath. Resolve it
+  // as a file beneath our direct dependency instead of asking Turbopack to
+  // bundle an unsupported package subpath.
+  const candidates = [
     `${process.cwd()}/node_modules/pagedjs/dist/paged.polyfill.min.js`,
-  )
+  ]
   for (const path of candidates) {
     try {
       cachedPolyfill = readFileSync(path, 'utf8')
