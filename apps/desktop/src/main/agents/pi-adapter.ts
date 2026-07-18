@@ -89,7 +89,10 @@ export const piAdapter: AgentAdapter = {
     const emit = (e: AgentEvent) => listeners.forEach((cb) => cb(e))
     let sessionId = opts.resumeSessionId ?? ''
     let resultText = ''
-    let ended = false
+    let turnActive = false
+    // Pi rejects a bare `prompt` while the agent is streaming; mid-turn sends
+    // (frozen-plan corrections, impatient users) must ride the steer queue.
+    let streaming = false
 
     const command = (value: Record<string, unknown>) => {
       if (!child.stdin.writable) return
@@ -104,6 +107,20 @@ export const piAdapter: AgentAdapter = {
           sessionId = id
           emit({ type: 'session-started', sessionId, model: event.data?.model?.id })
         }
+        return
+      }
+      // A rejected command would otherwise fail silently — worst of all a
+      // rejected `prompt`, which leaves the session stuck "busy" forever.
+      if (event.type === 'response' && event.success === false) {
+        emit({ type: 'stderr', text: `pi rejected ${event.command}: ${event.error ?? 'unknown error'}` })
+        if (event.command === 'prompt') {
+          turnActive = false
+          emit({ type: 'turn-complete', isError: true, resultText: String(event.error ?? ''), sessionId })
+        }
+        return
+      }
+      if (event.type === 'agent_start') {
+        streaming = true
         return
       }
       if (event.type === 'message_update' && event.assistantMessageEvent?.type === 'text_delta') {
@@ -126,7 +143,7 @@ export const piAdapter: AgentAdapter = {
           toolName: piToolName(event.toolName),
           toolUseId,
           inputPreview: preview(event.args ?? event.toolName),
-          input: structuredInput(event.toolName, event.args),
+          input: structuredInput(event.toolName, event.args, opts.cwd),
         })
         return
       }
@@ -138,8 +155,12 @@ export const piAdapter: AgentAdapter = {
         })
         return
       }
-      if (event.type === 'agent_end') {
-        ended = true
+      // `agent_end` can be followed by auto-retry, overflow compaction, or a
+      // queued follow-up; `agent_settled` is the real end of the turn. Ending
+      // on agent_end marked sessions idle while Pi was still working.
+      if (event.type === 'agent_settled') {
+        streaming = false
+        turnActive = false
         emit({ type: 'turn-complete', isError: false, resultText, sessionId })
         resultText = ''
       }
@@ -150,7 +171,7 @@ export const piAdapter: AgentAdapter = {
     })
     child.on('error', (err) => emit({ type: 'stderr', text: `spawn error: ${err.message}` }))
     child.on('exit', (code) => {
-      if (!ended && code !== 0) emit({ type: 'turn-complete', isError: true, resultText, sessionId })
+      if (turnActive && code !== 0) emit({ type: 'turn-complete', isError: true, resultText, sessionId })
       emit({ type: 'exit', code })
     })
     // `get_state` gives the persisted Pi session ID used for respawns.
@@ -158,9 +179,11 @@ export const piAdapter: AgentAdapter = {
 
     return {
       send(text: string, images?: AgentImageInput[]) {
+        turnActive = true
         command({
           type: 'prompt',
           message: text,
+          ...(streaming ? { streamingBehavior: 'steer' } : {}),
           images: images?.map((image) => ({ type: 'image', data: image.data, mimeType: image.mediaType })),
         })
       },
@@ -190,9 +213,14 @@ function piToolName(name: unknown): string {
   return typeof name === 'string' ? (names[name] ?? name) : 'Tool'
 }
 
-function structuredInput(name: unknown, args: unknown): unknown {
-  if (name === 'write' || name === 'edit') return args
-  return undefined
+/** Pi's write/edit take `path` (often relative); the manager's artifact
+ *  tracking keys on Claude's `file_path` shape with an absolute path. */
+function structuredInput(name: unknown, args: unknown, cwd: string): unknown {
+  if (name !== 'write' && name !== 'edit') return undefined
+  const obj = (args ?? {}) as Record<string, unknown>
+  const raw = typeof obj.path === 'string' ? obj.path : typeof obj.file_path === 'string' ? obj.file_path : null
+  if (!raw) return args
+  return { ...obj, file_path: path.resolve(cwd, raw) }
 }
 
 function preview(input: unknown): string {

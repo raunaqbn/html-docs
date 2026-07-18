@@ -74,25 +74,33 @@ export const codexAdapter: AgentAdapter = {
           await fs.writeFile(file, Buffer.from(image.data, 'base64'))
           imagePaths.push(file)
         }
-        const prompt = opts.systemPromptAppend
-          ? `${opts.systemPromptAppend}\n\nUser message:\n${text}`
-          : text
         const isResume = Boolean(sessionId)
-        // `exec resume` intentionally has a smaller option surface: it gets
-        // cwd and sandbox policy from the original thread, so passing the
-        // new-session flags causes Codex to reject the turn before it starts.
+        // The whole thread sees the first message, so the system contract
+        // only needs to ride the thread-opening turn — resending it on every
+        // resume bloated each turn by the full prompt.
+        const prompt =
+          !isResume && opts.systemPromptAppend
+            ? `${opts.systemPromptAppend}\n\nUser message:\n${text}`
+            : text
+        // `exec resume` has a smaller option surface: no -C/--cd (cwd comes
+        // from the child's working directory) and no -s (sandbox rides the
+        // `-c sandbox_mode=…` config override instead — verified on 0.144.5).
         const args = isResume ? ['exec', 'resume', sessionId!] : ['exec']
-        args.push('--json')
+        args.push('--json', '--skip-git-repo-check')
         if (!isResume) args.push('--cd', opts.cwd)
         if (opts.model) args.push('--model', opts.model)
         for (const file of imagePaths) args.push('--image', file)
         // Closest supported equivalents for the desktop's permission modes.
-        if (!isResume && (opts.permissionMode === 'plan' || opts.permissionMode === 'default' || opts.disallowedTools?.length)) {
-          args.push('--sandbox', 'read-only')
-        }
-        else if (!isResume && opts.permissionMode === 'bypassPermissions') {
+        if (opts.permissionMode === 'bypassPermissions') {
           args.push('--dangerously-bypass-approvals-and-sandbox')
-        } else if (!isResume) args.push('--sandbox', 'workspace-write')
+        } else {
+          const sandbox =
+            opts.permissionMode === 'plan' || opts.permissionMode === 'default' || opts.disallowedTools?.length
+              ? 'read-only'
+              : 'workspace-write'
+          if (isResume) args.push('-c', `sandbox_mode="${sandbox}"`)
+          else args.push('--sandbox', sandbox)
+        }
         args.push(prompt)
 
         killed = false
@@ -121,6 +129,23 @@ export const codexAdapter: AgentAdapter = {
                 inputPreview: preview(item.command ?? item), input: item.command ? { command: item.command } : undefined,
               })
               emit({ type: 'tool-result', toolUseId: item.id ?? '', isError: item.exit_code != null && item.exit_code !== 0 })
+            } else if (item.type === 'file_change') {
+              // Normalize to the Claude tool vocabulary (Write/Edit +
+              // input.file_path) so Codex edits feed the plan rail, artifact
+              // ledger, and frozen-plan guard like every other agent.
+              for (const change of item.changes ?? []) {
+                if (typeof change?.path !== 'string') continue
+                const abs = path.resolve(opts.cwd, change.path)
+                const toolUseId = `${item.id ?? randomUUID()}:${change.path}`
+                emit({
+                  type: 'tool-use',
+                  toolName: change.kind === 'add' ? 'Write' : 'Edit',
+                  toolUseId,
+                  inputPreview: preview(abs),
+                  input: { file_path: abs },
+                })
+                emit({ type: 'tool-result', toolUseId, isError: item.status === 'failed' })
+              }
             }
           } else if (event.type === 'turn.failed' || event.type === 'error') {
             sawFailure = true

@@ -1,0 +1,9 @@
+{
+  "name": "agent-clis",
+  "private": true,
+  "description": "Vault-local install of agent CLIs (codex, pi) used by the desktop harness",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "^0.80.10",
+    "@openai/codex": "^0.144.5"
+  }
+}
