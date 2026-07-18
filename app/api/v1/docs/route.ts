@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { hashApiKey } from '@/lib/agent-keys'
+import { resolveBearerPrincipal } from '../_auth'
 import { createDocumentFromApi } from '@/lib/document-api-ops'
 import { canPublishNewPage } from '@/lib/billing-ops'
 import { parseDocPayload, buildDocUrl } from './_shared'
@@ -64,26 +64,17 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // With an agent key and no ?slug=, list the key owner's documents —
-  // powers the desktop app's Cloud section (manual pull/push sync).
+  // With an account credential (agent key or device session) and no
+  // ?slug=, list the owner's documents — powers the desktop app's Cloud
+  // section (manual pull/push sync).
   const bearerKey = extractBearerKey(req)
   if (bearerKey) {
     try {
       const admin = createAdminClient()
-      const { data: keyRow } = await admin
-        .from('agent_api_keys')
-        .select('id, user_id, revoked_at')
-        .eq('key_hash', hashApiKey(bearerKey))
-        .maybeSingle()
-
-      if (!keyRow || keyRow.revoked_at) {
-        return NextResponse.json({ error: 'Invalid or revoked agent key.' }, { status: 403 })
+      const principal = await resolveBearerPrincipal(admin, req, bearerKey)
+      if (!principal.ok) {
+        return NextResponse.json({ error: principal.error }, { status: principal.status })
       }
-
-      void admin
-        .from('agent_api_keys')
-        .update({ last_used_at: new Date().toISOString() })
-        .eq('id', keyRow.id)
 
       const limit = Math.min(
         Math.max(parseInt(req.nextUrl.searchParams.get('limit') ?? '100', 10) || 100, 1),
@@ -97,7 +88,7 @@ export async function GET(req: NextRequest) {
       const { data: docs, error } = await admin
         .from('documents')
         .select('id, title, updated_at, visibility, published_slug, share_token, folder_id')
-        .eq('owner_id', keyRow.user_id)
+        .eq('owner_id', principal.userId)
         .order('updated_at', { ascending: false })
         .range(offset, offset + limit - 1)
       if (error) throw error
@@ -133,30 +124,18 @@ export async function POST(req: NextRequest) {
 
     const admin = createAdminClient()
 
-    // ── Resolve optional agent-key auth ────────────────────────────
+    // ── Resolve optional account auth (agent key or device session) ──
     let userId: string | null = null
     const bearerKey = extractBearerKey(req)
     if (bearerKey) {
-      const { data: keyRow } = await admin
-        .from('agent_api_keys')
-        .select('id, user_id, revoked_at')
-        .eq('key_hash', hashApiKey(bearerKey))
-        .maybeSingle()
-
-      if (!keyRow || keyRow.revoked_at) {
+      const principal = await resolveBearerPrincipal(admin, req, bearerKey)
+      if (!principal.ok) {
         return NextResponse.json(
-          { error: 'Invalid or revoked agent key.' },
-          { status: 403 },
+          { error: principal.error },
+          { status: principal.status },
         )
       }
-
-      userId = keyRow.user_id
-
-      // Best-effort usage timestamp.
-      void admin
-        .from('agent_api_keys')
-        .update({ last_used_at: new Date().toISOString() })
-        .eq('id', keyRow.id)
+      userId = principal.userId
     }
 
     // ── Plan gate (before creation — no orphan docs) ───────────────
@@ -413,19 +392,14 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: `No document found with slug "${slug}".` }, { status: 404 })
     }
 
-    // Auth check: agent API key must match the doc owner, or use doc token
+    // Auth check: account credential must match the doc owner, or use doc token
     const bearerKey = extractBearerKey(req)
     const docToken = req.headers.get('x-doc-token')?.trim()
     let authorized = false
 
     if (bearerKey) {
-      const { data: keyRow } = await admin
-        .from('agent_api_keys')
-        .select('user_id, revoked_at')
-        .eq('key_hash', hashApiKey(bearerKey))
-        .maybeSingle()
-
-      if (keyRow && !keyRow.revoked_at && keyRow.user_id === doc.owner_id) {
+      const principal = await resolveBearerPrincipal(admin, req, bearerKey)
+      if (principal.ok && principal.userId === doc.owner_id) {
         authorized = true
       }
     }

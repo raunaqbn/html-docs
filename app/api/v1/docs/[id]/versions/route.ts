@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { listVersionsAdmin, createVersionAdmin } from '@/lib/versions-api-ops'
 import { guardDocRequest, jsonError } from '../../../_helpers'
+import { apiActor } from '../../../_auth'
 
 /**
  * Document version history.
@@ -54,7 +55,7 @@ export async function POST(
     const { id } = await params
     const guard = await guardDocRequest(req, id, 'write')
     if ('error' in guard) return guard.error
-    const { admin, agentName } = guard.ctx
+    const { admin } = guard.ctx
 
     let name: string | undefined
     try {
@@ -66,7 +67,7 @@ export async function POST(
 
     const version = await createVersionAdmin(admin, id, {
       name,
-      author: { name: agentName },
+      author: apiActor(guard.ctx),
     })
     if (!version) return jsonError(500, 'Failed to create version.')
 

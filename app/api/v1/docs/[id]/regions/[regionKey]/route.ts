@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { updateRegionContentAdmin } from '@/lib/document-api-ops'
 import { createVersionAdmin } from '@/lib/versions-api-ops'
 import { guardDocRequest, jsonError } from '../../../../_helpers'
+import { apiActor } from '../../../../_auth'
 import { MAX_BODY_BYTES } from '../../../_shared'
 
 /**
@@ -84,16 +85,16 @@ export async function PATCH(
     const { id, regionKey } = await params
     const guard = await guardDocRequest(req, id, 'write')
     if ('error' in guard) return guard.error
-    const { admin, document, agentName } = guard.ctx
+    const { admin, document } = guard.ctx
 
     const body = await readContent(req)
     if (!body.ok) return jsonError(body.status, body.error)
 
     // On a human-owned doc, checkpoint the current state first so an
-    // agent's edit is restorable. createVersionAdmin dedups + prunes, so
+    // API edit is restorable. createVersionAdmin dedups + prunes, so
     // a burst of region edits won't flood the version history.
     if (document.owner_id != null) {
-      await createVersionAdmin(admin, id, { author: { name: agentName } })
+      await createVersionAdmin(admin, id, { author: apiActor(guard.ctx) })
     }
 
     const result = await updateRegionContentAdmin(admin, id, regionKey, body.content)

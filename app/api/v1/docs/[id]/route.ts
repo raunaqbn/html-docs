@@ -6,6 +6,7 @@ import {
   fetchAllRegionsAdmin,
 } from '@/lib/document-api-ops'
 import { guardDocRequest, jsonError } from '../../_helpers'
+import { apiActor } from '../../_auth'
 import { parseDocPayload, buildDocUrl } from '../_shared'
 import { getShareBaseUrl } from '@/lib/share-url'
 
@@ -69,7 +70,7 @@ export async function PUT(
     const { id } = await params
     const guard = await guardDocRequest(req, id, 'write')
     if ('error' in guard) return guard.error
-    const { admin, document, agentName } = guard.ctx
+    const { admin, document } = guard.ctx
 
     const payload = await parseDocPayload(req)
     if (!payload.ok) return jsonError(payload.status, payload.error)
@@ -77,7 +78,7 @@ export async function PUT(
     // Snapshot the PRE-update state so the change is restorable from the
     // version history panel. Best-effort — a snapshot failure is logged
     // inside the helper and does not block the update.
-    await snapshotDocumentVersion(admin, id, agentName)
+    await snapshotDocumentVersion(admin, id, apiActor(guard.ctx))
 
     await replaceDocumentContent(admin, id, payload.html, payload.title)
 

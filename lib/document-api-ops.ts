@@ -72,18 +72,26 @@ async function insertRegionsBatched(
   }
 }
 
+/** Identity attributed to an API-captured snapshot. A `type` of 'user'
+ *  (device session) records the version as the account's own —
+ *  author_type 'human', created_by set — instead of as an agent. */
+export interface SnapshotAuthor {
+  name: string
+  userId?: string | null
+  type?: 'agent' | 'user'
+}
+
 /**
  * Capture the document's CURRENT state as a new `document_versions` row.
  *
  * Call this BEFORE replacing content so an API-driven update is restorable
- * from the version history panel, exactly like a manual edit. The snapshot is
- * auto-style: `name` is null (the UI shows a timestamp label) and `created_by`
- * is null (no user session — the caller is an API token).
+ * from the version history panel, exactly like a manual edit. The snapshot
+ * is auto-style: `name` is null (the UI shows a timestamp label).
  */
 export async function snapshotDocumentVersion(
   admin: AdminClient,
   documentId: string,
-  agentName?: string,
+  author?: SnapshotAuthor,
 ): Promise<number | null> {
   const { data: document, error: docError } = await admin
     .from('documents')
@@ -134,9 +142,9 @@ export async function snapshotDocumentVersion(
         })),
       },
       name: null,
-      created_by: null,
-      author_type: agentName ? 'agent' : 'human',
-      agent_name: agentName || null,
+      created_by: author?.type === 'user' ? (author.userId ?? null) : null,
+      author_type: author && author.type !== 'user' ? 'agent' : 'human',
+      agent_name: author && author.type !== 'user' ? author.name : null,
     },
     ['name', 'author_type', 'agent_name'],
     'id',

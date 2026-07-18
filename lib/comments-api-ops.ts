@@ -19,10 +19,13 @@ type AdminClient = ReturnType<typeof createAdminClient>
 
 /** Identity attributed to a comment created through the API. */
 export interface ApiCommentAuthor {
-  /** Agent display name (e.g. "Claude Code"). */
+  /** Display name — an agent name, or the account's own name for user actors. */
   name: string
-  /** Key owner's user id (agent-key mode) or null (doc-token mode). */
+  /** Credential owner's user id, or null (doc-token mode). */
   userId: string | null
+  /** 'user' = human persona (device session): the comment is authored as
+   *  the account itself, not rendered as an agent. Defaults to 'agent'. */
+  type?: 'agent' | 'user'
 }
 
 export interface ListCommentsOptions {
@@ -120,9 +123,11 @@ export type CreateCommentInput = {
 }
 
 /**
- * Create a comment authored by an agent. Always marks `author_type:
- * 'agent'` so the comment panel renders it distinctly. Callers must
- * already have validated that `regionKey` / `parentId` belong to the doc.
+ * Create a comment through the API. Agent actors are marked
+ * `author_type: 'agent'` so the comment panel renders them distinctly;
+ * user actors (device sessions) are recorded as ordinary human comments
+ * by the account itself. Callers must already have validated that
+ * `regionKey` / `parentId` belong to the doc.
  */
 export async function createCommentAdmin(
   admin: AdminClient,
@@ -130,6 +135,7 @@ export async function createCommentAdmin(
   input: CreateCommentInput,
   author: ApiCommentAuthor,
 ): Promise<Comment | null> {
+  const isUserActor = author.type === 'user'
   const insertRow: Record<string, unknown> = {
     document_id: documentId,
     region_key: input.regionKey || null,
@@ -140,8 +146,8 @@ export async function createCommentAdmin(
     selected_text: input.selectedText
       ? input.selectedText.slice(0, MAX_SELECTED_TEXT_LEN)
       : null,
-    author_type: 'agent',
-    agent_name: author.name,
+    author_type: isUserActor ? 'human' : 'agent',
+    agent_name: isUserActor ? null : author.name,
   }
   if (typeof input.anchorOffset === 'number') {
     insertRow.anchor_offset = input.anchorOffset

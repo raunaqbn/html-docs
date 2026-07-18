@@ -2,17 +2,21 @@
  * Auth resolver for the v1 collaboration API.
  *
  * Every v1 route calls `resolveDocAuth` first. It resolves a request to
- * an authorization context against one document, supporting two modes:
+ * an authorization context against one document, supporting three modes:
  *
  *  1. Agent API key — `Authorization: Bearer hdk_…` (or `x-api-key`).
  *     The key is bound to a user account; the agent acts AS that user
- *     and may touch any doc the user owns or collaborates on.
- *  2. Per-doc share token — `x-doc-token` header or `?token=`. Grants
+ *     and may touch any doc the user owns or collaborates on. Actions
+ *     are attributed to a named agent identity (default 'Agent', or the
+ *     key's agent_name, overridable per request with `x-agent-name`).
+ *  2. Device session — `Authorization: Bearer hds_…`. A login-derived
+ *     credential minted by the browser-approval flow
+ *     (app/api/v1/auth/device/*). Same access as an agent key, but a
+ *     USER persona: actions are attributed to the account's own display
+ *     name (`actorType: 'user'`), so desktop sync doesn't read like an
+ *     agent or guest touched the doc.
+ *  3. Per-doc share token — `x-doc-token` header or `?token=`. Grants
  *     access to the single doc whose share_token / share_code matches.
- *
- * Both modes carry a named agent identity (default 'Agent', or the
- * key's agent_name, overridable per request with `x-agent-name`) so
- * comments and versions made via the API are attributed to the agent.
  *
  * This is a plain module — not 'use server'. It is imported only by API
  * route handlers, which run server-side.
@@ -21,6 +25,10 @@
 import { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { hashApiKey } from '@/lib/agent-keys'
+import {
+  hashDeviceSecret,
+  looksLikeDeviceSessionToken,
+} from '@/lib/device-auth'
 import {
   effectiveFolderAccessForDoc,
   folderRoleForUser,
@@ -47,18 +55,39 @@ export interface ApiDocument {
 export type ApiAuthContext =
   | {
       ok: true
-      /** 'doc-token' = per-doc share token; 'agent-key' = account key. */
-      mode: 'doc-token' | 'agent-key'
+      /** 'doc-token' = per-doc share token; 'agent-key' = account key;
+       *  'device-session' = login-derived desktop credential. */
+      mode: 'doc-token' | 'agent-key' | 'device-session'
       admin: AdminClient
       document: ApiDocument
-      /** The key owner's user id, or null for token auth. */
+      /** The credential owner's user id, or null for token auth. */
       userId: string | null
-      /** Named agent identity for attributing comments / versions. */
+      /** Display identity for attributing comments / versions: an agent
+       *  name for keys/tokens, the account's own name for device sessions. */
       agentName: string
+      /** 'user' = attribute actions to the account itself (human persona);
+       *  'agent' = attribute to a distinct agent identity. */
+      actorType: 'agent' | 'user'
       /** Stable per-caller id for rate-limiting (never the raw secret). */
       credentialId: string
     }
   | { ok: false; status: number; error: string }
+
+/** The identity an API action should be attributed to. */
+export interface ApiActor {
+  name: string
+  userId: string | null
+  type: 'agent' | 'user'
+}
+
+/** Pull the attribution actor out of a resolved auth context. */
+export function apiActor(ctx: {
+  agentName: string
+  userId: string | null
+  actorType: 'agent' | 'user'
+}): ApiActor {
+  return { name: ctx.agentName, userId: ctx.userId, type: ctx.actorType }
+}
 
 /** Sanitize an attacker-supplied agent name: trim, collapse, length-cap. */
 function cleanAgentName(raw: string | null | undefined, fallback: string): string {
@@ -80,6 +109,100 @@ function docToken(req: NextRequest): string {
     req.nextUrl.searchParams.get('token')?.trim() ||
     ''
   )
+}
+
+/** The account-level principal behind a bearer credential. */
+export type BearerPrincipal =
+  | {
+      ok: true
+      userId: string
+      /** Attribution display name (agent name, or the user's own name). */
+      agentName: string
+      actorType: 'agent' | 'user'
+      credentialId: string
+    }
+  | { ok: false; status: number; error: string }
+
+/**
+ * Resolve a bearer credential (`hdk_…` agent key or `hds_…` device
+ * session) to its account-level principal. Shared by every resolver so
+ * both credential kinds work anywhere a key used to.
+ *
+ * For device sessions the display identity is the account's own name
+ * (users.display_name, falling back to the email local-part) and the
+ * `x-agent-name` header is deliberately ignored — a logged-in device
+ * always acts as its user.
+ */
+export async function resolveBearerPrincipal(
+  admin: AdminClient,
+  req: NextRequest,
+  key: string,
+): Promise<BearerPrincipal> {
+  const headerAgentName = req.headers.get('x-agent-name')
+
+  if (looksLikeDeviceSessionToken(key)) {
+    const { data: session } = await admin
+      .from('device_sessions')
+      .select('id, user_id, revoked_at')
+      .eq('token_hash', hashDeviceSecret(key))
+      .maybeSingle()
+
+    if (!session || session.revoked_at) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Invalid or revoked device session. Sign in again from the desktop app.',
+      }
+    }
+
+    // Best-effort usage timestamp — never blocks the request.
+    void admin
+      .from('device_sessions')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', session.id)
+
+    const { data: profile } = await admin
+      .from('users')
+      .select('display_name, email')
+      .eq('id', session.user_id)
+      .maybeSingle()
+    const displayName =
+      profile?.display_name?.trim() ||
+      profile?.email?.split('@')[0] ||
+      'User'
+
+    return {
+      ok: true,
+      userId: session.user_id,
+      agentName: displayName.slice(0, MAX_AGENT_NAME_LEN),
+      actorType: 'user',
+      credentialId: `device:${session.id}`,
+    }
+  }
+
+  const { data: keyRow } = await admin
+    .from('agent_api_keys')
+    .select('id, user_id, agent_name, revoked_at')
+    .eq('key_hash', hashApiKey(key))
+    .maybeSingle()
+
+  if (!keyRow || keyRow.revoked_at) {
+    return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
+  }
+
+  // Best-effort usage timestamp — never blocks the request.
+  void admin
+    .from('agent_api_keys')
+    .update({ last_used_at: new Date().toISOString() })
+    .eq('id', keyRow.id)
+
+  return {
+    ok: true,
+    userId: keyRow.user_id,
+    agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
+    actorType: 'agent',
+    credentialId: `key:${keyRow.id}`,
+  }
 }
 
 const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility, folder_id'
@@ -112,23 +235,11 @@ export async function resolveDocAuth(
 
   const headerAgentName = req.headers.get('x-agent-name')
 
-  // --- Mode 1: agent API key (takes precedence when both are present) ---
+  // --- Mode 1: account credential — agent key or device session (takes
+  // precedence when both a bearer credential and a doc token are present) ---
   if (key) {
-    const { data: keyRow } = await admin
-      .from('agent_api_keys')
-      .select('id, user_id, agent_name, revoked_at')
-      .eq('key_hash', hashApiKey(key))
-      .maybeSingle()
-
-    if (!keyRow || keyRow.revoked_at) {
-      return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
-    }
-
-    // Best-effort usage timestamp — never blocks the request.
-    void admin
-      .from('agent_api_keys')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('id', keyRow.id)
+    const principal = await resolveBearerPrincipal(admin, req, key)
+    if (!principal.ok) return principal
 
     const { data: doc } = await admin
       .from('documents')
@@ -136,13 +247,13 @@ export async function resolveDocAuth(
       .eq('id', documentId)
       .maybeSingle()
 
-    // 404 (not 403) for a doc the key can't reach — don't leak existence.
+    // 404 (not 403) for a doc the credential can't reach — don't leak existence.
     if (!doc) {
       return { ok: false, status: 404, error: 'Document not found.' }
     }
 
     const document = doc as ApiDocument
-    let authorized = document.owner_id === keyRow.user_id
+    let authorized = document.owner_id === principal.userId
 
     if (!authorized) {
       // Fall back to an explicit collaborator grant.
@@ -150,7 +261,7 @@ export async function resolveDocAuth(
         .from('document_collaborators')
         .select('role')
         .eq('document_id', documentId)
-        .eq('user_id', keyRow.user_id)
+        .eq('user_id', principal.userId)
         .maybeSingle()
       if (collab) {
         authorized =
@@ -159,12 +270,12 @@ export async function resolveDocAuth(
     }
 
     if (!authorized) {
-      // Cascade: the key's owner may reach this doc through a folder shared
-      // with them (folder owner / collaborator).
+      // Cascade: the credential's owner may reach this doc through a folder
+      // shared with them (folder owner / collaborator).
       const fa = await effectiveFolderAccessForDoc(
         admin,
         { folder_id: document.folder_id },
-        { userId: keyRow.user_id },
+        { userId: principal.userId },
       )
       authorized = need === 'read' ? fa.canView : fa.canEdit
     }
@@ -175,12 +286,13 @@ export async function resolveDocAuth(
 
     return {
       ok: true,
-      mode: 'agent-key',
+      mode: principal.actorType === 'user' ? 'device-session' : 'agent-key',
       admin,
       document,
-      userId: keyRow.user_id,
-      agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
-      credentialId: `key:${keyRow.id}`,
+      userId: principal.userId,
+      agentName: principal.agentName,
+      actorType: principal.actorType,
+      credentialId: principal.credentialId,
     }
   }
 
@@ -224,6 +336,7 @@ export async function resolveDocAuth(
     document,
     userId: null,
     agentName: cleanAgentName(headerAgentName, 'Agent'),
+    actorType: 'agent',
     credentialId: `token:${document.id}`,
   }
 }
@@ -232,9 +345,10 @@ export type AccountAuthContext =
   | {
       ok: true
       admin: AdminClient
-      /** The agent key's owner. */
+      /** The credential's owner. */
       userId: string
       agentName: string
+      actorType: 'agent' | 'user'
       credentialId: string
     }
   | { ok: false; status: number; error: string }
@@ -243,8 +357,8 @@ export type AccountAuthContext =
  * Resolve a request to an ACCOUNT-level context — no document.
  *
  * Used by endpoints that aren't scoped to one doc (account-wide webhook
- * registration). Only an agent API key is accepted; a per-doc share
- * token can't grant account-wide scope.
+ * registration, doc listing). Accepts an agent API key or a device
+ * session; a per-doc share token can't grant account-wide scope.
  */
 export async function resolveAccountAuth(
   req: NextRequest,
@@ -255,32 +369,21 @@ export async function resolveAccountAuth(
       ok: false,
       status: 401,
       error:
-        'This endpoint requires an agent API key (Authorization: Bearer hdk_…).',
+        'This endpoint requires an account credential (Authorization: Bearer hdk_… or a device session).',
     }
   }
 
   const admin = createAdminClient()
-  const { data: keyRow } = await admin
-    .from('agent_api_keys')
-    .select('id, user_id, agent_name, revoked_at')
-    .eq('key_hash', hashApiKey(key))
-    .maybeSingle()
-
-  if (!keyRow || keyRow.revoked_at) {
-    return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
-  }
-
-  void admin
-    .from('agent_api_keys')
-    .update({ last_used_at: new Date().toISOString() })
-    .eq('id', keyRow.id)
+  const principal = await resolveBearerPrincipal(admin, req, key)
+  if (!principal.ok) return principal
 
   return {
     ok: true,
     admin,
-    userId: keyRow.user_id,
-    agentName: cleanAgentName(req.headers.get('x-agent-name'), keyRow.agent_name || 'Agent'),
-    credentialId: `key:${keyRow.id}`,
+    userId: principal.userId,
+    agentName: principal.agentName,
+    actorType: principal.actorType,
+    credentialId: principal.credentialId,
   }
 }
 
@@ -300,11 +403,12 @@ export interface ApiFolder {
 export type FolderAuthContext =
   | {
       ok: true
-      mode: 'folder-token' | 'agent-key'
+      mode: 'folder-token' | 'agent-key' | 'device-session'
       admin: AdminClient
       folder: ApiFolder
       userId: string | null
       agentName: string
+      actorType: 'agent' | 'user'
       credentialId: string
     }
   | { ok: false; status: number; error: string }
@@ -347,26 +451,16 @@ export async function resolveFolderAuth(
   }
   const folder = folderRow as ApiFolder
 
-  // --- Mode 1: agent API key ---
+  // --- Mode 1: account credential (agent key or device session) ---
   if (key) {
-    const { data: keyRow } = await admin
-      .from('agent_api_keys')
-      .select('id, user_id, agent_name, revoked_at')
-      .eq('key_hash', hashApiKey(key))
-      .maybeSingle()
-    if (!keyRow || keyRow.revoked_at) {
-      return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
-    }
-    void admin
-      .from('agent_api_keys')
-      .update({ last_used_at: new Date().toISOString() })
-      .eq('id', keyRow.id)
+    const principal = await resolveBearerPrincipal(admin, req, key)
+    if (!principal.ok) return principal
 
-    let authorized = folder.owner_id === keyRow.user_id
+    let authorized = folder.owner_id === principal.userId
     if (!authorized) {
       // Folder-chain membership (owner/collaborator of this or an ancestor).
       const role = await folderRoleForUser(admin, {
-        userId: keyRow.user_id,
+        userId: principal.userId,
         folderId,
       })
       authorized =
@@ -378,12 +472,13 @@ export async function resolveFolderAuth(
 
     return {
       ok: true,
-      mode: 'agent-key',
+      mode: principal.actorType === 'user' ? 'device-session' : 'agent-key',
       admin,
       folder,
-      userId: keyRow.user_id,
-      agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
-      credentialId: `key:${keyRow.id}`,
+      userId: principal.userId,
+      agentName: principal.agentName,
+      actorType: principal.actorType,
+      credentialId: principal.credentialId,
     }
   }
 
@@ -410,6 +505,7 @@ export async function resolveFolderAuth(
     folder,
     userId: null,
     agentName: cleanAgentName(headerAgentName, 'Agent'),
+    actorType: 'agent',
     credentialId: `token:${folder.id}`,
   }
 }
