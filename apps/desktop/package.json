@@ -31,5 +31,13 @@
     "tailwindcss": "^4.2.0",
     "typescript": "5.7.3",
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@mariozechner/pi-coding-agent": "^0.73.1"
+  },
+  "build": {
+    "asarUnpack": [
+      "node_modules/@mariozechner/pi-coding-agent/**"
+    ]
   }
 }

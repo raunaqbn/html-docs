@@ -256,7 +256,7 @@ export function registerIpcHandlers(): void {
     async (
       _e,
       opts: {
-        adapter: 'claude' | 'codex'
+        adapter: 'claude' | 'codex' | 'pi' | 'openai-compatible'
         permissionMode: PermissionMode
         title?: string
         model?: string | null

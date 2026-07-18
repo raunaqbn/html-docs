@@ -19,6 +19,7 @@ import type {
 } from './types'
 import { claudeAdapter } from './claude-adapter'
 import { codexAdapter } from './codex-adapter'
+import { piAdapter } from './pi-adapter'
 import { openAiCompatibleAdapter } from './openai-compatible-adapter'
 import { getProviderApiKey } from './provider-credentials'
 import { getSettings } from '../store/settings-store'
@@ -40,7 +41,7 @@ export interface ChatMessage {
 
 export interface SessionRecord {
   localId: string
-  adapter: 'claude' | 'codex' | 'openai-compatible'
+  adapter: 'claude' | 'codex' | 'pi' | 'openai-compatible'
   sessionId: string | null
   title: string
   permissionMode: PermissionMode
@@ -86,6 +87,7 @@ export interface SessionRecord {
 const ADAPTERS: Record<string, AgentAdapter> = {
   claude: claudeAdapter,
   codex: codexAdapter,
+  pi: piAdapter,
 }
 
 /** Maps TodoWrite/Task tool status strings to the checklist's three states. */
@@ -217,6 +219,7 @@ export class AgentManager {
     return {
       claude: await claudeAdapter.detect(),
       codex: await codexAdapter.detect(),
+      pi: await piAdapter.detect(),
       'openai-compatible': key
         ? await openAiCompatibleAdapter({ ...settings.aiProvider, apiKey: key }).detect()
         : { available: false },
@@ -237,7 +240,7 @@ export class AgentManager {
   // ── Lifecycle ────────────────────────────────────────────────────────
 
   async start(opts: {
-    adapter: 'claude' | 'codex' | 'openai-compatible'
+    adapter: 'claude' | 'codex' | 'pi' | 'openai-compatible'
     permissionMode: PermissionMode
     title?: string
     kind?: 'plan' | 'doc' | 'chat'

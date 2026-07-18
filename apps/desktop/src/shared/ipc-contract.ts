@@ -152,7 +152,7 @@ export interface HtmlDocsApi {
     get(localId: string): Promise<SessionSummary | null>
     /** Start a fresh chat session. */
     start(opts: {
-      adapter: 'claude' | 'codex' | 'openai-compatible'
+      adapter: 'claude' | 'codex' | 'pi' | 'openai-compatible'
       permissionMode: AgentPermissionMode
       title?: string
       model?: string | null
@@ -384,7 +384,7 @@ export interface SessionArtifact {
 
 export interface SessionSummary {
   localId: string
-  adapter: 'claude' | 'codex' | 'openai-compatible'
+  adapter: 'claude' | 'codex' | 'pi' | 'openai-compatible'
   sessionId: string | null
   title: string
   permissionMode: AgentPermissionMode
@@ -439,7 +439,7 @@ export interface FleetSessionSummary {
   /** Checklist progress (planned steps done/total), when the session has one. */
   steps?: { done: number; total: number }
   /** Resolved execution identity, when the harness owns the session. */
-  adapter?: 'claude' | 'codex' | 'openai-compatible'
+  adapter?: 'claude' | 'codex' | 'pi' | 'openai-compatible'
   model?: string | null
   /** Presentation-only lifecycle hint for cards and Mission Control. */
   phase?: 'planning' | 'executing' | 'complete' | 'idle'

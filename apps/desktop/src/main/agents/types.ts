@@ -1,6 +1,6 @@
 /**
- * Agent adapter abstraction: Claude Code and Codex CLIs speak different
- * wire protocols; both surface as AgentProcess emitting AgentEvents.
+ * Agent adapter abstraction. Claude Code, Codex, and Pi speak different wire
+ * protocols but all surface as an AgentProcess emitting AgentEvents.
  */
 
 export type PermissionMode = 'plan' | 'default' | 'acceptEdits' | 'bypassPermissions'
@@ -20,7 +20,7 @@ export interface AgentStartOpts {
 }
 
 export interface AgentAdapter {
-  readonly id: 'claude' | 'codex' | 'openai-compatible'
+  readonly id: 'claude' | 'codex' | 'pi' | 'openai-compatible'
   detect(): Promise<{ available: boolean; version?: string }>
   start(opts: AgentStartOpts): AgentProcess
 }

@@ -125,7 +125,7 @@ export function MissionControl({
   const [renamingKey, setRenamingKey] = useState<string | null>(null)
   const [renameVal, setRenameVal] = useState('')
   const [provider, setProvider] = useState<AiProviderConfig | null>(null)
-  const [agentChoice, setAgentChoice] = useState<'claude' | 'openai-compatible'>('claude')
+  const [agentChoice, setAgentChoice] = useState<'claude' | 'codex' | 'pi' | 'openai-compatible'>('claude')
   const [projectTasks, setProjectTasks] = useState<ProjectTaskSummary[]>([])
 
   const commitRename = (key: string) => {
@@ -335,17 +335,17 @@ export function MissionControl({
               <select
                 value={agentChoice}
                 onChange={(e) => {
-                  const next = e.target.value as 'claude' | 'openai-compatible'
+                  const next = e.target.value as 'claude' | 'codex' | 'pi' | 'openai-compatible'
                   setAgentChoice(next)
-                  if (next === 'openai-compatible' && launchMode === 'plan') setLaunchMode('direct')
+                  if (next !== 'claude' && launchMode === 'plan') setLaunchMode('direct')
                 }}
                 title="Agent for this task"
                 className="rounded-md border border-hairline bg-card px-2 py-1 text-[11px] font-semibold text-ink-2 outline-none"
               >
                 <option value="claude">Claude Code · local tools</option>
+                <option value="codex">Codex · local tools</option>
+                <option value="pi">Pi · local tools</option>
                 <option value="openai-compatible">{`API provider · ${provider?.model ?? 'configure'}`}</option>
-                <option disabled>Codex CLI · adapter coming</option>
-                <option disabled>Pi · install + RPC adapter coming</option>
               </select>
               <select
                 value={model ?? ''}
@@ -474,7 +474,15 @@ export function MissionControl({
               {s.step || '—'}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[9.5px] font-semibold text-ink-3">
-              <span className="rounded bg-surface px-1.5 py-0.5">{s.adapter === 'openai-compatible' ? 'API provider' : s.adapter === 'codex' ? 'Codex CLI' : 'Claude Code'}</span>
+              <span className="rounded bg-surface px-1.5 py-0.5">
+                {s.adapter === 'openai-compatible'
+                  ? 'API provider'
+                  : s.adapter === 'codex'
+                    ? 'Codex CLI'
+                    : s.adapter === 'pi'
+                      ? 'Pi'
+                      : 'Claude Code'}
+              </span>
               <span className="rounded bg-surface px-1.5 py-0.5">{s.phase ?? (s.status === 'working' ? 'executing' : 'idle')}</span>
               {s.model && <span className="max-w-28 truncate rounded bg-surface px-1.5 py-0.5">{s.model}</span>}
               {scopedProject && <span className="max-w-28 truncate rounded bg-accent-soft px-1.5 py-0.5 text-clay">{scopedProject.name}</span>}

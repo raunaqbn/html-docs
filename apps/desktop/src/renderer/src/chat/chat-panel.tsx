@@ -527,7 +527,7 @@ function AgentsView({
       <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         Agents on this Mac
       </h3>
-      {(['claude', 'codex'] as const).map((id) => {
+      {(['claude', 'codex', 'pi'] as const).map((id) => {
         const a = adapters[id]
         return (
           <div
@@ -537,7 +537,9 @@ function AgentsView({
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${a?.available ? 'bg-green-500' : 'bg-gray-300'}`}
             />
-            <span className="text-xs font-medium capitalize">{id === 'claude' ? 'Claude Code' : 'Codex'}</span>
+            <span className="text-xs font-medium capitalize">
+              {id === 'claude' ? 'Claude Code' : id === 'codex' ? 'Codex' : 'Pi'}
+            </span>
             <span className="min-w-0 flex-1 truncate text-right text-[11px] text-muted-foreground">
               {a?.available ? (a.version ?? 'connected') : 'not installed'}
             </span>
