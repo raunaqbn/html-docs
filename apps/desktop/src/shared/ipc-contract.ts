@@ -34,6 +34,18 @@ export interface VaultInfo {
 
 export interface AppSettings {
   lastVaultPath: string | null
+  /** Non-secret configuration for the OpenAI-compatible chat lane. The key
+   * itself is stored separately using Electron safeStorage. */
+  aiProvider: AiProviderConfig
+}
+
+export type AiProviderId = 'claude' | 'openai-compatible'
+
+export interface AiProviderConfig {
+  id: AiProviderId
+  /** Full chat-completions endpoint; works with OpenRouter and compatible APIs. */
+  endpoint: string
+  model: string
 }
 
 /** Why a doc changed under the editor's feet. */
@@ -119,7 +131,7 @@ export interface HtmlDocsApi {
     get(localId: string): Promise<SessionSummary | null>
     /** Start a fresh chat session. */
     start(opts: {
-      adapter: 'claude' | 'codex'
+      adapter: 'claude' | 'codex' | 'openai-compatible'
       permissionMode: AgentPermissionMode
       title?: string
       model?: string | null
@@ -150,6 +162,10 @@ export interface HtmlDocsApi {
     newPlanRound(localId: string, goal?: string): Promise<SessionSummary>
     /** Switch the model mid-session (fork-respawn, history preserved). */
     setModel(localId: string, model: string | null): Promise<void>
+    providerConfig(): Promise<AiProviderConfig>
+    setProviderConfig(config: AiProviderConfig): Promise<AiProviderConfig>
+    setProviderApiKey(key: string): Promise<void>
+    hasProviderApiKey(): Promise<boolean>
     listDiscovered(): Promise<DiscoveredSessionSummary[]>
     onEvent(cb: (e: { localId: string; event: AgentUiEvent }) => void): Unsubscribe
     /** Mission Control: merged in-app + terminal sessions. */
@@ -183,9 +199,22 @@ export interface HtmlDocsApi {
     listSteering(sessionId: string): Promise<SteeringMessage[]>
   }
   sync: {
-    /** Store (or clear with '') the hdk_ API key via safeStorage. */
+    /** Store (or clear with '') the account credential via safeStorage. */
     setApiKey(key: string): Promise<void>
     hasApiKey(): Promise<boolean>
+    /** 'device' = login-derived hds_ session; 'key' = legacy pasted hdk_ key. */
+    credentialKind(): Promise<'device' | 'key' | null>
+    /** Browser-approval sign-in: opens the default browser and resolves
+     *  once the user approves/denies (or the handshake expires). */
+    signIn(): Promise<
+      | { status: 'approved'; userName: string }
+      | { status: 'denied' }
+      | { status: 'expired' }
+      | { status: 'cancelled' }
+    >
+    signInCancel(): Promise<void>
+    /** Revoke the device session server-side and clear it locally. */
+    signOut(): Promise<void>
     /** Cloud docs merged with local sync state. */
     list(): Promise<CloudDocViewSummary[]>
     /** Docs + folders + sites for the library screen. `cached: true`
@@ -322,7 +351,7 @@ export interface SessionArtifact {
 
 export interface SessionSummary {
   localId: string
-  adapter: 'claude' | 'codex'
+  adapter: 'claude' | 'codex' | 'openai-compatible'
   sessionId: string | null
   title: string
   permissionMode: AgentPermissionMode

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, TerminalSquare, Bot, Pencil, Sparkles, Trash2 } from 'lucide-react'
-import type { FleetSessionSummary, SessionSummary } from '../../../shared/ipc-contract'
+import type { AiProviderConfig, FleetSessionSummary, SessionSummary } from '../../../shared/ipc-contract'
 
 /** Boundary between Recent and Idle: not-working sessions older than this
  *  land in the Idle view. */
@@ -112,6 +112,7 @@ export function MissionControl({
   /** Card being renamed (fleet key) + the value being typed. */
   const [renamingKey, setRenamingKey] = useState<string | null>(null)
   const [renameVal, setRenameVal] = useState('')
+  const [provider, setProvider] = useState<AiProviderConfig | null>(null)
 
   const commitRename = (key: string) => {
     setRenamingKey(null)
@@ -143,6 +144,9 @@ export function MissionControl({
       clearInterval(tick)
     }
   }, [refresh])
+  useEffect(() => {
+    void window.htmldocs.agents.providerConfig().then(setProvider)
+  }, [])
 
   // Launch a session per the selected mode. Plan-first binds a plans/<slug>
   // doc the agent drafts (live Approve/Refine buttons), executing on
@@ -152,11 +156,11 @@ export function MissionControl({
       setStarting(true)
       try {
         let session
-        if (launchMode === 'plan') {
+        if (launchMode === 'plan' && provider?.id !== 'openai-compatible') {
           ;({ session } = await window.htmldocs.agents.startPlan(goal, model, perm))
         } else {
           session = await window.htmldocs.agents.start({
-            adapter: 'claude',
+            adapter: provider?.id === 'openai-compatible' ? 'openai-compatible' : 'claude',
             permissionMode: launchMode === 'ask' ? 'default' : perm,
             title: goal.length > 60 ? `${goal.slice(0, 57)}…` : goal,
             model,
@@ -170,7 +174,7 @@ export function MissionControl({
         setStarting(false)
       }
     },
-    [onOpenSession, model, perm, launchMode],
+    [onOpenSession, model, perm, launchMode, provider],
   )
 
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
@@ -244,6 +248,9 @@ export function MissionControl({
           >
             <Sparkles size={12} /> New session
           </button>
+          <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${provider?.id === 'openai-compatible' ? 'bg-clay-soft text-clay' : 'bg-moss-soft text-moss'}`}>
+            {provider?.id === 'openai-compatible' ? `API · ${provider.model}` : 'Local agent'}
+          </span>
           <div className="mx-1 h-5 w-px bg-hairline" />
           <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-card p-0.5">
             {STATUS_TABS.map(statusButton)}
@@ -261,7 +268,7 @@ export function MissionControl({
         {planGoal !== null && (
           <div className="mt-3 rounded-lg border border-hairline bg-card p-3 shadow-[0_2px_12px_rgba(30,27,22,0.05)]">
             <div className="mb-2 flex items-center gap-1">
-              {LAUNCH_MODES.map((m) => (
+              {(provider?.id === 'openai-compatible' ? LAUNCH_MODES.filter((m) => m.value !== 'plan') : LAUNCH_MODES).map((m) => (
                 <button
                   key={m.value}
                   title={m.hint}
@@ -289,7 +296,9 @@ export function MissionControl({
                 if (e.key === 'Escape') setPlanGoal(null)
               }}
               placeholder={
-                launchMode === 'plan'
+                provider?.id === 'openai-compatible'
+                  ? 'What should this API agent help you think through?'
+                  : launchMode === 'plan'
                   ? 'What should this plan accomplish? e.g. Test and fix the editor canvas issues'
                   : launchMode === 'direct'
                     ? 'What should the agent do? It starts immediately.'
@@ -340,7 +349,9 @@ export function MissionControl({
               >
                 {starting
                   ? 'Starting…'
-                  : launchMode === 'plan'
+                  : provider?.id === 'openai-compatible'
+                    ? 'Start API task ▸'
+                    : launchMode === 'plan'
                     ? 'Draft plan ▸'
                     : launchMode === 'direct'
                       ? 'Start ▸'

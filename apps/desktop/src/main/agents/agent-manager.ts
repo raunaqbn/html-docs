@@ -19,6 +19,9 @@ import type {
 } from './types'
 import { claudeAdapter } from './claude-adapter'
 import { codexAdapter } from './codex-adapter'
+import { openAiCompatibleAdapter } from './openai-compatible-adapter'
+import { getProviderApiKey } from './provider-credentials'
+import { getSettings } from '../store/settings-store'
 import { discoverClaudeSessions, type DiscoveredSession } from './discovery'
 import { cwdSlug } from './transcript-mirror'
 import { canvasPrompt, deliverablePrompt } from './prompts'
@@ -37,7 +40,7 @@ export interface ChatMessage {
 
 export interface SessionRecord {
   localId: string
-  adapter: 'claude' | 'codex'
+  adapter: 'claude' | 'codex' | 'openai-compatible'
   sessionId: string | null
   title: string
   permissionMode: PermissionMode
@@ -101,6 +104,7 @@ export class AgentManager {
   /** In-flight load, so concurrent callers await one read instead of racing
    *  a half-cleared sessions map. */
   private loading: { root: string; promise: Promise<void> } | null = null
+  private remoteAdapter: AgentAdapter | null = null
 
   constructor(private readonly vault: VaultManager) {}
 
@@ -187,16 +191,32 @@ export class AgentManager {
   }
 
   async detectAdapters(): Promise<Record<string, { available: boolean; version?: string }>> {
+    const settings = await getSettings()
+    const key = await getProviderApiKey()
     return {
       claude: await claudeAdapter.detect(),
       codex: await codexAdapter.detect(),
+      'openai-compatible': key
+        ? await openAiCompatibleAdapter({ ...settings.aiProvider, apiKey: key }).detect()
+        : { available: false },
     }
+  }
+
+  private async prepareAdapter(id: SessionRecord['adapter']): Promise<void> {
+    if (id !== 'openai-compatible') return
+    const settings = await getSettings()
+    if (settings.aiProvider.id !== 'openai-compatible') {
+      throw new Error('Choose an API provider in Settings before starting an API session')
+    }
+    const apiKey = await getProviderApiKey()
+    if (!apiKey) throw new Error('Add an API key in Settings before starting an API session')
+    this.remoteAdapter = openAiCompatibleAdapter({ ...settings.aiProvider, apiKey })
   }
 
   // ── Lifecycle ────────────────────────────────────────────────────────
 
   async start(opts: {
-    adapter: 'claude' | 'codex'
+    adapter: 'claude' | 'codex' | 'openai-compatible'
     permissionMode: PermissionMode
     title?: string
     kind?: 'plan' | 'doc' | 'chat'
@@ -207,6 +227,7 @@ export class AgentManager {
     disallowedTools?: string[]
   }): Promise<SessionRecord> {
     await this.loadPersisted()
+    await this.prepareAdapter(opts.adapter)
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
 
@@ -252,7 +273,8 @@ export class AgentManager {
     opts: { resumeSessionId?: string; systemPromptAppend?: string },
   ): void {
     const root = this.vault.rootPath!
-    const adapter = ADAPTERS[record.adapter]
+    const adapter = record.adapter === 'openai-compatible' ? this.remoteAdapter : ADAPTERS[record.adapter]
+    if (!adapter) throw new Error('API provider is not configured')
     const proc = adapter.start({
       cwd: root,
       permissionMode: record.permissionMode,
@@ -573,6 +595,7 @@ export class AgentManager {
    *  survives; the CLI conversation restarts) — never a dead-end throw. */
   private async ensureRunning(record: SessionRecord): Promise<void> {
     if (this.processes.has(record.localId)) return
+    await this.prepareAdapter(record.adapter)
     const systemPromptAppend = await this.rebuildSystemPrompt(record)
     this.attachProcess(record, {
       ...(record.sessionId ? { resumeSessionId: record.sessionId } : {}),
@@ -721,6 +744,7 @@ export class AgentManager {
       proc.kill()
       this.processes.delete(record.localId)
       if (record.sessionId) {
+        await this.prepareAdapter(record.adapter)
         this.attachProcess(record, {
           resumeSessionId: record.sessionId,
           systemPromptAppend: await this.rebuildSystemPrompt(record),

@@ -3,9 +3,10 @@
  * handler names in lockstep with INVOKE_CHANNELS in shared/ipc-contract.ts.
  */
 
-import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { ipcMain, dialog, shell, BrowserWindow } from 'electron'
 import type {
   AppSettings,
+  AiProviderConfig,
   VaultDocMeta,
   DocChangedEvent,
   AgentPermissionMode,
@@ -38,7 +39,17 @@ import { hasSteeringBridge, listSteering, sendSteering } from './agents/steering
 import { TranscriptMirror, transcriptPath } from './agents/transcript-mirror'
 import { diffShortstat, diffFull, gitSyncState, gitPush } from './util/git'
 import { SyncManager } from './sync/sync-manager'
-import { setApiKey, getApiKey, createFolder } from './sync/sync-client'
+import {
+  setApiKey,
+  getApiKey,
+  createFolder,
+  credentialKind,
+  startDeviceSignIn,
+  pollDeviceSignIn,
+  revokeDeviceSession,
+} from './sync/sync-client'
+import os from 'node:os'
+import { setProviderApiKey, getProviderApiKey } from './agents/provider-credentials'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
@@ -306,6 +317,14 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('agents:setModel', async (_e, localId: string, model: string | null) =>
     agents.setModel(localId, model),
   )
+  ipcMain.handle('agents:providerConfig', async () => (await getSettings()).aiProvider)
+  ipcMain.handle('agents:setProviderConfig', async (_e, config: AiProviderConfig) => {
+    if (config.id !== 'claude' && config.id !== 'openai-compatible') throw new Error('Unsupported provider')
+    if (!config.endpoint.trim() || !config.model.trim()) throw new Error('Endpoint and model are required')
+    return (await patchSettings({ aiProvider: config })).aiProvider
+  })
+  ipcMain.handle('agents:setProviderApiKey', async (_e, key: string) => setProviderApiKey(key))
+  ipcMain.handle('agents:hasProviderApiKey', async () => (await getProviderApiKey()) !== null)
 
   ipcMain.handle('agents:listDiscovered', async () =>
     (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d),
@@ -387,6 +406,45 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('sync:setApiKey', async (_e, key: string) => setApiKey(key))
 
   ipcMain.handle('sync:hasApiKey', async () => (await getApiKey()) !== null)
+
+  ipcMain.handle('sync:credentialKind', async () => credentialKind())
+
+  // Browser-approval sign-in. One invoke drives the whole flow: start the
+  // handshake, open the approval page in the default browser, poll until
+  // the user decides (or the handshake expires), store the session token.
+  // A newer sign-in (or sync:signInCancel) aborts the poll loop.
+  let signInGeneration = 0
+  ipcMain.handle('sync:signIn', async () => {
+    const generation = ++signInGeneration
+    const deviceName = `${os.hostname()} — HTML-Docs Desktop`
+    const started = await startDeviceSignIn(deviceName)
+    void shell.openExternal(started.verificationUrl)
+
+    const deadline = Date.now() + started.expiresIn * 1000
+    const intervalMs = Math.max(started.interval, 2) * 1000
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, intervalMs))
+      if (generation !== signInGeneration) return { status: 'cancelled' as const }
+      const poll = await pollDeviceSignIn(started.deviceCode)
+      if (poll.status === 'approved') {
+        await setApiKey(poll.token)
+        return { status: 'approved' as const, userName: poll.userName }
+      }
+      if (poll.status === 'denied') return { status: 'denied' as const }
+      if (poll.status === 'expired') return { status: 'expired' as const }
+    }
+    return { status: 'expired' as const }
+  })
+
+  ipcMain.handle('sync:signInCancel', async () => {
+    signInGeneration++
+  })
+
+  ipcMain.handle('sync:signOut', async () => {
+    // Revoke server-side first (needs the stored token), then clear locally.
+    await revokeDeviceSession()
+    await setApiKey('')
+  })
 
   ipcMain.handle('sync:list', async () => sync.listWithStatus())
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Cloud, FileText, FolderSync, Moon, Radar, Settings, Sun, Trash2 } from 'lucide-react'
-import type { FleetSessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
+import { Bot, Clock3, Cloud, FileText, FolderSync, GitPullRequest, Moon, Plus, Puzzle, Radar, Search, Settings, Sun, Trash2 } from 'lucide-react'
+import type { FleetSessionSummary, SessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { useTheme } from '../theme'
 import { EditorScreen } from '../editor/editor-screen'
 import { CloudScreen } from './cloud'
@@ -42,6 +42,7 @@ export function Workspace({
   const [theme, toggleTheme] = useTheme()
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [debugStageHtml, setDebugStageHtml] = useState<string | null>(null)
+  const [recentSessions, setRecentSessions] = useState<SessionSummary[]>([])
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -92,6 +93,12 @@ export function Workspace({
 
   const vaultName = vault.path.split('/').filter(Boolean).pop() ?? vault.path
 
+  useEffect(() => {
+    const refresh = () => void window.htmldocs.agents.list().then(setRecentSessions)
+    refresh()
+    return window.htmldocs.agents.onEvent(refresh)
+  }, [])
+
   const openDoc = (docId: string) => {
     setActiveDocId(docId)
     setMode({ view: 'docs' })
@@ -116,8 +123,8 @@ export function Workspace({
       <button
         title={label}
         onClick={() => setMode({ view } as Mode)}
-        className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
-          active ? 'bg-accent-soft text-ink' : 'text-ink-3 hover:bg-ink/5 hover:text-ink'
+        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
+          active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/7 hover:text-white'
         }`}
       >
         {icon}
@@ -142,29 +149,42 @@ export function Workspace({
 
   return (
     <div className="flex h-screen bg-paper">
-      {/* Icon rail — 64px wide so the macOS traffic lights (x:7, ~52px wide)
-          sit fully inside it, above the icons. */}
-      <aside className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-hairline bg-paper pb-3 pt-11">
-        <div className="titlebar-drag absolute left-0 top-0 h-10 w-16" />
-        {railButton('mission', <Radar size={17} />, 'Mission Control')}
-        {railButton('docs', <FileText size={17} />, 'Documents (local vault)')}
-        {railButton('cloud', <Cloud size={17} />, 'Cloud sync')}
-        <div className="flex-1" />
-        {railButton('settings', <Settings size={16} />, 'Settings & usage analytics')}
+      {/* Harness control plane: sessions are primary, documents are context. */}
+      <aside className="flex w-60 shrink-0 flex-col border-r border-white/10 bg-chrome px-3 pb-3 pt-11 text-chrome-foreground">
+        <div className="titlebar-drag absolute left-0 top-0 h-10 w-60" />
+        <div className="mb-5 flex items-center justify-between px-1"><span className="text-xl font-semibold tracking-tight">Harness</span><Search size={17} className="text-white/55" /></div>
+        <button onClick={() => setMode({ view: 'mission' })} className="mb-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[13px] font-bold text-chrome"><Plus size={16} /> New task</button>
+        <nav className="space-y-0.5">
+          {railButton('mission', <Radar size={16} />, 'Agent sessions')}
+          {railButton('docs', <FileText size={16} />, 'Project canvas')}
+          {railButton('cloud', <Cloud size={16} />, 'Cloud & account')}
+          <button title="GitHub pull-request integrations can be added through Plugins." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitPullRequest size={16} /> Pull requests <span className="ml-auto text-[10px]">soon</span></button>
+          <button title="Scheduled agent runs will appear here." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Clock3 size={16} /> Scheduled <span className="ml-auto text-[10px]">soon</span></button>
+          <button title="Plugins connect external tools to the harness." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Puzzle size={16} /> Plugins <span className="ml-auto text-[10px]">soon</span></button>
+        </nav>
+        <div className="mt-7 px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">Project</div>
+        <button onClick={() => setMode({ view: 'docs' })} className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/75 hover:bg-white/7"><FolderSync size={16} /> <span className="truncate">{vaultName}</span></button>
+        <div className="mt-5 px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">Tasks</div>
+        <div className="mt-1 min-h-0 flex-1 overflow-y-auto">
+          {recentSessions.length === 0 ? <p className="px-2 py-3 text-xs text-white/35">No sessions yet</p> : recentSessions.slice(0, 9).map((session) => <button key={session.localId} onClick={() => setMode({ view: 'session', session: toFleetCard(session) })} className={`mb-0.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${mode.view === 'session' && mode.session.localId === session.localId ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/7 hover:text-white'}`}><Bot size={14} className={session.busy ? 'text-citron' : 'text-white/40'} /><span className="truncate">{session.title}</span>{session.busy && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-moss" />}</button>)}
+        </div>
+        <div className="border-t border-white/10 pt-2">
+          {railButton('settings', <Settings size={16} />, 'Providers & settings')}
         <button
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           onClick={toggleTheme}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-ink/5 hover:text-ink"
+          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/65 hover:bg-white/7 hover:text-white"
         >
-          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} Theme
         </button>
         <button
           title="Switch vault…"
           onClick={onSwitchVault}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-ink/5 hover:text-ink"
+          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/65 hover:bg-white/7 hover:text-white"
         >
-          <FolderSync size={16} />
+          <FolderSync size={16} /> Switch project
         </button>
+        </div>
       </aside>
 
       {/* Docs sidebar (docs mode only) */}
