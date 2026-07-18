@@ -8,7 +8,9 @@ allowBuilds:
   # esbuild's install script links the platform-native binary; tsx (test
   # runner in packages/editor) needs it.
   # electron's install script downloads the platform binary (apps/desktop).
+  core-js: false
   electron: true
+  es5-ext: false
   esbuild: true
   sharp: false
   # Required by ESLint's resolver after adding the project lint configuration.
