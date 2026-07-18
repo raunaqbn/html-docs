@@ -26,6 +26,9 @@ const DOC_STYLE = `<style>
     padding:14px 18px;border-radius:8px;overflow-x:auto;margin:12px 0}
   pre code{background:none;padding:0;color:inherit}
   hr{border:none;border-top:1px solid #E8E3D8;margin:20px 0}
+  figure{margin:18px 0 22px}figure img{display:block;width:100%;max-height:420px;object-fit:cover;
+    border:1px solid #E8E3D8;border-radius:10px;background:#FAF8F3}figcaption{margin-top:7px;
+    font-size:11px;color:#8A857C;text-align:center}
 </style>`
 
 /**
@@ -41,6 +44,15 @@ export function markdownToDocHtml(md: string, eyebrow = 'Plan'): string {
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(?<!\*)\*(?!\*)([^*]+)\*(?!\*)/g, '<em>$1</em>')
+  const image = (s: string) => {
+    const match = s.match(/^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"[^"]*")?\)$/)
+    if (!match) return null
+    const src = match[2]
+    // Plans are often generated from external references. Keep image embeds
+    // useful without allowing arbitrary navigation protocols in the iframe.
+    if (!/^(https?:\/\/|data:image\/)/i.test(src)) return null
+    return `<figure><img src="${esc(src)}" alt="${esc(match[1])}" loading="lazy"/><figcaption>${inline(match[1])}</figcaption></figure>`
+  }
 
   const lines = md.replace(/\r\n/g, '\n').split('\n')
   const out: string[] = []
@@ -61,6 +73,13 @@ export function markdownToDocHtml(md: string, eyebrow = 'Plan'): string {
       while (i < lines.length && !lines[i].startsWith('```')) buf.push(lines[i++])
       i++
       out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`)
+      continue
+    }
+    const img = image(line.trim())
+    if (img) {
+      closeList()
+      out.push(img)
+      i++
       continue
     }
     const h = line.match(/^(#{1,4})\s+(.*)$/)
@@ -200,6 +219,24 @@ export function buildSummaryHtml(opts: {
        </div>`
     : `<p class="none">No file changes recorded yet.</p>`
 
+  // This is deliberately a review surface, not a claim that tests passed.
+  // It makes the evidence the user can inspect visible in one compact, visual
+  // block: planned work, local change, and shipping state.
+  const verification = `<h2>Verification cues</h2><div class="verify">
+    <div class="vcard ${total > 0 && completed.length === total ? 'good' : ''}">
+      <span class="vicon">${total > 0 && completed.length === total ? '✓' : '◌'}</span>
+      <span><b>${total ? `${completed.length}/${total}` : '—'}</b><small>plan steps completed</small></span>
+    </div>
+    <div class="vcard ${changed ? 'good' : ''}">
+      <span class="vicon">${changed ? '↗' : '·'}</span>
+      <span><b>${changed ? `${diff!.files} files` : 'No diff'}</b><small>change set ready to inspect</small></span>
+    </div>
+    <div class="vcard ${sync?.isRepo && !sync.noUpstream && sync.ahead === 0 ? 'good' : ''}">
+      <span class="vicon">${sync?.isRepo && !sync.noUpstream && sync.ahead === 0 ? '✓' : '→'}</span>
+      <span><b>${sync?.isRepo ? (sync.noUpstream ? 'Local only' : sync.ahead ? `${sync.ahead} to push` : 'In sync') : 'Not a git repo'}</b><small>shipping state</small></span>
+    </div>
+  </div><p class="verify-note">Review the diff and run project checks before declaring this work verified.</p>`
+
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   :root{color-scheme:${T.scheme}}
   *{margin:0;padding:0;box-sizing:border-box}
@@ -232,6 +269,13 @@ export function buildSummaryHtml(opts: {
   .tile .n{font-family:Georgia,serif;font-size:26px;color:${T.ink};line-height:1}
   .tile .n.add{color:${T.green}}.tile .n.del{color:${T.gold}}
   .tile .l{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:${T.dim};margin-top:7px}
+  .verify{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.vcard{display:flex;gap:9px;
+    align-items:center;border:1px solid ${T.hair};border-radius:9px;padding:11px;background:${T.soft};font-size:11px;line-height:1.25}
+  .vcard.good{border-color:${T.green};background:${T.greenSoft}}.vicon{display:grid;place-items:center;width:23px;height:23px;
+    border-radius:50%;background:${T.bg};color:${T.dim};font-weight:700;font-size:13px}.vcard.good .vicon{background:${T.green};color:${T.bg}}
+  .vcard b,.vcard small{display:block}.vcard b{font-size:11.5px;color:${T.ink};margin-bottom:3px}.vcard small{font-size:9.5px;color:${T.dim}}
+  .verify-note{font-size:11px;color:${T.dim};margin-top:9px;font-style:italic}
+  @media(max-width:570px){.verify{grid-template-columns:1fr}}
   @media (prefers-reduced-motion: reduce){.pop,.jn{animation-duration:.01s}.march{animation:none}}
   </style></head><body><div class="wrap">
   <div class="eyebrow">Session summary · ${done ? 'complete' : 'in progress'}</div>
@@ -242,6 +286,7 @@ export function buildSummaryHtml(opts: {
   ${journey}
   <h2>Changes</h2>
   ${tiles}
+  ${verification}
   </div></body></html>`
 }
 
@@ -420,6 +465,25 @@ export function buildStatusHtml(opts: {
     : `<div class="bar"><i class="fill${active ? ' hot' : ''}" style="width:${pct}%"></i></div>
        <div class="pct">${total ? `${doneN} of ${total} steps${doingN ? ` · 1 in flight` : ''} · ${pct}%` : `${pct}%`}</div>`
 
+  // The status page opens with a visual, not a table: a compact map of where
+  // the agent is in the plan → build → verify journey. It is data-driven, so
+  // it remains useful even before a plan or diff exists.
+  const visualState = phase === 'done' ? 'verified' : phase === 'executing' ? 'building' : phase === 'reviewing' ? 'review' : 'planning'
+  const visual = `<div class="scene" aria-label="${esc(visualState)} progress visualization">
+    <div class="scene-copy"><span class="scene-kicker">Agent harness</span><strong>${esc(visualState)}</strong><span>${total ? `${doneN}/${total} milestones` : 'mapping the work'}</span></div>
+    <svg viewBox="0 0 440 164" role="img" aria-label="Plan, build, and verify flow">
+      <defs><linearGradient id="route" x1="0" x2="1"><stop stop-color="${P.green}"/><stop offset=".5" stop-color="${P.accent}"/><stop offset="1" stop-color="${P.green}"/></linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <path d="M34 119 C96 36, 164 38, 221 88 S344 139, 405 48" fill="none" stroke="${P.hair}" stroke-width="2" stroke-dasharray="5 7"/>
+      <path d="M34 119 C96 36, 164 38, 221 88 S344 139, 405 48" fill="none" stroke="url(#route)" stroke-width="4" pathLength="100" stroke-dasharray="${Math.max(6, pct)} 100" stroke-linecap="round"/>
+      <g class="orbit orbit-a"><circle cx="82" cy="76" r="23" fill="${P.soft}" stroke="${P.green}" stroke-width="2"/><path d="M72 76l7 7 14-17" fill="none" stroke="${P.green}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="orbit orbit-b"><circle cx="221" cy="88" r="29" fill="${P.accentSoft}" stroke="${P.accent}" stroke-width="2"/><path d="M207 88h28M221 74v28" stroke="${P.accent}" stroke-width="2" stroke-linecap="round"/></g>
+      <g class="orbit orbit-c"><circle cx="380" cy="71" r="23" fill="${phase === 'done' ? P.greenSoft : P.soft}" stroke="${phase === 'done' ? P.green : P.hair}" stroke-width="2"/><path d="M370 71l7 7 14-17" fill="none" stroke="${phase === 'done' ? P.green : P.dim}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <circle class="traveler" cx="221" cy="88" r="6" fill="${P.accent}" filter="url(#glow)"/>
+      <text x="82" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">PLAN</text><text x="221" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">BUILD</text><text x="380" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">VERIFY</text>
+    </svg>
+  </div>`
+
   // ── Pipeline: the plan as blocks, the active one animating ────────────
   const MAX_BLOCKS = 8
   const shown = todos.slice(0, MAX_BLOCKS)
@@ -492,6 +556,12 @@ export function buildStatusHtml(opts: {
   h1{font-family:Georgia,serif;font-weight:400;font-size:32px;color:${P.ink};line-height:1.15;margin-bottom:8px}
   .goal{font-size:15px;border-left:3px solid ${P.hair};padding-left:16px;margin:14px 0 24px}
   .goal.none{display:none}
+  .scene{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;
+    margin:19px 0 20px;padding:17px 18px;border:1px solid ${P.hair};border-radius:14px;background:linear-gradient(115deg,${P.soft},${P.bg})}
+  .scene-copy{display:flex;z-index:1;flex-direction:column;gap:2px;min-width:105px}.scene-kicker{font-size:9.5px;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:${P.dim}}.scene-copy strong{font-family:Georgia,serif;font-size:22px;color:${P.ink};font-weight:400;text-transform:capitalize}.scene-copy span:last-child{font-size:11px;color:${P.dim}}
+  .scene svg{width:min(61%,440px);min-width:230px;overflow:visible}.orbit{transform-origin:center;animation:orbit 4.5s ease-in-out infinite}.orbit-b{animation-delay:-1.5s}.orbit-c{animation-delay:-3s}.traveler{animation:travel 2.4s ease-in-out infinite}
+  @keyframes orbit{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes travel{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.65)}}
   .bar{height:9px;border-radius:6px;background:${P.soft};border:1px solid ${P.hair};overflow:hidden;max-width:420px}
   .bar .fill{display:block;height:100%;background:linear-gradient(90deg,${P.green},${P.accent});border-radius:6px}
   .bar .fill.hot{background:repeating-linear-gradient(-45deg,${P.accent},${P.accent} 8px,${P.green} 8px,${P.green} 16px);
@@ -531,10 +601,13 @@ export function buildStatusHtml(opts: {
   .fblk.hot .fnow{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
     background:${P.accent};color:${P.accentInk};border-radius:4px;padding:1px 7px;margin-bottom:4px;
     animation:pulse 1.3s ease-in-out infinite}
+  @media(max-width:620px){.scene{align-items:flex-start;flex-direction:column}.scene svg{width:100%;min-width:0}}
+  @media(prefers-reduced-motion:reduce){.scene .orbit,.scene .traveler{animation:none}}
   </style></head><body><div class="wrap">
   <div class="eyebrow"><span class="dot ${active ? 'live' : ''}"></span>Live status · ${esc(PHASE_LABEL[phase])}</div>
   <h1>${esc(title)}</h1>
   <p class="goal ${goal ? '' : 'none'}">${esc(goal || '')}</p>
+  ${visual}
   ${bar}
   ${diffLine ? `<p class="meta">${diffLine}</p>` : ''}
   ${pipeline}

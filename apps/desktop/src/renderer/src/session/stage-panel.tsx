@@ -151,6 +151,9 @@ const STAGE_SHELL_CSS = `
     padding:16px 20px;border-radius:8px;overflow-x:auto;margin:14px 0}
   pre code{background:none;padding:0;color:inherit}
   hr{border:none;border-top:1px solid var(--line);margin:20px 0}
+  figure{margin:18px 0 22px}figure img{display:block;width:100%;max-height:440px;object-fit:cover;
+    border:1px solid var(--line-soft);border-radius:10px;background:var(--surface)}
+  figcaption{margin-top:7px;font-size:11px;color:var(--ink-3);text-align:center}
   svg{display:block;max-width:100%}
   .cv-eyebrow{font-size:9.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);
     display:block;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line-soft)}
