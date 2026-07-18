@@ -122,6 +122,30 @@ export function markdownToDocHtml(md: string, eyebrow = 'Plan'): string {
   return `<!doctype html><html><head><meta charset="utf-8">${DOC_STYLE}</head><body><div class="wrap"><p class="eyebrow">${esc(eyebrow)}</p>${out.join('\n')}</div></body></html>`
 }
 
+/**
+ * Turn the complete human/agent exchange into a readable canvas artifact.
+ * Status is useful for telemetry, but it must never be the only thing a
+ * person can see before an agent has produced a formal plan file.
+ */
+export function buildConversationHtml(
+  title: string,
+  messages: Array<{ role: string; text: string }>,
+): string {
+  const visible = messages.filter(
+    (message) => message.text.trim() && message.role !== 'tool' && message.role !== 'system',
+  )
+  const transcript = visible
+    .map((message) => {
+      const heading = message.role === 'user' ? 'Your request' : 'Agent explanation'
+      return `## ${heading}\n\n${message.text.trim()}`
+    })
+    .join('\n\n---\n\n')
+  return markdownToDocHtml(
+    `# ${title}\n\n${transcript || 'The task brief will appear here when the conversation starts.'}`,
+    'Task brief · conversation',
+  )
+}
+
 const PHASE_LABEL: Record<StatusPhase, string> = {
   drafting: 'Drafting the plan',
   reviewing: 'Plan under review',

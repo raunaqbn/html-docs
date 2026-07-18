@@ -22,6 +22,7 @@ import {
   buildDiffHtml,
   buildStatusHtml,
   buildSummaryHtml,
+  buildConversationHtml,
   markdownToDocHtml,
   type StatusPhase,
 } from '../session/build-status-html'
@@ -403,6 +404,13 @@ export function SessionDetail({
           label: 'Plan',
           html: markdownToDocHtml(mirror.planMarkdown, 'Plan'),
         })
+      } else if (mirror.messages.length > 0) {
+        out.push({
+          id: 'brief',
+          kind: 'plan',
+          label: 'Brief',
+          html: buildConversationHtml(mirror.title ?? session.title, mirror.messages),
+        })
       }
       // Results: synthesized like app sessions get (theme-aware, tiles,
       // checklist, the agent's own wrap-up) — the hooks' thin auto-debrief
@@ -461,6 +469,14 @@ export function SessionDetail({
     // is still loading renders a skeleton under its own label.
     const ledger = appSession.artifacts ?? []
     const planCount = ledger.filter((a) => a.role === 'plan').length
+    if (planCount === 0 && appSession.messages.length > 0) {
+      out.push({
+        id: 'brief',
+        kind: 'plan',
+        label: 'Brief',
+        html: buildConversationHtml(docTitle ?? appSession.title, appSession.messages),
+      })
+    }
     for (const a of ledger) {
       out.push({
         id: `art:${a.id}`,
@@ -541,6 +557,8 @@ export function SessionDetail({
     }
     const canvas = tabs.find((t) => t.label === 'Canvas')
     if (canvas) return canvas.id
+    const brief = tabs.find((t) => t.id === 'brief')
+    if (brief) return brief.id
     return tabs[0].id
   }, [tabs, isTerminal, appSession])
   // If the user picked a tab that no longer exists, fall back to the default.
