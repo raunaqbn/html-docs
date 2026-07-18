@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, TerminalSquare, Bot, Pencil, Sparkles, Trash2 } from 'lucide-react'
-import type { AiProviderConfig, FleetSessionSummary, SessionSummary } from '../../../shared/ipc-contract'
+import type { AiProviderConfig, FleetSessionSummary, ProjectRef, ProjectTaskSummary, SessionSummary } from '../../../shared/ipc-contract'
 
 /** Boundary between Recent and Idle: not-working sessions older than this
  *  land in the Idle view. */
@@ -93,9 +93,11 @@ const ASK_DISALLOWED = ['Write', 'Edit', 'NotebookEdit', 'Bash']
  */
 export function MissionControl({
   vaultName,
+  projects,
   onOpenSession,
 }: {
   vaultName: string
+  projects: ProjectRef[]
   onOpenSession: (session: FleetSessionSummary) => void
 }) {
   const [fleet, setFleet] = useState<FleetSessionSummary[] | null>(null)
@@ -113,6 +115,7 @@ export function MissionControl({
   const [renamingKey, setRenamingKey] = useState<string | null>(null)
   const [renameVal, setRenameVal] = useState('')
   const [provider, setProvider] = useState<AiProviderConfig | null>(null)
+  const [projectTasks, setProjectTasks] = useState<ProjectTaskSummary[]>([])
 
   const commitRename = (key: string) => {
     setRenamingKey(null)
@@ -144,6 +147,9 @@ export function MissionControl({
       clearInterval(tick)
     }
   }, [refresh])
+  useEffect(() => {
+    void window.htmldocs.agents.projectTasks(projects).then(setProjectTasks)
+  }, [projects])
   useEffect(() => {
     void window.htmldocs.agents.providerConfig().then(setProvider)
   }, [])
@@ -237,7 +243,7 @@ export function MissionControl({
             ? 'Scanning sessions…'
             : fleet.length === 0
               ? 'No agent sessions yet — start one below or run claude in this folder.'
-              : `${fleet.length} session${fleet.length === 1 ? '' : 's'} · ${working} working`}
+              : `${fleet.length} live session${fleet.length === 1 ? '' : 's'} · ${working} working · ${projectTasks.length} tasks across ${projects.length} project${projects.length === 1 ? '' : 's'}`}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -501,6 +507,21 @@ export function MissionControl({
           </button>
         ))}
       </div>
+      {projectTasks.length > 0 && (
+        <section className="mx-auto mt-8 max-w-5xl px-8 pb-12">
+          <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-3">Task portfolio · all registered projects</div>
+          <div className="overflow-hidden rounded-lg border border-hairline bg-card">
+            {projectTasks.slice(0, 16).map((task, index) => (
+              <div key={`${task.projectPath}:${task.localId}`} className={`flex items-center gap-3 px-4 py-2.5 ${index ? 'border-t border-hairline-soft' : ''}`}>
+                <span className="grid h-6 w-6 place-items-center rounded-md bg-accent-soft text-[10px] font-bold text-clay">{task.kind === 'plan' ? 'P' : task.kind === 'doc' ? 'D' : 'C'}</span>
+                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink">{task.title}</span>
+                <span className="max-w-32 truncate text-[10.5px] text-ink-3">{task.projectName}</span>
+                <span className="hidden text-[10px] text-ink-3 sm:inline">{task.model ?? 'default'}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mx-auto max-w-5xl px-8 pb-16 pt-4">
         {visible.length === 0 && fleet !== null && fleet.length > 0 && (

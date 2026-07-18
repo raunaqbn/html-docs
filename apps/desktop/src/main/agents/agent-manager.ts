@@ -28,7 +28,7 @@ import { canvasPrompt, deliverablePrompt } from './prompts'
 import type { VaultManager } from '../vault/vault-manager'
 import { unresolvedComments } from '../store/comments-store'
 import { getVersionSnapshot, listVersions } from '../store/versions-store'
-import type { PlanStep, SessionArtifact } from '../../shared/ipc-contract'
+import type { PlanStep, ProjectRef, ProjectTaskSummary, SessionArtifact } from '../../shared/ipc-contract'
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'tool' | 'system'
@@ -188,6 +188,27 @@ export class AgentManager {
         .filter(Boolean) as string[],
     )
     return (await discoverClaudeSessions(root)).filter((d) => !known.has(d.sessionId))
+  }
+
+  /** Read the lightweight session ledger from every registered project. This
+   * powers a cross-project Mission Control without opening each vault or
+   * attaching file watchers to inactive projects. */
+  async listProjectTasks(projects: ProjectRef[]): Promise<ProjectTaskSummary[]> {
+    const out: ProjectTaskSummary[] = []
+    for (const project of projects) {
+      try {
+        const dir = path.join(project.path, '.htmldocs', 'sessions')
+        const files = await fs.readdir(dir)
+        for (const file of files) {
+          if (!file.endsWith('.json')) continue
+          try {
+            const raw = JSON.parse(await fs.readFile(path.join(dir, file), 'utf8')) as SessionRecord
+            out.push({ projectPath: project.path, projectName: project.name, localId: raw.localId, title: raw.title, kind: raw.kind, createdAt: raw.createdAt, model: raw.model ?? null })
+          } catch { /* skip corrupt stale session files */ }
+        }
+      } catch { /* project has no harness sessions yet */ }
+    }
+    return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   }
 
   async detectAdapters(): Promise<Record<string, { available: boolean; version?: string }>> {

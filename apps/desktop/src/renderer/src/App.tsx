@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { VaultDocMeta, VaultInfo } from '../../shared/ipc-contract'
+import type { ProjectRef, VaultDocMeta, VaultInfo } from '../../shared/ipc-contract'
 import { VaultPicker } from './screens/vault-picker'
 import { Workspace } from './screens/workspace'
 
@@ -10,10 +10,18 @@ type AppState =
 
 export function App() {
   const [state, setState] = useState<AppState>({ phase: 'booting' })
+  const [projects, setProjects] = useState<ProjectRef[]>([])
 
   const openVault = useCallback(async (path: string) => {
     const vault = await window.htmldocs.vault.open(path)
     const docs = await window.htmldocs.vault.listDocs()
+    const name = path.split('/').filter(Boolean).pop() ?? path
+    const entry = { path, name, lastOpenedAt: new Date().toISOString() }
+    setProjects((current) => {
+      const next = [entry, ...current.filter((p) => p.path !== path)]
+      void window.htmldocs.settings.set({ lastVaultPath: path, projects: next })
+      return next
+    })
     setState({ phase: 'open', vault, docs })
   }, [])
 
@@ -22,6 +30,7 @@ export function App() {
     let cancelled = false
     ;(async () => {
       const settings = await window.htmldocs.settings.get()
+      setProjects(settings.projects ?? [])
       if (cancelled) return
       if (settings.lastVaultPath) {
         try {
@@ -63,6 +72,8 @@ export function App() {
     <Workspace
       vault={state.vault}
       docs={state.docs}
+      projects={projects}
+      onOpenProject={openVault}
       onSwitchVault={async () => {
         const path = await window.htmldocs.vault.pick()
         if (path) await openVault(path)
