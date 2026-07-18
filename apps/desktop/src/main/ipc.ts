@@ -329,6 +329,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('agents:listDiscovered', async () =>
     (await agents.listDiscovered()).map(({ cwd: _c, ...d }) => d),
   )
+  ipcMain.handle('agents:projectTasks', async (_e, projects) => agents.listProjectTasks(projects))
 
   // ── Mission Control ─────────────────────────────────────────────────
 

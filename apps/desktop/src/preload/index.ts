@@ -79,6 +79,7 @@ const api: HtmlDocsApi = {
     setProviderApiKey: (key) => ipcRenderer.invoke('agents:setProviderApiKey', key),
     hasProviderApiKey: () => ipcRenderer.invoke('agents:hasProviderApiKey'),
     listDiscovered: () => ipcRenderer.invoke('agents:listDiscovered'),
+    projectTasks: (projects) => ipcRenderer.invoke('agents:projectTasks', projects),
     onEvent: (cb) => subscribe('agents:event', cb),
     fleetList: () => ipcRenderer.invoke('agents:fleetList'),
     onFleetChanged: (cb) => subscribe('agents:fleetChanged', cb),

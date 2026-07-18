@@ -34,9 +34,26 @@ export interface VaultInfo {
 
 export interface AppSettings {
   lastVaultPath: string | null
+  projects: ProjectRef[]
   /** Non-secret configuration for the OpenAI-compatible chat lane. The key
    * itself is stored separately using Electron safeStorage. */
   aiProvider: AiProviderConfig
+}
+
+export interface ProjectRef {
+  path: string
+  name: string
+  lastOpenedAt: string
+}
+
+export interface ProjectTaskSummary {
+  projectPath: string
+  projectName: string
+  localId: string
+  title: string
+  kind: 'plan' | 'doc' | 'chat'
+  createdAt: string
+  model: string | null
 }
 
 export type AiProviderId = 'claude' | 'openai-compatible'
@@ -167,6 +184,9 @@ export interface HtmlDocsApi {
     setProviderApiKey(key: string): Promise<void>
     hasProviderApiKey(): Promise<boolean>
     listDiscovered(): Promise<DiscoveredSessionSummary[]>
+    /** Persisted task index across registered projects; active state still
+     * comes from the live Mission Control feed. */
+    projectTasks(projects: ProjectRef[]): Promise<ProjectTaskSummary[]>
     onEvent(cb: (e: { localId: string; event: AgentUiEvent }) => void): Unsubscribe
     /** Mission Control: merged in-app + terminal sessions. */
     fleetList(): Promise<FleetSessionSummary[]>
