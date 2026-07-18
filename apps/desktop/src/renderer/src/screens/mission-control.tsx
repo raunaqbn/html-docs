@@ -115,6 +115,7 @@ export function MissionControl({
   const [renamingKey, setRenamingKey] = useState<string | null>(null)
   const [renameVal, setRenameVal] = useState('')
   const [provider, setProvider] = useState<AiProviderConfig | null>(null)
+  const [agentChoice, setAgentChoice] = useState<'claude' | 'openai-compatible'>('claude')
   const [projectTasks, setProjectTasks] = useState<ProjectTaskSummary[]>([])
 
   const commitRename = (key: string) => {
@@ -151,7 +152,10 @@ export function MissionControl({
     void window.htmldocs.agents.projectTasks(projects).then(setProjectTasks)
   }, [projects])
   useEffect(() => {
-    void window.htmldocs.agents.providerConfig().then(setProvider)
+    void window.htmldocs.agents.providerConfig().then((config) => {
+      setProvider(config)
+      setAgentChoice(config.id)
+    })
   }, [])
 
   // Launch a session per the selected mode. Plan-first binds a plans/<slug>
@@ -162,11 +166,11 @@ export function MissionControl({
       setStarting(true)
       try {
         let session
-        if (launchMode === 'plan' && provider?.id !== 'openai-compatible') {
+        if (launchMode === 'plan' && agentChoice === 'claude') {
           ;({ session } = await window.htmldocs.agents.startPlan(goal, model, perm))
         } else {
           session = await window.htmldocs.agents.start({
-            adapter: provider?.id === 'openai-compatible' ? 'openai-compatible' : 'claude',
+            adapter: agentChoice,
             permissionMode: launchMode === 'ask' ? 'default' : perm,
             title: goal.length > 60 ? `${goal.slice(0, 57)}…` : goal,
             model,
@@ -180,7 +184,7 @@ export function MissionControl({
         setStarting(false)
       }
     },
-    [onOpenSession, model, perm, launchMode, provider],
+    [onOpenSession, model, perm, launchMode, agentChoice],
   )
 
   const working = fleet?.filter((f) => f.status === 'working').length ?? 0
@@ -255,7 +259,7 @@ export function MissionControl({
             <Sparkles size={12} /> New session
           </button>
           <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${provider?.id === 'openai-compatible' ? 'bg-clay-soft text-clay' : 'bg-moss-soft text-moss'}`}>
-            {provider?.id === 'openai-compatible' ? `API · ${provider.model}` : 'Local agent'}
+            {agentChoice === 'openai-compatible' ? `API · ${provider?.model ?? 'configure'}` : 'Claude Code'}
           </span>
           <div className="mx-1 h-5 w-px bg-hairline" />
           <div className="flex items-center gap-0.5 rounded-full border border-hairline bg-card p-0.5">
@@ -274,7 +278,7 @@ export function MissionControl({
         {planGoal !== null && (
           <div className="mt-3 rounded-lg border border-hairline bg-card p-3 shadow-[0_2px_12px_rgba(30,27,22,0.05)]">
             <div className="mb-2 flex items-center gap-1">
-              {(provider?.id === 'openai-compatible' ? LAUNCH_MODES.filter((m) => m.value !== 'plan') : LAUNCH_MODES).map((m) => (
+              {(agentChoice === 'openai-compatible' ? LAUNCH_MODES.filter((m) => m.value !== 'plan') : LAUNCH_MODES).map((m) => (
                 <button
                   key={m.value}
                   title={m.hint}
@@ -302,7 +306,7 @@ export function MissionControl({
                 if (e.key === 'Escape') setPlanGoal(null)
               }}
               placeholder={
-                provider?.id === 'openai-compatible'
+                agentChoice === 'openai-compatible'
                   ? 'What should this API agent help you think through?'
                   : launchMode === 'plan'
                   ? 'What should this plan accomplish? e.g. Test and fix the editor canvas issues'
@@ -313,6 +317,21 @@ export function MissionControl({
               className="h-16 w-full resize-none rounded-md border border-hairline bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-clay"
             />
             <div className="mt-2 flex items-center gap-2">
+              <select
+                value={agentChoice}
+                onChange={(e) => {
+                  const next = e.target.value as 'claude' | 'openai-compatible'
+                  setAgentChoice(next)
+                  if (next === 'openai-compatible' && launchMode === 'plan') setLaunchMode('direct')
+                }}
+                title="Agent for this task"
+                className="rounded-md border border-hairline bg-card px-2 py-1 text-[11px] font-semibold text-ink-2 outline-none"
+              >
+                <option value="claude">Claude Code · local tools</option>
+                <option value="openai-compatible">{`API provider · ${provider?.model ?? 'configure'}`}</option>
+                <option disabled>Codex CLI · adapter coming</option>
+                <option disabled>Pi · install + RPC adapter coming</option>
+              </select>
               <select
                 value={model ?? ''}
                 onChange={(e) => setModel(e.target.value || null)}
@@ -355,7 +374,7 @@ export function MissionControl({
               >
                 {starting
                   ? 'Starting…'
-                  : provider?.id === 'openai-compatible'
+                  : agentChoice === 'openai-compatible'
                     ? 'Start API task ▸'
                     : launchMode === 'plan'
                     ? 'Draft plan ▸'
