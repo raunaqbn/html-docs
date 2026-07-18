@@ -56,6 +56,10 @@ export interface ProjectTaskSummary {
   model: string | null
 }
 
+export interface PullRequestInfo { number: number; title: string; url: string; state: string; isDraft: boolean; head: string; base: string; author: string; updatedAt: string }
+export interface PluginInfo { id: string; version: string; scope: string; enabled: boolean; installPath: string }
+export interface ScheduledTask { id: string; title: string; goal: string; time: string; /** JS weekday numbers (0 = Sunday); empty = every day. */ days: number[]; enabled: boolean; lastRunOn?: string }
+
 export type AiProviderId = 'claude' | 'openai-compatible'
 
 export interface AiProviderConfig {
@@ -217,6 +221,15 @@ export interface HtmlDocsApi {
     hasSteeringBridge(sessionId: string): Promise<boolean>
     sendSteering(sessionId: string, text: string): Promise<SteeringMessage>
     listSteering(sessionId: string): Promise<SteeringMessage[]>
+  }
+  integrations: {
+    pullRequests(): Promise<{ available: boolean; message: string; pullRequests: PullRequestInfo[] }>
+    createPullRequest(input: { title: string; body: string; base: string; draft: boolean }): Promise<{ ok: boolean; message: string; url: string | null }>
+    plugins(): Promise<{ available: boolean; message: string; plugins: PluginInfo[] }>
+    setPluginEnabled(id: string, enabled: boolean): Promise<{ ok: boolean; message: string }>
+    installPlugin(id: string): Promise<{ ok: boolean; message: string }>
+    schedules(): Promise<ScheduledTask[]>
+    saveSchedules(tasks: ScheduledTask[]): Promise<ScheduledTask[]>
   }
   sync: {
     /** Store (or clear with '') the account credential via safeStorage. */

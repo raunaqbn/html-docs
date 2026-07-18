@@ -8,6 +8,7 @@ import { MissionControl, toFleetCard } from './mission-control'
 import { SessionDetail } from './session-detail'
 import { SettingsScreen } from './settings'
 import { StagePanel, type StageAction } from '../session/stage-panel'
+import { PluginsScreen, PullRequestsScreen, ScheduledScreen } from './integrations'
 
 type Mode =
   | { view: 'mission' }
@@ -15,6 +16,9 @@ type Mode =
   | { view: 'docs' }
   | { view: 'cloud' }
   | { view: 'settings' }
+  | { view: 'pull-requests' }
+  | { view: 'scheduled' }
+  | { view: 'plugins' }
 
 /** Group flat relPaths into a one-level folder tree for the sidebar. */
 function groupByFolder(docs: VaultDocMeta[]): Map<string, VaultDocMeta[]> {
@@ -145,7 +149,7 @@ export function Workspace({
   }
 
   const railButton = (
-    view: 'mission' | 'docs' | 'cloud' | 'settings',
+    view: Exclude<Mode['view'], 'session'>,
     icon: React.ReactNode,
     label: string,
   ) => {
@@ -193,9 +197,9 @@ export function Workspace({
           {railButton('mission', <Radar size={16} />, 'Mission Control')}
           {railButton('cloud', <Cloud size={16} />, 'HTML Docs Cloud')}
           <button title="Each task includes a Diff canvas for its working tree. A cross-project repository integration is coming soon." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitFork size={16} /> Version control <span className="ml-auto text-[10px]">in task</span></button>
-          <button title="GitHub pull-request integrations can be added through Plugins." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitPullRequest size={16} /> Pull requests <span className="ml-auto text-[10px]">soon</span></button>
-          <button title="Scheduled agent runs will appear here." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Clock3 size={16} /> Scheduled <span className="ml-auto text-[10px]">soon</span></button>
-          <button title="Plugins connect external tools to the harness." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Puzzle size={16} /> Plugins <span className="ml-auto text-[10px]">soon</span></button>
+          {railButton('pull-requests', <GitPullRequest size={16} />, 'Pull requests')}
+          {railButton('scheduled', <Clock3 size={16} />, 'Scheduled')}
+          {railButton('plugins', <Puzzle size={16} />, 'Plugins')}
         </nav>
         <div className="mt-7 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40"><span>Projects</span><button title="Add project" onClick={onSwitchVault} className="text-white/65 hover:text-white"><Plus size={14} /></button></div>
         <div className="mt-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto">
@@ -334,6 +338,9 @@ export function Workspace({
           <CloudScreen onOpenDoc={openDoc} onClose={() => setMode({ view: 'mission' })} />
         )}
         {mode.view === 'settings' && <SettingsScreen vaultPath={vault.path} />}
+        {mode.view === 'pull-requests' && <PullRequestsScreen />}
+        {mode.view === 'scheduled' && <ScheduledScreen />}
+        {mode.view === 'plugins' && <PluginsScreen />}
         {mode.view === 'docs' &&
           (activeDocId ? (
             <EditorScreen key={activeDocId} docId={activeDocId} />

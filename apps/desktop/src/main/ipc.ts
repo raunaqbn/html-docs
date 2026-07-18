@@ -50,6 +50,7 @@ import {
 } from './sync/sync-client'
 import os from 'node:os'
 import { setProviderApiKey, getProviderApiKey } from './agents/provider-credentials'
+import { ScheduleService, createPullRequest, installPlugin, listPlugins, listPullRequests, setPluginEnabled } from './integrations'
 
 export const vault = new VaultManager()
 const watcher = new VaultWatcher(vault)
@@ -57,6 +58,9 @@ export const agents = new AgentManager(vault)
 const titles = new TitleService()
 const fleet = new FleetService(agents, titles)
 const sync = new SyncManager(vault)
+const schedules = new ScheduleService(async (task) => {
+  await agents.startPlanSession(task.goal, null, 'acceptEdits')
+})
 let mirror: TranscriptMirror | null = null
 
 function toSummary(record: SessionRecord) {
@@ -131,6 +135,7 @@ export function registerIpcHandlers(): void {
     await watcher.start(path)
     await fleet.start(path)
     await titles.start(path)
+    await schedules.start(path)
     await patchSettings({ lastVaultPath: path })
     return info
   })
@@ -401,6 +406,15 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('agents:listSteering', async (_e, sessionId: string) =>
     listSteering(requireRoot(), sessionId),
   )
+
+  // ── Integrations ────────────────────────────────────────────────────
+  ipcMain.handle('integrations:pullRequests', async () => listPullRequests(requireRoot()))
+  ipcMain.handle('integrations:createPullRequest', async (_e, input) => createPullRequest(requireRoot(), input))
+  ipcMain.handle('integrations:plugins', async () => listPlugins())
+  ipcMain.handle('integrations:setPluginEnabled', async (_e, id: string, enabled: boolean) => setPluginEnabled(id, enabled))
+  ipcMain.handle('integrations:installPlugin', async (_e, id: string) => installPlugin(id))
+  ipcMain.handle('integrations:schedules', async () => schedules.list())
+  ipcMain.handle('integrations:saveSchedules', async (_e, tasks) => schedules.save(tasks))
 
   // ── Cloud sync ──────────────────────────────────────────────────────
 

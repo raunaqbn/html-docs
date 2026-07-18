@@ -98,6 +98,15 @@ const api: HtmlDocsApi = {
     sendSteering: (sessionId, text) => ipcRenderer.invoke('agents:sendSteering', sessionId, text),
     listSteering: (sessionId) => ipcRenderer.invoke('agents:listSteering', sessionId),
   },
+  integrations: {
+    pullRequests: () => ipcRenderer.invoke('integrations:pullRequests'),
+    createPullRequest: (input) => ipcRenderer.invoke('integrations:createPullRequest', input),
+    plugins: () => ipcRenderer.invoke('integrations:plugins'),
+    setPluginEnabled: (id, enabled) => ipcRenderer.invoke('integrations:setPluginEnabled', id, enabled),
+    installPlugin: (id) => ipcRenderer.invoke('integrations:installPlugin', id),
+    schedules: () => ipcRenderer.invoke('integrations:schedules'),
+    saveSchedules: (tasks) => ipcRenderer.invoke('integrations:saveSchedules', tasks),
+  },
   sync: {
     setApiKey: (key) => ipcRenderer.invoke('sync:setApiKey', key),
     hasApiKey: () => ipcRenderer.invoke('sync:hasApiKey'),
