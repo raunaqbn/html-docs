@@ -1,0 +1,14 @@
+# The public web deployment does not execute the Electron application. Keeping
+# its source and generated installers out of the upload prevents multi-GB
+# deployments from local packaging runs.
+apps/desktop/
+
+# Local workspace/session state and internal working notes are never public
+# website input.
+.claude/
+.codex/
+.htmldocs/
+.agents/
+plans/
+debriefs/
+cloud/
