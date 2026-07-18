@@ -23,7 +23,7 @@ import {
   buildStatusHtml,
   buildSummaryHtml,
   buildTaskBriefHtml,
-  markdownToDocHtml,
+  markdownToVisualPlanHtml,
   type StatusPhase,
 } from '../session/build-status-html'
 import { SessionChat, type ComposerMode, type PlanActions } from '../session/session-chat'
@@ -414,7 +414,7 @@ export function SessionDetail({
           id: 'plan',
           kind: 'plan',
           label: 'Plan',
-          html: markdownToDocHtml(mirror.planMarkdown, 'Plan'),
+          html: markdownToVisualPlanHtml(mirror.planMarkdown, 'Plan', isDark),
         })
       } else {
         const proposal = proposedPlan(mirror.messages)
@@ -423,7 +423,7 @@ export function SessionDetail({
             id: 'agent-plan',
             kind: 'plan',
             label: 'Plan',
-            html: markdownToDocHtml(proposal, 'Agent-proposed plan · ready to review'),
+            html: markdownToVisualPlanHtml(proposal, 'Agent-proposed plan · ready to review', isDark),
           })
         }
       }
@@ -506,7 +506,7 @@ export function SessionDetail({
         id: 'agent-plan',
         kind: 'plan',
         label: 'Plan',
-        html: markdownToDocHtml(proposal, 'Agent-proposed plan · ready to review'),
+        html: markdownToVisualPlanHtml(proposal, 'Agent-proposed plan · ready to review', isDark),
       })
     }
     if (planCount === 0 && appSession.messages.length > 0) {

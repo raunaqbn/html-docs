@@ -123,6 +123,35 @@ export function markdownToDocHtml(md: string, eyebrow = 'Plan'): string {
 }
 
 /**
+ * Plans are easier to consume when their sequence is visible before the
+ * detail. Derive a small animated roadmap from headings (or list items when
+ * a plan has no headings), then place the original readable plan below it.
+ */
+export function markdownToVisualPlanHtml(md: string, title = 'Plan', dark = false): string {
+  const escPlan = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const headings = [...md.matchAll(/^#{1,3}\s+(.+)$/gm)].map((match) => match[1].trim())
+  const bullets = [...md.matchAll(/^\s*(?:[-*]|\d+\.)\s+(.+)$/gm)].map((match) => match[1].trim())
+  const steps = (headings.length ? headings : bullets).filter(Boolean).slice(0, 5)
+  const labels = steps.length ? steps : ['Understand', 'Plan', 'Execute']
+  const base = markdownToDocHtml(md, 'Plan details')
+  const content = base.match(/<div class="wrap">([\s\S]*)<\/div><\/body>/)?.[1] ?? ''
+  const T = dark
+    ? { bg: '#191916', card: '#22211c', ink: '#f0eee6', text: '#c9c6ba', dim: '#8f8c81', line: '#35342d', accent: '#ffd84d', wash: '#3a371f' }
+    : { bg: '#fff', card: '#faf8f3', ink: '#1e1b16', text: '#4a4540', dim: '#8a857c', line: '#e8e3d8', accent: '#9a7d00', wash: '#f4efc0' }
+  const width = 720
+  const positions = labels.map((_, index) => 55 + (index * (width - 110)) / Math.max(labels.length - 1, 1))
+  const lines = positions.slice(0, -1).map((x, index) =>
+    `<line class="flow" x1="${x + 34}" y1="70" x2="${positions[index + 1] - 34}" y2="70" stroke="${T.accent}" stroke-width="2" marker-end="url(#arrow)" style="animation-delay:${index * 140}ms"/>`,
+  ).join('')
+  const nodes = labels.map((label, index) =>
+    `<g class="node" style="animation-delay:${index * 130}ms"><circle cx="${positions[index]}" cy="70" r="29" fill="${index === 0 ? T.wash : T.card}" stroke="${index === 0 ? T.accent : T.line}" stroke-width="2"/><text x="${positions[index]}" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="${T.ink}">${index + 1}</text><text x="${positions[index]}" y="124" text-anchor="middle" font-size="11" fill="${T.text}">${escPlan(label).slice(0, 24)}</text></g>`,
+  ).join('')
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    :root{color-scheme:${dark ? 'dark' : 'light'}}*{box-sizing:border-box}body{margin:0;background:${T.bg};color:${T.text};font-family:Inter,system-ui,sans-serif;font-size:14.5px;line-height:1.65;padding:38px 46px 64px}.wrap{max-width:780px}.eyebrow{margin:0 0 12px;color:${T.accent};font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}h1{margin:0 0 22px;color:${T.ink};font:400 34px/1.14 Georgia,serif}.roadmap{margin:0 0 32px;padding:21px 18px;border:1px solid ${T.line};border-radius:14px;background:${T.card}}.roadmap h2{margin:0 0 7px;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:${T.dim}}svg{width:100%;display:block;overflow:visible}.node{opacity:0;transform-origin:center;animation:pop .45s cubic-bezier(.2,.75,.3,1) forwards}.flow{stroke-dasharray:7 6;animation:dash 1.1s linear infinite}@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}@keyframes dash{to{stroke-dashoffset:-26}}.detail{border-top:1px solid ${T.line};padding-top:5px}.detail h2{font:400 23px/1.2 Georgia,serif;color:${T.ink};margin:25px 0 10px}.detail h3{font-size:14px;color:${T.ink};margin:20px 0 5px}.detail p{margin:0 0 11px}.detail ul,.detail ol{padding-left:21px;margin:8px 0 14px}.detail li{margin:4px 0}.detail strong{color:${T.ink}}.detail code{background:${T.wash};color:${T.ink};padding:1px 5px;border-radius:4px;font:12px ui-monospace,monospace}.detail pre{background:#1a1714;color:#ddd9d1;padding:14px 18px;border-radius:8px;overflow:auto}@media(prefers-reduced-motion:reduce){.node{animation-duration:.01ms;opacity:1}.flow{animation:none}}</style></head><body><main class="wrap"><p class="eyebrow">Plan · visual roadmap</p><h1>${escPlan(title)}</h1><section class="roadmap"><h2>Sequence of work</h2><svg viewBox="0 0 ${width} 150" role="img" aria-label="Plan roadmap with ${labels.length} steps"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${T.accent}"/></marker></defs>${lines}${nodes}</svg></section><section class="detail">${content}</section></main></body></html>`
+}
+
+/**
  * Turn the complete human/agent exchange into a readable canvas artifact.
  * Status is useful for telemetry, but it must never be the only thing a
  * person can see before an agent has produced a formal plan file.
