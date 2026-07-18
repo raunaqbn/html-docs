@@ -465,22 +465,28 @@ export function buildStatusHtml(opts: {
     : `<div class="bar"><i class="fill${active ? ' hot' : ''}" style="width:${pct}%"></i></div>
        <div class="pct">${total ? `${doneN} of ${total} steps${doingN ? ` · 1 in flight` : ''} · ${pct}%` : `${pct}%`}</div>`
 
-  // The status page opens with a visual, not a table: a compact map of where
-  // the agent is in the plan → build → verify journey. It is data-driven, so
-  // it remains useful even before a plan or diff exists.
-  const visualState = phase === 'done' ? 'verified' : phase === 'executing' ? 'building' : phase === 'reviewing' ? 'review' : 'planning'
-  const visual = `<div class="scene" aria-label="${esc(visualState)} progress visualization">
-    <div class="scene-copy"><span class="scene-kicker">Agent harness</span><strong>${esc(visualState)}</strong><span>${total ? `${doneN}/${total} milestones` : 'mapping the work'}</span></div>
-    <svg viewBox="0 0 440 164" role="img" aria-label="Plan, build, and verify flow">
-      <defs><linearGradient id="route" x1="0" x2="1"><stop stop-color="${P.green}"/><stop offset=".5" stop-color="${P.accent}"/><stop offset="1" stop-color="${P.green}"/></linearGradient>
+  // This is a snapshot of evidence, not a fictional fixed workflow. In
+  // particular, do not reserve a permanent “Verify” lane: most sessions are
+  // about showing what was completed, what is happening, and what remains.
+  const remainingN = Math.max(0, total - doneN - doingN)
+  const currentStep = todos.find((t) => t.status === 'doing')?.text
+  const currentLabel = currentStep ?? (active ? 'Agent is working' : PHASE_LABEL[phase])
+  const changesLabel = diff?.isRepo && diff.files > 0
+    ? `${diff.files} file${diff.files === 1 ? '' : 's'} changed`
+    : total
+      ? `${remainingN} step${remainingN === 1 ? '' : 's'} remaining`
+      : 'Waiting for the first update'
+  const visual = `<div class="scene" aria-label="current task progress">
+    <div class="scene-copy"><span class="scene-kicker">Progress so far</span><strong>${total ? `${doneN}/${total} complete` : PHASE_LABEL[phase]}</strong><span>${esc(currentLabel)}</span></div>
+    <svg viewBox="0 0 440 164" role="img" aria-label="Completed work, current work, and remaining work">
+      <defs><linearGradient id="route" x1="0" x2="1"><stop stop-color="${P.green}"/><stop offset=".55" stop-color="${P.accent}"/><stop offset="1" stop-color="${P.hair}"/></linearGradient>
       <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <path d="M34 119 C96 36, 164 38, 221 88 S344 139, 405 48" fill="none" stroke="${P.hair}" stroke-width="2" stroke-dasharray="5 7"/>
-      <path d="M34 119 C96 36, 164 38, 221 88 S344 139, 405 48" fill="none" stroke="url(#route)" stroke-width="4" pathLength="100" stroke-dasharray="${Math.max(6, pct)} 100" stroke-linecap="round"/>
-      <g class="orbit orbit-a"><circle cx="82" cy="76" r="23" fill="${P.soft}" stroke="${P.green}" stroke-width="2"/><path d="M72 76l7 7 14-17" fill="none" stroke="${P.green}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <g class="orbit orbit-b"><circle cx="221" cy="88" r="29" fill="${P.accentSoft}" stroke="${P.accent}" stroke-width="2"/><path d="M207 88h28M221 74v28" stroke="${P.accent}" stroke-width="2" stroke-linecap="round"/></g>
-      <g class="orbit orbit-c"><circle cx="380" cy="71" r="23" fill="${phase === 'done' ? P.greenSoft : P.soft}" stroke="${phase === 'done' ? P.green : P.hair}" stroke-width="2"/><path d="M370 71l7 7 14-17" fill="none" stroke="${phase === 'done' ? P.green : P.dim}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
-      <circle class="traveler" cx="221" cy="88" r="6" fill="${P.accent}" filter="url(#glow)"/>
-      <text x="82" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">PLAN</text><text x="221" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">BUILD</text><text x="380" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">VERIFY</text>
+      <path d="M51 83 H388" fill="none" stroke="${P.hair}" stroke-width="2" stroke-dasharray="5 7"/>
+      <path d="M51 83 H388" fill="none" stroke="url(#route)" stroke-width="4" pathLength="100" stroke-dasharray="${Math.max(6, pct)} 100" stroke-linecap="round"/>
+      <g class="orbit orbit-a"><circle cx="82" cy="83" r="25" fill="${doneN ? P.greenSoft : P.soft}" stroke="${doneN ? P.green : P.hair}" stroke-width="2"/><text x="82" y="89" text-anchor="middle" fill="${doneN ? P.green : P.dim}" font-size="18" font-weight="700">${doneN || '—'}</text></g>
+      <g class="orbit orbit-b"><circle cx="221" cy="83" r="31" fill="${P.accentSoft}" stroke="${P.accent}" stroke-width="2"/><path d="M207 83h28M221 69v28" stroke="${P.accent}" stroke-width="2" stroke-linecap="round"/><circle class="traveler" cx="221" cy="83" r="5" fill="${P.accent}" filter="url(#glow)"/></g>
+      <g class="orbit orbit-c"><circle cx="380" cy="83" r="25" fill="${P.soft}" stroke="${P.hair}" stroke-width="2"/><text x="380" y="89" text-anchor="middle" fill="${P.dim}" font-size="18" font-weight="700">${total ? remainingN : '…'}</text></g>
+      <text x="82" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">DONE</text><text x="221" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">NOW</text><text x="380" y="137" text-anchor="middle" fill="${P.dim}" font-size="11" font-weight="700">NEXT</text>
     </svg>
   </div>`
 
@@ -610,6 +616,7 @@ export function buildStatusHtml(opts: {
   ${visual}
   ${bar}
   ${diffLine ? `<p class="meta">${diffLine}</p>` : ''}
+  <p class="meta">${esc(changesLabel)}</p>
   ${pipeline}
   ${focus}
   </div></body></html>`
