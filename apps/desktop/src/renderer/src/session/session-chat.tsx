@@ -49,6 +49,8 @@ export type PlanActions = {
   submitted: boolean
   /** True while the very first draft is still being written. */
   drafting: boolean
+  /** Approval is safe only after a real plan document has replaced the scaffold. */
+  ready: boolean
 }
 
 /** A quick-reply option the agent embedded via an hd-options comment. */
@@ -248,7 +250,7 @@ export function SessionChat({
               {!isUser && i === lastAssistantIdx && !busy && (
                 <HdOptionChips
                   options={parseHdOptions(m.text).options}
-                  onApprove={planActions && !planActions.submitted ? planActions.onApprove : undefined}
+                  onApprove={planActions && planActions.ready && !planActions.submitted ? planActions.onApprove : undefined}
                   onNewPlan={onNewPlan}
                   onMessage={onSend ? (t) => void onSend(t) : undefined}
                 />
@@ -269,6 +271,10 @@ export function SessionChat({
               <span>
                 Drafting the plan<span className="hd-ellipsis" />
               </span>
+            </div>
+          ) : !planActions?.ready ? (
+            <div className="rounded-md border border-clay/20 bg-clay-soft/30 px-3 py-2 text-[11px] leading-relaxed text-ink-2">
+              <b className="text-clay">Drafting the plan.</b> Approval unlocks once the plan document is populated and ready to review.
             </div>
           ) : (
             <div className="flex items-center gap-1.5 px-1 text-[11px] text-ink-3">

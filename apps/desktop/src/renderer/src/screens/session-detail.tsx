@@ -303,12 +303,28 @@ export function SessionDetail({
               window.htmldocs.agents.send(session.localId!, text, images)
           : undefined
 
+  const currentPlanDocId = appSession?.planDocId ?? appSession?.planDocIds.at(-1) ?? null
+  const currentPlanHtml = currentPlanDocId ? docsHtml[currentPlanDocId] ?? null : null
+  const hasReviewablePlan = useMemo(() => {
+    if (!currentPlanHtml) return false
+    try {
+      const doc = new DOMParser().parseFromString(currentPlanHtml, 'text/html')
+      // The initial scaffold intentionally contains .plan-ph placeholders;
+      // it is context, not something a person may approve for execution.
+      if (doc.querySelector('.plan-ph')) return false
+      const text = doc.body.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+      return doc.querySelectorAll('h2').length >= 2 && text.length >= 240
+    } catch {
+      return false
+    }
+  }, [currentPlanHtml])
+
   const approvePlan = useCallback(() => {
-    if (!appSession || appSession.planSubmitted) return
+    if (!appSession || appSession.planSubmitted || !hasReviewablePlan) return
     void window.htmldocs.agents
       .submitPlan(appSession.localId)
       .then(() => window.htmldocs.agents.get(appSession.localId).then(setAppSession))
-  }, [appSession])
+  }, [appSession, hasReviewablePlan])
 
   // Generative-UI buttons the agent embeds in the plan doc.
   const handleStageAction = useCallback(
@@ -352,8 +368,9 @@ export function SessionDetail({
       suggestions: suggestions.slice(0, 4),
       submitted: !!appSession.planSubmitted,
       drafting: !appSession.planSubmitted && !!appSession.busy && !sawAssistant,
+      ready: hasReviewablePlan,
     }
-  }, [isPlan, appSession, stageDocHtml, sawAssistant, approvePlan])
+  }, [isPlan, appSession, stageDocHtml, sawAssistant, approvePlan, hasReviewablePlan])
 
   // ── The canvas: tabbed artifacts (Status / Plan / Deliverable). A live
   // Status doc is synthesised from session state (works for ANY session, no
