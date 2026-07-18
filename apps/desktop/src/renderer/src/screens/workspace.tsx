@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bot, Clock3, Cloud, FileText, FolderSync, GitPullRequest, Moon, Plus, Puzzle, Radar, Search, Settings, Sun, Trash2 } from 'lucide-react'
+import { Bot, Clock3, Cloud, FileText, FolderSync, GitFork, GitPullRequest, Moon, Plus, Puzzle, Radar, Search, Settings, Sun, Trash2 } from 'lucide-react'
 import type { FleetSessionSummary, ProjectRef, ProjectTaskSummary, SessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { useTheme } from '../theme'
 import { EditorScreen } from '../editor/editor-screen'
@@ -145,6 +145,7 @@ export function Workspace({
         }`}
       >
         {icon}
+        <span>{label}</span>
       </button>
     )
   }
@@ -173,7 +174,8 @@ export function Workspace({
         <button onClick={() => { setProjectScope(vault.path); setMode({ view: 'mission' }); setNewTaskNonce((n) => n + 1) }} className="mb-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[13px] font-bold text-chrome"><Plus size={16} /> New task</button>
         <nav className="space-y-0.5">
           {railButton('mission', <Radar size={16} />, 'Mission Control')}
-          {railButton('cloud', <Cloud size={16} />, 'Cloud & account')}
+          {railButton('cloud', <Cloud size={16} />, 'HTML Docs Cloud')}
+          <button title="Each task includes a Diff canvas for its working tree. A cross-project repository integration is coming soon." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitFork size={16} /> Version control <span className="ml-auto text-[10px]">in task</span></button>
           <button title="GitHub pull-request integrations can be added through Plugins." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><GitPullRequest size={16} /> Pull requests <span className="ml-auto text-[10px]">soon</span></button>
           <button title="Scheduled agent runs will appear here." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Clock3 size={16} /> Scheduled <span className="ml-auto text-[10px]">soon</span></button>
           <button title="Plugins connect external tools to the harness." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Puzzle size={16} /> Plugins <span className="ml-auto text-[10px]">soon</span></button>
@@ -198,7 +200,7 @@ export function Workspace({
             </div>
           })}
         </div>
-        <button title="Open project files" onClick={() => setMode({ view: 'docs' })} className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-white/45 hover:bg-white/7 hover:text-white"><FileText size={15} /> Project files</button>
+        <button title="Open this project's HTML Docs files" onClick={() => setMode({ view: 'docs' })} className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-white/45 hover:bg-white/7 hover:text-white"><FileText size={15} /> HTML Docs files</button>
         <div className="border-t border-white/10 pt-2">
           {railButton('settings', <Settings size={16} />, 'Providers & settings')}
         <button
