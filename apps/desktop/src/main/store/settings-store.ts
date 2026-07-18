@@ -10,6 +10,11 @@ import type { AppSettings } from '../../shared/ipc-contract'
 
 const DEFAULTS: AppSettings = {
   lastVaultPath: null,
+  aiProvider: {
+    id: 'claude',
+    endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+    model: 'openai/gpt-4o-mini',
+  },
 }
 
 function settingsPath(): string {

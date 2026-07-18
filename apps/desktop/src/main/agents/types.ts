@@ -20,7 +20,7 @@ export interface AgentStartOpts {
 }
 
 export interface AgentAdapter {
-  readonly id: 'claude' | 'codex'
+  readonly id: 'claude' | 'codex' | 'openai-compatible'
   detect(): Promise<{ available: boolean; version?: string }>
   start(opts: AgentStartOpts): AgentProcess
 }
