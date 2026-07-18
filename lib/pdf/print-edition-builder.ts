@@ -1,6 +1,7 @@
 import 'server-only'
 import * as cheerio from 'cheerio'
 import { readFileSync } from 'fs'
+import { join } from 'path'
 
 /**
  * Deterministic, layout-aware "print edition" builder.
@@ -73,7 +74,13 @@ function getPagedPolyfill(): string {
   // as a file beneath our direct dependency instead of asking Turbopack to
   // bundle an unsupported package subpath.
   const candidates = [
-    `${process.cwd()}/node_modules/pagedjs/dist/paged.polyfill.min.js`,
+    join(
+      /* turbopackIgnore: true */ process.cwd(),
+      'node_modules',
+      'pagedjs',
+      'dist',
+      'paged.polyfill.min.js',
+    ),
   ]
   for (const path of candidates) {
     try {
