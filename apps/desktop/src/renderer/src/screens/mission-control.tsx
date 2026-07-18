@@ -43,6 +43,9 @@ export function toFleetCard(s: SessionSummary): FleetSessionSummary {
     hasCanvas: false,
     canvasUrl: null,
     kind: s.kind,
+    adapter: s.adapter,
+    model: s.model,
+    phase: s.busy ? (s.kind === 'plan' && !s.planSubmitted ? 'planning' : 'executing') : s.running ? 'idle' : 'complete',
     rounds: s.artifacts?.filter((a) => a.role === 'plan').length ?? (s.planDocId ? 1 : 0),
   }
 }
@@ -97,12 +100,15 @@ export function MissionControl({
   projectScope,
   onShowAllProjects,
   onOpenSession,
+  newTaskNonce = 0,
 }: {
   vaultName: string
   projects: ProjectRef[]
   projectScope: string | null
   onShowAllProjects: () => void
   onOpenSession: (session: FleetSessionSummary) => void
+  /** Bumped by the primary rail's New task control. */
+  newTaskNonce?: number
 }) {
   const [fleet, setFleet] = useState<FleetSessionSummary[] | null>(null)
   const [tab, setTab] = useState<OriginTab>('all')
@@ -139,6 +145,9 @@ export function MissionControl({
       }
     })
   }, [])
+  useEffect(() => {
+    if (newTaskNonce > 0) setPlanGoal('')
+  }, [newTaskNonce])
 
   useEffect(() => {
     refresh()
@@ -464,6 +473,12 @@ export function MissionControl({
             <p className="mt-2.5 min-h-8 truncate font-mono text-[11px] leading-relaxed text-ink-2">
               {s.step || '—'}
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[9.5px] font-semibold text-ink-3">
+              <span className="rounded bg-surface px-1.5 py-0.5">{s.adapter === 'openai-compatible' ? 'API provider' : s.adapter === 'codex' ? 'Codex CLI' : 'Claude Code'}</span>
+              <span className="rounded bg-surface px-1.5 py-0.5">{s.phase ?? (s.status === 'working' ? 'executing' : 'idle')}</span>
+              {s.model && <span className="max-w-28 truncate rounded bg-surface px-1.5 py-0.5">{s.model}</span>}
+              {scopedProject && <span className="max-w-28 truncate rounded bg-accent-soft px-1.5 py-0.5 text-clay">{scopedProject.name}</span>}
+            </div>
             <div className="mt-3 flex items-center gap-1.5 border-t border-hairline-soft pt-2.5 text-[10.5px] text-ink-3">
               {s.origin === 'terminal' ? <TerminalSquare size={11} /> : <Bot size={11} />}
               <span>
@@ -535,13 +550,11 @@ export function MissionControl({
       {portfolioTasks.length > 0 && (
         <section className="mx-auto mt-8 max-w-5xl px-8 pb-12">
           <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-3">{scopedProject ? `${scopedProject.name} · task history` : 'Task portfolio · all registered projects'}</div>
-          <div className="overflow-hidden rounded-lg border border-hairline bg-card">
+          <div className="grid gap-px overflow-hidden rounded-lg border border-hairline bg-card md:grid-cols-2">
             {portfolioTasks.slice(0, 16).map((task, index) => (
-              <div key={`${task.projectPath}:${task.localId}`} className={`flex items-center gap-3 px-4 py-2.5 ${index ? 'border-t border-hairline-soft' : ''}`}>
+              <div key={`${task.projectPath}:${task.localId}`} className={`flex items-center gap-3 px-4 py-3 ${index ? 'border-t border-hairline-soft md:border-t-0' : ''}`}>
                 <span className="grid h-6 w-6 place-items-center rounded-md bg-accent-soft text-[10px] font-bold text-clay">{task.kind === 'plan' ? 'P' : task.kind === 'doc' ? 'D' : 'C'}</span>
-                <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-ink">{task.title}</span>
-                {!scopedProject && <span className="max-w-32 truncate text-[10.5px] text-ink-3">{task.projectName}</span>}
-                <span className="hidden text-[10px] text-ink-3 sm:inline">{task.model ?? 'default'}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-medium text-ink">{task.title}</span><span className="mt-0.5 block truncate text-[10px] text-ink-3">{scopedProject ? 'project task' : task.projectName} · {task.model ?? 'default model'}</span></span>
               </div>
             ))}
           </div>

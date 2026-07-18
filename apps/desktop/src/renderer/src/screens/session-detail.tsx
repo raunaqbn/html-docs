@@ -90,9 +90,12 @@ export function SessionDetail({
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
   /** User-picked canvas tab; null = follow the smart default. */
   const [pickedTab, setPickedTab] = useState<string | null>(null)
+  /** A deliberate tab choice should never be stolen by live agent updates. */
+  const [hasManualTabChoice, setHasManualTabChoice] = useState(false)
   const [newPlanOpen, setNewPlanOpen] = useState(false)
   const [newPlanGoal, setNewPlanGoal] = useState('')
   const diffTimer = useRef<NodeJS.Timeout | null>(null)
+  const wasWorking = useRef(false)
 
   // Smoke-test hook: pre-select a canvas tab for screenshot runs.
   useEffect(() => {
@@ -107,6 +110,7 @@ export function SessionDetail({
     setNewPlanOpen(false)
     setNewPlanGoal('')
     setPickedTab(null) // follow the smart default to the new round's Plan tab
+    setHasManualTabChoice(false)
     void window.htmldocs.agents.newPlanRound(appSession.localId, goal).then(setAppSession)
   }
 
@@ -400,7 +404,7 @@ export function SessionDetail({
           html: markdownToDocHtml(mirror.planMarkdown, 'Plan'),
         })
       }
-      // Summary: synthesized like app sessions get (theme-aware, tiles,
+      // Results: synthesized like app sessions get (theme-aware, tiles,
       // checklist, the agent's own wrap-up) — the hooks' thin auto-debrief
       // ("Turn ended … 2 files changed") reads as broken, so it's replaced;
       // its facts (diff, checklist) live here. A RICH agent-authored debrief
@@ -411,7 +415,7 @@ export function SessionDetail({
         out.push({
           id: 'summary',
           kind: 'summary',
-          label: 'Summary',
+          label: 'Results',
           html: buildSummaryHtml({
             title: mirror.title ?? session.title,
             done: !working,
@@ -472,7 +476,7 @@ export function SessionDetail({
         html: (a.docId && docsHtml[a.docId]) || PLAN_LOADING_HTML,
       })
     }
-    // Once execution is underway (plan approved), a Summary report artifact —
+    // Once execution is underway (plan approved), a Results report artifact —
     // the 'final status report after the diff' — sits alongside the frozen
     // Plan and the live Status.
     if (appSession.planSubmitted) {
@@ -481,7 +485,7 @@ export function SessionDetail({
       out.push({
         id: 'summary',
         kind: 'summary',
-        label: 'Summary',
+        label: 'Results',
         html: buildSummaryHtml({
           title: docTitle ?? appSession.title,
           done: !working,
@@ -541,6 +545,22 @@ export function SessionDetail({
   }, [tabs, isTerminal, appSession])
   // If the user picked a tab that no longer exists, fall back to the default.
   const activeTab = tabs?.some((t) => t.id === pickedTab) ? pickedTab! : defaultTab
+
+  // Artifact focus follows the lifecycle until the person deliberately picks
+  // a different surface: plans open on review, live work opens Status, and a
+  // completed turn opens Results. Results only reports evidence supplied by
+  // the harness; it never turns a quiet completion into a claimed test pass.
+  useEffect(() => {
+    const hadWork = wasWorking.current
+    wasWorking.current = working
+    if (hasManualTabChoice || !tabs) return
+    if (!hadWork && working && tabs.some((tab) => tab.id === 'status')) {
+      setPickedTab('status')
+    }
+    if (hadWork && !working && tabs.some((tab) => tab.id === 'summary')) {
+      setPickedTab('summary')
+    }
+  }, [working, tabs, hasManualTabChoice])
 
   // Diff text is heavy — fetch it only while the Diff tab is open, and
   // refresh it as the working tree moves underneath.
@@ -748,7 +768,10 @@ export function SessionDetail({
               onAction={handleStageAction}
               tabs={tabs}
               activeTabId={activeTab}
-              onTabChange={setPickedTab}
+          onTabChange={(tabId) => {
+            setPickedTab(tabId)
+            setHasManualTabChoice(true)
+          }}
             />
           </div>
           <div className="h-36 shrink-0 border-t border-hairline bg-surface px-4 py-2.5">

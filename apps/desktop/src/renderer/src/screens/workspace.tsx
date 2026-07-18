@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Bot, Clock3, Cloud, FileText, FolderSync, GitPullRequest, Moon, Plus, Puzzle, Radar, Search, Settings, Sun, Trash2 } from 'lucide-react'
-import type { FleetSessionSummary, ProjectRef, SessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
+import type { FleetSessionSummary, ProjectRef, ProjectTaskSummary, SessionSummary, VaultDocMeta, VaultInfo } from '../../../shared/ipc-contract'
 import { useTheme } from '../theme'
 import { EditorScreen } from '../editor/editor-screen'
 import { CloudScreen } from './cloud'
@@ -47,8 +47,10 @@ export function Workspace({
   const [activeDocId, setActiveDocId] = useState<string | null>(null)
   const [debugStageHtml, setDebugStageHtml] = useState<string | null>(null)
   const [recentSessions, setRecentSessions] = useState<SessionSummary[]>([])
+  const [projectTasks, setProjectTasks] = useState<ProjectTaskSummary[]>([])
   /** null = cross-project Mission Control; a path = that project's tasks. */
   const [projectScope, setProjectScope] = useState<string | null>(null)
+  const [newTaskNonce, setNewTaskNonce] = useState(0)
   const groups = useMemo(() => groupByFolder(docs), [docs])
 
   // Smoke-test hook: auto-open the first doc when launched with
@@ -89,6 +91,12 @@ export function Workspace({
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    const refresh = () => void window.htmldocs.agents.projectTasks(projects).then(setProjectTasks)
+    refresh()
+    return window.htmldocs.agents.onEvent(refresh)
+  }, [projects])
 
   // If the active doc disappears (deleted/renamed externally), deselect.
   useEffect(() => {
@@ -161,8 +169,8 @@ export function Workspace({
       {/* Harness control plane: sessions are primary, documents are context. */}
       <aside className="flex w-60 shrink-0 flex-col border-r border-white/10 bg-chrome px-3 pb-3 pt-11 text-chrome-foreground">
         <div className="titlebar-drag absolute left-0 top-0 h-10 w-60" />
-        <div className="mb-5 flex items-center justify-between px-1"><span className="text-xl font-semibold tracking-tight">Harness</span><Search size={17} className="text-white/55" /></div>
-        <button onClick={() => setMode({ view: 'mission' })} className="mb-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[13px] font-bold text-chrome"><Plus size={16} /> New task</button>
+        <div className="mb-5 flex items-center justify-between px-1"><span className="text-xl font-semibold tracking-tight">Harness</span><button title="Search tasks (coming soon)" className="rounded p-1 text-white/55 hover:bg-white/10 hover:text-white"><Search size={17} /></button></div>
+        <button onClick={() => { setProjectScope(vault.path); setMode({ view: 'mission' }); setNewTaskNonce((n) => n + 1) }} className="mb-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[13px] font-bold text-chrome"><Plus size={16} /> New task</button>
         <nav className="space-y-0.5">
           {railButton('mission', <Radar size={16} />, 'Mission Control')}
           {railButton('cloud', <Cloud size={16} />, 'Cloud & account')}
@@ -171,13 +179,26 @@ export function Workspace({
           <button title="Plugins connect external tools to the harness." className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-white/40"><Puzzle size={16} /> Plugins <span className="ml-auto text-[10px]">soon</span></button>
         </nav>
         <div className="mt-7 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40"><span>Projects</span><button title="Add project" onClick={onSwitchVault} className="text-white/65 hover:text-white"><Plus size={14} /></button></div>
-        <div className="mt-1 space-y-0.5">
-          {projects.map((project) => <button key={project.path} onClick={() => { setProjectScope(project.path); setMode({ view: 'mission' }); if (project.path !== vault.path) void onOpenProject(project.path) }} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium ${projectScope === project.path ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/7 hover:text-white'}`}><FolderSync size={16} /><span className="truncate">{project.name}</span>{project.path === vault.path && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-citron" />}</button>)}
+        <div className="mt-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+          {projects.map((project) => {
+            const isActiveProject = project.path === vault.path
+            const projectSessions = isActiveProject
+              ? recentSessions.slice(0, 8)
+              : projectTasks.filter((task) => task.projectPath === project.path).slice(0, 8)
+            return <div key={project.path} className="mb-1">
+              <button onClick={() => { setProjectScope(project.path); setMode({ view: 'mission' }); if (!isActiveProject) void onOpenProject(project.path) }} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium ${projectScope === project.path ? 'bg-white/10 text-white' : 'text-white/55 hover:bg-white/7 hover:text-white'}`}><FolderSync size={16} /><span className="truncate">{project.name}</span>{isActiveProject && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-citron" />}</button>
+              <div className="ml-4 mt-0.5 border-l border-white/10 pl-1">
+                {projectSessions.length === 0 ? <p className="px-2 py-1.5 text-[10px] text-white/30">No tasks yet</p> : projectSessions.map((task) => {
+                  const active = isActiveProject
+                  const label = task.title
+                  const busy = active && (task as SessionSummary).busy
+                  return <button key={active ? (task as SessionSummary).localId : `${(task as ProjectTaskSummary).projectPath}:${(task as ProjectTaskSummary).localId}`} onClick={() => { if (active) setMode({ view: 'session', session: toFleetCard(task as SessionSummary) }); else { setProjectScope(project.path); setMode({ view: 'mission' }) } }} title={label} className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[11px] text-white/50 hover:bg-white/7 hover:text-white"><Bot size={12} className={busy ? 'text-citron' : 'text-white/35'} /><span className="min-w-0 flex-1 truncate">{label}</span>{busy && <i className="h-1.5 w-1.5 rounded-full bg-moss" />}</button>
+                })}
+              </div>
+            </div>
+          })}
         </div>
-        <div className="mt-5 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/40"><span>{vaultName} tasks</span><button title="Open project files" onClick={() => setMode({ view: 'docs' })} className="text-white/55 hover:text-white"><FileText size={13} /></button></div>
-        <div className="mt-1 min-h-0 flex-1 overflow-y-auto">
-          {recentSessions.length === 0 ? <p className="px-2 py-3 text-xs text-white/35">No sessions yet</p> : recentSessions.slice(0, 9).map((session) => <button key={session.localId} onClick={() => setMode({ view: 'session', session: toFleetCard(session) })} className={`mb-0.5 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${mode.view === 'session' && mode.session.localId === session.localId ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/7 hover:text-white'}`}><Bot size={14} className={session.busy ? 'text-citron' : 'text-white/40'} /><span className="truncate">{session.title}</span>{session.busy && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-moss" />}</button>)}
-        </div>
+        <button title="Open project files" onClick={() => setMode({ view: 'docs' })} className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-white/45 hover:bg-white/7 hover:text-white"><FileText size={15} /> Project files</button>
         <div className="border-t border-white/10 pt-2">
           {railButton('settings', <Settings size={16} />, 'Providers & settings')}
         <button
@@ -271,6 +292,7 @@ export function Workspace({
             projects={projects}
             projectScope={projectScope}
             onShowAllProjects={() => setProjectScope(null)}
+            newTaskNonce={newTaskNonce}
             onOpenSession={(session) => setMode({ view: 'session', session })}
           />
         )}

@@ -6,7 +6,7 @@ import type { StageContent } from '../../../shared/ipc-contract'
 export type StageAction = { action: string; text: string }
 
 /** One artifact in the session canvas: a live Status doc, a (preserved) Plan,
- *  or a final Summary — each a self-contained HTML document. The canvas shows
+ *  or final Results — each a self-contained HTML document. The canvas shows
  *  these as tabs so no artifact ever overwrites another (the original plan
  *  stays visible while a live Status tab tracks execution). */
 export type StageTab = {
@@ -28,7 +28,7 @@ const TAB_DOT: Record<StageTab['kind'], string> = {
 
 /**
  * The deliverable hero. When `tabs` is provided it renders the tabbed canvas
- * (Status / Plan / Summary artifacts). Otherwise it falls back to a single
+ * (Status / Plan / Results artifacts). Otherwise it falls back to a single
  * source, best first:
  * 1. Hook-written canvas mirror HTML (the exact fragment the cloud canvas
  *    shows — agent-authored SVG diagrams included), rendered in a sandboxed
