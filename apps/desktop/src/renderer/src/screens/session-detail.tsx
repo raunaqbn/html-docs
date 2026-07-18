@@ -22,7 +22,7 @@ import {
   buildDiffHtml,
   buildStatusHtml,
   buildSummaryHtml,
-  buildConversationHtml,
+  buildTaskBriefHtml,
   markdownToDocHtml,
   type StatusPhase,
 } from '../session/build-status-html'
@@ -409,7 +409,15 @@ export function SessionDetail({
           id: 'brief',
           kind: 'plan',
           label: 'Brief',
-          html: buildConversationHtml(mirror.title ?? session.title, mirror.messages, isDark),
+          html: buildTaskBriefHtml({
+            title: mirror.title ?? session.title,
+            goal,
+            phase,
+            todos: mirror.todos,
+            diff,
+            latestAssistant: [...mirror.messages].reverse().find((m) => m.role === 'assistant')?.text ?? null,
+            dark: isDark,
+          }),
         })
       }
       // Results: synthesized like app sessions get (theme-aware, tiles,
@@ -474,7 +482,15 @@ export function SessionDetail({
         id: 'brief',
         kind: 'plan',
         label: 'Brief',
-        html: buildConversationHtml(docTitle ?? appSession.title, appSession.messages, isDark),
+        html: buildTaskBriefHtml({
+          title: docTitle ?? appSession.title,
+          goal,
+          phase,
+          todos: appSession.todos ?? [],
+          diff,
+          latestAssistant: [...appSession.messages].reverse().find((m) => m.role === 'assistant')?.text ?? null,
+          dark: isDark,
+        }),
       })
     }
     for (const a of ledger) {
