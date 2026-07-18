@@ -135,7 +135,7 @@ function esc(s: string): string {
 }
 
 /**
- * A final status report for a session — the Summary artifact. Frames the
+ * A final status report for a session — the Results artifact. Frames the
  * outcome (the agent's own wrap-up), the working-tree diff, and the completed
  * checklist as a report rather than a live dashboard. Appears once execution
  * is underway/done.
@@ -278,7 +278,7 @@ export function buildSummaryHtml(opts: {
   @media(max-width:570px){.verify{grid-template-columns:1fr}}
   @media (prefers-reduced-motion: reduce){.pop,.jn{animation-duration:.01s}.march{animation:none}}
   </style></head><body><div class="wrap">
-  <div class="eyebrow">Session summary · ${done ? 'complete' : 'in progress'}</div>
+  <div class="eyebrow">Results · ${done ? 'complete' : 'in progress'}</div>
   <h1>${esc(title)}</h1>
   <h2>Outcome</h2>
   ${outcome ? `<p class="outcome">${esc(outcome).slice(0, 900)}</p>` : `<p class="none">The agent's wrap-up appears here when the turn completes.</p>`}

@@ -425,6 +425,11 @@ export interface FleetSessionSummary {
   rounds?: number
   /** Checklist progress (planned steps done/total), when the session has one. */
   steps?: { done: number; total: number }
+  /** Resolved execution identity, when the harness owns the session. */
+  adapter?: 'claude' | 'codex' | 'openai-compatible'
+  model?: string | null
+  /** Presentation-only lifecycle hint for cards and Mission Control. */
+  phase?: 'planning' | 'executing' | 'complete' | 'idle'
 }
 
 export interface ActivityEntry {

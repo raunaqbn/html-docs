@@ -144,6 +144,15 @@ export class FleetService {
         hasCanvas: false,
         canvasUrl: null,
         kind: s.kind,
+        adapter: s.adapter,
+        model: s.model,
+        phase: s.busy
+          ? s.kind === 'plan' && !s.planSubmitted
+            ? 'planning'
+            : 'executing'
+          : s.running
+            ? 'idle'
+            : 'complete',
         rounds:
           s.artifacts?.filter((a) => a.role === 'plan').length ?? (s.planDocId ? 1 : 0),
         ...(() => {
