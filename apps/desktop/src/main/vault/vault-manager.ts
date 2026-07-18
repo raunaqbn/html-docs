@@ -30,6 +30,11 @@ import {
   withDocId,
 } from './doc-file'
 import { createVersion } from '../store/versions-store'
+import {
+  isMarkdownPath,
+  markdownTitle,
+  vaultHtmlToMarkdown,
+} from './markdown-file'
 
 const SKIP_DIRS = new Set(['.htmldocs', 'node_modules', '.git'])
 
@@ -50,6 +55,7 @@ interface DocModel {
   regions: Record<string, string>
   title: string
   isBlank: boolean
+  format: 'html' | 'markdown'
 }
 
 export interface VaultEvents {
@@ -123,7 +129,7 @@ export class VaultManager {
           await walk(path.join(dir, entry.name), false)
           continue
         }
-        if (!entry.name.toLowerCase().endsWith('.html')) continue
+        if (!isDocumentPath(entry.name)) continue
         const abs = path.join(dir, entry.name)
         const relPath = path.relative(this.root!, abs).split(path.sep).join('/')
         try {
@@ -145,7 +151,9 @@ export class VaultManager {
     const meta: VaultDocMeta = {
       docId,
       relPath,
-      title: extractTitle(raw) || path.basename(relPath, '.html'),
+      title: isMarkdownPath(relPath)
+        ? markdownTitle(raw, path.basename(relPath).replace(/\.(?:md|markdown)$/i, ''))
+        : extractTitle(raw) || path.basename(relPath, '.html'),
       mtimeMs: stat.mtimeMs,
     }
     this.index.set(docId, relPath)
@@ -172,6 +180,7 @@ export class VaultManager {
       regions: { ...loaded.regions },
       title: loaded.title,
       isBlank: loaded.isBlank,
+      format: isMarkdownPath(relPath) ? 'markdown' : 'html',
     })
     return loaded
   }
@@ -205,15 +214,18 @@ export class VaultManager {
     const m = this.models.get(docId)
     if (!m || !this.root) return
 
-    let full = reconstructHtml(m.shellHtml, m.regions)
-    full = toPortableUrls(full, m.relPath)
+    let full = toPortableUrls(reconstructHtml(m.shellHtml, m.regions), m.relPath)
 
     // First save of a file that had no identity: inject a real UUID and
     // alias it so both ids keep resolving this session.
     if (!extractDocId(full)) {
       const realId = m.docId.startsWith('path:') ? randomUUID() : m.docId
-      full = withDocId(full, realId)
+      full = m.format === 'markdown'
+        ? vaultHtmlToMarkdown(full, m.title, realId)
+        : withDocId(full, realId)
       this.index.set(realId, m.relPath)
+    } else if (m.format === 'markdown') {
+      full = vaultHtmlToMarkdown(full, m.title, this.canonicalId(m))
     }
 
     const abs = path.join(this.root, m.relPath)
@@ -333,10 +345,13 @@ export class VaultManager {
 
   private scheduleVersionCapture(docId: string): void {
     clearTimeout(this.versionTimers.get(docId))
-    this.versionTimers.set(
-      docId,
-      setTimeout(() => void this.captureVersion(docId).catch(console.error), VERSION_IDLE_MS),
+    const timer = setTimeout(
+      () => void this.captureVersion(docId).catch(console.error),
+      VERSION_IDLE_MS,
     )
+    // A background snapshot should not keep a CLI test or app shutdown alive.
+    timer.unref()
+    this.versionTimers.set(docId, timer)
   }
 
   async captureVersion(
@@ -378,9 +393,9 @@ export class VaultManager {
   // ── External changes (fed by the watcher) ───────────────────────────
 
   /** Whether a relPath is eligible to be a document under the current
-   *  vault policy (repo vaults index only root-level .html + DOC_DIRS). */
+   *  vault policy (repo vaults index only root-level docs + DOC_DIRS). */
   isIndexablePath(relPath: string): boolean {
-    if (!relPath.toLowerCase().endsWith('.html')) return false
+    if (!isDocumentPath(relPath)) return false
     if (!this.isRepoVault) return true
     const top = relPath.split('/')[0]
     return !relPath.includes('/') || DOC_DIRS.has(top)
@@ -409,6 +424,7 @@ export class VaultManager {
     m.regions = { ...loaded.regions }
     m.title = loaded.title
     m.isBlank = loaded.isBlank
+    m.format = isMarkdownPath(relPath) ? 'markdown' : 'html'
     this.events?.onDocChanged(openId, loaded, 'external')
     void previous
   }
@@ -511,6 +527,10 @@ export class VaultManager {
 
 function sha1(content: string): string {
   return createHash('sha1').update(content, 'utf8').digest('hex')
+}
+
+function isDocumentPath(relPath: string): boolean {
+  return /\.(?:html?|md|markdown)$/i.test(relPath)
 }
 
 function blankDocTemplate(

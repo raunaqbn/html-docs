@@ -33,7 +33,10 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "@mariozechner/pi-coding-agent": "^0.73.1"
+    "@mariozechner/pi-coding-agent": "^0.73.1",
+    "cheerio": "^1.2.0",
+    "domhandler": "^5.0.3",
+    "marked": "^18.0.3"
   },
   "build": {
     "asarUnpack": [

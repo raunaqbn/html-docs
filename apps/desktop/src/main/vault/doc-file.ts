@@ -11,12 +11,18 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { parseHtml, extractTitle } from '@html-docs/editor/parser'
 import type { LoadedDoc } from '../../shared/ipc-contract'
+import {
+  extractMarkdownId,
+  isMarkdownPath,
+  markdownTitle,
+  markdownToVaultHtml,
+} from './markdown-file'
 
 const META_RE = /<meta\s+name=["']htmldocs-id["']\s+content=["']([^"']+)["']\s*\/?>/i
 
 export function extractDocId(html: string): string | null {
   const m = html.match(META_RE)
-  return m ? m[1] : null
+  return m ? m[1] : extractMarkdownId(html)
 }
 
 export function provisionalId(relPath: string): string {
@@ -84,12 +90,16 @@ export async function readVaultDoc(
 ): Promise<LoadedDoc> {
   const abs = path.join(vaultRoot, relPath)
   const [raw, stat] = await Promise.all([fs.readFile(abs, 'utf8'), fs.stat(abs)])
+  const markdown = isMarkdownPath(relPath)
+  const source = markdown
+    ? markdownToVaultHtml(raw, path.basename(relPath).replace(/\.(?:md|markdown)$/i, ''))
+    : raw
 
   // Local vault files are the user's own documents — trust their inline
   // scripts (same posture as redetectRegions on owned web docs). Files we
   // saved have regions inlined under data-editable-region attributes, so
   // re-collect them under their stable keys.
-  const { shellHtml, regions } = parseHtml(toDisplayUrls(raw, relPath), {
+  const { shellHtml, regions } = parseHtml(toDisplayUrls(source, relPath), {
     allowInlineScripts: true,
     recollectExistingRegions: true,
   })
@@ -97,11 +107,13 @@ export async function readVaultDoc(
   return {
     docId,
     relPath,
-    title: extractTitle(raw) || path.basename(relPath, '.html'),
+    title: markdown
+      ? markdownTitle(raw, path.basename(relPath).replace(/\.(?:md|markdown)$/i, ''))
+      : extractTitle(raw) || path.basename(relPath, '.html'),
     shellHtml,
     regions,
     mtimeMs: stat.mtimeMs,
-    isBlank: detectIsBlank(raw),
+    isBlank: markdown ? raw.replace(/<!--\s*htmldocs-id:[\s\S]*?-->/i, '').trim() === '' : detectIsBlank(raw),
   }
 }
 

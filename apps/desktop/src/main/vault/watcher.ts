@@ -41,7 +41,7 @@ export class VaultWatcher {
         // actually care about — plans/, debriefs/…). Prune them outright.
         if (IGNORE_DIRS.has(base)) return true
         if (base.endsWith('.htmldocs-tmp~')) return true
-        if (stats?.isFile() && !base.toLowerCase().endsWith('.html')) return true
+        if (stats?.isFile() && !/\.(?:html?|md|markdown)$/i.test(base)) return true
         return false
       },
       ignoreInitial: true,
