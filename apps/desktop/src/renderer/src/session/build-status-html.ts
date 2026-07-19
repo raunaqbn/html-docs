@@ -475,9 +475,12 @@ export function buildStatusHtml(opts: {
   todos: PlanStep[]
   diff: DiffStat | null
   activity: ActivityEntry[]
+  sync?: GitSyncState | null
+  latestUpdate?: string | null
+  views?: Array<{ id: string; label: string }>
   dark?: boolean
 }): string {
-  const { title, goal, phase, active, todos, diff, activity, dark } = opts
+  const { title, goal, phase, active, todos, diff, activity, sync, latestUpdate, views = [], dark } = opts
 
   // Palette — follows the app theme (this is a status surface, not a doc).
   const P = dark
@@ -611,6 +614,9 @@ export function buildStatusHtml(opts: {
         ? `<span class="dim">working tree clean</span>`
         : `<b>${diff.files}</b> file${diff.files === 1 ? '' : 's'} touched · <span class="ins">+${diff.insertions}</span> <span class="del">−${diff.deletions}</span>`
       : ''
+  const shipping = !sync?.isRepo ? '' : sync.noUpstream ? 'Local branch — no upstream' : sync.ahead > 0 ? `${sync.ahead} commit${sync.ahead === 1 ? '' : 's'} still need pushing` : sync.behind > 0 ? `${sync.behind} remote commit${sync.behind === 1 ? '' : 's'} to pull` : '✓ Everything committed here is pushed'
+  const update = latestUpdate?.replace(/\s+/g, ' ').trim()
+  const viewLinks = views.length ? `<div class="views"><span>Open details</span>${views.map((view) => `<button data-hd-action="open-tab" data-hd-text="${esc(view.id)}">${esc(view.label)}</button>`).join('')}</div>` : ''
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   :root{color-scheme:${P.scheme}}
@@ -638,6 +644,7 @@ export function buildStatusHtml(opts: {
     background-size:200% 100%;animation:crawl 1.2s linear infinite}
   .bar .sweep{display:block;height:100%;width:34%;border-radius:6px;background:${P.accent};
     animation:sweep 1.4s ease-in-out infinite}
+  .state{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.state div{padding:10px 12px;border:1px solid ${P.hair};border-radius:8px;background:${P.soft}}.state span{display:block;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${P.dim};margin-bottom:3px}.state b{font-size:12px;color:${P.ink}}.update{margin:14px 0;padding:10px 12px;border-left:3px solid ${P.accent};background:${P.soft};font-size:13px}.views{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:20px 0}.views span{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${P.dim}}.views button{font:inherit;font-size:12px;font-weight:700;padding:6px 9px;border:1px solid ${P.hair};border-radius:6px;color:${P.ink};background:${P.bg};cursor:pointer}.views button:hover{border-color:${P.accent};color:${P.accent}}
   @keyframes crawl{to{background-position:-32px 0}}
   @keyframes sweep{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
   .pct{font-size:12px;color:${P.dim};margin:5px 0 4px}
@@ -677,11 +684,14 @@ export function buildStatusHtml(opts: {
   <div class="eyebrow"><span class="dot ${active ? 'live' : ''}"></span>Live status · ${esc(PHASE_LABEL[phase])}</div>
   <h1>${esc(title)}</h1>
   <p class="goal ${goal ? '' : 'none'}">${esc(goal || '')}</p>
+  <div class="state"><div><span>Session</span><b>${active ? 'Working now' : PHASE_LABEL[phase]}</b></div>${shipping ? `<div><span>Shipping</span><b>${esc(shipping)}</b></div>` : ''}</div>
+  ${update ? `<p class="update"><b>Latest update:</b> ${esc(update.slice(0, 420))}</p>` : ''}
   ${visual}
   ${bar}
   ${diffLine ? `<p class="meta">${diffLine}</p>` : ''}
   <p class="meta">${esc(changesLabel)}</p>
   ${pipeline}
   ${focus}
+  ${viewLinks}
   </div></body></html>`
 }

@@ -37,22 +37,21 @@ export interface GitSyncState {
 }
 
 export async function gitSyncState(cwd: string): Promise<GitSyncState> {
-  const branch = (await git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']))?.trim()
+  const status = (await git(cwd, ['status', '--porcelain=v2', '--branch'])) ?? ''
+  const branch = status.match(/^# branch\.head (.+)$/m)?.[1]?.trim()
   if (!branch) {
     return { isRepo: false, branch: '', ahead: 0, behind: 0, noUpstream: false, dirtyFiles: 0 }
   }
-  const counts = (await git(cwd, ['rev-list', '--left-right', '--count', '@{upstream}...HEAD']))
-    ?.trim()
-    .split(/\s+/)
-  const dirty = (await git(cwd, ['status', '--porcelain']))?.split('\n').filter(Boolean).length ?? 0
-  if (!counts || counts.length < 2) {
+  const counts = status.match(/^# branch\.ab \+(\d+) -(\d+)$/m)
+  const dirty = status.split('\n').filter((line) => line && !line.startsWith('#')).length
+  if (!status.match(/^# branch\.upstream /m) || !counts) {
     return { isRepo: true, branch, ahead: 0, behind: 0, noUpstream: true, dirtyFiles: dirty }
   }
   return {
     isRepo: true,
     branch,
-    behind: Number(counts[0]) || 0,
     ahead: Number(counts[1]) || 0,
+    behind: Number(counts[2]) || 0,
     noUpstream: false,
     dirtyFiles: dirty,
   }

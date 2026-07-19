@@ -348,6 +348,11 @@ export function SessionDetail({
   // Generative-UI buttons the agent embeds in the plan doc.
   const handleStageAction = useCallback(
     ({ action, text }: { action: string; text: string }) => {
+      if (action === 'open-tab' && text) {
+        setPickedTab(text)
+        setHasManualTabChoice(true)
+        return
+      }
       if (isTerminal || !appSession) return
       if (action === 'approve') {
         if (confirm('Approve the plan? The agent starts executing it.')) approvePlan()
@@ -428,6 +433,15 @@ export function SessionDetail({
         todos: (isTerminal ? mirror?.todos : appSession?.todos) ?? [],
         diff,
         activity,
+        sync: gitSync,
+        latestUpdate: [...(isTerminal ? mirror?.messages ?? [] : appSession?.messages ?? [])]
+          .reverse()
+          .find((message) => message.role === 'assistant' || message.role === 'system')?.text ?? null,
+        views: [
+          ...(appSession?.artifacts ?? []).map((artifact) => ({ id: `art:${artifact.id}`, label: artifact.role === 'plan' ? 'Plan' : 'Deliverable' })),
+          ...(appSession?.planSubmitted ? [{ id: 'summary', label: 'Results' }] : []),
+          ...(gitSync?.isRepo && ((diff?.files ?? 0) > 0 || gitSync.ahead > 0) ? [{ id: 'diff', label: 'Diff' }] : []),
+        ],
         dark: isDark,
       }),
     })
@@ -633,49 +647,13 @@ export function SessionDetail({
   // thing to approve; a non-plan session's live Canvas; else Status. The
   // user's pick always wins.
   const defaultTab = useMemo(() => {
-    if (!tabs || tabs.length === 0) return 'status'
-    const underReview = !isTerminal && appSession?.kind === 'plan' && !appSession.planSubmitted
-    if (underReview) {
-      const planTabs = tabs.filter((t) => t.kind === 'plan')
-      const current = planTabs.at(-1)
-      if (current) return current.id
-    }
-    const proposed = tabs.find((t) => t.id === 'agent-plan')
-    if (proposed) return proposed.id
-    const brief = tabs.find((t) => t.id === 'brief')
-    if (brief) return brief.id
-    const canvas = tabs.find((t) => t.label === 'Canvas')
-    if (canvas) return canvas.id
-    return tabs[0].id
-  }, [tabs, isTerminal, appSession])
+    return tabs?.some((tab) => tab.id === 'status') ? 'status' : tabs?.[0]?.id ?? 'status'
+  }, [tabs])
   // If the user picked a tab that no longer exists, fall back to the default.
   const hasFormalPlan = tabs?.some((t) => t.kind === 'plan' && t.id !== 'brief') ?? false
   const proposedPlanTab = tabs?.find((t) => t.id === 'agent-plan')
   const briefTab = tabs?.find((t) => t.id === 'brief')
-  const activeTab =
-    !hasManualTabChoice && proposedPlanTab
-      ? proposedPlanTab.id
-      : !hasManualTabChoice && !hasFormalPlan && briefTab
-        ? briefTab.id
-      : tabs?.some((t) => t.id === pickedTab)
-        ? pickedTab!
-        : defaultTab
-
-  // Artifact focus follows the lifecycle until the person deliberately picks
-  // a different surface: plans open on review, live work opens Status, and a
-  // completed turn opens Results. Results only reports evidence supplied by
-  // the harness; it never turns a quiet completion into a claimed test pass.
-  useEffect(() => {
-    const hadWork = wasWorking.current
-    wasWorking.current = working
-    if (hasManualTabChoice || !tabs) return
-    if (!hadWork && working && tabs.some((tab) => tab.id === 'status')) {
-      setPickedTab('status')
-    }
-    if (hadWork && !working && tabs.some((tab) => tab.id === 'summary')) {
-      setPickedTab('summary')
-    }
-  }, [working, tabs, hasManualTabChoice])
+  const activeTab = tabs?.some((t) => t.id === pickedTab) ? pickedTab! : defaultTab
 
   // Diff text is heavy — fetch it only while the Diff tab is open, and
   // refresh it as the working tree moves underneath.

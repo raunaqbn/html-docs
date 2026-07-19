@@ -60,10 +60,13 @@ export function StagePanel({
 }) {
   if (tabs && tabs.length > 0) {
     const active = tabs.find((t) => t.id === activeTabId) ?? tabs[0]
+    const visibleTabs = active.id === 'status'
+      ? [active]
+      : tabs.filter((tab) => tab.id === 'status' || tab.id === active.id)
     return (
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 items-center gap-1 border-b border-hairline bg-surface px-3 pt-2">
-          {tabs.map((t) => {
+          {visibleTabs.map((t) => {
             const on = t.id === active.id
             return (
               <button
