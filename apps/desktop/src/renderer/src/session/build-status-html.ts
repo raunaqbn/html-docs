@@ -480,7 +480,21 @@ export function buildStatusHtml(opts: {
   views?: Array<{ id: string; label: string }>
   dark?: boolean
 }): string {
-  const { title, goal, phase, active, todos, diff, activity, sync, latestUpdate, views = [], dark } = opts
+  // Session data can briefly be incomplete while it is hydrating (and older
+  // saved sessions do not always carry a phase). The status tab must still be
+  // a dependable place to orient the user, rather than throwing inside its
+  // iframe and becoming blank.
+  const active = Boolean(opts.active)
+  const phase: StatusPhase = PHASE_LABEL[opts.phase] ? opts.phase : active ? 'executing' : 'idle'
+  const title = typeof opts.title === 'string' && opts.title.trim() ? opts.title : 'Task status'
+  const goal = typeof opts.goal === 'string' ? opts.goal : null
+  const todos = Array.isArray(opts.todos) ? opts.todos : []
+  const diff = opts.diff ?? null
+  const activity = Array.isArray(opts.activity) ? opts.activity : []
+  const sync = opts.sync ?? null
+  const latestUpdate = typeof opts.latestUpdate === 'string' ? opts.latestUpdate : null
+  const views = Array.isArray(opts.views) ? opts.views : []
+  const dark = Boolean(opts.dark)
 
   // Palette — follows the app theme (this is a status surface, not a doc).
   const P = dark
