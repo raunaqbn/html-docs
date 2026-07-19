@@ -28,12 +28,12 @@ export type AppNavKey =
   | 'documents'
 
 /**
- * Create, Slides, Artifacts, Developers, and Pricing are deliberately
- * absent here — they're demoted surfaces, reachable from the site footer
- * (signed-out landing), the mobile drawer, and the user menu (signed in)
- * rather than the primary nav.
+ * Keep the primary creation flows visible on desktop. Less frequently used
+ * surfaces remain available from the site footer, mobile drawer, and user
+ * menu.
  */
 const LINKS: { key: AppNavKey; href: string; label: string }[] = [
+  { key: 'create', href: '/create', label: 'Create' },
   { key: 'convert', href: '/convert', label: 'Convert' },
 ]
 
