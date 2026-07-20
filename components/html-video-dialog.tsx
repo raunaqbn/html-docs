@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Film, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
-import { generateAndInsertHtmlVideo } from '@/lib/actions/html-video'
+import { generateAndInsertHtmlVideo } from '@/lib/actions/html-video-action'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,

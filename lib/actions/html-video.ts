@@ -1,5 +1,3 @@
-'use server'
-
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,9 +12,10 @@ import {
   type ValidationReport,
   type VideoComposition,
 } from '@html-docs/html-video'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { insertBlockAfter, type RegionMutationResult } from '@/lib/actions/documents'
+import { revalidateTag } from 'next/cache'
+import type { RegionMutationResult } from '@/lib/actions/documents'
+import { applyStructuralOp } from '@html-docs/editor/mutations'
 
 const VIDEO_BUCKET = 'doc-videos'
 const MAX_PROMPT_CHARS = 4_000
@@ -40,7 +39,7 @@ export interface GenerateHtmlVideoResult {
   videoUrl: string
   posterUrl: string
   validationReport: ValidationReport
-  insertion: RegionMutationResult
+  insertion: Extract<RegionMutationResult, { ok: true }>
 }
 
 type ProviderResult = {
@@ -60,8 +59,9 @@ type VideoRegion = { region_key: string; content: string }
  * worker-safe, so moving this call behind a queue does not change composition
  * records or document embedding.
  */
-export async function generateAndInsertHtmlVideo(
+export async function generateAndInsertHtmlVideoForUser(
   input: GenerateHtmlVideoInput,
+  authenticatedUserId: string,
 ): Promise<GenerateHtmlVideoResult> {
   const prompt = input.prompt?.trim() ?? ''
   if (!prompt) throw new Error('Describe the video you want to create.')
@@ -71,6 +71,7 @@ export async function generateAndInsertHtmlVideo(
   const dimensions = dimensionsFor(input.aspectRatio ?? 'landscape')
   const { user, document, context, anchorRegionKey } = await loadAuthoringContext(
     input.documentId,
+    authenticatedUserId,
     input.afterRegionKey,
   )
   const admin = createAdminClient()
@@ -224,7 +225,12 @@ export async function generateAndInsertHtmlVideo(
         .update({ status: 'ready', updated_at: new Date().toISOString() })
         .eq('id', compositionId)
 
-      const insertion = await insertBlockAfter(document.id, anchorRegionKey, 'video', videoUrl)
+      const insertion = await insertVideoBlock(
+        admin,
+        document.id,
+        anchorRegionKey,
+        videoUrl,
+      )
       if (!insertion.ok) throw new Error(insertion.error)
       if (!insertion.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
       const videoBlockHtml =
@@ -288,10 +294,11 @@ export async function generateAndInsertHtmlVideo(
   }
 }
 
-async function loadAuthoringContext(documentId: string, requestedAnchor?: string | null) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Sign in to generate videos.')
+async function loadAuthoringContext(
+  documentId: string,
+  authenticatedUserId: string,
+  requestedAnchor?: string | null,
+) {
   const admin = createAdminClient()
   const { data: document, error } = await admin
     .from('documents')
@@ -299,7 +306,9 @@ async function loadAuthoringContext(documentId: string, requestedAnchor?: string
     .eq('id', documentId)
     .single()
   if (error || !document) throw new Error('Document not found.')
-  if (document.owner_id !== user.id) throw new Error('Only the document owner can generate videos.')
+  if (document.owner_id !== authenticatedUserId) {
+    throw new Error('Only the document owner can generate videos.')
+  }
 
   const regions = await fetchAllVideoRegions(admin, documentId)
   if (!regions.length) throw new Error('The document has no editable content to anchor the video after.')
@@ -321,7 +330,57 @@ async function loadAuthoringContext(documentId: string, requestedAnchor?: string
     .filter(Boolean)
     .join('\n\n')
     .slice(0, MAX_CONTEXT_CHARS)
-  return { user, document, context, anchorRegionKey }
+  return { user: { id: authenticatedUserId }, document, context, anchorRegionKey }
+}
+
+async function insertVideoBlock(
+  admin: ReturnType<typeof createAdminClient>,
+  documentId: string,
+  afterRegionKey: string,
+  videoUrl: string,
+): Promise<RegionMutationResult> {
+  // Rendering may take minutes and collaborators can edit during that time.
+  // Re-read the current shell immediately before the structural mutation so
+  // a video insert never overwrites changes made while frames were encoding.
+  const { data: currentDocument, error: loadError } = await admin
+    .from('documents')
+    .select('html_content')
+    .eq('id', documentId)
+    .single()
+  if (loadError || !currentDocument) throw new Error('Could not reload the document before inserting the video.')
+
+  const mutation = applyStructuralOp(currentDocument.html_content, {
+    kind: 'insertBlockAfter',
+    afterRegionKey,
+    blockTypeId: 'video',
+    mediaUrl: videoUrl,
+  })
+  if (!mutation.ok) return mutation
+
+  const { error: shellError } = await admin
+    .from('documents')
+    .update({ html_content: mutation.newHtml, updated_at: new Date().toISOString() })
+    .eq('id', documentId)
+  if (shellError) throw new Error(`Could not insert the video block: ${shellError.message}`)
+
+  const rows = Object.entries(mutation.insertRegions).map(([region_key, content]) => ({
+    document_id: documentId,
+    region_key,
+    content,
+  }))
+  if (rows.length) {
+    const { error: rowsError } = await admin.from('editable_regions').insert(rows)
+    if (rowsError) throw new Error(`Could not create the video region: ${rowsError.message}`)
+  }
+  revalidateTag(`doc:${documentId}`, { expire: 0 })
+
+  return {
+    ok: true,
+    newHtml: mutation.newHtml,
+    newRegionKey: mutation.newRegionKey,
+    newRegionContent: mutation.newRegionContent,
+    mediaRegionKey: mutation.mediaRegionKey,
+  }
 }
 
 async function fetchAllVideoRegions(

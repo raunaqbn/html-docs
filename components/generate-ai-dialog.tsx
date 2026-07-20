@@ -33,7 +33,7 @@ import {
 } from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
 import type { GenerateAppendixFile, RefineQuestion } from '@/lib/types'
-import { generateAndInsertHtmlVideo } from '@/lib/actions/html-video'
+import { generateAndInsertHtmlVideo } from '@/lib/actions/html-video-action'
 
 /* ------------------------------------------------------------------ */
 /*  Types & constants                                                  */
