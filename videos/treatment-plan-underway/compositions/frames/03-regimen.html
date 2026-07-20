@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+        @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+        @font-face { font-family: "Inter"; src: url("assets/fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+        #root { position:absolute; inset:0; width:1920px; height:1080px; overflow:hidden; container-type:size; color:#111; }
+        .ground { position:absolute; inset:0; background:#fdfae7; }
+        .content { position:absolute; inset:0; padding:78px 96px 0; box-sizing:border-box; }
+        .eyebrow { font:700 18px/1 "Space Grotesk"; letter-spacing:.13em; text-transform:uppercase; color:#1e2bfa; }
+        .header-rule { width:60px; height:4px; border-radius:2px; background:#1e2bfa; margin-top:20px; }
+        .hero { margin-top:34px; font:700 112px/.92 "Space Grotesk"; letter-spacing:-.045em; color:#111; display:block; transform-origin:left center; }
+        .hero .pola { color:#1e2bfa; }
+        .chip-row { display:flex; gap:14px; margin-top:48px; height:88px; align-items:center; }
+        .chip { display:flex; align-items:center; gap:12px; min-width:234px; height:70px; padding:0 24px; box-sizing:border-box; border:1.5px solid rgba(30,43,250,.2); border-radius:14px; background:rgba(30,43,250,.04); font:700 23px/1 "Space Grotesk"; color:#111; transform-origin:center bottom; }
+        .chip-num { display:grid; place-items:center; width:28px; height:28px; flex:none; border-radius:50%; background:#1e2bfa; color:#fdfae7; font-size:14px; }
+        .rhythm { position:absolute; left:96px; right:96px; top:540px; height:250px; display:grid; grid-template-columns:1fr 210px; gap:42px; align-items:center; }
+        .rail-wrap { position:relative; height:142px; }
+        .rail-labels { display:flex; justify-content:space-between; margin-bottom:25px; font:700 16px/1 "Space Grotesk"; letter-spacing:.1em; text-transform:uppercase; color:#6b6b6b; }
+        .rail { position:relative; height:6px; border-radius:6px; background:rgba(30,43,250,.08); }
+        .rail-fill { position:absolute; inset:0 auto 0 0; width:100%; border-radius:6px; background:#1e2bfa; transform-origin:left center; }
+        .markers { position:absolute; left:0; right:0; top:48px; display:flex; justify-content:space-between; }
+        .marker { width:56px; height:56px; border-radius:50%; background:#1e2bfa; color:#fdfae7; display:grid; place-items:center; font:700 21px/1 "Space Grotesk"; border:7px solid #fdfae7; box-sizing:border-box; transform-origin:center; }
+        .day { position:absolute; top:116px; left:0; right:0; text-align:center; font:400 18px/1 "Inter"; color:#6b6b6b; }
+        .count-card { height:172px; border:1.5px solid rgba(30,43,250,.2); border-radius:14px; background:rgba(30,43,250,.04); display:grid; place-items:center; align-content:center; gap:10px; }
+        .count { display:block; width:120px; text-align:center; font:700 74px/.9 "Space Grotesk"; color:#1e2bfa; font-variant-numeric:tabular-nums; transform-origin:center; }
+        .count-label { font:700 15px/1 "Space Grotesk"; letter-spacing:.12em; text-transform:uppercase; color:#6b6b6b; }
+        .takeaway { position:absolute; left:96px; top:790px; display:flex; align-items:baseline; gap:20px; }
+        .takeaway-value { font:700 48px/1 "Space Grotesk"; letter-spacing:-.03em; color:#111; }
+        .takeaway-label { font:400 22px/1 "Inter"; color:#6b6b6b; }
+        .progress { position:absolute; left:0; top:892px; width:60%; height:3px; background:#1e2bfa; }
+      </style>
+
+      <div id="root" data-composition-id="03-regimen" data-width="1920" data-height="1080" data-duration="7.4">
+        <div class="ground clip" data-start="0" data-duration="7.4" data-track-index="0"></div>
+        <div class="content">
+          <div class="eyebrow">Modern regimen · 5 components</div>
+          <div class="header-rule"></div>
+          <div class="hero"><span class="pola">Pola</span>-R-CHP</div>
+          <div class="chip-row">
+            <div class="chip"><span class="chip-num">P</span><span>Targeted</span></div>
+            <div class="chip"><span class="chip-num">R</span><span>Antibody</span></div>
+            <div class="chip"><span class="chip-num">C</span><span>Chemo</span></div>
+            <div class="chip"><span class="chip-num">H</span><span>Chemo</span></div>
+            <div class="chip"><span class="chip-num">P</span><span>Steroid</span></div>
+          </div>
+          <div class="rhythm">
+            <div class="rail-wrap">
+              <div class="rail-labels"><span>Cycle 01</span><span>Cycle 06</span></div>
+              <div class="rail"><div class="rail-fill"></div></div>
+              <div class="markers">
+                <div class="marker">1</div><div class="marker">2</div><div class="marker">3</div>
+                <div class="marker">4</div><div class="marker">5</div><div class="marker">6</div>
+              </div>
+              <div class="day">21-day rhythm</div>
+            </div>
+            <div class="count-card"><span class="count">0</span><span class="count-label">cycles</span></div>
+          </div>
+          <div class="takeaway"><span class="takeaway-value">~4–5 months</span><span class="takeaway-label">total course</span></div>
+          <div class="progress"></div>
+        </div>
+      </div>
+
+      <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+      <script>
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+        const chips = gsap.utils.toArray(".chip");
+        const markers = gsap.utils.toArray(".marker");
+        const counter = document.querySelector(".count");
+        const countState = { value: 0 };
+
+        tl.fromTo(".eyebrow", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .4, ease: "power2.out" }, 0)
+          .fromTo(".header-rule", { scaleX: 0 }, { scaleX: 1, duration: .45, ease: "power3.out", transformOrigin: "left center" }, .12)
+          .fromTo(".hero", { opacity: 0, x: -55, scale: .94 }, { opacity: 1, x: 0, scale: 1, duration: .72, ease: "power3.out" }, .18);
+
+        const chipContent = ["Targeted", "Antibody", "Chemo", "Chemo", "Steroid"];
+        const base = .22, perChar = .018;
+        let chipAt = 1.3;
+        chips.forEach((chip, i) => {
+          const settle = base + chipContent[i].length * perChar;
+          tl.fromTo(chip, { opacity: 0, y: 26, scale: .92 }, { opacity: 1, y: 0, scale: 1, duration: settle, ease: "back.out(1.35)" }, chipAt);
+          chipAt += .65;
+        });
+
+        tl.fromTo(".rhythm", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .35, ease: "power2.out" }, 4.65)
+          .fromTo(".rail-fill", { scaleX: 0 }, { scaleX: 1, duration: 1.28, ease: "power2.out" }, 4.78);
+        markers.forEach((marker, i) => {
+          tl.fromTo(marker, { opacity: 0, scale: .45 }, { opacity: 1, scale: 1, duration: .3, ease: "power3.out" }, 4.8 + i * .22);
+        });
+        tl.to(countState, { value: 6, duration: 1.3, ease: "power3.out", onUpdate: () => { counter.textContent = Math.round(countState.value); } }, 4.8)
+          .fromTo(counter, { scale: .48 }, { scale: 1, duration: 1.3, ease: "power3.out" }, 4.8)
+          .fromTo(".count-label", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .45, ease: "power2.out" }, 5.05)
+          .fromTo(".takeaway", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .58, ease: "power2.out" }, 6.2);
+
+        window.__timelines["03-regimen"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

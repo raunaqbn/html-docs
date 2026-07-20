@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "treatmentPlanUnderway",
+  "title": "Treatment Plan — Confirmed & Underway",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "durationMs": 30000,
+  "html": "<main id=\"frame\"><h1>Treatment Plan — Confirmed & Underway</h1><p>Rendered from the linked document with HyperFrames.</p></main>",
+  "css": "html,body{margin:0;width:100%;height:100%;background:#fdfae7;color:#111;font-family:Arial,sans-serif}#frame{box-sizing:border-box;width:1280px;height:720px;padding:72px;display:grid;place-content:center}h1{font-size:64px;max-width:900px}p{font-size:24px;color:#1e2bfa}",
+  "script": "window.__HTML_VIDEO__={renderFrame:function(){}};",
+  "variables": [],
+  "assets": [],
+  "scenes": [
+    {"id":"underway","label":"Plan underway","startMs":0,"durationMs":5000,"track":0},
+    {"id":"snapshot","label":"Clinical snapshot","startMs":5000,"durationMs":6000,"track":0},
+    {"id":"regimen","label":"Modern regimen","startMs":11000,"durationMs":7000,"track":0},
+    {"id":"prephase","label":"Protective prephase","startMs":18000,"durationMs":6000,"track":0},
+    {"id":"nextSteps","label":"Next steps","startMs":24000,"durationMs":6000,"track":0}
+  ]
+}

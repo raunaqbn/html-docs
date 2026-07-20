@@ -1,0 +1,301 @@
+<template>
+  <div id="root" data-composition-id="01-underway" data-duration="5.5" data-width="1920" data-height="1080">
+    <div id="f01-underway-ground" class="clip ground" data-start="0" data-duration="5.5" data-track-index="0"></div>
+
+    <div class="stage">
+      <div class="header-row">
+        <div id="f01-underway-label" class="eyebrow">TREATMENT PLAN</div>
+        <div id="f01-underway-index" class="index-pill">01 / STATUS</div>
+      </div>
+
+      <div id="f01-underway-grid" class="type-grid" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div id="f01-underway-status-wrap" class="status-wrap" data-layout-allow-overlap>
+        <div id="f01-underway-confirmed" class="status-word">CONFIRMED</div>
+        <div id="f01-underway-underway" class="status-word status-underway">UNDERWAY</div>
+      </div>
+
+      <div id="f01-underway-rail" class="status-rail">
+        <div class="rail-start"></div>
+        <div class="rail-track">
+          <div id="f01-underway-progress" class="rail-progress"></div>
+        </div>
+        <div id="f01-underway-end" class="rail-end"></div>
+      </div>
+
+      <div id="f01-underway-subtitle" class="subtitle">
+        <span class="subtitle-rule"></span>
+        <span>The plan is set. Treatment has begun.</span>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      container-type: size;
+      color: #111111;
+      font-family: sans-serif;
+    }
+
+    .ground {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(rgba(30, 43, 250, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 43, 250, 0.045) 1px, transparent 1px),
+        #fdfae7;
+      background-size: 6.25cqw 6.25cqw;
+      z-index: 0;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 5cqw;
+      box-sizing: border-box;
+    }
+
+    .header-row {
+      position: absolute;
+      top: 5cqw;
+      left: 5cqw;
+      right: 5cqw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .eyebrow,
+    .index-pill {
+      font-size: 0.8cqw;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #1e2bfa;
+    }
+
+    .index-pill {
+      padding: 0.55cqw 0.95cqw;
+      border-radius: 100px;
+      background: rgba(30, 43, 250, 0.08);
+      font-size: 0.7cqw;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .type-grid {
+      position: absolute;
+      top: 14.5cqw;
+      left: 5cqw;
+      width: 90cqw;
+      height: 19cqw;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      pointer-events: none;
+    }
+
+    .type-grid span {
+      border-left: 1px solid rgba(30, 43, 250, 0.12);
+    }
+
+    .type-grid span:last-child {
+      border-right: 1px solid rgba(30, 43, 250, 0.12);
+    }
+
+    .status-wrap {
+      position: absolute;
+      top: 17.1cqw;
+      left: 5cqw;
+      width: 90cqw;
+      height: 7.6cqw;
+      overflow: visible;
+    }
+
+    .status-word {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      font-size: 6.7cqw;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      color: #111111;
+      white-space: nowrap;
+      transform-origin: center center;
+    }
+
+    .status-underway {
+      color: #111111;
+    }
+
+    .status-underway::after {
+      content: "";
+      width: 1.15cqw;
+      height: 1.15cqw;
+      margin-left: 1.5cqw;
+      border-radius: 50%;
+      background: #1e2bfa;
+    }
+
+    .status-rail {
+      position: absolute;
+      top: 28.8cqw;
+      left: 5cqw;
+      width: 90cqw;
+      display: grid;
+      grid-template-columns: 0.8cqw 1fr 0.8cqw;
+      align-items: center;
+      gap: 0.8cqw;
+    }
+
+    .rail-start,
+    .rail-end {
+      width: 0.8cqw;
+      height: 0.8cqw;
+      border-radius: 50%;
+      box-sizing: border-box;
+      border: 0.14cqw solid #1e2bfa;
+      background: #fdfae7;
+    }
+
+    .rail-end {
+      background: #1e2bfa;
+    }
+
+    .rail-track {
+      height: 0.34cqw;
+      overflow: hidden;
+      border-radius: 6px;
+      background: rgba(30, 43, 250, 0.08);
+    }
+
+    .rail-progress {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      background: #1e2bfa;
+      transform-origin: left center;
+    }
+
+    .subtitle {
+      position: absolute;
+      top: 38.6cqw;
+      left: 5cqw;
+      display: flex;
+      align-items: center;
+      gap: 1.25cqw;
+      font-size: 1.55cqw;
+      line-height: 1.35;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: #6b6b6b;
+    }
+
+    .subtitle-rule {
+      display: block;
+      width: 3.15cqw;
+      height: 4px;
+      border-radius: 2px;
+      background: #1e2bfa;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    window.__timelines = window.__timelines || {};
+    gsap.set("#f01-underway-underway", { opacity: 0 });
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#f01-underway-label",
+      { opacity: 0, y: -18 },
+      { opacity: 1, y: 0, duration: 0.72, ease: "expo.out" },
+      0
+    );
+    tl.fromTo(
+      "#f01-underway-index",
+      { opacity: 0, x: 24 },
+      { opacity: 1, x: 0, duration: 0.78, ease: "expo.out" },
+      0.1
+    );
+    tl.fromTo(
+      "#f01-underway-grid span",
+      { opacity: 0, scaleY: 0.35, transformOrigin: "center top" },
+      { opacity: 1, scaleY: 1, duration: 1.05, stagger: 0.055, ease: "power3.out" },
+      0.04
+    );
+    tl.fromTo(
+      "#f01-underway-confirmed",
+      { opacity: 0, y: 46, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 1.08, ease: "expo.out" },
+      0.12
+    );
+    tl.fromTo(
+      "#f01-underway-rail",
+      { opacity: 0, y: 22 },
+      { opacity: 1, y: 0, duration: 0.9, ease: "expo.out" },
+      0.3
+    );
+    tl.fromTo(
+      "#f01-underway-progress",
+      { scaleX: 0 },
+      { scaleX: 0.18, duration: 0.85, ease: "power3.out" },
+      0.35
+    );
+
+    tl.to(
+      "#f01-underway-confirmed",
+      { scale: 1.2, filter: "blur(10px)", duration: 0.2, ease: "power3.in", overwrite: "auto" },
+      1.2
+    );
+    tl.to(
+      "#f01-underway-confirmed",
+      { opacity: 0.15, duration: 0.2, ease: "none", overwrite: "auto" },
+      1.2
+    );
+    tl.set("#f01-underway-confirmed", { opacity: 0 }, 1.4);
+    tl.set(
+      "#f01-underway-underway",
+      { opacity: 0.15, scale: 0.75, filter: "blur(10px)" },
+      1.4
+    );
+    tl.to(
+      "#f01-underway-underway",
+      { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" },
+      1.4
+    );
+    tl.to(
+      "#f01-underway-progress",
+      { scaleX: 1, duration: 1.2, ease: "power2.out" },
+      1.45
+    );
+    tl.fromTo(
+      "#f01-underway-end",
+      { scale: 0.35, opacity: 0.3 },
+      { scale: 1, opacity: 1, duration: 0.58, ease: "back.out(1.7)" },
+      2.48
+    );
+
+    tl.fromTo(
+      "#f01-underway-subtitle",
+      { opacity: 0, y: 24 },
+      { opacity: 1, y: 0, duration: 0.72, ease: "power3.out" },
+      3.4
+    );
+    tl.fromTo(
+      "#f01-underway-subtitle .subtitle-rule",
+      { scaleX: 0, transformOrigin: "left center" },
+      { scaleX: 1, duration: 0.72, ease: "power3.out" },
+      3.48
+    );
+
+    window.__timelines["01-underway"] = tl;
+  </script>
+</template>
