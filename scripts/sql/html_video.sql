@@ -13,7 +13,7 @@ create table if not exists video_compositions (
   width integer not null check (width between 240 and 4096),
   height integer not null check (height between 240 and 4096),
   fps integer not null check (fps in (24, 30, 60)),
-  duration_ms integer not null check (duration_ms between 250 and 180000),
+  duration_ms integer not null check (duration_ms >= 250),
   composition jsonb,
   provider text,
   model text,
@@ -53,6 +53,14 @@ create table if not exists video_renders (
 
 create index if not exists video_renders_composition_idx
   on video_renders(composition_id, created_at desc);
+
+-- Earlier installs capped compositions at three minutes. Keep the lower
+-- integrity bound while allowing detailed, long-form local renders.
+alter table video_compositions
+  drop constraint if exists video_compositions_duration_ms_check;
+alter table video_compositions
+  add constraint video_compositions_duration_ms_check
+  check (duration_ms >= 250);
 
 -- Only server-side actions use these records. Keep the source compositions
 -- private even though their rendered MP4 derivatives live in a public bucket.
