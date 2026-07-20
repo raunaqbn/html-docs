@@ -66,6 +66,8 @@ export interface SnapshotResult {
 
 export interface RenderOptions {
   outputPath: string
+  /** Optional local narration/music file muxed into MP4/WebM output. */
+  audioPath?: string
   format?: 'mp4' | 'webm' | 'gif'
   quality?: 'draft' | 'standard' | 'high'
   variables?: Record<string, unknown>

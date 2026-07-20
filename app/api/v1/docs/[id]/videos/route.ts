@@ -34,6 +34,7 @@ export async function POST(
       composition: body.composition,
       title: typeof body.title === 'string' ? body.title : undefined,
       afterRegionKey: typeof body.after_region_key === 'string' ? body.after_region_key : undefined,
+      replaceRegionKey: typeof body.replace_region_key === 'string' ? body.replace_region_key : undefined,
       quality: ['draft', 'standard', 'high'].includes(String(body.quality))
         ? body.quality as 'draft' | 'standard' | 'high'
         : 'standard',

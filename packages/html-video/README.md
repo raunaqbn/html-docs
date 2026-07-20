@@ -46,6 +46,7 @@ pnpm --filter @html-docs/html-video cli publish fixtures/hello.json \
   --document <document-id> \
   --prompt "Animate the key ideas" \
   --provider codex \
+  --voiceover /path/to/narration.aiff \
   --output /tmp/hello.mp4
 ```
 
@@ -57,5 +58,10 @@ npx @html-docs/html-video publish composition.json \
   --prompt "Animate the key ideas" \
   --provider claude
 ```
+
+`--voiceover` accepts a local audio file and muxes it into MP4 output. Use
+`--replace-region <region-key>` to update an existing generated-video block
+instead of inserting another one. Compositions may run from 3 seconds to
+3 minutes; narration and media generation remain local.
 
 The package API exposes the same `validateCompositionStatic`, `captureSnapshots`, and `renderComposition` functions used by the web action, so rendering can move to a queue or dedicated worker later without changing stored compositions or document embeds.

@@ -62,6 +62,7 @@ function startEncoder(
 ) {
   const ffmpegPath = options.ffmpegPath ?? process.env.HTML_VIDEO_FFMPEG_PATH ?? ffmpegStatic ?? 'ffmpeg'
   const input = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'png', '-framerate', String(composition.fps), '-i', '-']
+  if (options.audioPath) input.push('-i', options.audioPath)
   const quality = options.quality ?? 'standard'
   let output: string[]
   if (options.format === 'webm') {
@@ -71,7 +72,13 @@ function startEncoder(
     output = ['-vf', `fps=${Math.min(30, composition.fps)}`, options.outputPath]
   } else {
     const crf = quality === 'draft' ? '30' : quality === 'high' ? '18' : '23'
-    output = ['-c:v', 'libx264', '-preset', quality === 'high' ? 'slow' : 'medium', '-crf', crf, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', options.outputPath]
+    output = [
+      '-c:v', 'libx264', '-preset', quality === 'high' ? 'slow' : 'medium',
+      '-crf', crf, '-pix_fmt', 'yuv420p',
+      ...(options.audioPath ? ['-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '160k'] : []),
+      '-t', String(composition.durationMs / 1000),
+      '-movflags', '+faststart', options.outputPath,
+    ]
   }
   const child = spawn(ffmpegPath, [...input, ...output], { stdio: ['pipe', 'ignore', 'pipe'] })
   let stderr = ''

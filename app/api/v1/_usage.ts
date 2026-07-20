@@ -56,7 +56,7 @@ export const USAGE = {
     'POST   /api/v1/docs/:id/videos':
       'Register a composition rendered locally by Codex or Claude and receive one-use ' +
       'Supabase upload tokens. Requires an account API key and document ownership. ' +
-      'JSON: { prompt, composition, title?, after_region_key?, quality?, provider?, model? }.',
+      'JSON: { prompt, composition, title?, after_region_key?, replace_region_key?, quality?, provider?, model? }.',
     'POST   /api/v1/docs/:id/videos/:compositionId/complete':
       'Verify the locally uploaded MP4/poster and insert the video block. ' +
       'JSON: { render_id, frame_count?, file_size_bytes? }.',

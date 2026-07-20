@@ -14,6 +14,7 @@ export interface PrepareLocalHtmlVideoInput {
   prompt: string
   composition: unknown
   afterRegionKey?: string | null
+  replaceRegionKey?: string | null
   title?: string
   quality?: 'draft' | 'standard' | 'high'
   provider?: 'codex' | 'claude' | 'other-local-agent'
@@ -73,8 +74,8 @@ export async function prepareLocalHtmlVideoUpload(
   )
   if (!supportedSize) throw new Error('Use landscape 1280×720, portrait 720×1280, or square 1080×1080.')
   if (composition.fps !== 30) throw new Error('HTML Docs videos must use 30 fps.')
-  if (composition.durationMs < 3_000 || composition.durationMs > 15_000) {
-    throw new Error('HTML Docs videos must be between 3 and 15 seconds.')
+  if (composition.durationMs < 3_000 || composition.durationMs > 180_000) {
+    throw new Error('HTML Docs videos must be between 3 seconds and 3 minutes.')
   }
   const validationReport = validateCompositionStatic(composition)
   if (!validationReport.ok) {
@@ -120,6 +121,7 @@ export async function prepareLocalHtmlVideoUpload(
     generation_metadata: {
       execution: 'local-agent',
       anchor_region_key: anchorRegionKey,
+      replace_region_key: input.replaceRegionKey ?? null,
     },
   })
   if (compositionError) {
@@ -218,7 +220,12 @@ export async function completeLocalHtmlVideoUpload(
     input.authenticatedUserId,
     anchorRegionKey,
   )
-  const insertion = await insertVideoBlock(admin, input.documentId, resolvedAnchor, videoUrl)
+  const replaceRegionKey = typeof composition.generation_metadata?.replace_region_key === 'string'
+    ? composition.generation_metadata.replace_region_key
+    : null
+  const insertion = replaceRegionKey
+    ? await replaceVideoRegion(admin, input.documentId, replaceRegionKey, videoUrl)
+    : await insertVideoBlock(admin, input.documentId, resolvedAnchor, videoUrl)
   if (!insertion.ok) throw new Error(insertion.error)
   if (!insertion.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
 
@@ -249,6 +256,27 @@ export async function completeLocalHtmlVideoUpload(
   await admin.from('video_compositions').update({ status: 'ready', updated_at: completedAt }).eq('id', input.compositionId)
 
   return { title: composition.title, videoUrl, posterUrl, insertion }
+}
+
+async function replaceVideoRegion(
+  admin: ReturnType<typeof createAdminClient>,
+  documentId: string,
+  regionKey: string,
+  videoUrl: string,
+): Promise<RegionMutationResult> {
+  const [{ data: document }, { data: region }] = await Promise.all([
+    admin.from('documents').select('html_content').eq('id', documentId).single(),
+    admin.from('editable_regions').select('content').eq('document_id', documentId).eq('region_key', regionKey).single(),
+  ])
+  if (!document || !region) throw new Error('The video region to replace was not found.')
+  if (!/<video\b/i.test(region.content)) throw new Error('The replacement target is not a video region.')
+  return {
+    ok: true,
+    newHtml: document.html_content,
+    newRegionKey: regionKey,
+    newRegionContent: `<video src="${escapeHtmlAttribute(videoUrl)}"></video>`,
+    mediaRegionKey: regionKey,
+  }
 }
 
 async function loadOwnedDocument(

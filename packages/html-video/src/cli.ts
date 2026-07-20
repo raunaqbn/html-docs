@@ -28,7 +28,10 @@ async function main() {
   if (command === 'render') {
     const outputIndex = args.indexOf('--output')
     const outputPath = outputIndex >= 0 && args[outputIndex + 1] ? resolve(args[outputIndex + 1]) : resolve('render.mp4')
-    const result = await renderComposition(composition, { outputPath })
+    const result = await renderComposition(composition, {
+      outputPath,
+      audioPath: option(args, '--voiceover'),
+    })
     console.log(JSON.stringify(result, null, 2))
     return
   }
@@ -63,6 +66,7 @@ async function publishLocalVideo(composition: ReturnType<typeof videoComposition
     }
     const result = await renderComposition(composition, {
       outputPath,
+      audioPath: option(args, '--voiceover'),
       quality: (option(args, '--quality') as 'draft' | 'standard' | 'high' | undefined) ?? 'standard',
       onProgress({ frame, totalFrames }) {
         if (frame === 1 || frame === totalFrames || frame % 30 === 0) {
@@ -77,6 +81,7 @@ async function publishLocalVideo(composition: ReturnType<typeof videoComposition
       prompt,
       title: option(args, '--title') || composition.title,
       after_region_key: option(args, '--after') || undefined,
+      replace_region_key: option(args, '--replace-region') || undefined,
       quality: option(args, '--quality') || 'standard',
       provider: option(args, '--provider') || 'other-local-agent',
       model: option(args, '--model') || undefined,

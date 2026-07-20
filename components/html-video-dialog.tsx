@@ -115,6 +115,9 @@ export function HtmlVideoDialog({
                 <option value={8}>8 seconds</option>
                 <option value={12}>12 seconds</option>
                 <option value={15}>15 seconds</option>
+                <option value={30}>30 seconds</option>
+                <option value={60}>1 minute</option>
+                <option value={180}>3 minutes</option>
               </select>
             </div>
           </div>
