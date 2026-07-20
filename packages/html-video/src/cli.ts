@@ -1,14 +1,30 @@
 #!/usr/bin/env node
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
-import { captureSnapshots, getSampleTimes, renderComposition, validateCompositionStatic, videoCompositionSchema } from './index'
+import {
+  auditComposition,
+  captureSnapshots,
+  getSampleTimes,
+  loadVideoInput,
+  renderComposition,
+  validateCompositionStatic,
+  type LoadedVideoInput,
+} from './index'
 
 async function main() {
   const [command, file, ...args] = process.argv.slice(2)
   if (!command || !file) usage()
-  const composition = videoCompositionSchema.parse(JSON.parse(await readFile(resolve(file), 'utf8')))
+  const loaded = await loadVideoInput(file)
+  const composition = loaded.composition
+  if (command === 'build') {
+    if (!loaded.project) throw new Error('build expects a video project directory or video.project.json.')
+    const outputPath = resolve(option(args, '--output') || join(loaded.projectRoot!, 'composition.json'))
+    await writeFile(outputPath, `${JSON.stringify(composition, null, 2)}\n`)
+    console.log(JSON.stringify({ outputPath, durationMs: composition.durationMs, scenes: composition.scenes.length, cues: composition.narration?.cues.length ?? 0 }, null, 2))
+    return
+  }
   if (command === 'check') {
     const report = validateCompositionStatic(composition)
     console.log(JSON.stringify(report, null, 2))
@@ -21,8 +37,21 @@ async function main() {
       ? args[atIndex + 1].split(',').map(Number)
       : getSampleTimes(composition)
     const snapshots = await captureSnapshots(composition, times)
-    for (const snapshot of snapshots) await writeFile(resolve(`snapshot-${snapshot.timeMs}.png`), snapshot.png)
-    console.log(`Wrote ${snapshots.length} snapshots.`)
+    const outputDir = resolve(option(args, '--output-dir') || 'snapshots')
+    await mkdir(outputDir, { recursive: true })
+    for (const snapshot of snapshots) await writeFile(join(outputDir, `snapshot-${snapshot.timeMs}.png`), snapshot.png)
+    console.log(JSON.stringify({ outputDir, snapshots: snapshots.length, timesMs: times }, null, 2))
+    return
+  }
+  if (command === 'audit') {
+    const result = await auditComposition(composition, { minimumScore: Number(option(args, '--minimum-score') || 78) })
+    const outputDir = resolve(option(args, '--output-dir') || (loaded.projectRoot ? join(loaded.projectRoot, 'quality') : 'video-quality'))
+    await mkdir(outputDir, { recursive: true })
+    await writeFile(join(outputDir, 'quality-report.json'), `${JSON.stringify(result.report, null, 2)}\n`)
+    if (result.contactSheet) await writeFile(join(outputDir, 'contact-sheet.png'), result.contactSheet)
+    for (const snapshot of result.snapshots) await writeFile(join(outputDir, `frame-${snapshot.timeMs}.png`), snapshot.png)
+    console.log(JSON.stringify({ ...result.report, outputDir }, null, 2))
+    process.exitCode = result.report.ok ? 0 : 1
     return
   }
   if (command === 'render') {
@@ -30,19 +59,25 @@ async function main() {
     const outputPath = outputIndex >= 0 && args[outputIndex + 1] ? resolve(args[outputIndex + 1]) : resolve('render.mp4')
     const result = await renderComposition(composition, {
       outputPath,
-      audioPath: option(args, '--voiceover'),
+      audioPath: option(args, '--voiceover') || loaded.voiceoverPath,
+      quality: (option(args, '--quality') as 'draft' | 'standard' | 'high' | undefined) ?? 'standard',
+      onProgress({ frame, totalFrames }) {
+        if (frame === 1 || frame === totalFrames || frame % 120 === 0) process.stderr.write(`Rendering ${frame}/${totalFrames} frames\r`)
+      },
     })
+    process.stderr.write('\n')
     console.log(JSON.stringify(result, null, 2))
     return
   }
   if (command === 'publish') {
-    await publishLocalVideo(composition, args)
+    await publishLocalVideo(loaded, args)
     return
   }
   usage()
 }
 
-async function publishLocalVideo(composition: ReturnType<typeof videoCompositionSchema.parse>, args: string[]) {
+async function publishLocalVideo(loaded: LoadedVideoInput, args: string[]) {
+  const composition = loaded.composition
   const documentId = option(args, '--document')
   const prompt = option(args, '--prompt')
   const apiKey = option(args, '--api-key') || process.env.HTMLDOCS_API_KEY
@@ -53,6 +88,10 @@ async function publishLocalVideo(composition: ReturnType<typeof videoComposition
 
   const report = validateCompositionStatic(composition)
   if (!report.ok) throw new Error(`Composition validation failed:\n${report.findings.map((finding) => `- ${finding.message}`).join('\n')}`)
+  const audit = await auditComposition(composition)
+  if (!audit.report.ok && !args.includes('--skip-quality-gate')) {
+    throw new Error(`Quality gate failed (${audit.report.score}/${audit.report.minimumScore}). Run audit, inspect its contact sheet, and fix the reported scenes. Use --skip-quality-gate only for an intentional draft.`)
+  }
 
   const requestedOutput = option(args, '--output')
   const workingDir = await mkdtemp(join(tmpdir(), 'html-docs-local-video-'))
@@ -66,7 +105,7 @@ async function publishLocalVideo(composition: ReturnType<typeof videoComposition
     }
     const result = await renderComposition(composition, {
       outputPath,
-      audioPath: option(args, '--voiceover'),
+      audioPath: option(args, '--voiceover') || loaded.voiceoverPath,
       quality: (option(args, '--quality') as 'draft' | 'standard' | 'high' | undefined) ?? 'standard',
       onProgress({ frame, totalFrames }) {
         if (frame === 1 || frame === totalFrames || frame % 30 === 0) {
@@ -140,7 +179,7 @@ async function apiJson(url: string, apiKey: string, body: unknown) {
 }
 
 function usage(): never {
-  console.error('Usage: html-video <check|snapshot|render|publish> composition.json [options]')
+  console.error('Usage: html-docs-video <build|check|snapshot|audit|render|publish> <project-dir|composition.json> [options]')
   process.exit(2)
 }
 

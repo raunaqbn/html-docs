@@ -36,6 +36,7 @@ export function validateCompositionStatic(input: unknown): ValidationReport {
   validateScenes(composition, findings)
   validateSources(composition, findings)
   validateScript(composition, findings)
+  validateNarration(composition, findings)
 
   if (!/window\s*\.\s*__HTML_VIDEO__\s*=/.test(composition.script)) {
     findings.push({
@@ -81,6 +82,10 @@ function validateIds(composition: VideoComposition, findings: ValidationFinding[
     for (const id of new Set(duplicates)) {
       findings.push({ code: 'duplicate_id', severity: 'error', message: `Duplicate ${label} id: ${id}.`, path: `${label}s` })
     }
+  }
+  const domIds = [...composition.html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1])
+  for (const id of new Set(domIds.filter((value, index) => domIds.indexOf(value) !== index))) {
+    findings.push({ code: 'duplicate_dom_id', severity: 'error', message: `Duplicate DOM id: ${id}. Cue ownership requires IDs to be unique across the video.`, path: 'html' })
   }
 }
 
@@ -158,10 +163,71 @@ function validateSources(composition: VideoComposition, findings: ValidationFind
       })
     }
   }
+  const declared = new Set(composition.assets.map((asset) => asset.id))
+  for (const match of `${composition.html}\n${composition.css}`.matchAll(/asset:([a-zA-Z][a-zA-Z0-9_-]*)/g)) {
+    if (!declared.has(match[1])) {
+      findings.push({ code: 'undeclared_asset', severity: 'error', message: `Asset reference ${match[0]} is not declared.`, path: 'assets' })
+    }
+  }
 }
 
 function validateScript(composition: VideoComposition, findings: ValidationFinding[]) {
   for (const [pattern, code, message] of FORBIDDEN_SCRIPT_PATTERNS) {
     if (pattern.test(composition.script)) findings.push({ code, severity: 'error', message, path: 'script' })
   }
+}
+
+function validateNarration(composition: VideoComposition, findings: ValidationFinding[]) {
+  const narration = composition.narration
+  if (!narration) return
+  const scenes = new Map(composition.scenes.map((scene) => [scene.id, scene]))
+  const domIds = new Set([...composition.html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
+  const sorted = [...narration.cues].sort((a, b) => a.startMs - b.startMs)
+  const cueIds = narration.cues.map((cue) => cue.id)
+  for (const id of new Set(cueIds.filter((value, index) => cueIds.indexOf(value) !== index))) {
+    findings.push({ code: 'duplicate_cue_id', severity: 'error', message: `Duplicate narration cue id: ${id}.`, path: 'narration.cues' })
+  }
+  for (let index = 0; index < sorted.length; index += 1) {
+    const cue = sorted[index]
+    const scene = scenes.get(cue.sceneId)
+    if (!scene) {
+      findings.push({ code: 'cue_scene_missing', severity: 'error', message: `Cue ${cue.id} belongs to missing scene ${cue.sceneId}.`, path: `narration.cues.${cue.id}` })
+      continue
+    }
+    const sceneEnd = scene.startMs + scene.durationMs
+    if (cue.startMs < scene.startMs || cue.endMs > sceneEnd || cue.endMs <= cue.startMs) {
+      findings.push({
+        code: 'cue_outside_scene', severity: 'error',
+        message: `Cue ${cue.id} (${cue.startMs}–${cue.endMs}ms) must be fully inside scene ${scene.id} (${scene.startMs}–${sceneEnd}ms).`,
+        path: `narration.cues.${cue.id}`,
+      })
+    }
+    if (index > 0 && cue.startMs < sorted[index - 1].endMs) {
+      findings.push({ code: 'cue_overlap', severity: 'error', message: `Narration cues ${sorted[index - 1].id} and ${cue.id} overlap. Each spoken word must own one visual cue.`, path: 'narration.cues' })
+    }
+    for (const target of cue.targets) {
+      if (!/^#[a-zA-Z][a-zA-Z0-9_-]*$/.test(target) || !domIds.has(target.slice(1))) {
+        findings.push({ code: 'cue_target_missing', severity: 'error', message: `Cue ${cue.id} targets ${target}, but that unique element ID is missing.`, path: `narration.cues.${cue.id}.targets` })
+      }
+    }
+  }
+  if (normalizeWords(narration.transcript) !== normalizeWords(narration.cues.map((cue) => cue.text).join(' '))) {
+    findings.push({
+      code: 'cue_transcript_mismatch', severity: 'error',
+      message: 'Narration cue text must cover the transcript exactly and in order. No spoken phrase may be visually unassigned.',
+      path: 'narration',
+    })
+  }
+  if (narration.audioDurationMs && narration.audioDurationMs !== composition.durationMs) {
+    findings.push({ code: 'audio_duration_mismatch', severity: 'error', message: 'Composition duration must equal the measured voiceover duration.', path: 'durationMs' })
+  }
+  for (const scene of composition.scenes) {
+    if (!narration.cues.some((cue) => cue.sceneId === scene.id)) {
+      findings.push({ code: 'scene_without_narration_cue', severity: 'error', message: `Narrated scene ${scene.id} has no narration cue.`, path: `scenes.${scene.id}` })
+    }
+  }
+}
+
+function normalizeWords(value: string) {
+  return (value.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? []).map((word) => word.toLocaleLowerCase('en-US').replace(/’/g, "'")).join(' ')
 }

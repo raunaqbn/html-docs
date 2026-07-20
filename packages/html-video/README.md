@@ -4,6 +4,42 @@
 
 The model is the author, not the renderer. The renderer is fully local and open source: Puppeteer/Chromium produces pixels and FFmpeg encodes MP4, WebM, or GIF. A hosted service is optional operational infrastructure, not part of the composition format.
 
+## Modular explainer projects
+
+For narrated or multi-scene work, author a project directory instead of one
+large JSON string:
+
+```text
+video-project/
+  video.project.json
+  global.css
+  audio/voiceover.wav
+  audio/words.json
+  assets/
+  scenes/01-hook.html
+  scenes/01-hook.css
+  scenes/01-hook.js
+```
+
+The compiler concatenates scene modules into the stable version-1 composition
+format, embeds declared local assets as data URLs, measures the real voiceover,
+and derives scene boundaries from narration cues. Every cue owns exact text,
+one scene, and one or more unique target IDs. Builds fail when cue text does not
+cover the narration exactly, timed words are unassigned, cues overlap or cross
+scene boundaries, or targets are missing.
+
+```bash
+html-docs-video build ./video-project
+html-docs-video check ./video-project
+html-docs-video audit ./video-project
+html-docs-video render ./video-project --output ./video-project/final.mp4
+```
+
+`audit` samples the opening, development, and resolve of every scene plus cue
+midpoints. It writes a quality report, individual PNGs, and a contact sheet; it
+scores narration ownership, framing diversity, explanatory structure, visible
+development, and deterministic seeking. `publish` enforces the same gate.
+
 ## Composition contract
 
 Every composition is a versioned JSON object with dimensions, frame rate, duration, HTML, CSS, script, scenes, assets, and user-overridable variables. Its script registers one API:
@@ -64,4 +100,8 @@ npx @html-docs/html-video publish composition.json \
 instead of inserting another one. Compositions may run from 3 seconds to
 3 minutes; narration and media generation remain local.
 
-The package API exposes the same `validateCompositionStatic`, `captureSnapshots`, and `renderComposition` functions used by the web action, so rendering can move to a queue or dedicated worker later without changing stored compositions or document embeds.
+The package API exposes the same `loadVideoInput`, `compileVideoProject`,
+`validateCompositionStatic`, `auditComposition`, `captureSnapshots`, and
+`renderComposition` functions used by the CLI, so rendering can move to a queue
+or dedicated worker later without changing stored compositions or document
+embeds.
