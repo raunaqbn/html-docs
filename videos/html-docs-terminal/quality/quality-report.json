@@ -1,0 +1,153 @@
+{
+  "ok": true,
+  "score": 100,
+  "minimumScore": 78,
+  "metrics": [
+    {
+      "id": "narration-sync",
+      "score": 35,
+      "maxScore": 35,
+      "message": "Silent video: narration synchronization is not applicable."
+    },
+    {
+      "id": "layout-diversity",
+      "score": 15,
+      "maxScore": 15,
+      "message": "7 distinct framing patterns across 7 scenes."
+    },
+    {
+      "id": "visual-explanation",
+      "score": 20,
+      "maxScore": 20,
+      "message": "7/7 scenes contain a diagram, media, or substantial authored visual structure."
+    },
+    {
+      "id": "sequential-choreography",
+      "score": 10,
+      "maxScore": 10,
+      "message": "scene-script density indicates whether content develops across each shot."
+    },
+    {
+      "id": "visible-development",
+      "score": 10,
+      "maxScore": 10,
+      "message": "7/7 scenes visibly change across their sampled narration cues."
+    },
+    {
+      "id": "seek-determinism",
+      "score": 10,
+      "maxScore": 10,
+      "message": "Repeated same-time browser captures are pixel-identical."
+    }
+  ],
+  "findings": [],
+  "scenes": [
+    {
+      "id": "hook",
+      "label": "The terminal is the studio",
+      "layout": "layered",
+      "cueCount": 0,
+      "domNodes": 28,
+      "svgCount": 1,
+      "svgPrimitiveCount": 2,
+      "mediaCount": 0,
+      "scriptBytes": 1140,
+      "visualChange": 0.06297
+    },
+    {
+      "id": "install",
+      "label": "Install once",
+      "layout": "asymmetric",
+      "cueCount": 0,
+      "domNodes": 32,
+      "svgCount": 1,
+      "svgPrimitiveCount": 2,
+      "mediaCount": 0,
+      "scriptBytes": 1349,
+      "visualChange": 0.10704
+    },
+    {
+      "id": "document",
+      "label": "Prompt to live document",
+      "layout": "diagram",
+      "cueCount": 0,
+      "domNodes": 41,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 1334,
+      "visualChange": 0.04587
+    },
+    {
+      "id": "collaborate",
+      "label": "The link stays collaborative",
+      "layout": "split",
+      "cueCount": 0,
+      "domNodes": 29,
+      "svgCount": 1,
+      "svgPrimitiveCount": 1,
+      "mediaCount": 0,
+      "scriptBytes": 1107,
+      "visualChange": 0.05817
+    },
+    {
+      "id": "video",
+      "label": "The same terminal makes video",
+      "layout": "full-width",
+      "cueCount": 0,
+      "domNodes": 53,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 1299,
+      "visualChange": 0.04549
+    },
+    {
+      "id": "why",
+      "label": "One context, two outputs",
+      "layout": "triptych",
+      "cueCount": 0,
+      "domNodes": 38,
+      "svgCount": 1,
+      "svgPrimitiveCount": 2,
+      "mediaCount": 0,
+      "scriptBytes": 1556,
+      "visualChange": 0.02477
+    },
+    {
+      "id": "landing",
+      "label": "Install and ask",
+      "layout": "centered",
+      "cueCount": 0,
+      "domNodes": 17,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 969,
+      "visualChange": 0.03957
+    }
+  ],
+  "sampledTimesMs": [
+    600,
+    2600,
+    4300,
+    5660,
+    7860,
+    9730,
+    11220,
+    13620,
+    15660,
+    17160,
+    19360,
+    21230,
+    22780,
+    25380,
+    27590,
+    29160,
+    31360,
+    33230,
+    34540,
+    36340,
+    37870
+  ]
+}

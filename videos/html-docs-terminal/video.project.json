@@ -1,0 +1,19 @@
+{
+  "kind": "html-video-project",
+  "version": 1,
+  "id": "html-docs-terminal",
+  "title": "HTML Docs — From terminal to published",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "globalCss": "global.css",
+  "scenes": [
+    { "id": "hook", "label": "The terminal is the studio", "layout": "layered", "html": "scenes/01-hook.html", "css": "scenes/01-hook.css", "script": "scenes/01-hook.js", "durationMs": 5000, "transition": "crossfade" },
+    { "id": "install", "label": "Install once", "layout": "asymmetric", "html": "scenes/02-install.html", "css": "scenes/02-install.css", "script": "scenes/02-install.js", "durationMs": 5500, "transition": "push-left" },
+    { "id": "document", "label": "Prompt to live document", "layout": "diagram", "html": "scenes/03-document.html", "css": "scenes/03-document.css", "script": "scenes/03-document.js", "durationMs": 6000, "transition": "push-left" },
+    { "id": "collaborate", "label": "The link stays collaborative", "layout": "split", "html": "scenes/04-collaborate.html", "css": "scenes/04-collaborate.css", "script": "scenes/04-collaborate.js", "durationMs": 5500, "transition": "crossfade" },
+    { "id": "video", "label": "The same terminal makes video", "layout": "full-width", "html": "scenes/05-video.html", "css": "scenes/05-video.css", "script": "scenes/05-video.js", "durationMs": 6500, "transition": "zoom" },
+    { "id": "why", "label": "One context, two outputs", "layout": "triptych", "html": "scenes/06-why.html", "css": "scenes/06-why.css", "script": "scenes/06-why.js", "durationMs": 5500, "transition": "cut" },
+    { "id": "landing", "label": "Install and ask", "layout": "centered", "html": "scenes/07-landing.html", "css": "scenes/07-landing.css", "script": "scenes/07-landing.js", "durationMs": 4500, "transition": "crossfade" }
+  ]
+}
