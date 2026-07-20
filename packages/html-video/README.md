@@ -18,21 +18,21 @@ window.__HTML_VIDEO__ = {
 
 Calling `renderFrame` at the same timestamp must always produce the same pixels. Wall clocks, unseeded randomness, timers, network calls, self-playing CSS animations, storage access, and runtime imports are rejected. The app also captures the same timestamp twice and compares the PNG bytes before it starts a full render.
 
-## Pipeline
+## Local-agent pipeline
 
-1. An owner writes a motion brief in the document editor or opts into a video while generating a document.
-2. OpenAI, Claude, or an OpenAI-compatible local model authors the composition JSON from that brief and document context.
-3. Static validation checks the schema, scene bounds, deterministic-code rules, and unsafe markup.
-4. Browser validation seeks representative scene boundaries and verifies repeated-frame determinism.
-5. Chromium captures each frame; FFmpeg encodes it; Supabase Storage receives the MP4 and poster.
-6. HTML Docs inserts an atomic `<video>` block and keeps the editable composition and immutable render records linked in Postgres.
+1. The owner copies a video brief from the document editor into a local Codex or Claude Code session with the HTML Docs skill.
+2. That existing agent session reads the document and authors the composition JSON. HTML Docs does not call a separate hosted model.
+3. Static and browser validation run on the user's computer.
+4. Local Chromium captures each frame and local FFmpeg encodes the MP4.
+5. The CLI registers the composition and receives one-use Supabase upload tokens from HTML Docs.
+6. The MP4 and poster upload directly from the user's computer to Supabase Storage; they never pass through Vercel.
+7. A lightweight completion call verifies the objects, inserts an atomic `<video>` block, and links the composition/render records.
 
-## Authoring configuration
+## Local requirements
 
-- Default OpenAI: set `OPENAI_API_KEY`; optionally set `VIDEO_AUTHOR_MODEL`.
-- Claude: set `VIDEO_AUTHOR_PROVIDER=claude` and `ANTHROPIC_API_KEY`.
-- Ollama, vLLM, LM Studio, or another OpenAI-compatible server: set `VIDEO_AUTHOR_BASE_URL` (including `/v1`) and `VIDEO_AUTHOR_MODEL`. `VIDEO_AUTHOR_API_KEY` is optional for local servers.
 - Set `HTML_VIDEO_CHROMIUM_PATH` or `HTML_VIDEO_FFMPEG_PATH` only when automatic binary discovery is unsuitable.
+- Set `HTMLDOCS_API_KEY` to an account API key created in HTML Docs settings (or pass `--api-key`).
+- The document must be owned by the API-key account.
 
 Run the database migration in `scripts/sql/html_video.sql`. The app lazily creates the public `doc-videos` storage bucket for rendered media; source compositions remain behind server-side access.
 
@@ -42,6 +42,20 @@ Run the database migration in `scripts/sql/html_video.sql`. The app lazily creat
 pnpm --filter @html-docs/html-video cli check fixtures/hello.json
 pnpm --filter @html-docs/html-video cli snapshot fixtures/hello.json --at 0,1500,2999
 pnpm --filter @html-docs/html-video cli render fixtures/hello.json --output /tmp/hello.mp4
+pnpm --filter @html-docs/html-video cli publish fixtures/hello.json \
+  --document <document-id> \
+  --prompt "Animate the key ideas" \
+  --provider codex \
+  --output /tmp/hello.mp4
+```
+
+After the package is published, agents can use the equivalent portable command:
+
+```bash
+npx @html-docs/html-video publish composition.json \
+  --document <document-id> \
+  --prompt "Animate the key ideas" \
+  --provider claude
 ```
 
 The package API exposes the same `validateCompositionStatic`, `captureSnapshots`, and `renderComposition` functions used by the web action, so rendering can move to a queue or dedicated worker later without changing stored compositions or document embeds.

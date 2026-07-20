@@ -3961,9 +3961,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         documentId={document.id}
         documentTitle={document.title}
         afterRegionKey={activeRegion}
-        onInserted={async () => {
-          await reloadDoc()
-        }}
       />
 
       {/* Google Docs export dialog. Opens IMMEDIATELY on click and

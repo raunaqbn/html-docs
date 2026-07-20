@@ -1,24 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { guardDocRequest, jsonError } from '../../../_helpers'
-import { generateAndInsertHtmlVideoForUser } from '@/lib/actions/html-video'
-import type { GenerateHtmlVideoInput } from '@/lib/actions/html-video'
+import { prepareLocalHtmlVideoUpload } from '@/lib/actions/html-video'
 
 export const runtime = 'nodejs'
-export const maxDuration = 300
-
-type VideoRequest = {
-  prompt?: unknown
-  title?: unknown
-  after_region_key?: unknown
-  aspect_ratio?: unknown
-  duration_seconds?: unknown
-  quality?: unknown
-}
+export const maxDuration = 30
 
 /**
- * Author deterministic HTML motion, render it to MP4, upload it, and insert
- * an atomic video block. Model/render cost means a doc token is insufficient:
- * the caller must use an account credential and own the document.
+ * Register a composition that Codex or Claude already authored and rendered
+ * locally. Returns one-use Supabase upload tokens; media never crosses Vercel.
  */
 export async function POST(
   req: NextRequest,
@@ -28,56 +17,46 @@ export async function POST(
   const guard = await guardDocRequest(req, id, 'write')
   if ('error' in guard) return guard.error
   const { ctx } = guard
-  if (!ctx.userId) {
-    return jsonError(401, 'Video generation requires an account API key or device session.')
-  }
-  if (ctx.document.owner_id !== ctx.userId) {
-    return jsonError(403, 'Only the document owner can generate videos.')
-  }
+  if (!ctx.userId) return jsonError(401, 'Local video publishing requires an account API key.')
+  if (ctx.document.owner_id !== ctx.userId) return jsonError(403, 'Only the document owner can add generated videos.')
 
-  let body: VideoRequest
+  let body: Record<string, unknown>
   try {
-    body = await req.json() as VideoRequest
+    body = await req.json() as Record<string, unknown>
   } catch {
     return jsonError(400, 'Request body must be valid JSON.')
   }
 
-  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
-  if (!prompt) return jsonError(400, 'prompt is required.')
-
-  const aspectRatio = body.aspect_ratio ?? 'landscape'
-  if (!['landscape', 'portrait', 'square'].includes(String(aspectRatio))) {
-    return jsonError(400, 'aspect_ratio must be landscape, portrait, or square.')
-  }
-  const quality = body.quality ?? 'standard'
-  if (!['draft', 'standard', 'high'].includes(String(quality))) {
-    return jsonError(400, 'quality must be draft, standard, or high.')
-  }
-
-  const input: GenerateHtmlVideoInput = {
-    documentId: id,
-    prompt,
-    title: typeof body.title === 'string' ? body.title : undefined,
-    afterRegionKey: typeof body.after_region_key === 'string' ? body.after_region_key : undefined,
-    aspectRatio: aspectRatio as GenerateHtmlVideoInput['aspectRatio'],
-    durationSeconds: typeof body.duration_seconds === 'number' ? body.duration_seconds : undefined,
-    quality: quality as GenerateHtmlVideoInput['quality'],
-  }
-
   try {
-    const result = await generateAndInsertHtmlVideoForUser(input, ctx.userId)
+    const result = await prepareLocalHtmlVideoUpload({
+      documentId: id,
+      prompt: typeof body.prompt === 'string' ? body.prompt : '',
+      composition: body.composition,
+      title: typeof body.title === 'string' ? body.title : undefined,
+      afterRegionKey: typeof body.after_region_key === 'string' ? body.after_region_key : undefined,
+      quality: ['draft', 'standard', 'high'].includes(String(body.quality))
+        ? body.quality as 'draft' | 'standard' | 'high'
+        : 'standard',
+      provider: ['codex', 'claude', 'other-local-agent'].includes(String(body.provider))
+        ? body.provider as 'codex' | 'claude' | 'other-local-agent'
+        : 'other-local-agent',
+      model: typeof body.model === 'string' ? body.model : undefined,
+    }, ctx.userId)
+
     return NextResponse.json({
       composition_id: result.compositionId,
       render_id: result.renderId,
-      title: result.title,
-      video_url: result.videoUrl,
-      poster_url: result.posterUrl,
-      inserted_region_key: result.insertion.mediaRegionKey,
+      upload: {
+        bucket: result.bucket,
+        supabase_url: result.supabaseUrl,
+        supabase_anon_key: result.supabaseAnonKey,
+        video: result.video,
+        poster: result.poster,
+      },
       validation: result.validationReport,
     }, { status: 201 })
   } catch (error) {
-    console.error('[v1/docs/:id/videos] generation failed:', error)
-    const message = error instanceof Error ? error.message : 'Video generation failed.'
-    return jsonError(502, message)
+    console.error('[v1/docs/:id/videos] local upload preparation failed:', error)
+    return jsonError(422, error instanceof Error ? error.message : 'Could not prepare local video upload.')
   }
 }

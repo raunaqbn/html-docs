@@ -1,336 +1,280 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import Anthropic from '@anthropic-ai/sdk'
-import {
-  captureSnapshots,
-  getSampleTimes,
-  renderComposition,
-  validateCompositionStatic,
-  videoCompositionSchema,
-  type ValidationReport,
-  type VideoComposition,
-} from '@html-docs/html-video'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidateTag } from 'next/cache'
-import type { RegionMutationResult } from '@/lib/actions/documents'
 import { applyStructuralOp } from '@html-docs/editor/mutations'
+import { validateCompositionStatic } from '@html-docs/html-video/validate'
+import { videoCompositionSchema, type ValidationReport } from '@html-docs/html-video/types'
+import { createAdminClient } from '@/lib/supabase/admin'
+import type { RegionMutationResult } from '@/lib/actions/documents'
 
 const VIDEO_BUCKET = 'doc-videos'
 const MAX_PROMPT_CHARS = 4_000
-const MAX_CONTEXT_CHARS = 30_000
-const MAX_REPAIR_PASSES = 2
 
-export interface GenerateHtmlVideoInput {
+export interface PrepareLocalHtmlVideoInput {
   documentId: string
   prompt: string
+  composition: unknown
   afterRegionKey?: string | null
   title?: string
-  aspectRatio?: 'landscape' | 'portrait' | 'square'
-  durationSeconds?: number
   quality?: 'draft' | 'standard' | 'high'
+  provider?: 'codex' | 'claude' | 'other-local-agent'
+  model?: string
 }
 
-export interface GenerateHtmlVideoResult {
+export interface LocalHtmlVideoUploadTarget {
+  path: string
+  token: string
+}
+
+export interface PrepareLocalHtmlVideoResult {
   compositionId: string
   renderId: string
+  bucket: string
+  supabaseUrl: string
+  supabaseAnonKey: string
+  video: LocalHtmlVideoUploadTarget
+  poster: LocalHtmlVideoUploadTarget
+  validationReport: ValidationReport
+}
+
+export interface CompleteLocalHtmlVideoInput {
+  documentId: string
+  compositionId: string
+  renderId: string
+  authenticatedUserId: string
+  frameCount?: number
+  fileSizeBytes?: number
+}
+
+export interface CompleteLocalHtmlVideoResult {
   title: string
   videoUrl: string
   posterUrl: string
-  validationReport: ValidationReport
   insertion: Extract<RegionMutationResult, { ok: true }>
 }
 
-type ProviderResult = {
-  text: string
-  provider: 'openai' | 'claude' | 'openai-compatible'
-  model: string
-}
-
-type VideoRegion = { region_key: string; content: string }
-
 /**
- * End-to-end v1 authoring path: model-authored deterministic composition,
- * static + browser validation, local/container render, Supabase upload, and
- * an atomic <video> block inserted into the document.
- *
- * Rendering is intentionally synchronous in v1. The same package API is
- * worker-safe, so moving this call behind a queue does not change composition
- * records or document embedding.
+ * Register a composition rendered by a user's local Codex/Claude session and
+ * issue one-use Supabase upload tokens. No model, Chromium, FFmpeg, or media
+ * bytes pass through the Next/Vercel process.
  */
-export async function generateAndInsertHtmlVideoForUser(
-  input: GenerateHtmlVideoInput,
+export async function prepareLocalHtmlVideoUpload(
+  input: PrepareLocalHtmlVideoInput,
   authenticatedUserId: string,
-): Promise<GenerateHtmlVideoResult> {
+): Promise<PrepareLocalHtmlVideoResult> {
   const prompt = input.prompt?.trim() ?? ''
   if (!prompt) throw new Error('Describe the video you want to create.')
   if (prompt.length > MAX_PROMPT_CHARS) throw new Error('Video brief is too long.')
 
-  const durationSeconds = Math.min(15, Math.max(3, input.durationSeconds ?? 8))
-  const dimensions = dimensionsFor(input.aspectRatio ?? 'landscape')
-  const { user, document, context, anchorRegionKey } = await loadAuthoringContext(
+  const composition = videoCompositionSchema.parse(input.composition)
+  const supportedSize = (
+    (composition.width === 1280 && composition.height === 720) ||
+    (composition.width === 720 && composition.height === 1280) ||
+    (composition.width === 1080 && composition.height === 1080)
+  )
+  if (!supportedSize) throw new Error('Use landscape 1280×720, portrait 720×1280, or square 1080×1080.')
+  if (composition.fps !== 30) throw new Error('HTML Docs videos must use 30 fps.')
+  if (composition.durationMs < 3_000 || composition.durationMs > 15_000) {
+    throw new Error('HTML Docs videos must be between 3 and 15 seconds.')
+  }
+  const validationReport = validateCompositionStatic(composition)
+  if (!validationReport.ok) {
+    throw new Error(
+      `Composition validation failed: ${validationReport.findings
+        .filter((finding) => finding.severity === 'error')
+        .map((finding) => finding.message)
+        .join(' ')}`,
+    )
+  }
+
+  const admin = createAdminClient()
+  const { document, anchorRegionKey } = await loadOwnedDocument(
+    admin,
     input.documentId,
     authenticatedUserId,
     input.afterRegionKey,
   )
-  const admin = createAdminClient()
   await ensureVideoBucket(admin)
-  const title = (input.title?.trim() || `Motion: ${prompt.slice(0, 72)}`).slice(0, 200)
-  const compositionId = randomUUID()
-  let renderId: string | null = null
 
-  const { error: insertError } = await admin.from('video_compositions').insert({
+  const compositionId = randomUUID()
+  const renderId = randomUUID()
+  const title = (input.title?.trim() || composition.title).slice(0, 200)
+  const videoStoragePath = `${document.id}/${compositionId}/${renderId}.mp4`
+  const posterStoragePath = `${document.id}/${compositionId}/${renderId}.png`
+
+  const { error: compositionError } = await admin.from('video_compositions').insert({
     id: compositionId,
     document_id: document.id,
-    owner_id: user.id,
+    owner_id: authenticatedUserId,
     title,
     prompt,
-    status: 'generating',
+    status: 'validating',
     version: 1,
-    width: dimensions.width,
-    height: dimensions.height,
-    fps: 30,
-    duration_ms: durationSeconds * 1000,
+    width: composition.width,
+    height: composition.height,
+    fps: composition.fps,
+    duration_ms: composition.durationMs,
+    composition,
+    provider: input.provider ?? 'other-local-agent',
+    model: input.model?.slice(0, 200) || null,
+    validation_report: validationReport,
+    generation_metadata: {
+      execution: 'local-agent',
+      anchor_region_key: anchorRegionKey,
+    },
   })
-  if (insertError) throw new Error(`Could not create video composition: ${insertError.message}`)
-
-  let composition: VideoComposition | null = null
-  let providerMeta: Pick<ProviderResult, 'provider' | 'model'> | null = null
-  let validationReport: ValidationReport = { ok: false, findings: [], sampledTimesMs: [] }
-  try {
-    let repairContext = ''
-    for (let pass = 0; pass <= MAX_REPAIR_PASSES; pass += 1) {
-      const generated = await authorComposition({
-        prompt,
-        title,
-        context,
-        documentTitle: document.title,
-        width: dimensions.width,
-        height: dimensions.height,
-        durationMs: durationSeconds * 1000,
-        repairContext,
-        existing: composition,
-      })
-      providerMeta = { provider: generated.provider, model: generated.model }
-      composition = parseCompositionResponse(generated.text, {
-        title,
-        width: dimensions.width,
-        height: dimensions.height,
-        durationMs: durationSeconds * 1000,
-      })
-      validationReport = validateCompositionStatic(composition)
-      if (!validationReport.ok) {
-        repairContext = validationReport.findings
-          .filter((finding) => finding.severity === 'error')
-          .map((finding) => `${finding.code}: ${finding.message}`)
-          .join('\n')
-        continue
-      }
-
-      try {
-        const sampleTimes = getSampleTimes(composition).slice(0, 8)
-        const determinismTime = Math.floor(composition.durationMs * 0.6)
-        const snapshots = await captureSnapshots(composition, [...sampleTimes, determinismTime, determinismTime])
-        const first = snapshots.at(-2)?.png
-        const second = snapshots.at(-1)?.png
-        if (!first || !second || !first.equals(second)) {
-          throw new Error('Repeated seeks to the same timestamp produced different pixels.')
-        }
-        validationReport = { ...validationReport, sampledTimesMs: sampleTimes }
-        break
-      } catch (error) {
-        validationReport = {
-          ok: false,
-          sampledTimesMs: getSampleTimes(composition),
-          findings: [
-            ...validationReport.findings,
-            {
-              code: 'browser_validation',
-              severity: 'error',
-              message: error instanceof Error ? error.message : 'Browser validation failed.',
-            },
-          ],
-        }
-        repairContext = `Browser validation failed: ${validationReport.findings.at(-1)?.message}`
-      }
-    }
-
-    if (!composition || !validationReport.ok) {
-      throw new Error(
-        `The generated composition did not pass validation: ${validationReport.findings.map((finding) => finding.message).join(' ')}`,
-      )
-    }
-
-    await admin
-      .from('video_compositions')
-      .update({
-        status: 'validating',
-        composition,
-        provider: providerMeta?.provider,
-        model: providerMeta?.model,
-        validation_report: validationReport,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', compositionId)
-
-    renderId = randomUUID()
-    const { error: renderInsertError } = await admin.from('video_renders').insert({
-      id: renderId,
-      composition_id: compositionId,
-      composition_version: 1,
-      status: 'rendering',
-      format: 'mp4',
-      quality: input.quality ?? 'standard',
-      width: composition.width,
-      height: composition.height,
-      fps: composition.fps,
-      duration_ms: composition.durationMs,
-    })
-    if (renderInsertError) throw new Error(`Could not create render job: ${renderInsertError.message}`)
-
-    const workingDir = await mkdtemp(join(tmpdir(), 'html-docs-video-'))
-    try {
-      const outputPath = join(workingDir, `${renderId}.mp4`)
-      const result = await renderComposition(composition, {
-        outputPath,
-        quality: input.quality ?? 'standard',
-      })
-      const poster = (await captureSnapshots(composition, [Math.floor(composition.durationMs * 0.6)]))[0].png
-      const outputBytes = await readFile(outputPath)
-      const videoStoragePath = `${document.id}/${compositionId}/${renderId}.mp4`
-      const posterStoragePath = `${document.id}/${compositionId}/${renderId}.png`
-
-      await admin.from('video_renders').update({ status: 'uploading' }).eq('id', renderId)
-      await uploadBytes(videoStoragePath, outputBytes, 'video/mp4')
-      await uploadBytes(posterStoragePath, poster, 'image/png')
-      const videoUrl = admin.storage.from(VIDEO_BUCKET).getPublicUrl(videoStoragePath).data.publicUrl
-      const posterUrl = admin.storage.from(VIDEO_BUCKET).getPublicUrl(posterStoragePath).data.publicUrl
-
-      await admin
-        .from('video_renders')
-        .update({
-          status: 'complete',
-          output_storage_path: videoStoragePath,
-          poster_storage_path: posterStoragePath,
-          output_url: videoUrl,
-          poster_url: posterUrl,
-          file_size_bytes: result.bytes,
-          completed_at: new Date().toISOString(),
-          render_log: { frameCount: result.frameCount },
-        })
-        .eq('id', renderId)
-      await admin
-        .from('video_compositions')
-        .update({ status: 'ready', updated_at: new Date().toISOString() })
-        .eq('id', compositionId)
-
-      const insertion = await insertVideoBlock(
-        admin,
-        document.id,
-        anchorRegionKey,
-        videoUrl,
-      )
-      if (!insertion.ok) throw new Error(insertion.error)
-      if (!insertion.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
-      const videoBlockHtml =
-        `<video src="${escapeHtmlAttribute(videoUrl)}" poster="${escapeHtmlAttribute(posterUrl)}" ` +
-        `data-html-video-id="${compositionId}" data-html-video-render-id="${renderId}" ` +
-        `controls playsinline preload="metadata" contenteditable="false" ` +
-        `style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>`
-      const { error: regionUpdateError } = await admin
-        .from('editable_regions')
-        .update({ content: videoBlockHtml, updated_at: new Date().toISOString() })
-        .eq('document_id', document.id)
-        .eq('region_key', insertion.mediaRegionKey)
-      if (regionUpdateError) throw new Error(`Could not attach video metadata: ${regionUpdateError.message}`)
-
-      return {
-        compositionId,
-        renderId,
-        title: composition.title,
-        videoUrl,
-        posterUrl,
-        validationReport,
-        insertion,
-      }
-    } finally {
-      await rm(workingDir, { recursive: true, force: true })
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Video generation failed.'
-    if (renderId) {
-      await admin
-        .from('video_renders')
-        .update({
-          status: 'failed',
-          error_message: message,
-          completed_at: new Date().toISOString(),
-        })
-        .eq('id', renderId)
-    }
-    await admin
-      .from('video_compositions')
-      .update({
-        status: 'failed',
-        composition: composition ?? null,
-        provider: providerMeta?.provider,
-        model: providerMeta?.model,
-        validation_report: validationReport,
-        error_message: message,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', compositionId)
-    throw new Error(message)
+  if (compositionError) {
+    throw new Error(`Could not create video composition: ${compositionError.message}`)
   }
 
-  async function uploadBytes(path: string, bytes: Buffer, contentType: string) {
-    const { error } = await admin.storage.from(VIDEO_BUCKET).upload(path, bytes, {
-      contentType,
-      upsert: false,
-      cacheControl: 'public, max-age=31536000, immutable',
-    })
-    if (error) throw new Error(`Video storage upload failed: ${error.message}`)
+  const { error: renderError } = await admin.from('video_renders').insert({
+    id: renderId,
+    composition_id: compositionId,
+    composition_version: 1,
+    status: 'uploading',
+    format: 'mp4',
+    quality: input.quality ?? 'standard',
+    width: composition.width,
+    height: composition.height,
+    fps: composition.fps,
+    duration_ms: composition.durationMs,
+    output_storage_path: videoStoragePath,
+    poster_storage_path: posterStoragePath,
+    render_log: { execution: 'local-agent' },
+  })
+  if (renderError) {
+    await admin.from('video_compositions').delete().eq('id', compositionId)
+    throw new Error(`Could not create video render record: ${renderError.message}`)
+  }
+
+  try {
+    const [videoUpload, posterUpload] = await Promise.all([
+      admin.storage.from(VIDEO_BUCKET).createSignedUploadUrl(videoStoragePath),
+      admin.storage.from(VIDEO_BUCKET).createSignedUploadUrl(posterStoragePath),
+    ])
+    if (videoUpload.error || !videoUpload.data) {
+      throw new Error(`Could not authorize video upload: ${videoUpload.error?.message ?? 'unknown error'}`)
+    }
+    if (posterUpload.error || !posterUpload.data) {
+      throw new Error(`Could not authorize poster upload: ${posterUpload.error?.message ?? 'unknown error'}`)
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    if (!supabaseUrl || !supabaseAnonKey) throw new Error('Supabase public upload configuration is missing.')
+
+    return {
+      compositionId,
+      renderId,
+      bucket: VIDEO_BUCKET,
+      supabaseUrl,
+      supabaseAnonKey,
+      video: { path: videoStoragePath, token: videoUpload.data.token },
+      poster: { path: posterStoragePath, token: posterUpload.data.token },
+      validationReport,
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not prepare local upload.'
+    await admin.from('video_renders').update({ status: 'failed', error_message: message }).eq('id', renderId)
+    await admin.from('video_compositions').update({ status: 'failed', error_message: message }).eq('id', compositionId)
+    throw error
   }
 }
 
-async function loadAuthoringContext(
+/** Verify local uploads, finalize immutable records, and insert the video. */
+export async function completeLocalHtmlVideoUpload(
+  input: CompleteLocalHtmlVideoInput,
+): Promise<CompleteLocalHtmlVideoResult> {
+  const admin = createAdminClient()
+  const { data: composition, error: compositionError } = await admin
+    .from('video_compositions')
+    .select('id, document_id, owner_id, title, generation_metadata')
+    .eq('id', input.compositionId)
+    .eq('document_id', input.documentId)
+    .single()
+  if (compositionError || !composition) throw new Error('Video composition not found.')
+  if (composition.owner_id !== input.authenticatedUserId) throw new Error('Only the document owner can complete this video.')
+
+  const { data: render, error: renderError } = await admin
+    .from('video_renders')
+    .select('id, output_storage_path, poster_storage_path, status, render_log')
+    .eq('id', input.renderId)
+    .eq('composition_id', input.compositionId)
+    .single()
+  if (renderError || !render) throw new Error('Video render not found.')
+  if (render.status === 'complete') throw new Error('This video render has already been completed.')
+  if (!render.output_storage_path || !render.poster_storage_path) throw new Error('Video upload paths are missing.')
+
+  await assertStorageObjectExists(admin, render.output_storage_path)
+  await assertStorageObjectExists(admin, render.poster_storage_path)
+
+  const videoUrl = admin.storage.from(VIDEO_BUCKET).getPublicUrl(render.output_storage_path).data.publicUrl
+  const posterUrl = admin.storage.from(VIDEO_BUCKET).getPublicUrl(render.poster_storage_path).data.publicUrl
+  const anchorRegionKey = typeof composition.generation_metadata?.anchor_region_key === 'string'
+    ? composition.generation_metadata.anchor_region_key
+    : null
+  const { anchorRegionKey: resolvedAnchor } = await loadOwnedDocument(
+    admin,
+    input.documentId,
+    input.authenticatedUserId,
+    anchorRegionKey,
+  )
+  const insertion = await insertVideoBlock(admin, input.documentId, resolvedAnchor, videoUrl)
+  if (!insertion.ok) throw new Error(insertion.error)
+  if (!insertion.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
+
+  const videoBlockHtml =
+    `<video src="${escapeHtmlAttribute(videoUrl)}" poster="${escapeHtmlAttribute(posterUrl)}" ` +
+    `data-html-video-id="${input.compositionId}" data-html-video-render-id="${input.renderId}" ` +
+    `controls playsinline preload="metadata" contenteditable="false" ` +
+    `style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>`
+  const { error: regionError } = await admin
+    .from('editable_regions')
+    .update({ content: videoBlockHtml, updated_at: new Date().toISOString() })
+    .eq('document_id', input.documentId)
+    .eq('region_key', insertion.mediaRegionKey)
+  if (regionError) throw new Error(`Could not attach video metadata: ${regionError.message}`)
+
+  const completedAt = new Date().toISOString()
+  await admin.from('video_renders').update({
+    status: 'complete',
+    output_url: videoUrl,
+    poster_url: posterUrl,
+    file_size_bytes: input.fileSizeBytes ?? null,
+    completed_at: completedAt,
+    render_log: {
+      ...(render.render_log ?? {}),
+      frameCount: input.frameCount ?? null,
+    },
+  }).eq('id', input.renderId)
+  await admin.from('video_compositions').update({ status: 'ready', updated_at: completedAt }).eq('id', input.compositionId)
+
+  return { title: composition.title, videoUrl, posterUrl, insertion }
+}
+
+async function loadOwnedDocument(
+  admin: ReturnType<typeof createAdminClient>,
   documentId: string,
   authenticatedUserId: string,
   requestedAnchor?: string | null,
 ) {
-  const admin = createAdminClient()
   const { data: document, error } = await admin
     .from('documents')
     .select('id, owner_id, title, html_content')
     .eq('id', documentId)
     .single()
   if (error || !document) throw new Error('Document not found.')
-  if (document.owner_id !== authenticatedUserId) {
-    throw new Error('Only the document owner can generate videos.')
-  }
+  if (document.owner_id !== authenticatedUserId) throw new Error('Only the document owner can generate videos.')
 
   const regions = await fetchAllVideoRegions(admin, documentId)
   if (!regions.length) throw new Error('The document has no editable content to anchor the video after.')
   const keys = new Set(regions.map((region) => region.region_key))
-  const regionByKey = new Map(regions.map((region) => [region.region_key, region]))
   const shellOrder = [...document.html_content.matchAll(/\{\{([^{}]+)\}\}/g)]
     .map((match) => match[1])
     .filter((key, index, all) => keys.has(key) && all.indexOf(key) === index)
-  const shellKeys = new Set(shellOrder)
-  const orderedRegions = [
-    ...shellOrder.map((key) => regionByKey.get(key)!),
-    ...regions.filter((region) => !shellKeys.has(region.region_key)),
-  ]
   const anchorRegionKey = requestedAnchor && keys.has(requestedAnchor)
     ? requestedAnchor
-    : orderedRegions.at(-1)!.region_key
-  const context = orderedRegions
-    .map((region) => stripHtml(region.content))
-    .filter(Boolean)
-    .join('\n\n')
-    .slice(0, MAX_CONTEXT_CHARS)
-  return { user: { id: authenticatedUserId }, document, context, anchorRegionKey }
+    : shellOrder.at(-1) ?? regions.at(-1)!.region_key
+  return { document, anchorRegionKey }
 }
 
 async function insertVideoBlock(
@@ -339,9 +283,6 @@ async function insertVideoBlock(
   afterRegionKey: string,
   videoUrl: string,
 ): Promise<RegionMutationResult> {
-  // Rendering may take minutes and collaborators can edit during that time.
-  // Re-read the current shell immediately before the structural mutation so
-  // a video insert never overwrites changes made while frames were encoding.
   const { data: currentDocument, error: loadError } = await admin
     .from('documents')
     .select('html_content')
@@ -383,12 +324,9 @@ async function insertVideoBlock(
   }
 }
 
-async function fetchAllVideoRegions(
-  admin: ReturnType<typeof createAdminClient>,
-  documentId: string,
-): Promise<VideoRegion[]> {
+async function fetchAllVideoRegions(admin: ReturnType<typeof createAdminClient>, documentId: string) {
   const pageSize = 1000
-  const all: VideoRegion[] = []
+  const all: Array<{ region_key: string; content: string }> = []
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await admin
       .from('editable_regions')
@@ -404,124 +342,14 @@ async function fetchAllVideoRegions(
   return all
 }
 
-async function authorComposition(input: {
-  prompt: string
-  title: string
-  documentTitle: string
-  context: string
-  width: number
-  height: number
-  durationMs: number
-  repairContext: string
-  existing: VideoComposition | null
-}): Promise<ProviderResult> {
-  const provider = (process.env.VIDEO_AUTHOR_PROVIDER ?? 'openai').toLowerCase()
-  const system = compositionSystemPrompt(input)
-  const user = input.repairContext && input.existing
-    ? `Repair this composition. Return the full corrected JSON object only.\n\nFindings:\n${input.repairContext}\n\nComposition:\n${JSON.stringify(input.existing)}`
-    : `Create the video composition described below. Return one JSON object only.\n\nVideo brief: ${input.prompt}\n\nDocument title: ${input.documentTitle}\n\nDocument context:\n${input.context}`
-
-  if (provider === 'claude') {
-    const apiKey = process.env.ANTHROPIC_API_KEY
-    if (!apiKey) throw new Error('ANTHROPIC_API_KEY is required for Claude video authoring.')
-    const model = process.env.VIDEO_AUTHOR_MODEL || process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-5'
-    const client = new Anthropic({ apiKey })
-    const response = await client.messages.create({
-      model,
-      max_tokens: 12_000,
-      system,
-      messages: [{ role: 'user', content: user }],
-    })
-    const text = response.content.filter((part) => part.type === 'text').map((part) => part.text).join('\n')
-    return { text, provider: 'claude', model }
+async function assertStorageObjectExists(admin: ReturnType<typeof createAdminClient>, path: string) {
+  const slash = path.lastIndexOf('/')
+  const directory = path.slice(0, slash)
+  const filename = path.slice(slash + 1)
+  const { data, error } = await admin.storage.from(VIDEO_BUCKET).list(directory, { search: filename, limit: 10 })
+  if (error || !data?.some((entry) => entry.name === filename)) {
+    throw new Error(`Local upload is incomplete: ${filename} was not found.`)
   }
-
-  const customBaseUrl = process.env.VIDEO_AUTHOR_BASE_URL?.trim().replace(/\/$/, '')
-  const apiKey = process.env.VIDEO_AUTHOR_API_KEY || process.env.OPENAI_API_KEY
-  if (!apiKey && !customBaseUrl) throw new Error('OPENAI_API_KEY is required for OpenAI video authoring.')
-  const model = process.env.VIDEO_AUTHOR_MODEL || process.env.OPENAI_MODEL || 'gpt-5.5'
-  const response = await fetch(`${customBaseUrl || 'https://api.openai.com/v1'}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      // OpenAI's JSON mode is reliable. Custom OpenAI-compatible servers
-      // vary, so the strict system prompt is the portable contract there.
-      ...(!customBaseUrl ? { response_format: { type: 'json_object' } } : {}),
-      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-    }),
-  })
-  if (!response.ok) throw new Error(`Video authoring failed (${response.status}): ${await response.text()}`)
-  const body = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
-  return {
-    text: body.choices?.[0]?.message?.content ?? '',
-    provider: customBaseUrl ? 'openai-compatible' : 'openai',
-    model,
-  }
-}
-
-function compositionSystemPrompt(input: {
-  title: string
-  width: number
-  height: number
-  durationMs: number
-}) {
-  return `You are an expert motion designer who writes deterministic HTML-video compositions.
-Return ONLY a JSON object matching this exact shape:
-{"version":1,"id":"lowercase-id","title":"...","width":${input.width},"height":${input.height},"fps":30,"durationMs":${input.durationMs},"html":"...","css":"...","script":"...","variables":[],"assets":[],"scenes":[{"id":"scene-1","label":"...","startMs":0,"durationMs":${input.durationMs},"track":0}]}
-
-Hard rules:
-- Use exactly ${input.width}x${input.height}, 30 fps, and ${input.durationMs}ms.
-- HTML is body content only. No script, iframe, form, link, base, object, embed, remote URL, or external dependency.
-- CSS must fully size the visuals inside #html-video-root. Prefer inline SVG and CSS shapes.
-- Script MUST assign window.__HTML_VIDEO__={mount?,renderFrame(context)} synchronously.
-- renderFrame receives {root,timeMs,progress,variables,width,height,durationMs,fps} and must derive every visual property solely from timeMs.
-- Use window.HtmlVideoRuntime helpers: clamp, lerp, mapRange, sceneProgress, staggerProgress, seededRandom, ease.
-- Never use Date.now, performance.now, Math.random, requestAnimationFrame, timers, fetch, storage, network APIs, workers, dynamic import, eval, Function, parent, top, or opener.
-- Do not use CSS @keyframes or transitions for render-critical motion. Set styles directly in renderFrame.
-- Every renderFrame call must be independent and seek safely in any order.
-- Keep body copy brief and readable. Build strong static end-state HTML first, then animate entrances and purposeful transitions.
-- Use the document's language, facts, and visual tone. Do not invent statistics.
-- Use 1-3 scenes. Scenes on the same track may not overlap and must remain inside the total duration.
-- Escape the JSON correctly. Return the complete corrected composition, never a patch or commentary.`
-}
-
-function parseCompositionResponse(
-  text: string,
-  required: { title: string; width: number; height: number; durationMs: number },
-): VideoComposition {
-  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
-  const parsed = JSON.parse(cleaned) as Record<string, unknown>
-  parsed.version = 1
-  parsed.width = required.width
-  parsed.height = required.height
-  parsed.fps = 30
-  parsed.durationMs = required.durationMs
-  parsed.title = typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : required.title
-  parsed.id = typeof parsed.id === 'string'
-    ? parsed.id.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/^[^a-z]+/, 'video-')
-    : `video-${randomUUID().slice(0, 8)}`
-  return videoCompositionSchema.parse(parsed)
-}
-
-function dimensionsFor(aspectRatio: NonNullable<GenerateHtmlVideoInput['aspectRatio']>) {
-  if (aspectRatio === 'portrait') return { width: 720, height: 1280 }
-  if (aspectRatio === 'square') return { width: 1080, height: 1080 }
-  return { width: 1280, height: 720 }
-}
-
-function stripHtml(html: string) {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 async function ensureVideoBucket(admin: ReturnType<typeof createAdminClient>) {
@@ -530,10 +358,8 @@ async function ensureVideoBucket(admin: ReturnType<typeof createAdminClient>) {
   const { error } = await admin.storage.createBucket(VIDEO_BUCKET, {
     public: true,
     fileSizeLimit: 50 * 1024 * 1024,
-    allowedMimeTypes: ['video/mp4', 'video/webm', 'image/gif', 'image/png'],
+    allowedMimeTypes: ['video/mp4', 'image/png'],
   })
-  // A concurrent first request may win the create race. Confirm before
-  // surfacing the original error.
   if (error) {
     const retry = await admin.storage.getBucket(VIDEO_BUCKET)
     if (!retry.data) throw new Error(`Could not create video storage bucket: ${error.message}`)
@@ -541,9 +367,5 @@ async function ensureVideoBucket(admin: ReturnType<typeof createAdminClient>) {
 }
 
 function escapeHtmlAttribute(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }

@@ -54,10 +54,12 @@ export const USAGE = {
       'as a paginated print edition before rendering), ?html=1 (return print-ready ' +
       'HTML instead of PDF bytes for agents that want to run their own converter).',
     'POST   /api/v1/docs/:id/videos':
-      'Generate deterministic HTML motion, render it to MP4, and insert it into the doc. ' +
-      'Requires an account API key and document ownership. JSON: { prompt, title?, ' +
-      'after_region_key?, aspect_ratio?: landscape|portrait|square, duration_seconds?: 3-15, ' +
-      'quality?: draft|standard|high }.',
+      'Register a composition rendered locally by Codex or Claude and receive one-use ' +
+      'Supabase upload tokens. Requires an account API key and document ownership. ' +
+      'JSON: { prompt, composition, title?, after_region_key?, quality?, provider?, model? }.',
+    'POST   /api/v1/docs/:id/videos/:compositionId/complete':
+      'Verify the locally uploaded MP4/poster and insert the video block. ' +
+      'JSON: { render_id, frame_count?, file_size_bytes? }.',
     'POST   /api/v1/docs/:id/webhooks': 'Subscribe a callback URL to this doc (doc token ok).',
     'GET    /api/v1/docs/:id/webhooks': "List this document's webhooks.",
     'DELETE /api/v1/docs/:id/webhooks/:webhookId': 'Revoke a per-doc webhook.',
@@ -125,6 +127,6 @@ export const USAGE = {
     "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",
     "curl <host>/api/v1/docs/<id>/pdf -H 'x-doc-token: <token>' -o document.pdf",
     "curl '<host>/api/v1/docs/<id>/pdf?format=a4&landscape=1' -H 'Authorization: Bearer hdk_…' -o report.pdf",
-    "curl -X POST <host>/api/v1/docs/<id>/videos -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"prompt\":\"Animate the three key ideas\",\"duration_seconds\":8}'",
+    "html-docs-video publish composition.json --document <id> --prompt 'Animate the three key ideas' --provider codex",
   ],
 } as const
