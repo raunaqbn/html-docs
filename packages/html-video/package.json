@@ -4,13 +4,28 @@
   "private": false,
   "type": "module",
   "description": "Deterministic HTML composition validation, preview, and video rendering for HTML Docs.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/raunaqbn/html-docs.git",
+    "directory": "packages/html-video"
+  },
+  "homepage": "https://www.html-docs.com/developers",
+  "files": [
+    "bin/",
+    "fixtures/hello.json",
+    "src/",
+    "!src/*.test.ts",
+    "README.md",
+    "tsconfig.json"
+  ],
   "scripts": {
     "test": "node --import tsx --test src/*.test.ts",
     "typecheck": "tsc --noEmit",
     "cli": "node --import tsx src/cli.ts"
   },
   "bin": {
-    "html-docs-video": "./bin/cli.mjs"
+    "html-docs-video": "bin/cli.mjs"
   },
   "exports": {
     ".": "./src/index.ts",
