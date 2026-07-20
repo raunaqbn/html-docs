@@ -45,6 +45,16 @@ export function getShortShareUrl(code: string): string {
 }
 
 /**
+ * Clean public player link for a completed HTML-authored video. The short
+ * code resolves to the immutable render while keeping storage-provider URLs
+ * out of links people paste into messages and documents.
+ */
+export function getVideoShareUrl(code: string): string {
+  const base = getShareBaseUrl()
+  return base ? `${base}/v/${code}` : `/v/${code}`
+}
+
+/**
  * Generate a fresh share code. 10 hex chars (~40 bits) — short enough
  * to paste comfortably, long enough that it can't be guessed or
  * enumerated. Collisions are enforced-unique at the DB level.

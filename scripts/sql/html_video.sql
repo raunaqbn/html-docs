@@ -3,6 +3,7 @@
 
 create table if not exists video_compositions (
   id uuid primary key default gen_random_uuid(),
+  share_code text not null default substring(replace(gen_random_uuid()::text, '-', '') from 1 for 10),
   document_id uuid not null references documents(id) on delete cascade,
   owner_id uuid not null references users(id) on delete cascade,
   title text not null,
@@ -26,6 +27,9 @@ create table if not exists video_compositions (
 
 create index if not exists video_compositions_document_idx
   on video_compositions(document_id, created_at desc);
+
+create unique index if not exists video_compositions_share_code_key
+  on video_compositions(share_code);
 
 create table if not exists video_renders (
   id uuid primary key default gen_random_uuid(),

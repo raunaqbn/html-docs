@@ -36,6 +36,7 @@ export async function POST(
       title: result.title,
       video_url: result.videoUrl,
       poster_url: result.posterUrl,
+      share_url: result.shareUrl,
       inserted_region_key: result.insertion.mediaRegionKey,
     })
   } catch (error) {

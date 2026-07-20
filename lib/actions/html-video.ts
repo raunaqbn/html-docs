@@ -5,6 +5,7 @@ import { validateCompositionStatic } from '@html-docs/html-video/validate'
 import { videoCompositionSchema, type ValidationReport } from '@html-docs/html-video/types'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { RegionMutationResult } from '@/lib/actions/documents'
+import { getVideoShareUrl } from '@/lib/share-url'
 
 const VIDEO_BUCKET = 'doc-videos'
 const MAX_PROMPT_CHARS = 4_000
@@ -50,6 +51,7 @@ export interface CompleteLocalHtmlVideoResult {
   title: string
   videoUrl: string
   posterUrl: string
+  shareUrl: string
   insertion: Extract<RegionMutationResult, { ok: true }>
 }
 
@@ -95,6 +97,7 @@ export async function prepareLocalHtmlVideoUpload(
   await ensureVideoBucket(admin)
 
   const compositionId = randomUUID()
+  const shareCode = randomUUID().replaceAll('-', '').slice(0, 10)
   const renderId = randomUUID()
   const title = (input.title?.trim() || composition.title).slice(0, 200)
   const videoStoragePath = `${document.id}/${compositionId}/${renderId}.mp4`
@@ -102,6 +105,7 @@ export async function prepareLocalHtmlVideoUpload(
 
   const { error: compositionError } = await admin.from('video_compositions').insert({
     id: compositionId,
+    share_code: shareCode,
     document_id: document.id,
     owner_id: authenticatedUserId,
     title,
@@ -187,7 +191,7 @@ export async function completeLocalHtmlVideoUpload(
   const admin = createAdminClient()
   const { data: composition, error: compositionError } = await admin
     .from('video_compositions')
-    .select('id, document_id, owner_id, title, generation_metadata')
+    .select('id, document_id, owner_id, title, share_code, generation_metadata')
     .eq('id', input.compositionId)
     .eq('document_id', input.documentId)
     .single()
@@ -253,7 +257,55 @@ export async function completeLocalHtmlVideoUpload(
   }).eq('id', input.renderId)
   await admin.from('video_compositions').update({ status: 'ready', updated_at: completedAt }).eq('id', input.compositionId)
 
-  return { title: composition.title, videoUrl, posterUrl, insertion }
+  return {
+    title: composition.title,
+    videoUrl,
+    posterUrl,
+    shareUrl: getVideoShareUrl(composition.share_code),
+    insertion,
+  }
+}
+
+export interface SharedHtmlVideo {
+  title: string
+  videoUrl: string
+  posterUrl: string | null
+  width: number
+  height: number
+  durationMs: number
+}
+
+/** Resolve a public player code without exposing the source document. */
+export async function getSharedHtmlVideoByCode(code: string): Promise<SharedHtmlVideo | null> {
+  if (!/^[a-f0-9]{10}$/i.test(code)) return null
+  const admin = createAdminClient()
+  const { data: composition, error: compositionError } = await admin
+    .from('video_compositions')
+    .select('id, title, width, height, duration_ms')
+    .eq('share_code', code.toLowerCase())
+    .eq('status', 'ready')
+    .maybeSingle()
+  if (compositionError || !composition) return null
+
+  const { data: render, error: renderError } = await admin
+    .from('video_renders')
+    .select('output_url, poster_url')
+    .eq('composition_id', composition.id)
+    .eq('status', 'complete')
+    .not('output_url', 'is', null)
+    .order('completed_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (renderError || !render?.output_url) return null
+
+  return {
+    title: composition.title,
+    videoUrl: render.output_url,
+    posterUrl: render.poster_url,
+    width: composition.width,
+    height: composition.height,
+    durationMs: composition.duration_ms,
+  }
 }
 
 async function replaceVideoRegion(
