@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getSampleTimes, validateCompositionStatic } from './validate'
-import type { VideoComposition } from './types'
+import { videoCompositionSchema, type VideoComposition } from './types'
 
 const valid: VideoComposition = {
   version: 1,
@@ -58,6 +58,23 @@ test('rejects self-playing CSS and markup script breakouts', () => {
   )
 })
 
+test('allows ordinary element style properties named top', () => {
+  const report = validateCompositionStatic({
+    ...valid,
+    script: `window.__HTML_VIDEO__={renderFrame(){document.getElementById('card').style.top='10px'}}`,
+  })
+  assert.equal(report.ok, true)
+})
+
 test('sample times include scene boundaries and midpoints', () => {
   assert.deepEqual(getSampleTimes(valid), [0, 1000, 1967, 2000])
+})
+
+test('accepts long-form compositions without an upper duration cap', () => {
+  const longForm = videoCompositionSchema.parse({
+    ...valid,
+    durationMs: 3_600_000,
+    scenes: [{ id: 'intro', startMs: 0, durationMs: 3_600_000, track: 0 }],
+  })
+  assert.equal(longForm.durationMs, 3_600_000)
 })

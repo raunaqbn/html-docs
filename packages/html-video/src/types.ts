@@ -46,7 +46,7 @@ export const videoCompositionSchema = z.object({
   width: z.number().int().min(240).max(4096),
   height: z.number().int().min(240).max(4096),
   fps: z.union([z.literal(24), z.literal(30), z.literal(60)]),
-  durationMs: z.number().int().min(250).max(180_000),
+  durationMs: z.number().int().min(250),
   html: z.string().min(1).max(500_000),
   css: z.string().max(500_000),
   script: z.string().min(1).max(500_000),

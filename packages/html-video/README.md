@@ -97,8 +97,10 @@ npx @html-docs/html-video publish composition.json \
 
 `--voiceover` accepts a local audio file and muxes it into MP4 output. Use
 `--replace-region <region-key>` to update an existing generated-video block
-instead of inserting another one. Compositions may run from 3 seconds to
-3 minutes; narration and media generation remain local.
+instead of inserting another one. Compositions must run for at least 3 seconds.
+There is no framework-imposed upper duration limit; narration and media
+generation remain local, and long renders are bounded only by the user's
+machine, storage, and upload capacity.
 
 The package API exposes the same `loadVideoInput`, `compileVideoProject`,
 `validateCompositionStatic`, `auditComposition`, `captureSnapshots`, and

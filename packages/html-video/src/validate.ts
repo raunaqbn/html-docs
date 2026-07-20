@@ -8,7 +8,7 @@ const FORBIDDEN_SCRIPT_PATTERNS: Array<[RegExp, string, string]> = [
   [/\bset(?:Timeout|Interval)\s*\(/, 'timer', 'Timers are not deterministic during frame capture.'],
   [/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\b/, 'network', 'Runtime network access is not allowed.'],
   [/\b(?:localStorage|sessionStorage|indexedDB)\b/, 'storage', 'Composition storage access is not allowed.'],
-  [/\b(?:window\s*\.\s*)?(?:parent|top|opener)\b/, 'parent_access', 'Composition code cannot access a parent or opener window.'],
+  [/(?:\bwindow\s*\.\s*(?:parent|top|opener)\b|(?<![.\w])(?:parent|top|opener)\b)/, 'parent_access', 'Composition code cannot access a parent or opener window.'],
   [/\b(?:eval|Function)\s*\(/, 'dynamic_code', 'Dynamic code evaluation is not allowed.'],
   [/\b(?:Worker|SharedWorker)\s*\(/, 'worker', 'Worker processes are not allowed in compositions.'],
   [/\bimport\s*\(/, 'dynamic_import', 'Dynamic imports are not allowed.'],
