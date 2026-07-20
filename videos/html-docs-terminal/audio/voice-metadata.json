@@ -1,0 +1,48 @@
+{
+  "engine": "Kokoro-82M",
+  "packageVersion": "0.9.4",
+  "voice": "bf_emma",
+  "language": "British English",
+  "speed": 0.94,
+  "sampleRate": 24000,
+  "device": "mps",
+  "nativeTokenTimestamps": true,
+  "durationSeconds": 63.77,
+  "scenes": [
+    {
+      "id": "hook",
+      "seconds": 9.1,
+      "words": 22
+    },
+    {
+      "id": "install",
+      "seconds": 8.9,
+      "words": 18
+    },
+    {
+      "id": "document",
+      "seconds": 7.025,
+      "words": 19
+    },
+    {
+      "id": "collaborate",
+      "seconds": 8.65,
+      "words": 20
+    },
+    {
+      "id": "video",
+      "seconds": 11.0,
+      "words": 22
+    },
+    {
+      "id": "why",
+      "seconds": 8.75,
+      "words": 21
+    },
+    {
+      "id": "landing",
+      "seconds": 6.825,
+      "words": 15
+    }
+  ]
+}

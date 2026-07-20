@@ -7,7 +7,7 @@
       "id": "narration-sync",
       "score": 35,
       "maxScore": 35,
-      "message": "Silent video: narration synchronization is not applicable."
+      "message": "14 spoken cues are mapped to scene-owned visual targets."
     },
     {
       "id": "layout-diversity",
@@ -25,7 +25,7 @@
       "id": "sequential-choreography",
       "score": 10,
       "maxScore": 10,
-      "message": "scene-script density indicates whether content develops across each shot."
+      "message": "Cue density indicates whether content develops across each shot."
     },
     {
       "id": "visible-development",
@@ -46,108 +46,122 @@
       "id": "hook",
       "label": "The terminal is the studio",
       "layout": "layered",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 28,
       "svgCount": 1,
       "svgPrimitiveCount": 2,
       "mediaCount": 0,
       "scriptBytes": 1140,
-      "visualChange": 0.06297
+      "visualChange": 0.05666
     },
     {
       "id": "install",
       "label": "Install once",
       "layout": "asymmetric",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 32,
       "svgCount": 1,
       "svgPrimitiveCount": 2,
       "mediaCount": 0,
       "scriptBytes": 1349,
-      "visualChange": 0.10704
+      "visualChange": 0.08659
     },
     {
       "id": "document",
       "label": "Prompt to live document",
       "layout": "diagram",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 41,
       "svgCount": 0,
       "svgPrimitiveCount": 0,
       "mediaCount": 0,
       "scriptBytes": 1334,
-      "visualChange": 0.04587
+      "visualChange": 0.04427
     },
     {
       "id": "collaborate",
       "label": "The link stays collaborative",
       "layout": "split",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 29,
       "svgCount": 1,
       "svgPrimitiveCount": 1,
       "mediaCount": 0,
       "scriptBytes": 1107,
-      "visualChange": 0.05817
+      "visualChange": 0.04458
     },
     {
       "id": "video",
       "label": "The same terminal makes video",
       "layout": "full-width",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 53,
       "svgCount": 0,
       "svgPrimitiveCount": 0,
       "mediaCount": 0,
       "scriptBytes": 1299,
-      "visualChange": 0.04549
+      "visualChange": 0.03059
     },
     {
       "id": "why",
       "label": "One context, two outputs",
       "layout": "triptych",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 38,
       "svgCount": 1,
       "svgPrimitiveCount": 2,
       "mediaCount": 0,
       "scriptBytes": 1556,
-      "visualChange": 0.02477
+      "visualChange": 0.01879
     },
     {
       "id": "landing",
       "label": "Install and ask",
       "layout": "centered",
-      "cueCount": 0,
+      "cueCount": 2,
       "domNodes": 17,
       "svgCount": 0,
       "svgPrimitiveCount": 0,
       "mediaCount": 0,
       "scriptBytes": 969,
-      "visualChange": 0.03957
+      "visualChange": 0.02911
     }
   ],
   "sampledTimesMs": [
-    600,
-    2600,
-    4300,
-    5660,
-    7860,
-    9730,
-    11220,
-    13620,
-    15660,
-    17160,
-    19360,
-    21230,
-    22780,
-    25380,
-    27590,
-    29160,
-    31360,
-    33230,
-    34540,
-    36340,
-    37870
+    1158,
+    2188,
+    5017,
+    6513,
+    8297,
+    10768,
+    11733,
+    14501,
+    15945,
+    17674,
+    19872,
+    20303,
+    22845,
+    23578,
+    25372,
+    27501,
+    27898,
+    31129,
+    31979,
+    34213,
+    36855,
+    38493,
+    41428,
+    43762,
+    45315,
+    48014,
+    49625,
+    51677,
+    53769,
+    54791,
+    56997,
+    57758,
+    60075,
+    60933,
+    62692
   ]
 }

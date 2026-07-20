@@ -1,0 +1,684 @@
+{
+  "words": [
+    {
+      "text": "Your",
+      "startMs": 625,
+      "endMs": 775
+    },
+    {
+      "text": "coding",
+      "startMs": 775,
+      "endMs": 1150
+    },
+    {
+      "text": "terminal",
+      "startMs": 1150,
+      "endMs": 1650
+    },
+    {
+      "text": "is",
+      "startMs": 1650,
+      "endMs": 1800
+    },
+    {
+      "text": "already",
+      "startMs": 1800,
+      "endMs": 2162
+    },
+    {
+      "text": "a",
+      "startMs": 2162,
+      "endMs": 2225
+    },
+    {
+      "text": "publishing",
+      "startMs": 2225,
+      "endMs": 2775
+    },
+    {
+      "text": "studio",
+      "startMs": 2775,
+      "endMs": 3750
+    },
+    {
+      "text": "With",
+      "startMs": 3875,
+      "endMs": 4075
+    },
+    {
+      "text": "HTML",
+      "startMs": 4075,
+      "endMs": 4875
+    },
+    {
+      "text": "Docs",
+      "startMs": 4875,
+      "endMs": 5475
+    },
+    {
+      "text": "one",
+      "startMs": 5575,
+      "endMs": 5800
+    },
+    {
+      "text": "prompt",
+      "startMs": 5800,
+      "endMs": 6150
+    },
+    {
+      "text": "can",
+      "startMs": 6150,
+      "endMs": 6262
+    },
+    {
+      "text": "become",
+      "startMs": 6262,
+      "endMs": 6587
+    },
+    {
+      "text": "a",
+      "startMs": 6587,
+      "endMs": 6650
+    },
+    {
+      "text": "live",
+      "startMs": 6650,
+      "endMs": 6975
+    },
+    {
+      "text": "document",
+      "startMs": 6975,
+      "endMs": 7538
+    },
+    {
+      "text": "or",
+      "startMs": 7538,
+      "endMs": 7675
+    },
+    {
+      "text": "a",
+      "startMs": 7675,
+      "endMs": 7775
+    },
+    {
+      "text": "finished",
+      "startMs": 7775,
+      "endMs": 8175
+    },
+    {
+      "text": "video",
+      "startMs": 8175,
+      "endMs": 9150
+    },
+    {
+      "text": "Install",
+      "startMs": 10145,
+      "endMs": 10558
+    },
+    {
+      "text": "the",
+      "startMs": 10558,
+      "endMs": 10695
+    },
+    {
+      "text": "HTML",
+      "startMs": 10695,
+      "endMs": 11470
+    },
+    {
+      "text": "Docs",
+      "startMs": 11470,
+      "endMs": 11782
+    },
+    {
+      "text": "integration",
+      "startMs": 11782,
+      "endMs": 12445
+    },
+    {
+      "text": "once",
+      "startMs": 12445,
+      "endMs": 13320
+    },
+    {
+      "text": "The",
+      "startMs": 13420,
+      "endMs": 13558
+    },
+    {
+      "text": "CLI",
+      "startMs": 13558,
+      "endMs": 14095
+    },
+    {
+      "text": "finds",
+      "startMs": 14095,
+      "endMs": 14445
+    },
+    {
+      "text": "Codex",
+      "startMs": 14445,
+      "endMs": 14958
+    },
+    {
+      "text": "and",
+      "startMs": 14958,
+      "endMs": 15070
+    },
+    {
+      "text": "Claude",
+      "startMs": 15070,
+      "endMs": 15395
+    },
+    {
+      "text": "Code",
+      "startMs": 15395,
+      "endMs": 15970
+    },
+    {
+      "text": "then",
+      "startMs": 16070,
+      "endMs": 16295
+    },
+    {
+      "text": "connects",
+      "startMs": 16295,
+      "endMs": 16720
+    },
+    {
+      "text": "the",
+      "startMs": 16720,
+      "endMs": 16820
+    },
+    {
+      "text": "tools",
+      "startMs": 16820,
+      "endMs": 17195
+    },
+    {
+      "text": "automatically",
+      "startMs": 17195,
+      "endMs": 18470
+    },
+    {
+      "text": "Now",
+      "startMs": 19490,
+      "endMs": 19690
+    },
+    {
+      "text": "describe",
+      "startMs": 19690,
+      "endMs": 20152
+    },
+    {
+      "text": "what",
+      "startMs": 20152,
+      "endMs": 20290
+    },
+    {
+      "text": "you",
+      "startMs": 20290,
+      "endMs": 20415
+    },
+    {
+      "text": "need",
+      "startMs": 20415,
+      "endMs": 21115
+    },
+    {
+      "text": "Your",
+      "startMs": 21240,
+      "endMs": 21390
+    },
+    {
+      "text": "agent",
+      "startMs": 21390,
+      "endMs": 21740
+    },
+    {
+      "text": "writes",
+      "startMs": 21740,
+      "endMs": 22028
+    },
+    {
+      "text": "the",
+      "startMs": 22028,
+      "endMs": 22140
+    },
+    {
+      "text": "HTML",
+      "startMs": 22140,
+      "endMs": 22890
+    },
+    {
+      "text": "publishes",
+      "startMs": 22940,
+      "endMs": 23478
+    },
+    {
+      "text": "it",
+      "startMs": 23478,
+      "endMs": 23665
+    },
+    {
+      "text": "and",
+      "startMs": 23740,
+      "endMs": 23852
+    },
+    {
+      "text": "returns",
+      "startMs": 23852,
+      "endMs": 24278
+    },
+    {
+      "text": "a",
+      "startMs": 24278,
+      "endMs": 24340
+    },
+    {
+      "text": "link",
+      "startMs": 24340,
+      "endMs": 24615
+    },
+    {
+      "text": "ready",
+      "startMs": 24615,
+      "endMs": 24890
+    },
+    {
+      "text": "to",
+      "startMs": 24890,
+      "endMs": 25028
+    },
+    {
+      "text": "share",
+      "startMs": 25028,
+      "endMs": 25915
+    },
+    {
+      "text": "That",
+      "startMs": 26910,
+      "endMs": 27085
+    },
+    {
+      "text": "link",
+      "startMs": 27085,
+      "endMs": 27385
+    },
+    {
+      "text": "stays",
+      "startMs": 27385,
+      "endMs": 27760
+    },
+    {
+      "text": "collaborative",
+      "startMs": 27760,
+      "endMs": 28885
+    },
+    {
+      "text": "Highlight",
+      "startMs": 28998,
+      "endMs": 29410
+    },
+    {
+      "text": "exact",
+      "startMs": 29410,
+      "endMs": 29835
+    },
+    {
+      "text": "words",
+      "startMs": 29835,
+      "endMs": 30285
+    },
+    {
+      "text": "leave",
+      "startMs": 30335,
+      "endMs": 30548
+    },
+    {
+      "text": "a",
+      "startMs": 30548,
+      "endMs": 30610
+    },
+    {
+      "text": "comment",
+      "startMs": 30610,
+      "endMs": 31235
+    },
+    {
+      "text": "and",
+      "startMs": 31335,
+      "endMs": 31460
+    },
+    {
+      "text": "let",
+      "startMs": 31460,
+      "endMs": 31648
+    },
+    {
+      "text": "the",
+      "startMs": 31648,
+      "endMs": 31798
+    },
+    {
+      "text": "agent",
+      "startMs": 31798,
+      "endMs": 32235
+    },
+    {
+      "text": "revise",
+      "startMs": 32235,
+      "endMs": 32660
+    },
+    {
+      "text": "the",
+      "startMs": 32660,
+      "endMs": 32798
+    },
+    {
+      "text": "same",
+      "startMs": 32798,
+      "endMs": 33110
+    },
+    {
+      "text": "document",
+      "startMs": 33110,
+      "endMs": 33610
+    },
+    {
+      "text": "in",
+      "startMs": 33610,
+      "endMs": 33760
+    },
+    {
+      "text": "context",
+      "startMs": 33760,
+      "endMs": 34960
+    },
+    {
+      "text": "Ask",
+      "startMs": 36005,
+      "endMs": 36255
+    },
+    {
+      "text": "for",
+      "startMs": 36255,
+      "endMs": 36368
+    },
+    {
+      "text": "a",
+      "startMs": 36368,
+      "endMs": 36430
+    },
+    {
+      "text": "video",
+      "startMs": 36430,
+      "endMs": 37005
+    },
+    {
+      "text": "and",
+      "startMs": 37080,
+      "endMs": 37192
+    },
+    {
+      "text": "the",
+      "startMs": 37192,
+      "endMs": 37280
+    },
+    {
+      "text": "same",
+      "startMs": 37280,
+      "endMs": 37555
+    },
+    {
+      "text": "agent",
+      "startMs": 37555,
+      "endMs": 38005
+    },
+    {
+      "text": "authors",
+      "startMs": 38005,
+      "endMs": 38380
+    },
+    {
+      "text": "deterministic",
+      "startMs": 38380,
+      "endMs": 39155
+    },
+    {
+      "text": "HTML",
+      "startMs": 39155,
+      "endMs": 39968
+    },
+    {
+      "text": "scenes",
+      "startMs": 39968,
+      "endMs": 40980
+    },
+    {
+      "text": "Chromium",
+      "startMs": 41118,
+      "endMs": 41655
+    },
+    {
+      "text": "renders",
+      "startMs": 41655,
+      "endMs": 42030
+    },
+    {
+      "text": "every",
+      "startMs": 42030,
+      "endMs": 42305
+    },
+    {
+      "text": "frame",
+      "startMs": 42305,
+      "endMs": 42605
+    },
+    {
+      "text": "locally",
+      "startMs": 42605,
+      "endMs": 43355
+    },
+    {
+      "text": "and",
+      "startMs": 43455,
+      "endMs": 43618
+    },
+    {
+      "text": "FFmpeg",
+      "startMs": 43618,
+      "endMs": 44555
+    },
+    {
+      "text": "delivers",
+      "startMs": 44555,
+      "endMs": 44955
+    },
+    {
+      "text": "the",
+      "startMs": 44955,
+      "endMs": 45105
+    },
+    {
+      "text": "MP4",
+      "startMs": 45105,
+      "endMs": 46405
+    },
+    {
+      "text": "No",
+      "startMs": 47425,
+      "endMs": 47625
+    },
+    {
+      "text": "tab",
+      "startMs": 47625,
+      "endMs": 47900
+    },
+    {
+      "text": "switching",
+      "startMs": 47900,
+      "endMs": 48475
+    },
+    {
+      "text": "no",
+      "startMs": 48550,
+      "endMs": 48750
+    },
+    {
+      "text": "copy-paste",
+      "startMs": 48750,
+      "endMs": 49350
+    },
+    {
+      "text": "drift",
+      "startMs": 49350,
+      "endMs": 49750
+    },
+    {
+      "text": "and",
+      "startMs": 49825,
+      "endMs": 49950
+    },
+    {
+      "text": "no",
+      "startMs": 49950,
+      "endMs": 50138
+    },
+    {
+      "text": "second",
+      "startMs": 50138,
+      "endMs": 50525
+    },
+    {
+      "text": "creative",
+      "startMs": 50525,
+      "endMs": 50975
+    },
+    {
+      "text": "tool",
+      "startMs": 50975,
+      "endMs": 51825
+    },
+    {
+      "text": "One",
+      "startMs": 51963,
+      "endMs": 52200
+    },
+    {
+      "text": "terminal",
+      "startMs": 52200,
+      "endMs": 52675
+    },
+    {
+      "text": "keeps",
+      "startMs": 52675,
+      "endMs": 52938
+    },
+    {
+      "text": "the",
+      "startMs": 52938,
+      "endMs": 53025
+    },
+    {
+      "text": "context",
+      "startMs": 53025,
+      "endMs": 53663
+    },
+    {
+      "text": "and",
+      "startMs": 53663,
+      "endMs": 53775
+    },
+    {
+      "text": "creates",
+      "startMs": 53775,
+      "endMs": 54200
+    },
+    {
+      "text": "both",
+      "startMs": 54200,
+      "endMs": 54450
+    },
+    {
+      "text": "outputs",
+      "startMs": 54450,
+      "endMs": 55575
+    },
+    {
+      "text": "Install",
+      "startMs": 56570,
+      "endMs": 57058
+    },
+    {
+      "text": "HTML",
+      "startMs": 57058,
+      "endMs": 57845
+    },
+    {
+      "text": "Docs",
+      "startMs": 57845,
+      "endMs": 58170
+    },
+    {
+      "text": "once",
+      "startMs": 58170,
+      "endMs": 58945
+    },
+    {
+      "text": "Then",
+      "startMs": 59045,
+      "endMs": 59270
+    },
+    {
+      "text": "ask",
+      "startMs": 59270,
+      "endMs": 59570
+    },
+    {
+      "text": "Codex",
+      "startMs": 59570,
+      "endMs": 60095
+    },
+    {
+      "text": "or",
+      "startMs": 60095,
+      "endMs": 60220
+    },
+    {
+      "text": "Claude",
+      "startMs": 60220,
+      "endMs": 60545
+    },
+    {
+      "text": "Code",
+      "startMs": 60545,
+      "endMs": 60870
+    },
+    {
+      "text": "to",
+      "startMs": 60870,
+      "endMs": 60970
+    },
+    {
+      "text": "create",
+      "startMs": 60970,
+      "endMs": 61345
+    },
+    {
+      "text": "publish",
+      "startMs": 61395,
+      "endMs": 61795
+    },
+    {
+      "text": "and",
+      "startMs": 61833,
+      "endMs": 61958
+    },
+    {
+      "text": "share",
+      "startMs": 61958,
+      "endMs": 62820
+    }
+  ]
+}
