@@ -241,6 +241,13 @@ article[data-blank-doc] figure img {
   height: auto;
   border-radius: 4px;
 }
+article[data-blank-doc] figure video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #111;
+}
 /* Upload-in-progress pulse. The optimistic image render uses a
    data: URL so the user sees the image in <50ms; the background
    upload swaps the src to a Supabase public URL once it completes.

@@ -92,7 +92,7 @@ function buildBlockHtml(
   // Image: figure wrapper holds the editable region with a {{placeholder}}
   // so the actual <img> markup lives in the region ROW (critical for the
   // data-URL → public-URL swap after upload).
-  if (blockTypeId === 'image') {
+  if (blockTypeId === 'image' || blockTypeId === 'video') {
     return `<figure data-editable-region="${regionKey}"${classAttr}>{{${regionKey}}}</figure>`
   }
 
@@ -335,6 +335,10 @@ function applyInsertBlock(
   let initialRegionContent = ''
   if (blockTypeId === 'image') {
     initialRegionContent = `<img src="${escapeHtml(mediaUrl ?? '')}" alt="" />`
+  } else if (blockTypeId === 'video') {
+    initialRegionContent =
+      `<video src="${escapeHtml(mediaUrl ?? '')}" controls playsinline preload="metadata" ` +
+      `contenteditable="false" style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>`
   } else if (blockType.initialContent && blockTypeId !== 'embed') {
     initialRegionContent = blockType.initialContent
   }

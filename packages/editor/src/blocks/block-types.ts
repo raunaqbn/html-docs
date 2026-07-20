@@ -31,6 +31,7 @@ export type BlockTypeId =
   | 'todo'
   | 'code'
   | 'image'
+  | 'video'
   | 'embed'
   | 'table'
 
@@ -185,6 +186,15 @@ export const BLOCK_TYPES: BlockType[] = [
     icon: '🖼',
     tag: 'figure',
     keywords: ['image', 'img', 'picture', 'photo'],
+    insertOnly: true,
+  },
+  {
+    id: 'video',
+    label: 'Video',
+    description: 'Embed a generated or uploaded video.',
+    icon: '▶',
+    tag: 'figure',
+    keywords: ['video', 'movie', 'mp4', 'webm', 'motion', 'animation'],
     insertOnly: true,
   },
   {

@@ -20,6 +20,7 @@ import {
   ChevronDown,
   Check,
   MoreHorizontal,
+  Film,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -140,6 +141,8 @@ interface DocumentToolbarProps {
   onZoomChange?: (scale: number) => void
   onUndo?: () => void
   onRedo?: () => void
+  /** Opens the document-aware deterministic HTML-video generator. */
+  onGenerateVideo?: () => void
   /** Region-preserving block-type change (heading/paragraph/list/quote/etc).
    *  Preferred over execCommand('formatBlock'/'insertUnorderedList'), which
    *  either strips the region's data-editable-region + contenteditable (dead
@@ -154,7 +157,7 @@ interface DocumentToolbarProps {
   onSetRegionStyle?: (regionKey: string, patch: Record<string, string | null>) => void
 }
 
-export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, onSetRegionStyle }: DocumentToolbarProps) {
+export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, onSetRegionStyle, onGenerateVideo }: DocumentToolbarProps) {
   // Track the most recently picked font so the trigger button reflects
   // the user's choice. We don't try to read the current selection's
   // computed font (cross-shadow-DOM hassle); this is a fire-and-forget
@@ -785,6 +788,11 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, 
           >
             <ListOrdered className="size-4" />
           </ToolbarButton>
+          {onGenerateVideo && (
+            <ToolbarButton onClick={onGenerateVideo} title="Generate HTML video">
+              <Film className="size-4" />
+            </ToolbarButton>
+          )}
         </ToolbarGroup>
 
         {/* Layout — alignment, indent, clear formatting; hidden on mobile */}

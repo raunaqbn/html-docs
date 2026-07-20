@@ -43,6 +43,7 @@ import { RefinePanel } from '@/components/refine-panel'
 import { VersionPanel } from '@/components/versions/version-panel'
 import { AppendixPanel } from '@/components/appendix/appendix-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
+import { HtmlVideoDialog } from '@/components/html-video-dialog'
 import { LeftPane } from '@/components/left-pane'
 import { ViewStats } from '@/components/view-stats'
 import { FeedbackButton } from '@/components/feedback-button'
@@ -373,6 +374,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [showShareDialog, setShowShareDialog] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [showBeautifyDialog, setShowBeautifyDialog] = useState(false)
+  const [showHtmlVideoDialog, setShowHtmlVideoDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeletingDocument, setIsDeletingDocument] = useState(false)
   // User avatar menu + the feedback popover it now opens (moved out of
@@ -3953,6 +3955,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         documentTitle={document.title}
       />
 
+      <HtmlVideoDialog
+        open={showHtmlVideoDialog}
+        onOpenChange={setShowHtmlVideoDialog}
+        documentId={document.id}
+        documentTitle={document.title}
+        afterRegionKey={activeRegion}
+        onInserted={async () => {
+          await reloadDoc()
+        }}
+      />
+
       {/* Google Docs export dialog. Opens IMMEDIATELY on click and
           shows a loading state until the LLM returns (~1 min). Then
           swaps to a preview + Copy/Download buttons. Opening the
@@ -4962,6 +4975,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         {isEditing && !isShared && (
           <DocumentToolbar
             onZoomChange={setContentZoom}
+            onGenerateVideo={() => setShowHtmlVideoDialog(true)}
             onSetBlockType={handleSetBlockType}
             onSetRegionStyle={handleSetRegionStyle}
             onUndo={() => {

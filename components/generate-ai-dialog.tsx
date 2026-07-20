@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Code,
   FileText,
+  Film,
   Loader2,
   Paperclip,
   RotateCcw,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
 import type { GenerateAppendixFile, RefineQuestion } from '@/lib/types'
+import { generateAndInsertHtmlVideo } from '@/lib/actions/html-video'
 
 /* ------------------------------------------------------------------ */
 /*  Types & constants                                                  */
@@ -91,6 +93,8 @@ export function GenerateAiDialog({
   const [appendix, setAppendix] = useState<AppendixUpload[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const [includeVideo, setIncludeVideo] = useState(false)
+  const [videoPrompt, setVideoPrompt] = useState('')
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
   const [progressStep, setProgressStep] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -147,6 +151,8 @@ export function GenerateAiDialog({
     setPrompt('')
     setAppendix([])
     setError('')
+    setIncludeVideo(false)
+    setVideoPrompt('')
     setProgressStep(0)
     setTab('generate')
     setPasteHtml('')
@@ -300,6 +306,17 @@ export function GenerateAiDialog({
         content,
       }))
       const document = await generateDocumentWithAi(prompt, title, payload, undefined, folderId, workspaceId)
+      if (includeVideo) {
+        setProgressStep(GENERATION_STEPS.length - 1)
+        await generateAndInsertHtmlVideo({
+          documentId: document.id,
+          prompt: videoPrompt.trim() || `Create a concise 8-second motion-graphic summary of the most important ideas in this document. Match its editorial visual style.`,
+          title: `${title.trim()} — video summary`,
+          aspectRatio: 'landscape',
+          durationSeconds: 8,
+          quality: 'standard',
+        })
+      }
       setShowLoadingScreen(true)
       handleClose()
       onGenerated()
@@ -512,6 +529,36 @@ export function GenerateAiDialog({
                         </li>
                       ))}
                     </ul>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-border bg-muted/20 p-3">
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={includeVideo}
+                      onChange={(event) => setIncludeVideo(event.target.checked)}
+                      disabled={isLoading}
+                      className="mt-1 size-4 rounded border-border accent-[var(--accent)]"
+                    />
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 text-[13px] font-medium">
+                        <Film className="size-3.5 text-accent" />
+                        Include an HTML-generated video
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                        AI authors deterministic HTML motion, renders it to MP4, and embeds it at the end of the document.
+                      </span>
+                    </span>
+                  </label>
+                  {includeVideo && (
+                    <Textarea
+                      value={videoPrompt}
+                      onChange={(event) => setVideoPrompt(event.target.value)}
+                      disabled={isLoading}
+                      placeholder="Optional: describe what the video should emphasize or how it should feel."
+                      className="mt-3 min-h-[70px] bg-background text-xs"
+                    />
                   )}
                 </div>
               </div>

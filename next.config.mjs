@@ -5,7 +5,7 @@ const nextConfig = {
   },
   // The shared editing engine ships as TypeScript source from the
   // workspace package; Next must transpile it like app code.
-  transpilePackages: ['@html-docs/editor'],
+  transpilePackages: ['@html-docs/editor', '@html-docs/html-video'],
   images: {
     unoptimized: true,
   },
@@ -32,6 +32,7 @@ const nextConfig = {
     // native binaries that can't be bundled by webpack/turbopack.
     'puppeteer-core',
     '@sparticuz/chromium',
+    'ffmpeg-static',
   ],
 }
 

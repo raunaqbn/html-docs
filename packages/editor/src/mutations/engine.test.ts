@@ -158,6 +158,22 @@ test('insertBlockAfter: divider is insertOnly → trailing <p> becomes focus, hr
   assert.equal(r.insertRegions[r.newRegionKey!], '')
 })
 
+test('insertBlockAfter: video is an atomic insertOnly media block', () => {
+  const r = applyStructuralOp('<p data-editable-region="region-a">{{region-a}}</p>', {
+    kind: 'insertBlockAfter',
+    afterRegionKey: 'region-a',
+    blockTypeId: 'video',
+    mediaUrl: 'https://cdn.example.test/render.mp4',
+  })
+  assert.equal(r.ok, true)
+  if (!r.ok) return
+  assert.ok(r.mediaRegionKey)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /<video/)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /contenteditable="false"/)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /render\.mp4/)
+  assert.notEqual(r.newRegionKey, r.mediaRegionKey)
+})
+
 test('commitSlashInsertAfter: strips comment highlights and updates the anchor row', () => {
   const dirty = 'hello <mark class="comment-highlight" data-x="1">world</mark>'
   const r = expectOk(

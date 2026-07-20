@@ -1,0 +1,65 @@
+-- Deterministic HTML-video compositions and their rendered derivatives.
+-- Safe to run repeatedly.
+
+create table if not exists video_compositions (
+  id uuid primary key default gen_random_uuid(),
+  document_id uuid not null references documents(id) on delete cascade,
+  owner_id uuid not null references users(id) on delete cascade,
+  title text not null,
+  prompt text not null,
+  status text not null default 'generating'
+    check (status in ('generating', 'validating', 'ready', 'failed', 'archived')),
+  version integer not null default 1 check (version > 0),
+  width integer not null check (width between 240 and 4096),
+  height integer not null check (height between 240 and 4096),
+  fps integer not null check (fps in (24, 30, 60)),
+  duration_ms integer not null check (duration_ms between 250 and 180000),
+  composition jsonb,
+  provider text,
+  model text,
+  generation_metadata jsonb not null default '{}'::jsonb,
+  validation_report jsonb,
+  error_message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists video_compositions_document_idx
+  on video_compositions(document_id, created_at desc);
+
+create table if not exists video_renders (
+  id uuid primary key default gen_random_uuid(),
+  composition_id uuid not null references video_compositions(id) on delete cascade,
+  composition_version integer not null check (composition_version > 0),
+  status text not null default 'queued'
+    check (status in ('queued', 'rendering', 'uploading', 'complete', 'failed', 'cancelled')),
+  format text not null default 'mp4' check (format in ('mp4', 'webm', 'gif')),
+  quality text not null default 'standard' check (quality in ('draft', 'standard', 'high')),
+  variables jsonb not null default '{}'::jsonb,
+  output_storage_path text,
+  poster_storage_path text,
+  output_url text,
+  poster_url text,
+  duration_ms integer,
+  width integer,
+  height integer,
+  fps integer,
+  file_size_bytes bigint,
+  error_message text,
+  render_log jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+
+create index if not exists video_renders_composition_idx
+  on video_renders(composition_id, created_at desc);
+
+-- Only server-side actions use these records. Keep the source compositions
+-- private even though their rendered MP4 derivatives live in a public bucket.
+alter table video_compositions enable row level security;
+alter table video_renders enable row level security;
+
+comment on table video_compositions is
+  'Model-authored deterministic HTML-video source retained independently of the rendered document block.';
+comment on table video_renders is
+  'Immutable rendered derivatives tied to an exact video_composition version.';

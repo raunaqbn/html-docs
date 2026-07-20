@@ -14,6 +14,7 @@
     "@anthropic-ai/sdk": "^0.105.0",
     "@hookform/resolvers": "^3.9.1",
     "@html-docs/editor": "workspace:*",
+    "@html-docs/html-video": "workspace:*",
     "@liveblocks/client": "^3.19.0",
     "@liveblocks/node": "^3.19.0",
     "@liveblocks/react": "^3.19.0",
