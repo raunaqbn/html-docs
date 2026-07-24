@@ -17,6 +17,8 @@ export const videoAssetSchema = z.object({
 export const videoSceneSchema = z.object({
   id: z.string().min(1).regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/),
   label: z.string().optional(),
+  teachingJob: z.string().min(1).optional(),
+  evidenceIds: z.array(z.string().min(1)).max(100).optional(),
   layout: z.enum(['centered', 'asymmetric', 'split', 'diagram', 'timeline', 'triptych', 'layered', 'full-width']).optional(),
   startMs: z.number().int().min(0),
   durationMs: z.number().int().positive(),
@@ -27,16 +29,62 @@ export const videoNarrationCueSchema = z.object({
   id: z.string().min(1).regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/),
   sceneId: z.string().min(1),
   text: z.string().min(1),
+  displayText: z.string().min(1).optional(),
   startMs: z.number().int().min(0),
   endMs: z.number().int().positive(),
   targets: z.array(z.string().min(1)).min(1).max(20),
   effect: z.enum(['fade', 'rise', 'scale', 'wipe', 'draw', 'none']).default('rise'),
+  visualVerb: z.string().min(1).max(120).optional(),
+  settledState: z.string().min(1).max(500).optional(),
+})
+
+export const videoWordTimingSchema = z.object({
+  index: z.number().int().min(0),
+  text: z.string().min(1),
+  startMs: z.number().int().min(0),
+  endMs: z.number().int().positive(),
+  sceneId: z.string().min(1).optional(),
+  cueId: z.string().min(1).optional(),
+})
+
+export const videoCaptionGroupSchema = z.object({
+  id: z.string().min(1),
+  sceneId: z.string().min(1),
+  text: z.string().min(1),
+  wordStart: z.number().int().min(0),
+  wordEnd: z.number().int().min(0),
+  startMs: z.number().int().min(0),
+  endMs: z.number().int().positive(),
+})
+
+export const videoChapterSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1).max(200),
+  sceneId: z.string().min(1),
+  startMs: z.number().int().min(0),
+})
+
+export const videoCaptionTrackSchema = z.object({
+  defaultOn: z.boolean().default(true),
+  groups: z.array(videoCaptionGroupSchema).max(2_000),
+  words: z.array(videoWordTimingSchema).max(20_000),
+  webVtt: z.string().optional(),
+  srt: z.string().optional(),
+})
+
+export const videoManualOverrideSchema = z.object({
+  elementId: z.string().min(1),
+  sceneId: z.string().min(1),
+  properties: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])),
 })
 
 export const videoNarrationSchema = z.object({
   transcript: z.string().min(1),
   audioDurationMs: z.number().int().positive().optional(),
   cues: z.array(videoNarrationCueSchema).min(1).max(500),
+  words: z.array(videoWordTimingSchema).max(20_000).optional(),
+  provider: z.string().min(1).optional(),
+  voiceProfile: z.string().min(1).optional(),
 })
 
 export const videoCompositionSchema = z.object({
@@ -54,6 +102,15 @@ export const videoCompositionSchema = z.object({
   assets: z.array(videoAssetSchema).max(100).default([]),
   scenes: z.array(videoSceneSchema).min(1).max(100),
   narration: videoNarrationSchema.optional(),
+  captions: videoCaptionTrackSchema.optional(),
+  chapters: z.array(videoChapterSchema).max(100).optional(),
+  manualOverrides: z.array(videoManualOverrideSchema).max(1_000).optional(),
+  authoring: z.object({
+    projectVersion: z.number().int().min(1),
+    sourceHash: z.string().optional(),
+    generationHash: z.string().optional(),
+    evidenceIds: z.array(z.string()).max(10_000).default([]),
+  }).optional(),
 })
 
 export type VideoComposition = z.infer<typeof videoCompositionSchema>
@@ -62,6 +119,11 @@ export type VideoAsset = z.infer<typeof videoAssetSchema>
 export type VideoScene = z.infer<typeof videoSceneSchema>
 export type VideoNarration = z.infer<typeof videoNarrationSchema>
 export type VideoNarrationCue = z.infer<typeof videoNarrationCueSchema>
+export type VideoWordTiming = z.infer<typeof videoWordTimingSchema>
+export type VideoCaptionGroup = z.infer<typeof videoCaptionGroupSchema>
+export type VideoCaptionTrack = z.infer<typeof videoCaptionTrackSchema>
+export type VideoChapter = z.infer<typeof videoChapterSchema>
+export type VideoManualOverride = z.infer<typeof videoManualOverrideSchema>
 
 export type ValidationSeverity = 'error' | 'warning'
 

@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { revalidateTag } from 'next/cache'
 import { applyStructuralOp } from '@html-docs/editor/mutations'
 import { validateCompositionStatic } from '@html-docs/html-video/validate'
-import { videoCompositionSchema, type ValidationReport } from '@html-docs/html-video/types'
+import {
+  videoCompositionSchema,
+  type ValidationReport,
+  type VideoCaptionTrack,
+  type VideoChapter,
+  type VideoComposition,
+} from '@html-docs/html-video/types'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { RegionMutationResult } from '@/lib/actions/documents'
 import { getVideoShareUrl } from '@/lib/share-url'
@@ -12,6 +18,7 @@ const MAX_PROMPT_CHARS = 4_000
 
 export interface PrepareLocalHtmlVideoInput {
   documentId: string
+  projectId?: string
   prompt: string
   composition: unknown
   afterRegionKey?: string | null
@@ -96,22 +103,27 @@ export async function prepareLocalHtmlVideoUpload(
   )
   await ensureVideoBucket(admin)
 
-  const compositionId = randomUUID()
-  const shareCode = randomUUID().replaceAll('-', '').slice(0, 10)
+  const { data: existingProject } = input.projectId
+    ? await admin.from('video_compositions')
+        .select('id, share_code, version, generation_metadata')
+        .eq('id', input.projectId)
+        .eq('document_id', document.id)
+        .eq('owner_id', authenticatedUserId)
+        .maybeSingle()
+    : { data: null }
+  if (input.projectId && !existingProject) throw new Error('The persistent video production project was not found.')
+  const compositionId = existingProject?.id ?? randomUUID()
+  const shareCode = existingProject?.share_code ?? randomUUID().replaceAll('-', '').slice(0, 10)
   const renderId = randomUUID()
   const title = (input.title?.trim() || composition.title).slice(0, 200)
   const videoStoragePath = `${document.id}/${compositionId}/${renderId}.mp4`
   const posterStoragePath = `${document.id}/${compositionId}/${renderId}.png`
 
-  const { error: compositionError } = await admin.from('video_compositions').insert({
-    id: compositionId,
-    share_code: shareCode,
-    document_id: document.id,
-    owner_id: authenticatedUserId,
+  const compositionRecord = {
     title,
     prompt,
     status: 'validating',
-    version: 1,
+    version: existingProject?.version ?? 1,
     width: composition.width,
     height: composition.height,
     fps: composition.fps,
@@ -121,19 +133,67 @@ export async function prepareLocalHtmlVideoUpload(
     model: input.model?.slice(0, 200) || null,
     validation_report: validationReport,
     generation_metadata: {
+      ...(existingProject?.generation_metadata ?? {}),
       execution: 'local-agent',
       anchor_region_key: anchorRegionKey,
       replace_region_key: input.replaceRegionKey ?? null,
     },
-  })
+  }
+  const { error: compositionError } = existingProject
+    ? await admin.from('video_compositions').update(compositionRecord).eq('id', compositionId)
+    : await admin.from('video_compositions').insert({
+        id: compositionId,
+        share_code: shareCode,
+        document_id: document.id,
+        owner_id: authenticatedUserId,
+        ...compositionRecord,
+      })
   if (compositionError) {
     throw new Error(`Could not create video composition: ${compositionError.message}`)
+  }
+
+  const { data: previousVersion } = await admin.from('video_project_versions')
+    .select('id, version')
+    .eq('composition_id', compositionId)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const projectVersionNumber = (previousVersion?.version ?? 0) + 1
+  const { data: projectVersion, error: versionError } = await admin.from('video_project_versions').insert({
+    composition_id: compositionId,
+    version: projectVersionNumber,
+    parent_version_id: previousVersion?.id ?? null,
+    project_bundle: {
+      kind: 'compiled-html-video-project',
+      authoring_version: composition.authoring?.projectVersion ?? 1,
+      composition_id: composition.id,
+    },
+    compiled_composition: composition,
+    audio_manifest: composition.narration ?? null,
+    caption_manifest: composition.captions ?? null,
+    quality_report: validationReport,
+    source_provenance: composition.authoring ?? {},
+    generation_hash: composition.authoring?.generationHash ?? null,
+    created_by: input.provider ?? 'other-local-agent',
+  }).select('id').single()
+  if (versionError || !projectVersion) {
+    if (existingProject) await admin.from('video_compositions').update({ status: 'failed', error_message: versionError?.message ?? 'Could not version project.' }).eq('id', compositionId)
+    else await admin.from('video_compositions').delete().eq('id', compositionId)
+    throw new Error(`Could not create immutable video project version: ${versionError?.message ?? 'unknown error'}`)
+  }
+  const { error: activateVersionError } = await admin.from('video_compositions').update({
+    current_project_version_id: projectVersion.id,
+    version: projectVersionNumber,
+  }).eq('id', compositionId)
+  if (activateVersionError) {
+    if (!existingProject) await admin.from('video_compositions').delete().eq('id', compositionId)
+    throw new Error(`Could not activate video project version: ${activateVersionError.message}`)
   }
 
   const { error: renderError } = await admin.from('video_renders').insert({
     id: renderId,
     composition_id: compositionId,
-    composition_version: 1,
+    composition_version: projectVersionNumber,
     status: 'uploading',
     format: 'mp4',
     quality: input.quality ?? 'standard',
@@ -146,7 +206,8 @@ export async function prepareLocalHtmlVideoUpload(
     render_log: { execution: 'local-agent' },
   })
   if (renderError) {
-    await admin.from('video_compositions').delete().eq('id', compositionId)
+    if (existingProject) await admin.from('video_compositions').update({ status: 'failed', error_message: renderError.message }).eq('id', compositionId)
+    else await admin.from('video_compositions').delete().eq('id', compositionId)
     throw new Error(`Could not create video render record: ${renderError.message}`)
   }
 
@@ -191,7 +252,7 @@ export async function completeLocalHtmlVideoUpload(
   const admin = createAdminClient()
   const { data: composition, error: compositionError } = await admin
     .from('video_compositions')
-    .select('id, document_id, owner_id, title, share_code, generation_metadata')
+    .select('id, document_id, owner_id, title, share_code, generation_metadata, current_project_version_id')
     .eq('id', input.compositionId)
     .eq('document_id', input.documentId)
     .single()
@@ -231,11 +292,16 @@ export async function completeLocalHtmlVideoUpload(
   if (!insertion.ok) throw new Error(insertion.error)
   if (!insertion.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
 
+  const shareUrl = getVideoShareUrl(composition.share_code)
   const videoBlockHtml =
+    `<html-video data-project-id="${input.compositionId}" data-render-id="${input.renderId}" ` +
+    `data-share-code="${escapeHtmlAttribute(composition.share_code)}" data-player-url="${escapeHtmlAttribute(`${shareUrl}?embed=1`)}" ` +
+    `contenteditable="false" style="display:block;width:100%">` +
     `<video src="${escapeHtmlAttribute(videoUrl)}" poster="${escapeHtmlAttribute(posterUrl)}" ` +
     `data-html-video-id="${input.compositionId}" data-html-video-render-id="${input.renderId}" ` +
-    `controls playsinline preload="metadata" contenteditable="false" ` +
-    `style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>`
+    `controls playsinline preload="metadata" ` +
+    `style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>` +
+    `</html-video>`
   const { error: regionError } = await admin
     .from('editable_regions')
     .update({ content: videoBlockHtml, updated_at: new Date().toISOString() })
@@ -256,6 +322,11 @@ export async function completeLocalHtmlVideoUpload(
     },
   }).eq('id', input.renderId)
   await admin.from('video_compositions').update({ status: 'ready', updated_at: completedAt }).eq('id', input.compositionId)
+  await admin.from('video_edit_requests').update({
+    status: 'complete',
+    result_version_id: composition.current_project_version_id,
+    completed_at: completedAt,
+  }).eq('composition_id', input.compositionId).in('status', ['open', 'in_progress'])
 
   return {
     title: composition.title,
@@ -267,12 +338,18 @@ export async function completeLocalHtmlVideoUpload(
 }
 
 export interface SharedHtmlVideo {
+  compositionId: string
+  shareCode: string
   title: string
   videoUrl: string
   posterUrl: string | null
   width: number
   height: number
   durationMs: number
+  hasLiveComposition: boolean
+  composition?: VideoComposition
+  captions?: VideoCaptionTrack
+  chapters?: VideoChapter[]
 }
 
 /** Resolve a public player code without exposing the source document. */
@@ -281,7 +358,7 @@ export async function getSharedHtmlVideoByCode(code: string): Promise<SharedHtml
   const admin = createAdminClient()
   const { data: composition, error: compositionError } = await admin
     .from('video_compositions')
-    .select('id, title, width, height, duration_ms')
+    .select('id, share_code, title, width, height, duration_ms, composition')
     .eq('share_code', code.toLowerCase())
     .eq('status', 'ready')
     .maybeSingle()
@@ -298,13 +375,21 @@ export async function getSharedHtmlVideoByCode(code: string): Promise<SharedHtml
     .maybeSingle()
   if (renderError || !render?.output_url) return null
 
+  const parsed = videoCompositionSchema.safeParse(composition.composition)
+  const liveComposition = parsed.success && validateCompositionStatic(parsed.data).ok ? parsed.data : undefined
   return {
+    compositionId: composition.id,
+    shareCode: composition.share_code,
     title: composition.title,
     videoUrl: render.output_url,
     posterUrl: render.poster_url,
     width: composition.width,
     height: composition.height,
     durationMs: composition.duration_ms,
+    hasLiveComposition: Boolean(liveComposition),
+    composition: liveComposition,
+    captions: liveComposition?.captions,
+    chapters: liveComposition?.chapters,
   }
 }
 

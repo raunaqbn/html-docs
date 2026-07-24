@@ -1,5 +1,5 @@
 import { PNG } from 'pngjs'
-import { captureSnapshots } from './browser'
+import { captureSnapshots, inspectCueOwnership } from './browser'
 import { validateCompositionStatic } from './validate'
 import type { QualityMetric, QualityReport, SceneQualitySummary, SnapshotResult, ValidationFinding, VideoComposition } from './types'
 
@@ -12,6 +12,8 @@ export interface AuditResult {
   report: QualityReport
   snapshots: SnapshotResult[]
   contactSheet?: Buffer
+  cueContactSheet?: Buffer
+  sceneContactSheet?: Buffer
 }
 
 export async function auditComposition(composition: VideoComposition, options: AuditOptions = {}): Promise<AuditResult> {
@@ -21,11 +23,25 @@ export async function auditComposition(composition: VideoComposition, options: A
   const findings: ValidationFinding[] = [...validation.findings]
   const metrics: QualityMetric[] = []
 
-  const syncScore = composition.narration ? (validation.findings.some((finding) => finding.code.startsWith('cue_') || finding.code === 'audio_duration_mismatch') ? 0 : 35) : 35
+  const syncScore = composition.narration ? (validation.findings.some((finding) => finding.code.startsWith('cue_') || finding.code === 'audio_duration_mismatch') ? 0 : 30) : 30
   metrics.push({
-    id: 'narration-sync', score: syncScore, maxScore: 35,
+    id: 'narration-sync', score: syncScore, maxScore: 30,
     message: composition.narration ? `${composition.narration.cues.length} spoken cues are mapped to scene-owned visual targets.` : 'Silent video: narration synchronization is not applicable.',
   })
+  const captionScore = !composition.narration || composition.captions ? 10 : 0
+  metrics.push({
+    id: 'caption-sync',
+    score: captionScore,
+    maxScore: 10,
+    message: !composition.narration
+      ? 'Silent video: captions are not applicable.'
+      : composition.captions
+        ? `${composition.captions.groups.length} caption groups derive from ${composition.captions.words.length} exact timed words.`
+        : 'Narrated video has no compiled caption track.',
+  })
+  if (composition.narration && !composition.captions) {
+    findings.push({ code: 'missing_caption_track', severity: 'warning', message: 'Narrated final should include captions derived from the canonical word track.', path: 'captions' })
+  }
 
   const distinctLayouts = new Set(composition.scenes.map((scene) => scene.layout).filter(Boolean)).size
   const layoutGoal = Math.min(3, composition.scenes.length)
@@ -54,13 +70,13 @@ export async function auditComposition(composition: VideoComposition, options: A
 
   let snapshots: SnapshotResult[] = []
   let motionScore = 10
-  let determinismScore = 10
+  let determinismScore = 5
   if (options.visual !== false && validation.ok) {
     const times = getQualitySampleTimes(composition)
     snapshots = await captureSnapshots(composition, [...times, Math.floor(composition.durationMs * 0.61), Math.floor(composition.durationMs * 0.61)])
     const repeatedA = snapshots.at(-2)
     const repeatedB = snapshots.at(-1)
-    determinismScore = repeatedA && repeatedB && repeatedA.png.equals(repeatedB.png) ? 10 : 0
+    determinismScore = repeatedA && repeatedB && repeatedA.png.equals(repeatedB.png) ? 5 : 0
     snapshots = snapshots.slice(0, -2)
     for (const summary of sceneSummaries) {
       const scene = composition.scenes.find((item) => item.id === summary.id)!
@@ -70,14 +86,15 @@ export async function auditComposition(composition: VideoComposition, options: A
     const animatedScenes = sceneSummaries.filter((scene) => (scene.visualChange ?? 0) >= 0.0025).length
     motionScore = Math.round(10 * animatedScenes / Math.max(1, sceneSummaries.length))
     metrics.push({ id: 'visible-development', score: motionScore, maxScore: 10, message: `${animatedScenes}/${sceneSummaries.length} scenes visibly change across their sampled narration cues.` })
+    findings.push(...await inspectCueOwnership(composition))
   } else {
     metrics.push({ id: 'visible-development', score: motionScore, maxScore: 10, message: 'Visual sampling skipped; static choreography evidence used.' })
   }
-  metrics.push({ id: 'seek-determinism', score: determinismScore, maxScore: 10, message: determinismScore === 10 ? 'Repeated same-time browser captures are pixel-identical.' : 'Repeated same-time captures differ.' })
+  metrics.push({ id: 'seek-determinism', score: determinismScore, maxScore: 5, message: determinismScore === 5 ? 'Repeated same-time browser captures are pixel-identical.' : 'Repeated same-time captures differ.' })
 
   const score = metrics.reduce((sum, metric) => sum + metric.score, 0)
   const report: QualityReport = {
-    ok: validation.ok && score >= minimumScore,
+    ok: validation.ok && findings.every((finding) => finding.severity !== 'error') && score >= minimumScore,
     score,
     minimumScore,
     metrics,
@@ -85,7 +102,17 @@ export async function auditComposition(composition: VideoComposition, options: A
     scenes: sceneSummaries,
     sampledTimesMs: snapshots.map((snapshot) => snapshot.timeMs),
   }
-  return { report, snapshots, contactSheet: snapshots.length ? buildContactSheet(snapshots, composition.width, composition.height) : undefined }
+  const cueTimes = new Set((composition.narration?.cues ?? []).map((cue) => Math.round((cue.startMs + cue.endMs) / 2)))
+  const sceneTimes = new Set(composition.scenes.flatMap((scene) => [0.12, 0.52, 0.86].map((phase) => Math.round(scene.startMs + scene.durationMs * phase))))
+  const cueSnapshots = snapshots.filter((snapshot) => cueTimes.has(snapshot.timeMs))
+  const sceneSnapshots = snapshots.filter((snapshot) => sceneTimes.has(snapshot.timeMs))
+  return {
+    report,
+    snapshots,
+    contactSheet: snapshots.length ? buildContactSheet(snapshots, composition.width, composition.height) : undefined,
+    cueContactSheet: cueSnapshots.length ? buildContactSheet(cueSnapshots, composition.width, composition.height) : undefined,
+    sceneContactSheet: sceneSnapshots.length ? buildContactSheet(sceneSnapshots, composition.width, composition.height) : undefined,
+  }
 }
 
 export function getQualitySampleTimes(composition: VideoComposition) {

@@ -30,6 +30,7 @@ export async function POST(
   try {
     const result = await prepareLocalHtmlVideoUpload({
       documentId: id,
+      projectId: typeof body.project_id === 'string' ? body.project_id : undefined,
       prompt: typeof body.prompt === 'string' ? body.prompt : '',
       composition: body.composition,
       title: typeof body.title === 'string' ? body.title : undefined,

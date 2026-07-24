@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Download, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { getSharedHtmlVideoByCode } from '@/lib/actions/html-video'
+import { HtmlVideoPlayer } from '@/components/html-video-player'
 
 interface PageProps {
   params: Promise<{ code: string }>
+  searchParams: Promise<{ embed?: string }>
 }
 
 export const revalidate = 300
@@ -43,12 +45,32 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function SharedVideoPage({ params }: PageProps) {
-  const { code } = await params
+export default async function SharedVideoPage({ params, searchParams }: PageProps) {
+  const [{ code }, query] = await Promise.all([params, searchParams])
   const video = await getSharedHtmlVideoByCode(code)
   if (!video) notFound()
+  const embed = query.embed === '1'
 
   const minutes = Math.max(1, Math.round(video.durationMs / 60_000))
+
+  if (embed) {
+    return (
+      <main className="min-h-screen bg-black">
+        <HtmlVideoPlayer
+          title={video.title}
+          videoUrl={video.videoUrl}
+          posterUrl={video.posterUrl}
+          liveUrl={video.hasLiveComposition ? `/v/${video.shareCode}/composition` : undefined}
+          width={video.width}
+          height={video.height}
+          durationMs={video.durationMs}
+          captions={video.captions}
+          chapters={video.chapters}
+          embed
+        />
+      </main>
+    )
+  }
 
   return (
     <main className="min-h-screen bg-[#08090d] px-4 py-8 text-white sm:px-8 sm:py-12">
@@ -63,34 +85,22 @@ export default async function SharedVideoPage({ params }: PageProps) {
               {video.title}
             </h1>
           </div>
-          <a
-            href={video.videoUrl}
-            download
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/15"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Download</span>
-          </a>
         </header>
 
-        <div
-          className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl shadow-black/40"
-          style={{ aspectRatio: `${video.width} / ${video.height}` }}
-        >
-          <video
-            className="h-full w-full"
-            src={video.videoUrl}
-            poster={video.posterUrl ?? undefined}
-            controls
-            playsInline
-            preload="metadata"
-          >
-            Your browser does not support HTML video.
-          </video>
-        </div>
+        <HtmlVideoPlayer
+          title={video.title}
+          videoUrl={video.videoUrl}
+          posterUrl={video.posterUrl}
+          liveUrl={video.hasLiveComposition ? `/v/${video.shareCode}/composition` : undefined}
+          width={video.width}
+          height={video.height}
+          durationMs={video.durationMs}
+          captions={video.captions}
+          chapters={video.chapters}
+        />
 
         <p className="text-center text-xs text-white/35">
-          Deterministically rendered from HTML with HTML Docs
+          Live, seek-safe HTML composition with an immutable MP4 fallback
         </p>
       </div>
     </main>
