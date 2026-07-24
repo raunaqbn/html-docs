@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/raunaqbn/html-docs.git",
+    "url": "git+https://github.com/raunaqbn/html-docs.git",
     "directory": "packages/html-video"
   },
   "homepage": "https://www.html-docs.com/developers",
