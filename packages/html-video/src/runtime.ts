@@ -140,7 +140,47 @@ export function buildPlayerDocument(
       await Promise.all(pending);
       return { timeMs: safeTime };
     };
+    function fit() {
+      var scale = Math.min(window.innerWidth / config.width, window.innerHeight / config.height);
+      base.root.style.transform = 'scale(' + scale + ')';
+      base.root.style.position = 'absolute';
+      base.root.style.left = Math.max(0, (window.innerWidth - config.width * scale) / 2) + 'px';
+      base.root.style.top = Math.max(0, (window.innerHeight - config.height * scale) / 2) + 'px';
+    }
+    window.addEventListener('resize', fit);
+    window.addEventListener('message', function (event) {
+      var message = event.data;
+      if (!message || message.source !== 'html-docs-player') return;
+      if (message.type === 'seek') {
+        window.__htmlVideoSeek(message.timeMs).then(function (result) {
+          event.source && event.source.postMessage({ source: 'html-video-runtime', type: 'frame', timeMs: result.timeMs }, '*');
+        });
+      }
+      if (message.type === 'variables' && message.variables && typeof message.variables === 'object') {
+        Object.assign(base.variables, message.variables);
+      }
+      if (message.type === 'captions') {
+        var captions = document.getElementById('hv-caption-safe-area');
+        if (captions) captions.style.display = message.enabled === false ? 'none' : 'flex';
+      }
+    });
+    base.root.addEventListener('click', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('[data-hv-id]') : null;
+      if (!target) return;
+      var scene = target.closest('[data-html-video-scene]');
+      var bounds = target.getBoundingClientRect();
+      window.parent.postMessage({
+        source: 'html-video-runtime',
+        type: 'selection',
+        elementId: target.getAttribute('data-hv-id'),
+        sceneId: scene && scene.getAttribute('data-html-video-scene'),
+        text: (target.textContent || '').trim().slice(0, 500),
+        bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }
+      }, '*');
+    });
+    fit();
     window.__htmlVideoReady = true;
+    window.parent.postMessage({ source: 'html-video-runtime', type: 'ready', durationMs: config.durationMs, width: config.width, height: config.height }, '*');
   })();
   <\/script>
 </body>

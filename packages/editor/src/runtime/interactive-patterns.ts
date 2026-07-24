@@ -50,8 +50,49 @@ export function initializeInteractivePatterns(shadowRoot: ShadowRoot): PatternCl
   cleanups.push(initializeCarousels(shadowRoot))
   cleanups.push(initializeProgressBars(shadowRoot))
   cleanups.push(initializeToggleSwitches(shadowRoot))
+  cleanups.push(initializeHtmlVideos(shadowRoot))
 
   return cleanups.filter(c => c.cleanup !== null)
+}
+
+/**
+ * Upgrade the portable <html-video><video …></video></html-video> fallback
+ * into the live HTML Docs player. Raw HTML consumers still see the nested
+ * MP4; the editor and published-site runtime get deterministic HTML,
+ * captions, transcript, chapters, and audio-clock seeking.
+ */
+function initializeHtmlVideos(shadowRoot: ShadowRoot): PatternCleanup {
+  const players = Array.from(shadowRoot.querySelectorAll<HTMLElement>('html-video[data-player-url]'))
+  const frames: HTMLIFrameElement[] = []
+  players.forEach((player) => {
+    if (player.querySelector('iframe[data-html-video-player]')) return
+    const playerUrl = player.dataset.playerUrl
+    if (!playerUrl) return
+    const fallback = player.querySelector<HTMLElement>('video')
+    const frame = document.createElement('iframe')
+    frame.dataset.htmlVideoPlayer = 'true'
+    frame.title = fallback?.getAttribute('aria-label') || 'HTML Docs video'
+    frame.src = playerUrl
+    frame.setAttribute('sandbox', 'allow-scripts')
+    frame.setAttribute('allow', 'fullscreen; autoplay')
+    frame.setAttribute('loading', 'lazy')
+    frame.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000'
+    frame.addEventListener('load', () => {
+      if (fallback) fallback.style.display = 'none'
+    }, { once: true })
+    player.appendChild(frame)
+    frames.push(frame)
+  })
+  return {
+    name: 'html-videos',
+    cleanup: () => {
+      frames.forEach((frame) => {
+        const fallback = frame.parentElement?.querySelector<HTMLElement>('video')
+        if (fallback) fallback.style.display = ''
+        frame.remove()
+      })
+    },
+  }
 }
 
 /**

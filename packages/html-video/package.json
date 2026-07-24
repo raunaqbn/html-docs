@@ -1,6 +1,6 @@
 {
   "name": "@html-docs/html-video",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": false,
   "type": "module",
   "description": "Deterministic HTML composition validation, preview, and video rendering for HTML Docs.",
@@ -32,7 +32,9 @@
     "./browser": "./src/browser.ts",
     "./renderer": "./src/renderer.ts",
     "./types": "./src/types.ts",
-    "./validate": "./src/validate.ts"
+    "./validate": "./src/validate.ts",
+    "./audio": "./src/audio.ts",
+    "./course": "./src/course.ts"
   },
   "dependencies": {
     "@sparticuz/chromium": "^149.0.0",

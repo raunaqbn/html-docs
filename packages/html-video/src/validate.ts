@@ -37,6 +37,8 @@ export function validateCompositionStatic(input: unknown): ValidationReport {
   validateSources(composition, findings)
   validateScript(composition, findings)
   validateNarration(composition, findings)
+  validateCaptions(composition, findings)
+  validateAuthoringMetadata(composition, findings)
 
   if (!/window\s*\.\s*__HTML_VIDEO__\s*=/.test(composition.script)) {
     findings.push({
@@ -86,6 +88,10 @@ function validateIds(composition: VideoComposition, findings: ValidationFinding[
   const domIds = [...composition.html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1])
   for (const id of new Set(domIds.filter((value, index) => domIds.indexOf(value) !== index))) {
     findings.push({ code: 'duplicate_dom_id', severity: 'error', message: `Duplicate DOM id: ${id}. Cue ownership requires IDs to be unique across the video.`, path: 'html' })
+  }
+  const semanticIds = [...composition.html.matchAll(/\bdata-hv-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1])
+  for (const id of new Set(semanticIds.filter((value, index) => semanticIds.indexOf(value) !== index))) {
+    findings.push({ code: 'duplicate_semantic_id', severity: 'error', message: `Duplicate data-hv-id: ${id}. Studio selections and overrides require stable IDs to be unique.`, path: 'html' })
   }
 }
 
@@ -182,6 +188,7 @@ function validateNarration(composition: VideoComposition, findings: ValidationFi
   if (!narration) return
   const scenes = new Map(composition.scenes.map((scene) => [scene.id, scene]))
   const domIds = new Set([...composition.html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
+  const semanticIds = new Set([...composition.html.matchAll(/\bdata-hv-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
   const sorted = [...narration.cues].sort((a, b) => a.startMs - b.startMs)
   const cueIds = narration.cues.map((cue) => cue.id)
   for (const id of new Set(cueIds.filter((value, index) => cueIds.indexOf(value) !== index))) {
@@ -206,7 +213,9 @@ function validateNarration(composition: VideoComposition, findings: ValidationFi
       findings.push({ code: 'cue_overlap', severity: 'error', message: `Narration cues ${sorted[index - 1].id} and ${cue.id} overlap. Each spoken word must own one visual cue.`, path: 'narration.cues' })
     }
     for (const target of cue.targets) {
-      if (!/^#[a-zA-Z][a-zA-Z0-9_-]*$/.test(target) || !domIds.has(target.slice(1))) {
+      const domId = target.match(/^#([a-zA-Z][a-zA-Z0-9_-]*)$/)?.[1]
+      const semanticId = target.match(/^\[data-hv-id="([a-zA-Z][a-zA-Z0-9_-]*)"\]$/)?.[1]
+      if ((!domId || !domIds.has(domId)) && (!semanticId || !semanticIds.has(semanticId))) {
         findings.push({ code: 'cue_target_missing', severity: 'error', message: `Cue ${cue.id} targets ${target}, but that unique element ID is missing.`, path: `narration.cues.${cue.id}.targets` })
       }
     }
@@ -224,6 +233,66 @@ function validateNarration(composition: VideoComposition, findings: ValidationFi
   for (const scene of composition.scenes) {
     if (!narration.cues.some((cue) => cue.sceneId === scene.id)) {
       findings.push({ code: 'scene_without_narration_cue', severity: 'error', message: `Narrated scene ${scene.id} has no narration cue.`, path: `scenes.${scene.id}` })
+    }
+  }
+}
+
+function validateCaptions(composition: VideoComposition, findings: ValidationFinding[]) {
+  const track = composition.captions
+  if (!track) return
+  if (!composition.narration) {
+    findings.push({ code: 'captions_without_narration', severity: 'error', message: 'Caption tracks require a canonical narration track.', path: 'captions' })
+    return
+  }
+  const words = track.words
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index]
+    if (word.index !== index) {
+      findings.push({ code: 'caption_word_index', severity: 'error', message: `Caption word ${index} has a non-canonical index.`, path: `captions.words.${index}` })
+    }
+    if (index > 0 && word.startMs < words[index - 1].startMs) {
+      findings.push({ code: 'caption_word_order', severity: 'error', message: 'Caption word timings must be chronological.', path: 'captions.words' })
+    }
+  }
+  let expectedStart = 0
+  for (const group of track.groups) {
+    if (group.wordStart !== expectedStart || group.wordEnd < group.wordStart || group.wordEnd >= words.length) {
+      findings.push({ code: 'caption_group_coverage', severity: 'error', message: `Caption group ${group.id} does not continue exact word coverage.`, path: `captions.groups.${group.id}` })
+      continue
+    }
+    const slice = words.slice(group.wordStart, group.wordEnd + 1)
+    if (normalizeWords(group.text) !== normalizeWords(slice.map((word) => word.text).join(' '))) {
+      findings.push({ code: 'caption_group_text', severity: 'error', message: `Caption group ${group.id} text differs from its owned word range.`, path: `captions.groups.${group.id}` })
+    }
+    if (group.startMs !== slice[0]?.startMs || group.endMs !== slice.at(-1)?.endMs) {
+      findings.push({ code: 'caption_group_timing', severity: 'error', message: `Caption group ${group.id} must derive timing from its first and last word.`, path: `captions.groups.${group.id}` })
+    }
+    expectedStart = group.wordEnd + 1
+  }
+  if (expectedStart !== words.length) {
+    findings.push({ code: 'caption_uncovered_words', severity: 'error', message: `Caption groups cover ${expectedStart} of ${words.length} words.`, path: 'captions.groups' })
+  }
+}
+
+function validateAuthoringMetadata(composition: VideoComposition, findings: ValidationFinding[]) {
+  if ((composition.authoring?.projectVersion ?? 1) < 2) return
+  const evidence = new Set(composition.authoring?.evidenceIds ?? [])
+  for (const scene of composition.scenes) {
+    if (!scene.teachingJob) {
+      findings.push({ code: 'scene_teaching_job_missing', severity: 'error', message: `V2 scene ${scene.id} needs one explicit teaching job.`, path: `scenes.${scene.id}.teachingJob` })
+    }
+    if (!scene.evidenceIds?.length) {
+      findings.push({ code: 'scene_evidence_missing', severity: 'error', message: `V2 scene ${scene.id} needs source evidence IDs.`, path: `scenes.${scene.id}.evidenceIds` })
+    }
+    for (const id of scene.evidenceIds ?? []) {
+      if (!evidence.has(id)) {
+        findings.push({ code: 'scene_evidence_unknown', severity: 'error', message: `Scene ${scene.id} cites unknown evidence ${id}.`, path: `scenes.${scene.id}.evidenceIds` })
+      }
+    }
+  }
+  for (const cue of composition.narration?.cues ?? []) {
+    if (!cue.visualVerb || !cue.settledState) {
+      findings.push({ code: 'cue_direction_missing', severity: 'error', message: `V2 cue ${cue.id} needs a visual verb and settled state.`, path: `narration.cues.${cue.id}` })
     }
   }
 }

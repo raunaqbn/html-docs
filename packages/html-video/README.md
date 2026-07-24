@@ -4,7 +4,7 @@
 
 The model is the author, not the renderer. The renderer is fully local and open source: Puppeteer/Chromium produces pixels and FFmpeg encodes MP4, WebM, or GIF. A hosted service is optional operational infrastructure, not part of the composition format.
 
-## Modular explainer projects
+## VideoProject v2
 
 For narrated or multi-scene work, author a project directory instead of one
 large JSON string:
@@ -21,12 +21,16 @@ video-project/
   scenes/01-hook.js
 ```
 
-The compiler concatenates scene modules into the stable version-1 composition
-format, embeds declared local assets as data URLs, measures the real voiceover,
-and derives scene boundaries from narration cues. Every cue owns exact text,
-one scene, and one or more unique target IDs. Builds fail when cue text does not
-cover the narration exactly, timed words are unassigned, cues overlap or cross
-scene boundaries, or targets are missing.
+Version-1 projects remain readable. Version 2 adds stable `data-hv-id`
+identifiers, scene teaching jobs, source evidence, visual verbs, settled states,
+manual overrides, generation hashes, word tracks, captions, chapters, and
+provider-neutral voice metadata. It compiles to the same deterministic runtime,
+so existing compositions and share links keep working.
+
+The final audio track is timing authority. One normalized word track drives
+scene boundaries, cue ownership, active-word captions, WebVTT/SRT, and Guided
+Studio. Builds fail when a spoken word is uncovered, a cue crosses scenes, a
+visual target is missing, or captions disagree with their owned words.
 
 ```bash
 html-docs-video build ./video-project
@@ -35,10 +39,38 @@ html-docs-video audit ./video-project
 html-docs-video render ./video-project --output ./video-project/final.mp4
 ```
 
+The package includes curated `warm-teacher`, `precise-engineer`,
+`gentle-guide`, and `energetic-coach` profiles; ElevenLabs
+character-alignment conversion; HeyGen timing ingestion; caption grouping and
+exports; and FFmpeg assembly of scene-sized narration into a click-free
+−16 LUFS, −1 dBTP master. Keys and provider voice IDs remain local.
+
 `audit` samples the opening, development, and resolve of every scene plus cue
 midpoints. It writes a quality report, individual PNGs, and a contact sheet; it
 scores narration ownership, framing diversity, explanatory structure, visible
 development, and deterministic seeking. `publish` enforces the same gate.
+
+## Portable source-grounded courses
+
+`CourseProject v1` turns folders, files, or codebases into a resumable course
+artifact. Source normalization respects Git ignores and excludes credentials,
+dependencies, binaries, and build output. Stable evidence records and file
+fingerprints let the agent ground claims and refresh only affected lessons.
+
+```bash
+html-docs-video course init ./source --output ./course-project --title "Servo control"
+html-docs-video course build ./course-project
+html-docs-video course audit ./course-project
+html-docs-video course preview ./course-project
+html-docs-video course diff ./course-project
+html-docs-video course refresh ./course-project
+html-docs-video course publish ./course-project
+html-docs-video course publish ./course-project --visibility unlisted
+```
+
+The CLI never calls a second model. The active Codex or Claude session authors
+lesson pages, narration, storyboards, scene modules, and checks. Automatic runs
+end as private previews; `--visibility unlisted|public` is explicit.
 
 ## Composition contract
 
@@ -56,13 +88,14 @@ Calling `renderFrame` at the same timestamp must always produce the same pixels.
 
 ## Local-agent pipeline
 
-1. The owner copies a video brief from the document editor into a local Codex or Claude Code session with the HTML Docs skill.
-2. That existing agent session reads the document and authors the composition JSON. HTML Docs does not call a separate hosted model.
+1. The owner creates a persistent private production project in the document editor.
+2. Codex or Claude reads its queued brief with `html-docs-video studio requests <video-id>` and authors the project. HTML Docs does not call a separate hosted model.
 3. Static and browser validation run on the user's computer.
 4. Local Chromium captures each frame and local FFmpeg encodes the MP4.
 5. The CLI registers the composition and receives one-use Supabase upload tokens from HTML Docs.
 6. The MP4 and poster upload directly from the user's computer to Supabase Storage; they never pass through Vercel.
-7. A lightweight completion call verifies the objects, inserts an atomic `<video>` block, and links the composition/render records.
+7. Completion inserts a portable `<html-video>` block with nested MP4 fallback; HTML Docs enhances it into the live seek-safe player.
+8. Guided Studio adds storyboard cards, a live frame, waveform/cue/caption lanes, stable selection, overrides, edit requests, and rollback.
 
 ## Local requirements
 
@@ -70,7 +103,10 @@ Calling `renderFrame` at the same timestamp must always produce the same pixels.
 - Set `HTMLDOCS_API_KEY` to an account API key created in HTML Docs settings (or pass `--api-key`).
 - The document must be owned by the API-key account.
 
-Run the database migration in `scripts/sql/html_video.sql`. The app lazily creates the public `doc-videos` storage bucket for rendered media; source compositions remain behind server-side access.
+Run `scripts/sql/html_video.sql`, `scripts/sql/html_video_share_code.sql`, and
+`scripts/sql/html_courses.sql`. Rendered media uses the public `doc-videos`
+bucket; course sources and diagnostics use the private `course-projects`
+bucket.
 
 ## CLI development loop
 
@@ -84,6 +120,14 @@ pnpm --filter @html-docs/html-video cli publish fixtures/hello.json \
   --provider codex \
   --voiceover /path/to/narration.aiff \
   --output /tmp/hello.mp4
+
+html-docs-video publish ./video-project \
+  --project-id <persistent-video-project-id> \
+  --document <document-id> \
+  --prompt "Teach the queued lesson"
+
+html-docs-video studio context <video-project-id>
+html-docs-video studio requests <video-project-id>
 ```
 
 After the package is published, agents can use the equivalent portable command:
