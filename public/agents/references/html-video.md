@@ -19,8 +19,9 @@ A final explainer is a short film, not a web page with a fade. It must have:
   in its first quarter and hold it under the rest of the voiceover.
 - Exact narration ownership. Every spoken word or phrase belongs to one cue,
   one scene, and one or more stable `data-hv-id` visual targets.
-- Semantic caption groups and active-word highlighting derive from the same
-  normalized word track as cues and scenes.
+- Semantic caption groups and a visible karaoke-style active-word treatment
+  derive from the same normalized word track as cues and scenes. A caption
+  manifest without the rendered highlight is not a finished caption system.
 - A clean static read at every sampled timestamp, deterministic seeking, and a
   passing visual audit whose contact sheet has been inspected.
 
@@ -174,6 +175,26 @@ Provider credentials and profile→voice mappings remain local.
 }
 ```
 
+The compiler renders the caption rail into the live composition and the
+captioned MP4. Its baseline treatment keeps the full phrase readable and gives
+the currently spoken word an accent pill plus a restrained scale pop driven by
+that word's exact `startMs`/`endMs`. Match it to `design.md` in `global.css`:
+
+```css
+:root {
+  --hv-caption-bg: rgba(247, 242, 225, 0.94);
+  --hv-caption-border: #d989a8;
+  --hv-caption-text: #25251f;
+  --hv-caption-inactive-opacity: 0.82;
+  --hv-caption-accent: #d989a8;
+  --hv-caption-active-text: #25251f;
+}
+```
+
+Do not remove `.hv-caption-word[data-active="true"]` or replace the timed rail
+with WebVTT/SRT-only output. The exports are accessibility and portability
+companions; the rendered active-word rail is part of the authored frame.
+
 Allowed layouts: `centered`, `asymmetric`, `split`, `diagram`, `timeline`,
 `triptych`, `layered`, `full-width`. Do not repeat one on adjacent scenes unless
 the repeated stage is narratively intentional.
@@ -260,8 +281,10 @@ style.
 
    Inspect `quality/contact-sheet.png`, not just the score. Fix clipped type,
    empty frames, repeated layouts, weak diagrams, early reveals, unreadable
-   labels, and any cue whose visual is not the phrase currently spoken. Re-run
-   until clean.
+   labels, and any cue whose visual is not the phrase currently spoken. Also
+   inspect caption samples during several words: exactly one word should carry
+   the accent pill, the phrase should remain readable, and the rail must not
+   cover scene content. Re-run until clean.
 
 7. Render a local final and watch it with sound from start to finish:
 

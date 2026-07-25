@@ -206,7 +206,11 @@ authentication first and retain the returned document `id`. For a real
 explainer, author VideoProject v2: a modular `video.project.json` plus one
 HTML/CSS/JS module per scene using stable `data-hv-id` targets. A narrated
 project includes final measured audio, normalized word timings, semantic
-captions, and exact cue ownership; narration is timing authority. Then resolve
+captions, and exact cue ownership; narration is timing authority. Captions must
+render in the composition itself as a karaoke rail: surrounding words remain
+readable while the exact word currently spoken receives the design-matched
+highlight treatment. WebVTT/SRT metadata alone does not satisfy the final.
+Then resolve
 this skill's root directory and run:
 
     <skill-root>/scripts/video.sh build ./video-project

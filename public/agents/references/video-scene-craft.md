@@ -248,10 +248,16 @@ pronunciation, appropriate teaching delivery, and exact timing metadata.
 Captions derive from the exact same normalized word track as cues:
 
 - Two-to-six words per group, using phrase structure and pauses.
-- One group active at a time with active-word highlighting.
+- One group active at a time. Keep the phrase readable, and render the exact
+  word currently spoken with a design-matched accent pill and restrained scale
+  pop. Do not settle for a color-only change or caption metadata with no
+  in-frame highlight.
 - Bottom 17% reserved in every scene.
 - Editable HTML track plus WebVTT and SRT.
 - Default on in the live player and captioned MP4; clean export is optional.
+- Sample word starts, midpoints, ends, and short pauses during audit. The
+  highlight must follow the audio without leading, lagging, or leaving two
+  words active.
 
 Do not repeat full narration as scene copy. Scene labels are concise visual
 anchors; captions carry the spoken wording.
