@@ -3,42 +3,47 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import {
-  FileText,
   Copy,
   Check,
   Sparkles,
   ArrowRight,
-  ExternalLink,
   MessageSquare,
   Pencil,
   FilePlus,
   RotateCcw,
   Search,
+  BookOpen,
+  Video,
+  Layers3,
+  GraduationCap,
+  Bot,
+  PlayCircle,
 } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
-import { useAuth } from '@/lib/auth-context'
 
 const SKILL_URL = 'https://www.html-docs.com/agents/skill.md'
+const DIRECT_SKILL_INSTALL =
+  'npx skills add raunaqbn/html-docs-skill --skill html-docs -g -y'
 
 const INSTALL_AGENTS = [
   {
     id: 'claude-code',
     name: 'Claude Code',
-    cmd: `mkdir -p ~/.claude/skills/html-docs && curl -fsSL ${SKILL_URL} -o ~/.claude/skills/html-docs/SKILL.md`,
-    note: 'Auto-discovered on next session.',
+    cmd: DIRECT_SKILL_INSTALL,
+    note: 'Installs the complete skill, references, and video workflow. Start a new Claude Code session afterward.',
   },
   {
     id: 'codex',
     name: 'Codex',
-    cmd: `echo '\\n---\\n' >> AGENTS.md && curl -fsSL ${SKILL_URL} >> AGENTS.md`,
-    note: 'Appends to your project AGENTS.md.',
+    cmd: DIRECT_SKILL_INSTALL,
+    note: 'Installs to your global Codex skills directory. It is available in your next task.',
   },
   {
     id: 'cursor',
     name: 'Cursor',
-    cmd: `mkdir -p .cursor/rules && curl -fsSL ${SKILL_URL} -o .cursor/rules/html-docs.md`,
-    note: 'Loaded as a project rule.',
+    cmd: DIRECT_SKILL_INSTALL,
+    note: 'The installer detects Cursor and adds the full skill as an agent rule.',
   },
   {
     id: 'openclaw',
@@ -239,55 +244,123 @@ Full API reference anytime: curl https://www.html-docs.com/api/v1`
 
 /* ── Prompts ─────────────────────────────────────────────────────── */
 
-const DOC_PROMPTS = [
-  {
-    title: 'Implementation notes',
-    desc: 'A living doc the agent updates as it works — design decisions, tradeoffs, open questions. You follow along and comment in real time.',
-    prompt: `Implement <SPEC>. As you work, keep a running notes doc on HTML Docs that captures anything I should know — design decisions, deviations from the spec, tradeoffs, and open questions. Create it once, then update it as you go so I can follow along live and comment.`,
-    badge: 'Popular — going viral on X right now',
-  },
-  {
-    title: 'Product requirements doc',
-    desc: 'Point your agent at a codebase and get a full PRD — personas, user stories, journeys.',
-    prompt: `Reverse-engineer a product requirements document from this codebase — personas, features as user stories, journeys — and publish it to HTML Docs.`,
-  },
-  {
-    title: 'Research report',
-    desc: 'Deep-dive research on any topic, published as a shareable report with diagrams and citations.',
-    prompt: `Research [TOPIC] in depth and publish a comprehensive report to HTML Docs — include key findings, analysis, CSS diagrams where helpful, and a summary of implications.`,
-  },
-  {
-    title: 'Design review',
-    desc: 'Get a web page design, then steer it with comments instead of re-prompting from scratch.',
-    prompt: `Design a landing page for [X] and publish it to HTML Docs. I'll review the design with comments — then read my comments and revise the page from them.`,
-  },
-]
+type ExplanationOutput = 'combo' | 'document' | 'video' | 'course'
+type PromptAgent = 'codex' | 'claude-code'
 
-const WEBSITE_PROMPTS = [
+const EXPLANATION_WORKFLOWS: Record<
+  ExplanationOutput,
   {
-    title: 'Live dashboard',
-    desc: 'A real-time dashboard that fetches live data via the built-in CORS proxy.',
-    prompt: `Build a live dashboard that tracks [SUBJECT] and publish it as a website on HTML Docs with the slug [SLUG]. Use the HTML Docs proxy at /api/proxy?url= for any external API calls that would otherwise be blocked by CORS.`,
-    badge: 'Includes live data via CORS proxy',
+    eyebrow: string
+    title: string
+    shortTitle: string
+    description: string
+    outputs: string[]
+    prompt: string
+  }
+> = {
+  combo: {
+    eyebrow: 'Recommended',
+    title: 'Document + explanatory video',
+    shortTitle: 'Doc + video',
+    description:
+      'The document becomes the detailed reference. The narrated HTML video teaches the core mental model with diagrams, captions, and exact cue synchronization.',
+    outputs: [
+      'A polished, source-grounded HTML document',
+      'A narrated, captioned HTML video embedded in the document',
+      'Private review links for the document, player, and Guided Studio',
+    ],
+    prompt: `Use the html-docs skill to turn [SOURCE — a folder, document, URL, PDF, or topic] into the clearest possible explanation for [AUDIENCE].
+
+Create the best document + video combination:
+1. Build a polished HTML document as the detailed reference. Organize it around the learner's questions, use explanatory diagrams, cite the source evidence, and make it responsive.
+2. Create a narrated HTML video that teaches the core mental model visually instead of reading the page aloud. Use a warm-teacher voice, semantic captions, and clear build/develop/settle animation.
+3. Keep every spoken phrase synchronized to the exact diagram, label, or transition it explains. Do not let a visual land before its narration cue.
+4. Embed the live video in the document with an MP4 fallback.
+5. Run the video audit and visual review, then publish everything as a private HTML Docs preview.
+
+Work through the full workflow automatically. Return the document link, video link, and Guided Studio link when it is ready.`,
   },
-  {
-    title: 'Landing page',
-    desc: 'A complete marketing or product landing page, instantly hosted.',
-    prompt: `Build a landing page for [PRODUCT] and publish it as a website on HTML Docs. Make it polished and production-ready — hero section, features, social proof, and a CTA. Use the slug [SLUG].`,
+  document: {
+    eyebrow: 'Deep reference',
+    title: 'Interactive explanation document',
+    shortTitle: 'Document',
+    description:
+      'Best when readers need detail, citations, comparison tables, diagrams, and something they can scan or return to later.',
+    outputs: [
+      'Responsive HTML document',
+      'Source-grounded diagrams and citations',
+      'Private review link with comment-driven iteration',
+    ],
+    prompt: `Use the html-docs skill to explain [SOURCE OR TOPIC] to [AUDIENCE].
+
+Create a polished, responsive HTML document that teaches the subject rather than merely summarizing it. Start with the central mental model, use diagrams and worked examples where they improve understanding, preserve source evidence for substantive claims, and end with a concise practical checklist.
+
+Publish it as a private HTML Docs preview and give me the review link. Work automatically and use your judgment about structure and visual design.`,
   },
-  {
-    title: 'Interactive tool',
-    desc: 'A calculator, converter, quiz, or any interactive single-page app.',
-    prompt: `Build an interactive [TOOL TYPE] and publish it as a website on HTML Docs with the slug [SLUG]. Make it self-contained HTML with inline CSS and JS — no external dependencies.`,
+  video: {
+    eyebrow: 'Visual teaching',
+    title: 'Narrated HTML explainer video',
+    shortTitle: 'Video',
+    description:
+      'Best when the mechanism is easier to understand through progressive diagrams, motion, narration, and active-word captions.',
+    outputs: [
+      'Deterministic HTML-authored composition',
+      'Narration, captions, transcript, and chapters',
+      'Live player, Guided Studio, and MP4 fallback',
+    ],
+    prompt: `Use the html-docs skill to create a narrated HTML explainer video about [SOURCE OR TOPIC] for [AUDIENCE].
+
+Teach one cumulative mental model. Write a locked explanatory script, then design every scene around the exact spoken cues. Use multiple framing systems, real explanatory diagrams, semantic captions, and build/develop/settle motion. Every spoken word must belong to one cue and every cue must own the visual target being discussed.
+
+Use the warm-teacher voice unless the material calls for gentle-guide or precise-engineer. Run synchronization, caption, deterministic-render, and visual-quality audits. Publish a private preview and return the live player and Guided Studio links.`,
   },
-  {
-    title: 'Portfolio / showcase',
-    desc: 'A personal portfolio, project showcase, or resume site.',
-    prompt: `Build a portfolio website showcasing [PROJECTS/WORK] and publish it on HTML Docs with the slug [SLUG]. Clean design, responsive, and ready to share.`,
+  course: {
+    eyebrow: 'For larger material',
+    title: 'Learning site with lesson videos',
+    shortTitle: 'Course',
+    description:
+      'Best for a codebase, handbook, long PDF, or collection of source material that should become a structured course.',
+    outputs: [
+      'Course homepage and ordered lesson documents',
+      'One explanatory HTML video per lesson',
+      'Transcripts, checks, sources, and learner progress',
+    ],
+    prompt: `Use the html-docs skill to turn [SOURCE — folder, codebase, documents, URLs, or PDFs] into a private source-grounded course for [AUDIENCE].
+
+Reorganize the material into the clearest learning sequence instead of following source order. Create rich lesson pages, one narrated and captioned HTML explainer video per lesson, grounded knowledge checks, transcripts, source references, and a responsive course homepage.
+
+For every video, lock the narration first and derive scenes, cue ownership, captions, and timing from the final word track. Use clear explanatory diagrams and build/develop/settle motion. Audit every lesson and create a private preview only—do not publish publicly.
+
+Work automatically without intermediate approval gates. Return the course preview and Guided Studio links when complete.`,
   },
-]
+}
+
+const OUTPUT_ICONS = {
+  combo: Layers3,
+  document: BookOpen,
+  video: Video,
+  course: GraduationCap,
+} satisfies Record<ExplanationOutput, typeof BookOpen>
 
 /* ── Components ──────────────────────────────────────────────────── */
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const copied = document.execCommand('copy')
+    textarea.remove()
+    if (!copied) throw new Error('Clipboard copy was unavailable.')
+  }
+}
 
 function CopyButton({
   text,
@@ -304,7 +377,7 @@ function CopyButton({
       type="button"
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(text)
+          await copyText(text)
           setCopied(true)
           setTimeout(() => setCopied(false), 2000)
         } catch {}
@@ -433,9 +506,12 @@ const NAV_LINK_ACTIVE =
 /* ── Page ─────────────────────────────────────────────────────────── */
 
 export function AgentsContent() {
-  const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState<'documents' | 'websites'>('documents')
   const [activeAgent, setActiveAgent] = useState('claude-code')
+  const [promptAgent, setPromptAgent] = useState<PromptAgent>('codex')
+  const [explanationOutput, setExplanationOutput] =
+    useState<ExplanationOutput>('combo')
+  const workflow = EXPLANATION_WORKFLOWS[explanationOutput]
+  const WorkflowIcon = OUTPUT_ICONS[explanationOutput]
 
   return (
     <main className="min-h-screen bg-background">
@@ -459,43 +535,93 @@ export function AgentsContent() {
 
       {/* Hero */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
-        <div className="mx-auto max-w-[920px] px-6 py-16 sm:px-8">
-          <p className="eyebrow mb-3">For agents</p>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-            Give your agent the power to{' '}
-            <span className="text-accent">publish to the web</span>.
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-            One skill file. Your agent can publish documents, host live websites,
-            and iterate on both with you through comments. Works with Claude Code,
-            Codex, Cursor, and any agent that can run commands.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a
-              href="#install"
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
-            >
-              Install the skill <ArrowRight className="size-4" />
-            </a>
-            <a
-              href="#use-it"
-              className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              See example prompts
-            </a>
-            <a
-              href="#collaboration"
-              className="inline-flex items-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              Agent + human workflows
-            </a>
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-center lg:py-20">
+          <div className="min-w-0">
+            <p className="eyebrow mb-3">HTML Docs skill for agents</p>
+            <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl lg:text-[3.5rem] lg:leading-[1.02]">
+              Turn complex material into an explanation people{' '}
+              <span className="relative whitespace-nowrap">
+                understand
+                <span className="absolute inset-x-0 -bottom-1 -z-10 h-3 rotate-[-1deg] bg-citron-mark/70" />
+              </span>
+              .
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Install one skill, then ask Codex or Claude Code for a responsive
+              document, a narrated HTML video, or the best combination of both.
+              The agent authors, audits, renders, and publishes the private preview.
+            </p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <a
+                href="#install"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+              >
+                Install the skill <ArrowRight className="size-4" />
+              </a>
+              <a
+                href="#use-it"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                Copy your first prompt
+              </a>
+            </div>
+            <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+              <Check
+                className="size-3.5"
+                style={{ color: 'var(--callout-green)' }}
+              />
+              Private by default · no storyboard approval loop · live HTML + MP4
+            </p>
+          </div>
+
+          <div
+            className="min-w-0 rounded-3xl border bg-card p-4 shadow-[0_20px_70px_rgba(21,21,19,0.08)] sm:p-5"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                Best explanation stack
+              </span>
+              <span className="rounded-full bg-citron-wash px-2.5 py-1 text-[10px] font-bold text-foreground">
+                Agent-built
+              </span>
+            </div>
+            <div className="rounded-2xl bg-foreground p-4 text-background">
+              <div className="flex items-center gap-2 text-xs text-background/60">
+                <Bot className="size-4 text-citron-mark" />
+                Codex / Claude Code
+              </div>
+              <p className="mt-3 font-serif text-xl font-semibold leading-tight">
+                “Explain the system so a new engineer can reason about it.”
+              </p>
+              <div className="mt-4 h-px bg-background/10" />
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-background/[0.08] p-3">
+                  <BookOpen className="size-4 text-citron-mark" />
+                  <p className="mt-2 text-xs font-semibold">Rich document</p>
+                  <p className="mt-0.5 text-[10px] leading-relaxed text-background/55">
+                    Detail, evidence, diagrams
+                  </p>
+                </div>
+                <div className="rounded-xl bg-background/[0.08] p-3">
+                  <PlayCircle className="size-4 text-citron-mark" />
+                  <p className="mt-2 text-xs font-semibold">HTML video</p>
+                  <p className="mt-0.5 text-[10px] leading-relaxed text-background/55">
+                    Voice, motion, captions
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2.5 text-[11px]">
+              <span className="text-muted-foreground">One private learning page</span>
+              <span className="text-right font-semibold">Review → refine → share</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-[920px] px-6 sm:px-8">
+      <div className="mx-auto max-w-6xl px-6 sm:px-8">
 
         {/* ── 1. INSTALL ──────────────────────────────────────────── */}
         <section id="install" className="scroll-mt-20 py-10">
@@ -522,6 +648,28 @@ export function AgentsContent() {
             </div>
 
             <CommandBlock command={INSTALL_ONE_LINER} filename="your project" />
+
+            <div
+              className="mt-4 flex flex-col gap-3 rounded-xl border bg-citron-wash/45 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+              style={{
+                borderColor:
+                  'color-mix(in srgb, var(--citron-mark) 55%, transparent)',
+              }}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold">After installation</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  Open a new Codex task or Claude Code session and say:
+                  “Use the html-docs skill to explain…”
+                </p>
+              </div>
+              <a
+                href="#use-it"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-xs font-semibold text-background"
+              >
+                Choose a prompt <ArrowRight className="size-3.5" />
+              </a>
+            </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5">
               <span className="text-[11.5px] font-semibold text-muted-foreground">
@@ -619,112 +767,146 @@ export function AgentsContent() {
           <SectionHead
             id="use-it"
             num="2"
-            title="Use it"
-            sub="Copy a prompt, swap in your subject. Each one publishes something live."
+            title="Tell your agent what to make"
+            sub="Choose the output, replace the bracketed source and audience, then paste the prompt into Codex or Claude Code."
           />
 
-          {/* Tab switcher */}
-          <div
-            className="mb-6 inline-flex rounded-lg border p-1"
-            style={{ borderColor: 'var(--border)', background: 'var(--muted)' }}
-          >
-            {(['documents', 'websites'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={`rounded-md px-4 py-2 text-sm font-semibold transition-colors ${
-                  activeTab === tab
-                    ? 'bg-card text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {tab === 'documents' ? 'Publish a document' : 'Publish a website'}
-              </button>
-            ))}
+          <div className="mb-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {(Object.keys(EXPLANATION_WORKFLOWS) as ExplanationOutput[]).map((output) => {
+              const item = EXPLANATION_WORKFLOWS[output]
+              const Icon = OUTPUT_ICONS[output]
+              const selected = explanationOutput === output
+              return (
+                <button
+                  key={output}
+                  type="button"
+                  onClick={() => setExplanationOutput(output)}
+                  className={`min-w-0 rounded-xl border p-3 text-left transition-all sm:p-4 ${
+                    selected
+                      ? 'border-foreground bg-foreground text-background shadow-sm'
+                      : 'bg-card text-foreground hover:border-foreground/30'
+                  }`}
+                  style={!selected ? { borderColor: 'var(--border)' } : undefined}
+                >
+                  <Icon className={`size-4 ${selected ? 'text-citron-mark' : 'text-muted-foreground'}`} />
+                  <span className="mt-2 block truncate text-xs font-semibold sm:text-sm">
+                    {item.shortTitle}
+                  </span>
+                  <span className={`mt-0.5 hidden text-[10px] sm:block ${selected ? 'text-background/55' : 'text-muted-foreground'}`}>
+                    {item.eyebrow}
+                  </span>
+                </button>
+              )
+            })}
           </div>
 
-          {/* Document prompts */}
-          {activeTab === 'documents' && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {DOC_PROMPTS.map((p) => (
-                <div
-                  key={p.title}
-                  className="flex flex-col rounded-2xl border bg-card p-5 shadow-sm"
-                  style={{ borderColor: 'var(--border)' }}
-                >
-                  {p.badge && (
-                    <span className="mb-2 inline-block self-start rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                      {p.badge}
-                    </span>
-                  )}
-                  <h3 className="font-serif text-[15.5px] font-semibold">{p.title}</h3>
-                  <p className="mt-0.5 mb-3 text-[12.5px] text-muted-foreground">{p.desc}</p>
-                  <PromptCard prompt={p.prompt} />
+          <div
+            className="overflow-hidden rounded-2xl border bg-card shadow-sm"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div className="grid min-w-0 lg:grid-cols-[280px_minmax(0,1fr)]">
+              <aside
+                className="border-b bg-muted/55 p-5 sm:p-6 lg:border-r lg:border-b-0"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div className="flex size-10 items-center justify-center rounded-xl bg-foreground text-background">
+                  <WorkflowIcon className="size-5 text-citron-mark" />
                 </div>
-              ))}
-            </div>
-          )}
-
-          {/* Website prompts */}
-          {activeTab === 'websites' && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {WEBSITE_PROMPTS.map((p) => (
-                <div
-                  key={p.title}
-                  className="flex flex-col rounded-2xl border bg-card p-5 shadow-sm"
-                  style={{ borderColor: 'var(--border)' }}
-                >
-                  {p.badge && (
-                    <span className="mb-2 inline-block self-start rounded-full bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                      {p.badge}
-                    </span>
-                  )}
-                  <h3 className="font-serif text-[15.5px] font-semibold">{p.title}</h3>
-                  <p className="mt-0.5 mb-3 text-[12.5px] text-muted-foreground">{p.desc}</p>
-                  <PromptCard prompt={p.prompt} />
+                <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                  {workflow.eyebrow}
+                </p>
+                <h3 className="mt-1 font-serif text-xl font-semibold leading-tight">
+                  {workflow.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {workflow.description}
+                </p>
+                <div className="mt-5 space-y-2.5">
+                  {workflow.outputs.map((output) => (
+                    <div key={output} className="flex gap-2 text-[11px] leading-relaxed">
+                      <Check
+                        className="mt-0.5 size-3.5 shrink-0"
+                        style={{ color: 'var(--callout-green)' }}
+                      />
+                      <span>{output}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
+              </aside>
 
-          {/* Live examples */}
-          <div className="mt-6">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Built with these prompts
-            </p>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {[
-                {
-                  h: 'Live stock dashboard',
-                  d: 'Real-time data via the CORS proxy, Chart.js sparklines, auto-refresh.',
-                  link: 'https://www.html-docs.com/site/semi-dashboard-live',
-                },
-                {
-                  h: 'Pomodoro timer',
-                  d: 'Focus timer with Web Audio, YouTube & Spotify embeds, localStorage stats.',
-                  link: 'https://www.html-docs.com/site/pomodoro',
-                },
-                {
-                  h: 'Morning newspaper',
-                  d: 'Broadsheet layout with live news, multi-column, real market data.',
-                  link: 'https://www.html-docs.com/site/daily-dispatch',
-                },
-              ].map((ex) => (
-                <a
-                  key={ex.h}
-                  href={ex.link}
-                  className="group flex flex-col rounded-2xl border bg-card p-4 shadow-sm transition-colors hover:border-accent/40"
-                  style={{ borderColor: 'var(--border)' }}
+              <div className="min-w-0 p-4 sm:p-6">
+                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold">Where are you prompting?</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Open the agent in the folder containing your source.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 rounded-lg bg-muted p-1">
+                    {([
+                      ['codex', 'Codex'],
+                      ['claude-code', 'Claude Code'],
+                    ] as const).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setPromptAgent(id)}
+                        className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors ${
+                          promptAgent === id
+                            ? 'bg-card text-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  className="mb-3 rounded-xl border bg-citron-wash/45 px-3.5 py-3 text-xs leading-relaxed"
+                  style={{
+                    borderColor:
+                      'color-mix(in srgb, var(--citron-mark) 55%, transparent)',
+                  }}
                 >
-                  <h4 className="font-serif text-[14px] font-semibold group-hover:text-accent-deep">{ex.h}</h4>
-                  <p className="mt-0.5 flex-1 text-[12px] text-muted-foreground">{ex.d}</p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-accent-deep">
-                    See it live <ExternalLink className="size-3" />
-                  </span>
-                </a>
-              ))}
+                  <span className="font-semibold">
+                    {promptAgent === 'codex' ? 'In Codex:' : 'In Claude Code:'}
+                  </span>{' '}
+                  {promptAgent === 'codex'
+                    ? 'start a new task for your project and paste the prompt below. Saying “use the html-docs skill” activates the installed workflow.'
+                    : 'run Claude Code from the source folder and paste the prompt below. It will discover the installed html-docs skill automatically.'}
+                </div>
+
+                <PromptCard
+                  prompt={workflow.prompt}
+                  label={`Paste into ${promptAgent === 'codex' ? 'Codex' : 'Claude Code'}`}
+                  accent="var(--citron-mark)"
+                />
+              </div>
             </div>
+          </div>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {[
+              ['1', 'Point at the source', 'A folder, codebase, URL, PDF, document, or pasted topic.'],
+              ['2', 'Paste one prompt', 'The agent plans, authors, narrates, audits, and renders.'],
+              ['3', 'Review private links', 'Open the document, live player, or Guided Studio and iterate.'],
+            ].map(([number, title, text]) => (
+              <div
+                key={number}
+                className="rounded-xl border bg-card p-4"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background">
+                  {number}
+                </span>
+                <p className="mt-3 text-sm font-semibold">{title}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  {text}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -962,10 +1144,11 @@ export function AgentsContent() {
             style={{ borderColor: 'var(--border)' }}
           >
             <h2 className="font-serif text-2xl font-semibold">
-              Install it once. Your agent publishes forever.
+              Install it once. Explain anything.
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              One skill file. Documents and websites. No deploy step, no infra.
+              Responsive documents, narrated HTML videos, and complete learning
+              sites—authored by Codex or Claude Code.
             </p>
             <a
               href="#install"
@@ -1012,10 +1195,12 @@ function WorkflowCard({
         <span className="text-[11px] text-muted-foreground">Prompt ready to paste</span>
         <button
           type="button"
-          onClick={() => {
-            navigator.clipboard.writeText(prompt)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
+          onClick={async () => {
+            try {
+              await copyText(prompt)
+              setCopied(true)
+              setTimeout(() => setCopied(false), 2000)
+            } catch {}
           }}
           className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/10"
         >

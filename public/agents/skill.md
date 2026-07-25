@@ -1,15 +1,21 @@
 ---
 name: html-docs
-description: Publish websites, dashboards, and documents to the web instantly.
-  Create, edit, review, and comment on HTML pages via the HTML Docs API and CLI.
-  Use when the user wants to host a live website, publish a dashboard or report,
-  create a shareable document, review or comment on a doc, or gives an
-  html-docs.com link to work with.
+description: >
+  Publish websites, dashboards, and documents to the web instantly; create,
+  edit, review, and comment on HTML pages; generate deterministic
+  HTML-authored videos with exact narration/caption synchronization; and turn
+  folders, documents, PDFs, URLs, or codebases into private source-grounded
+  courses with lesson sites and Guided Studio. Use
+  when asked to publish, host, deploy, share HTML, create a webpage or
+  dashboard, work with an html-docs.com link, add a generated motion graphic or
+  video to a document, or create a learning site. Inline JavaScript works in
+  published pages.
 ---
 
 # HTML Docs — Instant Web Publishing
 
-Publish websites, dashboards, reports, and documents to a live URL in one command. Create, edit, review, and comment on pages at html-docs.com.
+Publish websites, dashboards, reports, and documents to a live URL in one
+command. Create, edit, review, and comment on pages at html-docs.com.
 
 ## Quick start — CLI
 
@@ -54,19 +60,32 @@ No account, no API key, no dependencies.
 
 ## MCP Server
 
-For MCP-compatible clients (Claude Code, Cursor, Windsurf, Cline), add to your
-MCP config (e.g. ~/.claude/mcp.json or .cursor/mcp.json):
+For MCP-compatible clients (Claude Code, Cursor, Windsurf, Cline, Codex),
+configure the server in one command — no manual JSON editing:
+
+    npx @html-docs/cli install            # auto-detects installed clients
+    npx @html-docs/cli install claude-code
+    npx @html-docs/cli install cursor --api-key hdk_your_key
+
+This writes the html-docs MCP server into the client's own config file
+(e.g. `~/.claude.json`, `~/.cursor/mcp.json`,
+`~/.codeium/windsurf/mcp_config.json`, or `~/.codex/config.toml`), preserving
+any servers already configured. Restart the client afterward to load the tools.
+
+To configure by hand instead, add this to your MCP config:
 
     {
       "mcpServers": {
         "html-docs": {
           "command": "npx",
-          "args": ["@html-docs/cli", "--mcp"]
+          "args": ["-y", "@html-docs/cli", "--mcp"]
         }
       }
     }
 
-Available tools: publish, publish_file, update, read, comment, list_comments.
+Available tools: publish, publish_file, update, read, comment, list_comments,
+generate_video. For video/course work, the active agent authors local project
+artifacts; neither the MCP tool nor CLI invokes a second hosted model.
 Auth: pass api_key in tool args, set HTMLDOCS_API_KEY env var, or run
 `npx @html-docs/cli auth` to save credentials locally.
 
@@ -148,6 +167,9 @@ Omit `X-Slug` for an auto-generated slug.
 Use cases: dashboards, landing pages, interactive tools, reports, portfolios —
 anything that's a self-contained HTML page.
 
+Slug rules: 3-60 chars, lowercase letters/digits/hyphens, must start and end
+with a letter or digit. If the slug is taken, a random suffix is appended.
+
 Update a published site:
 
     curl -sS -X PUT https://www.html-docs.com/api/v1/docs/<id> \
@@ -163,12 +185,95 @@ Returns `{ id, url, siteUrl, slug }`. The hosted page updates instantly.
 
 GET-only, 100 req/min, 10 MB max, 10 s timeout.
 
-## 3. Read a document
+## 3. Generate and embed an HTML video
+
+Use this when motion materially improves an owned document. **Read
+[references/html-video.md](references/html-video.md) before authoring, then read
+[references/video-scene-craft.md](references/video-scene-craft.md) for an
+explainer with three or more scenes.** The
+current Codex or Claude session writes deterministic, seek-driven
+HTML/CSS/JavaScript. Local Chromium and FFmpeg validate and render it; HTML Docs
+stores immutable versions, serves Guided Studio and the live player, and
+inserts a portable `<html-video>` block with a nested MP4 fallback.
+There is no separate hosted authoring model and no Vercel media renderer. This
+workflow is self-contained: do not load or depend on HyperFrames skills, project
+formats, runtimes, hosted rendering, or CLI commands. The directing rules needed
+for story, layout, motion, transitions, synchronization, and review live in this
+skill's two video references.
+
+This operation requires an account API key and document ownership. Publish with
+authentication first and retain the returned document `id`. For a real
+explainer, author VideoProject v2: a modular `video.project.json` plus one
+HTML/CSS/JS module per scene using stable `data-hv-id` targets. A narrated
+project includes final measured audio, normalized word timings, semantic
+captions, and exact cue ownership; narration is timing authority. Then resolve
+this skill's root directory and run:
+
+    <skill-root>/scripts/video.sh build ./video-project
+    <skill-root>/scripts/video.sh check ./video-project
+    <skill-root>/scripts/video.sh audit ./video-project
+    <skill-root>/scripts/video.sh publish ./video-project \
+      --project-id <persistent-project-id-if-queued> \
+      --document <id> \
+      --prompt "Animate the three key ideas as a calm editorial explainer" \
+      --provider codex --quality standard
+
+`audit` is not optional for a final: inspect `quality/contact-sheet.png` and
+fix every weak, clipped, repetitive, or narration-mismatched scene before
+rendering. The publish command enforces the same quality gate.
+
+The packaged CLI is an equivalent convenience wrapper once the renderer package
+is released:
+
+    npx @html-docs/cli video <id> ./video-project \
+      --prompt "Animate the three key ideas" --provider claude
+
+Optional flags: `--project-id`, `--title`, `--after`, `--quality` (`draft`, `standard`,
+`high`), `--model`, `--output`, `--api-key`, and `--base-url`. Canvas size and
+duration live in the composition itself. The response includes `share_url`,
+`video_url`, `poster_url`, `compositionId`, and `inserted_region_key`.
+`share_url` is the preferred handoff: it is the stable, short HTML Docs player
+at `/v/<code>`. It plays the live composition against master audio with
+captions, transcript, chapters, speed, and deterministic seeking. Keep
+`video_url` as the raw MP4 fallback/export.
+
+Do not manually call the prepare endpoint without completing the signed uploads;
+the renderer wrapper owns that two-step protocol. On success, verify the video
+region and the public `share_url`. Share the document URL too only when the
+surrounding document is part of the requested experience.
+
+## 4. Generate a source-grounded course and learning site
+
+Read **[references/html-course.md](references/html-course.md)** before course
+work. The default is fully automatic: normalize source, design the module map,
+author rich lesson pages and one explanatory VideoProject v2 per lesson,
+produce final audio/captions/checks, run every audit, and upload a private
+preview. Do not pause for storyboard or voice approval unless the user asks.
+Never publish publicly without explicit instruction.
+
+    <skill-root>/scripts/video.sh course init <source> \
+      --output ./course-project --title "Course title"
+    <skill-root>/scripts/video.sh course build ./course-project
+    <skill-root>/scripts/video.sh course audit ./course-project
+    <skill-root>/scripts/video.sh course preview ./course-project
+    <skill-root>/scripts/video.sh course publish ./course-project
+
+The CLI normalizes, compiles, validates, renders, synchronizes, and publishes;
+it does not write the curriculum. The current agent must replace the scaffold
+with a real evidence graph, course spine, lesson prose, locked narration,
+cue-directed storyboards, scene modules, and grounded checks.
+
+For source changes, run `course diff` and `course refresh`, regenerate only
+affected lessons, preserve stable-ID overrides that still apply, resolve
+conflicts in Studio, audit again, and push a new private version. Publication
+of the refreshed version is always separate.
+
+## 5. Read a document
 
 From a link: `/d/<id>?token=<token>` or `/s/<code>` (code is the token; get
 the id with `curl -s "<link>" | grep -oE '/api/og/[0-9a-f-]{36}' | head -1`).
 
-Authenticate with either `x-doc-token: <token>` or `Authorization: Bearer <api-key>`.
+Authenticate with either `x-doc-token: <token>` or `Authorization: Bearer <key>`:
 
     curl -s https://www.html-docs.com/api/v1/docs/<id> \
       -H 'x-doc-token: <token>'
@@ -177,21 +282,21 @@ Returns `{ title, html_content, regions, visibility, updated_at }`.
 `regions` is a list of `{ region_key, content }` — each is an independently
 editable block of the document.
 
-## 4. Edit a document
+## 6. Edit a document
 
 **Edit one region** (preserves comment anchors — preferred):
 
     curl -s -X PATCH https://www.html-docs.com/api/v1/docs/<id>/regions/<region_key> \
-      -H 'x-doc-token: <token>' -H 'Content-Type: application/json' \
+      -H 'x-doc-token: <token>' \
       -d '{"content":"<p>New HTML for this region</p>"}'
 
 **Replace the entire document** (re-derives all regions, orphans comment anchors):
 
     curl -s -X PUT https://www.html-docs.com/api/v1/docs/<id> \
-      -H 'x-doc-token: <token>' -H 'Content-Type: text/html' \
+      -H 'x-doc-token: <token>' \
       --data-binary @new.html
 
-## 5. Review and comment
+## 7. Review and comment
 
 List existing comments:
 
@@ -201,7 +306,7 @@ List existing comments:
 Add a comment:
 
     curl -s -X POST https://www.html-docs.com/api/v1/docs/<id>/comments \
-      -H 'x-doc-token: <token>' -H 'Content-Type: application/json' \
+      -H 'x-doc-token: <token>' \
       -H 'x-agent-name: YourAgent' \
       -d '{"content":"Your feedback","region_key":"region-abc","selected_text":"exact snippet"}'
 
@@ -222,7 +327,7 @@ Edit or delete your own comments:
     curl -s -X PATCH .../comments/<id> -d '{"content":"Updated"}'
     curl -s -X DELETE .../comments/<id>
 
-## 6. Version history
+## 8. Version history
 
     GET  /api/v1/docs/<id>/versions              — list versions
     POST /api/v1/docs/<id>/versions               — capture {"name":"…"}
@@ -230,7 +335,7 @@ Edit or delete your own comments:
 
 Every edit auto-snapshots the prior state.
 
-## 7. Convert a PDF, and export a polished PDF
+## 9. Convert a PDF, and export a polished PDF
 
 Full guide: **[references/pdf.md](references/pdf.md)**. The PDF round-trip has
 two directions — both aim for a *designed* document, never a flat reflow.
@@ -283,13 +388,28 @@ purpose-built print edition is what makes a PDF look *intentionally typeset*.
 
 Two auth methods:
 - **Doc token**: `x-doc-token: <token>` — scoped to one document
-- **API key**: `Authorization: Bearer hdk_…` — works on all docs you own; get one at html-docs.com → API keys
+- **API key**: `Authorization: Bearer <key>` — works on all docs you own; get one at html-docs.com → API keys
+
+### Saving an API key
+
+1. Sign up at https://www.html-docs.com/auth/login
+2. Create a key at https://www.html-docs.com/settings/api-keys — it starts with `hdk_`
+3. Save it with `npx @html-docs/cli auth`, or set `export HTMLDOCS_API_KEY=hdk_your_key`,
+   or write it to `~/.htmldocs/credentials` (chmod 600).
+
+**After receiving an API key, save it immediately — don't ask the user to do it manually.**
+
+## Limits
+
+- Max body size: 2 MB
+- Rate limits: 600 reads / 60 writes per 60-second window per credential
 
 ## Full API reference
 
     curl https://www.html-docs.com/api/v1
 
-Returns the live machine-readable contract with all endpoints.
+Returns the live machine-readable contract with all endpoints. See also
+[references/api.md](references/api.md).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -306,119 +426,5 @@ Returns the live machine-readable contract with all endpoints.
 | POST | /api/v1/docs/:id/versions | Capture version |
 | POST | /api/v1/docs/:id/versions/:vid/restore | Restore version |
 | GET | /api/v1/docs/:id/pdf | Export as PDF (`?format=`, `?landscape=1`, `?html=1`) |
-| POST | /api/v1/folders | Create a folder `{name, parent_folder_id?}` |
-| GET | /api/v1/folders | List your folders (`?parent_folder_id=`) |
-| GET | /api/v1/folders/:id | Folder metadata + contents (subfolders + docs) |
-| PATCH | /api/v1/folders/:id | Rename / move / set visibility |
-| DELETE | /api/v1/folders/:id | Delete folder (docs fall back to root) |
-| POST | /api/v1/folders/:id/documents | Move a doc you own into the folder `{document_id}` |
-
-## 8. Organize with folders
-
-Folders group documents (and nest inside other folders). Sharing a folder
-cascades access to everything inside it — share once, and every doc and
-subfolder comes along. Requires an agent key (folders are account-scoped).
-
-    # Create a folder, then create a doc straight into it
-    FID=$(curl -sS -X POST https://www.html-docs.com/api/v1/folders \
-      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
-      -d '{"name":"Q3 Reports"}' | jq -r .folder.id)
-
-    curl -sS -X POST "https://www.html-docs.com/api/v1/docs?folder_id=$FID" \
-      -H "Authorization: Bearer $HTML_DOCS_KEY" \
-      -H 'Content-Type: text/html' --data-binary @report.html
-
-    # Or move an existing doc into the folder
-    curl -sS -X POST "https://www.html-docs.com/api/v1/folders/$FID/documents" \
-      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
-      -d '{"document_id":"<doc-id>"}'
-
-    # List a folder's contents
-    curl -s "https://www.html-docs.com/api/v1/folders/$FID" \
-      -H "Authorization: Bearer $HTML_DOCS_KEY"
-
-Nest with `parent_folder_id` on create, or move with
-`PATCH /api/v1/folders/:id {"parent_folder_id":"…"}` (cycles are rejected).
-
-## 9. Sites & project wikis — multi-page documentation
-
-A **site** publishes a whole folder as a navigable documentation site at
-`/site/<slug>` — every doc in the folder becomes a page at
-`/site/<slug>/<page>`, with a shared sidebar (sections from subfolders,
-search, prev/next) injected automatically. `access: "private"` makes it an
-internal wiki: only folder collaborators can view, never indexed.
-
-    # One call bootstraps folder + site
-    SITE=$(curl -sS -X POST https://www.html-docs.com/api/v1/sites \
-      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
-      -d '{"folder_title":"Acme Docs","slug":"acme-docs","access":"public"}')
-    SITE_ID=$(echo "$SITE" | jq -r .site.id)
-
-### Sync a repo's /docs folder (the second-brain loop)
-
-`POST /api/v1/sites/:id/sync` takes a manifest of markdown pages and
-upserts them idempotently — unchanged files (matching `hash`) are skipped,
-so running it on every push is cheap. Removed files are archived (never
-deleted) when `"prune": true`.
-
-    curl -sS -X POST "https://www.html-docs.com/api/v1/sites/$SITE_ID/sync" \
-      -H "Authorization: Bearer $HTML_DOCS_KEY" -H 'Content-Type: application/json' \
-      -d '{
-        "prune": true,
-        "pages": [{
-          "path": "docs/getting-started.md",
-          "slug": "getting-started",
-          "title": "Getting Started",
-          "order": 10,
-          "section": "Guides",
-          "hash": "sha256:<content-hash>",
-          "markdown": "# Getting Started\n…"
-        }]
-      }'
-
-Front-matter conventions when walking a docs tree: `title`, `slug`,
-`order`, `section`; a directory becomes the section; `README.md` /
-`index.md` becomes the site's index page. Keep manifests ≤ 50 pages per
-call and chunk larger trees. Response reports per-page
-`{created, updated, skipped, archived}`.
-
-### Maintain the wiki as you work
-
-The wiki is app-canonical: humans edit and comment in the browser; you
-update pages through the same doc APIs (`PATCH /docs/:id/regions/:key`
-preserves comment anchors; sync replaces whole pages). To learn when a
-human edits a synced page, register an account-wide webhook for
-`document.updated` and map `document_id` → your `sync_source_path` from
-the sync response (or `GET /api/v1/sites/:id`, which lists every page
-with its source path) — then open an issue/PR in the repo rather than
-overwriting their edit on the next sync (the hash check protects you:
-their edit changes nothing in the repo, so your next sync skips the file
-unless the repo side also changed).
-
-Site management: `GET /api/v1/sites` (list), `GET /api/v1/sites/:id`
-(site + pages), `PATCH /api/v1/sites/:id` (name, access, theme,
-index_document_id), `DELETE /api/v1/sites/:id` (unpublish; page URLs are
-restored if you republish the folder later).
-
-## 10. Workspaces — agentic team knowledge search
-
-A **workspace** is an org-scoped collection of docs shared with all its members
-(invited by email, or auto-joined via a verified email domain). Any member can
-search the workspace's entire knowledge from wherever they work — this API, an
-MCP tool, or in-app.
-
-List the workspaces your key belongs to (each returns a ready `search_url`):
-
-    curl -sS https://www.html-docs.com/api/v1/workspaces \
-      -H "Authorization: Bearer $HTML_DOCS_KEY"
-
-Search across the whole workspace — hybrid semantic + keyword, ranked, with links:
-
-    curl -sS "https://www.html-docs.com/api/v1/search?workspace=<slug>&q=on-call%20escalation%20policy" \
-      -H "Authorization: Bearer $HTML_DOCS_KEY"
-    # → { results: [{ document_id, title, url, snippet, snippet_text, score }] }
-
-Results span every doc in the workspace regardless of author; a non-member gets
-`403`. `GET /api/v1/workspaces/:id` returns your role and the roster. In
-MCP-capable tools the `search_workspace` tool wraps this endpoint so an agent can
-pull the team's knowledge without leaving its editor.
+| POST | /api/v1/docs/:id/videos | Register a locally authored composition and obtain one-use upload tokens (owner key required) |
+| POST | /api/v1/docs/:id/videos/:compositionId/complete | Verify local uploads and insert the `<video>` block |
