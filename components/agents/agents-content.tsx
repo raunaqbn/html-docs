@@ -53,7 +53,7 @@ const INSTALL_AGENTS = [
   },
 ]
 
-const INSTALL_ONE_LINER = 'npx @html-docs/cli install'
+const INSTALL_ONE_LINER = DIRECT_SKILL_INSTALL
 
 const MCP_CONFIG = `{
   "mcpServers": {
@@ -686,9 +686,11 @@ export function AgentsContent() {
               ))}
             </div>
             <p className="mt-3 text-[11.5px] text-muted-foreground">
-              Add <code className="rounded bg-muted px-1 py-0.5 font-mono">--api-key &lt;key&gt;</code>{' '}
-              to publish to your own account, or run it without and authenticate later with{' '}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono">npx @html-docs/cli auth</code>.
+              Authenticate publishing separately with{' '}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono">
+                npx @html-docs/cli auth
+              </code>
+              . Voice-provider keys remain local to your machine.
             </p>
           </div>
 
