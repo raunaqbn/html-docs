@@ -1,9 +1,9 @@
 import { AgentsContent } from '@/components/agents/agents-content'
 
 export const metadata = {
-  title: 'For agents — HTML Docs',
+  title: 'HTML Docs skill for Codex and Claude Code',
   description:
-    'Add one skill to your coding agent — Claude Code, Codex, anything — and it can build, edit, and review HTML Docs pages for you, in a comment-driven loop.',
+    'Install the HTML Docs skill in Codex or Claude Code to create responsive documents, narrated HTML explainer videos, and source-grounded learning sites.',
   alternates: { canonical: '/agents' },
 }
 

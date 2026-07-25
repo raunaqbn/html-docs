@@ -112,7 +112,6 @@ Authenticated like every v1 endpoint (doc token or API key). Options:
 |---|---|---|
 | `format` | `letter` (default), `a4`, `legal` | page size |
 | `landscape` | `1` | landscape orientation |
-| `edition` | `print` | re-author the doc into a typeset **print edition** (cover, deliberate pagination, ink-on-paper type) before rendering, instead of printing the screen layout as-is. Runs an LLM pass, so it's slower; honored for `?html=1` too. |
 | `html` | `1` | return **print-ready HTML** instead of PDF bytes |
 
 Examples:
@@ -120,10 +119,6 @@ Examples:
     # Letter PDF
     curl 'https://www.html-docs.com/api/v1/docs/<id>/pdf' \
       -H 'x-doc-token: <token>' -o report.pdf
-
-    # Print edition — re-typeset for paper, then rendered to PDF
-    curl 'https://www.html-docs.com/api/v1/docs/<id>/pdf?edition=print' \
-      -H 'Authorization: Bearer <key>' -o print-edition.pdf
 
     # A4, landscape
     curl 'https://www.html-docs.com/api/v1/docs/<id>/pdf?format=a4&landscape=1' \

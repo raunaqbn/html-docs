@@ -1,6 +1,7 @@
 -- Source-grounded courses, immutable HTML-video projects, and Guided Studio.
 -- Additive and safe to run repeatedly. Application routes use the service
 -- role after explicit ownership checks; project source stays private.
+-- Prerequisite on a fresh database: run scripts/sql/html_video.sql first.
 
 create table if not exists courses (
   id uuid primary key default gen_random_uuid(),
