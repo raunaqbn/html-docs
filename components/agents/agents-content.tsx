@@ -77,9 +77,9 @@ const MODES: Array<{
     id: 'course',
     label: 'Complete course',
     icon: GraduationCap,
-    promise: 'A learning site with sequenced lessons, videos, checks, and sources.',
+    promise: 'An adaptive learning site with a learner mission, practice, feedback, and mastery evidence.',
     prompt:
-      'Use $html-docs to turn this codebase into a private course for new engineers. Create rich lesson pages, one explanatory video per lesson, transcripts, grounded checks, and a course homepage.',
+      'Use $html-docs to turn this codebase into a private course for new engineers. Define an observable learner finish line, preserve demonstrated mastery and misconceptions, then create vertical lesson slices with rich pages, explanatory videos, retrieval practice, transfer checks, feedback, transcripts, sources, and a course homepage.',
   },
   {
     id: 'auto',
@@ -115,14 +115,22 @@ const EXAMPLES = [
   },
 ]
 
+const LEARNING_SYSTEM = [
+  ['Learner contract', 'Purpose, starting point, constraints, and an observable finish line steer every lesson.'],
+  ['Evidence-state mastery', 'Introduced, practiced, demonstrated, and needs-review remain distinct—completion is not mastery.'],
+  ['Practice with feedback', 'Retrieval, guided work, transfer, and misconception-specific feedback make the material durable.'],
+  ['Course specification', 'Teaching decisions become dependency-aware vertical slices that can be reviewed end to end.'],
+] as const
+
 const PIPELINE = [
   ['01', 'Ground sources', 'Freeze files, URLs, papers, and evidence into a versioned manifest.'],
-  ['02', 'Design the teaching spine', 'Reorganize material around outcomes, confusion gaps, and one cumulative model.'],
-  ['03', 'Write for listening', 'Lock phrase-shaped narration with delivery direction and pronunciation entries.'],
-  ['04', 'Build explanatory scenes', 'Use architecture flows, causal chains, state machines, equations, and code walkthroughs.'],
-  ['05', 'Synchronize', 'One final word track owns cues, targets, captions, chapters, and scene boundaries.'],
-  ['06', 'Audit and refine', 'Inspect repeated seeks, cue contact sheets, captions, framing, and settled states.'],
-  ['07', 'Publish privately', 'Review the live document, Player, source evidence, and versions in Guided Studio.'],
+  ['02', 'Define the learner', 'Capture purpose, starting point, constraints, finish line, and demonstrated mastery.'],
+  ['03', 'Specify the course', 'Resolve teaching decisions and slice production into dependency-aware learner wins.'],
+  ['04', 'Write for listening', 'Lock phrase-shaped narration with delivery direction and pronunciation entries.'],
+  ['05', 'Build explanatory scenes', 'Use architecture flows, causal chains, state machines, equations, and code walkthroughs.'],
+  ['06', 'Synchronize', 'One final word track owns cues, targets, captions, chapters, and scene boundaries.'],
+  ['07', 'Practice and diagnose', 'Use retrieval, guided practice, transfer, and specific misconception feedback.'],
+  ['08', 'Audit and refine', 'Review craft and specification fidelity before publishing a private preview.'],
 ] as const
 
 function CopyButton({ value, light = false }: { value: string; light?: boolean }) {
@@ -272,6 +280,35 @@ export function AgentsContent() {
         </div>
       </section>
 
+      <section className="border-b bg-[#11130f] text-white">
+        <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-20">
+          <div className="grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:items-end">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
+                Courses that remember
+              </p>
+              <h2 className="mt-3 max-w-xl font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+                A learning system, not a video playlist.
+              </h2>
+              <p className="mt-4 max-w-xl leading-7 text-white/60">
+                The generated workspace preserves why the learner is here, what
+                they can actually demonstrate, where misconceptions remain, and
+                which lesson is the right next step.
+              </p>
+            </div>
+            <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2">
+              {LEARNING_SYSTEM.map(([title, body]) => (
+                <article key={title} className="bg-[#11130f] p-5">
+                  <div className="mb-4 size-2 rounded-full bg-[#d8ff45]" />
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-white/55">{body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="border-b">
         <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-20">
           <div className="max-w-3xl">
@@ -380,8 +417,9 @@ export function AgentsContent() {
               </h2>
               <p className="mt-4 max-w-lg leading-7 text-muted-foreground">
                 Rendering is only the last mile. The system earns its quality by
-                grounding claims, choosing the right visual grammar, writing for
-                listening, and making narration the timing authority.
+                grounding claims, adapting to demonstrated understanding,
+                choosing the right visual grammar, writing for listening, and
+                making narration the timing authority.
               </p>
               <div className="mt-7 rounded-2xl bg-[#11130f] p-6 text-white">
                 <AudioWaveform className="size-7 text-[#d8ff45]" />
