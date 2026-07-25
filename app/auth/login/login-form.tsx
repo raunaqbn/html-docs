@@ -6,10 +6,16 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { FileText, Loader2 } from 'lucide-react'
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
+import {
+  isTurnstileEnabled,
+  ManagedTurnstile,
+} from '@/components/auth/managed-turnstile'
 
 export function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaAttempt, setCaptchaAttempt] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const searchParams = useSearchParams()
@@ -17,6 +23,12 @@ export function LoginForm() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (isTurnstileEnabled && !captchaToken) {
+      setError('Please wait for the security check to finish.')
+      return
+    }
+
     setLoading(true)
     setError(null)
 
@@ -24,10 +36,15 @@ export function LoginForm() {
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
+      options: {
+        captchaToken: captchaToken ?? undefined,
+      },
     })
 
     if (error) {
       setError(error.message)
+      setCaptchaToken(null)
+      setCaptchaAttempt((attempt) => attempt + 1)
       setLoading(false)
     } else {
       // Full page navigation ensures the server sees the freshly-set
@@ -125,9 +142,15 @@ export function LoginForm() {
                 </div>
               )}
 
+              <ManagedTurnstile
+                key={captchaAttempt}
+                action="login"
+                onTokenChange={setCaptchaToken}
+              />
+
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (isTurnstileEnabled && !captchaToken)}
                 className="w-full py-3 px-4 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent-deep focus:outline-none focus:ring-2 focus:ring-citron-signal focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (

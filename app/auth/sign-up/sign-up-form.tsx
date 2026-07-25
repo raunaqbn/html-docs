@@ -6,11 +6,17 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { FileText, Loader2 } from 'lucide-react'
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button'
+import {
+  isTurnstileEnabled,
+  ManagedTurnstile,
+} from '@/components/auth/managed-turnstile'
 
 export function SignUpForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaAttempt, setCaptchaAttempt] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
@@ -19,6 +25,12 @@ export function SignUpForm() {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    if (isTurnstileEnabled && !captchaToken) {
+      setError('Please wait for the security check to finish.')
+      return
+    }
+
     setLoading(true)
     setError(null)
 
@@ -40,6 +52,7 @@ export function SignUpForm() {
       password,
       options: {
         emailRedirectTo: callbackUrl,
+        captchaToken: captchaToken ?? undefined,
         data: {
           display_name: displayName || email.split('@')[0],
         },
@@ -48,6 +61,8 @@ export function SignUpForm() {
 
     if (error) {
       setError(error.message)
+      setCaptchaToken(null)
+      setCaptchaAttempt((attempt) => attempt + 1)
       setLoading(false)
       return
     }
@@ -169,9 +184,15 @@ export function SignUpForm() {
                 </div>
               )}
 
+              <ManagedTurnstile
+                key={captchaAttempt}
+                action="signup"
+                onTokenChange={setCaptchaToken}
+              />
+
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (isTurnstileEnabled && !captchaToken)}
                 className="w-full py-3 px-4 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent-deep focus:outline-none focus:ring-2 focus:ring-citron-signal focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
               >
                 {loading ? (
