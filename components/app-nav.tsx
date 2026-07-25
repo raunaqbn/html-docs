@@ -17,6 +17,8 @@ const NAV_LINK =
   'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 hover:text-accent-deep'
 const NAV_LINK_ACTIVE =
   'hidden sm:inline-flex rounded-md px-2.5 py-1.5 text-sm font-medium text-foreground bg-accent-soft transition-colors'
+const SIGN_IN_LINK =
+  'inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep shadow-sm'
 
 export type AppNavKey =
   | 'create'
@@ -75,7 +77,7 @@ export function AppNav({ active }: { active?: AppNavKey }) {
               <UserMenu />
             </>
           ) : (
-            <Link href="/auth/login" className={NAV_LINK}>
+            <Link href="/auth/login" className={SIGN_IN_LINK}>
               Sign in
             </Link>
           )}
