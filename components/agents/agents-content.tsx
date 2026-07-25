@@ -93,27 +93,64 @@ const MODES: Array<{
 
 const EXAMPLES = [
   {
-    eyebrow: 'CODEBASE → COURSE',
-    title: 'How deterministic HTML video works',
-    body: 'Architecture, frame-time injection, audio ownership, captions, renderer recovery, and a guided project Studio.',
+    eyebrow: 'CODEBASE → VIDEO',
+    title: 'Guarding a velocity estimator',
+    body: 'A defensive-programming lesson turns invalid timestamps and non-finite inputs into a visual contract learners can remember.',
     media: '/showcase/code-course-loop.gif',
-    mode: 'Course · 6 lessons',
+    mode: 'Narrated explainer',
   },
   {
-    eyebrow: 'WEBSITE → DOCUMENT + VIDEO',
-    title: 'Inside the browser rendering pipeline',
-    body: 'The detailed page holds standards references. The video builds the pipeline one causal stage at a time.',
+    eyebrow: 'BRIEF → DOCUMENT + VIDEO',
+    title: 'From terminal to published',
+    body: 'The document preserves the launch brief and review context. The companion video teaches the workflow visually.',
     media: '/showcase/document-video-loop.gif',
     mode: 'Document + video',
   },
   {
-    eyebrow: 'RESEARCH → EXPLAINER',
-    title: 'How attention routes information',
-    body: 'Primary-source evidence becomes an equation build, token-routing diagram, transcript, and knowledge checks.',
+    eyebrow: 'TECHNICAL CONCEPT → VIDEO',
+    title: 'How two samples become velocity',
+    body: 'A formula becomes a concrete before-and-after model with narration, timed motion, captions, and a settled visual read.',
     media: '/showcase/math-explainer-loop.gif',
     mode: 'Video · captions on',
   },
 ]
+
+const USE_CASES = [
+  {
+    icon: Layers3,
+    when: 'One difficult idea needs to click',
+    choose: 'Choose document + video',
+    why:
+      'The page keeps the detail. The video builds the mental model. This is the best default for an explanation people will revisit.',
+    prompt:
+      'Use $html-docs to turn this material into a cited document with an embedded narrated explainer video for [audience].',
+  },
+  {
+    icon: GraduationCap,
+    when: 'A folder or codebase has several lessons',
+    choose: 'Choose a complete course',
+    why:
+      'The agent reorganizes the source into prerequisites, lessons, practice, checks, transcripts, and a navigable learning site.',
+    prompt:
+      'Use $html-docs to turn this codebase into a private onboarding course for new engineers.',
+  },
+  {
+    icon: Video,
+    when: 'Someone needs the short visual version',
+    choose: 'Choose video',
+    why:
+      'The result is a shareable HTML Player with explanatory scenes, warm narration, synchronized captions, transcript, and MP4 fallback.',
+    prompt:
+      'Use $html-docs to turn this URL into a five-minute narrated explainer video for [audience].',
+  },
+] as const
+
+const QUICK_START = [
+  ['1', 'Install once', 'Run the command below, then start a fresh Codex task or Claude Code session.'],
+  ['2', 'Open the source', 'Start the agent in the folder or codebase—or give it a URL, PDF, document, or research topic.'],
+  ['3', 'Paste one outcome prompt', 'Mention $html-docs and say who should understand what. The first pass runs automatically.'],
+  ['4', 'Open the private preview', 'You receive the page, live Player, transcript, sources, and Studio—not just a loose media file.'],
+] as const
 
 const LEARNING_SYSTEM = [
   ['Learner contract', 'Purpose, starting point, constraints, and an observable finish line steer every lesson.'],
@@ -170,22 +207,22 @@ export function AgentsContent() {
           <div>
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#d8ff45]/30 bg-[#d8ff45]/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
               <Sparkles className="size-3.5" />
-              Open source-to-course skill
+              An agent skill for Codex + Claude Code
             </div>
             <h1 className="max-w-4xl font-serif text-5xl font-semibold leading-[.98] tracking-[-.055em] sm:text-6xl lg:text-7xl">
-              One source. A document, a video, or a complete course.
+              Give your source to an agent. Get an explanation people can learn from.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-white/65 sm:text-lg">
-              Point Codex or Claude at a folder, codebase, website, paper, PDF,
-              document, or research topic. It builds a beautiful,
-              source-grounded explanation and leaves every artifact editable.
+              HTML Docs gives Codex or Claude a production workflow for turning
+              a folder, codebase, website, paper, PDF, document, or research
+              topic into a beautiful page, narrated video, or complete course.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a
-                href="#install"
+                href="#when-to-use"
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d8ff45] px-5 py-3 text-sm font-bold text-[#11130f] transition hover:bg-[#e5ff7c]"
               >
-                Install the skill <ArrowRight className="size-4" />
+                See when to use it <ArrowRight className="size-4" />
               </a>
               <Link
                 href="/showcase"
@@ -236,17 +273,80 @@ export function AgentsContent() {
         </div>
       </section>
 
+      <section id="when-to-use" className="scroll-mt-20 border-b">
+        <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-20">
+          <div className="grid gap-8 lg:grid-cols-[.72fr_1.28fr] lg:items-end">
+            <div>
+              <p className="eyebrow">When to use HTML Docs</p>
+              <h2 className="mt-3 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+                Use it when the answer needs to teach—not merely exist.
+              </h2>
+            </div>
+            <div className="rounded-2xl border bg-[#f4f2e8] p-5 sm:p-6">
+              <p className="text-sm font-semibold">What it is</p>
+              <p className="mt-2 leading-7 text-muted-foreground">
+                This is not another prompt box. It is an installed set of
+                production instructions and open local tools that your existing
+                coding agent follows. The agent researches and authors; HTML
+                Docs structures, synchronizes, audits, renders, and publishes a
+                private preview.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-5 lg:grid-cols-3">
+            {USE_CASES.map((useCase) => {
+              const UseCaseIcon = useCase.icon
+              return (
+                <article key={useCase.when} className="flex flex-col rounded-2xl border bg-card p-6 shadow-sm">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                    <UseCaseIcon className="size-5" />
+                  </span>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-accent">
+                    {useCase.choose}
+                  </p>
+                  <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight">
+                    {useCase.when}
+                  </h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{useCase.why}</p>
+                  <code className="mt-5 block rounded-xl bg-muted/70 p-4 text-xs leading-5 text-foreground">
+                    {useCase.prompt}
+                  </code>
+                </article>
+              )
+            })}
+          </div>
+
+          <div className="mt-8 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
+            {QUICK_START.map(([number, title, body]) => (
+              <article key={number} className="bg-background p-5">
+                <span className="font-mono text-xs font-bold text-accent">{number.padStart(2, '0')}</span>
+                <h3 className="mt-3 font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
+              </article>
+            ))}
+          </div>
+
+          <p className="mt-5 text-sm text-muted-foreground">
+            For a quick factual answer or a throwaway note, ask your agent
+            normally. Use HTML Docs when presentation, source grounding,
+            narration, visual explanation, or a reusable learning experience
+            matters.
+          </p>
+        </div>
+      </section>
+
       <section id="install" className="scroll-mt-20 border-b">
         <div className="mx-auto max-w-5xl px-5 py-14 sm:px-8 md:py-20">
-          <p className="eyebrow">Install once</p>
+          <p className="eyebrow">Start in sixty seconds</p>
           <div className="mt-3 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <h2 className="font-serif text-4xl font-semibold tracking-tight">
-                Give your coding agent a production team.
+                Install it, restart the agent, paste a prompt.
               </h2>
               <p className="mt-3 max-w-2xl text-muted-foreground">
-                The active agent researches, writes, directs, and authors. The
-                local open tools normalize, compile, align, audit, render, and sync.
+                There is no separate HTML Docs chat to learn. Keep working in
+                Codex or Claude Code, in the source folder you already have.
               </p>
             </div>
             <div className="flex rounded-lg border bg-muted/40 p-1">

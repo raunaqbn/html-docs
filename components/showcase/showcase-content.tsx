@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -20,41 +19,38 @@ import { SiteFooter } from '@/components/site-footer'
 const FEATURED = [
   {
     number: '01',
-    source: 'CODEBASE → COURSE',
-    title: 'How deterministic HTML video works',
+    source: 'CODEBASE → EXPLAINER',
+    title: 'Poll a live servo at 50 Hz',
     summary:
-      'A source-grounded engineering course that turns the renderer itself into architecture lessons, live diagrams, narrated videos, transcripts, checks, and an inspectable Studio project.',
-    outcome: '6 lessons · course site · 6 videos',
-    gif: '/showcase/code-course-loop.gif',
-    player: 'ffb067e58a',
-    project:
-      'https://github.com/raunaqbn/html-docs-skill/tree/main/examples/deterministic-html-video-course',
+      'A coding-interview question becomes a visual lesson about timing contracts, monotonic clocks, pacing without drift, implementation structure, and the tests that prove it works.',
+    outcome: 'Codebase evidence · narrated lesson · transcript',
+    player: '389ee7443b',
+    voice: 'ElevenLabs Brian · measured cue timing',
+    project: 'https://github.com/raunaqbn/html-docs-skill',
     color: '#d8ff45',
   },
   {
     number: '02',
-    source: 'WEBSITE → DOCUMENT + VIDEO',
-    title: 'Inside the browser rendering pipeline',
+    source: 'TECHNICAL QUESTION → DOCUMENT + VIDEO',
+    title: 'Extend the estimator to a robot arm',
     summary:
-      'A rich standards-backed reference paired with a visual explainer. The page preserves implementation detail; the video builds the causal pipeline one stage at a time.',
-    outcome: 'Document · live video · cited sources',
-    gif: '/showcase/document-video-loop.gif',
-    player: '3653e9c0a7',
-    project:
-      'https://github.com/raunaqbn/html-docs-skill/tree/main/examples/browser-rendering-pipeline',
+      'The detailed page can hold API shape and edge cases while the video builds the multi-joint mental model: one timestamp, vector positions, elementwise rates, and strict shape checks.',
+    outcome: 'Detailed page · live video · worked example',
+    player: '7a8246a332',
+    voice: 'ElevenLabs Brian · measured cue timing',
+    project: 'https://github.com/raunaqbn/html-docs-skill',
     color: '#8fc9ff',
   },
   {
     number: '03',
-    source: 'RESEARCH TOPIC → COURSE',
-    title: 'How attention routes information',
+    source: 'DOCUMENT → EXPLAINER',
+    title: 'Measure velocity from a large CSV log',
     summary:
-      'Primary papers become an equation construction, token-routing model, worked example, explanatory narration, active-word captions, and grounded knowledge checks.',
-    outcome: 'Primary sources · 4 lessons · transcript',
-    gif: '/showcase/math-explainer-loop.gif',
-    player: '2dc7697694',
-    project:
-      'https://github.com/raunaqbn/html-docs-skill/tree/main/examples/attention-routing-course',
+      'A flat interview prompt becomes a streaming data lesson: constant memory, adjacent-row state, invalid-sample handling, deterministic output, and boundary tests.',
+    outcome: 'Source grounding · narrated video · captions',
+    player: 'bc9d482ae2',
+    voice: 'ElevenLabs Brian · measured cue timing',
+    project: 'https://github.com/raunaqbn/html-docs-skill',
     color: '#ffb4a2',
   },
 ] as const
@@ -122,19 +118,23 @@ export function ShowcaseContent() {
                 <p className="mt-5 text-xs font-bold uppercase tracking-[.16em] text-foreground/55">
                   {example.outcome}
                 </p>
+                <p className="mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold text-foreground/65">
+                  <AudioWaveform className="size-3.5 text-accent" />
+                  {example.voice}
+                </p>
                 <a
                   href={example.project}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-7 inline-flex items-center gap-2 rounded-lg border bg-background px-4 py-2.5 text-sm font-semibold hover:bg-muted"
                 >
-                  <Github className="size-4" /> Open the reproduction brief
+                  <Github className="size-4" /> Inspect the open engine
                 </a>
               </div>
               <div className="space-y-5">
                 <div className="overflow-hidden rounded-2xl border bg-black shadow-xl">
                   <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[.15em] text-white/45">
-                    <span>Live HTML Player · engine field test</span>
+                    <span>Live HTML Player · turn sound on</span>
                     <span className="flex items-center gap-1.5 text-[#d8ff45]">
                       <span className="size-1.5 rounded-full bg-[#d8ff45]" /> deterministic
                     </span>
@@ -145,20 +145,6 @@ export function ShowcaseContent() {
                     loading="lazy"
                     allow="fullscreen"
                     className="aspect-video w-full border-0 bg-black"
-                  />
-                </div>
-                <div className="overflow-hidden rounded-2xl border bg-card">
-                  <div className="flex items-center justify-between border-b px-4 py-3 text-[10px] font-bold uppercase tracking-[.15em] text-muted-foreground">
-                    <span>Rendered visual-language excerpt</span>
-                    <span>MP4 → GIF</span>
-                  </div>
-                  <Image
-                    src={example.gif}
-                    width={1080}
-                    height={608}
-                    unoptimized
-                    alt={`Rendered excerpt from ${example.title}`}
-                    className="aspect-video w-full object-cover"
                   />
                 </div>
                 <div className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
