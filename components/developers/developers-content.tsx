@@ -20,7 +20,8 @@ import { useAuth } from '@/lib/auth-context'
 
 const HOST = 'https://www.html-docs.com'
 const BASE = `${HOST}/api/v1`
-const SKILL_URL = `${HOST}/agents/skill.md`
+const SKILL_INSTALL =
+  'npx skills add raunaqbn/html-docs-skill --skill html-docs -g'
 
 // --- sidebar / section map -------------------------------------------------
 
@@ -524,6 +525,38 @@ export function DevelopersContent() {
             >
               {BASE}
             </code>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b bg-[#11130f] text-white">
+        <div className="mx-auto grid max-w-[1180px] gap-6 px-6 py-7 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d8ff45]">
+              Looking for the agent workflow?
+            </p>
+            <h2 className="mt-2 font-serif text-2xl font-semibold tracking-tight">
+              One skill turns a source into a document, narrated video, or complete course.
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-white/55">
+              Codex or Claude authors the material; the open Producer, Player,
+              and Guided Studio handle deterministic rendering, captions,
+              evidence, private previews, and refinement.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Link
+              href="/agents"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d8ff45] px-4 py-2.5 text-sm font-bold text-[#11130f] hover:bg-[#e5ff7c]"
+            >
+              Agent guide <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/showcase"
+              className="inline-flex items-center justify-center rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"
+            >
+              Watch examples
+            </Link>
           </div>
         </div>
       </section>
@@ -1092,7 +1125,7 @@ export function DevelopersContent() {
             <p>
               Install the one-file{' '}
               <Link
-                href="/create#install"
+                href="/agents#install"
                 className="font-medium text-accent hover:text-accent-deep"
               >
                 HTML Docs skill
@@ -1109,8 +1142,7 @@ export function DevelopersContent() {
           <div className="mt-4">
             <Code
               title="Install the skill"
-              code={`mkdir -p ~/.claude/skills/html-docs \\
-  && curl -fsSL ${SKILL_URL} -o ~/.claude/skills/html-docs/SKILL.md`}
+              code={SKILL_INSTALL}
             />
           </div>
 
@@ -1302,7 +1334,7 @@ export function DevelopersContent() {
                 Quickstart <ArrowRight className="size-4" />
               </a>
               <Link
-                href="/create#install"
+                href="/agents#install"
                 className="inline-flex items-center gap-2 rounded-lg border bg-background px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
                 style={{ borderColor: 'var(--border)' }}
               >

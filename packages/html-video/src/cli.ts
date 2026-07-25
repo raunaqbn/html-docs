@@ -7,25 +7,31 @@ import { basename, extname, join, relative, resolve, sep } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import {
   auditCourse,
+  auditExplanation,
   auditComposition,
+  buildExplanation,
   buildCourse,
   buildPlayerDocument,
   captureSnapshots,
   courseProjectSchema,
   diffCourseSource,
+  diffExplanationSource,
   getSampleTimes,
   loadVideoInput,
+  initExplanationProject,
   normalizeSourceInput,
   renderComposition,
   validateCompositionStatic,
   writeSourceSnapshot,
   type LoadedVideoInput,
   loadCourseProject,
+  loadExplanationProject,
 } from './index'
 
 async function main() {
   const input = process.argv.slice(2)
   if (input[0] === 'course') return courseCommand(input.slice(1))
+  if (input[0] === 'project') return projectCommand(input.slice(1))
   if (input[0] === 'studio') return studioCommand(input.slice(1))
   const [command, file, ...args] = input
   if (!command || !file) usage()
@@ -91,19 +97,186 @@ async function main() {
   usage()
 }
 
+async function projectCommand(input: string[]) {
+  const [command, target, ...args] = input
+  if (!command || !target) projectUsage()
+  if (command === 'init') {
+    const source = option(args, '--topic') ? `topic:${option(args, '--topic')}` : target
+    const requestedMode = option(args, '--mode') || 'auto'
+    if (!['auto', 'document', 'video', 'document-video', 'course'].includes(requestedMode)) {
+      throw new Error('--mode must be auto, document, video, document-video, or course.')
+    }
+    let mode = requestedMode
+    if (mode === 'auto') {
+      const normalized = await normalizeSourceInput(
+        /^(?:https?:\/\/|topic:)/i.test(source) ? source : resolve(source),
+        {
+          apiKey: option(args, '--api-key') || process.env.HTMLDOCS_API_KEY,
+          crawl: args.includes('--crawl'),
+          maxPages: Number(option(args, '--max-pages') || 100),
+          maxDepth: Number(option(args, '--max-depth') || 2),
+        },
+      )
+      mode = normalized.snapshot.entries.length >= 12 || normalized.evidence.length >= 24
+        ? 'course'
+        : 'document-video'
+    }
+    if (mode === 'course') {
+      await courseCommand(['init', source, ...args])
+      return
+    }
+    const title = option(args, '--title')
+    const output = resolve(option(args, '--output') || `${slugify(title || source.replace(/^topic:/, ''))}-explanation`)
+    const result = await initExplanationProject({
+      source: /^(?:https?:\/\/|topic:)/i.test(source) ? source : resolve(source),
+      output,
+      mode: mode as 'document' | 'video' | 'document-video',
+      title,
+      audience: option(args, '--audience'),
+      teachingOutcome: option(args, '--teaching-outcome'),
+      voiceProfile: option(args, '--voice-profile'),
+      crawl: args.includes('--crawl'),
+      maxPages: Number(option(args, '--max-pages') || 100),
+      maxDepth: Number(option(args, '--max-depth') || 2),
+      apiKey: option(args, '--api-key') || process.env.HTMLDOCS_API_KEY,
+    })
+    console.log(JSON.stringify({
+      projectRoot: result.root,
+      project: join(result.root, 'explanation.project.json'),
+      mode: result.project.mode,
+      sourceFiles: result.sourceFiles,
+      evidenceRecords: result.evidenceRecords,
+      researchRequired: result.researchRequired,
+      privatePreview: true,
+    }, null, 2))
+    return
+  }
+  if (command === 'build') {
+    console.log(JSON.stringify(await buildExplanation(target), null, 2))
+    return
+  }
+  if (command === 'audit') {
+    const result = await auditExplanation(target, Number(option(args, '--minimum-score') || 78))
+    console.log(JSON.stringify(result, null, 2))
+    process.exitCode = result.ok ? 0 : 1
+    return
+  }
+  if (command === 'diff' || command === 'refresh') {
+    const result = await diffExplanationSource(target)
+    const { root } = await loadExplanationProject(target)
+    if (command === 'refresh') {
+      await Promise.all([
+        writeFile(join(root, 'source', 'refresh-report.json'), `${JSON.stringify(result, null, 2)}\n`),
+        writeFile(join(root, 'source', 'next-manifest.json'), `${JSON.stringify(result.snapshot.snapshot, null, 2)}\n`),
+      ])
+    }
+    console.log(JSON.stringify({
+      fingerprintChanged: result.fingerprintChanged,
+      previousFingerprint: result.previousFingerprint,
+      nextFingerprint: result.nextFingerprint,
+      publicationChanged: false,
+    }, null, 2))
+    process.exitCode = result.fingerprintChanged ? 3 : 0
+    return
+  }
+  if (command === 'preview') {
+    await previewExplanation(target, Number(option(args, '--port') || 4173))
+    return
+  }
+  if (command === 'publish') {
+    const apiKey = option(args, '--api-key') || process.env.HTMLDOCS_API_KEY
+    if (!apiKey) throw new Error('Set HTMLDOCS_API_KEY or pass --api-key.')
+    const baseUrl = (option(args, '--base-url') || process.env.HTMLDOCS_BASE_URL || 'https://www.html-docs.com').replace(/\/$/, '')
+    const audit = await auditExplanation(target, Number(option(args, '--minimum-score') || 78))
+    if (!audit.ok && !args.includes('--skip-quality-gate')) throw new Error('Explanation quality gate failed. Run project audit and fix the findings.')
+    const { root, project } = await loadExplanationProject(target)
+    let document: Record<string, unknown> | undefined
+    if (project.documentPath) {
+      document = await apiHtml(
+        `${baseUrl}/api/v1/docs`,
+        apiKey,
+        await readFile(join(root, project.documentPath), 'utf8'),
+        project.title,
+      )
+    }
+    if (project.videoProject) {
+      const loaded = await loadVideoInput(join(root, project.videoProject))
+      await publishLocalVideo(loaded, [
+        '--prompt', project.teachingOutcome,
+        '--title', project.title,
+        '--provider', option(args, '--provider') || 'other-local-agent',
+        '--api-key', apiKey,
+        '--base-url', baseUrl,
+        ...(typeof document?.id === 'string' ? ['--document', document.id] : []),
+        ...(args.includes('--skip-quality-gate') ? ['--skip-quality-gate'] : []),
+      ])
+    } else {
+      console.log(JSON.stringify({ document, privatePreview: true }, null, 2))
+    }
+    return
+  }
+  projectUsage()
+}
+
+async function previewExplanation(target: string, port: number) {
+  await buildExplanation(target)
+  const { root, project } = await loadExplanationProject(target)
+  const server = createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url || '/', `http://localhost:${port}`)
+      if (url.pathname === '/video' && project.videoProject) {
+        const loaded = await loadVideoInput(join(root, project.videoProject))
+        response.setHeader('Content-Type', 'text/html; charset=utf-8')
+        response.end(buildPlayerDocument(loaded.composition))
+        return
+      }
+      if (url.pathname !== '/') {
+        response.statusCode = 404
+        response.end('Not found')
+        return
+      }
+      const page = project.documentPath
+        ? await readFile(join(root, project.documentPath), 'utf8')
+        : '<main><h1>Video explanation</h1></main>'
+      const video = project.videoProject
+        ? '<iframe title="Live HTML video" src="/video" style="display:block;width:min(1120px,92vw);aspect-ratio:16/9;margin:32px auto;border:0;border-radius:18px;background:#000"></iframe>'
+        : ''
+      response.setHeader('Content-Type', 'text/html; charset=utf-8')
+      response.end(`${page}${video}`)
+    } catch (error) {
+      response.statusCode = 500
+      response.end(error instanceof Error ? error.message : 'Preview failed')
+    }
+  })
+  await new Promise<void>((resolvePromise, reject) => {
+    server.once('error', reject)
+    server.listen(port, '127.0.0.1', () => resolvePromise())
+  })
+  console.log(JSON.stringify({ url: `http://127.0.0.1:${port}`, mode: project.mode }, null, 2))
+}
+
 async function courseCommand(input: string[]) {
   const [command, target, ...args] = input
   if (!command || !target) courseUsage()
   if (command === 'init') {
     // Support both `course init <source> --output <directory>` and the more
     // natural skill-facing form `course init <directory> --source <source>`.
-    const sourceTarget = option(args, '--source') || target
-    const sourcePath = /^https?:\/\//i.test(sourceTarget) ? sourceTarget : resolve(sourceTarget)
-    const sourceLabel = /^https?:\/\//i.test(sourcePath) ? new URL(sourcePath).hostname : basename(sourcePath)
+    const sourceTarget = option(args, '--topic')
+      ? `topic:${option(args, '--topic')}`
+      : option(args, '--source') || target
+    const sourcePath = /^(?:https?:\/\/|topic:)/i.test(sourceTarget) ? sourceTarget : resolve(sourceTarget)
+    const sourceLabel = sourcePath.startsWith('topic:')
+      ? sourcePath.slice('topic:'.length)
+      : /^https?:\/\//i.test(sourcePath)
+        ? new URL(sourcePath).hostname
+        : basename(sourcePath)
     const normalized = await normalizeSourceInput(sourcePath, {
       safeToExposePaths: args.includes('--safe-paths'),
       uploadMode: args.includes('--full-source') ? 'full-source' : 'used-excerpts',
       apiKey: option(args, '--api-key') || process.env.HTMLDOCS_API_KEY,
+      crawl: args.includes('--crawl'),
+      maxPages: Number(option(args, '--max-pages') || 100),
+      maxDepth: Number(option(args, '--max-depth') || 2),
     })
     const title = option(args, '--title') || `${sourceLabel} course`
     const slug = slugify(option(args, '--slug') || title)
@@ -117,7 +290,7 @@ async function courseCommand(input: string[]) {
     const lessonRoot = join(output, 'lessons', '01-foundations')
     const firstSource = normalized.snapshot.entries.find((entry) => entry.kind !== 'binary')
     const evidenceId = normalized.evidence[0]?.id || firstSource?.evidenceId || 'source_overview'
-    const sourceDependency = firstSource?.path || normalized.snapshot.entries[0]?.path || 'source'
+    const sourceDependency = firstSource?.path || normalized.snapshot.entries[0]?.path || 'research-manifest'
     await Promise.all([
       mkdir(join(lessonRoot, 'audio', 'segments'), { recursive: true }),
       mkdir(join(lessonRoot, 'scenes'), { recursive: true }),
@@ -174,8 +347,8 @@ async function courseCommand(input: string[]) {
     })
     const sceneHtml = `<div class="lesson-stage">
   <p class="eyebrow">FOUNDATIONS</p>
-  <h1 data-hv-id="central-model">${escapeHtml(title)}</h1>
-  <div class="flow" data-hv-id="source-flow">
+  <h1 data-html-video-id="central-model">${escapeHtml(title)}</h1>
+  <div class="flow" data-html-video-id="source-flow">
     <span>Source</span><span class="arrow">→</span><span>Model</span><span class="arrow">→</span><span>Application</span>
   </div>
   <p class="note">Replace this scaffold with the lesson’s evidence-grounded explanatory diagram.</p>
@@ -221,7 +394,7 @@ async function courseCommand(input: string[]) {
       writeFile(join(lessonRoot, 'video.project.json'), `${JSON.stringify(videoProject, null, 2)}\n`),
       writeFile(join(lessonRoot, 'scenes', '01-central-model.html'), sceneHtml),
       writeFile(join(lessonRoot, 'scenes', '01-central-model.css'), sceneCss),
-      writeFile(join(lessonRoot, 'scenes', '01-central-model.js'), `var p=h.ease.outCubic(progress);var model=root.querySelector('[data-hv-id="central-model"]');var flow=root.querySelector('[data-hv-id="source-flow"]');model.style.opacity=String(h.phase(p,0,.45));flow.style.opacity=String(h.phase(p,.32,.78));flow.style.transform='translate3d(0,'+h.lerp(24,0,h.phase(p,.32,.78))+'px,0)';\n`),
+      writeFile(join(lessonRoot, 'scenes', '01-central-model.js'), `var p=h.ease.outCubic(progress);var model=root.querySelector('[data-html-video-id="central-model"]');var flow=root.querySelector('[data-html-video-id="source-flow"]');model.style.opacity=String(h.phase(p,0,.45));flow.style.opacity=String(h.phase(p,.32,.78));flow.style.transform='translate3d(0,'+h.lerp(24,0,h.phase(p,.32,.78))+'px,0)';\n`),
     ])
     console.log(JSON.stringify({ courseRoot: output, courseProject: join(output, 'course.project.json'), sourceFiles: normalized.snapshot.entries.length, evidenceRecords: normalized.evidence.length, privatePreview: true }, null, 2))
     return
@@ -330,12 +503,39 @@ async function courseCommand(input: string[]) {
 
 async function studioCommand(input: string[]) {
   const [command, videoId, ...args] = input
-  if (!command || !videoId || !['context', 'requests'].includes(command)) studioUsage()
+  if (!command || !videoId || !['context', 'requests', 'pull', 'push'].includes(command)) studioUsage()
   const apiKey = option(args, '--api-key') || process.env.HTMLDOCS_API_KEY
   const baseUrl = (option(args, '--base-url') || process.env.HTMLDOCS_BASE_URL || 'https://www.html-docs.com').replace(/\/$/, '')
   if (!apiKey) throw new Error('Set HTMLDOCS_API_KEY or pass --api-key.')
   if (command === 'context') {
     console.log(JSON.stringify(await apiRequest(`${baseUrl}/api/v1/videos/${videoId}/studio/context`, apiKey, 'GET'), null, 2))
+    return
+  }
+  if (command === 'pull') {
+    const result = await apiRequest(`${baseUrl}/api/v1/videos/${videoId}/versions?include=current`, apiKey, 'GET')
+    const output = resolve(option(args, '--output') || `video-${videoId}-project.json`)
+    await writeFile(output, `${JSON.stringify(result, null, 2)}\n`)
+    console.log(JSON.stringify({ output, current_version_id: result.current_version_id ?? null }, null, 2))
+    return
+  }
+  if (command === 'push') {
+    const projectPath = option(args, '--project') || args.find((value) => !value.startsWith('--'))
+    if (!projectPath) throw new Error('studio push requires a project directory or video.project.json.')
+    const loaded = await loadVideoInput(projectPath)
+    const audit = await auditComposition(loaded.composition)
+    if (!audit.report.ok && !args.includes('--skip-quality-gate')) {
+      throw new Error(`Quality gate failed (${audit.report.score}/${audit.report.minimumScore}).`)
+    }
+    const result = await apiRequest(`${baseUrl}/api/v1/videos/${videoId}/versions`, apiKey, 'POST', {
+      project_bundle: loaded.project ?? { kind: 'compiled-html-video-project', input: loaded.inputPath },
+      composition: loaded.composition,
+      audio_manifest: loaded.composition.narration,
+      caption_manifest: loaded.composition.captions,
+      quality_report: audit.report,
+      source_provenance: loaded.composition.authoring,
+      generation_hash: loaded.composition.authoring?.generationHash,
+    })
+    console.log(JSON.stringify(result, null, 2))
     return
   }
   const message = option(args, '--message')
@@ -451,7 +651,6 @@ async function publishLocalVideo(loaded: LoadedVideoInput, args: string[]) {
   const prompt = option(args, '--prompt')
   const apiKey = option(args, '--api-key') || process.env.HTMLDOCS_API_KEY
   const baseUrl = (option(args, '--base-url') || process.env.HTMLDOCS_BASE_URL || 'https://www.html-docs.com').replace(/\/$/, '')
-  if (!documentId) throw new Error('--document is required.')
   if (!prompt) throw new Error('--prompt is required.')
   if (!apiKey) throw new Error('Set HTMLDOCS_API_KEY or pass --api-key with an account key from HTML Docs settings.')
 
@@ -485,7 +684,10 @@ async function publishLocalVideo(loaded: LoadedVideoInput, args: string[]) {
     process.stderr.write('\n')
     await writeFile(posterPath, determinism[0].png)
 
-    const prepare = await apiJson(`${baseUrl}/api/v1/docs/${documentId}/videos`, apiKey, {
+    const preparePath = documentId
+      ? `${baseUrl}/api/v1/docs/${documentId}/videos`
+      : `${baseUrl}/api/v1/videos`
+    const prepare = await apiJson(preparePath, apiKey, {
       project_id: option(args, '--project-id') || undefined,
       prompt,
       title: option(args, '--title') || composition.title,
@@ -509,8 +711,11 @@ async function publishLocalVideo(loaded: LoadedVideoInput, args: string[]) {
     if (posterUpload.error) throw new Error(`Poster upload failed: ${posterUpload.error.message}`)
 
     const file = await stat(outputPath)
+    const completePath = documentId
+      ? `${baseUrl}/api/v1/docs/${documentId}/videos/${prepare.composition_id}/complete`
+      : `${baseUrl}/api/v1/videos/${prepare.composition_id}/complete`
     const complete = await apiJson(
-      `${baseUrl}/api/v1/docs/${documentId}/videos/${prepare.composition_id}/complete`,
+      completePath,
       apiKey,
       { render_id: prepare.render_id, frame_count: result.frameCount, file_size_bytes: file.size },
     )
@@ -539,6 +744,21 @@ function option(args: string[], name: string) {
 
 async function apiJson(url: string, apiKey: string, body: unknown) {
   return apiRequest(url, apiKey, 'POST', body)
+}
+
+async function apiHtml(url: string, apiKey: string, body: string, title: string) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'text/html; charset=utf-8',
+      'x-doc-title': title,
+    },
+    body,
+  })
+  const value = await response.json() as Record<string, unknown>
+  if (!response.ok) throw new Error(typeof value.error === 'string' ? value.error : `HTML Docs API failed (${response.status}).`)
+  return value
 }
 
 async function apiRequest(url: string, apiKey: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT', body?: unknown) {
@@ -591,8 +811,15 @@ function escapeHtml(value: string) {
 
 function usage(): never {
   console.error('Usage: html-docs-video <build|check|snapshot|audit|render|publish> <project-dir|composition.json> [options]')
+  console.error('       html-docs-video project <init|build|audit|preview|publish|diff|refresh> <source-or-project> [options]')
   console.error('       html-docs-video course <init|build|audit|preview|publish|pull|diff|refresh> <source-or-course> [options]')
-  console.error('       html-docs-video studio <context|requests> <video-id> [options]')
+  console.error('       html-docs-video studio <context|requests|pull|push> <video-id> [options]')
+  process.exit(2)
+}
+
+function projectUsage(): never {
+  console.error('Usage: html-docs-video project <init|build|audit|preview|publish|diff|refresh> <source-or-project> [options]')
+  console.error('Modes: auto | document | video | document-video | course')
   process.exit(2)
 }
 
@@ -602,7 +829,7 @@ function courseUsage(): never {
 }
 
 function studioUsage(): never {
-  console.error('Usage: html-docs-video studio <context|requests> <video-id> [options]')
+  console.error('Usage: html-docs-video studio <context|requests|pull|push> <video-id> [project] [options]')
   process.exit(2)
 }
 

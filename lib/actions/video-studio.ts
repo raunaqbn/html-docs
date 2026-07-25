@@ -7,6 +7,7 @@ import {
   createStudioEditRequest,
   rollbackVideoProjectVersion,
   updateStudioSelection,
+  upsertStudioDraft,
   upsertManualOverride,
 } from '@/lib/course-video-ops'
 
@@ -57,6 +58,17 @@ export async function rollbackStudioVersionAction(compositionId: string, version
   const { user, admin } = await studioAuth()
   const result = await rollbackVideoProjectVersion(admin, user.id, compositionId, versionId)
   if (!result) throw new Error('Video version not found.')
+  revalidatePath(`/videos/${compositionId}/studio`)
+  return result
+}
+
+export async function saveStudioDraftAction(
+  compositionId: string,
+  patch: Record<string, unknown>,
+) {
+  const { user, admin } = await studioAuth()
+  const result = await upsertStudioDraft(admin, user.id, compositionId, patch)
+  if (!result) throw new Error('Video not found.')
   revalidatePath(`/videos/${compositionId}/studio`)
   return result
 }

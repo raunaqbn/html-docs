@@ -158,6 +158,21 @@ create table if not exists video_manual_overrides (
   unique (composition_id, project_version_id, scene_id, element_id)
 );
 
+create table if not exists video_studio_drafts (
+  id uuid primary key default gen_random_uuid(),
+  composition_id uuid not null references video_compositions(id) on delete cascade,
+  owner_id uuid not null references users(id) on delete cascade,
+  base_version_id uuid references video_project_versions(id) on delete set null,
+  project_patch jsonb not null default '{}'::jsonb,
+  revision integer not null default 1 check (revision > 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (composition_id, owner_id)
+);
+
+create index if not exists video_studio_drafts_owner_idx
+  on video_studio_drafts(owner_id, updated_at desc);
+
 create table if not exists course_progress (
   course_id uuid not null references courses(id) on delete cascade,
   lesson_id uuid not null references course_lessons(id) on delete cascade,
@@ -192,6 +207,7 @@ alter table course_lessons enable row level security;
 alter table video_project_versions enable row level security;
 alter table video_edit_requests enable row level security;
 alter table video_manual_overrides enable row level security;
+alter table video_studio_drafts enable row level security;
 alter table course_progress enable row level security;
 alter table course_check_attempts enable row level security;
 
@@ -204,4 +220,4 @@ comment on table courses is
 comment on table video_project_versions is
   'Immutable editable source bundles and compiled compositions for one logical video.';
 comment on table video_manual_overrides is
-  'Structured Studio property edits keyed by stable data-hv-id and preserved across regeneration.';
+  'Structured Studio property edits keyed by stable data-html-video-id and preserved across regeneration.';

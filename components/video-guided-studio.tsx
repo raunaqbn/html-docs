@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
   Captions,
+  BookOpen,
   CheckCircle2,
   ChevronRight,
   Clock3,
   MessageSquarePlus,
+  Mic2,
   MousePointer2,
   Pause,
   Play,
@@ -22,6 +24,7 @@ import {
   rollbackStudioVersionAction,
   saveStudioOverrideAction,
   saveStudioSelectionAction,
+  saveStudioDraftAction,
 } from '@/lib/actions/video-studio'
 
 type Selection = {
@@ -41,6 +44,7 @@ interface VideoGuidedStudioProps {
   versions: Array<{ id: string; version: number; created_at: string; quality_report?: { score?: number } }>
   requests: Array<{ id: string; instruction: string; status: string; created_at: string }>
   overrides: Array<{ id: string; scene_id: string; element_id: string; properties: Record<string, unknown> }>
+  draft: { id: string; project_patch: Record<string, unknown>; revision: number; updated_at: string } | null
 }
 
 export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
@@ -54,6 +58,13 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
   const [status, setStatus] = useState('')
   const [isPending, startTransition] = useTransition()
   const [override, setOverride] = useState({ x: '', y: '', width: '', height: '', fontSize: '', color: '', opacity: '' })
+  const [leftPanel, setLeftPanel] = useState<'storyboard' | 'evidence'>('storyboard')
+  const [trackEdit, setTrackEdit] = useState<{ kind: 'cue' | 'caption'; id: string; text: string } | null>(null)
+  const [voiceProfile, setVoiceProfile] = useState(
+    (props.draft?.project_patch?.voiceProfile as string | undefined)
+      ?? props.composition.narration?.voiceProfile
+      ?? 'warm-teacher',
+  )
 
   function seek(value: number) {
     setTimeMs(value)
@@ -142,17 +153,48 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
     })
   }
 
+  function saveTrackEdit() {
+    if (!trackEdit) return
+    const patch = trackEdit.kind === 'cue'
+      ? { narration: { cues: { [trackEdit.id]: { spokenText: trackEdit.text } } } }
+      : { captions: { groups: { [trackEdit.id]: { text: trackEdit.text } } } }
+    startTransition(async () => {
+      try {
+        await saveStudioDraftAction(props.compositionId, patch)
+        setStatus(`${trackEdit.kind === 'cue' ? 'Narration' : 'Caption'} edit saved to Studio draft.`)
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'Could not save Studio draft.')
+      }
+    })
+  }
+
+  function changeVoiceProfile(next: string) {
+    setVoiceProfile(next)
+    startTransition(async () => {
+      try {
+        await saveStudioDraftAction(props.compositionId, { voiceProfile: next })
+        setStatus(`${next} selected. Regenerate narration from this Studio draft to apply it.`)
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'Could not save voice profile.')
+      }
+    })
+  }
+
   const activeScene = props.composition.scenes.find((scene, index) => {
     const last = index === props.composition.scenes.length - 1
     return timeMs >= scene.startMs && (last ? timeMs <= scene.startMs + scene.durationMs : timeMs < scene.startMs + scene.durationMs)
   })
   const words = useMemo(() => props.composition.captions?.words ?? [], [props.composition.captions?.words])
-  const waveform = useMemo(() => Array.from({ length: 120 }, (_, index) => {
-    const start = props.composition.durationMs * index / 120
-    const end = props.composition.durationMs * (index + 1) / 120
-    const density = words.filter((word) => word.startMs < end && word.endMs > start).length
-    return Math.max(12, Math.min(100, 18 + density * 22 + ((index * 17) % 19)))
-  }), [props.composition.durationMs, words])
+  const waveform = useMemo(() => {
+    const measured = props.composition.narration?.waveform
+    if (measured?.length) return measured.map((value) => Math.max(4, Math.round(value * 100)))
+    return Array.from({ length: 120 }, (_, index) => {
+      const start = props.composition.durationMs * index / 120
+      const end = props.composition.durationMs * (index + 1) / 120
+      const density = words.filter((word) => word.startMs < end && word.endMs > start).length
+      return Math.max(8, Math.min(72, density * 22))
+    })
+  }, [props.composition.durationMs, props.composition.narration?.waveform, words])
 
   return (
     <div className="min-h-screen bg-[#090b11] text-[#f4f5f8]">
@@ -166,13 +208,22 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
           v{props.versions[0]?.version ?? props.composition.authoring?.projectVersion ?? 1}
         </span>
         <div className="flex-1" />
+        <label className="flex items-center gap-2 text-xs text-white/45">
+          <Mic2 className="h-4 w-4" />
+          <select value={voiceProfile} onChange={(event) => changeVoiceProfile(event.target.value)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-1.5 text-xs text-white outline-none">
+            {['warm-teacher', 'gentle-guide', 'precise-engineer', 'energetic-coach'].map((voice) => <option key={voice} value={voice}>{voice}</option>)}
+          </select>
+        </label>
         <a href={`/v/${props.shareCode}`} className="text-xs text-white/45 hover:text-white">Player</a>
       </header>
 
       <main className="grid min-h-[calc(100vh-65px)] grid-cols-1 xl:grid-cols-[300px_minmax(520px,1fr)_330px]">
         <aside className="border-r border-white/8 bg-white/[.018] p-4">
-          <div className="mb-4 flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-indigo-300" /> Storyboard</div>
-          <div className="space-y-2">
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-white/[.035] p-1">
+            <button onClick={() => setLeftPanel('storyboard')} className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs ${leftPanel === 'storyboard' ? 'bg-white/10 text-white' : 'text-white/40'}`}><Sparkles className="h-3.5 w-3.5" /> Storyboard</button>
+            <button onClick={() => setLeftPanel('evidence')} className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs ${leftPanel === 'evidence' ? 'bg-white/10 text-white' : 'text-white/40'}`}><BookOpen className="h-3.5 w-3.5" /> Evidence</button>
+          </div>
+          {leftPanel === 'storyboard' ? <div className="space-y-2">
             {props.composition.scenes.map((scene, index) => {
               const cues = props.composition.narration?.cues.filter((cue) => cue.sceneId === scene.id) ?? []
               return (
@@ -188,7 +239,15 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
                 </button>
               )
             })}
-          </div>
+          </div> : <div className="space-y-2">
+            {(props.composition.authoring?.evidenceIds ?? []).map((evidenceId) => (
+              <div key={evidenceId} className="rounded-xl border border-white/8 bg-white/[.025] p-3">
+                <p className="font-mono text-[10px] text-citron-mark">{evidenceId}</p>
+                <p className="mt-1 text-xs leading-relaxed text-white/45">Referenced by this immutable project version. Pull the project bundle for its source locator and excerpt.</p>
+              </div>
+            ))}
+            {!props.composition.authoring?.evidenceIds?.length && <p className="rounded-xl border border-dashed border-white/10 p-4 text-xs leading-relaxed text-white/35">This composition has no attached evidence IDs. Add source provenance before treating it as a grounded course lesson.</p>}
+          </div>}
         </aside>
 
         <section className="min-w-0 p-4 lg:p-6">
@@ -221,8 +280,21 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
               ))}
             </div>
             <div className="relative mt-2 h-8 rounded-lg bg-black/25">
+              {props.composition.narration?.cues.map((cue) => (
+                <button key={cue.id} onClick={() => {
+                  seek(cue.startMs)
+                  setTrackEdit({ kind: 'cue', id: cue.id, text: cue.text })
+                }} title={cue.text} className="absolute inset-y-1 overflow-hidden rounded bg-indigo-400/15 px-1 text-left text-[8px] text-indigo-100/55" style={{ left: `${cue.startMs / props.composition.durationMs * 100}%`, width: `${Math.max(.3, (cue.endMs - cue.startMs) / props.composition.durationMs * 100)}%` }}>
+                  {cue.text}
+                </button>
+              ))}
+            </div>
+            <div className="relative mt-2 h-8 rounded-lg bg-black/25">
               {props.composition.captions?.groups.map((group) => (
-                <button key={group.id} onClick={() => seek(group.startMs)} title={group.text} className="absolute inset-y-1 overflow-hidden rounded bg-white/10 px-1 text-left text-[8px] text-white/45" style={{ left: `${group.startMs / props.composition.durationMs * 100}%`, width: `${Math.max(.3, (group.endMs - group.startMs) / props.composition.durationMs * 100)}%` }}>
+                <button key={group.id} onClick={() => {
+                  seek(group.startMs)
+                  setTrackEdit({ kind: 'caption', id: group.id, text: group.text })
+                }} title={group.text} className="absolute inset-y-1 overflow-hidden rounded bg-cyan-400/12 px-1 text-left text-[8px] text-cyan-100/55" style={{ left: `${group.startMs / props.composition.durationMs * 100}%`, width: `${Math.max(.3, (group.endMs - group.startMs) / props.composition.durationMs * 100)}%` }}>
                   {group.text}
                 </button>
               ))}
@@ -231,6 +303,15 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
         </section>
 
         <aside className="border-l border-white/8 bg-white/[.018] p-4">
+          <div className="mb-5 rounded-xl border border-white/8 bg-white/[.025] p-3">
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Captions className="h-4 w-4 text-cyan-300" /> Script and captions</div>
+            {trackEdit ? <>
+              <p className="mb-2 font-mono text-[10px] text-white/35">{trackEdit.kind} · {trackEdit.id}</p>
+              <textarea value={trackEdit.text} onChange={(event) => setTrackEdit((current) => current ? { ...current, text: event.target.value } : current)} className="min-h-20 w-full resize-y rounded-lg border border-white/10 bg-black/25 p-2.5 text-xs leading-relaxed outline-none focus:border-cyan-400/40" />
+              <button disabled={isPending || !trackEdit.text.trim()} onClick={saveTrackEdit} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-300 px-3 py-2 text-xs font-semibold text-cyan-950 disabled:opacity-50"><Save className="h-3.5 w-3.5" /> Save to draft</button>
+            </> : <p className="text-xs leading-relaxed text-white/40">Select a cue or caption block in the timeline to edit its text. Timing remains anchored to the canonical word track.</p>}
+          </div>
+
           <div className="mb-5 rounded-xl border border-white/8 bg-white/[.025] p-3">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><MousePointer2 className="h-4 w-4 text-amber-300" /> Selection</div>
             {selection ? (
@@ -250,7 +331,7 @@ export function VideoGuidedStudio(props: VideoGuidedStudioProps) {
                 </div>
                 <button disabled={isPending} onClick={saveOverride} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-black disabled:opacity-50"><Save className="h-3.5 w-3.5" /> Save override</button>
               </>
-            ) : <p className="text-xs leading-relaxed text-white/40">Click an element in the live preview. Stable <code>data-hv-id</code> values bridge the selection back to source.</p>}
+            ) : <p className="text-xs leading-relaxed text-white/40">Click an element in the live preview. Stable <code>data-html-video-id</code> values bridge the selection back to source.</p>}
           </div>
 
           <div className="mb-5 rounded-xl border border-white/8 bg-white/[.025] p-3">

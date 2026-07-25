@@ -1,8 +1,10 @@
-import { mkdir, stat } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { spawn } from 'node:child_process'
-import ffmpegStatic from 'ffmpeg-static'
+import type { Browser, Page } from 'puppeteer-core'
 import { launchVideoBrowser, prepareCompositionPage, seekPage } from './browser'
+import { resolveFfmpegPath } from './ffmpeg'
 import { validateCompositionStatic } from './validate'
 import type { RenderOptions, RenderResult, VideoComposition } from './types'
 
@@ -17,27 +19,52 @@ export async function renderComposition(
 
   const format = options.format ?? inferFormat(options.outputPath)
   const totalFrames = Math.ceil((composition.durationMs / 1000) * composition.fps)
+  const cacheKey = getRenderCacheKey(composition, options.variables, format)
+  const cacheRoot = join(options.cacheDir ?? join(dirname(options.outputPath), '.html-video-cache'), cacheKey)
+  const resume = options.resume !== false
   await mkdir(dirname(options.outputPath), { recursive: true })
+  await mkdir(cacheRoot, { recursive: true })
   const encoder = startEncoder(composition, { ...options, format })
-  const browser = await launchVideoBrowser(options.executablePath)
+  let browser: Browser | undefined
+  let page: Page | undefined
+  let reusedFrames = 0
 
   try {
-    const page = await prepareCompositionPage(browser, composition, options.variables)
     for (let frame = 0; frame < totalFrames; frame += 1) {
-      const timeMs = Math.min(composition.durationMs, (frame / composition.fps) * 1000)
-      await seekPage(page, timeMs)
-      const png = Buffer.from(await page.screenshot({ type: 'png', omitBackground: format === 'webm' }))
+      const framePath = join(cacheRoot, `frame-${String(frame).padStart(8, '0')}.png`)
+      let png: Buffer | undefined
+      if (resume) {
+        try {
+          const cached = await readFile(framePath)
+          if (cached.length > 8 && cached.subarray(1, 4).toString('ascii') === 'PNG') {
+            png = cached
+            reusedFrames += 1
+          }
+        } catch {
+          // Cache miss: capture this exact timestamp below.
+        }
+      }
+      if (!png) {
+        if (!browser) browser = await launchVideoBrowser(options.executablePath)
+        if (!page) page = await prepareCompositionPage(browser, composition, options.variables)
+        const timeMs = Math.min(composition.durationMs, (frame / composition.fps) * 1000)
+        await seekPage(page, timeMs)
+        png = Buffer.from(await page.screenshot({ type: 'png', omitBackground: format === 'webm' }))
+        const temporaryPath = `${framePath}.${process.pid}.partial`
+        await writeFile(temporaryPath, png)
+        await rename(temporaryPath, framePath)
+      }
       if (!encoder.stdin.write(png)) await new Promise<void>((resolve) => encoder.stdin.once('drain', resolve))
       options.onProgress?.({ frame: frame + 1, totalFrames })
     }
     encoder.stdin.end()
-    await page.close()
+    await page?.close()
     await encoder.done
   } catch (error) {
     encoder.kill()
     throw error
   } finally {
-    await browser.close()
+    await browser?.close()
   }
 
   const file = await stat(options.outputPath)
@@ -47,7 +74,20 @@ export async function renderComposition(
     frameCount: totalFrames,
     durationMs: composition.durationMs,
     bytes: file.size,
+    cacheKey,
+    reusedFrames,
   }
+}
+
+export function getRenderCacheKey(
+  composition: VideoComposition,
+  variables: Record<string, unknown> | undefined,
+  format: 'mp4' | 'webm' | 'gif',
+) {
+  return createHash('sha256')
+    .update(JSON.stringify({ composition, variables: variables ?? {}, transparent: format === 'webm' }))
+    .digest('hex')
+    .slice(0, 24)
 }
 
 function inferFormat(outputPath: string): 'mp4' | 'webm' | 'gif' {
@@ -60,7 +100,7 @@ function startEncoder(
   composition: VideoComposition,
   options: RenderOptions & { format: 'mp4' | 'webm' | 'gif' },
 ) {
-  const ffmpegPath = options.ffmpegPath ?? process.env.HTML_VIDEO_FFMPEG_PATH ?? ffmpegStatic ?? 'ffmpeg'
+  const ffmpegPath = resolveFfmpegPath(options.ffmpegPath)
   const input = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'png', '-framerate', String(composition.fps), '-i', '-']
   if (options.audioPath) input.push('-i', options.audioPath)
   const quality = options.quality ?? 'standard'

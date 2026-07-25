@@ -49,11 +49,12 @@ export default async function VideoStudioPage({ params }: { params: Promise<{ id
     )
   }
 
-  const [{ data: render }, { data: versions }, { data: requests }, { data: overrides }] = await Promise.all([
+  const [{ data: render }, { data: versions }, { data: requests }, { data: overrides }, { data: draft }] = await Promise.all([
     admin.from('video_renders').select('output_url').eq('composition_id', id).eq('status', 'complete').order('completed_at', { ascending: false }).limit(1).maybeSingle(),
     admin.from('video_project_versions').select('id, version, created_at, quality_report').eq('composition_id', id).order('version', { ascending: false }),
     admin.from('video_edit_requests').select('id, instruction, status, created_at').eq('composition_id', id).order('created_at', { ascending: false }),
     admin.from('video_manual_overrides').select('id, scene_id, element_id, properties').eq('composition_id', id),
+    admin.from('video_studio_drafts').select('id, project_patch, revision, updated_at').eq('composition_id', id).eq('owner_id', user.id).maybeSingle(),
   ])
 
   return (
@@ -66,6 +67,7 @@ export default async function VideoStudioPage({ params }: { params: Promise<{ id
       versions={versions ?? []}
       requests={requests ?? []}
       overrides={overrides ?? []}
+      draft={draft ?? null}
     />
   )
 }

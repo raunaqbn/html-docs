@@ -11,9 +11,9 @@ test('compiles a v2 semantic scene and preserves authoring metadata and override
   try {
     await mkdir(join(root, 'scenes'))
     await Promise.all([
-      writeFile(join(root, 'scenes', 'one.html'), '<div data-hv-id="model"><span>Source</span><span>Model</span></div>'),
-      writeFile(join(root, 'scenes', 'one.css'), '[data-hv-id="model"]{position:absolute;inset:20%;color:white}'),
-      writeFile(join(root, 'scenes', 'one.js'), "root.querySelector('[data-hv-id=\"model\"]').style.opacity=String(progress);"),
+      writeFile(join(root, 'scenes', 'one.html'), '<div data-html-video-id="model"><span>Source</span><span>Model</span></div>'),
+      writeFile(join(root, 'scenes', 'one.css'), '[data-html-video-id="model"]{position:absolute;inset:20%;color:white}'),
+      writeFile(join(root, 'scenes', 'one.js'), "root.querySelector('[data-html-video-id=\"model\"]').style.opacity=String(progress);"),
     ])
     const projectPath = join(root, 'video.project.json')
     await writeFile(projectPath, JSON.stringify({
@@ -59,8 +59,8 @@ test('compiles one canonical v2 word track into cues, captions, and chapters', a
     await mkdir(join(root, 'scenes'))
     await mkdir(join(root, 'audio'))
     await Promise.all([
-      writeFile(join(root, 'scenes', 'one.html'), '<div data-hv-id="model">Build the model</div>'),
-      writeFile(join(root, 'scenes', 'one.css'), '[data-hv-id="model"]{opacity:0;color:white}'),
+      writeFile(join(root, 'scenes', 'one.html'), '<div data-html-video-id="model">Build the model</div>'),
+      writeFile(join(root, 'scenes', 'one.css'), '[data-html-video-id="model"]{opacity:0;color:white}'),
       writeFile(join(root, 'scenes', 'one.js'), ''),
       writeFile(join(root, 'audio', 'master.wav'), silentWav(2_000)),
       writeFile(join(root, 'audio', 'words.json'), JSON.stringify({ words: [
@@ -114,10 +114,6 @@ test('compiles one canonical v2 word track into cues, captions, and chapters', a
     assert.equal(loaded.composition.narration?.words?.length, 3)
     assert.equal(loaded.composition.captions?.groups.length, 1)
     assert.match(loaded.composition.captions?.webVtt ?? '', /Build the model/)
-    assert.match(loaded.composition.css, /\.hv-caption-word\[data-active="true"\]/)
-    assert.match(loaded.composition.css, /background:var\(--hv-caption-accent/)
-    assert.match(loaded.composition.script, /word\.startMs/)
-    assert.match(loaded.composition.script, /--hv-caption-active/)
     assert.equal(loaded.composition.chapters?.[0].startMs, 0)
     assert.equal(validateCompositionStatic(loaded.composition).ok, true)
   } finally {

@@ -61,6 +61,16 @@ export const USAGE = {
     'POST   /api/v1/docs/:id/videos/:compositionId/complete':
       'Verify the locally uploaded MP4/poster and insert the video block. ' +
       'JSON: { render_id, frame_count?, file_size_bytes? }.',
+    'GET    /api/v1/videos':
+      'List standalone, document-linked, and lesson-linked logical videos owned by the account key.',
+    'POST   /api/v1/videos':
+      'Register a locally rendered standalone composition and receive one-use upload tokens. ' +
+      'JSON: { prompt, composition, project_id?, title?, quality?, provider?, model? }.',
+    'GET    /api/v1/videos/:id':
+      'Read an owned logical video, its latest immutable render, and stable Player/Studio URLs.',
+    'POST   /api/v1/videos/:id/complete':
+      'Verify a standalone MP4/poster upload and activate its stable share URL. ' +
+      'JSON: { render_id, frame_count?, file_size_bytes? }.',
     'GET    /api/v1/courses': 'List private previews and published courses owned by the account key.',
     'POST   /api/v1/courses':
       'Create a private course preview/version from CourseProject v1. ' +
@@ -78,6 +88,10 @@ export const USAGE = {
     'POST   /api/v1/videos/:id/versions/:versionId/rollback': 'Activate an earlier immutable video-project version.',
     'GET    /api/v1/videos/:id/studio/context': 'Read Guided Studio selection context plus the current composition.',
     'PUT    /api/v1/videos/:id/studio/context': 'Write stable element, scene, and time selection context.',
+    'GET    /api/v1/videos/:id/studio/draft':
+      'Read the mutable Guided Studio patch layered on the current immutable project version.',
+    'PUT    /api/v1/videos/:id/studio/draft':
+      'Merge narration, caption, voice-profile, timing, or structured inspector changes into the Studio draft.',
     'GET    /api/v1/videos/:id/studio/requests': 'List queued agent-directed edits.',
     'POST   /api/v1/videos/:id/studio/requests': 'Queue a source-level edit: { instruction, selection_context? }.',
     'GET    /api/v1/videos/:id/studio/overrides': 'List structured direct-manipulation overrides.',
@@ -151,6 +165,8 @@ export const USAGE = {
     "curl <host>/api/v1/docs/<id>/pdf -H 'x-doc-token: <token>' -o document.pdf",
     "curl '<host>/api/v1/docs/<id>/pdf?format=a4&landscape=1' -H 'Authorization: Bearer hdk_…' -o report.pdf",
     "html-docs-video publish composition.json --document <id> --prompt 'Animate the three key ideas' --provider codex",
+    "html-docs-video publish composition.json --prompt 'Teach the central mechanism' --provider codex",
+    "html-docs project init ./source --mode document-video --output ./explanation",
     "html-docs-video course init ./source --output ./course-project --title 'Course title'",
     'html-docs-video course build ./course-project && html-docs-video course audit ./course-project',
   ],

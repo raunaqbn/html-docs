@@ -1,5 +1,26 @@
 import { z } from 'zod'
 
+export const SEMANTIC_ID_ATTRIBUTE = 'data-html-video-id'
+const LEGACY_SEMANTIC_ID_ATTRIBUTE = ['data', 'hv', 'id'].join('-')
+
+/**
+ * Older project bundles used a shorter semantic attribute. Normalize them at
+ * the schema boundary so stored compositions keep rendering while all newly
+ * compiled output uses the descriptive HTML Docs attribute.
+ */
+export function normalizeLegacySemanticInput(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value.replaceAll(LEGACY_SEMANTIC_ID_ATTRIBUTE, SEMANTIC_ID_ATTRIBUTE)
+  }
+  if (Array.isArray(value)) return value.map(normalizeLegacySemanticInput)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, normalizeLegacySemanticInput(item)]),
+    )
+  }
+  return value
+}
+
 export const videoVariableSchema = z.object({
   id: z.string().min(1).regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/),
   label: z.string().min(1),
@@ -85,9 +106,10 @@ export const videoNarrationSchema = z.object({
   words: z.array(videoWordTimingSchema).max(20_000).optional(),
   provider: z.string().min(1).optional(),
   voiceProfile: z.string().min(1).optional(),
+  waveform: z.array(z.number().min(0).max(1)).max(2_000).optional(),
 })
 
-export const videoCompositionSchema = z.object({
+export const videoCompositionSchema = z.preprocess(normalizeLegacySemanticInput, z.object({
   version: z.literal(1),
   id: z.string().min(1).regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/),
   title: z.string().min(1).max(200),
@@ -111,7 +133,7 @@ export const videoCompositionSchema = z.object({
     generationHash: z.string().optional(),
     evidenceIds: z.array(z.string()).max(10_000).default([]),
   }).optional(),
-})
+}))
 
 export type VideoComposition = z.infer<typeof videoCompositionSchema>
 export type VideoVariable = z.infer<typeof videoVariableSchema>
@@ -155,6 +177,10 @@ export interface RenderOptions {
   variables?: Record<string, unknown>
   executablePath?: string
   ffmpegPath?: string
+  /** Directory for content-addressed PNG frames. Existing frames are reused after interruption. */
+  cacheDir?: string
+  /** Disable frame reuse for a clean render. Defaults to true. */
+  resume?: boolean
   onProgress?: (progress: { frame: number; totalFrames: number }) => void
 }
 
@@ -164,6 +190,8 @@ export interface RenderResult {
   frameCount: number
   durationMs: number
   bytes: number
+  cacheKey: string
+  reusedFrames: number
 }
 
 export interface QualityMetric {

@@ -13,6 +13,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
       'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': [
+        "default-src 'none'",
+        "script-src 'unsafe-inline'",
+        "style-src 'unsafe-inline'",
+        'img-src data: blob:',
+        'font-src data:',
+        'media-src data: blob:',
+        "frame-ancestors 'self'",
+      ].join('; '),
     },
   })
 }

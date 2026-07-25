@@ -23,7 +23,7 @@ export const sourceManifestEntrySchema = z.object({
 export const sourceSnapshotSchema = z.object({
   version: z.literal(1),
   id: z.string().uuid(),
-  sourceType: z.enum(['html-docs', 'url', 'pdf', 'document', 'text', 'directory', 'codebase']),
+  sourceType: z.enum(['html-docs', 'url', 'research', 'pdf', 'document', 'text', 'directory', 'codebase']),
   sourceUri: z.string().min(1),
   createdAt: z.string().datetime(),
   gitCommit: z.string().optional(),
@@ -211,9 +211,37 @@ export async function normalizeSourceInput(
     safeToExposePaths?: boolean
     uploadMode?: 'used-excerpts' | 'full-source'
     apiKey?: string
+    crawl?: boolean
+    maxPages?: number
+    maxDepth?: number
   } = {},
 ): Promise<{ snapshot: SourceSnapshot; evidence: EvidenceRecord[]; fingerprints: Record<string, string> }> {
+  if (input.startsWith('topic:')) {
+    const topic = input.slice('topic:'.length).trim()
+    if (!topic) throw new Error('Research topics cannot be empty.')
+    const fingerprint = createHash('sha256').update(`research-topic:${topic}`).digest('hex')
+    return {
+      snapshot: sourceSnapshotSchema.parse({
+        version: 1,
+        id: randomUUID(),
+        sourceType: 'research',
+        sourceUri: `topic:${topic}`,
+        createdAt: new Date().toISOString(),
+        privacy: {
+          uploadMode: options.uploadMode ?? 'used-excerpts',
+          safeToExposePaths: true,
+        },
+        entries: [],
+        fingerprint,
+      }),
+      evidence: [],
+      fingerprints: {},
+    }
+  }
   if (!/^https?:\/\//i.test(input)) return normalizeLocalSource(input, options)
+  if (options.crawl) {
+    return normalizeWebsiteSource(input, options)
+  }
   const url = new URL(input)
   const htmlDocsDocumentId = /(?:^|\/)(?:documents|d)\/([0-9a-f-]{36})(?:\/|$)/i.exec(url.pathname)?.[1]
   const requestUrl = htmlDocsDocumentId
@@ -269,6 +297,86 @@ export async function normalizeSourceInput(
     fingerprint: sha256,
   })
   return { snapshot, evidence, fingerprints: { [url.toString()]: sha256 } }
+}
+
+async function normalizeWebsiteSource(
+  input: string,
+  options: {
+    uploadMode?: 'used-excerpts' | 'full-source'
+    apiKey?: string
+    maxPages?: number
+    maxDepth?: number
+  },
+): Promise<{ snapshot: SourceSnapshot; evidence: EvidenceRecord[]; fingerprints: Record<string, string> }> {
+  const start = new URL(input)
+  const maxPages = Math.max(1, Math.min(100, options.maxPages ?? 100))
+  const maxDepth = Math.max(0, Math.min(5, options.maxDepth ?? 2))
+  const queue: Array<{ url: URL; depth: number }> = [{ url: canonicalWebUrl(start), depth: 0 }]
+  const seen = new Set<string>()
+  const entries: z.infer<typeof sourceManifestEntrySchema>[] = []
+  const evidence: EvidenceRecord[] = []
+  const fingerprints: Record<string, string> = {}
+  while (queue.length && entries.length < maxPages) {
+    const next = queue.shift()!
+    const key = next.url.toString()
+    if (seen.has(key)) continue
+    seen.add(key)
+    const response = await fetch(key, {
+      headers: options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : undefined,
+      redirect: 'follow',
+    })
+    if (!response.ok) continue
+    const contentType = response.headers.get('content-type') ?? ''
+    if (!/html|text\/plain|markdown/i.test(contentType)) continue
+    const raw = await response.text()
+    if (Buffer.byteLength(raw) > 5_000_000) continue
+    const text = /html/i.test(contentType) ? htmlToText(raw) : raw
+    const sha256 = createHash('sha256').update(raw).digest('hex')
+    const evidenceId = `src_${sha256.slice(0, 16)}`
+    const title = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, '').trim()
+      || next.url.pathname.split('/').filter(Boolean).at(-1)
+      || next.url.hostname
+    entries.push(sourceManifestEntrySchema.parse({
+      evidenceId,
+      uri: key,
+      path: key,
+      kind: /html/i.test(contentType) ? 'html' : 'text',
+      sha256,
+      bytes: Buffer.byteLength(raw),
+      lineCount: text.split(/\r?\n/).length,
+      title,
+    }))
+    evidence.push(...chunkEvidence(evidenceId, key, text).map((record) => ({
+      ...record,
+      uri: record.uri.replace(/^local:/, ''),
+    })))
+    fingerprints[key] = sha256
+    if (next.depth >= maxDepth || !/html/i.test(contentType)) continue
+    for (const href of extractSameOriginLinks(raw, next.url, start.origin)) {
+      if (!seen.has(href.toString())) queue.push({ url: href, depth: next.depth + 1 })
+    }
+  }
+  entries.sort((a, b) => a.path.localeCompare(b.path))
+  const fingerprint = createHash('sha256')
+    .update(entries.map((entry) => `${entry.path}\0${entry.sha256}`).join('\n'))
+    .digest('hex')
+  return {
+    snapshot: sourceSnapshotSchema.parse({
+      version: 1,
+      id: randomUUID(),
+      sourceType: 'url',
+      sourceUri: canonicalWebUrl(start).toString(),
+      createdAt: new Date().toISOString(),
+      privacy: {
+        uploadMode: options.uploadMode ?? 'used-excerpts',
+        safeToExposePaths: true,
+      },
+      entries,
+      fingerprint,
+    }),
+    evidence,
+    fingerprints,
+  }
 }
 
 export async function writeSourceSnapshot(
@@ -527,4 +635,29 @@ function htmlToText(html: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+function canonicalWebUrl(input: URL): URL {
+  const url = new URL(input)
+  url.hash = ''
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:utm_|fbclid|gclid|mc_)/i.test(key)) url.searchParams.delete(key)
+  }
+  if (url.pathname !== '/') url.pathname = url.pathname.replace(/\/+$/, '')
+  return url
+}
+
+function extractSameOriginLinks(html: string, base: URL, origin: string): URL[] {
+  const output = new Map<string, URL>()
+  for (const match of html.matchAll(/\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
+    try {
+      const url = canonicalWebUrl(new URL(match[1], base))
+      if (url.origin !== origin || !/^https?:$/.test(url.protocol)) continue
+      if (/\.(?:png|jpe?g|gif|webp|svg|mp4|webm|mp3|wav|pdf|zip|gz|tar)$/i.test(url.pathname)) continue
+      output.set(url.toString(), url)
+    } catch {
+      // Ignore malformed or non-URL href values.
+    }
+  }
+  return [...output.values()]
 }

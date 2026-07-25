@@ -2,8 +2,8 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import ffmpegStatic from 'ffmpeg-static'
 import { z } from 'zod'
+import { resolveFfmpegPath } from './ffmpeg'
 import {
   videoCaptionGroupSchema,
   videoWordTimingSchema,
@@ -348,7 +348,7 @@ export async function compileNarrationMaster(input: {
   ffmpegPath?: string
 }): Promise<string> {
   if (!input.segmentPaths.length) throw new Error('At least one narration segment is required.')
-  const ffmpeg = input.ffmpegPath ?? process.env.HTML_VIDEO_FFMPEG_PATH ?? ffmpegStatic ?? 'ffmpeg'
+  const ffmpeg = resolveFfmpegPath(input.ffmpegPath)
   const preRoll = Math.max(0, input.preRollMs ?? 200)
   const postRoll = Math.max(0, input.postRollMs ?? 600)
   const args = input.segmentPaths.flatMap((path) => ['-i', resolve(path)])
@@ -377,6 +377,48 @@ export async function compileNarrationMaster(input: {
 
 export async function hashFile(path: string): Promise<string> {
   return createHash('sha256').update(await readFile(path)).digest('hex')
+}
+
+/** Decode the final narration master and return normalized RMS bins for Studio. */
+export async function extractAudioWaveform(
+  inputPath: string,
+  bins = 320,
+  ffmpegPath?: string,
+): Promise<number[]> {
+  const ffmpeg = resolveFfmpegPath(ffmpegPath)
+  const output = await new Promise<Buffer>((resolvePromise, reject) => {
+    const child = spawn(ffmpeg, [
+      '-hide_banner', '-loglevel', 'error',
+      '-i', resolve(inputPath),
+      '-vn', '-ac', '1', '-ar', '4000',
+      '-f', 'f32le', 'pipe:1',
+    ], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const chunks: Buffer[] = []
+    let stderr = ''
+    child.stdout.on('data', (chunk) => chunks.push(Buffer.from(chunk)))
+    child.stderr.on('data', (chunk) => { stderr += String(chunk) })
+    child.once('error', reject)
+    child.once('close', (code) => {
+      if (code === 0) resolvePromise(Buffer.concat(chunks))
+      else reject(new Error(`Could not decode narration waveform (${code}): ${stderr.slice(-2_000)}`))
+    })
+  })
+  const sampleCount = Math.floor(output.length / 4)
+  if (!sampleCount) return []
+  const safeBins = Math.max(16, Math.min(2_000, Math.round(bins)))
+  const values: number[] = []
+  for (let bin = 0; bin < safeBins; bin += 1) {
+    const start = Math.floor(bin * sampleCount / safeBins)
+    const end = Math.max(start + 1, Math.floor((bin + 1) * sampleCount / safeBins))
+    let squareSum = 0
+    for (let index = start; index < end; index += 1) {
+      const sample = output.readFloatLE(index * 4)
+      squareSum += sample * sample
+    }
+    values.push(Math.sqrt(squareSum / Math.max(1, end - start)))
+  }
+  const peak = Math.max(...values, 0.000_001)
+  return values.map((value) => Number(Math.min(1, value / peak).toFixed(5)))
 }
 
 function readTimeMs(milliseconds: unknown, seconds: unknown): number | undefined {

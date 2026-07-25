@@ -4,8 +4,10 @@
 create table if not exists video_compositions (
   id uuid primary key default gen_random_uuid(),
   share_code text not null default substring(replace(gen_random_uuid()::text, '-', '') from 1 for 10),
-  document_id uuid not null references documents(id) on delete cascade,
+  document_id uuid references documents(id) on delete cascade,
   owner_id uuid not null references users(id) on delete cascade,
+  kind text not null default 'document'
+    check (kind in ('standalone', 'document', 'lesson')),
   title text not null,
   prompt text not null,
   status text not null default 'generating'
@@ -22,11 +24,19 @@ create table if not exists video_compositions (
   validation_report jsonb,
   error_message text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint video_compositions_kind_document_check check (
+    (kind = 'standalone' and document_id is null)
+    or
+    (kind in ('document', 'lesson') and document_id is not null)
+  )
 );
 
 create index if not exists video_compositions_document_idx
   on video_compositions(document_id, created_at desc);
+
+create index if not exists video_compositions_owner_idx
+  on video_compositions(owner_id, updated_at desc);
 
 create unique index if not exists video_compositions_share_code_key
   on video_compositions(share_code);

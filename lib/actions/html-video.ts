@@ -17,7 +17,8 @@ const VIDEO_BUCKET = 'doc-videos'
 const MAX_PROMPT_CHARS = 4_000
 
 export interface PrepareLocalHtmlVideoInput {
-  documentId: string
+  documentId?: string | null
+  kind?: 'standalone' | 'document' | 'lesson'
   projectId?: string
   prompt: string
   composition: unknown
@@ -46,7 +47,7 @@ export interface PrepareLocalHtmlVideoResult {
 }
 
 export interface CompleteLocalHtmlVideoInput {
-  documentId: string
+  documentId?: string | null
   compositionId: string
   renderId: string
   authenticatedUserId: string
@@ -59,7 +60,7 @@ export interface CompleteLocalHtmlVideoResult {
   videoUrl: string
   posterUrl: string
   shareUrl: string
-  insertion: Extract<RegionMutationResult, { ok: true }>
+  insertion?: Extract<RegionMutationResult, { ok: true }>
 }
 
 /**
@@ -95,29 +96,36 @@ export async function prepareLocalHtmlVideoUpload(
   }
 
   const admin = createAdminClient()
-  const { document, anchorRegionKey } = await loadOwnedDocument(
-    admin,
-    input.documentId,
-    authenticatedUserId,
-    input.afterRegionKey,
-  )
+  const placement = input.documentId
+    ? await loadOwnedDocument(admin, input.documentId, authenticatedUserId, input.afterRegionKey)
+    : null
+  const document = placement?.document ?? null
+  const anchorRegionKey = placement?.anchorRegionKey ?? null
   await ensureVideoBucket(admin)
 
-  const { data: existingProject } = input.projectId
-    ? await admin.from('video_compositions')
+  let existingProject: {
+    id: string
+    share_code: string
+    version: number
+    generation_metadata: Record<string, unknown> | null
+  } | null = null
+  if (input.projectId) {
+    let query = admin.from('video_compositions')
         .select('id, share_code, version, generation_metadata')
         .eq('id', input.projectId)
-        .eq('document_id', document.id)
         .eq('owner_id', authenticatedUserId)
-        .maybeSingle()
-    : { data: null }
+    query = document ? query.eq('document_id', document.id) : query.is('document_id', null)
+    const { data } = await query.maybeSingle()
+    existingProject = data
+  }
   if (input.projectId && !existingProject) throw new Error('The persistent video production project was not found.')
   const compositionId = existingProject?.id ?? randomUUID()
   const shareCode = existingProject?.share_code ?? randomUUID().replaceAll('-', '').slice(0, 10)
   const renderId = randomUUID()
   const title = (input.title?.trim() || composition.title).slice(0, 200)
-  const videoStoragePath = `${document.id}/${compositionId}/${renderId}.mp4`
-  const posterStoragePath = `${document.id}/${compositionId}/${renderId}.png`
+  const storageOwner = document?.id ?? authenticatedUserId
+  const videoStoragePath = `${storageOwner}/${compositionId}/${renderId}.mp4`
+  const posterStoragePath = `${storageOwner}/${compositionId}/${renderId}.png`
 
   const compositionRecord = {
     title,
@@ -144,8 +152,9 @@ export async function prepareLocalHtmlVideoUpload(
     : await admin.from('video_compositions').insert({
         id: compositionId,
         share_code: shareCode,
-        document_id: document.id,
+        document_id: document?.id ?? null,
         owner_id: authenticatedUserId,
+        kind: input.kind ?? (document ? 'document' : 'standalone'),
         ...compositionRecord,
       })
   if (compositionError) {
@@ -252,11 +261,13 @@ export async function completeLocalHtmlVideoUpload(
   const admin = createAdminClient()
   const { data: composition, error: compositionError } = await admin
     .from('video_compositions')
-    .select('id, document_id, owner_id, title, share_code, generation_metadata, current_project_version_id')
+    .select('id, document_id, owner_id, kind, title, share_code, generation_metadata, current_project_version_id')
     .eq('id', input.compositionId)
-    .eq('document_id', input.documentId)
-    .single()
+    .maybeSingle()
   if (compositionError || !composition) throw new Error('Video composition not found.')
+  if ((composition.document_id ?? null) !== (input.documentId ?? null)) {
+    throw new Error('Video placement does not match this completion request.')
+  }
   if (composition.owner_id !== input.authenticatedUserId) throw new Error('Only the document owner can complete this video.')
 
   const { data: render, error: renderError } = await admin
@@ -274,40 +285,44 @@ export async function completeLocalHtmlVideoUpload(
 
   const videoUrl = admin.storage.from(VIDEO_BUCKET).getPublicUrl(render.output_storage_path).data.publicUrl
   const posterUrl = admin.storage.from(VIDEO_BUCKET).getPublicUrl(render.poster_storage_path).data.publicUrl
-  const anchorRegionKey = typeof composition.generation_metadata?.anchor_region_key === 'string'
-    ? composition.generation_metadata.anchor_region_key
-    : null
-  const { anchorRegionKey: resolvedAnchor } = await loadOwnedDocument(
-    admin,
-    input.documentId,
-    input.authenticatedUserId,
-    anchorRegionKey,
-  )
-  const replaceRegionKey = typeof composition.generation_metadata?.replace_region_key === 'string'
-    ? composition.generation_metadata.replace_region_key
-    : null
-  const insertion = replaceRegionKey
-    ? await replaceVideoRegion(admin, input.documentId, replaceRegionKey, videoUrl)
-    : await insertVideoBlock(admin, input.documentId, resolvedAnchor, videoUrl)
-  if (!insertion.ok) throw new Error(insertion.error)
-  if (!insertion.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
-
   const shareUrl = getVideoShareUrl(composition.share_code)
-  const videoBlockHtml =
-    `<html-video data-project-id="${input.compositionId}" data-render-id="${input.renderId}" ` +
-    `data-share-code="${escapeHtmlAttribute(composition.share_code)}" data-player-url="${escapeHtmlAttribute(`${shareUrl}?embed=1`)}" ` +
-    `contenteditable="false" style="display:block;width:100%">` +
-    `<video src="${escapeHtmlAttribute(videoUrl)}" poster="${escapeHtmlAttribute(posterUrl)}" ` +
-    `data-html-video-id="${input.compositionId}" data-html-video-render-id="${input.renderId}" ` +
-    `controls playsinline preload="metadata" ` +
-    `style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>` +
-    `</html-video>`
-  const { error: regionError } = await admin
-    .from('editable_regions')
-    .update({ content: videoBlockHtml, updated_at: new Date().toISOString() })
-    .eq('document_id', input.documentId)
-    .eq('region_key', insertion.mediaRegionKey)
-  if (regionError) throw new Error(`Could not attach video metadata: ${regionError.message}`)
+  let insertion: Extract<RegionMutationResult, { ok: true }> | undefined
+  if (input.documentId) {
+    const anchorRegionKey = typeof composition.generation_metadata?.anchor_region_key === 'string'
+      ? composition.generation_metadata.anchor_region_key
+      : null
+    const { anchorRegionKey: resolvedAnchor } = await loadOwnedDocument(
+      admin,
+      input.documentId,
+      input.authenticatedUserId,
+      anchorRegionKey,
+    )
+    const replaceRegionKey = typeof composition.generation_metadata?.replace_region_key === 'string'
+      ? composition.generation_metadata.replace_region_key
+      : null
+    const inserted = replaceRegionKey
+      ? await replaceVideoRegion(admin, input.documentId, replaceRegionKey, videoUrl)
+      : await insertVideoBlock(admin, input.documentId, resolvedAnchor, videoUrl)
+    if (!inserted.ok) throw new Error(inserted.error)
+    if (!inserted.mediaRegionKey) throw new Error('Video block was inserted without a media region key.')
+    insertion = inserted
+
+    const videoBlockHtml =
+      `<html-video data-project-id="${input.compositionId}" data-render-id="${input.renderId}" ` +
+      `data-share-code="${escapeHtmlAttribute(composition.share_code)}" data-player-url="${escapeHtmlAttribute(`${shareUrl}?embed=1`)}" ` +
+      `contenteditable="false" style="display:block;width:100%">` +
+      `<video src="${escapeHtmlAttribute(videoUrl)}" poster="${escapeHtmlAttribute(posterUrl)}" ` +
+      `data-html-video-id="${input.compositionId}" data-html-video-render-id="${input.renderId}" ` +
+      `controls playsinline preload="metadata" ` +
+      `style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>` +
+      `</html-video>`
+    const { error: regionError } = await admin
+      .from('editable_regions')
+      .update({ content: videoBlockHtml, updated_at: new Date().toISOString() })
+      .eq('document_id', input.documentId)
+      .eq('region_key', inserted.mediaRegionKey)
+    if (regionError) throw new Error(`Could not attach video metadata: ${regionError.message}`)
+  }
 
   const completedAt = new Date().toISOString()
   await admin.from('video_renders').update({

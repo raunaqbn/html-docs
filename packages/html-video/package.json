@@ -1,16 +1,16 @@
 {
   "name": "@html-docs/html-video",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
   "description": "Deterministic HTML composition validation, preview, and video rendering for HTML Docs.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/raunaqbn/html-docs.git",
+    "url": "git+https://github.com/raunaqbn/html-docs-skill.git",
     "directory": "packages/html-video"
   },
-  "homepage": "https://www.html-docs.com/developers",
+  "homepage": "https://www.html-docs.com/agents",
   "files": [
     "bin/",
     "fixtures/hello.json",

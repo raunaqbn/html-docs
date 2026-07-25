@@ -1,17 +1,19 @@
 import { spawn } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
-import ffmpegStatic from 'ffmpeg-static'
 import { z } from 'zod'
 import {
   assignWordOwnership,
   buildCaptionGroups,
   captionsToSrt,
   captionsToWebVtt,
+  extractAudioWaveform,
   voiceProfileIdSchema,
 } from './audio'
+import { resolveFfmpegPath } from './ffmpeg'
 import {
   videoCompositionSchema,
+  normalizeLegacySemanticInput,
   type VideoComposition,
   type VideoManualOverride,
   type VideoNarrationCue,
@@ -195,7 +197,7 @@ export async function loadVideoInput(input: string): Promise<LoadedVideoInput> {
   const inputPath = resolve(input)
   const inputStat = await stat(inputPath)
   const jsonPath = inputStat.isDirectory() ? join(inputPath, 'video.project.json') : inputPath
-  const value = JSON.parse(await readFile(jsonPath, 'utf8')) as unknown
+  const value = normalizeLegacySemanticInput(JSON.parse(await readFile(jsonPath, 'utf8'))) as unknown
   if (isProjectValue(value)) return compileVideoProject(jsonPath, value)
   return { composition: videoCompositionSchema.parse(value), inputPath: jsonPath }
 }
@@ -203,7 +205,7 @@ export async function loadVideoInput(input: string): Promise<LoadedVideoInput> {
 export async function compileVideoProject(projectFile: string, input?: unknown): Promise<LoadedVideoInput> {
   const inputPath = resolve(projectFile)
   const projectRoot = dirname(inputPath)
-  const value = input ?? JSON.parse(await readFile(inputPath, 'utf8'))
+  const value = normalizeLegacySemanticInput(input ?? JSON.parse(await readFile(inputPath, 'utf8')))
   const project = videoProjectSchema.parse(value)
   validateProjectIds(project)
   const normalizedScenes = normalizeProjectScenes(project)
@@ -218,9 +220,9 @@ export async function compileVideoProject(projectFile: string, input?: unknown):
     })),
     Promise.all(normalizedScenes.map(async (scene) => ({
       ...scene,
-      htmlSource: await readProjectText(projectRoot, scene.html),
-      cssSource: scene.css ? await readProjectText(projectRoot, scene.css) : '',
-      scriptSource: scene.script ? await readProjectText(projectRoot, scene.script) : '',
+      htmlSource: normalizeLegacySemanticInput(await readProjectText(projectRoot, scene.html)) as string,
+      cssSource: scene.css ? normalizeLegacySemanticInput(await readProjectText(projectRoot, scene.css)) as string : '',
+      scriptSource: scene.script ? normalizeLegacySemanticInput(await readProjectText(projectRoot, scene.script)) as string : '',
     }))),
   ])
 
@@ -229,12 +231,14 @@ export async function compileVideoProject(projectFile: string, input?: unknown):
   let audioDurationMs: number | undefined
   let voiceoverPath: string | undefined
   let wordTimings: WordTiming[] | undefined
+  let waveform: number[] | undefined
   const voiceover = project.version === 1
     ? project.voiceover && { audio: project.voiceover.audio, timings: project.voiceover.timings }
     : project.audio && { audio: project.audio.master, timings: project.audio.timings }
   if (voiceover) {
     voiceoverPath = isAbsolute(voiceover.audio) ? resolve(voiceover.audio) : resolveProjectPath(projectRoot, voiceover.audio)
     audioDurationMs = await probeAudioDurationMs(voiceoverPath)
+    waveform = await extractAudioWaveform(voiceoverPath)
     if (voiceover.timings) {
       const timingPath = resolveProjectPath(projectRoot, voiceover.timings)
       wordTimings = parseWordTimings(JSON.parse(await readFile(timingPath, 'utf8')))
@@ -276,10 +280,8 @@ export async function compileVideoProject(projectFile: string, input?: unknown):
       '.hv-scene[aria-hidden="false"]{display:block}',
       captionGroups
         ? '#hv-caption-safe-area{position:absolute;z-index:9999;left:7%;right:7%;bottom:3%;height:14%;display:flex;align-items:center;justify-content:center;pointer-events:none}' +
-          '#hv-caption-line{max-width:88%;padding:.3em .58em;border:1px solid var(--hv-caption-border,rgba(255,255,255,.22));border-radius:.5em;background:var(--hv-caption-bg,rgba(8,10,16,.84));color:var(--hv-caption-text,#fff);font:750 clamp(34px,4.25vw,61px)/1.16 ui-sans-serif,system-ui,sans-serif;text-align:center;letter-spacing:-.025em;box-shadow:0 12px 35px rgba(0,0,0,.24)}' +
-          '#hv-caption-line .hv-caption-word{position:relative;isolation:isolate;display:inline-block;padding:.035em .14em;border-radius:.2em;opacity:var(--hv-caption-inactive-opacity,.72);transform:scale(1);transform-origin:50% 62%}' +
-          '#hv-caption-line .hv-caption-word::before{content:"";position:absolute;z-index:-1;inset:-.02em -.04em;border-radius:.2em;background:var(--hv-caption-accent,#e79ab3);opacity:var(--hv-caption-active,0);transform:scale(calc(.88 + var(--hv-caption-active,0)*.12));box-shadow:0 .08em .22em rgba(0,0,0,.16)}' +
-          '#hv-caption-line .hv-caption-word[data-active="true"]{opacity:1;color:var(--hv-caption-active-text,#17171b)}'
+          '#hv-caption-line{max-width:88%;padding:.34em .72em;border-radius:.55em;background:rgba(8,10,16,.82);color:#fff;font:700 clamp(24px,3.1vw,44px)/1.18 ui-sans-serif,system-ui,sans-serif;text-align:center;letter-spacing:-.02em;box-shadow:0 12px 35px rgba(0,0,0,.24)}' +
+          '#hv-caption-line .hv-caption-word{opacity:.68}#hv-caption-line .hv-caption-word[data-active="true"]{opacity:1;color:var(--hv-caption-accent,#ffe58f)}'
         : '',
       globalCss,
       ...sourceScenes.map((scene) => `/* html-video-scene-css:start ${scene.id} */\n${scene.cssSource}\n/* html-video-scene-css:end ${scene.id} */`),
@@ -293,6 +295,7 @@ export async function compileVideoProject(projectFile: string, input?: unknown):
       words: ownedWords,
       provider: project.version === 2 ? project.audio?.provider : undefined,
       voiceProfile: project.version === 2 ? project.audio?.voiceProfile : undefined,
+      waveform,
     } : undefined,
     captions: captionGroups ? {
       defaultOn: project.version === 2 ? project.captions.defaultOn : true,
@@ -501,7 +504,7 @@ function applyCue(root,cue,p){
 }
 function applyOverrides(root,overrides){
   overrides.forEach(function(item){
-    var target=root.querySelector('[data-hv-id="'+item.elementId+'"]');if(!target)return;
+    var target=root.querySelector('[data-html-video-id="'+item.elementId+'"]');if(!target)return;
     Object.keys(item.properties).forEach(function(key){
       var value=item.properties[key];
       if(key==='text'){target.textContent=String(value==null?'':value);return;}
@@ -520,15 +523,7 @@ function renderCaption(root,timeMs){
   group.words.forEach(function(word,index){
     if(index)line.appendChild(document.createTextNode(' '));
     var span=document.createElement('span');span.className='hv-caption-word';span.textContent=word.text;
-    var active=timeMs>=word.startMs&&timeMs<=word.endMs;
-    var attackEnd=Math.min(word.endMs,word.startMs+70),releaseStart=Math.max(word.startMs,word.endMs-85);
-    var attack=window.HtmlVideoRuntime.phase(timeMs,word.startMs,attackEnd);
-    var release=1-window.HtmlVideoRuntime.phase(timeMs,releaseStart,word.endMs);
-    var emphasis=active?Math.min(attack,release):0;
-    span.setAttribute('data-active',active?'true':'false');
-    span.style.setProperty('--hv-caption-active',String(emphasis));
-    span.style.transform='scale('+(1+emphasis*.045)+')';
-    line.appendChild(span);
+    span.setAttribute('data-active',timeMs>=word.startMs&&timeMs<=word.endMs?'true':'false');line.appendChild(span);
   });
 }
 window.__HTML_VIDEO__={renderFrame:function(ctx){
@@ -560,11 +555,11 @@ function validateProjectIds(project: VideoProject) {
 
 function validateCueTargets(sceneId: string, html: string, cues: RuntimeCueSource[]) {
   const ids = new Set([...html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
-  const semanticIds = new Set([...html.matchAll(/\bdata-hv-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
+  const semanticIds = new Set([...html.matchAll(/\bdata-html-video-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
   for (const cue of cues) {
     for (const target of cue.targets) {
       const idTarget = target.match(/^#(.+)$/)?.[1]
-      const semanticTarget = target.match(/^\[data-hv-id="([^"]+)"\]$/)?.[1]
+      const semanticTarget = target.match(/^\[data-html-video-id="([^"]+)"\]$/)?.[1]
       if (idTarget && ids.has(idTarget)) continue
       if (semanticTarget && semanticIds.has(semanticTarget)) continue
       throw new Error(`Cue ${cue.id} targets ${target}, but that stable target is not present in scene ${sceneId}.`)
@@ -595,7 +590,7 @@ function normalizeProjectScenes(project: VideoProject): RuntimeSceneSource[] {
       id: cue.id,
       text: cue.spokenText,
       displayText: cue.displayText,
-      targets: cue.targets.map((target) => `[data-hv-id="${target}"]`),
+      targets: cue.targets.map((target) => `[data-html-video-id="${target}"]`),
       effect: cue.effect,
       startMs: cue.startMs,
       endMs: cue.endMs,
@@ -682,7 +677,7 @@ function inferMimeType(path: string, kind: VideoProject['assets'][number]['kind'
 }
 
 async function probeAudioDurationMs(path: string) {
-  const ffmpegPath = process.env.HTML_VIDEO_FFMPEG_PATH ?? ffmpegStatic ?? 'ffmpeg'
+  const ffmpegPath = resolveFfmpegPath()
   const result = await new Promise<{ code: number | null, stderr: string }>((resolvePromise, reject) => {
     const child = spawn(ffmpegPath, ['-hide_banner', '-i', path, '-f', 'null', '-'], { stdio: ['ignore', 'ignore', 'pipe'] })
     let stderr = ''

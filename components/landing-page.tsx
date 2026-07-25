@@ -2,7 +2,9 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import type React from 'react'
+import Image from 'next/image'
 import {
+  BookOpen,
   FileText,
   Sparkles,
   MessageSquare,
@@ -18,6 +20,9 @@ import {
   Terminal,
   Copy,
   Check,
+  GraduationCap,
+  Layers3,
+  Video,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -125,7 +130,6 @@ export function LandingPage() {
   useEffect(() => {
     if (!heroLinkLoading) return
 
-    setHeroLinkStep(0)
     const steps = heroImportKind === 'google-slides'
       ? GOOGLE_SLIDES_IMPORT_STEPS
       : heroImportKind === 'google-doc'
@@ -151,6 +155,7 @@ export function LandingPage() {
       return
     }
 
+    setHeroLinkStep(0)
     setHeroLinkLoading(true)
     setHeroImportKind(detectedType)
     setHeroLinkError('')
@@ -622,6 +627,71 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* The product is more than a document host: one agent skill can turn
+          source material into a page, a visual explainer, or a learning site. */}
+      <section className="overflow-hidden border-b bg-[#11130f] text-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-8 py-14 md:py-20 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
+              From source to understanding
+            </p>
+            <h2 className="mt-4 font-serif text-4xl font-semibold leading-[1.02] tracking-tight md:text-5xl">
+              Beautiful pages and explanatory videos belong together.
+            </h2>
+            <p className="mt-5 max-w-xl leading-7 text-white/60">
+              Give Codex or Claude a folder, codebase, website, PDF, document,
+              or research topic. HTML Docs turns it into a private document,
+              narrated HTML video, the combination, or a complete course.
+            </p>
+            <div className="mt-7 grid grid-cols-2 gap-2">
+              {[
+                [BookOpen, 'Document', 'Detailed reference'],
+                [Video, 'Video', 'Visual mental model'],
+                [Layers3, 'Doc + video', 'Best explanation'],
+                [GraduationCap, 'Course', 'Lessons and checks'],
+              ].map(([Icon, title, body]) => {
+                const ModeIcon = Icon as typeof BookOpen
+                return (
+                  <div key={String(title)} className="rounded-xl border border-white/10 bg-white/[.04] p-4">
+                    <ModeIcon className="size-4 text-[#d8ff45]" />
+                    <p className="mt-3 text-sm font-semibold">{String(title)}</p>
+                    <p className="mt-1 text-xs text-white/45">{String(body)}</p>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/agents"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d8ff45] px-5 py-3 text-sm font-bold text-[#11130f] hover:bg-[#e5ff7c]"
+              >
+                Use it with your agent <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href="/showcase"
+                className="inline-flex items-center justify-center rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold hover:bg-white/10"
+              >
+                Watch real outputs
+              </Link>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45">
+              <span>Source → course</span>
+              <span className="text-[#d8ff45]">Live HTML + voice</span>
+            </div>
+            <Image
+              src="/showcase/code-course-loop.gif"
+              width={960}
+              height={540}
+              unoptimized
+              alt="A codebase becoming an explanatory HTML video and course"
+              className="aspect-video w-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Agent path — the terminal isn't just for you. One skill install
           and a coding agent publishes, edits, and reviews docs itself. */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
@@ -640,16 +710,16 @@ export function LandingPage() {
                   Your agent already knows how to use this.
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Claude Code, Codex, or any coding agent can publish, edit, and review
-                  artifacts through the same CLI and API — one skill install, one API key.
+                  Claude Code or Codex can research and publish a document,
+                  narrated video, or complete source-grounded course.
                 </p>
               </div>
             </div>
             <Link
-              href="/create#install"
+              href="/agents"
               className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
             >
-              Set up your agent
+              See the agent workflow
               <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -838,4 +908,3 @@ function TestimonialCard({
     </figure>
   )
 }
-

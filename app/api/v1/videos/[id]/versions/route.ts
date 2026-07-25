@@ -21,7 +21,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     .eq('composition_id', id)
     .order('version', { ascending: false })
   if (error) return jsonError(500, `Could not list versions: ${error.message}`)
-  return NextResponse.json({ current_version_id: video.current_project_version_id, versions: data ?? [] })
+  let currentProject = null
+  if (req.nextUrl.searchParams.get('include') === 'current' && video.current_project_version_id) {
+    const { data: current, error: currentError } = await auth.admin
+      .from('video_project_versions')
+      .select('*')
+      .eq('id', video.current_project_version_id)
+      .eq('composition_id', id)
+      .maybeSingle()
+    if (currentError) return jsonError(500, `Could not read current project version: ${currentError.message}`)
+    currentProject = current
+  }
+  return NextResponse.json({
+    current_version_id: video.current_project_version_id,
+    current_project: currentProject,
+    versions: data ?? [],
+  })
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

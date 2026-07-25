@@ -89,9 +89,9 @@ function validateIds(composition: VideoComposition, findings: ValidationFinding[
   for (const id of new Set(domIds.filter((value, index) => domIds.indexOf(value) !== index))) {
     findings.push({ code: 'duplicate_dom_id', severity: 'error', message: `Duplicate DOM id: ${id}. Cue ownership requires IDs to be unique across the video.`, path: 'html' })
   }
-  const semanticIds = [...composition.html.matchAll(/\bdata-hv-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1])
+  const semanticIds = [...composition.html.matchAll(/\bdata-html-video-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1])
   for (const id of new Set(semanticIds.filter((value, index) => semanticIds.indexOf(value) !== index))) {
-    findings.push({ code: 'duplicate_semantic_id', severity: 'error', message: `Duplicate data-hv-id: ${id}. Studio selections and overrides require stable IDs to be unique.`, path: 'html' })
+    findings.push({ code: 'duplicate_semantic_id', severity: 'error', message: `Duplicate data-html-video-id: ${id}. Studio selections and overrides require stable IDs to be unique.`, path: 'html' })
   }
 }
 
@@ -188,7 +188,7 @@ function validateNarration(composition: VideoComposition, findings: ValidationFi
   if (!narration) return
   const scenes = new Map(composition.scenes.map((scene) => [scene.id, scene]))
   const domIds = new Set([...composition.html.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
-  const semanticIds = new Set([...composition.html.matchAll(/\bdata-hv-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
+  const semanticIds = new Set([...composition.html.matchAll(/\bdata-html-video-id\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]))
   const sorted = [...narration.cues].sort((a, b) => a.startMs - b.startMs)
   const cueIds = narration.cues.map((cue) => cue.id)
   for (const id of new Set(cueIds.filter((value, index) => cueIds.indexOf(value) !== index))) {
@@ -214,7 +214,7 @@ function validateNarration(composition: VideoComposition, findings: ValidationFi
     }
     for (const target of cue.targets) {
       const domId = target.match(/^#([a-zA-Z][a-zA-Z0-9_-]*)$/)?.[1]
-      const semanticId = target.match(/^\[data-hv-id="([a-zA-Z][a-zA-Z0-9_-]*)"\]$/)?.[1]
+      const semanticId = target.match(/^\[data-html-video-id="([a-zA-Z][a-zA-Z0-9_-]*)"\]$/)?.[1]
       if ((!domId || !domIds.has(domId)) && (!semanticId || !semanticIds.has(semanticId))) {
         findings.push({ code: 'cue_target_missing', severity: 'error', message: `Cue ${cue.id} targets ${target}, but that unique element ID is missing.`, path: `narration.cues.${cue.id}.targets` })
       }

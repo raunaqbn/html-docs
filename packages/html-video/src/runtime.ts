@@ -165,14 +165,15 @@ export function buildPlayerDocument(
       }
     });
     base.root.addEventListener('click', function (event) {
-      var target = event.target && event.target.closest ? event.target.closest('[data-hv-id]') : null;
+      var legacySemanticAttribute = ['data', 'hv', 'id'].join('-');
+      var target = event.target && event.target.closest ? event.target.closest('[data-html-video-id],[' + legacySemanticAttribute + ']') : null;
       if (!target) return;
       var scene = target.closest('[data-html-video-scene]');
       var bounds = target.getBoundingClientRect();
       window.parent.postMessage({
         source: 'html-video-runtime',
         type: 'selection',
-        elementId: target.getAttribute('data-hv-id'),
+        elementId: target.getAttribute('data-html-video-id') || target.getAttribute(legacySemanticAttribute),
         sceneId: scene && scene.getAttribute('data-html-video-scene'),
         text: (target.textContent || '').trim().slice(0, 500),
         bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }

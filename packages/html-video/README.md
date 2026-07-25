@@ -21,7 +21,7 @@ video-project/
   scenes/01-hook.js
 ```
 
-Version-1 projects remain readable. Version 2 adds stable `data-hv-id`
+Version-1 projects remain readable. Version 2 adds stable `data-html-video-id`
 identifiers, scene teaching jobs, source evidence, visual verbs, settled states,
 manual overrides, generation hashes, word tracks, captions, chapters, and
 provider-neutral voice metadata. It compiles to the same deterministic runtime,

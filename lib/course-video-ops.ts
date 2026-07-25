@@ -424,8 +424,59 @@ export async function upsertManualOverride(
   return data
 }
 
+export async function upsertStudioDraft(
+  admin: AdminClient,
+  ownerId: string,
+  compositionId: string,
+  patch: Record<string, unknown>,
+) {
+  const video = await loadOwnedVideo(admin, ownerId, compositionId)
+  if (!video) return null
+  const { data: existing, error: readError } = await admin
+    .from('video_studio_drafts')
+    .select('*')
+    .eq('composition_id', compositionId)
+    .eq('owner_id', ownerId)
+    .maybeSingle()
+  if (readError) throw new Error(`Could not read Studio draft: ${readError.message}`)
+  const projectPatch = mergeDraftPatch(
+    existing?.project_patch && typeof existing.project_patch === 'object'
+      ? existing.project_patch as Record<string, unknown>
+      : {},
+    patch,
+  )
+  const { data, error } = await admin.from('video_studio_drafts').upsert({
+    composition_id: compositionId,
+    owner_id: ownerId,
+    base_version_id: video.current_project_version_id,
+    project_patch: projectPatch,
+    revision: (existing?.revision ?? 0) + 1,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'composition_id,owner_id' }).select('*').single()
+  if (error) throw new Error(`Could not save Studio draft: ${error.message}`)
+  return data
+}
+
 export function parseCourseProject(value: unknown): CourseProject {
   return courseProjectSchema.parse(value)
+}
+
+function mergeDraftPatch(
+  current: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const output = { ...current }
+  for (const [key, value] of Object.entries(patch)) {
+    const previous = output[key]
+    output[key] = (
+      previous && value
+      && typeof previous === 'object' && !Array.isArray(previous)
+      && typeof value === 'object' && !Array.isArray(value)
+    )
+      ? mergeDraftPatch(previous as Record<string, unknown>, value as Record<string, unknown>)
+      : value
+  }
+  return output
 }
 
 function buildCourseHomepage(project: CourseProject) {

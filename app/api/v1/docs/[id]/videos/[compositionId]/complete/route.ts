@@ -32,6 +32,7 @@ export async function POST(
       frameCount: typeof body.frame_count === 'number' ? body.frame_count : undefined,
       fileSizeBytes: typeof body.file_size_bytes === 'number' ? body.file_size_bytes : undefined,
     })
+    if (!result.insertion) return jsonError(422, 'Document-linked video completed without an inserted region.')
     return NextResponse.json({
       title: result.title,
       video_url: result.videoUrl,
