@@ -339,7 +339,7 @@
 
 .structured-prosemirror {
   min-height: calc(100vh - 190px);
-  padding: 72px 80px;
+  padding: 72px 96px;
   outline: none;
 }
 
