@@ -85,6 +85,7 @@ type RealtimeServerEvent = {
 const REALTIME_CALLS_URL = 'https://api.openai.com/v1/realtime/calls'
 const SESSION_ROLLOVER_MS = 54 * 60 * 1_000
 const INITIAL_CONTEXT_LIMIT = 56_000
+const PLAYBACK_RELEASE_MS = 120
 
 const EMPTY_OBJECT_SCHEMA: JsonSchema = {
   type: 'object',
@@ -419,7 +420,9 @@ export class DocsmithRealtimeSession {
   private analyser: AnalyserNode | null = null
   private analyserFrame = 0
   private rolloverTimer: ReturnType<typeof setTimeout> | null = null
-  private speakingSettledTimer: ReturnType<typeof setTimeout> | null = null
+  private playbackReleaseTimer: ReturnType<typeof setTimeout> | null = null
+  private activeOutputAudio = new Set<string>()
+  private statusAfterPlayback: DocsmithVoiceStatus | null = null
   private transcript: DocsmithTranscriptEntry[] = []
   private assistantDrafts = new Map<string, string>()
   private seenTranscriptIds = new Set<string>()
@@ -458,9 +461,11 @@ export class DocsmithRealtimeSession {
   async stop() {
     this.stopped = true
     if (this.rolloverTimer) clearTimeout(this.rolloverTimer)
-    if (this.speakingSettledTimer) clearTimeout(this.speakingSettledTimer)
+    if (this.playbackReleaseTimer) clearTimeout(this.playbackReleaseTimer)
     this.rolloverTimer = null
-    this.speakingSettledTimer = null
+    this.playbackReleaseTimer = null
+    this.activeOutputAudio.clear()
+    this.statusAfterPlayback = null
     this.closeConnection()
     this.microphone?.getTracks().forEach((track) => track.stop())
     this.microphone = null
@@ -658,6 +663,12 @@ export class DocsmithRealtimeSession {
   }
 
   private closeConnection() {
+    if (this.playbackReleaseTimer) {
+      clearTimeout(this.playbackReleaseTimer)
+      this.playbackReleaseTimer = null
+    }
+    this.activeOutputAudio.clear()
+    this.statusAfterPlayback = null
     if (this.dataChannel) {
       this.dataChannel.onmessage = null
       this.dataChannel.close()
@@ -737,12 +748,23 @@ export class DocsmithRealtimeSession {
       case 'response.created':
         this.setStatus('thinking')
         break
+      case 'output_audio_buffer.started':
+        this.beginOutputAudio(event)
+        break
+      case 'output_audio_buffer.stopped':
+        this.finishOutputAudio(event)
+        break
+      case 'output_audio_buffer.cleared':
+        this.finishOutputAudio(event, true)
+        break
       case 'response.output_audio.delta':
-        this.setStatus('speaking')
+        this.beginOutputAudio(event)
         void this.remoteAudio?.play().catch(() => {})
         break
       case 'response.output_audio.done':
-        this.settleSpeakingStatus()
+        // Generation is complete, but WebRTC may still have buffered audio to
+        // play. output_audio_buffer.stopped is the audible end-of-playback
+        // signal and owns the transition away from the speaking animation.
         break
       case 'response.output_audio_transcript.delta':
         this.handleAssistantTranscriptDelta(event)
@@ -772,7 +794,7 @@ export class DocsmithRealtimeSession {
     const next = `${this.assistantDrafts.get(key) || ''}${event.delta || ''}`
     this.assistantDrafts.set(key, next)
     this.deps.onAssistantCaption(next)
-    this.setStatus('speaking')
+    this.beginOutputAudio(event)
   }
 
   private handleAssistantTranscriptDone(event: RealtimeServerEvent) {
@@ -819,7 +841,7 @@ export class DocsmithRealtimeSession {
         typeof item.arguments === 'string',
     )
     if (!calls.length) {
-      this.settleSpeakingStatus()
+      this.setStatus(this.muted ? 'muted' : 'listening')
       return
     }
 
@@ -857,17 +879,58 @@ export class DocsmithRealtimeSession {
 
   private setStatus(status: DocsmithVoiceStatus) {
     if (this.stopped && status !== 'idle') return
+    if (
+      this.activeOutputAudio.size > 0 &&
+      status !== 'speaking' &&
+      status !== 'error' &&
+      status !== 'interrupted' &&
+      status !== 'idle' &&
+      status !== 'connecting' &&
+      status !== 'reconnecting'
+    ) {
+      this.statusAfterPlayback = status
+      if (this.currentStatus !== 'speaking') {
+        this.currentStatus = 'speaking'
+        this.deps.onStatus('speaking')
+      }
+      return
+    }
     if (this.currentStatus === status) return
     this.currentStatus = status
     this.deps.onStatus(status)
   }
 
-  private settleSpeakingStatus() {
-    if (this.speakingSettledTimer) clearTimeout(this.speakingSettledTimer)
-    this.speakingSettledTimer = setTimeout(() => {
+  private beginOutputAudio(event: RealtimeServerEvent) {
+    if (this.playbackReleaseTimer) {
+      clearTimeout(this.playbackReleaseTimer)
+      this.playbackReleaseTimer = null
+    }
+    if (this.activeOutputAudio.size === 0) {
+      this.statusAfterPlayback = this.muted ? 'muted' : 'listening'
+    }
+    this.activeOutputAudio.add(event.response_id || 'active')
+    this.setStatus('speaking')
+  }
+
+  private finishOutputAudio(event: RealtimeServerEvent, cleared = false) {
+    if (cleared || !event.response_id) {
+      this.activeOutputAudio.clear()
+    } else if (!this.activeOutputAudio.delete(event.response_id)) {
+      // Older or partial events may omit the response id on the first audio
+      // signal. Treat a lone fallback entry as belonging to this response.
+      this.activeOutputAudio.delete('active')
+    }
+    if (this.activeOutputAudio.size > 0) return
+
+    const nextStatus =
+      this.statusAfterPlayback || (this.muted ? 'muted' : 'listening')
+    this.statusAfterPlayback = null
+    if (this.playbackReleaseTimer) clearTimeout(this.playbackReleaseTimer)
+    this.playbackReleaseTimer = setTimeout(() => {
+      this.playbackReleaseTimer = null
       this.deps.onAssistantCaption('')
-      this.setStatus(this.muted ? 'muted' : 'listening')
-    }, 650)
+      this.setStatus(nextStatus)
+    }, cleared ? 0 : PLAYBACK_RELEASE_MS)
   }
 
   private startAudioAnalysis(stream: MediaStream) {

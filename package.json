@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:structured": "node --import tsx --test lib/access/document-access-policy.test.ts lib/region-yjs-model.test.ts lib/structured-yjs.test.ts && pnpm --filter @html-docs/editor test",
+    "test:structured": "node --import tsx --test lib/access/document-access-policy.test.ts lib/realtime/docsmith-realtime.test.ts lib/region-yjs-model.test.ts lib/structured-yjs.test.ts && pnpm --filter @html-docs/editor test",
     "sync:agent-skill": "node scripts/sync-agent-skill.mjs"
   },
   "dependencies": {

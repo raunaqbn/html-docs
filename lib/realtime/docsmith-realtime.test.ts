@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  DocsmithRealtimeSession,
+  type DocsmithRealtimeDependencies,
+  type DocsmithVoiceStatus,
+} from './docsmith-realtime'
+
+type TestableSession = {
+  handleServerEvent: (event: unknown) => void
+}
+
+function createHarness() {
+  const statuses: DocsmithVoiceStatus[] = []
+  const captions: string[] = []
+  const dependencies: DocsmithRealtimeDependencies = {
+    documentId: 'document-test',
+    documentTitle: 'Realtime test',
+    editorEngine: 'regions',
+    canEdit: true,
+    getDocumentContext: async () => '',
+    executeTool: async () => ({ ok: true }),
+    onStatus: (status) => statuses.push(status),
+    onTranscript: () => {},
+    onAssistantCaption: (caption) => captions.push(caption),
+    onAudioLevel: () => {},
+    onToolActivity: () => {},
+    onError: () => {},
+  }
+  const session = new DocsmithRealtimeSession(dependencies)
+  const send = (event: unknown) => {
+    ;(session as unknown as TestableSession).handleServerEvent(event)
+  }
+  return { session, statuses, captions, send }
+}
+
+function wait(milliseconds: number) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds))
+}
+
+test('keeps lip sync active until the WebRTC output buffer is drained', async () => {
+  const { session, statuses, captions, send } = createHarness()
+
+  send({
+    type: 'output_audio_buffer.started',
+    response_id: 'response-1',
+  })
+  send({
+    type: 'response.output_audio_transcript.delta',
+    response_id: 'response-1',
+    delta: 'This audio is still playing.',
+  })
+  send({
+    type: 'response.output_audio.done',
+    response_id: 'response-1',
+  })
+  send({
+    type: 'response.done',
+    response: { id: 'response-1', status: 'completed', output: [] },
+  })
+
+  await wait(700)
+  assert.equal(statuses.at(-1), 'speaking')
+  assert.equal(captions.at(-1), 'This audio is still playing.')
+
+  send({
+    type: 'output_audio_buffer.stopped',
+    response_id: 'response-1',
+  })
+  await wait(180)
+
+  assert.equal(statuses.at(-1), 'listening')
+  assert.equal(captions.at(-1), '')
+  await session.stop()
+})
+
+test('ends lip sync when interrupted audio is cleared', async () => {
+  const { session, statuses, send } = createHarness()
+
+  send({
+    type: 'output_audio_buffer.started',
+    response_id: 'response-2',
+  })
+  send({
+    type: 'output_audio_buffer.cleared',
+    response_id: 'response-2',
+  })
+  await wait(20)
+
+  assert.equal(statuses.at(-1), 'listening')
+  await session.stop()
+})
+
+test('defers muted state until the current spoken audio finishes', async () => {
+  const { session, statuses, send } = createHarness()
+
+  send({
+    type: 'output_audio_buffer.started',
+    response_id: 'response-3',
+  })
+  session.setMuted(true)
+
+  assert.equal(statuses.at(-1), 'speaking')
+
+  send({
+    type: 'output_audio_buffer.stopped',
+    response_id: 'response-3',
+  })
+  await wait(180)
+
+  assert.equal(statuses.at(-1), 'muted')
+  await session.stop()
+})
