@@ -1,0 +1,22 @@
+# Canonical glossary
+
+- **Autoregressive language model** — a model that factors a sequence into next-token conditional probabilities.
+- **Token** — an integer symbol produced by a tokenizer; not necessarily a word or character.
+- **Logit** — an unnormalized score over candidate outputs.
+- **Cross-entropy / negative log likelihood** — the training objective that penalizes low probability assigned to the observed next token.
+- **Gradient** — a local first-order sensitivity of a scalar objective to a parameter.
+- **Backpropagation** — reverse-mode accumulation of gradient contributions through a computation graph.
+- **Embedding** — a learned lookup table mapping token ids to continuous vectors.
+- **Context length / block size** — the maximum number of preceding tokens presented to the model for one prediction.
+- **Receptive field** — input positions capable of influencing a representation.
+- **Self-attention** — content-dependent weighted aggregation among positions in one sequence.
+- **Query / key / value** — learned projections that determine what a position seeks, offers, and transmits.
+- **Causal mask** — a constraint that prevents a position from attending to future tokens.
+- **Residual connection** — an identity path plus a learned update.
+- **Normalization** — a scale-management transform such as BatchNorm or LayerNorm, with distinct semantics.
+- **BPE** — byte-pair encoding, a tokenizer-training algorithm that repeatedly merges frequent adjacent token pairs.
+- **Pretraining** — broad next-token training that produces a base model.
+- **Supervised fine-tuning (SFT)** — continued training on curated input/output or conversation-formatted examples.
+- **Temperature** — an inference-time divisor on logits that changes distribution sharpness.
+- **Gradient accumulation** — summing scaled gradients across micro-batches before one optimizer step.
+- **Checkpoint** — serialized model and training state sufficient to evaluate or resume a run.

@@ -1,0 +1,107 @@
+{
+  "id": "bigrams",
+  "slug": "bigrams-and-tensors",
+  "title": "Turn text into a probabilistic machine",
+  "summary": "Build the smallest complete language model twice—first with counts, then with a one-layer neural network.",
+  "objectives": [
+    "Construct training pairs for next-token prediction.",
+    "Compute normalized probabilities and negative log likelihood.",
+    "Show the equivalence between row lookup and one-hot matrix multiplication."
+  ],
+  "prerequisites": [
+    "autograd"
+  ],
+  "evidenceIds": [
+    "ev_89f06e52f0461152c8d3",
+    "ev_b8f2e6e185150559a880",
+    "ev_0a9c8a2be1259dd831c9"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "pytorch-tensors.html",
+    "nn-zero-to-hero.md"
+  ],
+  "page": "lessons/03-bigrams-and-tensors/page.html",
+  "videoProject": "lessons/03-bigrams-and-tensors/video.project.json",
+  "compositionId": "47cf7cbd-49a4-4114-a398-f35e98cfa332",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "bigram-axis",
+      "prompt": "For a [vocab, vocab] count table, which normalization yields P(next | current)?",
+      "choices": [
+        "Normalize each row across next-token columns",
+        "Normalize each column across current-token rows",
+        "Normalize all cells with one scalar"
+      ],
+      "answer": 0,
+      "explanation": "Each current-token row must form its own categorical distribution.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_b8f2e6e185150559a880",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "bigrams-mastery",
+      "kind": "application",
+      "expectedReasoning": "Each current-token row must form its own categorical distribution.",
+      "feedback": {
+        "correct": "Correct. Each current-token row must form its own categorical distribution.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "bigram-onehot",
+      "prompt": "Why can W[x] replace one_hot(x) @ W?",
+      "choices": [
+        "The one-hot vector selects exactly one row of W",
+        "Both operations average all rows",
+        "Indexing automatically applies softmax"
+      ],
+      "answer": 0,
+      "explanation": "One-hot multiplication is a row-selection operation; softmax remains a separate step.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_b8f2e6e185150559a880",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "bigrams-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "One-hot multiplication is a row-selection operation; softmax remains a separate step.",
+      "feedback": {
+        "correct": "Correct. One-hot multiplication is a row-selection operation; softmax remains a separate step.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "bigrams-mastery",
+      "objective": "Construct training pairs for next-token prediction.",
+      "successCriteria": [
+        "Complete the bigrams and tensors build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "autograd-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the token pairs → count or score matrix → softmax probabilities → negative log likelihood → categorical sampling mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/03-bigrams-and-tensors.md",
+  "status": "authored"
+}

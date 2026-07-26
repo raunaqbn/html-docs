@@ -1,0 +1,106 @@
+{
+  "id": "tokenizer",
+  "slug": "tokenizer",
+  "title": "Build the tokenizer as a separate learned system",
+  "summary": "Start from UTF-8 bytes, train byte-pair merges, and make encode/decode behavior explicit and testable.",
+  "objectives": [
+    "Explain the boundary between tokenizer training and model training.",
+    "Implement deterministic BPE training, encoding, and decoding.",
+    "Test Unicode, special-token, and round-trip behavior."
+  ],
+  "prerequisites": [
+    "attention"
+  ],
+  "evidenceIds": [
+    "ev_69a066b80a6c5222b0aa",
+    "ev_0ff37a2e8aefe128f33b",
+    "ev_cbff00a40ec78f6b9469"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "minbpe.md"
+  ],
+  "page": "lessons/09-tokenizer/page.html",
+  "videoProject": "lessons/09-tokenizer/video.project.json",
+  "compositionId": "61d212db-e219-4fcd-ac39-479834e0a024",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "tokenizer-stage",
+      "prompt": "Which parameters are learned by BPE training?",
+      "choices": [
+        "A ranked table of token-pair merges",
+        "Transformer attention weights",
+        "The optimizer momentum buffers"
+      ],
+      "answer": 0,
+      "explanation": "BPE learns merge rules in a separate preprocessing model.",
+      "evidenceIds": [
+        "ev_69a066b80a6c5222b0aa",
+        "ev_0ff37a2e8aefe128f33b",
+        "ev_cbff00a40ec78f6b9469"
+      ],
+      "objectiveId": "tokenizer-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "BPE learns merge rules in a separate preprocessing model.",
+      "feedback": {
+        "correct": "Correct. BPE learns merge rules in a separate preprocessing model.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "tokenizer-encode",
+      "prompt": "After training, how should encode choose the next merge?",
+      "choices": [
+        "Apply the eligible pair with the best learned rank",
+        "Recount the global training corpus",
+        "Choose the longest Unicode character"
+      ],
+      "answer": 0,
+      "explanation": "Encoding replays the fixed ranked merge table on the input sequence.",
+      "evidenceIds": [
+        "ev_69a066b80a6c5222b0aa",
+        "ev_0ff37a2e8aefe128f33b",
+        "ev_cbff00a40ec78f6b9469"
+      ],
+      "objectiveId": "tokenizer-mastery",
+      "kind": "application",
+      "expectedReasoning": "Encoding replays the fixed ranked merge table on the input sequence.",
+      "feedback": {
+        "correct": "Correct. Encoding replays the fixed ranked merge table on the input sequence.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "tokenizer-mastery",
+      "objective": "Explain the boundary between tokenizer training and model training.",
+      "successCriteria": [
+        "Complete the tokenizer build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "attention-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the Unicode text → UTF-8 bytes → pair counts → ranked merges → token ids mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/09-tokenizer.md",
+  "status": "authored"
+}

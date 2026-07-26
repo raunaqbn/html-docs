@@ -1,0 +1,77 @@
+{
+  "kind": "html-video-project",
+  "version": 2,
+  "id": "build-an-llm-from-first-principles-vector-backprop",
+  "title": "Become a tensor backpropagation debugger · motion study",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "globalCss": "scenes/shared.css",
+  "variables": [],
+  "assets": [],
+  "captions": {
+    "defaultOn": true,
+    "minWords": 2,
+    "maxWords": 6,
+    "pauseMs": 360
+  },
+  "source": {
+    "evidenceIds": [
+      "ev_3ff28e0410ad38fc83b2",
+      "ev_0a9c8a2be1259dd831c9",
+      "ev_f49dba4cb48bf7ec527f"
+    ],
+    "sourceHash": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d"
+  },
+  "manualOverrides": [],
+  "scenes": [
+    {
+      "id": "vector-backprop-scene-1",
+      "label": "Orient the mechanism",
+      "teachingJob": "Name the lesson pipeline.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "layout": "full-width",
+      "html": "scenes/01.html",
+      "script": "scenes/01.js",
+      "durationMs": 6000,
+      "cues": [],
+      "transition": "cut"
+    },
+    {
+      "id": "vector-backprop-scene-2",
+      "label": "Trace the mechanism",
+      "teachingJob": "Show the central transformation spatially.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "layout": "diagram",
+      "html": "scenes/02.html",
+      "script": "scenes/02.js",
+      "durationMs": 6000,
+      "cues": [],
+      "transition": "zoom"
+    },
+    {
+      "id": "vector-backprop-scene-3",
+      "label": "Pass the build gate",
+      "teachingJob": "Convert the model into an observable build gate.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "layout": "split",
+      "html": "scenes/03.html",
+      "script": "scenes/03.js",
+      "durationMs": 6000,
+      "cues": [],
+      "transition": "crossfade"
+    }
+  ]
+}

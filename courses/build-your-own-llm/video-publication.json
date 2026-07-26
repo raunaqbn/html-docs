@@ -1,0 +1,76 @@
+{
+  "orientation": {
+    "title": "Define the machine before you build it · motion study",
+    "share_url": "https://www.html-docs.com/v/186f5d1dcc",
+    "compositionId": "15bbc4d2-f3d8-4798-a47e-2535d086417b",
+    "studio_url": "/videos/15bbc4d2-f3d8-4798-a47e-2535d086417b/studio"
+  },
+  "autograd": {
+    "title": "Build backpropagation from scalar values · motion study",
+    "share_url": "https://www.html-docs.com/v/d71ca374c7",
+    "compositionId": "9eba6444-18f1-4f45-a5cb-f96d253198f6",
+    "studio_url": "/videos/9eba6444-18f1-4f45-a5cb-f96d253198f6/studio"
+  },
+  "bigrams": {
+    "title": "Turn text into a probabilistic machine · motion study",
+    "share_url": "https://www.html-docs.com/v/fb46bd9c2b",
+    "compositionId": "47cf7cbd-49a4-4114-a398-f35e98cfa332",
+    "studio_url": "/videos/47cf7cbd-49a4-4114-a398-f35e98cfa332/studio"
+  },
+  "mlp": {
+    "title": "Learn representations with an MLP · motion study",
+    "share_url": "https://www.html-docs.com/v/52ffbbc604",
+    "compositionId": "0f296d88-030d-4316-9c6f-3050e922efa3",
+    "studio_url": "/videos/0f296d88-030d-4316-9c6f-3050e922efa3/studio"
+  },
+  "training": {
+    "title": "Train deep networks without superstition · motion study",
+    "share_url": "https://www.html-docs.com/v/8ed269bdd0",
+    "compositionId": "252738bf-1ea2-446a-91e4-cecf16460568",
+    "studio_url": "/videos/252738bf-1ea2-446a-91e4-cecf16460568/studio"
+  },
+  "vector-backprop": {
+    "title": "Become a tensor backpropagation debugger · motion study",
+    "share_url": "https://www.html-docs.com/v/96e84b2518",
+    "compositionId": "b8134f19-e656-457c-8fda-0479a03ff8b6",
+    "studio_url": "/videos/b8134f19-e656-457c-8fda-0479a03ff8b6/studio"
+  },
+  "attention": {
+    "title": "Build causal self-attention, then a Transformer · motion study",
+    "share_url": "https://www.html-docs.com/v/d932f268d7",
+    "compositionId": "2e45d843-b218-45ac-af1b-39d3a350d38c",
+    "studio_url": "/videos/2e45d843-b218-45ac-af1b-39d3a350d38c/studio"
+  },
+  "context": {
+    "title": "Grow the model’s receptive field · motion study",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/6941089f-49c6-48b1-aec6-3e856b0566e3/a34bbad0-ab75-470a-96b6-69abe1388790.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/6941089f-49c6-48b1-aec6-3e856b0566e3/a34bbad0-ab75-470a-96b6-69abe1388790.png",
+    "share_url": "https://www.html-docs.com/v/df3434f46c",
+    "studio_url": "/videos/6941089f-49c6-48b1-aec6-3e856b0566e3/studio",
+    "compositionId": "6941089f-49c6-48b1-aec6-3e856b0566e3"
+  },
+  "tokenizer": {
+    "title": "Build the tokenizer as a separate learned system · motion study",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/61d212db-e219-4fcd-ac39-479834e0a024/ba318158-7e1b-4a84-b4e8-c85b4910b5fb.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/61d212db-e219-4fcd-ac39-479834e0a024/ba318158-7e1b-4a84-b4e8-c85b4910b5fb.png",
+    "share_url": "https://www.html-docs.com/v/1fce80301f",
+    "studio_url": "/videos/61d212db-e219-4fcd-ac39-479834e0a024/studio",
+    "compositionId": "61d212db-e219-4fcd-ac39-479834e0a024"
+  },
+  "gpt2": {
+    "title": "Scale the same loop into a GPT-2 reproduction · motion study",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/e5737400-8d04-4ed6-80f5-48edbff73f69/65093878-f20b-4e31-9a5c-cd65c60406cd.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/e5737400-8d04-4ed6-80f5-48edbff73f69/65093878-f20b-4e31-9a5c-cd65c60406cd.png",
+    "share_url": "https://www.html-docs.com/v/ee277e2506",
+    "studio_url": "/videos/e5737400-8d04-4ed6-80f5-48edbff73f69/studio",
+    "compositionId": "e5737400-8d04-4ed6-80f5-48edbff73f69"
+  },
+  "evaluation": {
+    "title": "Evaluate honestly; add chat behavior deliberately · motion study",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/a5e5098c-b4c4-4904-9979-083f059f643e/32edbd6a-217f-41f2-aa96-71db10f7d799.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/a5e5098c-b4c4-4904-9979-083f059f643e/32edbd6a-217f-41f2-aa96-71db10f7d799.png",
+    "share_url": "https://www.html-docs.com/v/552967ded1",
+    "studio_url": "/videos/a5e5098c-b4c4-4904-9979-083f059f643e/studio",
+    "compositionId": "a5e5098c-b4c4-4904-9979-083f059f643e"
+  }
+}

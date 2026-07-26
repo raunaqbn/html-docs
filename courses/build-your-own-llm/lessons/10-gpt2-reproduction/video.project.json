@@ -1,0 +1,81 @@
+{
+  "kind": "html-video-project",
+  "version": 2,
+  "id": "build-an-llm-from-first-principles-gpt2",
+  "title": "Scale the same loop into a GPT-2 reproduction · motion study",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "globalCss": "scenes/shared.css",
+  "variables": [],
+  "assets": [],
+  "captions": {
+    "defaultOn": true,
+    "minWords": 2,
+    "maxWords": 6,
+    "pauseMs": 360
+  },
+  "source": {
+    "evidenceIds": [
+      "ev_cbff00a40ec78f6b9469",
+      "ev_595344e0b1cb01a5f986",
+      "ev_a14e7412d07bf1f6c6c3",
+      "ev_9d01799d5671855fd480"
+    ],
+    "sourceHash": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d"
+  },
+  "manualOverrides": [],
+  "scenes": [
+    {
+      "id": "gpt2-scene-1",
+      "label": "Orient the mechanism",
+      "teachingJob": "Name the lesson pipeline.",
+      "evidenceIds": [
+        "ev_cbff00a40ec78f6b9469",
+        "ev_595344e0b1cb01a5f986",
+        "ev_a14e7412d07bf1f6c6c3",
+        "ev_9d01799d5671855fd480"
+      ],
+      "layout": "full-width",
+      "html": "scenes/01.html",
+      "script": "scenes/01.js",
+      "durationMs": 6000,
+      "cues": [],
+      "transition": "cut"
+    },
+    {
+      "id": "gpt2-scene-2",
+      "label": "Trace the mechanism",
+      "teachingJob": "Show the central transformation spatially.",
+      "evidenceIds": [
+        "ev_cbff00a40ec78f6b9469",
+        "ev_595344e0b1cb01a5f986",
+        "ev_a14e7412d07bf1f6c6c3",
+        "ev_9d01799d5671855fd480"
+      ],
+      "layout": "diagram",
+      "html": "scenes/02.html",
+      "script": "scenes/02.js",
+      "durationMs": 6000,
+      "cues": [],
+      "transition": "zoom"
+    },
+    {
+      "id": "gpt2-scene-3",
+      "label": "Pass the build gate",
+      "teachingJob": "Convert the model into an observable build gate.",
+      "evidenceIds": [
+        "ev_cbff00a40ec78f6b9469",
+        "ev_595344e0b1cb01a5f986",
+        "ev_a14e7412d07bf1f6c6c3",
+        "ev_9d01799d5671855fd480"
+      ],
+      "layout": "split",
+      "html": "scenes/03.html",
+      "script": "scenes/03.js",
+      "durationMs": 6000,
+      "cues": [],
+      "transition": "crossfade"
+    }
+  ]
+}

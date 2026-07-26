@@ -1,0 +1,107 @@
+{
+  "id": "vector-backprop",
+  "slug": "vectorized-backprop",
+  "title": "Become a tensor backpropagation debugger",
+  "summary": "Derive gradients through cross-entropy, linear layers, tanh, BatchNorm, and embeddings—then compare with autograd.",
+  "objectives": [
+    "Derive a vector-Jacobian product without materializing the full Jacobian.",
+    "Reduce broadcasted gradients back to the source shape.",
+    "Validate a manual backward pass against autograd numerically."
+  ],
+  "prerequisites": [
+    "training"
+  ],
+  "evidenceIds": [
+    "ev_3ff28e0410ad38fc83b2",
+    "ev_0a9c8a2be1259dd831c9",
+    "ev_f49dba4cb48bf7ec527f"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "nn-zero-to-hero.md",
+    "pytorch-autograd.html"
+  ],
+  "page": "lessons/06-vectorized-backprop/page.html",
+  "videoProject": "lessons/06-vectorized-backprop/video.project.json",
+  "compositionId": "b8134f19-e656-457c-8fda-0479a03ff8b6",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "vector-broadcast",
+      "prompt": "A bias [C] is added to activations [B,C]. What shape operation appears in db?",
+      "choices": [
+        "Sum dout across B",
+        "Sum dout across C",
+        "Transpose dout without summing"
+      ],
+      "answer": 0,
+      "explanation": "The forward broadcast copied bias across the batch; backward accumulates those copies.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "objectiveId": "vector-backprop-mastery",
+      "kind": "application",
+      "expectedReasoning": "The forward broadcast copied bias across the batch; backward accumulates those copies.",
+      "feedback": {
+        "correct": "Correct. The forward broadcast copied bias across the batch; backward accumulates those copies.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "vector-jacobian",
+      "prompt": "Why avoid constructing a full Jacobian?",
+      "choices": [
+        "Backprop only needs its product with the upstream vector",
+        "Jacobians are defined only for scalars",
+        "Autograd forbids matrices"
+      ],
+      "answer": 0,
+      "explanation": "Vector-Jacobian products preserve the needed derivative while avoiding huge intermediate matrices.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "objectiveId": "vector-backprop-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "Vector-Jacobian products preserve the needed derivative while avoiding huge intermediate matrices.",
+      "feedback": {
+        "correct": "Correct. Vector-Jacobian products preserve the needed derivative while avoiding huge intermediate matrices.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "vector-backprop-mastery",
+      "objective": "Derive a vector-Jacobian product without materializing the full Jacobian.",
+      "successCriteria": [
+        "Complete the vectorized backprop build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "training-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the loss seed → softmax + NLL → linear transpose → elementwise derivative → scatter-add to embeddings mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/06-vectorized-backprop.md",
+  "status": "authored"
+}

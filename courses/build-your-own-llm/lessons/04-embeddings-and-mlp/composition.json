@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "id": "build-an-llm-from-first-principles-mlp",
+  "title": "Learn representations with an MLP · motion study",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "durationMs": 18000,
+  "html": "<!-- html-video-scene:start mlp-scene-1 -->\n<section id=\"hv-scene-mlp-scene-1\" class=\"hv-scene hv-transition-cut\" data-html-video-scene=\"mlp-scene-1\" data-layout=\"full-width\" aria-hidden=\"true\">\n<div class=\"stage\"><p class=\"eyebrow\">04 · orient</p><h1 data-html-video-id=\"mlp-title\">Learn representations with an MLP</h1><p class=\"sub\">Replace literal token identities with embeddings, concatenate context, and learn nonlinear features without corrupting evaluation.</p><div class=\"flowline\" data-html-video-id=\"mlp-flow\"><div class=\"node \" data-html-video-id=\"mlp-node-0\">ids</div><div class=\"node \" data-html-video-id=\"mlp-node-1\">embedding table</div><div class=\"node \" data-html-video-id=\"mlp-node-2\">context vector</div><div class=\"node \" data-html-video-id=\"mlp-node-3\">hidden layer</div><div class=\"node hot\" data-html-video-id=\"mlp-node-4\">logits</div></div></div>\n</section>\n<!-- html-video-scene:end mlp-scene-1 -->\n<!-- html-video-scene:start mlp-scene-2 -->\n<section id=\"hv-scene-mlp-scene-2\" class=\"hv-scene hv-transition-zoom\" data-html-video-scene=\"mlp-scene-2\" data-layout=\"diagram\" aria-hidden=\"true\">\n<div class=\"stage\"><div class=\"diagram\"><div><p class=\"eyebrow\">04 · mechanism</p><div class=\"big\" data-html-video-id=\"mlp-number\">04</div><h1>flattened context</h1><p class=\"sub\">A token id has no geometry. An embedding table maps each id to a vector whose coordinates are changed by gradient descent. Tokens useful in similar contexts can acquire nearby representations.</p></div><div class=\"mechanism\" data-html-video-id=\"mlp-diagram\"><svg viewBox=\"0 0 620 430\" role=\"img\" aria-label=\"token ids to embedding vectors to flattened context to tanh hidden state to vocabulary logits\"><defs><marker id=\"mlp-arrow\" markerWidth=\"10\" markerHeight=\"10\" refX=\"7\" refY=\"3\" orient=\"auto\"><path d=\"M0 0L7 3L0 6Z\" fill=\"#d9ff62\"/></marker></defs><rect x=\"60\" y=\"42\" width=\"240\" height=\"72\" fill=\"#15231a\" stroke=\"#718177\"/><text x=\"180\" y=\"85\" text-anchor=\"middle\" fill=\"#edf4e8\" font-size=\"18\" font-family=\"monospace\">token ids</text><path d=\"M300 78 C330 78,330 78,360 78\" fill=\"none\" stroke=\"#d9ff62\" stroke-width=\"3\" marker-end=\"url(#mlp-arrow)\"/><rect x=\"360\" y=\"42\" width=\"240\" height=\"72\" fill=\"#15231a\" stroke=\"#718177\"/><text x=\"480\" y=\"85\" text-anchor=\"middle\" fill=\"#edf4e8\" font-size=\"18\" font-family=\"monospace\">embedding vectors</text><path d=\"M600 78 C630 78,30 203,60 203\" fill=\"none\" stroke=\"#d9ff62\" stroke-width=\"3\" marker-end=\"url(#mlp-arrow)\"/><rect x=\"60\" y=\"167\" width=\"240\" height=\"72\" fill=\"#d9ff62\" stroke=\"#718177\"/><text x=\"180\" y=\"210\" text-anchor=\"middle\" fill=\"#111713\" font-size=\"18\" font-family=\"monospace\">flattened context</text><path d=\"M300 203 C330 203,330 203,360 203\" fill=\"none\" stroke=\"#d9ff62\" stroke-width=\"3\" marker-end=\"url(#mlp-arrow)\"/><rect x=\"360\" y=\"167\" width=\"240\" height=\"72\" fill=\"#15231a\" stroke=\"#718177\"/><text x=\"480\" y=\"210\" text-anchor=\"middle\" fill=\"#edf4e8\" font-size=\"18\" font-family=\"monospace\">tanh hidden state</text><path d=\"M600 203 C630 203,30 328,60 328\" fill=\"none\" stroke=\"#d9ff62\" stroke-width=\"3\" marker-end=\"url(#mlp-arrow)\"/><rect x=\"60\" y=\"292\" width=\"240\" height=\"72\" fill=\"#15231a\" stroke=\"#718177\"/><text x=\"180\" y=\"335\" text-anchor=\"middle\" fill=\"#edf4e8\" font-size=\"18\" font-family=\"monospace\">vocabulary logits</text></svg></div></div></div>\n</section>\n<!-- html-video-scene:end mlp-scene-2 -->\n<!-- html-video-scene:start mlp-scene-3 -->\n<section id=\"hv-scene-mlp-scene-3\" class=\"hv-scene hv-transition-crossfade\" data-html-video-scene=\"mlp-scene-3\" data-layout=\"split\" aria-hidden=\"true\">\n<div class=\"stage\"><div class=\"synthesis\"><div class=\"gate\" data-html-video-id=\"mlp-gate\"><p class=\"eyebrow\">04 · build gate</p><h2>Explain an embedding lookup as learned row selection.</h2><div class=\"check\" data-html-video-id=\"mlp-check-0\">Compute every tensor shape on paper before running the notebook.</div><div class=\"check\" data-html-video-id=\"mlp-check-1\">Overfit one mini-batch, then restore the real data loader.</div><div class=\"check\" data-html-video-id=\"mlp-check-2\">Sweep embedding width, hidden width, and learning rate using validation loss.</div></div><div class=\"stamp\" data-html-video-id=\"mlp-stamp\">BUILD<br>THEN<br>EXPLAIN</div></div></div>\n</section>\n<!-- html-video-scene:end mlp-scene-3 -->\n",
+  "css": ".hv-scene{position:absolute;inset:0;overflow:hidden;display:none;transform-origin:50% 50%}\n.hv-scene[aria-hidden=\"false\"]{display:block}\n\n.stage{position:absolute;inset:0;overflow:hidden;background:#0b120e;color:#eff5e9;font-family:\"Avenir Next\",\"Segoe UI\",system-ui;padding:58px 66px}.eyebrow{margin:0 0 14px;color:#d9ff62;font:800 16px/1 ui-monospace,\"SF Mono\",monospace;letter-spacing:.16em;text-transform:uppercase}.stage h1{margin:0;font:800 56px/1.02 ui-monospace,\"SF Mono\",monospace;letter-spacing:-.055em;max-width:980px}.sub{color:#aebcaf;font-size:20px;max-width:780px}.flowline{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:48px}.node{min-height:150px;border:1px solid #526258;padding:16px;display:flex;align-items:flex-end;font:800 17px/1.25 ui-monospace,\"SF Mono\",monospace;transform-origin:left center}.node.hot{background:#d9ff62;color:#101713;border-color:#d9ff62}.diagram{display:grid;grid-template-columns:.9fr 1.1fr;gap:54px;align-items:center;height:100%}.big{font:900 118px/1 ui-monospace,\"SF Mono\",monospace;color:#d9ff62;letter-spacing:-.09em}.mechanism{position:relative;height:430px;border:1px solid #3a4a40;background:linear-gradient(135deg,#111d16,#0b120e)}svg{width:100%;height:100%}.synthesis{display:grid;grid-template-columns:1.2fr .8fr;gap:50px;height:100%;align-items:center}.gate{border-top:5px solid #d9ff62;padding-top:24px}.gate h2{font:800 48px/1.05 ui-monospace,\"SF Mono\",monospace;margin:0 0 22px}.check{display:flex;gap:14px;align-items:center;margin:13px 0;color:#cbd7cc}.check:before{content:\"\";width:13px;height:13px;border:1px solid #d9ff62}.stamp{width:260px;height:260px;border:2px solid #d9ff62;border-radius:50%;display:grid;place-items:center;text-align:center;color:#d9ff62;font:900 30px/1.15 ui-monospace,monospace;transform:rotate(-7deg)}\n/* html-video-scene-css:start mlp-scene-1 */\n\n/* html-video-scene-css:end mlp-scene-1 */\n/* html-video-scene-css:start mlp-scene-2 */\n\n/* html-video-scene-css:end mlp-scene-2 */\n/* html-video-scene-css:start mlp-scene-3 */\n\n/* html-video-scene-css:end mlp-scene-3 */",
+  "script": "(function(){\nvar sceneData=[{\"id\":\"mlp-scene-1\",\"transition\":\"cut\",\"startMs\":0,\"durationMs\":6000,\"cues\":[],\"overrides\":[]},{\"id\":\"mlp-scene-2\",\"transition\":\"zoom\",\"startMs\":6000,\"durationMs\":6000,\"cues\":[],\"overrides\":[]},{\"id\":\"mlp-scene-3\",\"transition\":\"crossfade\",\"startMs\":12000,\"durationMs\":6000,\"cues\":[],\"overrides\":[]}];\nvar captionData=[];\nvar renderers={/* html-video-scene-script:start mlp-scene-1 */\n\"mlp-scene-1\":function(ctx){\nvar root=ctx.root,timeMs=ctx.timeMs,progress=ctx.progress,cue=ctx.cue,phase=ctx.phase,h=ctx.helpers,variables=ctx.variables;\nvar p=h.ease.outCubic(progress);var t=root.querySelector('[data-html-video-id=\"mlp-title\"]');var f=root.querySelector('[data-html-video-id=\"mlp-flow\"]');t.style.opacity=String(h.phase(p,0,.24));t.style.transform='translate3d(0,'+h.lerp(24,0,h.phase(p,0,.24))+'px,0)';f.style.opacity=String(h.phase(p,.18,.62));for(var i=0;i<5;i++){var n=root.querySelector('[data-html-video-id=\"mlp-node-'+i+'\"]');n.style.transform='scaleX('+h.lerp(.08,1,h.phase(p,.22+i*.09,.48+i*.09))+')';}\n}\n/* html-video-scene-script:end mlp-scene-1 */,\n/* html-video-scene-script:start mlp-scene-2 */\n\"mlp-scene-2\":function(ctx){\nvar root=ctx.root,timeMs=ctx.timeMs,progress=ctx.progress,cue=ctx.cue,phase=ctx.phase,h=ctx.helpers,variables=ctx.variables;\nvar p=h.ease.outCubic(progress);var d=root.querySelector('[data-html-video-id=\"mlp-diagram\"]');var n=root.querySelector('[data-html-video-id=\"mlp-number\"]');d.style.opacity=String(h.phase(p,.12,.42));d.style.transform='translate3d('+h.lerp(45,0,h.phase(p,.12,.5))+'px,0,0)';n.style.opacity=String(h.phase(p,0,.28));n.style.transform='scale('+h.lerp(.82,1,h.phase(p,0,.4))+')';\n}\n/* html-video-scene-script:end mlp-scene-2 */,\n/* html-video-scene-script:start mlp-scene-3 */\n\"mlp-scene-3\":function(ctx){\nvar root=ctx.root,timeMs=ctx.timeMs,progress=ctx.progress,cue=ctx.cue,phase=ctx.phase,h=ctx.helpers,variables=ctx.variables;\nvar p=h.ease.outCubic(progress);var g=root.querySelector('[data-html-video-id=\"mlp-gate\"]');var s=root.querySelector('[data-html-video-id=\"mlp-stamp\"]');g.style.opacity=String(h.phase(p,0,.38));g.style.transform='translate3d('+h.lerp(-38,0,h.phase(p,0,.42))+'px,0,0)';s.style.opacity=String(h.phase(p,.42,.76));s.style.transform='rotate('+h.lerp(-18,-7,h.phase(p,.42,.8))+'deg) scale('+h.lerp(1.18,1,h.phase(p,.42,.8))+')';\n}\n/* html-video-scene-script:end mlp-scene-3 */};\nfunction transitionProgress(localMs,durationMs){\n  var enter=window.HtmlVideoRuntime.phase(localMs,0,Math.min(320,durationMs*0.12));\n  var leave=1-window.HtmlVideoRuntime.phase(localMs,Math.max(0,durationMs-220),durationMs);\n  return Math.min(enter,leave);\n}\nfunction applyTransition(el,type,p){\n  var h=window.HtmlVideoRuntime;if(type==='cut'){el.style.opacity='1';el.style.transform='none';return;}var e=h.ease.outCubic(p);el.style.opacity=String(p);\n  if(type==='push-left')el.style.transform='translate3d('+h.lerp(72,0,e)+'px,0,0)';\n  else if(type==='push-up')el.style.transform='translate3d(0,'+h.lerp(58,0,e)+'px,0)';\n  else if(type==='zoom')el.style.transform='scale('+h.lerp(.94,1,e)+')';\n  else el.style.transform='none';\n}\nfunction applyCue(root,cue,p){\n  var h=window.HtmlVideoRuntime,e=h.ease.outCubic(p);\n  cue.targets.forEach(function(selector){\n    var target=root.querySelector(selector);if(!target)return;\n    target.style.setProperty('--cue-progress',String(p));target.setAttribute('data-cue-state',p<=0?'waiting':p>=1?'landed':'active');\n    if(cue.effect==='none')return;\n    if(cue.effect==='fade'){target.style.opacity=String(e);return;}\n    if(cue.effect==='rise'){target.style.opacity=String(e);target.style.transform='translate3d(0,'+h.lerp(34,0,e)+'px,0)';return;}\n    if(cue.effect==='scale'){target.style.opacity=String(e);target.style.transform='scale('+h.lerp(.86,1,e)+')';return;}\n    if(cue.effect==='wipe'){target.style.opacity=String(e);target.style.clipPath='inset(0 '+(100-e*100)+'% 0 0)';return;}\n    if(cue.effect==='draw')h.drawPath(target,e);\n  });\n}\nfunction applyOverrides(root,overrides){\n  overrides.forEach(function(item){\n    var target=root.querySelector('[data-html-video-id=\"'+item.elementId+'\"]');if(!target)return;\n    Object.keys(item.properties).forEach(function(key){\n      var value=item.properties[key];\n      if(key==='text'){target.textContent=String(value==null?'':value);return;}\n      if(key==='x')target.style.left=Number(value)+'px';\n      else if(key==='y')target.style.top=Number(value)+'px';\n      else if(key==='width'||key==='height'||key==='fontSize')target.style[key]=typeof value==='number'?value+'px':String(value);\n      else if(key==='color'||key==='backgroundColor'||key==='opacity'||key==='zIndex')target.style[key]=String(value);\n    });\n  });\n}\nfunction renderCaption(root,timeMs){\n  var line=root.querySelector('#hv-caption-line');if(!line)return;\n  var group=captionData.find(function(item){return timeMs>=item.startMs&&timeMs<=item.endMs;});\n  if(!group){line.textContent='';line.style.display='none';return;}\n  line.style.display='block';line.innerHTML='';\n  group.words.forEach(function(word,index){\n    if(index)line.appendChild(document.createTextNode(' '));\n    var span=document.createElement('span');span.className='hv-caption-word';span.textContent=word.text;\n    var active=timeMs>=word.startMs&&timeMs<=word.endMs;\n    var attackEnd=Math.min(word.endMs,word.startMs+70),releaseStart=Math.max(word.startMs,word.endMs-85);\n    var attack=window.HtmlVideoRuntime.phase(timeMs,word.startMs,attackEnd);\n    var release=1-window.HtmlVideoRuntime.phase(timeMs,releaseStart,word.endMs);\n    var emphasis=active?Math.min(attack,release):0;\n    span.setAttribute('data-active',active?'true':'false');\n    span.style.setProperty('--hv-caption-active',String(emphasis));\n    span.style.transform='scale('+(1+emphasis*.045)+')';\n    line.appendChild(span);\n  });\n}\nwindow.__HTML_VIDEO__={renderFrame:function(ctx){\n  sceneData.forEach(function(scene,index){\n    var el=ctx.root.querySelector('#hv-scene-'+scene.id),last=index===sceneData.length-1;\n    var active=ctx.timeMs>=scene.startMs&&(last?ctx.timeMs<=scene.startMs+scene.durationMs:ctx.timeMs<scene.startMs+scene.durationMs);\n    el.setAttribute('aria-hidden',active?'false':'true');if(!active)return;\n    var local=ctx.timeMs-scene.startMs,p=window.HtmlVideoRuntime.sceneProgress(ctx.timeMs,scene.startMs,scene.durationMs);\n    applyTransition(el,scene.transition,transitionProgress(local,scene.durationMs));\n    var cueValues={};scene.cues.forEach(function(item){var cp=window.HtmlVideoRuntime.phase(ctx.timeMs,item.startMs,item.endMs);cueValues[item.id]=cp;applyCue(el,item,cp);});\n    applyOverrides(el,scene.overrides);\n    renderers[scene.id]({root:el,timeMs:local,globalTimeMs:ctx.timeMs,progress:p,cue:function(id){return cueValues[id]||0;},phase:window.HtmlVideoRuntime.phase,helpers:window.HtmlVideoRuntime,variables:ctx.variables});\n  });\n  renderCaption(ctx.root,ctx.timeMs);\n}};\n})();",
+  "variables": [],
+  "assets": [],
+  "scenes": [
+    {
+      "id": "mlp-scene-1",
+      "label": "Orient the mechanism",
+      "teachingJob": "Name the lesson pipeline.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "full-width",
+      "startMs": 0,
+      "durationMs": 6000,
+      "track": 0
+    },
+    {
+      "id": "mlp-scene-2",
+      "label": "Trace the mechanism",
+      "teachingJob": "Show the central transformation spatially.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "diagram",
+      "startMs": 6000,
+      "durationMs": 6000,
+      "track": 0
+    },
+    {
+      "id": "mlp-scene-3",
+      "label": "Pass the build gate",
+      "teachingJob": "Convert the model into an observable build gate.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "split",
+      "startMs": 12000,
+      "durationMs": 6000,
+      "track": 0
+    }
+  ],
+  "chapters": [
+    {
+      "id": "chapter-mlp-scene-1",
+      "title": "Orient the mechanism",
+      "sceneId": "mlp-scene-1",
+      "startMs": 0
+    },
+    {
+      "id": "chapter-mlp-scene-2",
+      "title": "Trace the mechanism",
+      "sceneId": "mlp-scene-2",
+      "startMs": 6000
+    },
+    {
+      "id": "chapter-mlp-scene-3",
+      "title": "Pass the build gate",
+      "sceneId": "mlp-scene-3",
+      "startMs": 12000
+    }
+  ],
+  "manualOverrides": [],
+  "authoring": {
+    "projectVersion": 2,
+    "sourceHash": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d",
+    "evidenceIds": [
+      "ev_89f06e52f0461152c8d3",
+      "ev_0a9c8a2be1259dd831c9",
+      "ev_56a488f3acdc4fd47dc8"
+    ]
+  }
+}

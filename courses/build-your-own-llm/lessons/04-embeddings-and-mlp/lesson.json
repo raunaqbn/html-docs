@@ -1,0 +1,107 @@
+{
+  "id": "mlp",
+  "slug": "embeddings-and-mlp",
+  "title": "Learn representations with an MLP",
+  "summary": "Replace literal token identities with embeddings, concatenate context, and learn nonlinear features without corrupting evaluation.",
+  "objectives": [
+    "Explain an embedding lookup as learned row selection.",
+    "Trace [batch, context] token ids through embedding, hidden, and output layers.",
+    "Use train, validation, and test splits for different decisions."
+  ],
+  "prerequisites": [
+    "bigrams"
+  ],
+  "evidenceIds": [
+    "ev_89f06e52f0461152c8d3",
+    "ev_0a9c8a2be1259dd831c9",
+    "ev_56a488f3acdc4fd47dc8"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "nn-zero-to-hero.md",
+    "papers.xml"
+  ],
+  "page": "lessons/04-embeddings-and-mlp/page.html",
+  "videoProject": "lessons/04-embeddings-and-mlp/video.project.json",
+  "compositionId": "0f296d88-030d-4316-9c6f-3050e922efa3",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "mlp-split",
+      "prompt": "Which split should choose embedding width?",
+      "choices": [
+        "Validation",
+        "Test",
+        "A mixture of train and test"
+      ],
+      "answer": 0,
+      "explanation": "Validation supports repeated model-selection decisions; test is reserved for final estimation.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "objectiveId": "mlp-mastery",
+      "kind": "application",
+      "expectedReasoning": "Validation supports repeated model-selection decisions; test is reserved for final estimation.",
+      "feedback": {
+        "correct": "Correct. Validation supports repeated model-selection decisions; test is reserved for final estimation.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "mlp-shape",
+      "prompt": "With B examples, 3 context tokens, and C-dimensional embeddings, what reaches W1?",
+      "choices": [
+        "A [B, 3C] matrix",
+        "A [3, BC] matrix",
+        "A [B, vocab] matrix"
+      ],
+      "answer": 0,
+      "explanation": "The three context embeddings are concatenated per example.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "objectiveId": "mlp-mastery",
+      "kind": "application",
+      "expectedReasoning": "The three context embeddings are concatenated per example.",
+      "feedback": {
+        "correct": "Correct. The three context embeddings are concatenated per example.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "mlp-mastery",
+      "objective": "Explain an embedding lookup as learned row selection.",
+      "successCriteria": [
+        "Complete the embeddings and mlp build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "bigrams-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the token ids → embedding vectors → flattened context → tanh hidden state → vocabulary logits mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/04-embeddings-and-mlp.md",
+  "status": "authored"
+}
