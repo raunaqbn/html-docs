@@ -54,6 +54,48 @@ test('serializer output is deterministic and carries stable node IDs', () => {
   assert.match(structuredDocumentToMarkdown(fixture), /^# Structured docs/m)
 })
 
+test('serializes Google Docs text styles, justification, and paragraph indentation', () => {
+  const document: JSONContent = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        attrs: {
+          id: 'formatted-paragraph',
+          textAlign: 'justify',
+          indent: 80,
+        },
+        content: [
+          {
+            type: 'text',
+            text: 'Formatted text',
+            marks: [
+              {
+                type: 'textStyle',
+                attrs: {
+                  color: '#1d4ed8',
+                  backgroundColor: '#fef08a',
+                  fontFamily: 'Georgia',
+                  fontSize: '18px',
+                  lineHeight: '1.5',
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  }
+
+  const rendered = renderStructuredDocumentBody(document)
+  assert.match(rendered, /text-align:justify;margin-left:80px/)
+  assert.match(rendered, /color:#1d4ed8/)
+  assert.match(rendered, /background-color:#fef08a/)
+  assert.match(rendered, /font-family:Georgia/)
+  assert.match(rendered, /font-size:18px/)
+  assert.match(rendered, /line-height:1.5/)
+})
+
 test('HTML/SVG atoms remove scripts, event handlers and script URLs', () => {
   const dirty =
     '<svg onload="alert(1)"><a href="javascript:alert(2)">x</a><script>alert(3)</script><rect fill="red"/></svg>'

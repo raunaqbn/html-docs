@@ -30,30 +30,23 @@ import type {
   StructuredTargetCheck,
 } from '@html-docs/editor/structured/types'
 import {
-  ArrowDown,
-  ArrowUp,
-  Bold,
   CheckSquare,
   Code2,
   Heading1,
-  Image as ImageIcon,
-  Italic,
-  Link,
   List,
   ListOrdered,
   GripVertical,
   Minus,
   Quote,
-  Redo2,
-  Strikethrough,
   Table2,
-  Undo2,
-  Underline,
-  Video,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { useSupabaseStructuredDocument } from '@/hooks/use-supabase-structured-document'
+import {
+  INITIAL_STRUCTURED_TOOLBAR_STATE,
+  StructuredToolbar,
+  type StructuredToolbarState,
+} from '@/components/structured/structured-toolbar'
+import { StructuredFindReplace } from '@/components/structured/structured-find-replace'
 
 export interface StructuredSelection {
   nodeId: string | null
@@ -93,26 +86,6 @@ export interface StructuredDocumentEditorHandle {
     conflicts: unknown[]
     theme: StructuredDocumentProjection['theme']
   }>
-}
-
-interface ToolbarState {
-  bold: boolean
-  italic: boolean
-  underline: boolean
-  strike: boolean
-  canUndo: boolean
-  canRedo: boolean
-  block: string
-}
-
-const INITIAL_TOOLBAR_STATE: ToolbarState = {
-  bold: false,
-  italic: false,
-  underline: false,
-  strike: false,
-  canUndo: false,
-  canRedo: false,
-  block: 'paragraph',
 }
 
 function stopNodeViewEvent(event: Event) {
@@ -269,7 +242,7 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
   },
 })
 
-function toolbarState(editor: Editor): ToolbarState {
+function toolbarState(editor: Editor): StructuredToolbarState {
   let block = 'paragraph'
   if (editor.isActive('heading', { level: 1 })) block = 'heading-1'
   else if (editor.isActive('heading', { level: 2 })) block = 'heading-2'
@@ -277,14 +250,46 @@ function toolbarState(editor: Editor): ToolbarState {
   else if (editor.isActive('blockquote')) block = 'blockquote'
   else if (editor.isActive('codeBlock')) block = 'codeBlock'
 
+  const textStyle = editor.getAttributes('textStyle')
+  const blockAttributes = editor.isActive('heading')
+    ? editor.getAttributes('heading')
+    : editor.getAttributes('paragraph')
+  const fontSize = Number.parseInt(String(textStyle.fontSize || '16'), 10)
+  const text = editor.state.doc.textContent
+  const trimmedText = text.trim()
+
   return {
     bold: editor.isActive('bold'),
     italic: editor.isActive('italic'),
     underline: editor.isActive('underline'),
     strike: editor.isActive('strike'),
+    bulletList: editor.isActive('bulletList'),
+    orderedList: editor.isActive('orderedList'),
+    blockquote: editor.isActive('blockquote'),
+    link: editor.isActive('link'),
+    inTable: editor.isActive('table'),
     canUndo: editor.can().chain().focus().undo().run(),
     canRedo: editor.can().chain().focus().redo().run(),
     block,
+    textAlign:
+      blockAttributes.textAlign === 'center' ||
+      blockAttributes.textAlign === 'right' ||
+      blockAttributes.textAlign === 'justify'
+        ? blockAttributes.textAlign
+        : 'left',
+    fontFamily:
+      typeof textStyle.fontFamily === 'string' ? textStyle.fontFamily : '',
+    fontSize: Number.isFinite(fontSize) ? fontSize : 16,
+    lineHeight:
+      typeof textStyle.lineHeight === 'string' ? textStyle.lineHeight : '1.72',
+    textColor:
+      typeof textStyle.color === 'string' ? textStyle.color : '#1c1917',
+    backgroundColor:
+      typeof textStyle.backgroundColor === 'string'
+        ? textStyle.backgroundColor
+        : 'transparent',
+    wordCount: trimmedText ? trimmedText.split(/\s+/u).length : 0,
+    characterCount: text.length,
   }
 }
 
@@ -347,37 +352,6 @@ function moveSelectedTopLevelBlock(editor: Editor, direction: -1 | 1): boolean {
   transaction.insert(targetPosition, current)
   editor.view.dispatch(transaction.scrollIntoView())
   return true
-}
-
-function ToolbarButton({
-  active,
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  active?: boolean
-  label: string
-  disabled?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      disabled={disabled}
-      className={cn(active && 'bg-accent text-accent-foreground')}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
-  )
 }
 
 const SLASH_COMMANDS = [
@@ -465,9 +439,11 @@ export const StructuredDocumentEditor = forwardRef<
   },
   ref,
 ) {
-  const [state, setState] = useState(INITIAL_TOOLBAR_STATE)
+  const [state, setState] = useState(INITIAL_STRUCTURED_TOOLBAR_STATE)
   const [slashOpen, setSlashOpen] = useState(false)
   const [activeSlashIndex, setActiveSlashIndex] = useState(0)
+  const [findOpen, setFindOpen] = useState(false)
+  const [editorZoom, setEditorZoom] = useState(1)
   const [documentTheme, setDocumentTheme] = useState(projection.theme)
   const [annotationRevision, setAnnotationRevision] = useState(0)
   const readinessRecorded = useRef(false)
@@ -554,8 +530,20 @@ export const StructuredDocumentEditor = forwardRef<
         attributes: {
           class: 'structured-prosemirror',
           'aria-label': title || 'Structured document',
+          spellcheck: 'true',
+          autocapitalize: 'sentences',
         },
         handleKeyDown(view, event) {
+          if (
+            (event.metaKey || event.ctrlKey) &&
+            event.key.toLocaleLowerCase() === 'f'
+          ) {
+            event.preventDefault()
+            event.stopPropagation()
+            setFindOpen(true)
+            return true
+          }
+
           if (slashOpenRef.current) {
             if (event.key === 'ArrowDown') {
               event.preventDefault()
@@ -920,149 +908,34 @@ export const StructuredDocumentEditor = forwardRef<
         </div>
       )}
       {effectiveEditable && (
-        <div className="structured-toolbar" aria-label="Document formatting">
-          <ToolbarButton
-            label="Undo"
-            disabled={!state.canUndo}
-            onClick={() => runHistoryCommand('undo')}
-          >
-            <Undo2 />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Redo"
-            disabled={!state.canRedo}
-            onClick={() => runHistoryCommand('redo')}
-          >
-            <Redo2 />
-          </ToolbarButton>
-          <span className="structured-toolbar-separator" />
-          <select
-            aria-label="Block type"
-            value={state.block}
-            onChange={(event) => {
-              const value = event.target.value
-              const chain = editor.chain().focus()
-              if (value === 'paragraph') chain.setParagraph().run()
-              else if (value.startsWith('heading-')) {
-                chain
-                  .setHeading({
-                    level: Number(value.slice(-1)) as 1 | 2 | 3,
-                  })
-                  .run()
-              } else if (value === 'blockquote') chain.toggleBlockquote().run()
-              else if (value === 'codeBlock') chain.toggleCodeBlock().run()
-            }}
-          >
-            <option value="paragraph">Paragraph</option>
-            <option value="heading-1">Heading 1</option>
-            <option value="heading-2">Heading 2</option>
-            <option value="heading-3">Heading 3</option>
-            <option value="blockquote">Quote</option>
-            <option value="codeBlock">Code</option>
-          </select>
-          <ToolbarButton
-            label="Bold"
-            active={state.bold}
-            onClick={() => editor.chain().focus().toggleBold().run()}
-          >
-            <Bold />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Italic"
-            active={state.italic}
-            onClick={() => editor.chain().focus().toggleItalic().run()}
-          >
-            <Italic />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Underline"
-            active={state.underline}
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
-          >
-            <Underline />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Strikethrough"
-            active={state.strike}
-            onClick={() => editor.chain().focus().toggleStrike().run()}
-          >
-            <Strikethrough />
-          </ToolbarButton>
-          <span className="structured-toolbar-separator" />
-          <ToolbarButton
-            label="Bulleted list"
-            onClick={() => editor.chain().focus().toggleBulletList().run()}
-          >
-            <List />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Numbered list"
-            onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          >
-            <ListOrdered />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Quote"
-            onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          >
-            <Quote />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Link"
-            onClick={() => {
-              const href = window.prompt(
-                'Link URL',
-                editor.getAttributes('link').href || 'https://',
-              )
-              if (href === null) return
-              if (!href.trim()) editor.chain().focus().unsetLink().run()
-              else editor.chain().focus().setLink({ href: href.trim() }).run()
-            }}
-          >
-            <Link />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Divider"
-            onClick={() => editor.chain().focus().setHorizontalRule().run()}
-          >
-            <Minus />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Table"
-            onClick={() => insertStructuredTable(editor)}
-          >
-            <Table2 />
-          </ToolbarButton>
-          <ToolbarButton label="Image" onClick={() => promptForUrl('image')}>
-            <ImageIcon />
-          </ToolbarButton>
-          <ToolbarButton label="Video" onClick={() => promptForUrl('video')}>
-            <Video />
-          </ToolbarButton>
-          <ToolbarButton label="Embed" onClick={() => promptForUrl('embed')}>
-            <Code2 />
-          </ToolbarButton>
-          <ToolbarButton label="HTML or SVG" onClick={insertHtml}>
-            <Code2 />
-          </ToolbarButton>
-          <span className="structured-toolbar-separator" />
-          <ToolbarButton
-            label="Move block up"
-            onClick={() => moveSelectedTopLevelBlock(editor, -1)}
-          >
-            <ArrowUp />
-          </ToolbarButton>
-          <ToolbarButton
-            label="Move block down"
-            onClick={() => moveSelectedTopLevelBlock(editor, 1)}
-          >
-            <ArrowDown />
-          </ToolbarButton>
-        </div>
+        <StructuredToolbar
+          editor={editor}
+          state={state}
+          zoom={editorZoom}
+          onZoomChange={setEditorZoom}
+          onUndo={() => runHistoryCommand('undo')}
+          onRedo={() => runHistoryCommand('redo')}
+          onFind={() => setFindOpen(true)}
+          onInsertTable={() => insertStructuredTable(editor)}
+          onInsertMedia={promptForUrl}
+          onInsertHtml={insertHtml}
+          onMoveBlock={(direction) =>
+            moveSelectedTopLevelBlock(editor, direction)
+          }
+        />
       )}
 
+      <StructuredFindReplace
+        editor={editor}
+        open={findOpen}
+        onClose={() => setFindOpen(false)}
+      />
+
       <div className="structured-canvas">
-        <div className="structured-paper">
+        <div
+          className="structured-paper"
+          style={{ zoom: editorZoom } as React.CSSProperties}
+        >
           {effectiveEditable && (
             <DragHandle
               editor={editor}
@@ -1111,6 +984,21 @@ export const StructuredDocumentEditor = forwardRef<
             </div>
           )}
         </div>
+      </div>
+      <div className="structured-statusbar" aria-label="Document status">
+        <span>
+          {state.wordCount.toLocaleString()} words ·{' '}
+          {state.characterCount.toLocaleString()} characters
+        </span>
+        <span>
+          {structuredSync.status === 'saving'
+            ? 'Saving…'
+            : structuredSync.status === 'connected'
+              ? 'Saved · Supabase collaboration on'
+              : structuredSync.status === 'connecting'
+                ? 'Connecting…'
+                : 'Reconnecting…'}
+        </span>
       </div>
     </div>
   )

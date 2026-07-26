@@ -1,4 +1,7 @@
 .structured-editor-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   color: var(--structured-ink);
@@ -7,41 +10,195 @@
 }
 
 .structured-toolbar {
-  position: sticky;
+  position: relative;
   z-index: 20;
-  top: 0;
   display: flex;
-  min-height: 42px;
-  align-items: center;
-  gap: 2px;
+  min-height: 54px;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 4px;
   overflow-x: auto;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--background) 96%, transparent);
-  padding: 4px 10px;
-  backdrop-filter: blur(12px);
+  background: var(--muted);
+  padding: 6px 10px 5px;
+  scrollbar-width: thin;
 }
 
-.structured-toolbar select {
-  height: 30px;
-  min-width: 112px;
-  border: 1px solid var(--border);
+.structured-toolbar-group {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.structured-toolbar-group > span {
+  color: color-mix(in srgb, var(--muted-foreground), transparent 40%);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.structured-toolbar-group-controls {
+  display: flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 2px;
+}
+
+.structured-toolbar-button,
+.structured-toolbar-trigger,
+.structured-color-trigger,
+.structured-highlight-trigger,
+.structured-toolbar-size-value {
+  display: inline-flex;
+  height: 29px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
   border-radius: 6px;
-  background: var(--background);
-  padding: 0 24px 0 8px;
-  color: var(--foreground);
+  background: transparent;
+  color: var(--muted-foreground);
   font-size: 12px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.structured-toolbar-button {
+  width: 29px;
+  padding: 0;
+}
+
+.structured-toolbar-button:hover:not(:disabled),
+.structured-toolbar-trigger:hover,
+.structured-color-trigger:hover,
+.structured-highlight-trigger:hover,
+.structured-toolbar-size-value:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.structured-toolbar-button[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--foreground);
+}
+
+.structured-toolbar-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.structured-toolbar-button svg,
+.structured-toolbar-trigger svg,
+.structured-color-trigger svg,
+.structured-highlight-trigger svg {
+  width: 16px;
+  height: 16px;
+}
+
+.structured-toolbar-trigger {
+  max-width: 150px;
+  padding: 0 8px;
+  color: var(--foreground);
+}
+
+.structured-toolbar-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.structured-toolbar-trigger > svg:last-child,
+.structured-color-trigger > svg:last-child,
+.structured-highlight-trigger > svg:last-child {
+  width: 12px;
+  height: 12px;
+}
+
+.structured-toolbar-block {
+  min-width: 100px;
+  justify-content: space-between;
+  text-transform: capitalize;
+}
+
+.structured-toolbar-font {
+  width: 120px;
+  justify-content: space-between;
+}
+
+.structured-toolbar-zoom {
+  min-width: 58px;
+}
+
+.structured-insert-trigger {
+  min-width: 66px;
+}
+
+.structured-line-height {
+  min-width: 54px;
+}
+
+.structured-toolbar-size {
+  display: flex;
+  align-items: center;
+}
+
+.structured-toolbar-size .structured-toolbar-button {
+  width: 24px;
+}
+
+.structured-toolbar-size-value {
+  min-width: 34px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.structured-color-trigger,
+.structured-highlight-trigger {
+  position: relative;
+  min-width: 38px;
+  padding: 0 4px;
+}
+
+.structured-color-trigger > span {
+  margin-bottom: 4px;
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.structured-color-trigger > i {
+  position: absolute;
+  bottom: 3px;
+  left: 7px;
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.structured-highlight-trigger > span {
+  border-radius: 3px;
+  padding: 1px 2px;
+  color: var(--foreground);
+  font-weight: 700;
 }
 
 .structured-toolbar-separator {
   width: 1px;
-  height: 22px;
+  height: auto;
   flex: 0 0 1px;
-  margin: 0 4px;
+  align-self: stretch;
+  margin: 0 3px;
   background: var(--border);
 }
 
 .structured-canvas {
-  min-height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
   overflow: auto;
   padding: 48px 24px 120px;
   background: var(--structured-page);
@@ -55,6 +212,102 @@
   border-radius: 8px;
   background: var(--structured-paper);
   box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 8px 32px rgb(0 0 0 / 5%);
+}
+
+.structured-statusbar {
+  z-index: 15;
+  display: flex;
+  min-height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--background) 96%, transparent);
+  padding: 4px 12px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  backdrop-filter: blur(10px);
+}
+
+.structured-find-replace {
+  position: absolute;
+  z-index: 40;
+  top: 62px;
+  right: 18px;
+  display: grid;
+  width: min(460px, calc(100% - 36px));
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  padding: 9px;
+  color: var(--popover-foreground);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 16%);
+}
+
+.structured-find-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.structured-find-row input {
+  min-width: 0;
+  height: 32px;
+  flex: 1 1 auto;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+  padding: 0 9px;
+  color: var(--foreground);
+  font-size: 12px;
+  outline: none;
+}
+
+.structured-find-row input:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring), transparent 70%);
+}
+
+.structured-find-row button {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 7px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.structured-find-row button:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.structured-find-row button:disabled {
+  opacity: 0.35;
+}
+
+.structured-find-row button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.structured-find-row .structured-find-action {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.structured-find-count {
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  white-space: nowrap;
 }
 
 .structured-drag-handle {
@@ -334,6 +587,24 @@
 }
 
 @media (max-width: 760px) {
+  .structured-toolbar {
+    min-height: 48px;
+    align-items: center;
+  }
+
+  .structured-toolbar-group {
+    justify-content: center;
+  }
+
+  .structured-toolbar-group > span {
+    display: none;
+  }
+
+  .structured-toolbar-secondary,
+  .structured-toolbar-font {
+    display: none;
+  }
+
   .structured-canvas {
     padding: 0 0 80px;
   }
@@ -346,5 +617,19 @@
 
   .structured-prosemirror {
     padding: 40px 24px;
+  }
+
+  .structured-statusbar {
+    padding-inline: 8px;
+  }
+
+  .structured-statusbar span:last-child {
+    display: none;
+  }
+
+  .structured-find-replace {
+    top: 54px;
+    right: 8px;
+    width: calc(100% - 16px);
   }
 }

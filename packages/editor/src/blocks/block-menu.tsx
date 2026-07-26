@@ -12,6 +12,7 @@ import {
   Trash2,
   Wand2,
   Code2,
+  Palette,
 } from 'lucide-react'
 import { BlockTypePicker } from './block-type-picker'
 import type { BlockType } from './block-types'
@@ -35,9 +36,10 @@ interface BlockMenuProps {
   /** Disable Move ↑ when the block is already at the top. */
   canMoveUp?: boolean
   canMoveDown?: boolean
+  onSetColor?: (patch: Record<string, string | null>) => void
 }
 
-type View = 'main' | 'turn-into'
+type View = 'main' | 'turn-into' | 'color'
 
 /**
  * Popover triggered by clicking the "⋮" button on BlockControls.
@@ -63,6 +65,7 @@ export function BlockMenu({
   canTurnInto = true,
   canMoveUp = true,
   canMoveDown = true,
+  onSetColor,
 }: BlockMenuProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>('main')
@@ -98,7 +101,7 @@ export function BlockMenu({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        if (view === 'turn-into') setView('main')
+        if (view !== 'main') setView('main')
         else onClose()
       }
     }
@@ -139,6 +142,14 @@ export function BlockMenu({
               onClick={() => setView('turn-into')}
             />
           )}
+          {onSetColor && (
+            <MenuItem
+              icon={Palette}
+              label="Color"
+              chevron
+              onClick={() => setView('color')}
+            />
+          )}
           <MenuItem icon={CopyIcon} label="Duplicate" shortcut="⌘D" onClick={onDuplicate} />
           <MenuItem
             icon={ArrowUp}
@@ -163,7 +174,7 @@ export function BlockMenu({
             onClick={onDelete}
           />
         </div>
-      ) : (
+      ) : view === 'turn-into' ? (
         <div>
           <button
             onClick={() => setView('main')}
@@ -180,7 +191,94 @@ export function BlockMenu({
             onClose={onClose}
           />
         </div>
+      ) : (
+        <ColorPicker
+          onBack={() => setView('main')}
+          onSelect={onSetColor ?? (() => undefined)}
+        />
       )}
+    </div>
+  )
+}
+
+const TEXT_COLORS = [
+  ['Default', null],
+  ['Gray', '#787774'],
+  ['Brown', '#9f6b53'],
+  ['Orange', '#d9730d'],
+  ['Yellow', '#cb912f'],
+  ['Green', '#448361'],
+  ['Blue', '#337ea9'],
+  ['Purple', '#9065b0'],
+  ['Pink', '#c14c8a'],
+  ['Red', '#d44c47'],
+] as const
+
+const BACKGROUND_COLORS = [
+  ['Default', null],
+  ['Gray', '#f1f1ef'],
+  ['Brown', '#f4eeee'],
+  ['Orange', '#faebdd'],
+  ['Yellow', '#fbf3db'],
+  ['Green', '#edf3ec'],
+  ['Blue', '#e7f3f8'],
+  ['Purple', '#f4f0f7'],
+  ['Pink', '#f9eef3'],
+  ['Red', '#fdebec'],
+] as const
+
+function ColorPicker({
+  onBack,
+  onSelect,
+}: {
+  onBack: () => void
+  onSelect: (patch: Record<string, string | null>) => void
+}) {
+  const swatches = (
+    label: string,
+    property: 'color' | 'background-color',
+    colors: typeof TEXT_COLORS | typeof BACKGROUND_COLORS,
+  ) => (
+    <div className="px-2 py-2">
+      <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">
+        {label}
+      </p>
+      <div className="grid grid-cols-5 gap-1">
+        {colors.map(([name, value]) => (
+          <button
+            key={name}
+            type="button"
+            title={`${name} ${label.toLowerCase()}`}
+            aria-label={`${name} ${label.toLowerCase()}`}
+            onClick={() => onSelect({ [property]: value })}
+            className="flex size-9 items-center justify-center rounded-md border text-sm hover:bg-muted"
+          >
+            <span
+              className="flex size-6 items-center justify-center rounded border"
+              style={
+                property === 'color'
+                  ? { color: value ?? '#1a1915' }
+                  : { backgroundColor: value ?? 'transparent' }
+              }
+            >
+              {property === 'color' ? 'A' : ''}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  return (
+    <div>
+      <button
+        onClick={onBack}
+        className="flex w-full items-center gap-2 border-b px-3 py-2 text-sm text-muted-foreground hover:bg-muted/40"
+      >
+        <ArrowLeft className="size-3.5" />
+        Back
+      </button>
+      {swatches('Text', 'color', TEXT_COLORS)}
+      {swatches('Background', 'background-color', BACKGROUND_COLORS)}
     </div>
   )
 }

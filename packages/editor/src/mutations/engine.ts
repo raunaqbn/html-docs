@@ -272,6 +272,7 @@ export type StructuralOp =
       myContent: string
     }
   | { kind: 'indent'; regionKey: string; direction: 'in' | 'out' }
+  | { kind: 'setIndentLevel'; regionKey: string; level: number }
   | { kind: 'delete'; regionKey: string }
 
 export interface MutationEffects {
@@ -307,11 +308,12 @@ export type MutationResult = MutationEffects | { ok: false; error: string }
 /** Locate the previous editable region (merge target) in a shell. */
 export function findPreviousRegionKey(shellHtml: string, regionKey: string): string | null {
   const $ = cheerio.load(shellHtml, { xml: false })
-  const target = $(`[data-editable-region="${regionKey}"]`).first()
-  if (target.length === 0) return null
-  const prev = target.prevAll('[data-editable-region]').first()
-  if (prev.length === 0) return null
-  return prev.attr('data-editable-region') ?? null
+  const keys = $('[data-editable-region]')
+    .toArray()
+    .map((node) => $(node).attr('data-editable-region'))
+    .filter((key): key is string => Boolean(key))
+  const index = keys.indexOf(regionKey)
+  return index > 0 ? keys[index - 1] : null
 }
 
 function ok(effects: Omit<MutationEffects, 'ok' | 'updateRegions' | 'insertRegions' | 'deleteRegionKeys'> &
@@ -358,6 +360,8 @@ export function applyStructuralOp(shellHtml: string, op: StructuralOp): Mutation
         return applyMergePrevious(shellHtml, op)
       case 'indent':
         return applyIndent(shellHtml, op)
+      case 'setIndentLevel':
+        return applySetIndentLevel(shellHtml, op)
       case 'delete':
         return applyDelete(shellHtml, op)
     }
@@ -825,14 +829,11 @@ function applyMergePrevious(
     return { ok: false, error: 'Region not found' }
   }
 
-  const prev = target.prevAll('[data-editable-region]').first()
-  if (prev.length === 0) {
+  const resolvedPrevKey = findPreviousRegionKey(shellHtml, op.regionKey)
+  if (!resolvedPrevKey) {
     return { ok: false, error: 'Already at the first block' }
   }
-  const prevKey = prev.attr('data-editable-region')
-  if (!prevKey) {
-    return { ok: false, error: 'Previous region has no key' }
-  }
+  const prevKey = resolvedPrevKey
   if (prevKey !== op.prevKey) {
     // Caller resolved the merge target against a different shell state.
     return { ok: false, error: 'Document changed during merge' }
@@ -840,10 +841,18 @@ function applyMergePrevious(
 
   // Caret offset = end of prev's content (the client refines this against
   // the live selection).
-  const caretOffset = op.prevContent.length
+  const caretOffset = cheerio.load(op.prevContent, undefined, false).text().length
   const merged = op.prevContent + op.myContent
 
+  const targetParent = target.parent()
   target.remove()
+  if (
+    targetParent.length &&
+    targetParent.is('ul, ol') &&
+    targetParent.children('li').length === 0
+  ) {
+    targetParent.remove()
+  }
 
   return ok({
     newHtml: $.html(),
@@ -861,6 +870,20 @@ function applyIndent(
 ): MutationResult {
   const $ = cheerio.load(shellHtml, { xml: false })
   const target = $(`[data-editable-region="${op.regionKey}"]`).first()
+  const current = parseInt(target.attr('data-indent') ?? '0', 10) || 0
+  return applySetIndentLevel(shellHtml, {
+    kind: 'setIndentLevel',
+    regionKey: op.regionKey,
+    level: current + (op.direction === 'in' ? 1 : -1),
+  })
+}
+
+function applySetIndentLevel(
+  shellHtml: string,
+  op: Extract<StructuralOp, { kind: 'setIndentLevel' }>,
+): MutationResult {
+  const $ = cheerio.load(shellHtml, { xml: false })
+  const target = $(`[data-editable-region="${op.regionKey}"]`).first()
   if (target.length === 0) {
     return { ok: false, error: 'Region not found' }
   }
@@ -874,7 +897,7 @@ function applyIndent(
   }
 
   const current = parseInt(target.attr('data-indent') ?? '0', 10) || 0
-  const next = Math.max(0, Math.min(MAX_INDENT, current + (op.direction === 'in' ? 1 : -1)))
+  const next = Math.max(0, Math.min(MAX_INDENT, Math.trunc(op.level)))
   if (next === current) return ok({ newHtml: shellHtml, shellChanged: false })
   if (next === 0) target.removeAttr('data-indent')
   else target.attr('data-indent', String(next))

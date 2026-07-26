@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
+import type { BlockTypeId } from './block-types'
+import { matchMarkdownBlockShortcut } from '../runtime/markdown-shortcuts'
 
 interface UseBlockKeymapOpts {
   shadowRoot: ShadowRoot | null
@@ -30,6 +32,11 @@ interface UseBlockKeymapOpts {
    * behavior is more complex and queued for PR3.
    */
   onDeleteEmptyBlock: (regionKey: string) => void | Promise<void>
+  /** Merge a non-empty block into its previous compatible block. */
+  onMergeWithPrevious?: (
+    regionKey: string,
+    currentContent: string,
+  ) => void | Promise<void>
   /**
    * Called when the user presses Enter inside an EMPTY <li>, empty
    * blockquote, or empty todo. Notion behavior: exit the
@@ -53,6 +60,10 @@ interface UseBlockKeymapOpts {
   onExitCodeOnEnter?: (
     regionKey: string,
     trimmedContent: string,
+  ) => void | Promise<void>
+  onMarkdownTransform?: (
+    regionKey: string,
+    blockTypeId: BlockTypeId,
   ) => void | Promise<void>
 }
 
@@ -90,9 +101,11 @@ export function useBlockKeymap({
   enabled,
   onSplit,
   onDeleteEmptyBlock,
+  onMergeWithPrevious,
   onExitListOnEnter,
   onIndent,
   onExitCodeOnEnter,
+  onMarkdownTransform,
 }: UseBlockKeymapOpts) {
   useEffect(() => {
     if (!enabled || !shadowRoot) return
@@ -234,11 +247,7 @@ export function useBlockKeymap({
       // text or other content before the caret, fall through.
       if (!isCaretAtRegionStart(regionEl, range)) return
 
-      // Region must be effectively empty for v1 delete-on-backspace
-      // (no text content). Non-empty caret-at-start would need the
-      // mergeRegionWithPrevious server action — queued for PR3.
       const text = (regionEl.textContent ?? '').trim()
-      if (text !== '') return
 
       // Don't delete the only / first remaining region in the doc; the
       // user would end up with no editable surface to type in. We
@@ -250,7 +259,8 @@ export function useBlockKeymap({
       e.preventDefault()
       e.stopPropagation()
       const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
-      void onDeleteEmptyBlock(regionKey)
+      if (text === '') void onDeleteEmptyBlock(regionKey)
+      else void onMergeWithPrevious?.(regionKey, regionEl.innerHTML)
     }
 
     const handleArrow = (e: KeyboardEvent, range: Range) => {
@@ -319,13 +329,32 @@ export function useBlockKeymap({
       void onIndent?.(regionKey, dir)
     }
 
+    const handleSpace = (e: KeyboardEvent, range: Range) => {
+      if (!range.collapsed || e.metaKey || e.ctrlKey || e.altKey) return
+      const regionEl = findRegion(range.startContainer)
+      if (!regionEl || regionEl.tagName !== 'P') return
+      const before = range.cloneRange()
+      before.selectNodeContents(regionEl)
+      before.setEnd(range.startContainer, range.startOffset)
+      const marker = before.toString()
+      if (marker !== (regionEl.textContent ?? '')) return
+      const blockTypeId = matchMarkdownBlockShortcut(marker)
+      if (!blockTypeId) return
+      e.preventDefault()
+      e.stopPropagation()
+      regionEl.innerHTML = ''
+      const regionKey = regionEl.getAttribute('data-editable-region') ?? ''
+      void onMarkdownTransform?.(regionKey, blockTypeId)
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         e.key !== 'Enter' &&
         e.key !== 'Backspace' &&
         e.key !== 'ArrowUp' &&
         e.key !== 'ArrowDown' &&
-        e.key !== 'Tab'
+        e.key !== 'Tab' &&
+        e.key !== ' '
       ) return
       const sel =
         (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
@@ -335,12 +364,13 @@ export function useBlockKeymap({
       if (e.key === 'Enter') handleEnter(e, range)
       else if (e.key === 'Backspace') handleBackspace(e, range)
       else if (e.key === 'Tab') handleTab(e, range)
+      else if (e.key === ' ') handleSpace(e, range)
       else handleArrow(e, range)
     }
 
     shadowRoot.addEventListener('keydown', onKeyDown as EventListener)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown as EventListener)
-  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onExitListOnEnter, onIndent, onExitCodeOnEnter])
+  }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onMergeWithPrevious, onExitListOnEnter, onIndent, onExitCodeOnEnter, onMarkdownTransform])
 }
 
 // Whether arrow nav / backspace-prev should consider this region as

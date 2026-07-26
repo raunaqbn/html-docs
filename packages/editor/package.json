@@ -15,6 +15,8 @@
     "./runtime/image-resize": "./src/runtime/image-resize.ts",
     "./runtime/table-operations": "./src/runtime/table-operations.ts",
     "./runtime/clipboard-sanitize": "./src/runtime/clipboard-sanitize.ts",
+    "./runtime/region-save-queue": "./src/runtime/region-save-queue.ts",
+    "./runtime/markdown-shortcuts": "./src/runtime/markdown-shortcuts.ts",
     "./export/markdown": "./src/export/markdown.ts",
     "./model/types": "./src/model/types.ts",
     "./model/comment-shape": "./src/model/comment-shape.ts",
@@ -36,7 +38,8 @@
     "./structured/types": "./src/structured/types.ts",
     "./structured/schema": "./src/structured/schema.ts",
     "./structured/serializer": "./src/structured/serializer.ts",
-    "./structured/commands": "./src/structured/commands.ts"
+    "./structured/commands": "./src/structured/commands.ts",
+    "./structured/find": "./src/structured/find.ts"
   },
   "peerDependencies": {
     "react": "^19",

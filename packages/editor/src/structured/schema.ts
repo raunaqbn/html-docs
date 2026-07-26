@@ -1,4 +1,5 @@
 import {
+  Extension as TiptapExtension,
   Node as TiptapNode,
   Mark as TiptapMark,
   getSchema,
@@ -24,6 +25,41 @@ const atomAttributes = {
       attributes.id ? { 'data-node-id': String(attributes.id) } : {},
   },
 }
+
+const MAX_BLOCK_INDENT = 400
+
+/**
+ * Google Docs-style paragraph indentation. Lists continue to use their
+ * semantic nesting commands; paragraphs and headings store a bounded pixel
+ * indent so it survives collaboration, projection, export, and restore.
+ */
+export const BlockIndent = TiptapExtension.create({
+  name: 'blockIndent',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph', 'heading'],
+        attributes: {
+          indent: {
+            default: 0,
+            parseHTML: (element: HTMLElement) => {
+              const value = Number.parseInt(element.style.marginLeft || '0', 10)
+              if (!Number.isFinite(value)) return 0
+              return Math.min(MAX_BLOCK_INDENT, Math.max(0, value))
+            },
+            renderHTML: (attributes: Record<string, unknown>) => {
+              const value = Math.min(
+                MAX_BLOCK_INDENT,
+                Math.max(0, Number(attributes.indent) || 0),
+              )
+              return value > 0 ? { style: `margin-left:${value}px` } : {}
+            },
+          },
+        },
+      },
+    ]
+  },
+})
 
 export const Callout = TiptapNode.create({
   name: 'callout',
@@ -212,6 +248,7 @@ export function createStructuredExtensions(options?: {
       placeholder: options?.placeholder || "Type '/' for commands…",
     }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    BlockIndent,
     TextStyleKit,
     TableKit.configure({
       table: { resizable: true, allowTableNodeSelection: true },

@@ -12,6 +12,18 @@ import {
   type TableCommand,
   type TableContext,
 } from '../runtime/table-operations'
+import {
+  flattenClipboardHtmlForRegion,
+  isSafeClipboardUrl,
+  sanitizeClipboardHtml,
+} from '../runtime/clipboard-sanitize'
+import {
+  RegionSaveQueue,
+  loadRegionDrafts,
+  removeRegionDraft,
+  storeRegionDraft,
+  type RegionSaveStatus,
+} from '../runtime/region-save-queue'
 
 interface CommentHighlight {
   regionKey: string
@@ -122,6 +134,21 @@ interface ShadowDomViewerProps {
   onBeforeImageStructuralChange?: () => void
   /** Opens the source editor for an atomic HTML / SVG block. */
   onHtmlBlockEdit?: (regionKey: string) => void
+  /** Document-level save state for reliable status copy in the host UI. */
+  onSaveStatusChange?: (status: RegionSaveStatus) => void
+  /** Exposes explicit save/retry controls without coupling the viewer to web UI. */
+  onSaveControllerReady?: (
+    controller: {
+      flush: () => Promise<void>
+      retry: () => void
+      discard: (regionKeys: string[]) => void
+    } | null,
+  ) => void
+  /** Reports crash-recovered local drafts after the first client render. */
+  onDraftRecovery?: (result: {
+    recovered: number
+    conflicted: number
+  }) => void
 }
 
 export function ShadowDomViewer({
@@ -153,11 +180,13 @@ export function ShadowDomViewer({
   willFocusExternally,
   onBeforeImageStructuralChange,
   onHtmlBlockEdit,
+  onSaveStatusChange,
+  onSaveControllerReady,
+  onDraftRecovery,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
   const [isSaving, setIsSaving] = useState<string | null>(null)
-  const saveTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({})
   // Latest typed content per region, set synchronously on every input —
   // ahead of the 500ms debounced save. getFullHtml() must prefer this over
   // the `regions` prop: the shadow-DOM init effect below rebuilds the whole
@@ -166,6 +195,26 @@ export function ShadowDomViewer({
   // read the stale `regions` prop and revert whatever was just typed.
   const pendingEditsRef = useRef<Record<string, string>>({})
   const lastSavedContentRef = useRef<Record<string, string>>({})
+  const saveQueueRef = useRef<RegionSaveQueue | null>(null)
+  const recoveredDraftsRef = useRef<ReturnType<typeof loadRegionDrafts> | null>(
+    null,
+  )
+  const draftRecoverySummaryRef = useRef({ recovered: 0, conflicted: 0 })
+  if (
+    recoveredDraftsRef.current === null &&
+    typeof window !== 'undefined'
+  ) {
+    const drafts = loadRegionDrafts(window.localStorage, documentId)
+    recoveredDraftsRef.current = drafts
+    for (const [regionKey, draft] of Object.entries(drafts)) {
+      if (!(regionKey in regions)) continue
+      pendingEditsRef.current[regionKey] = draft.content
+      draftRecoverySummaryRef.current.recovered += 1
+      if (regions[regionKey] !== draft.baseContent) {
+        draftRecoverySummaryRef.current.conflicted += 1
+      }
+    }
+  }
   const interactivePatternsRef = useRef<PatternCleanup[]>([])
   const imageResizeCleanupRef = useRef<(() => void) | null>(null)
   // Snapshot of the last `regions` object we synced into the DOM. We use it
@@ -208,6 +257,9 @@ export function ShadowDomViewer({
   const willFocusExternallyRef = useRef(willFocusExternally)
   const onBeforeImageStructuralChangeRef = useRef(onBeforeImageStructuralChange)
   const onHtmlBlockEditRef = useRef(onHtmlBlockEdit)
+  const persistRegionRef = useRef(persistRegion)
+  const onRegionChangeRef = useRef(onRegionChange)
+  const onSaveStatusChangeRef = useRef(onSaveStatusChange)
 
   // True while an IME / dead-key composition is in flight. We must NOT
   // persist partial composition text, NOR patch any region's innerHTML
@@ -231,13 +283,111 @@ export function ShadowDomViewer({
     willFocusExternallyRef.current = willFocusExternally
     onBeforeImageStructuralChangeRef.current = onBeforeImageStructuralChange
     onHtmlBlockEditRef.current = onHtmlBlockEdit
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange, onHtmlBlockEdit])
+    persistRegionRef.current = persistRegion
+    onRegionChangeRef.current = onRegionChange
+    onSaveStatusChangeRef.current = onSaveStatusChange
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange, onHtmlBlockEdit, persistRegion, onRegionChange, onSaveStatusChange])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
   // is Chrome-only) against clobbering a region the user is actively
   // typing in with stale remote or echoed content.
   const recentlyEditedRef = useRef<Record<string, number>>({})
+
+  useEffect(() => {
+    let active = true
+    const queue = new RegionSaveQueue({
+      save: (regionKey, content) =>
+        persistRegionRef.current(regionKey, content),
+      initialContent: regions,
+      isOnline: () =>
+        typeof navigator === 'undefined' ? true : navigator.onLine,
+      onSaved: (regionKey, content) => {
+        lastSavedContentRef.current[regionKey] = content
+        const acknowledgedLatest =
+          pendingEditsRef.current[regionKey] === content
+        if (acknowledgedLatest) {
+          delete pendingEditsRef.current[regionKey]
+          if (typeof window !== 'undefined') {
+            removeRegionDraft(window.localStorage, documentId, regionKey)
+          }
+          onRegionChangeRef.current?.(regionKey, content)
+        }
+      },
+      onStatusChange: (status) => {
+        if (!active) return
+        const activeKey =
+          status.savingRegionKeys[0] ??
+          status.failedRegionKeys[0] ??
+          null
+        setIsSaving(activeKey)
+        onSaveStatusChangeRef.current?.(status)
+      },
+    })
+    saveQueueRef.current = queue
+
+    // Recovered drafts are rendered immediately from pendingEditsRef, then
+    // enter the same serialized/retrying path as newly typed content.
+    for (const [regionKey, draft] of Object.entries(
+      recoveredDraftsRef.current ?? {},
+    )) {
+      if (regionKey in regions) queue.enqueue(regionKey, draft.content)
+    }
+
+    onSaveControllerReady?.({
+      flush: () => queue.flushAll(),
+      retry: () => queue.retryAll(),
+      discard: (regionKeys) => {
+        queue.discard(regionKeys)
+        for (const regionKey of regionKeys) {
+          delete pendingEditsRef.current[regionKey]
+          if (typeof window !== 'undefined') {
+            removeRegionDraft(window.localStorage, documentId, regionKey)
+          }
+        }
+      },
+    })
+    const onOnline = () => queue.retryAll()
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') void queue.flushAll()
+    }
+    const onPageHide = () => void queue.flushAll()
+    window.addEventListener('online', onOnline)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+
+    return () => {
+      active = false
+      window.removeEventListener('online', onOnline)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pagehide', onPageHide)
+      // Start one final best-effort attempt. Unacknowledged values remain in
+      // localStorage and are restored on the next visit.
+      void queue.flushAll()
+      queue.dispose()
+      if (saveQueueRef.current === queue) saveQueueRef.current = null
+      onSaveControllerReady?.(null)
+    }
+    // A document id identifies one queue lifetime. Callback refs keep the
+    // queue stable across ordinary React renders and parent state updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentId])
+
+  useEffect(() => {
+    const summary = draftRecoverySummaryRef.current
+    if (summary.recovered > 0) onDraftRecovery?.(summary)
+  }, [onDraftRecovery])
+
+  useEffect(() => {
+    const queue = saveQueueRef.current
+    if (!queue) return
+    for (const [regionKey, content] of Object.entries(regions)) {
+      if (!(regionKey in pendingEditsRef.current)) {
+        lastSavedContentRef.current[regionKey] = content
+      }
+      queue.reconcilePersisted(regionKey, content)
+    }
+  }, [regions])
 
   // Reconstruct HTML with region content.
   // Single regex pass — O(n) over the HTML — instead of O(n*m) where m
@@ -259,33 +409,27 @@ export function ShadowDomViewer({
     )
   }, [html, regions, onOrphanPlaceholder])
 
-  // Debounced save function
+  // Immediate save through the same serialized queue used for typing.
   const saveRegion = useCallback(async (regionKey: string, content: string) => {
-    // Skip if content hasn't changed
-    if (lastSavedContentRef.current[regionKey] === content) {
-      if (pendingEditsRef.current[regionKey] === content) {
-        delete pendingEditsRef.current[regionKey]
-      }
+    pendingEditsRef.current[regionKey] = content
+    if (typeof window !== 'undefined') {
+      storeRegionDraft(window.localStorage, documentId, regionKey, {
+        content,
+        baseContent:
+          lastSavedContentRef.current[regionKey] ?? regions[regionKey] ?? '',
+        updatedAt: Date.now(),
+      })
+    }
+    const queue = saveQueueRef.current
+    if (queue) {
+      await queue.saveNow(regionKey, content)
       return
     }
-    
-    setIsSaving(regionKey)
-    try {
-      await persistRegion(regionKey, content)
-      lastSavedContentRef.current[regionKey] = content
-      onRegionChange?.(regionKey, content)
-      // The `regions` prop now catches up (via the parent's state update)
-      // or already matches — either way this region no longer needs to
-      // override getFullHtml()'s read of `regions`.
-      if (pendingEditsRef.current[regionKey] === content) {
-        delete pendingEditsRef.current[regionKey]
-      }
-    } catch (error) {
-      console.error('[v0] Failed to save region:', error)
-    } finally {
-      setIsSaving(null)
-    }
-  }, [persistRegion, onRegionChange])
+    await persistRegionRef.current(regionKey, content)
+    lastSavedContentRef.current[regionKey] = content
+    delete pendingEditsRef.current[regionKey]
+    onRegionChangeRef.current?.(regionKey, content)
+  }, [documentId, regions])
 
   // Schedule a debounced save
   const scheduleSave = useCallback((regionKey: string, content: string) => {
@@ -293,17 +437,16 @@ export function ShadowDomViewer({
     // triggered in the meantime (e.g. toggling readOnly) reads this instead
     // of the not-yet-updated `regions` prop.
     pendingEditsRef.current[regionKey] = content
-
-    // Clear existing timeout
-    if (saveTimeoutRef.current[regionKey]) {
-      clearTimeout(saveTimeoutRef.current[regionKey])
+    if (typeof window !== 'undefined') {
+      storeRegionDraft(window.localStorage, documentId, regionKey, {
+        content,
+        baseContent:
+          lastSavedContentRef.current[regionKey] ?? regions[regionKey] ?? '',
+        updatedAt: Date.now(),
+      })
     }
-    
-    // Schedule new save
-    saveTimeoutRef.current[regionKey] = setTimeout(() => {
-      saveRegion(regionKey, content)
-    }, 500) // 500ms debounce
-  }, [saveRegion])
+    saveQueueRef.current?.enqueue(regionKey, content)
+  }, [documentId, regions])
 
   // Initialize Shadow DOM
   useEffect(() => {
@@ -1137,9 +1280,12 @@ export function ShadowDomViewer({
       }
     }
 
-    // Initialize lastSavedContent with current regions
+    // Initialize lastSavedContent with current regions. Never replace the
+    // baseline for a recovered/in-flight draft.
     Object.entries(regions).forEach(([key, content]) => {
-      lastSavedContentRef.current[key] = content
+      if (!(key in pendingEditsRef.current)) {
+        lastSavedContentRef.current[key] = content
+      }
     })
 
     // Per-region wiring. Factored into a function so the additive
@@ -1185,6 +1331,7 @@ export function ShadowDomViewer({
       let wireTableCell: ((cell: HTMLElement) => void) | null = null
       if (element.tagName === 'TABLE') {
         element.contentEditable = 'false'
+        element.setAttribute('aria-label', 'Editable table')
         if (!readOnly) {
           const wireCell = (cell: HTMLElement) => {
             if (wiredTableCellsRef.current.has(cell)) return
@@ -1214,7 +1361,30 @@ export function ShadowDomViewer({
                 const next = ke.shiftKey
                   ? cells[idx - 1]
                   : cells[idx + 1]
-                if (next) (next as HTMLElement).focus()
+                if (next) {
+                  ;(next as HTMLElement).focus()
+                  return
+                }
+                // Notion/Sheets behavior: Tab from the final cell grows the
+                // table and lands in the first cell of the new row.
+                if (!ke.shiftKey && idx === cells.length - 1) {
+                  const columnCount = Math.max(
+                    1,
+                    element.querySelector('tr')?.children.length ?? 1,
+                  )
+                  const tbody =
+                    element.querySelector('tbody') ??
+                    element.appendChild(document.createElement('tbody'))
+                  const row = document.createElement('tr')
+                  for (let column = 0; column < columnCount; column += 1) {
+                    const newCell = document.createElement('td')
+                    row.appendChild(newCell)
+                    wireCell(newCell)
+                  }
+                  tbody.appendChild(row)
+                  scheduleSave(regionKey, element.innerHTML)
+                  ;(row.firstElementChild as HTMLElement | null)?.focus()
+                }
               }
             })
           }
@@ -1231,9 +1401,6 @@ export function ShadowDomViewer({
         onRegionFocusRef.current?.(regionKey)
       })
 
-      // Handle paste — for now ONLY image paste. Smart-paste of HTML /
-      // Markdown / plain text comes in Phase 2; until then the default
-      // contenteditable paste handles those (with all its warts).
       element.addEventListener('paste', (e: ClipboardEvent) => {
         if (isHtmlBlock) return
         const dt = e.clipboardData
@@ -1241,10 +1408,54 @@ export function ShadowDomViewer({
         const imageFile = Array.from(dt.items)
           .map((item) => (item.type.startsWith('image/') ? item.getAsFile() : null))
           .find((f): f is File => f !== null)
-        if (!imageFile) return
-        if (!onPasteImageRef.current) return
-        const handled = onPasteImageRef.current(regionKey, imageFile)
-        if (handled) e.preventDefault()
+        if (imageFile && onPasteImageRef.current) {
+          const handled = onPasteImageRef.current(regionKey, imageFile)
+          if (handled) {
+            e.preventDefault()
+            return
+          }
+        }
+
+        const rawHtml = dt.getData('text/html')
+        const plainText = dt.getData('text/plain')
+        const selection =
+          (shadowRoot as unknown as {
+            getSelection?: () => Selection | null
+          }).getSelection?.() ?? window.getSelection()
+        if (
+          plainText &&
+          isSafeClipboardUrl(plainText) &&
+          selection &&
+          !selection.isCollapsed
+        ) {
+          e.preventDefault()
+          document.execCommand('createLink', false, plainText.trim())
+          element.dispatchEvent(
+            new InputEvent('input', {
+              bubbles: true,
+              inputType: 'insertFromPaste',
+              data: plainText,
+            }),
+          )
+          return
+        }
+
+        e.preventDefault()
+        const safeHtml = rawHtml
+          ? flattenClipboardHtmlForRegion(sanitizeClipboardHtml(rawHtml).html)
+          : plainText
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/\r\n?|\n/g, '<br>')
+        document.execCommand('insertHTML', false, safeHtml)
+        element.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: 'insertFromPaste',
+            data: plainText,
+          }),
+        )
       })
 
       // Handle blur - save on blur
@@ -3047,7 +3258,6 @@ export function ShadowDomViewer({
   // on unmount.
   useEffect(() => {
     return () => {
-      Object.values(saveTimeoutRef.current).forEach(clearTimeout)
       interactivePatternsRef.current.forEach(p => p.cleanup())
       imageResizeCleanupRef.current?.()
       imageResizeCleanupRef.current = null
