@@ -2255,21 +2255,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const handleMenuOpen = useCallback(
     (regionKey: string) => {
-      // The "⋮" button is positioned right:-40px relative to the region's
-      // bounds (see components/block-controls.tsx). Compute its viewport
-      // rect from hoveredBounds + that offset so BlockMenu can anchor.
-      // Falls back to clicking the activeRegion's bounds if hover state
-      // has gone stale.
-      const bounds = hoveredBounds
+      // Resolve the bounds from the live element first. BlockControls can
+      // remain visible from the focused block after hover state clears, and
+      // structural edits replace Shadow DOM nodes wholesale. In either case
+      // hoveredBounds may be null or belong to a different region even though
+      // the user clicked a valid block's menu button.
+      const regionElement = shadowRootRef.current?.querySelector(
+        `[data-editable-region="${CSS.escape(regionKey)}"]`,
+      ) as HTMLElement | null
+      const bounds =
+        regionElement?.getBoundingClientRect() ??
+        (hoveredRegion === regionKey ? hoveredBounds : null) ??
+        (activeRegion === regionKey ? activeBounds : null)
       if (!bounds) {
-        toast.error("Couldn't determine block position")
+        // The block was removed between pointer-down and click. There is no
+        // menu to open, but this expected deletion race is not an error.
+        setBlockMenu(null)
         return
       }
       // The 32px width covers the +/⋮ pair; menu opens to the right
       // edge of the ⋮ button (which is the rightmost of the two).
-      const regionElement = shadowRootRef.current?.querySelector(
-        `[data-editable-region="${CSS.escape(regionKey)}"]`,
-      ) as HTMLElement | null
       setBlockMenu({
         regionKey,
         isHtmlBlock: regionElement?.getAttribute('data-html-block') === 'true',
@@ -2281,7 +2286,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         },
       })
     },
-    [hoveredBounds],
+    [activeBounds, activeRegion, hoveredBounds, hoveredRegion],
   )
 
   const openHtmlBlockEditor = useCallback(
@@ -5558,7 +5563,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             {!readOnly && (
               <BlockControls
                 regionKey={hoveredRegion || activeRegion}
-                bounds={hoveredBounds || activeBounds}
+                bounds={hoveredRegion ? hoveredBounds : activeBounds}
                 isActive={!!(activeRegion && (activeRegion === hoveredRegion || !hoveredRegion))}
                 onGripPointerDown={startGrip}
                 onMoveUp={(key) => moveByDirection(key, 'up')}
