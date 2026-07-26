@@ -1,3 +1,5 @@
+import { OG_IMAGE_VERSION } from '@/lib/og/constants'
+
 /**
  * Shared rendering helpers for published pages — used by the
  * /site/[...slug] route handler for both standalone documents and
@@ -61,7 +63,8 @@ export function injectOpenGraphTags(
 ): string {
   const origin = requestUrl.origin
   const canonicalUrl = `${origin}${pagePath}`
-  const ogImageUrl = `${origin}/api/og/site/${encodeURIComponent(ogSlug)}`
+  const ogImageUrl =
+    `${origin}/api/og/site/${encodeURIComponent(ogSlug)}?v=${OG_IMAGE_VERSION}`
 
   const description = extractDescription(html, title)
   const safeTitle = escapeHtml(title)
@@ -187,7 +190,8 @@ export function buildPdfViewerPage(
   const safeTitle = escapeHtml(title)
   const origin = requestUrl.origin
   const canonicalUrl = `${origin}/site/${encodeURIComponent(slug)}`
-  const ogImageUrl = `${origin}/api/og/site/${encodeURIComponent(slug)}`
+  const ogImageUrl =
+    `${origin}/api/og/site/${encodeURIComponent(slug)}?v=${OG_IMAGE_VERSION}`
 
   return `<!DOCTYPE html>
 <html lang="en">

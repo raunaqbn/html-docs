@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
+import { OG_IMAGE_VERSION } from '@/lib/og/constants'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const ogImage = {
     // `?v=` busts any CDN-cached broken fallback PNG so the fixed screenshot
     // path regenerates. Bump when the OG rendering changes materially.
-    url: `/api/og/${document.id}?v=2`,
+    url: `/api/og/${document.id}?v=${OG_IMAGE_VERSION}`,
     width: 1200,
     height: 630,
     alt: `${title} — HTML Docs`,

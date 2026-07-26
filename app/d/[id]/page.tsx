@@ -10,6 +10,7 @@ import { isAdmin } from '@/lib/auth/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
+import { OG_IMAGE_VERSION } from '@/lib/og/constants'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -57,7 +58,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const title = doc.title || 'Untitled Document'
 
   const ogImage = {
-    url: `/api/og/${id}`,
+    url: `/api/og/${id}?v=${OG_IMAGE_VERSION}`,
     width: 1200,
     height: 630,
     alt: `${title} — HTML Docs`,
