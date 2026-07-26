@@ -15,8 +15,9 @@ export interface StructuredDocumentTheme {
   contentWidth: number
 }
 
-export const STRUCTURED_PAGE_WIDTH = 816
+export const STRUCTURED_PAGE_WIDTH = 960
 export const LEGACY_STRUCTURED_PAGE_WIDTH = 760
+export const STANDARD_STRUCTURED_PAGE_WIDTH = 816
 
 export const DEFAULT_STRUCTURED_THEME: StructuredDocumentTheme = {
   pageBackground: '#f5f5f4',
@@ -32,8 +33,8 @@ export const DEFAULT_STRUCTURED_THEME: StructuredDocumentTheme = {
 }
 
 /**
- * Structured documents created during the first editor pilot used a narrow
- * 760px page. Upgrade that legacy default to the Google Docs-sized page while
+ * Structured documents created during the first editor pilots used 760px and
+ * 816px pages. Upgrade those defaults to the roomier desktop page while
  * preserving every explicitly wider/custom layout.
  */
 export function normalizeStructuredTheme(
@@ -43,7 +44,10 @@ export function normalizeStructuredTheme(
     ...DEFAULT_STRUCTURED_THEME,
     ...(theme || {}),
   }
-  if (normalized.contentWidth === LEGACY_STRUCTURED_PAGE_WIDTH) {
+  if (
+    normalized.contentWidth === LEGACY_STRUCTURED_PAGE_WIDTH ||
+    normalized.contentWidth === STANDARD_STRUCTURED_PAGE_WIDTH
+  ) {
     normalized.contentWidth = STRUCTURED_PAGE_WIDTH
   }
   return normalized
