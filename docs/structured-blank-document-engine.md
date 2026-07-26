@@ -8,36 +8,42 @@ engine unless they are explicitly migrated in a future workflow.
 
 1. Apply `scripts/sql/structured_documents.sql` to the Supabase project. It
    also installs the optional highlights table when that feature's standalone
-   migration has not already run.
+   migration has not already run, creates the durable Yjs update log, and
+   authorizes private Supabase Realtime channels for document owners and
+   collaborators.
 2. Configure:
-   - `LIVEBLOCKS_SECRET_KEY`
-   - `LIVEBLOCKS_WEBHOOK_SECRET`
    - `STRUCTURED_EDITOR_ENABLED=true`
    - `NEXT_PUBLIC_STRUCTURED_EDITOR_ENABLED=true`
-3. Register the Liveblocks webhook URL as
-   `https://<host>/api/liveblocks-webhook` and subscribe to `ydocUpdated`.
-4. Enable creation for an allowlist with
+3. Enable creation for an allowlist with
    `STRUCTURED_BLANK_DOCS_USER_IDS=<user-id>,<user-id>`, or enable it for
    everyone with `STRUCTURED_BLANK_DOCS_CREATION_ENABLED=true`.
 
 Creation and rendering have separate switches. Turning creation off does not
-make existing structured documents inaccessible.
+make existing structured documents inaccessible. Vercel must redeploy after
+environment-variable changes; `NEXT_PUBLIC_*` values are compiled at build
+time.
 
 ## Source of truth
 
-The Liveblocks Yjs room `document-<document-id>` owns realtime structured
-content. `structured_document_projections` is the durable, read-only fallback
-and contains validated Tiptap JSON, design tokens, compiled standalone HTML,
-plain text, and sync timestamps.
+Supabase is the complete structured-document backend:
 
-The verified webhook refreshes that projection after Yjs updates. Operations
-that require current output—publishing, export, version creation, restore, and
-AI context generation—refresh from Liveblocks before reading instead of
-depending on webhook timing.
+- `structured_document_projections.yjs_state` contains the initial/compacted
+  Yjs snapshot.
+- `structured_document_updates` durably appends merged Yjs updates.
+- a database trigger sends committed updates to the private
+  `structured:<document-id>` Supabase Realtime channel; and
+- the projection stores validated Tiptap JSON, design tokens, compiled
+  standalone HTML, plain text, and sync timestamps.
 
-If Liveblocks cannot connect, the client shows the latest compiled projection
-read-only with a reconnect action. It never opens structured content in the
-legacy region editor.
+The client also polls the authorized state endpoint with a Yjs state vector.
+That repairs missed broadcasts and supports access paths that are not eligible
+for a private realtime channel. Publishing, export, version creation, restore,
+and AI context generation reconstruct current state from the durable Supabase
+snapshot plus update log before reading.
+
+If the initial Supabase state cannot load, the client shows the latest compiled
+projection read-only with a reconnect action. It never opens structured
+content in the legacy region editor.
 
 ## AI editing contract
 

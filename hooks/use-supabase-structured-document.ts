@@ -1,0 +1,261 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as Y from 'yjs'
+import { prosemirrorJSONToYDoc } from 'y-prosemirror'
+import { structuredSchema } from '@html-docs/editor/structured/schema'
+import type { StructuredDocumentProjection } from '@html-docs/editor/structured/types'
+import { createClient } from '@/lib/supabase/client'
+
+const REMOTE_UPDATE_ORIGIN = Symbol('supabase-structured-remote')
+const SAVE_DEBOUNCE_MS = 180
+const RECONNECT_POLL_MS = 5_000
+
+export type StructuredSyncStatus =
+  | 'connecting'
+  | 'connected'
+  | 'saving'
+  | 'error'
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary)
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index)
+  }
+  return bytes
+}
+
+function initialYDoc(projection: StructuredDocumentProjection): Y.Doc {
+  if (projection.yjs_state) {
+    const ydoc = new Y.Doc()
+    Y.applyUpdate(
+      ydoc,
+      base64ToBytes(projection.yjs_state),
+      REMOTE_UPDATE_ORIGIN,
+    )
+    return ydoc
+  }
+  return prosemirrorJSONToYDoc(
+    structuredSchema,
+    projection.content,
+    'default',
+  )
+}
+
+export function useSupabaseStructuredDocument(options: {
+  documentId: string
+  projection: StructuredDocumentProjection
+  editable: boolean
+}) {
+  const ydoc = useMemo(
+    () => initialYDoc(options.projection),
+    [options.projection],
+  )
+  const [ready, setReady] = useState(false)
+  const [serverEditable, setServerEditable] = useState(false)
+  const [status, setStatus] = useState<StructuredSyncStatus>('connecting')
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const serverEditableRef = useRef(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let saveTimer: ReturnType<typeof setTimeout> | null = null
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let pollTimer: ReturnType<typeof setInterval> | null = null
+    const pendingUpdates: Uint8Array[] = []
+    const supabase = createClient()
+
+    const stateUrl = (withVector: boolean) => {
+      const vector = withVector
+        ? bytesToBase64(Y.encodeStateVector(ydoc))
+        : null
+      return `/api/structured-documents/${options.documentId}/state${
+        vector ? `?stateVector=${encodeURIComponent(vector)}` : ''
+      }`
+    }
+
+    const fetchCurrentState = async (withVector: boolean) => {
+      const response = await fetch(stateUrl(withVector), {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      })
+      if (!response.ok) {
+        throw new Error(
+          response.status === 403
+            ? 'You no longer have access to this document.'
+            : 'Supabase could not load the latest document state.',
+        )
+      }
+      const payload = (await response.json()) as {
+        update?: string
+        editable?: boolean
+      }
+      if (payload.update) {
+        Y.applyUpdate(
+          ydoc,
+          base64ToBytes(payload.update),
+          REMOTE_UPDATE_ORIGIN,
+        )
+      }
+      const canEdit = Boolean(payload.editable) && options.editable
+      serverEditableRef.current = canEdit
+      if (!cancelled) {
+        setServerEditable(canEdit)
+        setReady(true)
+        if (pendingUpdates.length === 0) setStatus('connected')
+        setErrorMessage(null)
+      }
+    }
+
+    const flush = async () => {
+      if (
+        cancelled ||
+        pendingUpdates.length === 0 ||
+        !serverEditableRef.current
+      ) {
+        return
+      }
+      const batch = Y.mergeUpdates(pendingUpdates.splice(0))
+      if (!cancelled) setStatus('saving')
+
+      try {
+        const response = await fetch(
+          `/api/structured-documents/${options.documentId}/state`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ update: bytesToBase64(batch) }),
+          },
+        )
+        if (!response.ok) {
+          const body = (await response.json().catch(() => null)) as {
+            error?: string
+          } | null
+          throw new Error(body?.error || 'Supabase could not save this edit.')
+        }
+        if (!cancelled) {
+          setStatus(pendingUpdates.length > 0 ? 'saving' : 'connected')
+          setErrorMessage(null)
+        }
+        if (pendingUpdates.length > 0) {
+          saveTimer = setTimeout(() => void flush(), SAVE_DEBOUNCE_MS)
+        }
+      } catch (error) {
+        pendingUpdates.unshift(batch)
+        if (!cancelled) {
+          setStatus('error')
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : 'Supabase could not save this edit.',
+          )
+          retryTimer = setTimeout(() => void flush(), 1_500)
+        }
+      }
+    }
+
+    const onYDocUpdate = (update: Uint8Array, origin: unknown) => {
+      if (origin === REMOTE_UPDATE_ORIGIN || !serverEditableRef.current) return
+      pendingUpdates.push(update)
+      if (!cancelled) setStatus('saving')
+      if (saveTimer) clearTimeout(saveTimer)
+      saveTimer = setTimeout(() => void flush(), SAVE_DEBOUNCE_MS)
+    }
+    ydoc.on('update', onYDocUpdate)
+
+    const channel = supabase.channel(`structured:${options.documentId}`, {
+      config: {
+        private: true,
+        broadcast: { self: false, ack: false },
+      },
+    })
+    channel
+      .on(
+        'broadcast',
+        { event: 'yjs-update' },
+        (message: { payload?: { update?: unknown } }) => {
+          const payload = message.payload
+          if (typeof payload?.update !== 'string') return
+          try {
+            Y.applyUpdate(
+              ydoc,
+              base64ToBytes(payload.update),
+              REMOTE_UPDATE_ORIGIN,
+            )
+          } catch {
+            // The polling catch-up path repairs malformed/missed broadcasts.
+          }
+        },
+      )
+
+    void (async () => {
+      await supabase.realtime.setAuth().catch(() => {
+        // Private Broadcast is an optimization. Authorized polling remains
+        // the reconnect and access-controlled source of truth.
+      })
+      if (!cancelled) channel.subscribe()
+
+      try {
+        await fetchCurrentState(false)
+        if (cancelled) return
+        pollTimer = setInterval(() => {
+          void fetchCurrentState(true).catch((error) => {
+            if (cancelled) return
+            setStatus('error')
+            setErrorMessage(
+              error instanceof Error
+                ? error.message
+                : 'Supabase synchronization is unavailable.',
+            )
+          })
+        }, RECONNECT_POLL_MS)
+      } catch (error) {
+        if (cancelled) return
+        setStatus('error')
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Supabase synchronization is unavailable.',
+        )
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      if (saveTimer) clearTimeout(saveTimer)
+      if (retryTimer) clearTimeout(retryTimer)
+      if (pollTimer) clearInterval(pollTimer)
+      ydoc.off('update', onYDocUpdate)
+      void supabase.removeChannel(channel)
+
+      if (pendingUpdates.length > 0 && serverEditableRef.current) {
+        const batch = Y.mergeUpdates(pendingUpdates)
+        void fetch(`/api/structured-documents/${options.documentId}/state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          keepalive: true,
+          body: JSON.stringify({ update: bytesToBase64(batch) }),
+        })
+      }
+    }
+  }, [options.documentId, options.editable, ydoc])
+
+  return {
+    ydoc,
+    ready,
+    editable: options.editable && serverEditable,
+    status,
+    errorMessage,
+  }
+}

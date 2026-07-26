@@ -1,7 +1,12 @@
 import 'server-only'
 
-import { Liveblocks } from '@liveblocks/node'
-import { withProsemirrorDocument } from '@liveblocks/node-prosemirror'
+import { createHash } from 'node:crypto'
+import * as Y from 'yjs'
+import {
+  prosemirrorJSONToYDoc,
+  prosemirrorToYXmlFragment,
+  yDocToProsemirrorJSON,
+} from 'y-prosemirror'
 import {
   compileStructuredDocument,
   structuredDocumentToPlainText,
@@ -22,18 +27,94 @@ import { recordStructuredEditorEvent } from '@/lib/structured-events'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
-let liveblocksClient: Liveblocks | null | undefined
-
-function getLiveblocksClient(): Liveblocks | null {
-  if (liveblocksClient !== undefined) return liveblocksClient
-  const secret = process.env.LIVEBLOCKS_SECRET_KEY
-  liveblocksClient =
-    secret && secret.startsWith('sk_') ? new Liveblocks({ secret }) : null
-  return liveblocksClient
-}
+const STRUCTURED_YJS_FRAGMENT = 'default'
+const STRUCTURED_UPDATE_PAGE_SIZE = 1_000
+const MAX_STRUCTURED_UPDATE_BYTES = 1_000_000
 
 export function structuredRoomId(documentId: string): string {
-  return `document-${documentId}`
+  return `structured:${documentId}`
+}
+
+function encodeYjsUpdate(update: Uint8Array): string {
+  return Buffer.from(update).toString('base64')
+}
+
+function decodeYjsUpdate(update: string): Uint8Array {
+  return new Uint8Array(Buffer.from(update, 'base64'))
+}
+
+function yDocFromContent(
+  content: StructuredDocumentProjection['content'],
+): Y.Doc {
+  return prosemirrorJSONToYDoc(
+    structuredSchema,
+    validateStructuredContent(content),
+    STRUCTURED_YJS_FRAGMENT,
+  )
+}
+
+async function fetchStructuredUpdates(
+  admin: AdminClient,
+  documentId: string,
+): Promise<Array<{ id: number; update_base64: string; created_at: string }>> {
+  const rows: Array<{
+    id: number
+    update_base64: string
+    created_at: string
+  }> = []
+  let from = 0
+
+  while (true) {
+    const { data, error } = await admin
+      .from('structured_document_updates')
+      .select('id, update_base64, created_at')
+      .eq('document_id', documentId)
+      .order('id', { ascending: true })
+      .range(from, from + STRUCTURED_UPDATE_PAGE_SIZE - 1)
+    if (error) throw error
+    const page = (data || []) as typeof rows
+    rows.push(...page)
+    if (page.length < STRUCTURED_UPDATE_PAGE_SIZE) break
+    from += STRUCTURED_UPDATE_PAGE_SIZE
+  }
+
+  return rows
+}
+
+async function loadStructuredYDoc(
+  documentId: string,
+  admin: AdminClient,
+): Promise<{
+  ydoc: Y.Doc
+  projection: StructuredDocumentProjection
+  latestUpdateAt: string | null
+}> {
+  const projection = await getStructuredProjection(documentId, admin)
+  if (!projection) {
+    throw new StructuredProjectionUnavailableError(
+      'Structured document projection not found.',
+    )
+  }
+
+  let ydoc: Y.Doc
+  if (projection.yjs_state) {
+    ydoc = new Y.Doc()
+    Y.applyUpdate(ydoc, decodeYjsUpdate(projection.yjs_state), 'supabase-snapshot')
+  } else {
+    ydoc = yDocFromContent(projection.content)
+  }
+
+  const updates = await fetchStructuredUpdates(admin, documentId)
+  for (const row of updates) {
+    Y.applyUpdate(ydoc, decodeYjsUpdate(row.update_base64), 'supabase-update-log')
+  }
+
+  return {
+    ydoc,
+    projection,
+    latestUpdateAt:
+      updates.length > 0 ? updates[updates.length - 1].created_at : null,
+  }
 }
 
 function enabled(value: string | undefined): boolean {
@@ -76,6 +157,12 @@ function normalizeProjection(row: Record<string, unknown>): StructuredDocumentPr
     compiled_html: String(row.compiled_html || ''),
     plain_text: String(row.plain_text || ''),
     room_id: String(row.room_id),
+    yjs_state:
+      typeof row.yjs_state === 'string' && row.yjs_state
+        ? row.yjs_state
+        : null,
+    yjs_updated_at:
+      typeof row.yjs_updated_at === 'string' ? row.yjs_updated_at : null,
     liveblocks_updated_at:
       typeof row.liveblocks_updated_at === 'string'
         ? row.liveblocks_updated_at
@@ -122,6 +209,9 @@ export async function createInitialStructuredProjection(options: {
   const content = validateStructuredContent(createInitialStructuredContent())
   const theme = { ...DEFAULT_STRUCTURED_THEME, ...(options.theme || {}) }
   const now = new Date().toISOString()
+  const ydoc = yDocFromContent(content)
+  const yjsState = encodeYjsUpdate(Y.encodeStateAsUpdate(ydoc))
+  ydoc.destroy()
   const projection: StructuredDocumentProjection = {
     document_id: options.documentId,
     schema_version: STRUCTURED_SCHEMA_VERSION,
@@ -130,6 +220,8 @@ export async function createInitialStructuredProjection(options: {
     compiled_html: compileStructuredDocument(content, theme, options.title),
     plain_text: structuredDocumentToPlainText(content),
     room_id: structuredRoomId(options.documentId),
+    yjs_state: yjsState,
+    yjs_updated_at: now,
     liveblocks_updated_at: null,
     projected_at: now,
     created_at: now,
@@ -145,6 +237,8 @@ export async function createInitialStructuredProjection(options: {
       compiled_html: projection.compiled_html,
       plain_text: projection.plain_text,
       room_id: projection.room_id,
+      yjs_state: projection.yjs_state,
+      yjs_updated_at: projection.yjs_updated_at,
       liveblocks_updated_at: projection.liveblocks_updated_at,
       projected_at: projection.projected_at,
       updated_at: now,
@@ -170,17 +264,17 @@ export class StructuredProjectionUnavailableError extends Error {
 }
 
 /**
- * Fetch the authoritative Yjs/ProseMirror state and atomically replace the
- * Supabase projection. Explicit publish/export/version/AI-context reads call
- * this with requireCurrent=true; they fail closed instead of publishing stale
- * content when Liveblocks cannot be reached.
+ * Rebuild the authoritative Yjs document from the durable Supabase snapshot
+ * plus its append-only update log, then refresh the searchable/publishable
+ * projection. Explicit publish/export/version/AI-context reads call this with
+ * requireCurrent=true so they never depend on a delayed realtime message.
  */
 export async function refreshStructuredProjection(
   documentId: string,
   options: {
     admin?: AdminClient
     requireCurrent?: boolean
-    liveblocksUpdatedAt?: string
+    yjsUpdatedAt?: string
   } = {},
 ): Promise<StructuredDocumentProjection | null> {
   const admin = options.admin || createAdminClient()
@@ -199,41 +293,32 @@ export async function refreshStructuredProjection(
     return null
   }
 
-  const existing = await getStructuredProjection(documentId, admin)
-  const liveblocks = getLiveblocksClient()
-  if (!liveblocks) {
-    if (options.requireCurrent) {
-      throw new StructuredProjectionUnavailableError(
-        'Liveblocks is not configured; a current projection cannot be produced.',
-      )
-    }
-    return existing
-  }
-
+  let loaded: Awaited<ReturnType<typeof loadStructuredYDoc>> | null = null
   let content: StructuredDocumentProjection['content']
+  let mergedYjsState: string
   try {
-    const json = await withProsemirrorDocument(
-      {
-        roomId: structuredRoomId(documentId),
-        client: liveblocks,
-        schema: structuredSchema,
-      },
-      (api) => api.toJSON(),
-    )
+    loaded = await loadStructuredYDoc(documentId, admin)
     content = validateStructuredContent(
-      json as StructuredDocumentProjection['content'],
+      yDocToProsemirrorJSON(
+        loaded.ydoc,
+        STRUCTURED_YJS_FRAGMENT,
+      ) as StructuredDocumentProjection['content'],
     )
+    mergedYjsState = encodeYjsUpdate(Y.encodeStateAsUpdate(loaded.ydoc))
+    loaded.ydoc.destroy()
   } catch (error) {
-    console.error('[structured] Liveblocks projection refresh failed:', error)
+    loaded?.ydoc.destroy()
+    console.error('[structured] Supabase Yjs projection refresh failed:', error)
     if (options.requireCurrent) {
       throw new StructuredProjectionUnavailableError(
         error instanceof Error ? error.message : undefined,
       )
     }
-    return existing
+    return getStructuredProjection(documentId, admin)
   }
 
-  const theme = existing?.theme || DEFAULT_STRUCTURED_THEME
+  const existing = loaded.projection
+  const theme = existing.theme || DEFAULT_STRUCTURED_THEME
   const now = new Date().toISOString()
   let compiledHtml: string
   let plainText: string
@@ -263,7 +348,9 @@ export async function refreshStructuredProjection(
     compiled_html: compiledHtml,
     plain_text: plainText,
     room_id: structuredRoomId(documentId),
-    liveblocks_updated_at: options.liveblocksUpdatedAt || now,
+    yjs_state: mergedYjsState,
+    yjs_updated_at: options.yjsUpdatedAt || loaded.latestUpdateAt || now,
+    liveblocks_updated_at: null,
     projected_at: now,
     created_at: existing?.created_at,
     updated_at: now,
@@ -280,6 +367,8 @@ export async function refreshStructuredProjection(
         compiled_html: projection.compiled_html,
         plain_text: projection.plain_text,
         room_id: projection.room_id,
+        yjs_state: projection.yjs_state,
+        yjs_updated_at: projection.yjs_updated_at,
         liveblocks_updated_at: projection.liveblocks_updated_at,
         projected_at: projection.projected_at,
         updated_at: now,
@@ -312,10 +401,115 @@ export async function refreshStructuredProjection(
 }
 
 /**
- * Replace a structured document through the Liveblocks ProseMirror bridge.
- * This is reserved for explicit version restore. The bridge writes a Yjs
- * update, so connected clients converge and the replacement remains part of
- * collaborative state rather than silently overwriting the Supabase copy.
+ * Return the current Yjs state, optionally as a diff from a client state
+ * vector. This is the reconnect/catch-up path; realtime Broadcast is only a
+ * low-latency optimization and is never the durable source of truth.
+ */
+export async function getStructuredSyncState(options: {
+  documentId: string
+  admin?: AdminClient
+  stateVectorBase64?: string | null
+}): Promise<{
+  updateBase64: string
+  projectedAt: string
+  yjsUpdatedAt: string | null
+}> {
+  const admin = options.admin || createAdminClient()
+  const loaded = await loadStructuredYDoc(options.documentId, admin)
+  let stateVector: Uint8Array | undefined
+  if (options.stateVectorBase64) {
+    try {
+      stateVector = decodeYjsUpdate(options.stateVectorBase64)
+    } catch {
+      stateVector = undefined
+    }
+  }
+  const update = stateVector
+    ? Y.encodeStateAsUpdate(loaded.ydoc, stateVector)
+    : Y.encodeStateAsUpdate(loaded.ydoc)
+  loaded.ydoc.destroy()
+  return {
+    updateBase64: encodeYjsUpdate(update),
+    projectedAt: loaded.projection.projected_at,
+    yjsUpdatedAt:
+      loaded.latestUpdateAt || loaded.projection.yjs_updated_at || null,
+  }
+}
+
+/**
+ * Validate and durably append one merged client update. The database trigger
+ * broadcasts only after commit; the projection is then refreshed from the
+ * complete durable log.
+ */
+export async function persistStructuredYjsUpdate(options: {
+  documentId: string
+  updateBase64: string
+  userId?: string | null
+  admin?: AdminClient
+}): Promise<{
+  updateHash: string
+  projection: StructuredDocumentProjection
+}> {
+  const admin = options.admin || createAdminClient()
+  let update: Uint8Array
+  try {
+    update = decodeYjsUpdate(options.updateBase64)
+  } catch {
+    throw new Error('The structured update is not valid base64.')
+  }
+  if (update.byteLength === 0 || update.byteLength > MAX_STRUCTURED_UPDATE_BYTES) {
+    throw new Error(
+      `Structured updates must be between 1 byte and ${MAX_STRUCTURED_UPDATE_BYTES} bytes.`,
+    )
+  }
+
+  // Applying to an empty document is a cheap structural validity check.
+  const validationDoc = new Y.Doc()
+  try {
+    Y.applyUpdate(validationDoc, update)
+  } catch {
+    throw new Error('The structured update is not valid Yjs data.')
+  } finally {
+    validationDoc.destroy()
+  }
+
+  const updateHash = createHash('sha256').update(update).digest('hex')
+  const now = new Date().toISOString()
+  const { error: insertError } = await admin
+    .from('structured_document_updates')
+    .upsert(
+      {
+        document_id: options.documentId,
+        update_base64: encodeYjsUpdate(update),
+        update_hash: updateHash,
+        user_id: options.userId || null,
+        created_at: now,
+      },
+      {
+        onConflict: 'document_id,update_hash',
+        ignoreDuplicates: true,
+      },
+    )
+  if (insertError) throw insertError
+
+  const projection = await refreshStructuredProjection(options.documentId, {
+    admin,
+    requireCurrent: true,
+    yjsUpdatedAt: now,
+  })
+  if (!projection) {
+    throw new StructuredProjectionUnavailableError(
+      'The structured update was saved but could not be projected.',
+    )
+  }
+  return { updateHash, projection }
+}
+
+/**
+ * Replace a structured document through a Yjs transaction persisted in
+ * Supabase. Connected clients receive the committed update through Broadcast
+ * (or their reconnect poll) so version restore never overwrites state out of
+ * band.
  */
 export async function restoreStructuredContent(options: {
   documentId: string
@@ -325,22 +519,21 @@ export async function restoreStructuredContent(options: {
   admin?: AdminClient
 }): Promise<StructuredDocumentProjection> {
   const admin = options.admin || createAdminClient()
-  const liveblocks = getLiveblocksClient()
-  if (!liveblocks) {
-    throw new StructuredProjectionUnavailableError(
-      'Liveblocks is not configured; this version cannot be restored safely.',
-    )
-  }
   const content = validateStructuredContent(options.content)
-
-  await withProsemirrorDocument(
-    {
-      roomId: structuredRoomId(options.documentId),
-      client: liveblocks,
-      schema: structuredSchema,
-    },
-    (api) => api.setContent(content),
+  const loaded = await loadStructuredYDoc(options.documentId, admin)
+  const before = Y.encodeStateVector(loaded.ydoc)
+  prosemirrorToYXmlFragment(
+    structuredSchema.nodeFromJSON(content),
+    loaded.ydoc.getXmlFragment(STRUCTURED_YJS_FRAGMENT),
   )
+  const update = Y.encodeStateAsUpdate(loaded.ydoc, before)
+  loaded.ydoc.destroy()
+
+  await persistStructuredYjsUpdate({
+    documentId: options.documentId,
+    updateBase64: encodeYjsUpdate(update),
+    admin,
+  })
 
   const { error: themeError } = await admin
     .from('structured_document_projections')

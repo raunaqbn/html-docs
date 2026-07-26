@@ -5725,23 +5725,11 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
     }
 
     return (
-      <Room
-        roomId={`document-${document.id}`}
-        initialRegions={{}}
-        fallback={
-          <StructuredProjectionFallback
-            projection={projection}
-            title={document.title}
-            message="Reconnecting to Liveblocks. Showing the latest durable copy."
-          />
-        }
-      >
-        <DocumentViewerContent
-          document={document}
-          isShared={isShared}
-          collaborative={false}
-        />
-      </Room>
+      <DocumentViewerContent
+        document={document}
+        isShared={isShared}
+        collaborative={false}
+      />
     )
   }
 

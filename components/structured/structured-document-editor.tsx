@@ -14,13 +14,9 @@ import {
   useEditor,
   type Editor,
 } from '@tiptap/react'
+import Collaboration from '@tiptap/extension-collaboration'
 import { DragHandle } from '@tiptap/extension-drag-handle-react'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import {
-  useIsEditorReady,
-  useLiveblocksExtension,
-} from '@liveblocks/react-tiptap'
-import { useStatus } from '@liveblocks/react'
 import {
   createStructuredExtensions,
   HtmlSvgBlock,
@@ -57,6 +53,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useSupabaseStructuredDocument } from '@/hooks/use-supabase-structured-document'
 
 export interface StructuredSelection {
   nodeId: string | null
@@ -439,26 +436,26 @@ export const StructuredDocumentEditor = forwardRef<
   const [annotationRevision, setAnnotationRevision] = useState(0)
   const readinessRecorded = useRef(false)
   const annotationStatusRef = useRef('')
-  const connectionStatus = useStatus()
-  const lastConnectionStatusRef = useRef(connectionStatus)
-  const effectiveEditable = editable && connectionStatus === 'connected'
-
-  useEffect(() => setDocumentTheme(projection.theme), [projection.theme])
-
-  const liveblocks = useLiveblocksExtension({
-    initialContent: projection.content,
-    comments: false,
-    mentions: false,
+  const structuredSync = useSupabaseStructuredDocument({
+    documentId,
+    projection,
+    editable,
   })
+  const lastConnectionStatusRef = useRef(structuredSync.status)
+  const effectiveEditable = structuredSync.editable
+
   const extensions = useMemo(
     () => [
-      liveblocks,
+      Collaboration.configure({
+        document: structuredSync.ydoc,
+        field: 'default',
+      }),
       ...createStructuredExtensions({
         htmlBlockExtension: InteractiveHtmlSvgBlock,
         todoExtension: InteractiveTodo,
       }),
     ],
-    [liveblocks],
+    [structuredSync.ydoc],
   )
 
   const updateSelection = useCallback(
@@ -546,7 +543,7 @@ export const StructuredDocumentEditor = forwardRef<
       updateSelection,
     ],
   )
-  const ready = useIsEditorReady()
+  const ready = structuredSync.ready
 
   useEffect(() => {
     if (!editor || !ready || !effectiveEditable || !annotationsReady) return
@@ -642,10 +639,10 @@ export const StructuredDocumentEditor = forwardRef<
 
   useEffect(() => {
     const previous = lastConnectionStatusRef.current
-    lastConnectionStatusRef.current = connectionStatus
+    lastConnectionStatusRef.current = structuredSync.status
     if (
-      connectionStatus !== 'disconnected' ||
-      previous === 'disconnected'
+      structuredSync.status !== 'error' ||
+      previous === 'error'
     ) {
       return
     }
@@ -655,11 +652,19 @@ export const StructuredDocumentEditor = forwardRef<
       body: JSON.stringify({
         documentId,
         type: 'sync_failure',
-        detail: { previousStatus: previous },
+        detail: {
+          previousStatus: previous,
+          provider: 'supabase',
+          message: structuredSync.errorMessage,
+        },
       }),
       keepalive: true,
     }).catch(() => {})
-  }, [connectionStatus, documentId])
+  }, [
+    documentId,
+    structuredSync.errorMessage,
+    structuredSync.status,
+  ])
 
   useImperativeHandle(
     ref,
@@ -692,21 +697,24 @@ export const StructuredDocumentEditor = forwardRef<
     [documentTheme, effectiveEditable, editor],
   )
 
-  if (!editor || !ready) {
-    return (
-      <div className="flex min-h-[420px] items-center justify-center text-sm text-muted-foreground">
-        Connecting to the live document…
-      </div>
-    )
-  }
-
-  if (connectionStatus !== 'connected') {
+  if (!ready && structuredSync.status === 'error') {
     return (
       <StructuredProjectionFallback
         projection={projection}
         title={title}
-        message="The live document is unavailable. Showing the latest durable copy read-only."
+        message={
+          structuredSync.errorMessage ||
+          'Supabase synchronization is unavailable. Showing the latest durable copy read-only.'
+        }
       />
+    )
+  }
+
+  if (!editor || !ready) {
+    return (
+      <div className="flex min-h-[420px] items-center justify-center text-sm text-muted-foreground">
+        Connecting to the Supabase document…
+      </div>
     )
   }
 
@@ -773,6 +781,12 @@ export const StructuredDocumentEditor = forwardRef<
         '--structured-heading-font': documentTheme.headingFontFamily,
       } as React.CSSProperties}
     >
+      {structuredSync.status === 'error' && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-900">
+          {structuredSync.errorMessage ||
+            'Supabase sync is reconnecting. Your local edits are queued.'}
+        </div>
+      )}
       {effectiveEditable && (
         <div className="structured-toolbar" aria-label="Document formatting">
           <ToolbarButton

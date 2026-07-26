@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:structured": "node --import tsx --test lib/access/document-access-policy.test.ts && pnpm --filter @html-docs/editor test",
+    "test:structured": "node --import tsx --test lib/access/document-access-policy.test.ts lib/structured-yjs.test.ts && pnpm --filter @html-docs/editor test",
     "sync:agent-skill": "node scripts/sync-agent-skill.mjs"
   },
   "dependencies": {
@@ -19,9 +19,7 @@
     "@html-docs/html-video": "workspace:*",
     "@liveblocks/client": "^3.23.0",
     "@liveblocks/node": "^3.23.0",
-    "@liveblocks/node-prosemirror": "^3.23.0",
     "@liveblocks/react": "^3.23.0",
-    "@liveblocks/react-tiptap": "^3.23.0",
     "@marsidev/react-turnstile": "^1.5.3",
     "@napi-rs/canvas": "^0.1.63",
     "@neondatabase/serverless": "^1.1.0",
@@ -57,6 +55,7 @@
     "@supabase/supabase-js": "^2.105.4",
     "@tailwindcss/postcss": "^4.2.0",
     "@tiptap/core": "3.29.0",
+    "@tiptap/extension-collaboration": "3.29.0",
     "@tiptap/extension-drag-handle-react": "3.29.0",
     "@tiptap/extension-highlight": "3.29.0",
     "@tiptap/extension-image": "3.29.0",
@@ -71,6 +70,7 @@
     "@tiptap/react": "3.29.0",
     "@tiptap/starter-kit": "3.29.0",
     "@tiptap/suggestion": "3.29.0",
+    "@tiptap/y-tiptap": "3.0.7",
     "@vercel/analytics": "1.6.1",
     "ai": "^5.0.0",
     "autoprefixer": "^10.4.20",
@@ -108,6 +108,9 @@
     "tailwindcss": "^4.2.0",
     "uuid": "^14.0.0",
     "vaul": "^1.1.2",
+    "y-prosemirror": "1.3.7",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.30",
     "zod": "^3.24.1"
   },
   "devDependencies": {

@@ -1,8 +1,9 @@
 -- Structured blank-document engine.
 --
 -- Existing and imported documents remain on the region engine. A structured
--- document stores its realtime state in a Liveblocks Yjs room and keeps a
--- durable, searchable projection here for publishing, recovery and exports.
+-- document stores durable Yjs updates in Supabase/Postgres, uses Supabase
+-- Realtime Broadcast for low-latency fan-out, and keeps a searchable
+-- projection here for publishing, recovery and exports.
 --
 -- Idempotent: safe to run more than once.
 
@@ -25,7 +26,7 @@ end
 $$;
 
 comment on column public.documents.editor_engine is
-  'Editing architecture: regions for imported/legacy documents; structured for Liveblocks/Yjs-backed blank documents.';
+  'Editing architecture: regions for imported/legacy documents; structured for Supabase/Yjs-backed blank documents.';
 
 create table if not exists public.structured_document_projections (
   document_id uuid primary key references public.documents(id) on delete cascade,
@@ -35,6 +36,9 @@ create table if not exists public.structured_document_projections (
   compiled_html text not null default '',
   plain_text text not null default '',
   room_id text not null unique,
+  yjs_state text,
+  yjs_updated_at timestamptz,
+  -- Kept while existing deployments/rows migrate away from Liveblocks.
   liveblocks_updated_at timestamptz,
   projected_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -50,7 +54,123 @@ create index if not exists structured_document_projections_projected_idx
   on public.structured_document_projections (projected_at desc);
 
 comment on table public.structured_document_projections is
-  'Durable projection of structured Liveblocks/Yjs documents. Liveblocks remains realtime truth.';
+  'Durable searchable and publishable projection of Supabase/Yjs structured documents.';
+
+alter table public.structured_document_projections
+  add column if not exists yjs_state text;
+
+alter table public.structured_document_projections
+  add column if not exists yjs_updated_at timestamptz;
+
+comment on column public.structured_document_projections.yjs_state is
+  'Base64-encoded latest merged Yjs snapshot. Durable updates also remain append-only in structured_document_updates for recovery and idempotency.';
+
+comment on column public.structured_document_projections.yjs_updated_at is
+  'Timestamp of the newest Supabase-persisted Yjs update included in the projection.';
+
+create table if not exists public.structured_document_updates (
+  id bigint generated always as identity primary key,
+  document_id uuid not null references public.documents(id) on delete cascade,
+  update_base64 text not null,
+  update_hash text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (document_id, update_hash)
+);
+
+create index if not exists structured_document_updates_document_idx
+  on public.structured_document_updates (document_id, id);
+
+comment on table public.structured_document_updates is
+  'Append-only durable Yjs updates. Writes go through the authorized application endpoint; Supabase Broadcast fans committed updates out to peers.';
+
+-- Clients never read or write the update log directly. The service-role API
+-- validates HTML Docs permissions and returns a merged Yjs state.
+alter table public.structured_document_updates enable row level security;
+
+-- A committed update is the broadcast source. That ordering prevents peers
+-- from seeing an edit that failed to persist.
+create or replace function public.broadcast_structured_document_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform realtime.send(
+    jsonb_build_object(
+      'update', new.update_base64,
+      'hash', new.update_hash,
+      'created_at', new.created_at
+    ),
+    'yjs-update',
+    'structured:' || new.document_id::text,
+    true
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists structured_document_update_broadcast
+  on public.structured_document_updates;
+
+create trigger structured_document_update_broadcast
+after insert on public.structured_document_updates
+for each row execute function public.broadcast_structured_document_update();
+
+-- Realtime private-channel authorization. Owners and explicit collaborators
+-- get low-latency broadcasts. Other page-level access paths still work through
+-- the authorized state endpoint and its reconnect polling fallback.
+create or replace function public.can_read_structured_realtime_topic(
+  requested_topic text
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.documents d
+    where requested_topic = 'structured:' || d.id::text
+      and d.editor_engine = 'structured'
+      and (
+        d.owner_id = auth.uid()
+        or exists (
+          select 1
+          from public.document_collaborators dc
+          where dc.document_id = d.id
+            and (
+              dc.user_id = auth.uid()
+              or lower(dc.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+            )
+        )
+      )
+  );
+$$;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_policies
+    where schemaname = 'realtime'
+      and tablename = 'messages'
+      and policyname = 'structured document broadcasts are private'
+  ) then
+    execute $policy$
+      create policy "structured document broadcasts are private"
+        on realtime.messages
+        for select
+        to authenticated
+        using (
+          public.can_read_structured_realtime_topic(realtime.topic())
+        )
+    $policy$;
+  end if;
+end
+$$;
 
 create table if not exists public.structured_transaction_proposals (
   id uuid primary key default gen_random_uuid(),

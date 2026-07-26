@@ -36,6 +36,10 @@ export interface StructuredDocumentProjection {
   compiled_html: string
   plain_text: string
   room_id: string
+  /** Base64-encoded latest merged Yjs snapshot stored in Supabase. */
+  yjs_state?: string | null
+  yjs_updated_at?: string | null
+  /** Deprecated compatibility field from the original Liveblocks pilot. */
   liveblocks_updated_at: string | null
   projected_at: string
   created_at?: string
