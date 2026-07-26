@@ -1,0 +1,9 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="gpt2-code-title">A training run is an experiment with recovery</h2><div class="code-layout" data-html-video-id="gpt2-code"><div class="code-window"><pre><code>for step in range(max_steps):
+    optimizer.zero_grad(set_to_none=True)
+    for micro in range(grad_accum_steps):
+        with torch.autocast(device_type=device_type, dtype=torch.bfloat16):
+            _, loss = model(x, y)
+            loss = loss / grad_accum_steps
+        loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step(); scheduler.step()</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

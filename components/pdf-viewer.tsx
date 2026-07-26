@@ -55,8 +55,9 @@ export function PdfViewer({
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
   const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX)
-  const [fitWidth, setFitWidth] = useState(true)
+  const [fitPage, setFitPage] = useState(true)
   const [containerWidth, setContainerWidth] = useState(0)
+  const [containerHeight, setContainerHeight] = useState(0)
   const [pageStates, setPageStates] = useState<Map<number, PageState>>(new Map())
 
   // Custom selection state
@@ -139,7 +140,8 @@ export function PdfViewer({
     return () => { cancelled = true }
   }, [documentId])
 
-  // Observe container width for fit-width zoom
+  // Observe the viewport so "Fit" can keep the whole page comfortably visible,
+  // including when a side panel changes the available document area.
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -147,6 +149,7 @@ export function PdfViewer({
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setContainerWidth(entry.contentRect.width)
+        setContainerHeight(entry.contentRect.height)
       }
     })
     ro.observe(container)
@@ -180,10 +183,14 @@ export function PdfViewer({
 
       const viewport = page.getViewport({ scale: 1 })
       let scale = zoom
-      if (fitWidth && containerWidth > 0) {
-        const availableWidth = containerWidth - 16
-        scale = availableWidth / viewport.width
-      } else if (!fitWidth) {
+      if (fitPage && containerWidth > 0 && containerHeight > 0) {
+        const availableWidth = Math.max(containerWidth - 16, 1)
+        const availableHeight = Math.max(containerHeight - 16, 1)
+        scale = Math.min(
+          availableWidth / viewport.width,
+          availableHeight / viewport.height,
+        )
+      } else if (!fitPage) {
         scale = zoom
       }
 
@@ -265,23 +272,29 @@ export function PdfViewer({
         return next
       })
     }
-  }, [pdfDoc, zoom, fitWidth, containerWidth, pageStates])
+  }, [pdfDoc, zoom, fitPage, containerWidth, containerHeight, pageStates])
 
   // Reset rendered state when zoom/fit changes, and force re-render of
-  // visible pages when containerWidth changes.
+  // visible pages when the viewport size changes.
   const prevContainerWidth = useRef(0)
+  const prevContainerHeight = useRef(0)
   const prevZoom = useRef(zoom)
-  const prevFitWidth = useRef(fitWidth)
+  const prevFitPage = useRef(fitPage)
   useEffect(() => {
     const zoomChanged = zoom !== prevZoom.current
-    const fitChanged = fitWidth !== prevFitWidth.current
-    const widthChanged = containerWidth !== prevContainerWidth.current && containerWidth > 0
+    const fitChanged = fitPage !== prevFitPage.current
+    const sizeChanged =
+      (containerWidth !== prevContainerWidth.current ||
+        containerHeight !== prevContainerHeight.current) &&
+      containerWidth > 0 &&
+      containerHeight > 0
     prevZoom.current = zoom
-    prevFitWidth.current = fitWidth
+    prevFitPage.current = fitPage
 
-    if (!zoomChanged && !fitChanged && !widthChanged) return
+    if (!zoomChanged && !fitChanged && !sizeChanged) return
 
     prevContainerWidth.current = containerWidth
+    prevContainerHeight.current = containerHeight
 
     // Clear all page state so pages re-render at the new scale
     setPageStates(new Map())
@@ -296,7 +309,7 @@ export function PdfViewer({
     // also explicitly disconnect + reconnect the observer so it
     // re-evaluates all visible pages.
     observerRef.current?.disconnect()
-  }, [zoom, fitWidth, containerWidth])
+  }, [zoom, fitPage, containerWidth, containerHeight])
 
   // IntersectionObserver for virtualized rendering
   useEffect(() => {
@@ -581,15 +594,15 @@ export function PdfViewer({
 
   // Zoom controls
   const handleZoomIn = () => {
-    setFitWidth(false)
+    setFitPage(false)
     setZoomIndex(prev => Math.min(prev + 1, ZOOM_LEVELS.length - 1))
   }
   const handleZoomOut = () => {
-    setFitWidth(false)
+    setFitPage(false)
     setZoomIndex(prev => Math.max(prev - 1, 0))
   }
-  const handleFitWidth = () => {
-    setFitWidth(true)
+  const handleFitPage = () => {
+    setFitPage(true)
     setZoomIndex(DEFAULT_ZOOM_INDEX)
   }
 
@@ -649,14 +662,14 @@ export function PdfViewer({
         <div className="flex items-center gap-1">
           <button
             onClick={handleZoomOut}
-            disabled={zoomIndex <= 0 && !fitWidth}
+            disabled={zoomIndex <= 0 && !fitPage}
             className="p-1.5 rounded hover:bg-muted disabled:opacity-30 transition-colors"
             title="Zoom out"
           >
             <ZoomOut className="size-4" />
           </button>
           <span className="text-xs text-muted-foreground tabular-nums min-w-[40px] text-center">
-            {fitWidth ? 'Fit' : `${Math.round(zoom * 100)}%`}
+            {fitPage ? 'Fit' : `${Math.round(zoom * 100)}%`}
           </span>
           <button
             onClick={handleZoomIn}
@@ -667,9 +680,9 @@ export function PdfViewer({
             <ZoomIn className="size-4" />
           </button>
           <button
-            onClick={handleFitWidth}
-            className={`p-1.5 rounded transition-colors ${fitWidth ? 'bg-muted' : 'hover:bg-muted'}`}
-            title="Fit width"
+            onClick={handleFitPage}
+            className={`p-1.5 rounded transition-colors ${fitPage ? 'bg-muted' : 'hover:bg-muted'}`}
+            title="Fit page"
           >
             <Maximize className="size-4" />
           </button>

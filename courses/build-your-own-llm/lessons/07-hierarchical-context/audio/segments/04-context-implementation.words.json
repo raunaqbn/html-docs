@@ -1,0 +1,359 @@
+{
+  "words": [
+    {
+      "text": "The",
+      "startMs": 100,
+      "endMs": 290
+    },
+    {
+      "text": "WaveNet",
+      "startMs": 304,
+      "endMs": 752
+    },
+    {
+      "text": "connection",
+      "startMs": 766,
+      "endMs": 1377
+    },
+    {
+      "text": "is",
+      "startMs": 1418,
+      "endMs": 1635
+    },
+    {
+      "text": "conceptual",
+      "startMs": 1649,
+      "endMs": 2491
+    },
+    {
+      "text": "The",
+      "startMs": 2890,
+      "endMs": 3080
+    },
+    {
+      "text": "lecture\u2019s",
+      "startMs": 3093,
+      "endMs": 3609
+    },
+    {
+      "text": "tree",
+      "startMs": 3623,
+      "endMs": 3881
+    },
+    {
+      "text": "like",
+      "startMs": 3881,
+      "endMs": 4139
+    },
+    {
+      "text": "hierarchy",
+      "startMs": 4153,
+      "endMs": 4873
+    },
+    {
+      "text": "resembles",
+      "startMs": 4887,
+      "endMs": 5430
+    },
+    {
+      "text": "the",
+      "startMs": 5444,
+      "endMs": 5539
+    },
+    {
+      "text": "receptive",
+      "startMs": 5553,
+      "endMs": 6069
+    },
+    {
+      "text": "field",
+      "startMs": 6069,
+      "endMs": 6586
+    },
+    {
+      "text": "growth",
+      "startMs": 6599,
+      "endMs": 7047
+    },
+    {
+      "text": "of",
+      "startMs": 7088,
+      "endMs": 7237
+    },
+    {
+      "text": "causal",
+      "startMs": 7251,
+      "endMs": 7781
+    },
+    {
+      "text": "dilated",
+      "startMs": 7795,
+      "endMs": 8325
+    },
+    {
+      "text": "convolution",
+      "startMs": 8338,
+      "endMs": 9221
+    },
+    {
+      "text": "The",
+      "startMs": 9615,
+      "endMs": 9805
+    },
+    {
+      "text": "paper\u2019s",
+      "startMs": 9819,
+      "endMs": 10254
+    },
+    {
+      "text": "convolutional",
+      "startMs": 10267,
+      "endMs": 11123
+    },
+    {
+      "text": "implementation",
+      "startMs": 11137,
+      "endMs": 12102
+    },
+    {
+      "text": "is",
+      "startMs": 12129,
+      "endMs": 12319
+    },
+    {
+      "text": "more",
+      "startMs": 12333,
+      "endMs": 12632
+    },
+    {
+      "text": "efficient",
+      "startMs": 12645,
+      "endMs": 13229
+    },
+    {
+      "text": "and",
+      "startMs": 13297,
+      "endMs": 13487
+    },
+    {
+      "text": "includes",
+      "startMs": 13501,
+      "endMs": 13949
+    },
+    {
+      "text": "additional",
+      "startMs": 13963,
+      "endMs": 14479
+    },
+    {
+      "text": "architectural",
+      "startMs": 14493,
+      "endMs": 15254
+    },
+    {
+      "text": "details",
+      "startMs": 15267,
+      "endMs": 15906
+    },
+    {
+      "text": "do",
+      "startMs": 16327,
+      "endMs": 16422
+    },
+    {
+      "text": "not",
+      "startMs": 16436,
+      "endMs": 16681
+    },
+    {
+      "text": "claim",
+      "startMs": 16694,
+      "endMs": 17034
+    },
+    {
+      "text": "the",
+      "startMs": 17047,
+      "endMs": 17129
+    },
+    {
+      "text": "educational",
+      "startMs": 17142,
+      "endMs": 17903
+    },
+    {
+      "text": "model",
+      "startMs": 17917,
+      "endMs": 18325
+    },
+    {
+      "text": "is",
+      "startMs": 18338,
+      "endMs": 18474
+    },
+    {
+      "text": "a",
+      "startMs": 18488,
+      "endMs": 18556
+    },
+    {
+      "text": "full",
+      "startMs": 18569,
+      "endMs": 19004
+    },
+    {
+      "text": "reproduction",
+      "startMs": 19017,
+      "endMs": 19819
+    },
+    {
+      "text": "Type",
+      "startMs": 20213,
+      "endMs": 20539
+    },
+    {
+      "text": "the",
+      "startMs": 20553,
+      "endMs": 20662
+    },
+    {
+      "text": "small",
+      "startMs": 20675,
+      "endMs": 21042
+    },
+    {
+      "text": "version",
+      "startMs": 21055,
+      "endMs": 21367
+    },
+    {
+      "text": "yourself",
+      "startMs": 21382,
+      "endMs": 22007
+    },
+    {
+      "text": "Print",
+      "startMs": 22401,
+      "endMs": 22795
+    },
+    {
+      "text": "every",
+      "startMs": 22917,
+      "endMs": 23189
+    },
+    {
+      "text": "important",
+      "startMs": 23202,
+      "endMs": 23705
+    },
+    {
+      "text": "tensor",
+      "startMs": 23718,
+      "endMs": 24085
+    },
+    {
+      "text": "shape",
+      "startMs": 24099,
+      "endMs": 24493
+    },
+    {
+      "text": "compare",
+      "startMs": 24914,
+      "endMs": 25376
+    },
+    {
+      "text": "one",
+      "startMs": 25390,
+      "endMs": 25648
+    },
+    {
+      "text": "result",
+      "startMs": 25661,
+      "endMs": 26082
+    },
+    {
+      "text": "with",
+      "startMs": 26096,
+      "endMs": 26245
+    },
+    {
+      "text": "a",
+      "startMs": 26259,
+      "endMs": 26327
+    },
+    {
+      "text": "simpler",
+      "startMs": 26341,
+      "endMs": 26844
+    },
+    {
+      "text": "reference",
+      "startMs": 26857,
+      "endMs": 27387
+    },
+    {
+      "text": "and",
+      "startMs": 27604,
+      "endMs": 27794
+    },
+    {
+      "text": "refuse",
+      "startMs": 27808,
+      "endMs": 28365
+    },
+    {
+      "text": "to",
+      "startMs": 28379,
+      "endMs": 28474
+    },
+    {
+      "text": "scale",
+      "startMs": 28488,
+      "endMs": 28909
+    },
+    {
+      "text": "a",
+      "startMs": 28922,
+      "endMs": 28976
+    },
+    {
+      "text": "model",
+      "startMs": 28990,
+      "endMs": 29452
+    },
+    {
+      "text": "that",
+      "startMs": 29466,
+      "endMs": 29643
+    },
+    {
+      "text": "cannot",
+      "startMs": 29656,
+      "endMs": 30132
+    },
+    {
+      "text": "pass",
+      "startMs": 30145,
+      "endMs": 30498
+    },
+    {
+      "text": "a",
+      "startMs": 30512,
+      "endMs": 30580
+    },
+    {
+      "text": "tiny",
+      "startMs": 30593,
+      "endMs": 31055
+    },
+    {
+      "text": "controlled",
+      "startMs": 31069,
+      "endMs": 31585
+    },
+    {
+      "text": "test",
+      "startMs": 31612,
+      "endMs": 32142
+    }
+  ]
+}

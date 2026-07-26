@@ -2,13 +2,20 @@
   "kind": "html-video-project",
   "version": 2,
   "id": "build-an-llm-from-first-principles-tokenizer",
-  "title": "Build the tokenizer as a separate learned system · motion study",
+  "title": "Build the tokenizer as a separate learned system · narrated build-along",
   "width": 1280,
   "height": 720,
   "fps": 30,
   "globalCss": "scenes/shared.css",
   "variables": [],
   "assets": [],
+  "audio": {
+    "master": "audio/master.wav",
+    "timings": "audio/words.json",
+    "manifest": "audio/manifest.json",
+    "provider": "custom",
+    "voiceProfile": "gentle-guide"
+  },
   "captions": {
     "defaultOn": true,
     "minWords": 2,
@@ -26,9 +33,9 @@
   "manualOverrides": [],
   "scenes": [
     {
-      "id": "tokenizer-scene-1",
-      "label": "Orient the mechanism",
-      "teachingJob": "Name the lesson pipeline.",
+      "id": "tokenizer-orient",
+      "label": "Name the useful win",
+      "teachingJob": "Orient the learner to one observable capability.",
       "evidenceIds": [
         "ev_69a066b80a6c5222b0aa",
         "ev_0ff37a2e8aefe128f33b",
@@ -37,41 +44,178 @@
       "layout": "full-width",
       "html": "scenes/01.html",
       "script": "scenes/01.js",
-      "durationMs": 6000,
-      "cues": [],
+      "spokenText": "This lesson is Build the tokenizer as a separate learned system. Start from UTF-8 bytes, train byte-pair merges, and make encode/decode behavior explicit and testable. Your finish line is concrete: Explain the boundary between tokenizer training and model training. We will build toward that result instead of memorizing a diagram.",
+      "cues": [
+        {
+          "id": "tokenizer-1-1",
+          "spokenText": "This lesson is Build the tokenizer as a separate learned system. Start from UTF-8 bytes, train byte-pair merges, and make encode/decode behavior explicit and testable.",
+          "targets": [
+            "tokenizer-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "tokenizer-1-2",
+          "spokenText": "Your finish line is concrete: Explain the boundary between tokenizer training and model training. We will build toward that result instead of memorizing a diagram.",
+          "targets": [
+            "tokenizer-objective"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
       "transition": "cut"
     },
     {
-      "id": "tokenizer-scene-2",
-      "label": "Trace the mechanism",
-      "teachingJob": "Show the central transformation spatially.",
+      "id": "tokenizer-pipeline",
+      "label": "Trace the invariant chain",
+      "teachingJob": "Trace the lesson through a stable five-stage pipeline.",
+      "evidenceIds": [
+        "ev_69a066b80a6c5222b0aa",
+        "ev_0ff37a2e8aefe128f33b",
+        "ev_cbff00a40ec78f6b9469"
+      ],
+      "layout": "timeline",
+      "html": "scenes/02.html",
+      "script": "scenes/02.js",
+      "spokenText": "Keep one pipeline in view: Unicode text, then UTF-8 bytes, then pair counts, then ranked merges, then token ids. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "cues": [
+        {
+          "id": "tokenizer-2-1",
+          "spokenText": "Keep one pipeline in view: Unicode text, then UTF-8 bytes, then pair counts, then ranked merges, then token ids.",
+          "targets": [
+            "tokenizer-pipeline-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "tokenizer-2-2",
+          "spokenText": "Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+          "targets": [
+            "tokenizer-pipeline"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-left"
+    },
+    {
+      "id": "tokenizer-mechanism",
+      "label": "Explain the causal mechanism",
+      "teachingJob": "Explain two linked causal ideas with a concrete mechanism map.",
       "evidenceIds": [
         "ev_69a066b80a6c5222b0aa",
         "ev_0ff37a2e8aefe128f33b",
         "ev_cbff00a40ec78f6b9469"
       ],
       "layout": "diagram",
-      "html": "scenes/02.html",
-      "script": "scenes/02.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "zoom"
+      "html": "scenes/03.html",
+      "script": "scenes/03.js",
+      "spokenText": "Tokenization is not a neural layer. The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation. byte pair encoding repeatedly compresses frequent adjacent pairs. Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input.",
+      "cues": [
+        {
+          "id": "tokenizer-3-1",
+          "spokenText": "Tokenization is not a neural layer. The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation.",
+          "targets": [
+            "tokenizer-mechanism-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "tokenizer-3-2",
+          "spokenText": "byte pair encoding repeatedly compresses frequent adjacent pairs. Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input.",
+          "targets": [
+            "tokenizer-mechanism"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "crossfade"
     },
     {
-      "id": "tokenizer-scene-3",
-      "label": "Pass the build gate",
-      "teachingJob": "Convert the model into an observable build gate.",
+      "id": "tokenizer-implementation",
+      "label": "Connect mechanism to code",
+      "teachingJob": "Tie the model to a code-shaped implementation and test strategy.",
       "evidenceIds": [
         "ev_69a066b80a6c5222b0aa",
         "ev_0ff37a2e8aefe128f33b",
         "ev_cbff00a40ec78f6b9469"
       ],
       "layout": "split",
-      "html": "scenes/03.html",
-      "script": "scenes/03.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "crossfade"
+      "html": "scenes/04.html",
+      "script": "scenes/04.js",
+      "spokenText": "Round-trip correctness is the first invariant. For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "cues": [
+        {
+          "id": "tokenizer-4-1",
+          "spokenText": "Round-trip correctness is the first invariant. For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior.",
+          "targets": [
+            "tokenizer-code-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "tokenizer-4-2",
+          "spokenText": "Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+          "targets": [
+            "tokenizer-code"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": "tokenizer-gate",
+      "label": "Build, test, and debug",
+      "teachingJob": "Convert explanation into an ordered build gate and failure checks.",
+      "evidenceIds": [
+        "ev_69a066b80a6c5222b0aa",
+        "ev_0ff37a2e8aefe128f33b",
+        "ev_cbff00a40ec78f6b9469"
+      ],
+      "layout": "asymmetric",
+      "html": "scenes/05.html",
+      "script": "scenes/05.js",
+      "spokenText": "Build in this order. First, Implement get_stats and merge without reading the solution. Next, Train a 512-token vocabulary on a small multilingual corpus. Then, Measure compression ratio and inspect the first twenty learned merges. Stop and debug if you see Counting overlapping pairs inconsistently between training and encoding, or Applying merges in arbitrary dictionary order instead of learned rank. You pass this lesson when you can explain the boundary between tokenizer training and model training, and explain why it works.",
+      "cues": [
+        {
+          "id": "tokenizer-5-1",
+          "spokenText": "Build in this order. First, Implement get_stats and merge without reading the solution. Next, Train a 512-token vocabulary on a small multilingual corpus. Then, Measure compression ratio and inspect the first twenty learned merges.",
+          "targets": [
+            "tokenizer-gate-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "tokenizer-5-2",
+          "spokenText": "Stop and debug if you see Counting overlapping pairs inconsistently between training and encoding, or Applying merges in arbitrary dictionary order instead of learned rank. You pass this lesson when you can explain the boundary between tokenizer training and model training, and explain why it works.",
+          "targets": [
+            "tokenizer-gate"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-up"
     }
   ]
 }

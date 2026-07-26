@@ -1,76 +1,90 @@
 {
   "orientation": {
-    "title": "Define the machine before you build it · motion study",
-    "share_url": "https://www.html-docs.com/v/186f5d1dcc",
-    "compositionId": "15bbc4d2-f3d8-4798-a47e-2535d086417b",
-    "studio_url": "/videos/15bbc4d2-f3d8-4798-a47e-2535d086417b/studio"
+    "title": "Define the machine before you build it · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/65d52b47-a5f1-4d1c-be92-255ec50d73d5/7d88f01b-42ca-4341-8f13-d53f5383f340.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/65d52b47-a5f1-4d1c-be92-255ec50d73d5/7d88f01b-42ca-4341-8f13-d53f5383f340.png",
+    "share_url": "https://www.html-docs.com/v/3e2d7f9046",
+    "studio_url": "/videos/65d52b47-a5f1-4d1c-be92-255ec50d73d5/studio",
+    "compositionId": "65d52b47-a5f1-4d1c-be92-255ec50d73d5"
   },
   "autograd": {
-    "title": "Build backpropagation from scalar values · motion study",
-    "share_url": "https://www.html-docs.com/v/d71ca374c7",
-    "compositionId": "9eba6444-18f1-4f45-a5cb-f96d253198f6",
-    "studio_url": "/videos/9eba6444-18f1-4f45-a5cb-f96d253198f6/studio"
+    "title": "Build backpropagation from scalar values · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/68fe6f0b-5024-4feb-b8ab-f5df02a88cf6/42ec9448-baae-4265-ac4b-db8093e48be2.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/68fe6f0b-5024-4feb-b8ab-f5df02a88cf6/42ec9448-baae-4265-ac4b-db8093e48be2.png",
+    "share_url": "https://www.html-docs.com/v/f024820297",
+    "studio_url": "/videos/68fe6f0b-5024-4feb-b8ab-f5df02a88cf6/studio",
+    "compositionId": "68fe6f0b-5024-4feb-b8ab-f5df02a88cf6"
   },
   "bigrams": {
-    "title": "Turn text into a probabilistic machine · motion study",
-    "share_url": "https://www.html-docs.com/v/fb46bd9c2b",
-    "compositionId": "47cf7cbd-49a4-4114-a398-f35e98cfa332",
-    "studio_url": "/videos/47cf7cbd-49a4-4114-a398-f35e98cfa332/studio"
+    "title": "Turn text into a probabilistic machine · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/50275bc3-d336-484a-9ad7-4ba2b7968c6e/f2a87bfc-cdab-4f37-ace5-c1e0e3b98d3f.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/50275bc3-d336-484a-9ad7-4ba2b7968c6e/f2a87bfc-cdab-4f37-ace5-c1e0e3b98d3f.png",
+    "share_url": "https://www.html-docs.com/v/f3cff00c04",
+    "studio_url": "/videos/50275bc3-d336-484a-9ad7-4ba2b7968c6e/studio",
+    "compositionId": "50275bc3-d336-484a-9ad7-4ba2b7968c6e"
   },
   "mlp": {
-    "title": "Learn representations with an MLP · motion study",
-    "share_url": "https://www.html-docs.com/v/52ffbbc604",
-    "compositionId": "0f296d88-030d-4316-9c6f-3050e922efa3",
-    "studio_url": "/videos/0f296d88-030d-4316-9c6f-3050e922efa3/studio"
+    "title": "Learn representations with an MLP · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/a2c2b891-797f-4925-a955-b2ed0e9fc635/d9231088-5025-4fe5-ae8f-f617b1e35205.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/a2c2b891-797f-4925-a955-b2ed0e9fc635/d9231088-5025-4fe5-ae8f-f617b1e35205.png",
+    "share_url": "https://www.html-docs.com/v/abacfc9617",
+    "studio_url": "/videos/a2c2b891-797f-4925-a955-b2ed0e9fc635/studio",
+    "compositionId": "a2c2b891-797f-4925-a955-b2ed0e9fc635"
   },
   "training": {
-    "title": "Train deep networks without superstition · motion study",
-    "share_url": "https://www.html-docs.com/v/8ed269bdd0",
-    "compositionId": "252738bf-1ea2-446a-91e4-cecf16460568",
-    "studio_url": "/videos/252738bf-1ea2-446a-91e4-cecf16460568/studio"
+    "title": "Train deep networks without superstition · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/7340d4ac-d32d-465a-b645-8863541578d4/2a02a042-dcc7-430f-9a8a-8adead84cb88.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/7340d4ac-d32d-465a-b645-8863541578d4/2a02a042-dcc7-430f-9a8a-8adead84cb88.png",
+    "share_url": "https://www.html-docs.com/v/7ee7a10aa1",
+    "studio_url": "/videos/7340d4ac-d32d-465a-b645-8863541578d4/studio",
+    "compositionId": "7340d4ac-d32d-465a-b645-8863541578d4"
   },
   "vector-backprop": {
-    "title": "Become a tensor backpropagation debugger · motion study",
-    "share_url": "https://www.html-docs.com/v/96e84b2518",
-    "compositionId": "b8134f19-e656-457c-8fda-0479a03ff8b6",
-    "studio_url": "/videos/b8134f19-e656-457c-8fda-0479a03ff8b6/studio"
+    "title": "Become a tensor backpropagation debugger · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/71f6aa38-a931-41d0-87b1-16e40852829b/4ea22404-7764-45b5-bd00-bdccf59888a6.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/71f6aa38-a931-41d0-87b1-16e40852829b/4ea22404-7764-45b5-bd00-bdccf59888a6.png",
+    "share_url": "https://www.html-docs.com/v/7e68e4b47d",
+    "studio_url": "/videos/71f6aa38-a931-41d0-87b1-16e40852829b/studio",
+    "compositionId": "71f6aa38-a931-41d0-87b1-16e40852829b"
   },
   "attention": {
-    "title": "Build causal self-attention, then a Transformer · motion study",
-    "share_url": "https://www.html-docs.com/v/d932f268d7",
-    "compositionId": "2e45d843-b218-45ac-af1b-39d3a350d38c",
-    "studio_url": "/videos/2e45d843-b218-45ac-af1b-39d3a350d38c/studio"
+    "title": "Build causal self-attention, then a Transformer · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/1f348c48-e226-4844-83a6-4239715ea74e/8395a0ba-28df-4a81-9748-88788f45f0e6.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/1f348c48-e226-4844-83a6-4239715ea74e/8395a0ba-28df-4a81-9748-88788f45f0e6.png",
+    "share_url": "https://www.html-docs.com/v/854aabb969",
+    "studio_url": "/videos/1f348c48-e226-4844-83a6-4239715ea74e/studio",
+    "compositionId": "1f348c48-e226-4844-83a6-4239715ea74e"
   },
   "context": {
-    "title": "Grow the model’s receptive field · motion study",
-    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/6941089f-49c6-48b1-aec6-3e856b0566e3/a34bbad0-ab75-470a-96b6-69abe1388790.mp4",
-    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/6941089f-49c6-48b1-aec6-3e856b0566e3/a34bbad0-ab75-470a-96b6-69abe1388790.png",
-    "share_url": "https://www.html-docs.com/v/df3434f46c",
-    "studio_url": "/videos/6941089f-49c6-48b1-aec6-3e856b0566e3/studio",
-    "compositionId": "6941089f-49c6-48b1-aec6-3e856b0566e3"
+    "title": "Grow the model’s receptive field · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/5f74d743-060c-43e6-b2d5-e44432493e82/22de6d94-7733-47e8-a845-2086bd30f7c6.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/5f74d743-060c-43e6-b2d5-e44432493e82/22de6d94-7733-47e8-a845-2086bd30f7c6.png",
+    "share_url": "https://www.html-docs.com/v/3833419c77",
+    "studio_url": "/videos/5f74d743-060c-43e6-b2d5-e44432493e82/studio",
+    "compositionId": "5f74d743-060c-43e6-b2d5-e44432493e82"
   },
   "tokenizer": {
-    "title": "Build the tokenizer as a separate learned system · motion study",
-    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/61d212db-e219-4fcd-ac39-479834e0a024/ba318158-7e1b-4a84-b4e8-c85b4910b5fb.mp4",
-    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/61d212db-e219-4fcd-ac39-479834e0a024/ba318158-7e1b-4a84-b4e8-c85b4910b5fb.png",
-    "share_url": "https://www.html-docs.com/v/1fce80301f",
-    "studio_url": "/videos/61d212db-e219-4fcd-ac39-479834e0a024/studio",
-    "compositionId": "61d212db-e219-4fcd-ac39-479834e0a024"
+    "title": "Build the tokenizer as a separate learned system · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/81c4a86e-71bd-4787-af7e-92c2af852af8/41c4048f-2fa3-4d33-869e-4526dcd14509.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/81c4a86e-71bd-4787-af7e-92c2af852af8/41c4048f-2fa3-4d33-869e-4526dcd14509.png",
+    "share_url": "https://www.html-docs.com/v/c8f060f2b2",
+    "studio_url": "/videos/81c4a86e-71bd-4787-af7e-92c2af852af8/studio",
+    "compositionId": "81c4a86e-71bd-4787-af7e-92c2af852af8"
   },
   "gpt2": {
-    "title": "Scale the same loop into a GPT-2 reproduction · motion study",
-    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/e5737400-8d04-4ed6-80f5-48edbff73f69/65093878-f20b-4e31-9a5c-cd65c60406cd.mp4",
-    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/e5737400-8d04-4ed6-80f5-48edbff73f69/65093878-f20b-4e31-9a5c-cd65c60406cd.png",
-    "share_url": "https://www.html-docs.com/v/ee277e2506",
-    "studio_url": "/videos/e5737400-8d04-4ed6-80f5-48edbff73f69/studio",
-    "compositionId": "e5737400-8d04-4ed6-80f5-48edbff73f69"
+    "title": "Scale the same loop into a GPT-2 reproduction · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/e3324bad-4a49-43f4-9c1d-50a4eb0fb1bc/f814be3f-f94d-42a6-9068-164d128f3cf1.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/e3324bad-4a49-43f4-9c1d-50a4eb0fb1bc/f814be3f-f94d-42a6-9068-164d128f3cf1.png",
+    "share_url": "https://www.html-docs.com/v/b295c8afb8",
+    "studio_url": "/videos/e3324bad-4a49-43f4-9c1d-50a4eb0fb1bc/studio",
+    "compositionId": "e3324bad-4a49-43f4-9c1d-50a4eb0fb1bc"
   },
   "evaluation": {
-    "title": "Evaluate honestly; add chat behavior deliberately · motion study",
-    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/a5e5098c-b4c4-4904-9979-083f059f643e/32edbd6a-217f-41f2-aa96-71db10f7d799.mp4",
-    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/a5e5098c-b4c4-4904-9979-083f059f643e/32edbd6a-217f-41f2-aa96-71db10f7d799.png",
-    "share_url": "https://www.html-docs.com/v/552967ded1",
-    "studio_url": "/videos/a5e5098c-b4c4-4904-9979-083f059f643e/studio",
-    "compositionId": "a5e5098c-b4c4-4904-9979-083f059f643e"
+    "title": "Evaluate honestly; add chat behavior deliberately · narrated build-along",
+    "video_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/cf2645d1-ac88-47cf-83d4-05eaa088f384/8fd2d4e0-fea6-4057-b066-6c1614d8aec9.mp4",
+    "poster_url": "https://rshhnisvmjcclwrzqzwg.supabase.co/storage/v1/object/public/doc-videos/c088235d-1e54-422e-befc-ec1d0aa72e97/cf2645d1-ac88-47cf-83d4-05eaa088f384/8fd2d4e0-fea6-4057-b066-6c1614d8aec9.png",
+    "share_url": "https://www.html-docs.com/v/cbafb1d0ca",
+    "studio_url": "/videos/cf2645d1-ac88-47cf-83d4-05eaa088f384/studio",
+    "compositionId": "cf2645d1-ac88-47cf-83d4-05eaa088f384"
   }
 }

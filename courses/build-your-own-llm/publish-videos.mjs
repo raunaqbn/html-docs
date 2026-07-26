@@ -6,8 +6,11 @@ import { join } from 'node:path'
 const execFileAsync = promisify(execFile)
 const root = new URL('.', import.meta.url).pathname
 const repo = new URL('../..', import.meta.url).pathname
-const script = '/Users/raunaqnaidu/.codex/skills/html-docs/scripts/video.sh'
+const renderer = join(repo, 'packages', 'html-video', 'src', 'cli.ts')
 const project = JSON.parse(await readFile(join(root, 'course.project.json'), 'utf8'))
+const force = process.argv.includes('--force')
+const workersOption = Number(process.argv.find((value) => value.startsWith('--workers='))?.split('=')[1] ?? 2)
+const only = new Set((process.argv.find((value) => value.startsWith('--only='))?.split('=')[1] ?? '').split(',').filter(Boolean))
 const state = await readFile(join(root, 'video-publication.json'), 'utf8')
   .then((value) => JSON.parse(value))
   .catch(() => ({
@@ -20,7 +23,9 @@ const state = await readFile(join(root, 'video-publication.json'), 'utf8')
   }))
 
 const lessons = project.modules.flatMap((courseModule) => courseModule.lessons)
-const queue = lessons.filter((lesson) => !state[lesson.id])
+const selectedLessons = only.size ? lessons.filter((lesson) => only.has(lesson.id)) : lessons
+const queue = force ? [...selectedLessons] : selectedLessons.filter((lesson) => !state[lesson.id])
+let stateWrite = Promise.resolve()
 
 function parseResult(stdout) {
   const trimmed = stdout.trim()
@@ -30,11 +35,14 @@ function parseResult(stdout) {
 
 async function publish(lesson) {
   const lessonDir = join(root, lesson.videoProject, '..')
-  const { stdout } = await execFileAsync(script, [
+  const { stdout } = await execFileAsync(process.execPath, [
+    '--import',
+    'tsx',
+    renderer,
     'publish',
     lessonDir,
     '--prompt',
-    `Teach the central mechanism of “${lesson.title}” as a precise silent motion study, then land on the build gate.`,
+    `Teach “${lesson.title}” as a narrated build-along: orient the useful win, trace the invariant chain, explain the causal mechanism, connect it to code, and land on the tested build gate.`,
     '--provider',
     'codex',
     '--quality',
@@ -53,11 +61,12 @@ async function publish(lesson) {
     studio_url: result.studio_url,
     compositionId: result.compositionId,
   }
-  await writeFile(join(root, 'video-publication.json'), `${JSON.stringify(state, null, 2)}\n`)
+  stateWrite = stateWrite.then(() => writeFile(join(root, 'video-publication.json'), `${JSON.stringify(state, null, 2)}\n`))
+  await stateWrite
   process.stdout.write(`${lesson.id}\t${result.compositionId}\t${result.share_url}\n`)
 }
 
-const workers = Array.from({ length: Math.min(1, queue.length) }, async () => {
+const workers = Array.from({ length: Math.min(Math.max(1, workersOption), queue.length) }, async () => {
   while (queue.length) {
     const lesson = queue.shift()
     if (lesson) await publish(lesson)

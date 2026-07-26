@@ -1,0 +1,434 @@
+{
+  "words": [
+    {
+      "text": "Build",
+      "startMs": 100,
+      "endMs": 440
+    },
+    {
+      "text": "in",
+      "startMs": 453,
+      "endMs": 521
+    },
+    {
+      "text": "this",
+      "startMs": 535,
+      "endMs": 698
+    },
+    {
+      "text": "order",
+      "startMs": 711,
+      "endMs": 1159
+    },
+    {
+      "text": "First",
+      "startMs": 1558,
+      "endMs": 2142
+    },
+    {
+      "text": "Draw",
+      "startMs": 2373,
+      "endMs": 2604
+    },
+    {
+      "text": "the",
+      "startMs": 2618,
+      "endMs": 2727
+    },
+    {
+      "text": "receptive",
+      "startMs": 2740,
+      "endMs": 3338
+    },
+    {
+      "text": "field",
+      "startMs": 3352,
+      "endMs": 3787
+    },
+    {
+      "text": "of",
+      "startMs": 3800,
+      "endMs": 3882
+    },
+    {
+      "text": "one",
+      "startMs": 3895,
+      "endMs": 4221
+    },
+    {
+      "text": "output",
+      "startMs": 4235,
+      "endMs": 4711
+    },
+    {
+      "text": "after",
+      "startMs": 4873,
+      "endMs": 5199
+    },
+    {
+      "text": "each",
+      "startMs": 5213,
+      "endMs": 5458
+    },
+    {
+      "text": "grouping",
+      "startMs": 5471,
+      "endMs": 5892
+    },
+    {
+      "text": "layer",
+      "startMs": 5906,
+      "endMs": 6314
+    },
+    {
+      "text": "Next",
+      "startMs": 6708,
+      "endMs": 7224
+    },
+    {
+      "text": "Print",
+      "startMs": 7346,
+      "endMs": 7591
+    },
+    {
+      "text": "shapes",
+      "startMs": 7604,
+      "endMs": 8025
+    },
+    {
+      "text": "after",
+      "startMs": 8039,
+      "endMs": 8515
+    },
+    {
+      "text": "every",
+      "startMs": 8610,
+      "endMs": 8882
+    },
+    {
+      "text": "module",
+      "startMs": 8895,
+      "endMs": 9466
+    },
+    {
+      "text": "in",
+      "startMs": 9479,
+      "endMs": 9615
+    },
+    {
+      "text": "the",
+      "startMs": 9629,
+      "endMs": 9697
+    },
+    {
+      "text": "network",
+      "startMs": 9710,
+      "endMs": 10321
+    },
+    {
+      "text": "Then",
+      "startMs": 10716,
+      "endMs": 11205
+    },
+    {
+      "text": "Compare",
+      "startMs": 11286,
+      "endMs": 11694
+    },
+    {
+      "text": "parameter",
+      "startMs": 11708,
+      "endMs": 12279
+    },
+    {
+      "text": "count",
+      "startMs": 12292,
+      "endMs": 12659
+    },
+    {
+      "text": "and",
+      "startMs": 12699,
+      "endMs": 12876
+    },
+    {
+      "text": "validation",
+      "startMs": 12890,
+      "endMs": 13542
+    },
+    {
+      "text": "loss",
+      "startMs": 13555,
+      "endMs": 13840
+    },
+    {
+      "text": "against",
+      "startMs": 13854,
+      "endMs": 14180
+    },
+    {
+      "text": "the",
+      "startMs": 14194,
+      "endMs": 14289
+    },
+    {
+      "text": "flat",
+      "startMs": 14303,
+      "endMs": 14805
+    },
+    {
+      "text": "context",
+      "startMs": 14805,
+      "endMs": 15308
+    },
+    {
+      "text": "M",
+      "startMs": 15498,
+      "endMs": 15770
+    },
+    {
+      "text": "L",
+      "startMs": 15865,
+      "endMs": 16069
+    },
+    {
+      "text": "P",
+      "startMs": 16083,
+      "endMs": 16423
+    },
+    {
+      "text": "Stop",
+      "startMs": 17047,
+      "endMs": 17495
+    },
+    {
+      "text": "and",
+      "startMs": 17591,
+      "endMs": 17768
+    },
+    {
+      "text": "debug",
+      "startMs": 17822,
+      "endMs": 18420
+    },
+    {
+      "text": "if",
+      "startMs": 18759,
+      "endMs": 18868
+    },
+    {
+      "text": "you",
+      "startMs": 18882,
+      "endMs": 19004
+    },
+    {
+      "text": "see",
+      "startMs": 19017,
+      "endMs": 19289
+    },
+    {
+      "text": "Treating",
+      "startMs": 19303,
+      "endMs": 19711
+    },
+    {
+      "text": "a",
+      "startMs": 19724,
+      "endMs": 19806
+    },
+    {
+      "text": "reshape",
+      "startMs": 19819,
+      "endMs": 20362
+    },
+    {
+      "text": "as",
+      "startMs": 20417,
+      "endMs": 20566
+    },
+    {
+      "text": "harmless",
+      "startMs": 20580,
+      "endMs": 21246
+    },
+    {
+      "text": "when",
+      "startMs": 21341,
+      "endMs": 21477
+    },
+    {
+      "text": "it",
+      "startMs": 21490,
+      "endMs": 21599
+    },
+    {
+      "text": "changes",
+      "startMs": 21612,
+      "endMs": 22223
+    },
+    {
+      "text": "which",
+      "startMs": 22238,
+      "endMs": 22496
+    },
+    {
+      "text": "positions",
+      "startMs": 22509,
+      "endMs": 23093
+    },
+    {
+      "text": "are",
+      "startMs": 23107,
+      "endMs": 23229
+    },
+    {
+      "text": "adjacent",
+      "startMs": 23243,
+      "endMs": 23909
+    },
+    {
+      "text": "or",
+      "startMs": 24248,
+      "endMs": 24533
+    },
+    {
+      "text": "Claiming",
+      "startMs": 24547,
+      "endMs": 25063
+    },
+    {
+      "text": "architectural",
+      "startMs": 25077,
+      "endMs": 25851
+    },
+    {
+      "text": "equivalence",
+      "startMs": 25865,
+      "endMs": 26531
+    },
+    {
+      "text": "from",
+      "startMs": 26599,
+      "endMs": 26816
+    },
+    {
+      "text": "a",
+      "startMs": 26830,
+      "endMs": 26884
+    },
+    {
+      "text": "shared",
+      "startMs": 26898,
+      "endMs": 27387
+    },
+    {
+      "text": "receptive",
+      "startMs": 27401,
+      "endMs": 27856
+    },
+    {
+      "text": "field",
+      "startMs": 27856,
+      "endMs": 28311
+    },
+    {
+      "text": "idea",
+      "startMs": 28324,
+      "endMs": 28854
+    },
+    {
+      "text": "You",
+      "startMs": 29248,
+      "endMs": 29452
+    },
+    {
+      "text": "pass",
+      "startMs": 29466,
+      "endMs": 29846
+    },
+    {
+      "text": "this",
+      "startMs": 29860,
+      "endMs": 30064
+    },
+    {
+      "text": "lesson",
+      "startMs": 30077,
+      "endMs": 30553
+    },
+    {
+      "text": "when",
+      "startMs": 30566,
+      "endMs": 30702
+    },
+    {
+      "text": "you",
+      "startMs": 30716,
+      "endMs": 30825
+    },
+    {
+      "text": "can",
+      "startMs": 30838,
+      "endMs": 30974
+    },
+    {
+      "text": "compute",
+      "startMs": 30988,
+      "endMs": 31436
+    },
+    {
+      "text": "receptive",
+      "startMs": 31449,
+      "endMs": 32020
+    },
+    {
+      "text": "field",
+      "startMs": 32034,
+      "endMs": 32414
+    },
+    {
+      "text": "growth",
+      "startMs": 32428,
+      "endMs": 32876
+    },
+    {
+      "text": "across",
+      "startMs": 32917,
+      "endMs": 33284
+    },
+    {
+      "text": "hierarchical",
+      "startMs": 33297,
+      "endMs": 34044
+    },
+    {
+      "text": "layers",
+      "startMs": 34058,
+      "endMs": 34534
+    },
+    {
+      "text": "and",
+      "startMs": 34860,
+      "endMs": 35077
+    },
+    {
+      "text": "explain",
+      "startMs": 35091,
+      "endMs": 35621
+    },
+    {
+      "text": "why",
+      "startMs": 35634,
+      "endMs": 35783
+    },
+    {
+      "text": "it",
+      "startMs": 35797,
+      "endMs": 35892
+    },
+    {
+      "text": "works",
+      "startMs": 35906,
+      "endMs": 36449
+    }
+  ]
+}

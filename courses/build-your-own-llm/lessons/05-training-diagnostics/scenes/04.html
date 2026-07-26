@@ -1,0 +1,6 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="training-code-title">Normalization is a tool, not absolution</h2><div class="code-layout" data-html-video-id="training-code"><div class="code-window"><pre><code># A few health checks
+print('expected init loss', -math.log(1 / vocab_size))
+for name, p in model.named_parameters():
+    if p.grad is not None:
+        print(name, p.std().item(), p.grad.std().item(),
+              (lr * p.grad.std() / p.std()).log10().item())</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

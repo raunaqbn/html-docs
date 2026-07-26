@@ -1,0 +1,11 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="autograd-code-title">Accumulation is not optional</h2><div class="code-layout" data-html-video-id="autograd-code"><div class="code-window"><pre><code>class Value:
+    def __init__(self, data, children=()):
+        self.data, self.grad = data, 0.0
+        self._prev = set(children)
+        self._backward = lambda: None
+
+# for out = a * b
+out._backward = lambda: (
+    setattr(a, &quot;grad&quot;, a.grad + b.data * out.grad),
+    setattr(b, &quot;grad&quot;, b.grad + a.data * out.grad),
+)</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

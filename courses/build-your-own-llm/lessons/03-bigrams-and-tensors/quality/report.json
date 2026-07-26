@@ -1,43 +1,43 @@
 {
   "ok": true,
-  "score": 100,
+  "score": 96,
   "minimumScore": 78,
   "metrics": [
     {
       "id": "narration-sync",
       "score": 30,
       "maxScore": 30,
-      "message": "Silent video: narration synchronization is not applicable."
+      "message": "10 spoken cues are mapped to scene-owned visual targets."
     },
     {
       "id": "caption-sync",
       "score": 10,
       "maxScore": 10,
-      "message": "Silent video: captions are not applicable."
+      "message": "65 caption groups use exact timed words with an audio-synced active-word highlight."
     },
     {
       "id": "layout-diversity",
       "score": 15,
       "maxScore": 15,
-      "message": "3 distinct framing patterns across 3 scenes."
+      "message": "5 distinct framing patterns across 5 scenes."
     },
     {
       "id": "visual-explanation",
-      "score": 20,
+      "score": 16,
       "maxScore": 20,
-      "message": "3/3 scenes contain a diagram, media, or substantial authored visual structure."
+      "message": "4/5 scenes contain a diagram, media, or substantial authored visual structure."
     },
     {
       "id": "sequential-choreography",
       "score": 10,
       "maxScore": 10,
-      "message": "scene-script density indicates whether content develops across each shot."
+      "message": "Cue density indicates whether content develops across each shot."
     },
     {
       "id": "visible-development",
       "score": 10,
       "maxScore": 10,
-      "message": "3/3 scenes visibly change across their sampled narration cues."
+      "message": "5/5 scenes visibly change across their sampled narration cues."
     },
     {
       "id": "seek-determinism",
@@ -49,51 +49,91 @@
   "findings": [],
   "scenes": [
     {
-      "id": "bigrams-scene-1",
-      "label": "Orient the mechanism",
+      "id": "bigrams-orient",
+      "label": "Name the useful win",
       "layout": "full-width",
-      "cueCount": 0,
+      "cueCount": 2,
+      "domNodes": 7,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 422,
+      "visualChange": 0.0445
+    },
+    {
+      "id": "bigrams-pipeline",
+      "label": "Trace the invariant chain",
+      "layout": "timeline",
+      "cueCount": 2,
       "domNodes": 11,
       "svgCount": 0,
       "svgPrimitiveCount": 0,
       "mediaCount": 0,
-      "scriptBytes": 649,
-      "visualChange": 0.02458
+      "scriptBytes": 424,
+      "visualChange": 0.03829
     },
     {
-      "id": "bigrams-scene-2",
-      "label": "Trace the mechanism",
+      "id": "bigrams-mechanism",
+      "label": "Explain the causal mechanism",
       "layout": "diagram",
-      "cueCount": 0,
-      "domNodes": 27,
-      "svgCount": 1,
-      "svgPrimitiveCount": 10,
-      "mediaCount": 0,
-      "scriptBytes": 546,
-      "visualChange": 0.01991
-    },
-    {
-      "id": "bigrams-scene-3",
-      "label": "Pass the build gate",
-      "layout": "split",
-      "cueCount": 0,
-      "domNodes": 12,
+      "cueCount": 2,
+      "domNodes": 18,
       "svgCount": 0,
       "svgPrimitiveCount": 0,
       "mediaCount": 0,
-      "scriptBytes": 593,
-      "visualChange": 0.02562
+      "scriptBytes": 425,
+      "visualChange": 0.04442
+    },
+    {
+      "id": "bigrams-implementation",
+      "label": "Connect mechanism to code",
+      "layout": "split",
+      "cueCount": 2,
+      "domNodes": 16,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 430,
+      "visualChange": 0.04284
+    },
+    {
+      "id": "bigrams-gate",
+      "label": "Build, test, and debug",
+      "layout": "asymmetric",
+      "cueCount": 2,
+      "domNodes": 17,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 420,
+      "visualChange": 0.05304
     }
   ],
   "sampledTimesMs": [
-    720,
-    3120,
-    5160,
-    6720,
-    9120,
-    11160,
-    12720,
-    15120,
-    17160
+    2542,
+    5536,
+    11015,
+    15932,
+    18217,
+    23829,
+    27498,
+    32653,
+    38297,
+    40154,
+    48246,
+    52817,
+    64927,
+    73430,
+    79105,
+    88475,
+    93503,
+    100248,
+    107982,
+    110255,
+    118713,
+    123483,
+    133171,
+    140986,
+    145460
   ]
 }

@@ -1,0 +1,249 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 385
+    },
+    {
+      "text": "lesson",
+      "startMs": 399,
+      "endMs": 902
+    },
+    {
+      "text": "is",
+      "startMs": 929,
+      "endMs": 1174
+    },
+    {
+      "text": "Turn",
+      "startMs": 1187,
+      "endMs": 1445
+    },
+    {
+      "text": "text",
+      "startMs": 1459,
+      "endMs": 1880
+    },
+    {
+      "text": "into",
+      "startMs": 1893,
+      "endMs": 2138
+    },
+    {
+      "text": "a",
+      "startMs": 2152,
+      "endMs": 2234
+    },
+    {
+      "text": "probabilistic",
+      "startMs": 2247,
+      "endMs": 3076
+    },
+    {
+      "text": "machine",
+      "startMs": 3089,
+      "endMs": 3687
+    },
+    {
+      "text": "Build",
+      "startMs": 4085,
+      "endMs": 4438
+    },
+    {
+      "text": "the",
+      "startMs": 4452,
+      "endMs": 4547
+    },
+    {
+      "text": "smallest",
+      "startMs": 4561,
+      "endMs": 5132
+    },
+    {
+      "text": "complete",
+      "startMs": 5145,
+      "endMs": 5580
+    },
+    {
+      "text": "language",
+      "startMs": 5593,
+      "endMs": 6028
+    },
+    {
+      "text": "model",
+      "startMs": 6042,
+      "endMs": 6395
+    },
+    {
+      "text": "twice",
+      "startMs": 6409,
+      "endMs": 6925
+    },
+    {
+      "text": "first",
+      "startMs": 7034,
+      "endMs": 7374
+    },
+    {
+      "text": "with",
+      "startMs": 7387,
+      "endMs": 7523
+    },
+    {
+      "text": "counts",
+      "startMs": 7536,
+      "endMs": 8025
+    },
+    {
+      "text": "then",
+      "startMs": 8365,
+      "endMs": 8623
+    },
+    {
+      "text": "with",
+      "startMs": 8651,
+      "endMs": 8828
+    },
+    {
+      "text": "a",
+      "startMs": 8854,
+      "endMs": 8936
+    },
+    {
+      "text": "one",
+      "startMs": 8949,
+      "endMs": 9241
+    },
+    {
+      "text": "layer",
+      "startMs": 9241,
+      "endMs": 9533
+    },
+    {
+      "text": "neural",
+      "startMs": 9547,
+      "endMs": 9859
+    },
+    {
+      "text": "network",
+      "startMs": 9873,
+      "endMs": 10471
+    },
+    {
+      "text": "Your",
+      "startMs": 10865,
+      "endMs": 11123
+    },
+    {
+      "text": "finish",
+      "startMs": 11137,
+      "endMs": 11490
+    },
+    {
+      "text": "line",
+      "startMs": 11504,
+      "endMs": 11830
+    },
+    {
+      "text": "is",
+      "startMs": 11843,
+      "endMs": 12020
+    },
+    {
+      "text": "concrete",
+      "startMs": 12034,
+      "endMs": 12686
+    },
+    {
+      "text": "Construct",
+      "startMs": 13107,
+      "endMs": 13718
+    },
+    {
+      "text": "training",
+      "startMs": 13732,
+      "endMs": 14167
+    },
+    {
+      "text": "pairs",
+      "startMs": 14180,
+      "endMs": 14669
+    },
+    {
+      "text": "for",
+      "startMs": 14683,
+      "endMs": 14819
+    },
+    {
+      "text": "next",
+      "startMs": 14833,
+      "endMs": 15207
+    },
+    {
+      "text": "token",
+      "startMs": 15207,
+      "endMs": 15580
+    },
+    {
+      "text": "prediction",
+      "startMs": 15593,
+      "endMs": 16327
+    },
+    {
+      "text": "We",
+      "startMs": 16721,
+      "endMs": 16925
+    },
+    {
+      "text": "will",
+      "startMs": 16939,
+      "endMs": 17116
+    },
+    {
+      "text": "build",
+      "startMs": 17129,
+      "endMs": 17428
+    },
+    {
+      "text": "toward",
+      "startMs": 17441,
+      "endMs": 17713
+    },
+    {
+      "text": "that",
+      "startMs": 17727,
+      "endMs": 17863
+    },
+    {
+      "text": "result",
+      "startMs": 17876,
+      "endMs": 18311
+    },
+    {
+      "text": "instead",
+      "startMs": 18352,
+      "endMs": 18855
+    },
+    {
+      "text": "of",
+      "startMs": 18868,
+      "endMs": 18963
+    },
+    {
+      "text": "memorizing",
+      "startMs": 18977,
+      "endMs": 19656
+    },
+    {
+      "text": "a",
+      "startMs": 19670,
+      "endMs": 19724
+    },
+    {
+      "text": "diagram",
+      "startMs": 19738,
+      "endMs": 20499
+    }
+  ]
+}

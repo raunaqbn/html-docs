@@ -1,0 +1,364 @@
+{
+  "words": [
+    {
+      "text": "Backprop",
+      "startMs": 100,
+      "endMs": 698
+    },
+    {
+      "text": "computes",
+      "startMs": 711,
+      "endMs": 1173
+    },
+    {
+      "text": "products",
+      "startMs": 1187,
+      "endMs": 1771
+    },
+    {
+      "text": "not",
+      "startMs": 2002,
+      "endMs": 2328
+    },
+    {
+      "text": "giant",
+      "startMs": 2342,
+      "endMs": 2736
+    },
+    {
+      "text": "Jacobians",
+      "startMs": 2749,
+      "endMs": 3619
+    },
+    {
+      "text": "For",
+      "startMs": 4017,
+      "endMs": 4234
+    },
+    {
+      "text": "each",
+      "startMs": 4262,
+      "endMs": 4493
+    },
+    {
+      "text": "operation",
+      "startMs": 4507,
+      "endMs": 5281
+    },
+    {
+      "text": "the",
+      "startMs": 5621,
+      "endMs": 5757
+    },
+    {
+      "text": "upstream",
+      "startMs": 5784,
+      "endMs": 6395
+    },
+    {
+      "text": "gradient",
+      "startMs": 6409,
+      "endMs": 6993
+    },
+    {
+      "text": "is",
+      "startMs": 7142,
+      "endMs": 7332
+    },
+    {
+      "text": "multiplied",
+      "startMs": 7346,
+      "endMs": 8093
+    },
+    {
+      "text": "by",
+      "startMs": 8107,
+      "endMs": 8270
+    },
+    {
+      "text": "the",
+      "startMs": 8284,
+      "endMs": 8433
+    },
+    {
+      "text": "operation\u2019s",
+      "startMs": 8447,
+      "endMs": 9357
+    },
+    {
+      "text": "local",
+      "startMs": 9371,
+      "endMs": 9792
+    },
+    {
+      "text": "Jacobian",
+      "startMs": 9805,
+      "endMs": 10593
+    },
+    {
+      "text": "Efficient",
+      "startMs": 10988,
+      "endMs": 11586
+    },
+    {
+      "text": "code",
+      "startMs": 11599,
+      "endMs": 11925
+    },
+    {
+      "text": "uses",
+      "startMs": 11939,
+      "endMs": 12360
+    },
+    {
+      "text": "algebra",
+      "startMs": 12387,
+      "endMs": 13107
+    },
+    {
+      "text": "and",
+      "startMs": 13121,
+      "endMs": 13338
+    },
+    {
+      "text": "tensor",
+      "startMs": 13555,
+      "endMs": 13976
+    },
+    {
+      "text": "operations",
+      "startMs": 13990,
+      "endMs": 14751
+    },
+    {
+      "text": "to",
+      "startMs": 14765,
+      "endMs": 14887
+    },
+    {
+      "text": "form",
+      "startMs": 14901,
+      "endMs": 15254
+    },
+    {
+      "text": "that",
+      "startMs": 15267,
+      "endMs": 15416
+    },
+    {
+      "text": "product",
+      "startMs": 15430,
+      "endMs": 15960
+    },
+    {
+      "text": "directly",
+      "startMs": 15974,
+      "endMs": 16422
+    },
+    {
+      "text": "instead",
+      "startMs": 16436,
+      "endMs": 16912
+    },
+    {
+      "text": "of",
+      "startMs": 16925,
+      "endMs": 17020
+    },
+    {
+      "text": "constructing",
+      "startMs": 17034,
+      "endMs": 17727
+    },
+    {
+      "text": "the",
+      "startMs": 17740,
+      "endMs": 17835
+    },
+    {
+      "text": "Jacobian",
+      "startMs": 17849,
+      "endMs": 18556
+    },
+    {
+      "text": "matrix",
+      "startMs": 18569,
+      "endMs": 19248
+    },
+    {
+      "text": "Broadcasting",
+      "startMs": 19642,
+      "endMs": 20484
+    },
+    {
+      "text": "has",
+      "startMs": 20498,
+      "endMs": 20715
+    },
+    {
+      "text": "a",
+      "startMs": 20729,
+      "endMs": 20811
+    },
+    {
+      "text": "backward",
+      "startMs": 20824,
+      "endMs": 21354
+    },
+    {
+      "text": "rule",
+      "startMs": 21368,
+      "endMs": 21803
+    },
+    {
+      "text": "If",
+      "startMs": 22197,
+      "endMs": 22414
+    },
+    {
+      "text": "a",
+      "startMs": 22428,
+      "endMs": 22496
+    },
+    {
+      "text": "value",
+      "startMs": 22509,
+      "endMs": 22944
+    },
+    {
+      "text": "was",
+      "startMs": 22958,
+      "endMs": 23148
+    },
+    {
+      "text": "broadcast",
+      "startMs": 23161,
+      "endMs": 23827
+    },
+    {
+      "text": "across",
+      "startMs": 23841,
+      "endMs": 24221
+    },
+    {
+      "text": "a",
+      "startMs": 24235,
+      "endMs": 24303
+    },
+    {
+      "text": "dimension",
+      "startMs": 24316,
+      "endMs": 24955
+    },
+    {
+      "text": "during",
+      "startMs": 24968,
+      "endMs": 25213
+    },
+    {
+      "text": "the",
+      "startMs": 25227,
+      "endMs": 25322
+    },
+    {
+      "text": "forward",
+      "startMs": 25335,
+      "endMs": 25824
+    },
+    {
+      "text": "pass",
+      "startMs": 25838,
+      "endMs": 26314
+    },
+    {
+      "text": "its",
+      "startMs": 26762,
+      "endMs": 26925
+    },
+    {
+      "text": "gradient",
+      "startMs": 26939,
+      "endMs": 27510
+    },
+    {
+      "text": "must",
+      "startMs": 27523,
+      "endMs": 27822
+    },
+    {
+      "text": "sum",
+      "startMs": 27835,
+      "endMs": 27998
+    },
+    {
+      "text": "across",
+      "startMs": 28012,
+      "endMs": 28515
+    },
+    {
+      "text": "that",
+      "startMs": 28528,
+      "endMs": 28705
+    },
+    {
+      "text": "dimension",
+      "startMs": 28718,
+      "endMs": 29302
+    },
+    {
+      "text": "on",
+      "startMs": 29316,
+      "endMs": 29438
+    },
+    {
+      "text": "the",
+      "startMs": 29452,
+      "endMs": 29534
+    },
+    {
+      "text": "way",
+      "startMs": 29547,
+      "endMs": 29710
+    },
+    {
+      "text": "back",
+      "startMs": 29724,
+      "endMs": 30240
+    },
+    {
+      "text": "Shape",
+      "startMs": 30634,
+      "endMs": 30987
+    },
+    {
+      "text": "reconstruction",
+      "startMs": 31001,
+      "endMs": 31857
+    },
+    {
+      "text": "is",
+      "startMs": 31884,
+      "endMs": 32074
+    },
+    {
+      "text": "part",
+      "startMs": 32088,
+      "endMs": 32387
+    },
+    {
+      "text": "of",
+      "startMs": 32401,
+      "endMs": 32455
+    },
+    {
+      "text": "the",
+      "startMs": 32468,
+      "endMs": 32536
+    },
+    {
+      "text": "derivative",
+      "startMs": 32550,
+      "endMs": 33202
+    }
+  ]
+}

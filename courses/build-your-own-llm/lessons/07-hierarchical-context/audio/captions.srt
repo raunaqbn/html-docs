@@ -1,0 +1,255 @@
+1
+00:00:00,350 --> 00:00:02,292
+This lesson is Grow the model’s
+
+2
+00:00:02,307 --> 00:00:03,448
+receptive field
+
+3
+00:00:03,846 --> 00:00:05,898
+Use hierarchical grouping to deepen the
+
+4
+00:00:05,911 --> 00:00:08,900
+network manage tensor shapes and see
+
+5
+00:00:08,914 --> 00:00:11,496
+why architecture changes how context can
+
+6
+00:00:11,509 --> 00:00:14,471
+interact Your finish line is concrete
+
+7
+00:00:14,879 --> 00:00:17,990
+Compute receptive field growth across hierarchical
+
+8
+00:00:18,004 --> 00:00:20,096
+layers We will build toward that
+
+9
+00:00:20,110 --> 00:00:22,732
+result instead of memorizing a diagram
+
+10
+00:00:23,606 --> 00:00:25,182
+Keep one pipeline in view
+
+11
+00:00:25,658 --> 00:00:28,824
+token window then pairwise grouping then
+
+12
+00:00:28,837 --> 00:00:31,812
+local features then deeper grouping then
+
+13
+00:00:31,826 --> 00:00:33,429
+wide context prediction
+
+14
+00:00:33,828 --> 00:00:35,798
+Each stage leaves an invariant you
+
+15
+00:00:35,811 --> 00:00:36,504
+can test
+
+16
+00:00:36,898 --> 00:00:38,175
+When the output is wrong
+
+17
+00:00:38,583 --> 00:00:41,341
+inspect the first broken invariant instead
+
+18
+00:00:41,355 --> 00:00:42,863
+of guessing at the whole model
+
+19
+00:00:43,718 --> 00:00:46,435
+Depth can aggregate context progressively
+
+20
+00:00:46,834 --> 00:00:49,348
+Instead of flattening the entire context
+
+21
+00:00:49,361 --> 00:00:52,853
+at once group adjacent positions transform
+
+22
+00:00:52,866 --> 00:00:54,524
+them then group again
+
+23
+00:00:54,918 --> 00:00:57,526
+Each level summarizes a larger receptive
+
+24
+00:00:57,540 --> 00:00:59,837
+field while preserving a structured path
+
+25
+00:00:59,891 --> 00:01:01,331
+for local interactions
+
+26
+00:01:01,725 --> 00:01:04,497
+Shape discipline becomes architecture discipline
+
+27
+00:01:04,891 --> 00:01:07,173
+A B T C tensor can
+
+28
+00:01:07,187 --> 00:01:08,546
+become B T
+
+29
+00:01:09,130 --> 00:01:12,092
+n Cn when n consecutive positions
+
+30
+00:01:12,106 --> 00:01:12,894
+are flattened
+
+31
+00:01:13,288 --> 00:01:16,480
+The operation is simple consistently preserving
+
+32
+00:01:16,494 --> 00:01:19,511
+batch time and channel meanings across
+
+33
+00:01:19,524 --> 00:01:21,413
+layers is the real work
+
+34
+00:01:22,286 --> 00:01:24,677
+The WaveNet connection is conceptual
+
+35
+00:01:25,076 --> 00:01:27,616
+The lecture’s tree like hierarchy resembles
+
+36
+00:01:27,630 --> 00:01:29,967
+the receptive field growth of causal
+
+37
+00:01:29,981 --> 00:01:31,407
+dilated convolution
+
+38
+00:01:31,801 --> 00:01:34,818
+The paper’s convolutional implementation is more
+
+39
+00:01:34,831 --> 00:01:38,092
+efficient and includes additional architectural details
+
+40
+00:01:38,513 --> 00:01:40,511
+do not claim the educational model
+
+41
+00:01:40,524 --> 00:01:42,005
+is a full reproduction
+
+42
+00:01:42,399 --> 00:01:44,193
+Type the small version yourself
+
+43
+00:01:44,587 --> 00:01:46,679
+Print every important tensor shape
+
+44
+00:01:47,100 --> 00:01:49,030
+compare one result with a simpler
+
+45
+00:01:49,043 --> 00:01:51,162
+reference and refuse to scale a
+
+46
+00:01:51,176 --> 00:01:53,241
+model that cannot pass a tiny
+
+47
+00:01:53,255 --> 00:01:54,328
+controlled test
+
+48
+00:01:55,190 --> 00:01:56,249
+Build in this order
+
+49
+00:01:56,648 --> 00:01:58,972
+First Draw the receptive field of
+
+50
+00:01:58,985 --> 00:02:01,404
+one output after each grouping layer
+
+51
+00:02:01,798 --> 00:02:04,556
+Next Print shapes after every module
+
+52
+00:02:04,569 --> 00:02:05,411
+in the network
+
+53
+00:02:05,806 --> 00:02:08,632
+Then Compare parameter count and validation
+
+54
+00:02:08,645 --> 00:02:10,860
+loss against the flat context M
+
+55
+00:02:10,955 --> 00:02:11,513
+L P
+
+56
+00:02:12,137 --> 00:02:14,379
+Stop and debug if you see
+
+57
+00:02:14,393 --> 00:02:16,567
+Treating a reshape as harmless when
+
+58
+00:02:16,580 --> 00:02:18,999
+it changes which positions are adjacent
+
+59
+00:02:19,338 --> 00:02:21,974
+or Claiming architectural equivalence from a
+
+60
+00:02:21,988 --> 00:02:23,944
+shared receptive field idea
+
+61
+00:02:24,338 --> 00:02:25,915
+You pass this lesson when you
+
+62
+00:02:25,928 --> 00:02:28,374
+can compute receptive field growth across
+
+63
+00:02:28,387 --> 00:02:30,982
+hierarchical layers and explain why it
+
+64
+00:02:30,996 --> 00:02:31,539
+works

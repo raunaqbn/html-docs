@@ -1,0 +1,269 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 385
+    },
+    {
+      "text": "lesson",
+      "startMs": 399,
+      "endMs": 902
+    },
+    {
+      "text": "is",
+      "startMs": 929,
+      "endMs": 1119
+    },
+    {
+      "text": "Build",
+      "startMs": 1133,
+      "endMs": 1418
+    },
+    {
+      "text": "the",
+      "startMs": 1432,
+      "endMs": 1514
+    },
+    {
+      "text": "tokenizer",
+      "startMs": 1527,
+      "endMs": 2261
+    },
+    {
+      "text": "as",
+      "startMs": 2315,
+      "endMs": 2451
+    },
+    {
+      "text": "a",
+      "startMs": 2464,
+      "endMs": 2532
+    },
+    {
+      "text": "separate",
+      "startMs": 2546,
+      "endMs": 3076
+    },
+    {
+      "text": "learned",
+      "startMs": 3089,
+      "endMs": 3388
+    },
+    {
+      "text": "system",
+      "startMs": 3402,
+      "endMs": 4013
+    },
+    {
+      "text": "Start",
+      "startMs": 4411,
+      "endMs": 4819
+    },
+    {
+      "text": "from",
+      "startMs": 4833,
+      "endMs": 5023
+    },
+    {
+      "text": "UTF",
+      "startMs": 5036,
+      "endMs": 5640
+    },
+    {
+      "text": "8",
+      "startMs": 5640,
+      "endMs": 6245
+    },
+    {
+      "text": "bytes",
+      "startMs": 6259,
+      "endMs": 6775
+    },
+    {
+      "text": "train",
+      "startMs": 6939,
+      "endMs": 7265
+    },
+    {
+      "text": "byte",
+      "startMs": 7278,
+      "endMs": 7522
+    },
+    {
+      "text": "pair",
+      "startMs": 7522,
+      "endMs": 7767
+    },
+    {
+      "text": "merges",
+      "startMs": 7781,
+      "endMs": 8324
+    },
+    {
+      "text": "and",
+      "startMs": 8583,
+      "endMs": 8814
+    },
+    {
+      "text": "make",
+      "startMs": 8827,
+      "endMs": 9072
+    },
+    {
+      "text": "encode",
+      "startMs": 9112,
+      "endMs": 9683
+    },
+    {
+      "text": "decode",
+      "startMs": 10308,
+      "endMs": 10851
+    },
+    {
+      "text": "behavior",
+      "startMs": 10865,
+      "endMs": 11341
+    },
+    {
+      "text": "explicit",
+      "startMs": 11354,
+      "endMs": 12033
+    },
+    {
+      "text": "and",
+      "startMs": 12156,
+      "endMs": 12346
+    },
+    {
+      "text": "testable",
+      "startMs": 12401,
+      "endMs": 13026
+    },
+    {
+      "text": "Your",
+      "startMs": 13420,
+      "endMs": 13665
+    },
+    {
+      "text": "finish",
+      "startMs": 13678,
+      "endMs": 14031
+    },
+    {
+      "text": "line",
+      "startMs": 14045,
+      "endMs": 14385
+    },
+    {
+      "text": "is",
+      "startMs": 14398,
+      "endMs": 14575
+    },
+    {
+      "text": "concrete",
+      "startMs": 14588,
+      "endMs": 15254
+    },
+    {
+      "text": "Explain",
+      "startMs": 15675,
+      "endMs": 16178
+    },
+    {
+      "text": "the",
+      "startMs": 16191,
+      "endMs": 16286
+    },
+    {
+      "text": "boundary",
+      "startMs": 16300,
+      "endMs": 16803
+    },
+    {
+      "text": "between",
+      "startMs": 16816,
+      "endMs": 17237
+    },
+    {
+      "text": "tokenizer",
+      "startMs": 17251,
+      "endMs": 17971
+    },
+    {
+      "text": "training",
+      "startMs": 17985,
+      "endMs": 18705
+    },
+    {
+      "text": "and",
+      "startMs": 18718,
+      "endMs": 18976
+    },
+    {
+      "text": "model",
+      "startMs": 19072,
+      "endMs": 19398
+    },
+    {
+      "text": "training",
+      "startMs": 19411,
+      "endMs": 19968
+    },
+    {
+      "text": "We",
+      "startMs": 20362,
+      "endMs": 20566
+    },
+    {
+      "text": "will",
+      "startMs": 20580,
+      "endMs": 20757
+    },
+    {
+      "text": "build",
+      "startMs": 20770,
+      "endMs": 21069
+    },
+    {
+      "text": "toward",
+      "startMs": 21083,
+      "endMs": 21355
+    },
+    {
+      "text": "that",
+      "startMs": 21368,
+      "endMs": 21504
+    },
+    {
+      "text": "result",
+      "startMs": 21517,
+      "endMs": 21952
+    },
+    {
+      "text": "instead",
+      "startMs": 21993,
+      "endMs": 22496
+    },
+    {
+      "text": "of",
+      "startMs": 22509,
+      "endMs": 22604
+    },
+    {
+      "text": "memorizing",
+      "startMs": 22618,
+      "endMs": 23297
+    },
+    {
+      "text": "a",
+      "startMs": 23311,
+      "endMs": 23365
+    },
+    {
+      "text": "diagram",
+      "startMs": 23379,
+      "endMs": 24140
+    }
+  ]
+}

@@ -1,0 +1,2444 @@
+{
+  "version": 1,
+  "provider": "custom",
+  "providerLabel": "edge-tts",
+  "voiceProfile": "gentle-guide",
+  "voiceId": "en-US-AvaNeural",
+  "preRollMs": 250,
+  "postRollMs": 700,
+  "sceneGapMs": 360,
+  "integratedLoudnessLufs": -16,
+  "truePeakDbtp": -1,
+  "masterPath": "audio/master.wav",
+  "masterDurationMs": 178550,
+  "segments": [
+    {
+      "id": "segment-01",
+      "sceneId": "orientation-orient",
+      "spokenText": "This lesson is Define the machine before you build it. Turn \u201cbuild an LLM\u201d into a ladder of testable artifacts: scalar autograd, a character model, a Transformer, then a budgeted training run. Your finish line is concrete: Distinguish a toy language model, a pretrained base model, and a chat assistant. We will build toward that result instead of memorizing a diagram.",
+      "audioPath": "audio/segments/01-orientation-orient.mp3",
+      "timingsPath": "audio/segments/01-orientation-orient.words.json",
+      "durationMs": 27000,
+      "contextBefore": null,
+      "contextAfter": "Keep one pipeline in view: text becomes tokens, then a network predicts the next token, then loss becomes gradients, then an optimizer changes weights, then evaluation decides what survives. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "sha256": "5bc3403f5b193c0ab120aa375ce06eda02e2869944580ad7dc3162a45b22ac7a"
+    },
+    {
+      "id": "segment-02",
+      "sceneId": "orientation-pipeline",
+      "spokenText": "Keep one pipeline in view: text becomes tokens, then a network predicts the next token, then loss becomes gradients, then an optimizer changes weights, then evaluation decides what survives. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "audioPath": "audio/segments/02-orientation-pipeline.mp3",
+      "timingsPath": "audio/segments/02-orientation-pipeline.words.json",
+      "durationMs": 23448,
+      "contextBefore": "This lesson is Define the machine before you build it. Turn \u201cbuild an LLM\u201d into a ladder of testable artifacts: scalar autograd, a character model, a Transformer, then a budgeted training run. Your finish line is concrete: Distinguish a toy language model, a pretrained base model, and a chat assistant. We will build toward that result instead of memorizing a diagram.",
+      "contextAfter": "The finish line is behavior, not parameter count. A useful first build is small enough to inspect. You should be able to overfit one batch, trace tensor shapes, sample text, and explain why the loss moves. G P T two-scale reproduction is a later systems exercise, not proof that the fundamentals are understood. Three different things are often called \u201can LLM\u201d. A base model predicts continuations from pretraining data. Supervised fine-tuning changes the dataset and behavior. Preference or reinforcement stages further shape responses. This course builds the base-model mechanism first and labels assistant training as a separate extension.",
+      "sha256": "705882e9835dc9e879b13d58603aa382e24fcc5d9b5d382605ec782d8289a67f"
+    },
+    {
+      "id": "segment-03",
+      "sceneId": "orientation-mechanism",
+      "spokenText": "The finish line is behavior, not parameter count. A useful first build is small enough to inspect. You should be able to overfit one batch, trace tensor shapes, sample text, and explain why the loss moves. G P T two-scale reproduction is a later systems exercise, not proof that the fundamentals are understood. Three different things are often called \u201can LLM\u201d. A base model predicts continuations from pretraining data. Supervised fine-tuning changes the dataset and behavior. Preference or reinforcement stages further shape responses. This course builds the base-model mechanism first and labels assistant training as a separate extension.",
+      "audioPath": "audio/segments/03-orientation-mechanism.mp3",
+      "timingsPath": "audio/segments/03-orientation-mechanism.words.json",
+      "durationMs": 44760,
+      "contextBefore": "Keep one pipeline in view: text becomes tokens, then a network predicts the next token, then loss becomes gradients, then an optimizer changes weights, then evaluation decides what survives. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "contextAfter": "Pick a compute lane now. The CPU lane trains tiny character or byte models. The single-GPU lane scales the same code to a compact Transformer. The cluster lane reproduces G P T two-style throughput work. The concepts are shared; the batch size, model width, dataset, and runtime are not. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "sha256": "3fe50e71e4e9bf07b1ebc520eb13352fb91f3eda84c3d8e35f71889ff1d1a7c7"
+    },
+    {
+      "id": "segment-04",
+      "sceneId": "orientation-implementation",
+      "spokenText": "Pick a compute lane now. The CPU lane trains tiny character or byte models. The single-GPU lane scales the same code to a compact Transformer. The cluster lane reproduces G P T two-style throughput work. The concepts are shared; the batch size, model width, dataset, and runtime are not. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "audioPath": "audio/segments/04-orientation-implementation.mp3",
+      "timingsPath": "audio/segments/04-orientation-implementation.words.json",
+      "durationMs": 35184,
+      "contextBefore": "The finish line is behavior, not parameter count. A useful first build is small enough to inspect. You should be able to overfit one batch, trace tensor shapes, sample text, and explain why the loss moves. G P T two-scale reproduction is a later systems exercise, not proof that the fundamentals are understood. Three different things are often called \u201can LLM\u201d. A base model predicts continuations from pretraining data. Supervised fine-tuning changes the dataset and behavior. Preference or reinforcement stages further shape responses. This course builds the base-model mechanism first and labels assistant training as a separate extension.",
+      "contextAfter": "Build in this order. First, Create a repository with data.py, model.py, train.py, sample.py, and tests/. Next, Write down your lane: CPU, single GPU, or cluster. Then, Set one observable finish line: \u201cgenerate 200 tokens after training and explain every tensor shape.\u201d Stop and debug if you see Starting with G P T two optimization before a tiny model can overfit one batch, or Calling a pretrained checkpoint \u201cfrom scratch\u201d. You pass this lesson when you can distinguish a toy language model, a pretrained base model, and a chat assistant, and explain why it works.",
+      "sha256": "d588f26a7752670121e4a76119f26e5250ae0e9d5ada6b591a1f397f7aaee227"
+    },
+    {
+      "id": "segment-05",
+      "sceneId": "orientation-gate",
+      "spokenText": "Build in this order. First, Create a repository with data.py, model.py, train.py, sample.py, and tests/. Next, Write down your lane: CPU, single GPU, or cluster. Then, Set one observable finish line: \u201cgenerate 200 tokens after training and explain every tensor shape.\u201d Stop and debug if you see Starting with G P T two optimization before a tiny model can overfit one batch, or Calling a pretrained checkpoint \u201cfrom scratch\u201d. You pass this lesson when you can distinguish a toy language model, a pretrained base model, and a chat assistant, and explain why it works.",
+      "audioPath": "audio/segments/05-orientation-gate.mp3",
+      "timingsPath": "audio/segments/05-orientation-gate.words.json",
+      "durationMs": 45768,
+      "contextBefore": "Pick a compute lane now. The CPU lane trains tiny character or byte models. The single-GPU lane scales the same code to a compact Transformer. The cluster lane reproduces G P T two-style throughput work. The concepts are shared; the batch size, model width, dataset, and runtime are not. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "contextAfter": null,
+      "sha256": "d4c77a4d64501c9b0e0c1ddef4a1b8c3329baee5de0c16fff703413d31b8be8b"
+    }
+  ],
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 635
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 649,
+      "endMs": 1152
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1165,
+      "endMs": 1314
+    },
+    {
+      "index": 3,
+      "text": "Define",
+      "startMs": 1328,
+      "endMs": 1831
+    },
+    {
+      "index": 4,
+      "text": "the",
+      "startMs": 1845,
+      "endMs": 1913
+    },
+    {
+      "index": 5,
+      "text": "machine",
+      "startMs": 1926,
+      "endMs": 2497
+    },
+    {
+      "index": 6,
+      "text": "before",
+      "startMs": 2510,
+      "endMs": 2822
+    },
+    {
+      "index": 7,
+      "text": "you",
+      "startMs": 2836,
+      "endMs": 2931
+    },
+    {
+      "index": 8,
+      "text": "build",
+      "startMs": 2945,
+      "endMs": 3203
+    },
+    {
+      "index": 9,
+      "text": "it",
+      "startMs": 3217,
+      "endMs": 3448
+    },
+    {
+      "index": 10,
+      "text": "Turn",
+      "startMs": 3846,
+      "endMs": 4322
+    },
+    {
+      "index": 11,
+      "text": "build",
+      "startMs": 4349,
+      "endMs": 4661
+    },
+    {
+      "index": 12,
+      "text": "an",
+      "startMs": 4689,
+      "endMs": 4838
+    },
+    {
+      "index": 13,
+      "text": "LLM",
+      "startMs": 4933,
+      "endMs": 5626
+    },
+    {
+      "index": 14,
+      "text": "into",
+      "startMs": 5708,
+      "endMs": 5993
+    },
+    {
+      "index": 15,
+      "text": "a",
+      "startMs": 6007,
+      "endMs": 6102
+    },
+    {
+      "index": 16,
+      "text": "ladder",
+      "startMs": 6115,
+      "endMs": 6536
+    },
+    {
+      "index": 17,
+      "text": "of",
+      "startMs": 6550,
+      "endMs": 6713
+    },
+    {
+      "index": 18,
+      "text": "testable",
+      "startMs": 6727,
+      "endMs": 7325
+    },
+    {
+      "index": 19,
+      "text": "artifacts",
+      "startMs": 7338,
+      "endMs": 8031
+    },
+    {
+      "index": 20,
+      "text": "scalar",
+      "startMs": 8479,
+      "endMs": 9050
+    },
+    {
+      "index": 21,
+      "text": "autograd",
+      "startMs": 9064,
+      "endMs": 9784
+    },
+    {
+      "index": 22,
+      "text": "a",
+      "startMs": 10246,
+      "endMs": 10314
+    },
+    {
+      "index": 23,
+      "text": "character",
+      "startMs": 10327,
+      "endMs": 10857
+    },
+    {
+      "index": 24,
+      "text": "model",
+      "startMs": 10871,
+      "endMs": 11333
+    },
+    {
+      "index": 25,
+      "text": "a",
+      "startMs": 11414,
+      "endMs": 11455
+    },
+    {
+      "index": 26,
+      "text": "Transformer",
+      "startMs": 11468,
+      "endMs": 12365
+    },
+    {
+      "index": 27,
+      "text": "then",
+      "startMs": 12691,
+      "endMs": 12840
+    },
+    {
+      "index": 28,
+      "text": "a",
+      "startMs": 12854,
+      "endMs": 12936
+    },
+    {
+      "index": 29,
+      "text": "budgeted",
+      "startMs": 12949,
+      "endMs": 13452
+    },
+    {
+      "index": 30,
+      "text": "training",
+      "startMs": 13466,
+      "endMs": 13928
+    },
+    {
+      "index": 31,
+      "text": "run",
+      "startMs": 13941,
+      "endMs": 14267
+    },
+    {
+      "index": 32,
+      "text": "Your",
+      "startMs": 14661,
+      "endMs": 14906
+    },
+    {
+      "index": 33,
+      "text": "finish",
+      "startMs": 14920,
+      "endMs": 15300
+    },
+    {
+      "index": 34,
+      "text": "line",
+      "startMs": 15314,
+      "endMs": 15667
+    },
+    {
+      "index": 35,
+      "text": "is",
+      "startMs": 15680,
+      "endMs": 15857
+    },
+    {
+      "index": 36,
+      "text": "concrete",
+      "startMs": 15871,
+      "endMs": 16550
+    },
+    {
+      "index": 37,
+      "text": "Distinguish",
+      "startMs": 16958,
+      "endMs": 17624
+    },
+    {
+      "index": 38,
+      "text": "a",
+      "startMs": 17651,
+      "endMs": 17760
+    },
+    {
+      "index": 39,
+      "text": "toy",
+      "startMs": 17773,
+      "endMs": 18113
+    },
+    {
+      "index": 40,
+      "text": "language",
+      "startMs": 18126,
+      "endMs": 18629
+    },
+    {
+      "index": 41,
+      "text": "model",
+      "startMs": 18642,
+      "endMs": 19118
+    },
+    {
+      "index": 42,
+      "text": "a",
+      "startMs": 19512,
+      "endMs": 19566
+    },
+    {
+      "index": 43,
+      "text": "pretrained",
+      "startMs": 19580,
+      "endMs": 20259
+    },
+    {
+      "index": 44,
+      "text": "base",
+      "startMs": 20273,
+      "endMs": 20572
+    },
+    {
+      "index": 45,
+      "text": "model",
+      "startMs": 20585,
+      "endMs": 21074
+    },
+    {
+      "index": 46,
+      "text": "and",
+      "startMs": 21319,
+      "endMs": 21550
+    },
+    {
+      "index": 47,
+      "text": "a",
+      "startMs": 21564,
+      "endMs": 21618
+    },
+    {
+      "index": 48,
+      "text": "chat",
+      "startMs": 21632,
+      "endMs": 21958
+    },
+    {
+      "index": 49,
+      "text": "assistant",
+      "startMs": 21971,
+      "endMs": 22664
+    },
+    {
+      "index": 50,
+      "text": "We",
+      "startMs": 23058,
+      "endMs": 23262
+    },
+    {
+      "index": 51,
+      "text": "will",
+      "startMs": 23276,
+      "endMs": 23453
+    },
+    {
+      "index": 52,
+      "text": "build",
+      "startMs": 23466,
+      "endMs": 23765
+    },
+    {
+      "index": 53,
+      "text": "toward",
+      "startMs": 23778,
+      "endMs": 24050
+    },
+    {
+      "index": 54,
+      "text": "that",
+      "startMs": 24064,
+      "endMs": 24200
+    },
+    {
+      "index": 55,
+      "text": "result",
+      "startMs": 24213,
+      "endMs": 24648
+    },
+    {
+      "index": 56,
+      "text": "instead",
+      "startMs": 24689,
+      "endMs": 25192
+    },
+    {
+      "index": 57,
+      "text": "of",
+      "startMs": 25205,
+      "endMs": 25300
+    },
+    {
+      "index": 58,
+      "text": "memorizing",
+      "startMs": 25314,
+      "endMs": 25993
+    },
+    {
+      "index": 59,
+      "text": "a",
+      "startMs": 26007,
+      "endMs": 26061
+    },
+    {
+      "index": 60,
+      "text": "diagram",
+      "startMs": 26074,
+      "endMs": 26835
+    },
+    {
+      "index": 61,
+      "text": "Keep",
+      "startMs": 27710,
+      "endMs": 28009
+    },
+    {
+      "index": 62,
+      "text": "one",
+      "startMs": 28022,
+      "endMs": 28239
+    },
+    {
+      "index": 63,
+      "text": "pipeline",
+      "startMs": 28253,
+      "endMs": 28783
+    },
+    {
+      "index": 64,
+      "text": "in",
+      "startMs": 28797,
+      "endMs": 28919
+    },
+    {
+      "index": 65,
+      "text": "view",
+      "startMs": 28933,
+      "endMs": 29232
+    },
+    {
+      "index": 66,
+      "text": "text",
+      "startMs": 29639,
+      "endMs": 29979
+    },
+    {
+      "index": 67,
+      "text": "becomes",
+      "startMs": 29993,
+      "endMs": 30441
+    },
+    {
+      "index": 68,
+      "text": "tokens",
+      "startMs": 30455,
+      "endMs": 31094
+    },
+    {
+      "index": 69,
+      "text": "then",
+      "startMs": 31406,
+      "endMs": 31583
+    },
+    {
+      "index": 70,
+      "text": "a",
+      "startMs": 31596,
+      "endMs": 31623
+    },
+    {
+      "index": 71,
+      "text": "network",
+      "startMs": 31637,
+      "endMs": 32180
+    },
+    {
+      "index": 72,
+      "text": "predicts",
+      "startMs": 32194,
+      "endMs": 32656
+    },
+    {
+      "index": 73,
+      "text": "the",
+      "startMs": 32669,
+      "endMs": 32778
+    },
+    {
+      "index": 74,
+      "text": "next",
+      "startMs": 32792,
+      "endMs": 33104
+    },
+    {
+      "index": 75,
+      "text": "token",
+      "startMs": 33118,
+      "endMs": 33607
+    },
+    {
+      "index": 76,
+      "text": "then",
+      "startMs": 34042,
+      "endMs": 34259
+    },
+    {
+      "index": 77,
+      "text": "loss",
+      "startMs": 34272,
+      "endMs": 34598
+    },
+    {
+      "index": 78,
+      "text": "becomes",
+      "startMs": 34612,
+      "endMs": 35101
+    },
+    {
+      "index": 79,
+      "text": "gradients",
+      "startMs": 35115,
+      "endMs": 35699
+    },
+    {
+      "index": 80,
+      "text": "then",
+      "startMs": 36093,
+      "endMs": 36256
+    },
+    {
+      "index": 81,
+      "text": "an",
+      "startMs": 36270,
+      "endMs": 36406
+    },
+    {
+      "index": 82,
+      "text": "optimizer",
+      "startMs": 36514,
+      "endMs": 37193
+    },
+    {
+      "index": 83,
+      "text": "changes",
+      "startMs": 37207,
+      "endMs": 37696
+    },
+    {
+      "index": 84,
+      "text": "weights",
+      "startMs": 37710,
+      "endMs": 38118
+    },
+    {
+      "index": 85,
+      "text": "then",
+      "startMs": 38471,
+      "endMs": 38620
+    },
+    {
+      "index": 86,
+      "text": "evaluation",
+      "startMs": 38634,
+      "endMs": 39463
+    },
+    {
+      "index": 87,
+      "text": "decides",
+      "startMs": 39476,
+      "endMs": 40169
+    },
+    {
+      "index": 88,
+      "text": "what",
+      "startMs": 40183,
+      "endMs": 40387
+    },
+    {
+      "index": 89,
+      "text": "survives",
+      "startMs": 40400,
+      "endMs": 41215
+    },
+    {
+      "index": 90,
+      "text": "Each",
+      "startMs": 41614,
+      "endMs": 41940
+    },
+    {
+      "index": 91,
+      "text": "stage",
+      "startMs": 41953,
+      "endMs": 42429
+    },
+    {
+      "index": 92,
+      "text": "leaves",
+      "startMs": 42443,
+      "endMs": 42742
+    },
+    {
+      "index": 93,
+      "text": "an",
+      "startMs": 42755,
+      "endMs": 42850
+    },
+    {
+      "index": 94,
+      "text": "invariant",
+      "startMs": 42864,
+      "endMs": 43475
+    },
+    {
+      "index": 95,
+      "text": "you",
+      "startMs": 43489,
+      "endMs": 43584
+    },
+    {
+      "index": 96,
+      "text": "can",
+      "startMs": 43598,
+      "endMs": 43747
+    },
+    {
+      "index": 97,
+      "text": "test",
+      "startMs": 43761,
+      "endMs": 44291
+    },
+    {
+      "index": 98,
+      "text": "When",
+      "startMs": 44684,
+      "endMs": 44888
+    },
+    {
+      "index": 99,
+      "text": "the",
+      "startMs": 44902,
+      "endMs": 44970
+    },
+    {
+      "index": 100,
+      "text": "output",
+      "startMs": 44983,
+      "endMs": 45377
+    },
+    {
+      "index": 101,
+      "text": "is",
+      "startMs": 45391,
+      "endMs": 45527
+    },
+    {
+      "index": 102,
+      "text": "wrong",
+      "startMs": 45540,
+      "endMs": 45961
+    },
+    {
+      "index": 103,
+      "text": "inspect",
+      "startMs": 46369,
+      "endMs": 46872
+    },
+    {
+      "index": 104,
+      "text": "the",
+      "startMs": 46886,
+      "endMs": 47022
+    },
+    {
+      "index": 105,
+      "text": "first",
+      "startMs": 47035,
+      "endMs": 47524
+    },
+    {
+      "index": 106,
+      "text": "broken",
+      "startMs": 47538,
+      "endMs": 47878
+    },
+    {
+      "index": 107,
+      "text": "invariant",
+      "startMs": 47891,
+      "endMs": 48584
+    },
+    {
+      "index": 108,
+      "text": "instead",
+      "startMs": 48611,
+      "endMs": 49127
+    },
+    {
+      "index": 109,
+      "text": "of",
+      "startMs": 49141,
+      "endMs": 49236
+    },
+    {
+      "index": 110,
+      "text": "guessing",
+      "startMs": 49250,
+      "endMs": 49644
+    },
+    {
+      "index": 111,
+      "text": "at",
+      "startMs": 49657,
+      "endMs": 49739
+    },
+    {
+      "index": 112,
+      "text": "the",
+      "startMs": 49752,
+      "endMs": 49847
+    },
+    {
+      "index": 113,
+      "text": "whole",
+      "startMs": 49861,
+      "endMs": 50119
+    },
+    {
+      "index": 114,
+      "text": "model",
+      "startMs": 50133,
+      "endMs": 50649
+    },
+    {
+      "index": 115,
+      "text": "The",
+      "startMs": 51518,
+      "endMs": 51708
+    },
+    {
+      "index": 116,
+      "text": "finish",
+      "startMs": 51722,
+      "endMs": 52143
+    },
+    {
+      "index": 117,
+      "text": "line",
+      "startMs": 52157,
+      "endMs": 52429
+    },
+    {
+      "index": 118,
+      "text": "is",
+      "startMs": 52442,
+      "endMs": 52564
+    },
+    {
+      "index": 119,
+      "text": "behavior",
+      "startMs": 52578,
+      "endMs": 53298
+    },
+    {
+      "index": 120,
+      "text": "not",
+      "startMs": 53610,
+      "endMs": 53868
+    },
+    {
+      "index": 121,
+      "text": "parameter",
+      "startMs": 53882,
+      "endMs": 54439
+    },
+    {
+      "index": 122,
+      "text": "count",
+      "startMs": 54453,
+      "endMs": 54915
+    },
+    {
+      "index": 123,
+      "text": "A",
+      "startMs": 55313,
+      "endMs": 55490
+    },
+    {
+      "index": 124,
+      "text": "useful",
+      "startMs": 55503,
+      "endMs": 56019
+    },
+    {
+      "index": 125,
+      "text": "first",
+      "startMs": 56033,
+      "endMs": 56373
+    },
+    {
+      "index": 126,
+      "text": "build",
+      "startMs": 56386,
+      "endMs": 56726
+    },
+    {
+      "index": 127,
+      "text": "is",
+      "startMs": 56767,
+      "endMs": 56903
+    },
+    {
+      "index": 128,
+      "text": "small",
+      "startMs": 56916,
+      "endMs": 57337
+    },
+    {
+      "index": 129,
+      "text": "enough",
+      "startMs": 57351,
+      "endMs": 57582
+    },
+    {
+      "index": 130,
+      "text": "to",
+      "startMs": 57596,
+      "endMs": 57732
+    },
+    {
+      "index": 131,
+      "text": "inspect",
+      "startMs": 57745,
+      "endMs": 58424
+    },
+    {
+      "index": 132,
+      "text": "You",
+      "startMs": 58819,
+      "endMs": 59023
+    },
+    {
+      "index": 133,
+      "text": "should",
+      "startMs": 59036,
+      "endMs": 59226
+    },
+    {
+      "index": 134,
+      "text": "be",
+      "startMs": 59240,
+      "endMs": 59362
+    },
+    {
+      "index": 135,
+      "text": "able",
+      "startMs": 59376,
+      "endMs": 59621
+    },
+    {
+      "index": 136,
+      "text": "to",
+      "startMs": 59634,
+      "endMs": 59743
+    },
+    {
+      "index": 137,
+      "text": "overfit",
+      "startMs": 59756,
+      "endMs": 60245
+    },
+    {
+      "index": 138,
+      "text": "one",
+      "startMs": 60259,
+      "endMs": 60449
+    },
+    {
+      "index": 139,
+      "text": "batch",
+      "startMs": 60463,
+      "endMs": 60925
+    },
+    {
+      "index": 140,
+      "text": "trace",
+      "startMs": 61237,
+      "endMs": 61563
+    },
+    {
+      "index": 141,
+      "text": "tensor",
+      "startMs": 61577,
+      "endMs": 61944
+    },
+    {
+      "index": 142,
+      "text": "shapes",
+      "startMs": 61957,
+      "endMs": 62392
+    },
+    {
+      "index": 143,
+      "text": "sample",
+      "startMs": 62677,
+      "endMs": 63112
+    },
+    {
+      "index": 144,
+      "text": "text",
+      "startMs": 63126,
+      "endMs": 63615
+    },
+    {
+      "index": 145,
+      "text": "and",
+      "startMs": 63723,
+      "endMs": 63981
+    },
+    {
+      "index": 146,
+      "text": "explain",
+      "startMs": 63995,
+      "endMs": 64552
+    },
+    {
+      "index": 147,
+      "text": "why",
+      "startMs": 64566,
+      "endMs": 64688
+    },
+    {
+      "index": 148,
+      "text": "the",
+      "startMs": 64702,
+      "endMs": 64811
+    },
+    {
+      "index": 149,
+      "text": "loss",
+      "startMs": 64824,
+      "endMs": 65109
+    },
+    {
+      "index": 150,
+      "text": "moves",
+      "startMs": 65123,
+      "endMs": 65639
+    },
+    {
+      "index": 151,
+      "text": "G",
+      "startMs": 66033,
+      "endMs": 66373
+    },
+    {
+      "index": 152,
+      "text": "P",
+      "startMs": 66386,
+      "endMs": 66617
+    },
+    {
+      "index": 153,
+      "text": "T",
+      "startMs": 66631,
+      "endMs": 66821
+    },
+    {
+      "index": 154,
+      "text": "two",
+      "startMs": 66835,
+      "endMs": 67155
+    },
+    {
+      "index": 155,
+      "text": "scale",
+      "startMs": 67155,
+      "endMs": 67474
+    },
+    {
+      "index": 156,
+      "text": "reproduction",
+      "startMs": 67487,
+      "endMs": 68275
+    },
+    {
+      "index": 157,
+      "text": "is",
+      "startMs": 68329,
+      "endMs": 68492
+    },
+    {
+      "index": 158,
+      "text": "a",
+      "startMs": 68506,
+      "endMs": 68588
+    },
+    {
+      "index": 159,
+      "text": "later",
+      "startMs": 68601,
+      "endMs": 69009
+    },
+    {
+      "index": 160,
+      "text": "systems",
+      "startMs": 69022,
+      "endMs": 69511
+    },
+    {
+      "index": 161,
+      "text": "exercise",
+      "startMs": 69525,
+      "endMs": 70259
+    },
+    {
+      "index": 162,
+      "text": "not",
+      "startMs": 70626,
+      "endMs": 70884
+    },
+    {
+      "index": 163,
+      "text": "proof",
+      "startMs": 70897,
+      "endMs": 71250
+    },
+    {
+      "index": 164,
+      "text": "that",
+      "startMs": 71264,
+      "endMs": 71413
+    },
+    {
+      "index": 165,
+      "text": "the",
+      "startMs": 71427,
+      "endMs": 71536
+    },
+    {
+      "index": 166,
+      "text": "fundamentals",
+      "startMs": 71550,
+      "endMs": 72352
+    },
+    {
+      "index": 167,
+      "text": "are",
+      "startMs": 72365,
+      "endMs": 72528
+    },
+    {
+      "index": 168,
+      "text": "understood",
+      "startMs": 72541,
+      "endMs": 73220
+    },
+    {
+      "index": 169,
+      "text": "Three",
+      "startMs": 73615,
+      "endMs": 73927
+    },
+    {
+      "index": 170,
+      "text": "different",
+      "startMs": 73941,
+      "endMs": 74267
+    },
+    {
+      "index": 171,
+      "text": "things",
+      "startMs": 74280,
+      "endMs": 74538
+    },
+    {
+      "index": 172,
+      "text": "are",
+      "startMs": 74552,
+      "endMs": 74701
+    },
+    {
+      "index": 173,
+      "text": "often",
+      "startMs": 74715,
+      "endMs": 75095
+    },
+    {
+      "index": 174,
+      "text": "called",
+      "startMs": 75109,
+      "endMs": 75530
+    },
+    {
+      "index": 175,
+      "text": "an",
+      "startMs": 75612,
+      "endMs": 75789
+    },
+    {
+      "index": 176,
+      "text": "LLM",
+      "startMs": 76020,
+      "endMs": 76699
+    },
+    {
+      "index": 177,
+      "text": "A",
+      "startMs": 77093,
+      "endMs": 77297
+    },
+    {
+      "index": 178,
+      "text": "base",
+      "startMs": 77310,
+      "endMs": 77609
+    },
+    {
+      "index": 179,
+      "text": "model",
+      "startMs": 77623,
+      "endMs": 77963
+    },
+    {
+      "index": 180,
+      "text": "predicts",
+      "startMs": 77976,
+      "endMs": 78438
+    },
+    {
+      "index": 181,
+      "text": "continuations",
+      "startMs": 78452,
+      "endMs": 79417
+    },
+    {
+      "index": 182,
+      "text": "from",
+      "startMs": 79430,
+      "endMs": 79634
+    },
+    {
+      "index": 183,
+      "text": "pretraining",
+      "startMs": 79647,
+      "endMs": 80272
+    },
+    {
+      "index": 184,
+      "text": "data",
+      "startMs": 80286,
+      "endMs": 80734
+    },
+    {
+      "index": 185,
+      "text": "Supervised",
+      "startMs": 81128,
+      "endMs": 81902
+    },
+    {
+      "index": 186,
+      "text": "fine",
+      "startMs": 81916,
+      "endMs": 82236
+    },
+    {
+      "index": 187,
+      "text": "tuning",
+      "startMs": 82236,
+      "endMs": 82555
+    },
+    {
+      "index": 188,
+      "text": "changes",
+      "startMs": 82569,
+      "endMs": 83058
+    },
+    {
+      "index": 189,
+      "text": "the",
+      "startMs": 83071,
+      "endMs": 83193
+    },
+    {
+      "index": 190,
+      "text": "dataset",
+      "startMs": 83207,
+      "endMs": 83805
+    },
+    {
+      "index": 191,
+      "text": "and",
+      "startMs": 83927,
+      "endMs": 84076
+    },
+    {
+      "index": 192,
+      "text": "behavior",
+      "startMs": 84090,
+      "endMs": 84769
+    },
+    {
+      "index": 193,
+      "text": "Preference",
+      "startMs": 85164,
+      "endMs": 85775
+    },
+    {
+      "index": 194,
+      "text": "or",
+      "startMs": 85789,
+      "endMs": 86088
+    },
+    {
+      "index": 195,
+      "text": "reinforcement",
+      "startMs": 86101,
+      "endMs": 86875
+    },
+    {
+      "index": 196,
+      "text": "stages",
+      "startMs": 86889,
+      "endMs": 87514
+    },
+    {
+      "index": 197,
+      "text": "further",
+      "startMs": 87528,
+      "endMs": 87908
+    },
+    {
+      "index": 198,
+      "text": "shape",
+      "startMs": 87922,
+      "endMs": 88167
+    },
+    {
+      "index": 199,
+      "text": "responses",
+      "startMs": 88180,
+      "endMs": 89009
+    },
+    {
+      "index": 200,
+      "text": "This",
+      "startMs": 89403,
+      "endMs": 89702
+    },
+    {
+      "index": 201,
+      "text": "course",
+      "startMs": 89715,
+      "endMs": 90177
+    },
+    {
+      "index": 202,
+      "text": "builds",
+      "startMs": 90204,
+      "endMs": 90571
+    },
+    {
+      "index": 203,
+      "text": "the",
+      "startMs": 90585,
+      "endMs": 90707
+    },
+    {
+      "index": 204,
+      "text": "base",
+      "startMs": 90721,
+      "endMs": 91061
+    },
+    {
+      "index": 205,
+      "text": "model",
+      "startMs": 91061,
+      "endMs": 91400
+    },
+    {
+      "index": 206,
+      "text": "mechanism",
+      "startMs": 91414,
+      "endMs": 91985
+    },
+    {
+      "index": 207,
+      "text": "first",
+      "startMs": 91998,
+      "endMs": 92487
+    },
+    {
+      "index": 208,
+      "text": "and",
+      "startMs": 92623,
+      "endMs": 92800
+    },
+    {
+      "index": 209,
+      "text": "labels",
+      "startMs": 92813,
+      "endMs": 93180
+    },
+    {
+      "index": 210,
+      "text": "assistant",
+      "startMs": 93194,
+      "endMs": 93724
+    },
+    {
+      "index": 211,
+      "text": "training",
+      "startMs": 93737,
+      "endMs": 94321
+    },
+    {
+      "index": 212,
+      "text": "as",
+      "startMs": 94335,
+      "endMs": 94484
+    },
+    {
+      "index": 213,
+      "text": "a",
+      "startMs": 94498,
+      "endMs": 94566
+    },
+    {
+      "index": 214,
+      "text": "separate",
+      "startMs": 94579,
+      "endMs": 94987
+    },
+    {
+      "index": 215,
+      "text": "extension",
+      "startMs": 95001,
+      "endMs": 95775
+    },
+    {
+      "index": 216,
+      "text": "Pick",
+      "startMs": 96638,
+      "endMs": 96896
+    },
+    {
+      "index": 217,
+      "text": "a",
+      "startMs": 96910,
+      "endMs": 96992
+    },
+    {
+      "index": 218,
+      "text": "compute",
+      "startMs": 97005,
+      "endMs": 97413
+    },
+    {
+      "index": 219,
+      "text": "lane",
+      "startMs": 97426,
+      "endMs": 97643
+    },
+    {
+      "index": 220,
+      "text": "now",
+      "startMs": 97657,
+      "endMs": 98010
+    },
+    {
+      "index": 221,
+      "text": "The",
+      "startMs": 98409,
+      "endMs": 98749
+    },
+    {
+      "index": 222,
+      "text": "CPU",
+      "startMs": 98749,
+      "endMs": 99088
+    },
+    {
+      "index": 223,
+      "text": "lane",
+      "startMs": 99088,
+      "endMs": 99428
+    },
+    {
+      "index": 224,
+      "text": "trains",
+      "startMs": 99441,
+      "endMs": 99889
+    },
+    {
+      "index": 225,
+      "text": "tiny",
+      "startMs": 99903,
+      "endMs": 100297
+    },
+    {
+      "index": 226,
+      "text": "character",
+      "startMs": 100311,
+      "endMs": 101045
+    },
+    {
+      "index": 227,
+      "text": "or",
+      "startMs": 101072,
+      "endMs": 101357
+    },
+    {
+      "index": 228,
+      "text": "byte",
+      "startMs": 101371,
+      "endMs": 101602
+    },
+    {
+      "index": 229,
+      "text": "models",
+      "startMs": 101615,
+      "endMs": 102199
+    },
+    {
+      "index": 230,
+      "text": "The",
+      "startMs": 102593,
+      "endMs": 102783
+    },
+    {
+      "index": 231,
+      "text": "single",
+      "startMs": 102797,
+      "endMs": 103293
+    },
+    {
+      "index": 232,
+      "text": "GPU",
+      "startMs": 103293,
+      "endMs": 103789
+    },
+    {
+      "index": 233,
+      "text": "lane",
+      "startMs": 103803,
+      "endMs": 104183
+    },
+    {
+      "index": 234,
+      "text": "scales",
+      "startMs": 104251,
+      "endMs": 104740
+    },
+    {
+      "index": 235,
+      "text": "the",
+      "startMs": 104754,
+      "endMs": 104876
+    },
+    {
+      "index": 236,
+      "text": "same",
+      "startMs": 104890,
+      "endMs": 105338
+    },
+    {
+      "index": 237,
+      "text": "code",
+      "startMs": 105352,
+      "endMs": 105773
+    },
+    {
+      "index": 238,
+      "text": "to",
+      "startMs": 105786,
+      "endMs": 105949
+    },
+    {
+      "index": 239,
+      "text": "a",
+      "startMs": 105963,
+      "endMs": 106058
+    },
+    {
+      "index": 240,
+      "text": "compact",
+      "startMs": 106072,
+      "endMs": 106765
+    },
+    {
+      "index": 241,
+      "text": "Transformer",
+      "startMs": 106778,
+      "endMs": 107661
+    },
+    {
+      "index": 242,
+      "text": "The",
+      "startMs": 108055,
+      "endMs": 108218
+    },
+    {
+      "index": 243,
+      "text": "cluster",
+      "startMs": 108232,
+      "endMs": 108708
+    },
+    {
+      "index": 244,
+      "text": "lane",
+      "startMs": 108721,
+      "endMs": 109006
+    },
+    {
+      "index": 245,
+      "text": "reproduces",
+      "startMs": 109020,
+      "endMs": 109849
+    },
+    {
+      "index": 246,
+      "text": "G",
+      "startMs": 109903,
+      "endMs": 110202
+    },
+    {
+      "index": 247,
+      "text": "P",
+      "startMs": 110216,
+      "endMs": 110461
+    },
+    {
+      "index": 248,
+      "text": "T",
+      "startMs": 110474,
+      "endMs": 110691
+    },
+    {
+      "index": 249,
+      "text": "two",
+      "startMs": 110705,
+      "endMs": 111072
+    },
+    {
+      "index": 250,
+      "text": "style",
+      "startMs": 111072,
+      "endMs": 111439
+    },
+    {
+      "index": 251,
+      "text": "throughput",
+      "startMs": 111452,
+      "endMs": 111887
+    },
+    {
+      "index": 252,
+      "text": "work",
+      "startMs": 111900,
+      "endMs": 112321
+    },
+    {
+      "index": 253,
+      "text": "The",
+      "startMs": 112716,
+      "endMs": 112893
+    },
+    {
+      "index": 254,
+      "text": "concepts",
+      "startMs": 112906,
+      "endMs": 113477
+    },
+    {
+      "index": 255,
+      "text": "are",
+      "startMs": 113490,
+      "endMs": 113626
+    },
+    {
+      "index": 256,
+      "text": "shared",
+      "startMs": 113640,
+      "endMs": 114129
+    },
+    {
+      "index": 257,
+      "text": "the",
+      "startMs": 114509,
+      "endMs": 114618
+    },
+    {
+      "index": 258,
+      "text": "batch",
+      "startMs": 114631,
+      "endMs": 115025
+    },
+    {
+      "index": 259,
+      "text": "size",
+      "startMs": 115039,
+      "endMs": 115569
+    },
+    {
+      "index": 260,
+      "text": "model",
+      "startMs": 115705,
+      "endMs": 116099
+    },
+    {
+      "index": 261,
+      "text": "width",
+      "startMs": 116112,
+      "endMs": 116479
+    },
+    {
+      "index": 262,
+      "text": "dataset",
+      "startMs": 116792,
+      "endMs": 117458
+    },
+    {
+      "index": 263,
+      "text": "and",
+      "startMs": 117539,
+      "endMs": 117784
+    },
+    {
+      "index": 264,
+      "text": "runtime",
+      "startMs": 117879,
+      "endMs": 118409
+    },
+    {
+      "index": 265,
+      "text": "are",
+      "startMs": 118422,
+      "endMs": 118531
+    },
+    {
+      "index": 266,
+      "text": "not",
+      "startMs": 118545,
+      "endMs": 118993
+    },
+    {
+      "index": 267,
+      "text": "Type",
+      "startMs": 119387,
+      "endMs": 119713
+    },
+    {
+      "index": 268,
+      "text": "the",
+      "startMs": 119727,
+      "endMs": 119836
+    },
+    {
+      "index": 269,
+      "text": "small",
+      "startMs": 119849,
+      "endMs": 120216
+    },
+    {
+      "index": 270,
+      "text": "version",
+      "startMs": 120229,
+      "endMs": 120541
+    },
+    {
+      "index": 271,
+      "text": "yourself",
+      "startMs": 120555,
+      "endMs": 121180
+    },
+    {
+      "index": 272,
+      "text": "Print",
+      "startMs": 121574,
+      "endMs": 121968
+    },
+    {
+      "index": 273,
+      "text": "every",
+      "startMs": 122091,
+      "endMs": 122363
+    },
+    {
+      "index": 274,
+      "text": "important",
+      "startMs": 122376,
+      "endMs": 122879
+    },
+    {
+      "index": 275,
+      "text": "tensor",
+      "startMs": 122892,
+      "endMs": 123259
+    },
+    {
+      "index": 276,
+      "text": "shape",
+      "startMs": 123273,
+      "endMs": 123667
+    },
+    {
+      "index": 277,
+      "text": "compare",
+      "startMs": 124088,
+      "endMs": 124550
+    },
+    {
+      "index": 278,
+      "text": "one",
+      "startMs": 124564,
+      "endMs": 124822
+    },
+    {
+      "index": 279,
+      "text": "result",
+      "startMs": 124835,
+      "endMs": 125256
+    },
+    {
+      "index": 280,
+      "text": "with",
+      "startMs": 125270,
+      "endMs": 125419
+    },
+    {
+      "index": 281,
+      "text": "a",
+      "startMs": 125433,
+      "endMs": 125501
+    },
+    {
+      "index": 282,
+      "text": "simpler",
+      "startMs": 125515,
+      "endMs": 126018
+    },
+    {
+      "index": 283,
+      "text": "reference",
+      "startMs": 126031,
+      "endMs": 126561
+    },
+    {
+      "index": 284,
+      "text": "and",
+      "startMs": 126778,
+      "endMs": 126968
+    },
+    {
+      "index": 285,
+      "text": "refuse",
+      "startMs": 126982,
+      "endMs": 127539
+    },
+    {
+      "index": 286,
+      "text": "to",
+      "startMs": 127553,
+      "endMs": 127648
+    },
+    {
+      "index": 287,
+      "text": "scale",
+      "startMs": 127661,
+      "endMs": 128082
+    },
+    {
+      "index": 288,
+      "text": "a",
+      "startMs": 128096,
+      "endMs": 128150
+    },
+    {
+      "index": 289,
+      "text": "model",
+      "startMs": 128164,
+      "endMs": 128626
+    },
+    {
+      "index": 290,
+      "text": "that",
+      "startMs": 128640,
+      "endMs": 128817
+    },
+    {
+      "index": 291,
+      "text": "cannot",
+      "startMs": 128830,
+      "endMs": 129306
+    },
+    {
+      "index": 292,
+      "text": "pass",
+      "startMs": 129319,
+      "endMs": 129672
+    },
+    {
+      "index": 293,
+      "text": "a",
+      "startMs": 129686,
+      "endMs": 129754
+    },
+    {
+      "index": 294,
+      "text": "tiny",
+      "startMs": 129767,
+      "endMs": 130229
+    },
+    {
+      "index": 295,
+      "text": "controlled",
+      "startMs": 130243,
+      "endMs": 130759
+    },
+    {
+      "index": 296,
+      "text": "test",
+      "startMs": 130786,
+      "endMs": 131316
+    },
+    {
+      "index": 297,
+      "text": "Build",
+      "startMs": 132182,
+      "endMs": 132522
+    },
+    {
+      "index": 298,
+      "text": "in",
+      "startMs": 132535,
+      "endMs": 132603
+    },
+    {
+      "index": 299,
+      "text": "this",
+      "startMs": 132617,
+      "endMs": 132780
+    },
+    {
+      "index": 300,
+      "text": "order",
+      "startMs": 132793,
+      "endMs": 133241
+    },
+    {
+      "index": 301,
+      "text": "First",
+      "startMs": 133640,
+      "endMs": 134224
+    },
+    {
+      "index": 302,
+      "text": "Create",
+      "startMs": 134401,
+      "endMs": 134768
+    },
+    {
+      "index": 303,
+      "text": "a",
+      "startMs": 134781,
+      "endMs": 134835
+    },
+    {
+      "index": 304,
+      "text": "repository",
+      "startMs": 134849,
+      "endMs": 135678
+    },
+    {
+      "index": 305,
+      "text": "with",
+      "startMs": 135692,
+      "endMs": 135882
+    },
+    {
+      "index": 306,
+      "text": "data",
+      "startMs": 135896,
+      "endMs": 136487
+    },
+    {
+      "index": 307,
+      "text": "py",
+      "startMs": 136487,
+      "endMs": 137078
+    },
+    {
+      "index": 308,
+      "text": "model",
+      "startMs": 137567,
+      "endMs": 138151
+    },
+    {
+      "index": 309,
+      "text": "py",
+      "startMs": 138151,
+      "endMs": 138735
+    },
+    {
+      "index": 310,
+      "text": "train",
+      "startMs": 139089,
+      "endMs": 139667
+    },
+    {
+      "index": 311,
+      "text": "py",
+      "startMs": 139667,
+      "endMs": 140244
+    },
+    {
+      "index": 312,
+      "text": "sample",
+      "startMs": 140624,
+      "endMs": 141256
+    },
+    {
+      "index": 313,
+      "text": "py",
+      "startMs": 141256,
+      "endMs": 141888
+    },
+    {
+      "index": 314,
+      "text": "and",
+      "startMs": 142037,
+      "endMs": 142322
+    },
+    {
+      "index": 315,
+      "text": "tests",
+      "startMs": 142458,
+      "endMs": 142838
+    },
+    {
+      "index": 316,
+      "text": "Next",
+      "startMs": 143858,
+      "endMs": 144388
+    },
+    {
+      "index": 317,
+      "text": "Write",
+      "startMs": 144510,
+      "endMs": 144714
+    },
+    {
+      "index": 318,
+      "text": "down",
+      "startMs": 144727,
+      "endMs": 144931
+    },
+    {
+      "index": 319,
+      "text": "your",
+      "startMs": 144944,
+      "endMs": 145093
+    },
+    {
+      "index": 320,
+      "text": "lane",
+      "startMs": 145108,
+      "endMs": 145502
+    },
+    {
+      "index": 321,
+      "text": "CPU",
+      "startMs": 145896,
+      "endMs": 146657
+    },
+    {
+      "index": 322,
+      "text": "single",
+      "startMs": 147037,
+      "endMs": 147458
+    },
+    {
+      "index": 323,
+      "text": "GPU",
+      "startMs": 147472,
+      "endMs": 148260
+    },
+    {
+      "index": 324,
+      "text": "or",
+      "startMs": 148328,
+      "endMs": 148586
+    },
+    {
+      "index": 325,
+      "text": "cluster",
+      "startMs": 148599,
+      "endMs": 149238
+    },
+    {
+      "index": 326,
+      "text": "Then",
+      "startMs": 149632,
+      "endMs": 150067
+    },
+    {
+      "index": 327,
+      "text": "Set",
+      "startMs": 150162,
+      "endMs": 150407
+    },
+    {
+      "index": 328,
+      "text": "one",
+      "startMs": 150420,
+      "endMs": 150624
+    },
+    {
+      "index": 329,
+      "text": "observable",
+      "startMs": 150637,
+      "endMs": 151262
+    },
+    {
+      "index": 330,
+      "text": "finish",
+      "startMs": 151276,
+      "endMs": 151629
+    },
+    {
+      "index": 331,
+      "text": "line",
+      "startMs": 151643,
+      "endMs": 152037
+    },
+    {
+      "index": 332,
+      "text": "generate",
+      "startMs": 152336,
+      "endMs": 152852
+    },
+    {
+      "index": 333,
+      "text": "200",
+      "startMs": 152866,
+      "endMs": 153491
+    },
+    {
+      "index": 334,
+      "text": "tokens",
+      "startMs": 153504,
+      "endMs": 154034
+    },
+    {
+      "index": 335,
+      "text": "after",
+      "startMs": 154048,
+      "endMs": 154360
+    },
+    {
+      "index": 336,
+      "text": "training",
+      "startMs": 154374,
+      "endMs": 155013
+    },
+    {
+      "index": 337,
+      "text": "and",
+      "startMs": 155026,
+      "endMs": 155230
+    },
+    {
+      "index": 338,
+      "text": "explain",
+      "startMs": 155243,
+      "endMs": 155909
+    },
+    {
+      "index": 339,
+      "text": "every",
+      "startMs": 156099,
+      "endMs": 156398
+    },
+    {
+      "index": 340,
+      "text": "tensor",
+      "startMs": 156412,
+      "endMs": 156806
+    },
+    {
+      "index": 341,
+      "text": "shape",
+      "startMs": 156820,
+      "endMs": 157268
+    },
+    {
+      "index": 342,
+      "text": "Stop",
+      "startMs": 157662,
+      "endMs": 158165
+    },
+    {
+      "index": 343,
+      "text": "and",
+      "startMs": 158233,
+      "endMs": 158396
+    },
+    {
+      "index": 344,
+      "text": "debug",
+      "startMs": 158409,
+      "endMs": 158939
+    },
+    {
+      "index": 345,
+      "text": "if",
+      "startMs": 158993,
+      "endMs": 159088
+    },
+    {
+      "index": 346,
+      "text": "you",
+      "startMs": 159102,
+      "endMs": 159211
+    },
+    {
+      "index": 347,
+      "text": "see",
+      "startMs": 159224,
+      "endMs": 159469
+    },
+    {
+      "index": 348,
+      "text": "Starting",
+      "startMs": 159483,
+      "endMs": 159863
+    },
+    {
+      "index": 349,
+      "text": "with",
+      "startMs": 159877,
+      "endMs": 160094
+    },
+    {
+      "index": 350,
+      "text": "G",
+      "startMs": 160162,
+      "endMs": 160393
+    },
+    {
+      "index": 351,
+      "text": "P",
+      "startMs": 160406,
+      "endMs": 160623
+    },
+    {
+      "index": 352,
+      "text": "T",
+      "startMs": 160637,
+      "endMs": 160841
+    },
+    {
+      "index": 353,
+      "text": "two",
+      "startMs": 160855,
+      "endMs": 161127
+    },
+    {
+      "index": 354,
+      "text": "optimization",
+      "startMs": 161140,
+      "endMs": 162037
+    },
+    {
+      "index": 355,
+      "text": "before",
+      "startMs": 162050,
+      "endMs": 162390
+    },
+    {
+      "index": 356,
+      "text": "a",
+      "startMs": 162404,
+      "endMs": 162472
+    },
+    {
+      "index": 357,
+      "text": "tiny",
+      "startMs": 162485,
+      "endMs": 162920
+    },
+    {
+      "index": 358,
+      "text": "model",
+      "startMs": 162934,
+      "endMs": 163382
+    },
+    {
+      "index": 359,
+      "text": "can",
+      "startMs": 163396,
+      "endMs": 163573
+    },
+    {
+      "index": 360,
+      "text": "overfit",
+      "startMs": 163586,
+      "endMs": 164062
+    },
+    {
+      "index": 361,
+      "text": "one",
+      "startMs": 164075,
+      "endMs": 164279
+    },
+    {
+      "index": 362,
+      "text": "batch",
+      "startMs": 164292,
+      "endMs": 164713
+    },
+    {
+      "index": 363,
+      "text": "or",
+      "startMs": 165148,
+      "endMs": 165365
+    },
+    {
+      "index": 364,
+      "text": "Calling",
+      "startMs": 165379,
+      "endMs": 165773
+    },
+    {
+      "index": 365,
+      "text": "a",
+      "startMs": 165787,
+      "endMs": 165855
+    },
+    {
+      "index": 366,
+      "text": "pretrained",
+      "startMs": 165868,
+      "endMs": 166479
+    },
+    {
+      "index": 367,
+      "text": "checkpoint",
+      "startMs": 166493,
+      "endMs": 167077
+    },
+    {
+      "index": 368,
+      "text": "from",
+      "startMs": 167105,
+      "endMs": 167322
+    },
+    {
+      "index": 369,
+      "text": "scratch",
+      "startMs": 167336,
+      "endMs": 167988
+    },
+    {
+      "index": 370,
+      "text": "You",
+      "startMs": 168382,
+      "endMs": 168586
+    },
+    {
+      "index": 371,
+      "text": "pass",
+      "startMs": 168599,
+      "endMs": 168979
+    },
+    {
+      "index": 372,
+      "text": "this",
+      "startMs": 168993,
+      "endMs": 169197
+    },
+    {
+      "index": 373,
+      "text": "lesson",
+      "startMs": 169211,
+      "endMs": 169659
+    },
+    {
+      "index": 374,
+      "text": "when",
+      "startMs": 169673,
+      "endMs": 169795
+    },
+    {
+      "index": 375,
+      "text": "you",
+      "startMs": 169809,
+      "endMs": 169904
+    },
+    {
+      "index": 376,
+      "text": "can",
+      "startMs": 169917,
+      "endMs": 170026
+    },
+    {
+      "index": 377,
+      "text": "distinguish",
+      "startMs": 170040,
+      "endMs": 170665
+    },
+    {
+      "index": 378,
+      "text": "a",
+      "startMs": 170678,
+      "endMs": 170760
+    },
+    {
+      "index": 379,
+      "text": "toy",
+      "startMs": 170773,
+      "endMs": 171085
+    },
+    {
+      "index": 380,
+      "text": "language",
+      "startMs": 171099,
+      "endMs": 171575
+    },
+    {
+      "index": 381,
+      "text": "model",
+      "startMs": 171589,
+      "endMs": 172037
+    },
+    {
+      "index": 382,
+      "text": "a",
+      "startMs": 172472,
+      "endMs": 172513
+    },
+    {
+      "index": 383,
+      "text": "pretrained",
+      "startMs": 172526,
+      "endMs": 173219
+    },
+    {
+      "index": 384,
+      "text": "base",
+      "startMs": 173233,
+      "endMs": 173505
+    },
+    {
+      "index": 385,
+      "text": "model",
+      "startMs": 173518,
+      "endMs": 173966
+    },
+    {
+      "index": 386,
+      "text": "and",
+      "startMs": 174333,
+      "endMs": 174537
+    },
+    {
+      "index": 387,
+      "text": "a",
+      "startMs": 174550,
+      "endMs": 174604
+    },
+    {
+      "index": 388,
+      "text": "chat",
+      "startMs": 174618,
+      "endMs": 174944
+    },
+    {
+      "index": 389,
+      "text": "assistant",
+      "startMs": 174958,
+      "endMs": 175569
+    },
+    {
+      "index": 390,
+      "text": "and",
+      "startMs": 175841,
+      "endMs": 176058
+    },
+    {
+      "index": 391,
+      "text": "explain",
+      "startMs": 176072,
+      "endMs": 176629
+    },
+    {
+      "index": 392,
+      "text": "why",
+      "startMs": 176643,
+      "endMs": 176792
+    },
+    {
+      "index": 393,
+      "text": "it",
+      "startMs": 176806,
+      "endMs": 176901
+    },
+    {
+      "index": 394,
+      "text": "works",
+      "startMs": 176915,
+      "endMs": 177445
+    }
+  ],
+  "generatedAt": "2026-07-26T20:47:12.754890Z"
+}

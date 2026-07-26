@@ -1,0 +1,354 @@
+{
+  "words": [
+    {
+      "text": "Normalization",
+      "startMs": 100,
+      "endMs": 1214
+    },
+    {
+      "text": "is",
+      "startMs": 1241,
+      "endMs": 1377
+    },
+    {
+      "text": "a",
+      "startMs": 1391,
+      "endMs": 1473
+    },
+    {
+      "text": "tool",
+      "startMs": 1486,
+      "endMs": 1907
+    },
+    {
+      "text": "not",
+      "startMs": 2192,
+      "endMs": 2382
+    },
+    {
+      "text": "absolution",
+      "startMs": 2396,
+      "endMs": 3334
+    },
+    {
+      "text": "BatchNorm",
+      "startMs": 3732,
+      "endMs": 4493
+    },
+    {
+      "text": "stabilizes",
+      "startMs": 4507,
+      "endMs": 5322
+    },
+    {
+      "text": "layer",
+      "startMs": 5335,
+      "endMs": 5634
+    },
+    {
+      "text": "statistics",
+      "startMs": 5648,
+      "endMs": 6409
+    },
+    {
+      "text": "using",
+      "startMs": 6436,
+      "endMs": 6803
+    },
+    {
+      "text": "batch",
+      "startMs": 6816,
+      "endMs": 7230
+    },
+    {
+      "text": "dependent",
+      "startMs": 7230,
+      "endMs": 7645
+    },
+    {
+      "text": "normalization",
+      "startMs": 7659,
+      "endMs": 8583
+    },
+    {
+      "text": "during",
+      "startMs": 8596,
+      "endMs": 8868
+    },
+    {
+      "text": "training",
+      "startMs": 8882,
+      "endMs": 9561
+    },
+    {
+      "text": "and",
+      "startMs": 9561,
+      "endMs": 9806
+    },
+    {
+      "text": "running",
+      "startMs": 9860,
+      "endMs": 10172
+    },
+    {
+      "text": "statistics",
+      "startMs": 10186,
+      "endMs": 10920
+    },
+    {
+      "text": "at",
+      "startMs": 10933,
+      "endMs": 11110
+    },
+    {
+      "text": "inference",
+      "startMs": 11123,
+      "endMs": 11789
+    },
+    {
+      "text": "It",
+      "startMs": 12183,
+      "endMs": 12360
+    },
+    {
+      "text": "helps",
+      "startMs": 12373,
+      "endMs": 12685
+    },
+    {
+      "text": "optimization",
+      "startMs": 12699,
+      "endMs": 13637
+    },
+    {
+      "text": "but",
+      "startMs": 13664,
+      "endMs": 13909
+    },
+    {
+      "text": "introduces",
+      "startMs": 13949,
+      "endMs": 14628
+    },
+    {
+      "text": "distinct",
+      "startMs": 14642,
+      "endMs": 15185
+    },
+    {
+      "text": "train",
+      "startMs": 15199,
+      "endMs": 15607
+    },
+    {
+      "text": "eval",
+      "startMs": 16232,
+      "endMs": 16517
+    },
+    {
+      "text": "behavior",
+      "startMs": 16531,
+      "endMs": 17170
+    },
+    {
+      "text": "later",
+      "startMs": 17632,
+      "endMs": 17904
+    },
+    {
+      "text": "Transformer",
+      "startMs": 17917,
+      "endMs": 18746
+    },
+    {
+      "text": "blocks",
+      "startMs": 18759,
+      "endMs": 19235
+    },
+    {
+      "text": "commonly",
+      "startMs": 19248,
+      "endMs": 19751
+    },
+    {
+      "text": "rely",
+      "startMs": 19765,
+      "endMs": 20336
+    },
+    {
+      "text": "on",
+      "startMs": 20349,
+      "endMs": 20648
+    },
+    {
+      "text": "LayerNorm",
+      "startMs": 20661,
+      "endMs": 21137
+    },
+    {
+      "text": "style",
+      "startMs": 21137,
+      "endMs": 21612
+    },
+    {
+      "text": "normalization",
+      "startMs": 21626,
+      "endMs": 22591
+    },
+    {
+      "text": "instead",
+      "startMs": 22604,
+      "endMs": 23270
+    },
+    {
+      "text": "Type",
+      "startMs": 23664,
+      "endMs": 23990
+    },
+    {
+      "text": "the",
+      "startMs": 24004,
+      "endMs": 24113
+    },
+    {
+      "text": "small",
+      "startMs": 24126,
+      "endMs": 24493
+    },
+    {
+      "text": "version",
+      "startMs": 24507,
+      "endMs": 24819
+    },
+    {
+      "text": "yourself",
+      "startMs": 24833,
+      "endMs": 25458
+    },
+    {
+      "text": "Print",
+      "startMs": 25852,
+      "endMs": 26246
+    },
+    {
+      "text": "every",
+      "startMs": 26368,
+      "endMs": 26640
+    },
+    {
+      "text": "important",
+      "startMs": 26653,
+      "endMs": 27156
+    },
+    {
+      "text": "tensor",
+      "startMs": 27170,
+      "endMs": 27537
+    },
+    {
+      "text": "shape",
+      "startMs": 27550,
+      "endMs": 27944
+    },
+    {
+      "text": "compare",
+      "startMs": 28365,
+      "endMs": 28827
+    },
+    {
+      "text": "one",
+      "startMs": 28841,
+      "endMs": 29099
+    },
+    {
+      "text": "result",
+      "startMs": 29112,
+      "endMs": 29533
+    },
+    {
+      "text": "with",
+      "startMs": 29547,
+      "endMs": 29696
+    },
+    {
+      "text": "a",
+      "startMs": 29710,
+      "endMs": 29778
+    },
+    {
+      "text": "simpler",
+      "startMs": 29792,
+      "endMs": 30295
+    },
+    {
+      "text": "reference",
+      "startMs": 30308,
+      "endMs": 30838
+    },
+    {
+      "text": "and",
+      "startMs": 31055,
+      "endMs": 31245
+    },
+    {
+      "text": "refuse",
+      "startMs": 31259,
+      "endMs": 31816
+    },
+    {
+      "text": "to",
+      "startMs": 31830,
+      "endMs": 31925
+    },
+    {
+      "text": "scale",
+      "startMs": 31939,
+      "endMs": 32360
+    },
+    {
+      "text": "a",
+      "startMs": 32373,
+      "endMs": 32427
+    },
+    {
+      "text": "model",
+      "startMs": 32441,
+      "endMs": 32903
+    },
+    {
+      "text": "that",
+      "startMs": 32917,
+      "endMs": 33094
+    },
+    {
+      "text": "cannot",
+      "startMs": 33107,
+      "endMs": 33583
+    },
+    {
+      "text": "pass",
+      "startMs": 33596,
+      "endMs": 33949
+    },
+    {
+      "text": "a",
+      "startMs": 33963,
+      "endMs": 34031
+    },
+    {
+      "text": "tiny",
+      "startMs": 34045,
+      "endMs": 34507
+    },
+    {
+      "text": "controlled",
+      "startMs": 34520,
+      "endMs": 35036
+    },
+    {
+      "text": "test",
+      "startMs": 35064,
+      "endMs": 35594
+    }
+  ]
+}

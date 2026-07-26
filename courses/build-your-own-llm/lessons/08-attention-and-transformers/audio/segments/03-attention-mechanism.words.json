@@ -1,0 +1,379 @@
+{
+  "words": [
+    {
+      "text": "Attention",
+      "startMs": 100,
+      "endMs": 874
+    },
+    {
+      "text": "is",
+      "startMs": 902,
+      "endMs": 1051
+    },
+    {
+      "text": "a",
+      "startMs": 1065,
+      "endMs": 1133
+    },
+    {
+      "text": "communication",
+      "startMs": 1146,
+      "endMs": 1988
+    },
+    {
+      "text": "mechanism",
+      "startMs": 2002,
+      "endMs": 2681
+    },
+    {
+      "text": "Each",
+      "startMs": 3080,
+      "endMs": 3447
+    },
+    {
+      "text": "token",
+      "startMs": 3460,
+      "endMs": 3908
+    },
+    {
+      "text": "emits",
+      "startMs": 3936,
+      "endMs": 4289
+    },
+    {
+      "text": "a",
+      "startMs": 4303,
+      "endMs": 4398
+    },
+    {
+      "text": "query",
+      "startMs": 4411,
+      "endMs": 4887
+    },
+    {
+      "text": "describing",
+      "startMs": 4901,
+      "endMs": 5580
+    },
+    {
+      "text": "what",
+      "startMs": 5593,
+      "endMs": 5756
+    },
+    {
+      "text": "it",
+      "startMs": 5770,
+      "endMs": 5879
+    },
+    {
+      "text": "seeks",
+      "startMs": 5892,
+      "endMs": 6395
+    },
+    {
+      "text": "a",
+      "startMs": 6762,
+      "endMs": 6857
+    },
+    {
+      "text": "key",
+      "startMs": 6884,
+      "endMs": 7169
+    },
+    {
+      "text": "describing",
+      "startMs": 7183,
+      "endMs": 7862
+    },
+    {
+      "text": "what",
+      "startMs": 7876,
+      "endMs": 8053
+    },
+    {
+      "text": "it",
+      "startMs": 8066,
+      "endMs": 8134
+    },
+    {
+      "text": "offers",
+      "startMs": 8148,
+      "endMs": 8746
+    },
+    {
+      "text": "and",
+      "startMs": 8963,
+      "endMs": 9140
+    },
+    {
+      "text": "a",
+      "startMs": 9153,
+      "endMs": 9207
+    },
+    {
+      "text": "value",
+      "startMs": 9221,
+      "endMs": 9778
+    },
+    {
+      "text": "carrying",
+      "startMs": 9792,
+      "endMs": 10308
+    },
+    {
+      "text": "the",
+      "startMs": 10322,
+      "endMs": 10404
+    },
+    {
+      "text": "information",
+      "startMs": 10444,
+      "endMs": 11232
+    },
+    {
+      "text": "to",
+      "startMs": 11246,
+      "endMs": 11355
+    },
+    {
+      "text": "aggregate",
+      "startMs": 11368,
+      "endMs": 12075
+    },
+    {
+      "text": "Query",
+      "startMs": 12468,
+      "endMs": 12774
+    },
+    {
+      "text": "key",
+      "startMs": 12774,
+      "endMs": 13079
+    },
+    {
+      "text": "similarity",
+      "startMs": 13093,
+      "endMs": 13800
+    },
+    {
+      "text": "creates",
+      "startMs": 13814,
+      "endMs": 14290
+    },
+    {
+      "text": "data",
+      "startMs": 14303,
+      "endMs": 14704
+    },
+    {
+      "text": "dependent",
+      "startMs": 14704,
+      "endMs": 15105
+    },
+    {
+      "text": "weights",
+      "startMs": 15118,
+      "endMs": 15485
+    },
+    {
+      "text": "over",
+      "startMs": 15512,
+      "endMs": 15743
+    },
+    {
+      "text": "allowed",
+      "startMs": 15757,
+      "endMs": 16137
+    },
+    {
+      "text": "source",
+      "startMs": 16151,
+      "endMs": 16450
+    },
+    {
+      "text": "positions",
+      "startMs": 16463,
+      "endMs": 17170
+    },
+    {
+      "text": "Causality",
+      "startMs": 17564,
+      "endMs": 18230
+    },
+    {
+      "text": "is",
+      "startMs": 18243,
+      "endMs": 18379
+    },
+    {
+      "text": "enforced",
+      "startMs": 18392,
+      "endMs": 19031
+    },
+    {
+      "text": "before",
+      "startMs": 19045,
+      "endMs": 19412
+    },
+    {
+      "text": "softmax",
+      "startMs": 19425,
+      "endMs": 20295
+    },
+    {
+      "text": "Future",
+      "startMs": 20689,
+      "endMs": 21151
+    },
+    {
+      "text": "positions",
+      "startMs": 21164,
+      "endMs": 21775
+    },
+    {
+      "text": "receive",
+      "startMs": 21789,
+      "endMs": 22237
+    },
+    {
+      "text": "negative",
+      "startMs": 22251,
+      "endMs": 22740
+    },
+    {
+      "text": "infinity",
+      "startMs": 22754,
+      "endMs": 23338
+    },
+    {
+      "text": "in",
+      "startMs": 23352,
+      "endMs": 23447
+    },
+    {
+      "text": "the",
+      "startMs": 23460,
+      "endMs": 23542
+    },
+    {
+      "text": "affinity",
+      "startMs": 23555,
+      "endMs": 24031
+    },
+    {
+      "text": "matrix",
+      "startMs": 24045,
+      "endMs": 24656
+    },
+    {
+      "text": "which",
+      "startMs": 24968,
+      "endMs": 25226
+    },
+    {
+      "text": "turns",
+      "startMs": 25240,
+      "endMs": 25552
+    },
+    {
+      "text": "into",
+      "startMs": 25566,
+      "endMs": 25838
+    },
+    {
+      "text": "zero",
+      "startMs": 25852,
+      "endMs": 26260
+    },
+    {
+      "text": "probability",
+      "startMs": 26273,
+      "endMs": 27075
+    },
+    {
+      "text": "after",
+      "startMs": 27088,
+      "endMs": 27400
+    },
+    {
+      "text": "softmax",
+      "startMs": 27414,
+      "endMs": 28352
+    },
+    {
+      "text": "The",
+      "startMs": 28746,
+      "endMs": 28923
+    },
+    {
+      "text": "mask",
+      "startMs": 28936,
+      "endMs": 29384
+    },
+    {
+      "text": "constrains",
+      "startMs": 29398,
+      "endMs": 29941
+    },
+    {
+      "text": "information",
+      "startMs": 29955,
+      "endMs": 30662
+    },
+    {
+      "text": "flow",
+      "startMs": 30675,
+      "endMs": 31042
+    },
+    {
+      "text": "it",
+      "startMs": 31382,
+      "endMs": 31491
+    },
+    {
+      "text": "is",
+      "startMs": 31504,
+      "endMs": 31613
+    },
+    {
+      "text": "not",
+      "startMs": 31626,
+      "endMs": 31884
+    },
+    {
+      "text": "a",
+      "startMs": 31898,
+      "endMs": 31966
+    },
+    {
+      "text": "post",
+      "startMs": 31979,
+      "endMs": 32427
+    },
+    {
+      "text": "processing",
+      "startMs": 32427,
+      "endMs": 32876
+    },
+    {
+      "text": "filter",
+      "startMs": 32890,
+      "endMs": 33311
+    },
+    {
+      "text": "on",
+      "startMs": 33324,
+      "endMs": 33433
+    },
+    {
+      "text": "the",
+      "startMs": 33447,
+      "endMs": 33515
+    },
+    {
+      "text": "output",
+      "startMs": 33528,
+      "endMs": 34031
+    }
+  ]
+}

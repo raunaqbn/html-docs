@@ -1,0 +1,249 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 372
+    },
+    {
+      "text": "lesson",
+      "startMs": 385,
+      "endMs": 915
+    },
+    {
+      "text": "is",
+      "startMs": 942,
+      "endMs": 1146
+    },
+    {
+      "text": "Become",
+      "startMs": 1160,
+      "endMs": 1500
+    },
+    {
+      "text": "a",
+      "startMs": 1527,
+      "endMs": 1609
+    },
+    {
+      "text": "tensor",
+      "startMs": 1622,
+      "endMs": 2179
+    },
+    {
+      "text": "backpropagation",
+      "startMs": 2192,
+      "endMs": 3089
+    },
+    {
+      "text": "debugger",
+      "startMs": 3103,
+      "endMs": 3674
+    },
+    {
+      "text": "Derive",
+      "startMs": 4072,
+      "endMs": 4561
+    },
+    {
+      "text": "gradients",
+      "startMs": 4574,
+      "endMs": 5145
+    },
+    {
+      "text": "through",
+      "startMs": 5159,
+      "endMs": 5349
+    },
+    {
+      "text": "cross",
+      "startMs": 5362,
+      "endMs": 5810
+    },
+    {
+      "text": "entropy",
+      "startMs": 5810,
+      "endMs": 6259
+    },
+    {
+      "text": "linear",
+      "startMs": 6599,
+      "endMs": 6952
+    },
+    {
+      "text": "layers",
+      "startMs": 6966,
+      "endMs": 7509
+    },
+    {
+      "text": "tanh",
+      "startMs": 7822,
+      "endMs": 8379
+    },
+    {
+      "text": "BatchNorm",
+      "startMs": 8786,
+      "endMs": 9628
+    },
+    {
+      "text": "and",
+      "startMs": 9751,
+      "endMs": 9900
+    },
+    {
+      "text": "embeddings",
+      "startMs": 9914,
+      "endMs": 10553
+    },
+    {
+      "text": "then",
+      "startMs": 10865,
+      "endMs": 11069
+    },
+    {
+      "text": "compare",
+      "startMs": 11083,
+      "endMs": 11599
+    },
+    {
+      "text": "with",
+      "startMs": 11612,
+      "endMs": 11775
+    },
+    {
+      "text": "autograd",
+      "startMs": 11803,
+      "endMs": 12564
+    },
+    {
+      "text": "Your",
+      "startMs": 12958,
+      "endMs": 13189
+    },
+    {
+      "text": "finish",
+      "startMs": 13202,
+      "endMs": 13569
+    },
+    {
+      "text": "line",
+      "startMs": 13583,
+      "endMs": 13936
+    },
+    {
+      "text": "is",
+      "startMs": 13949,
+      "endMs": 14112
+    },
+    {
+      "text": "concrete",
+      "startMs": 14126,
+      "endMs": 14778
+    },
+    {
+      "text": "Derive",
+      "startMs": 15132,
+      "endMs": 15512
+    },
+    {
+      "text": "a",
+      "startMs": 15539,
+      "endMs": 15621
+    },
+    {
+      "text": "vector",
+      "startMs": 15634,
+      "endMs": 16136
+    },
+    {
+      "text": "Jacobian",
+      "startMs": 16136,
+      "endMs": 16639
+    },
+    {
+      "text": "product",
+      "startMs": 16653,
+      "endMs": 17224
+    },
+    {
+      "text": "without",
+      "startMs": 17238,
+      "endMs": 17550
+    },
+    {
+      "text": "materializing",
+      "startMs": 17564,
+      "endMs": 18420
+    },
+    {
+      "text": "the",
+      "startMs": 18433,
+      "endMs": 18528
+    },
+    {
+      "text": "full",
+      "startMs": 18542,
+      "endMs": 18909
+    },
+    {
+      "text": "Jacobian",
+      "startMs": 18922,
+      "endMs": 19696
+    },
+    {
+      "text": "We",
+      "startMs": 20091,
+      "endMs": 20295
+    },
+    {
+      "text": "will",
+      "startMs": 20308,
+      "endMs": 20485
+    },
+    {
+      "text": "build",
+      "startMs": 20498,
+      "endMs": 20797
+    },
+    {
+      "text": "toward",
+      "startMs": 20811,
+      "endMs": 21083
+    },
+    {
+      "text": "that",
+      "startMs": 21096,
+      "endMs": 21232
+    },
+    {
+      "text": "result",
+      "startMs": 21246,
+      "endMs": 21681
+    },
+    {
+      "text": "instead",
+      "startMs": 21721,
+      "endMs": 22224
+    },
+    {
+      "text": "of",
+      "startMs": 22238,
+      "endMs": 22333
+    },
+    {
+      "text": "memorizing",
+      "startMs": 22346,
+      "endMs": 23025
+    },
+    {
+      "text": "a",
+      "startMs": 23039,
+      "endMs": 23093
+    },
+    {
+      "text": "diagram",
+      "startMs": 23107,
+      "endMs": 23868
+    }
+  ]
+}

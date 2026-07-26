@@ -1,7 +1,9 @@
 # Storyboard
 
-1. Orient: shards → micro-batches → gradients → optimizer → checkpoint.
-2. Trace: data shards → B×T batches → forward + loss → backward + accumulate → validate + checkpoint.
-3. Gate: Implement a GPT-2-compatible module and load reference weights.
+1. Orient the useful win and make the objective visible.
+2. Trace data shards → B×T batches → forward + loss → backward + accumulate → validate + checkpoint as a testable invariant chain.
+3. Explain the causal mechanism through two linked claims.
+4. Move into the implementation compass and recurring shape/reference/overfit checks.
+5. Land on the ordered build gate and two likely failure signatures.
 
-Transitions: cut to the mechanism, zoom into causal detail, crossfade to the synthesis gate.
+Transitions follow meaning: cut to orient, push through the pipeline, crossfade into mechanism, zoom into code, and push up to the build gate.

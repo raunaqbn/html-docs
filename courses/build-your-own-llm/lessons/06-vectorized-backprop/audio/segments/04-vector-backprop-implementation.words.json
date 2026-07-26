@@ -1,0 +1,334 @@
+{
+  "words": [
+    {
+      "text": "Gradient",
+      "startMs": 100,
+      "endMs": 698
+    },
+    {
+      "text": "checking",
+      "startMs": 711,
+      "endMs": 1187
+    },
+    {
+      "text": "turns",
+      "startMs": 1201,
+      "endMs": 1649
+    },
+    {
+      "text": "derivation",
+      "startMs": 1676,
+      "endMs": 2505
+    },
+    {
+      "text": "into",
+      "startMs": 2532,
+      "endMs": 2790
+    },
+    {
+      "text": "engineering",
+      "startMs": 2804,
+      "endMs": 3524
+    },
+    {
+      "text": "Compare",
+      "startMs": 3922,
+      "endMs": 4479
+    },
+    {
+      "text": "each",
+      "startMs": 4534,
+      "endMs": 4792
+    },
+    {
+      "text": "manual",
+      "startMs": 4805,
+      "endMs": 5267
+    },
+    {
+      "text": "gradient",
+      "startMs": 5281,
+      "endMs": 5770
+    },
+    {
+      "text": "to",
+      "startMs": 5797,
+      "endMs": 5906
+    },
+    {
+      "text": "the",
+      "startMs": 5920,
+      "endMs": 6069
+    },
+    {
+      "text": "autograd",
+      "startMs": 6083,
+      "endMs": 6735
+    },
+    {
+      "text": "result",
+      "startMs": 6748,
+      "endMs": 7210
+    },
+    {
+      "text": "using",
+      "startMs": 7305,
+      "endMs": 7645
+    },
+    {
+      "text": "a",
+      "startMs": 7659,
+      "endMs": 7727
+    },
+    {
+      "text": "strict",
+      "startMs": 7740,
+      "endMs": 8188
+    },
+    {
+      "text": "tolerance",
+      "startMs": 8202,
+      "endMs": 8949
+    },
+    {
+      "text": "A",
+      "startMs": 9343,
+      "endMs": 9506
+    },
+    {
+      "text": "mismatch",
+      "startMs": 9520,
+      "endMs": 10172
+    },
+    {
+      "text": "should",
+      "startMs": 10186,
+      "endMs": 10390
+    },
+    {
+      "text": "name",
+      "startMs": 10403,
+      "endMs": 10675
+    },
+    {
+      "text": "the",
+      "startMs": 10689,
+      "endMs": 10784
+    },
+    {
+      "text": "operation",
+      "startMs": 10797,
+      "endMs": 11585
+    },
+    {
+      "text": "and",
+      "startMs": 11599,
+      "endMs": 11789
+    },
+    {
+      "text": "shape",
+      "startMs": 11803,
+      "endMs": 12279
+    },
+    {
+      "text": "This",
+      "startMs": 12672,
+      "endMs": 12984
+    },
+    {
+      "text": "isolates",
+      "startMs": 13026,
+      "endMs": 13624
+    },
+    {
+      "text": "bugs",
+      "startMs": 13637,
+      "endMs": 14085
+    },
+    {
+      "text": "far",
+      "startMs": 14099,
+      "endMs": 14479
+    },
+    {
+      "text": "better",
+      "startMs": 14493,
+      "endMs": 14819
+    },
+    {
+      "text": "than",
+      "startMs": 14833,
+      "endMs": 15023
+    },
+    {
+      "text": "staring",
+      "startMs": 15036,
+      "endMs": 15552
+    },
+    {
+      "text": "at",
+      "startMs": 15566,
+      "endMs": 15661
+    },
+    {
+      "text": "final",
+      "startMs": 15675,
+      "endMs": 15987
+    },
+    {
+      "text": "loss",
+      "startMs": 16001,
+      "endMs": 16490
+    },
+    {
+      "text": "Type",
+      "startMs": 16884,
+      "endMs": 17210
+    },
+    {
+      "text": "the",
+      "startMs": 17224,
+      "endMs": 17333
+    },
+    {
+      "text": "small",
+      "startMs": 17346,
+      "endMs": 17713
+    },
+    {
+      "text": "version",
+      "startMs": 17727,
+      "endMs": 18039
+    },
+    {
+      "text": "yourself",
+      "startMs": 18053,
+      "endMs": 18678
+    },
+    {
+      "text": "Print",
+      "startMs": 19072,
+      "endMs": 19466
+    },
+    {
+      "text": "every",
+      "startMs": 19588,
+      "endMs": 19860
+    },
+    {
+      "text": "important",
+      "startMs": 19873,
+      "endMs": 20376
+    },
+    {
+      "text": "tensor",
+      "startMs": 20390,
+      "endMs": 20757
+    },
+    {
+      "text": "shape",
+      "startMs": 20770,
+      "endMs": 21164
+    },
+    {
+      "text": "compare",
+      "startMs": 21585,
+      "endMs": 22047
+    },
+    {
+      "text": "one",
+      "startMs": 22061,
+      "endMs": 22319
+    },
+    {
+      "text": "result",
+      "startMs": 22333,
+      "endMs": 22754
+    },
+    {
+      "text": "with",
+      "startMs": 22767,
+      "endMs": 22916
+    },
+    {
+      "text": "a",
+      "startMs": 22930,
+      "endMs": 22998
+    },
+    {
+      "text": "simpler",
+      "startMs": 23012,
+      "endMs": 23515
+    },
+    {
+      "text": "reference",
+      "startMs": 23528,
+      "endMs": 24058
+    },
+    {
+      "text": "and",
+      "startMs": 24276,
+      "endMs": 24466
+    },
+    {
+      "text": "refuse",
+      "startMs": 24479,
+      "endMs": 25036
+    },
+    {
+      "text": "to",
+      "startMs": 25050,
+      "endMs": 25145
+    },
+    {
+      "text": "scale",
+      "startMs": 25159,
+      "endMs": 25580
+    },
+    {
+      "text": "a",
+      "startMs": 25593,
+      "endMs": 25647
+    },
+    {
+      "text": "model",
+      "startMs": 25661,
+      "endMs": 26123
+    },
+    {
+      "text": "that",
+      "startMs": 26137,
+      "endMs": 26314
+    },
+    {
+      "text": "cannot",
+      "startMs": 26327,
+      "endMs": 26803
+    },
+    {
+      "text": "pass",
+      "startMs": 26816,
+      "endMs": 27169
+    },
+    {
+      "text": "a",
+      "startMs": 27183,
+      "endMs": 27251
+    },
+    {
+      "text": "tiny",
+      "startMs": 27265,
+      "endMs": 27727
+    },
+    {
+      "text": "controlled",
+      "startMs": 27740,
+      "endMs": 28256
+    },
+    {
+      "text": "test",
+      "startMs": 28284,
+      "endMs": 28814
+    }
+  ]
+}

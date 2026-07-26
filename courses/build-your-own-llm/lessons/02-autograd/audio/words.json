@@ -1,0 +1,1954 @@
+{
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 635
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 649,
+      "endMs": 1179
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1220,
+      "endMs": 1465
+    },
+    {
+      "index": 3,
+      "text": "Build",
+      "startMs": 1478,
+      "endMs": 1818
+    },
+    {
+      "index": 4,
+      "text": "backpropagation",
+      "startMs": 1831,
+      "endMs": 2904
+    },
+    {
+      "index": 5,
+      "text": "from",
+      "startMs": 2918,
+      "endMs": 3122
+    },
+    {
+      "index": 6,
+      "text": "scalar",
+      "startMs": 3135,
+      "endMs": 3515
+    },
+    {
+      "index": 7,
+      "text": "values",
+      "startMs": 3529,
+      "endMs": 4181
+    },
+    {
+      "index": 8,
+      "text": "Make",
+      "startMs": 4580,
+      "endMs": 4852
+    },
+    {
+      "index": 9,
+      "text": "a",
+      "startMs": 4865,
+      "endMs": 4933
+    },
+    {
+      "index": 10,
+      "text": "tiny",
+      "startMs": 4947,
+      "endMs": 5368
+    },
+    {
+      "index": 11,
+      "text": "reverse",
+      "startMs": 5382,
+      "endMs": 5762
+    },
+    {
+      "index": 12,
+      "text": "mode",
+      "startMs": 5762,
+      "endMs": 6143
+    },
+    {
+      "index": 13,
+      "text": "autodiff",
+      "startMs": 6156,
+      "endMs": 6632
+    },
+    {
+      "index": 14,
+      "text": "engine",
+      "startMs": 6645,
+      "endMs": 7121
+    },
+    {
+      "index": 15,
+      "text": "so",
+      "startMs": 7324,
+      "endMs": 7650
+    },
+    {
+      "index": 16,
+      "text": "gradients",
+      "startMs": 7664,
+      "endMs": 8262
+    },
+    {
+      "index": 17,
+      "text": "stop",
+      "startMs": 8276,
+      "endMs": 8629
+    },
+    {
+      "index": 18,
+      "text": "feeling",
+      "startMs": 8642,
+      "endMs": 9090
+    },
+    {
+      "index": 19,
+      "text": "like",
+      "startMs": 9104,
+      "endMs": 9349
+    },
+    {
+      "index": 20,
+      "text": "hidden",
+      "startMs": 9403,
+      "endMs": 9756
+    },
+    {
+      "index": 21,
+      "text": "framework",
+      "startMs": 9770,
+      "endMs": 10286
+    },
+    {
+      "index": 22,
+      "text": "magic",
+      "startMs": 10300,
+      "endMs": 10939
+    },
+    {
+      "index": 23,
+      "text": "Your",
+      "startMs": 11333,
+      "endMs": 11564
+    },
+    {
+      "index": 24,
+      "text": "finish",
+      "startMs": 11577,
+      "endMs": 11957
+    },
+    {
+      "index": 25,
+      "text": "line",
+      "startMs": 11971,
+      "endMs": 12311
+    },
+    {
+      "index": 26,
+      "text": "is",
+      "startMs": 12324,
+      "endMs": 12473
+    },
+    {
+      "index": 27,
+      "text": "concrete",
+      "startMs": 12488,
+      "endMs": 13167
+    },
+    {
+      "index": 28,
+      "text": "Represent",
+      "startMs": 13724,
+      "endMs": 14281
+    },
+    {
+      "index": 29,
+      "text": "a",
+      "startMs": 14308,
+      "endMs": 14376
+    },
+    {
+      "index": 30,
+      "text": "computation",
+      "startMs": 14390,
+      "endMs": 15477
+    },
+    {
+      "index": 31,
+      "text": "as",
+      "startMs": 15504,
+      "endMs": 15681
+    },
+    {
+      "index": 32,
+      "text": "a",
+      "startMs": 15694,
+      "endMs": 15776
+    },
+    {
+      "index": 33,
+      "text": "directed",
+      "startMs": 15789,
+      "endMs": 16346
+    },
+    {
+      "index": 34,
+      "text": "acyclic",
+      "startMs": 16414,
+      "endMs": 17053
+    },
+    {
+      "index": 35,
+      "text": "graph",
+      "startMs": 17066,
+      "endMs": 17596
+    },
+    {
+      "index": 36,
+      "text": "We",
+      "startMs": 17990,
+      "endMs": 18194
+    },
+    {
+      "index": 37,
+      "text": "will",
+      "startMs": 18208,
+      "endMs": 18385
+    },
+    {
+      "index": 38,
+      "text": "build",
+      "startMs": 18398,
+      "endMs": 18697
+    },
+    {
+      "index": 39,
+      "text": "toward",
+      "startMs": 18710,
+      "endMs": 18982
+    },
+    {
+      "index": 40,
+      "text": "that",
+      "startMs": 18996,
+      "endMs": 19132
+    },
+    {
+      "index": 41,
+      "text": "result",
+      "startMs": 19145,
+      "endMs": 19580
+    },
+    {
+      "index": 42,
+      "text": "instead",
+      "startMs": 19621,
+      "endMs": 20124
+    },
+    {
+      "index": 43,
+      "text": "of",
+      "startMs": 20137,
+      "endMs": 20232
+    },
+    {
+      "index": 44,
+      "text": "memorizing",
+      "startMs": 20246,
+      "endMs": 20925
+    },
+    {
+      "index": 45,
+      "text": "a",
+      "startMs": 20939,
+      "endMs": 20993
+    },
+    {
+      "index": 46,
+      "text": "diagram",
+      "startMs": 21007,
+      "endMs": 21768
+    },
+    {
+      "index": 47,
+      "text": "Keep",
+      "startMs": 22646,
+      "endMs": 22972
+    },
+    {
+      "index": 48,
+      "text": "one",
+      "startMs": 22986,
+      "endMs": 23217
+    },
+    {
+      "index": 49,
+      "text": "pipeline",
+      "startMs": 23230,
+      "endMs": 23773
+    },
+    {
+      "index": 50,
+      "text": "in",
+      "startMs": 23787,
+      "endMs": 23936
+    },
+    {
+      "index": 51,
+      "text": "view",
+      "startMs": 23950,
+      "endMs": 24290
+    },
+    {
+      "index": 52,
+      "text": "forward",
+      "startMs": 24752,
+      "endMs": 25146
+    },
+    {
+      "index": 53,
+      "text": "values",
+      "startMs": 25160,
+      "endMs": 25785
+    },
+    {
+      "index": 54,
+      "text": "then",
+      "startMs": 26056,
+      "endMs": 26301
+    },
+    {
+      "index": 55,
+      "text": "local",
+      "startMs": 26314,
+      "endMs": 26654
+    },
+    {
+      "index": 56,
+      "text": "derivatives",
+      "startMs": 26668,
+      "endMs": 27334
+    },
+    {
+      "index": 57,
+      "text": "then",
+      "startMs": 27673,
+      "endMs": 27890
+    },
+    {
+      "index": 58,
+      "text": "reverse",
+      "startMs": 27904,
+      "endMs": 28352
+    },
+    {
+      "index": 59,
+      "text": "topological",
+      "startMs": 28366,
+      "endMs": 29195
+    },
+    {
+      "index": 60,
+      "text": "order",
+      "startMs": 29222,
+      "endMs": 29616
+    },
+    {
+      "index": 61,
+      "text": "then",
+      "startMs": 29997,
+      "endMs": 30201
+    },
+    {
+      "index": 62,
+      "text": "gradient",
+      "startMs": 30214,
+      "endMs": 30812
+    },
+    {
+      "index": 63,
+      "text": "accumulation",
+      "startMs": 30825,
+      "endMs": 31681
+    },
+    {
+      "index": 64,
+      "text": "then",
+      "startMs": 32089,
+      "endMs": 32293
+    },
+    {
+      "index": 65,
+      "text": "parameter",
+      "startMs": 32306,
+      "endMs": 32931
+    },
+    {
+      "index": 66,
+      "text": "update",
+      "startMs": 32945,
+      "endMs": 33502
+    },
+    {
+      "index": 67,
+      "text": "Each",
+      "startMs": 33900,
+      "endMs": 34226
+    },
+    {
+      "index": 68,
+      "text": "stage",
+      "startMs": 34240,
+      "endMs": 34716
+    },
+    {
+      "index": 69,
+      "text": "leaves",
+      "startMs": 34729,
+      "endMs": 35028
+    },
+    {
+      "index": 70,
+      "text": "an",
+      "startMs": 35042,
+      "endMs": 35137
+    },
+    {
+      "index": 71,
+      "text": "invariant",
+      "startMs": 35150,
+      "endMs": 35761
+    },
+    {
+      "index": 72,
+      "text": "you",
+      "startMs": 35775,
+      "endMs": 35870
+    },
+    {
+      "index": 73,
+      "text": "can",
+      "startMs": 35884,
+      "endMs": 36033
+    },
+    {
+      "index": 74,
+      "text": "test",
+      "startMs": 36047,
+      "endMs": 36577
+    },
+    {
+      "index": 75,
+      "text": "When",
+      "startMs": 36971,
+      "endMs": 37175
+    },
+    {
+      "index": 76,
+      "text": "the",
+      "startMs": 37188,
+      "endMs": 37256
+    },
+    {
+      "index": 77,
+      "text": "output",
+      "startMs": 37270,
+      "endMs": 37664
+    },
+    {
+      "index": 78,
+      "text": "is",
+      "startMs": 37678,
+      "endMs": 37814
+    },
+    {
+      "index": 79,
+      "text": "wrong",
+      "startMs": 37827,
+      "endMs": 38248
+    },
+    {
+      "index": 80,
+      "text": "inspect",
+      "startMs": 38656,
+      "endMs": 39159
+    },
+    {
+      "index": 81,
+      "text": "the",
+      "startMs": 39172,
+      "endMs": 39308
+    },
+    {
+      "index": 82,
+      "text": "first",
+      "startMs": 39322,
+      "endMs": 39811
+    },
+    {
+      "index": 83,
+      "text": "broken",
+      "startMs": 39824,
+      "endMs": 40164
+    },
+    {
+      "index": 84,
+      "text": "invariant",
+      "startMs": 40178,
+      "endMs": 40871
+    },
+    {
+      "index": 85,
+      "text": "instead",
+      "startMs": 40898,
+      "endMs": 41414
+    },
+    {
+      "index": 86,
+      "text": "of",
+      "startMs": 41428,
+      "endMs": 41523
+    },
+    {
+      "index": 87,
+      "text": "guessing",
+      "startMs": 41536,
+      "endMs": 41930
+    },
+    {
+      "index": 88,
+      "text": "at",
+      "startMs": 41944,
+      "endMs": 42026
+    },
+    {
+      "index": 89,
+      "text": "the",
+      "startMs": 42039,
+      "endMs": 42134
+    },
+    {
+      "index": 90,
+      "text": "whole",
+      "startMs": 42148,
+      "endMs": 42406
+    },
+    {
+      "index": 91,
+      "text": "model",
+      "startMs": 42419,
+      "endMs": 42935
+    },
+    {
+      "index": 92,
+      "text": "A",
+      "startMs": 43790,
+      "endMs": 43980
+    },
+    {
+      "index": 93,
+      "text": "gradient",
+      "startMs": 43994,
+      "endMs": 44483
+    },
+    {
+      "index": 94,
+      "text": "answers",
+      "startMs": 44510,
+      "endMs": 44999
+    },
+    {
+      "index": 95,
+      "text": "a",
+      "startMs": 45094,
+      "endMs": 45148
+    },
+    {
+      "index": 96,
+      "text": "local",
+      "startMs": 45162,
+      "endMs": 45651
+    },
+    {
+      "index": 97,
+      "text": "counterfactual",
+      "startMs": 45665,
+      "endMs": 46657
+    },
+    {
+      "index": 98,
+      "text": "For",
+      "startMs": 47055,
+      "endMs": 47272
+    },
+    {
+      "index": 99,
+      "text": "a",
+      "startMs": 47286,
+      "endMs": 47354
+    },
+    {
+      "index": 100,
+      "text": "scalar",
+      "startMs": 47368,
+      "endMs": 47871
+    },
+    {
+      "index": 101,
+      "text": "output",
+      "startMs": 47884,
+      "endMs": 48373
+    },
+    {
+      "index": 102,
+      "text": "each",
+      "startMs": 48944,
+      "endMs": 49202
+    },
+    {
+      "index": 103,
+      "text": "parameter",
+      "startMs": 49216,
+      "endMs": 49827
+    },
+    {
+      "index": 104,
+      "text": "gradient",
+      "startMs": 49841,
+      "endMs": 50398
+    },
+    {
+      "index": 105,
+      "text": "measures",
+      "startMs": 50425,
+      "endMs": 50941
+    },
+    {
+      "index": 106,
+      "text": "the",
+      "startMs": 50955,
+      "endMs": 51077
+    },
+    {
+      "index": 107,
+      "text": "first",
+      "startMs": 51091,
+      "endMs": 51471
+    },
+    {
+      "index": 108,
+      "text": "order",
+      "startMs": 51471,
+      "endMs": 51852
+    },
+    {
+      "index": 109,
+      "text": "change",
+      "startMs": 51865,
+      "endMs": 52313
+    },
+    {
+      "index": 110,
+      "text": "in",
+      "startMs": 52327,
+      "endMs": 52422
+    },
+    {
+      "index": 111,
+      "text": "that",
+      "startMs": 52436,
+      "endMs": 52613
+    },
+    {
+      "index": 112,
+      "text": "output",
+      "startMs": 52626,
+      "endMs": 53088
+    },
+    {
+      "index": 113,
+      "text": "for",
+      "startMs": 53101,
+      "endMs": 53264
+    },
+    {
+      "index": 114,
+      "text": "a",
+      "startMs": 53278,
+      "endMs": 53346
+    },
+    {
+      "index": 115,
+      "text": "tiny",
+      "startMs": 53360,
+      "endMs": 53849
+    },
+    {
+      "index": 116,
+      "text": "change",
+      "startMs": 53862,
+      "endMs": 54324
+    },
+    {
+      "index": 117,
+      "text": "in",
+      "startMs": 54338,
+      "endMs": 54433
+    },
+    {
+      "index": 118,
+      "text": "the",
+      "startMs": 54447,
+      "endMs": 54542
+    },
+    {
+      "index": 119,
+      "text": "parameter",
+      "startMs": 54555,
+      "endMs": 55248
+    },
+    {
+      "index": 120,
+      "text": "Backpropagation",
+      "startMs": 55642,
+      "endMs": 56851
+    },
+    {
+      "index": 121,
+      "text": "reuses",
+      "startMs": 56879,
+      "endMs": 57463
+    },
+    {
+      "index": 122,
+      "text": "local",
+      "startMs": 57476,
+      "endMs": 57884
+    },
+    {
+      "index": 123,
+      "text": "derivatives",
+      "startMs": 57898,
+      "endMs": 58537
+    },
+    {
+      "index": 124,
+      "text": "so",
+      "startMs": 58604,
+      "endMs": 58753
+    },
+    {
+      "index": 125,
+      "text": "the",
+      "startMs": 58767,
+      "endMs": 58889
+    },
+    {
+      "index": 126,
+      "text": "same",
+      "startMs": 58903,
+      "endMs": 59283
+    },
+    {
+      "index": 127,
+      "text": "question",
+      "startMs": 59297,
+      "endMs": 59868
+    },
+    {
+      "index": 128,
+      "text": "can",
+      "startMs": 59881,
+      "endMs": 60071
+    },
+    {
+      "index": 129,
+      "text": "be",
+      "startMs": 60085,
+      "endMs": 60234
+    },
+    {
+      "index": 130,
+      "text": "answered",
+      "startMs": 60248,
+      "endMs": 60751
+    },
+    {
+      "index": 131,
+      "text": "for",
+      "startMs": 60764,
+      "endMs": 60981
+    },
+    {
+      "index": 132,
+      "text": "every",
+      "startMs": 61104,
+      "endMs": 61430
+    },
+    {
+      "index": 133,
+      "text": "upstream",
+      "startMs": 61444,
+      "endMs": 62001
+    },
+    {
+      "index": 134,
+      "text": "value",
+      "startMs": 62014,
+      "endMs": 62381
+    },
+    {
+      "index": 135,
+      "text": "efficiently",
+      "startMs": 62395,
+      "endMs": 63115
+    },
+    {
+      "index": 136,
+      "text": "The",
+      "startMs": 63509,
+      "endMs": 63686
+    },
+    {
+      "index": 137,
+      "text": "graph",
+      "startMs": 63699,
+      "endMs": 64188
+    },
+    {
+      "index": 138,
+      "text": "is",
+      "startMs": 64283,
+      "endMs": 64378
+    },
+    {
+      "index": 139,
+      "text": "the",
+      "startMs": 64392,
+      "endMs": 64501
+    },
+    {
+      "index": 140,
+      "text": "memory",
+      "startMs": 64514,
+      "endMs": 65139
+    },
+    {
+      "index": 141,
+      "text": "of",
+      "startMs": 65153,
+      "endMs": 65262
+    },
+    {
+      "index": 142,
+      "text": "the",
+      "startMs": 65275,
+      "endMs": 65370
+    },
+    {
+      "index": 143,
+      "text": "forward",
+      "startMs": 65384,
+      "endMs": 65887
+    },
+    {
+      "index": 144,
+      "text": "pass",
+      "startMs": 65900,
+      "endMs": 66430
+    },
+    {
+      "index": 145,
+      "text": "Each",
+      "startMs": 66824,
+      "endMs": 67136
+    },
+    {
+      "index": 146,
+      "text": "Value",
+      "startMs": 67150,
+      "endMs": 67585
+    },
+    {
+      "index": 147,
+      "text": "stores",
+      "startMs": 67599,
+      "endMs": 68061
+    },
+    {
+      "index": 148,
+      "text": "its",
+      "startMs": 68074,
+      "endMs": 68251
+    },
+    {
+      "index": 149,
+      "text": "data",
+      "startMs": 68264,
+      "endMs": 68699
+    },
+    {
+      "index": 150,
+      "text": "parents",
+      "startMs": 69066,
+      "endMs": 69677
+    },
+    {
+      "index": 151,
+      "text": "operation",
+      "startMs": 69732,
+      "endMs": 70574
+    },
+    {
+      "index": 152,
+      "text": "gradient",
+      "startMs": 70697,
+      "endMs": 71349
+    },
+    {
+      "index": 153,
+      "text": "and",
+      "startMs": 71444,
+      "endMs": 71689
+    },
+    {
+      "index": 154,
+      "text": "a",
+      "startMs": 71743,
+      "endMs": 71797
+    },
+    {
+      "index": 155,
+      "text": "local",
+      "startMs": 71811,
+      "endMs": 72259
+    },
+    {
+      "index": 156,
+      "text": "backward",
+      "startMs": 72273,
+      "endMs": 72749
+    },
+    {
+      "index": 157,
+      "text": "rule",
+      "startMs": 72762,
+      "endMs": 73183
+    },
+    {
+      "index": 158,
+      "text": "A",
+      "startMs": 73577,
+      "endMs": 73781
+    },
+    {
+      "index": 159,
+      "text": "topological",
+      "startMs": 73794,
+      "endMs": 74704
+    },
+    {
+      "index": 160,
+      "text": "ordering",
+      "startMs": 74718,
+      "endMs": 75098
+    },
+    {
+      "index": 161,
+      "text": "guarantees",
+      "startMs": 75112,
+      "endMs": 75900
+    },
+    {
+      "index": 162,
+      "text": "that",
+      "startMs": 75928,
+      "endMs": 76077
+    },
+    {
+      "index": 163,
+      "text": "a",
+      "startMs": 76091,
+      "endMs": 76132
+    },
+    {
+      "index": 164,
+      "text": "node",
+      "startMs": 76145,
+      "endMs": 76539
+    },
+    {
+      "index": 165,
+      "text": "receives",
+      "startMs": 76552,
+      "endMs": 77068
+    },
+    {
+      "index": 166,
+      "text": "downstream",
+      "startMs": 77082,
+      "endMs": 77734
+    },
+    {
+      "index": 167,
+      "text": "gradient",
+      "startMs": 77748,
+      "endMs": 78251
+    },
+    {
+      "index": 168,
+      "text": "contributions",
+      "startMs": 78264,
+      "endMs": 79188
+    },
+    {
+      "index": 169,
+      "text": "before",
+      "startMs": 79229,
+      "endMs": 79623
+    },
+    {
+      "index": 170,
+      "text": "it",
+      "startMs": 79637,
+      "endMs": 79786
+    },
+    {
+      "index": 171,
+      "text": "sends",
+      "startMs": 79841,
+      "endMs": 80153
+    },
+    {
+      "index": 172,
+      "text": "its",
+      "startMs": 80167,
+      "endMs": 80316
+    },
+    {
+      "index": 173,
+      "text": "own",
+      "startMs": 80425,
+      "endMs": 80656
+    },
+    {
+      "index": 174,
+      "text": "contribution",
+      "startMs": 80669,
+      "endMs": 81525
+    },
+    {
+      "index": 175,
+      "text": "to",
+      "startMs": 81539,
+      "endMs": 81661
+    },
+    {
+      "index": 176,
+      "text": "its",
+      "startMs": 81675,
+      "endMs": 81838
+    },
+    {
+      "index": 177,
+      "text": "parents",
+      "startMs": 81851,
+      "endMs": 82517
+    },
+    {
+      "index": 178,
+      "text": "Accumulation",
+      "startMs": 83390,
+      "endMs": 84314
+    },
+    {
+      "index": 179,
+      "text": "is",
+      "startMs": 84355,
+      "endMs": 84518
+    },
+    {
+      "index": 180,
+      "text": "not",
+      "startMs": 84531,
+      "endMs": 84803
+    },
+    {
+      "index": 181,
+      "text": "optional",
+      "startMs": 84817,
+      "endMs": 85415
+    },
+    {
+      "index": 182,
+      "text": "When",
+      "startMs": 85813,
+      "endMs": 86112
+    },
+    {
+      "index": 183,
+      "text": "one",
+      "startMs": 86125,
+      "endMs": 86342
+    },
+    {
+      "index": 184,
+      "text": "value",
+      "startMs": 86356,
+      "endMs": 86791
+    },
+    {
+      "index": 185,
+      "text": "influences",
+      "startMs": 86805,
+      "endMs": 87539
+    },
+    {
+      "index": 186,
+      "text": "the",
+      "startMs": 87552,
+      "endMs": 87661
+    },
+    {
+      "index": 187,
+      "text": "output",
+      "startMs": 87715,
+      "endMs": 88191
+    },
+    {
+      "index": 188,
+      "text": "along",
+      "startMs": 88258,
+      "endMs": 88652
+    },
+    {
+      "index": 189,
+      "text": "multiple",
+      "startMs": 88666,
+      "endMs": 89223
+    },
+    {
+      "index": 190,
+      "text": "paths",
+      "startMs": 89237,
+      "endMs": 89848
+    },
+    {
+      "index": 191,
+      "text": "those",
+      "startMs": 90242,
+      "endMs": 90527
+    },
+    {
+      "index": 192,
+      "text": "path",
+      "startMs": 90541,
+      "endMs": 90921
+    },
+    {
+      "index": 193,
+      "text": "contributions",
+      "startMs": 90935,
+      "endMs": 91859
+    },
+    {
+      "index": 194,
+      "text": "add",
+      "startMs": 91873,
+      "endMs": 92240
+    },
+    {
+      "index": 195,
+      "text": "Assignment",
+      "startMs": 92633,
+      "endMs": 93340
+    },
+    {
+      "index": 196,
+      "text": "silently",
+      "startMs": 93354,
+      "endMs": 93897
+    },
+    {
+      "index": 197,
+      "text": "loses",
+      "startMs": 93911,
+      "endMs": 94291
+    },
+    {
+      "index": 198,
+      "text": "paths",
+      "startMs": 94305,
+      "endMs": 94848
+    },
+    {
+      "index": 199,
+      "text": "plus",
+      "startMs": 95174,
+      "endMs": 95473
+    },
+    {
+      "index": 200,
+      "text": "equals",
+      "startMs": 95555,
+      "endMs": 96058
+    },
+    {
+      "index": 201,
+      "text": "is",
+      "startMs": 96152,
+      "endMs": 96301
+    },
+    {
+      "index": 202,
+      "text": "the",
+      "startMs": 96316,
+      "endMs": 96411
+    },
+    {
+      "index": 203,
+      "text": "essential",
+      "startMs": 96424,
+      "endMs": 97090
+    },
+    {
+      "index": 204,
+      "text": "behavior",
+      "startMs": 97104,
+      "endMs": 97797
+    },
+    {
+      "index": 205,
+      "text": "PyTorch",
+      "startMs": 98191,
+      "endMs": 98830
+    },
+    {
+      "index": 206,
+      "text": "follows",
+      "startMs": 98843,
+      "endMs": 99291
+    },
+    {
+      "index": 207,
+      "text": "the",
+      "startMs": 99305,
+      "endMs": 99427
+    },
+    {
+      "index": 208,
+      "text": "same",
+      "startMs": 99441,
+      "endMs": 99876
+    },
+    {
+      "index": 209,
+      "text": "accumulation",
+      "startMs": 99889,
+      "endMs": 100650
+    },
+    {
+      "index": 210,
+      "text": "idea",
+      "startMs": 100663,
+      "endMs": 101166
+    },
+    {
+      "index": 211,
+      "text": "which",
+      "startMs": 101506,
+      "endMs": 101764
+    },
+    {
+      "index": 212,
+      "text": "is",
+      "startMs": 101778,
+      "endMs": 101900
+    },
+    {
+      "index": 213,
+      "text": "why",
+      "startMs": 101913,
+      "endMs": 102090
+    },
+    {
+      "index": 214,
+      "text": "training",
+      "startMs": 102104,
+      "endMs": 102647
+    },
+    {
+      "index": 215,
+      "text": "loops",
+      "startMs": 102661,
+      "endMs": 103014
+    },
+    {
+      "index": 216,
+      "text": "clear",
+      "startMs": 103028,
+      "endMs": 103381
+    },
+    {
+      "index": 217,
+      "text": "gradients",
+      "startMs": 103394,
+      "endMs": 103965
+    },
+    {
+      "index": 218,
+      "text": "between",
+      "startMs": 103979,
+      "endMs": 104414
+    },
+    {
+      "index": 219,
+      "text": "steps",
+      "startMs": 104427,
+      "endMs": 104984
+    },
+    {
+      "index": 220,
+      "text": "Type",
+      "startMs": 105378,
+      "endMs": 105704
+    },
+    {
+      "index": 221,
+      "text": "the",
+      "startMs": 105718,
+      "endMs": 105827
+    },
+    {
+      "index": 222,
+      "text": "small",
+      "startMs": 105840,
+      "endMs": 106207
+    },
+    {
+      "index": 223,
+      "text": "version",
+      "startMs": 106220,
+      "endMs": 106532
+    },
+    {
+      "index": 224,
+      "text": "yourself",
+      "startMs": 106547,
+      "endMs": 107172
+    },
+    {
+      "index": 225,
+      "text": "Print",
+      "startMs": 107566,
+      "endMs": 107960
+    },
+    {
+      "index": 226,
+      "text": "every",
+      "startMs": 108082,
+      "endMs": 108354
+    },
+    {
+      "index": 227,
+      "text": "important",
+      "startMs": 108367,
+      "endMs": 108870
+    },
+    {
+      "index": 228,
+      "text": "tensor",
+      "startMs": 108883,
+      "endMs": 109250
+    },
+    {
+      "index": 229,
+      "text": "shape",
+      "startMs": 109264,
+      "endMs": 109658
+    },
+    {
+      "index": 230,
+      "text": "compare",
+      "startMs": 110079,
+      "endMs": 110541
+    },
+    {
+      "index": 231,
+      "text": "one",
+      "startMs": 110555,
+      "endMs": 110813
+    },
+    {
+      "index": 232,
+      "text": "result",
+      "startMs": 110826,
+      "endMs": 111247
+    },
+    {
+      "index": 233,
+      "text": "with",
+      "startMs": 111261,
+      "endMs": 111410
+    },
+    {
+      "index": 234,
+      "text": "a",
+      "startMs": 111424,
+      "endMs": 111492
+    },
+    {
+      "index": 235,
+      "text": "simpler",
+      "startMs": 111506,
+      "endMs": 112009
+    },
+    {
+      "index": 236,
+      "text": "reference",
+      "startMs": 112022,
+      "endMs": 112552
+    },
+    {
+      "index": 237,
+      "text": "and",
+      "startMs": 112769,
+      "endMs": 112959
+    },
+    {
+      "index": 238,
+      "text": "refuse",
+      "startMs": 112973,
+      "endMs": 113530
+    },
+    {
+      "index": 239,
+      "text": "to",
+      "startMs": 113544,
+      "endMs": 113639
+    },
+    {
+      "index": 240,
+      "text": "scale",
+      "startMs": 113652,
+      "endMs": 114073
+    },
+    {
+      "index": 241,
+      "text": "a",
+      "startMs": 114087,
+      "endMs": 114141
+    },
+    {
+      "index": 242,
+      "text": "model",
+      "startMs": 114155,
+      "endMs": 114617
+    },
+    {
+      "index": 243,
+      "text": "that",
+      "startMs": 114631,
+      "endMs": 114808
+    },
+    {
+      "index": 244,
+      "text": "cannot",
+      "startMs": 114821,
+      "endMs": 115297
+    },
+    {
+      "index": 245,
+      "text": "pass",
+      "startMs": 115310,
+      "endMs": 115663
+    },
+    {
+      "index": 246,
+      "text": "a",
+      "startMs": 115677,
+      "endMs": 115745
+    },
+    {
+      "index": 247,
+      "text": "tiny",
+      "startMs": 115758,
+      "endMs": 116220
+    },
+    {
+      "index": 248,
+      "text": "controlled",
+      "startMs": 116234,
+      "endMs": 116750
+    },
+    {
+      "index": 249,
+      "text": "test",
+      "startMs": 116778,
+      "endMs": 117308
+    },
+    {
+      "index": 250,
+      "text": "Build",
+      "startMs": 118166,
+      "endMs": 118506
+    },
+    {
+      "index": 251,
+      "text": "in",
+      "startMs": 118519,
+      "endMs": 118587
+    },
+    {
+      "index": 252,
+      "text": "this",
+      "startMs": 118601,
+      "endMs": 118764
+    },
+    {
+      "index": 253,
+      "text": "order",
+      "startMs": 118777,
+      "endMs": 119225
+    },
+    {
+      "index": 254,
+      "text": "First",
+      "startMs": 119624,
+      "endMs": 120195
+    },
+    {
+      "index": 255,
+      "text": "Implement",
+      "startMs": 120480,
+      "endMs": 120969
+    },
+    {
+      "index": 256,
+      "text": "tanh",
+      "startMs": 122804,
+      "endMs": 123361
+    },
+    {
+      "index": 257,
+      "text": "exp",
+      "startMs": 123795,
+      "endMs": 124461
+    },
+    {
+      "index": 258,
+      "text": "pow",
+      "startMs": 124814,
+      "endMs": 125330
+    },
+    {
+      "index": 259,
+      "text": "and",
+      "startMs": 125385,
+      "endMs": 125643
+    },
+    {
+      "index": 260,
+      "text": "a",
+      "startMs": 125657,
+      "endMs": 125725
+    },
+    {
+      "index": 261,
+      "text": "backward",
+      "startMs": 125738,
+      "endMs": 126377
+    },
+    {
+      "index": 262,
+      "text": "topological",
+      "startMs": 126744,
+      "endMs": 127532
+    },
+    {
+      "index": 263,
+      "text": "traversal",
+      "startMs": 127545,
+      "endMs": 128279
+    },
+    {
+      "index": 264,
+      "text": "Next",
+      "startMs": 128673,
+      "endMs": 129230
+    },
+    {
+      "index": 265,
+      "text": "Check",
+      "startMs": 129461,
+      "endMs": 129746
+    },
+    {
+      "index": 266,
+      "text": "each",
+      "startMs": 129842,
+      "endMs": 130100
+    },
+    {
+      "index": 267,
+      "text": "derivative",
+      "startMs": 130113,
+      "endMs": 130670
+    },
+    {
+      "index": 268,
+      "text": "against",
+      "startMs": 130698,
+      "endMs": 131065
+    },
+    {
+      "index": 269,
+      "text": "a",
+      "startMs": 131078,
+      "endMs": 131146
+    },
+    {
+      "index": 270,
+      "text": "finite",
+      "startMs": 131159,
+      "endMs": 131661
+    },
+    {
+      "index": 271,
+      "text": "difference",
+      "startMs": 131661,
+      "endMs": 132164
+    },
+    {
+      "index": 272,
+      "text": "estimate",
+      "startMs": 132192,
+      "endMs": 132776
+    },
+    {
+      "index": 273,
+      "text": "Then",
+      "startMs": 133170,
+      "endMs": 133618
+    },
+    {
+      "index": 274,
+      "text": "Add",
+      "startMs": 133850,
+      "endMs": 134040
+    },
+    {
+      "index": 275,
+      "text": "Neuron",
+      "startMs": 134054,
+      "endMs": 134597
+    },
+    {
+      "index": 276,
+      "text": "Layer",
+      "startMs": 134950,
+      "endMs": 135493
+    },
+    {
+      "index": 277,
+      "text": "and",
+      "startMs": 135548,
+      "endMs": 135779
+    },
+    {
+      "index": 278,
+      "text": "M",
+      "startMs": 135969,
+      "endMs": 136227
+    },
+    {
+      "index": 279,
+      "text": "L",
+      "startMs": 136336,
+      "endMs": 136540
+    },
+    {
+      "index": 280,
+      "text": "P",
+      "startMs": 136554,
+      "endMs": 136717
+    },
+    {
+      "index": 281,
+      "text": "modules",
+      "startMs": 136730,
+      "endMs": 137369
+    },
+    {
+      "index": 282,
+      "text": "with",
+      "startMs": 137382,
+      "endMs": 137531
+    },
+    {
+      "index": 283,
+      "text": "a",
+      "startMs": 137545,
+      "endMs": 137613
+    },
+    {
+      "index": 284,
+      "text": "parameters",
+      "startMs": 137627,
+      "endMs": 138510
+    },
+    {
+      "index": 285,
+      "text": "method",
+      "startMs": 138578,
+      "endMs": 139162
+    },
+    {
+      "index": 286,
+      "text": "Stop",
+      "startMs": 139556,
+      "endMs": 140072
+    },
+    {
+      "index": 287,
+      "text": "and",
+      "startMs": 140140,
+      "endMs": 140317
+    },
+    {
+      "index": 288,
+      "text": "debug",
+      "startMs": 140331,
+      "endMs": 140888
+    },
+    {
+      "index": 289,
+      "text": "if",
+      "startMs": 140996,
+      "endMs": 141091
+    },
+    {
+      "index": 290,
+      "text": "you",
+      "startMs": 141105,
+      "endMs": 141227
+    },
+    {
+      "index": 291,
+      "text": "see",
+      "startMs": 141241,
+      "endMs": 141513
+    },
+    {
+      "index": 292,
+      "text": "Overwriting",
+      "startMs": 141540,
+      "endMs": 142165
+    },
+    {
+      "index": 293,
+      "text": "gradients",
+      "startMs": 142178,
+      "endMs": 142708
+    },
+    {
+      "index": 294,
+      "text": "instead",
+      "startMs": 142722,
+      "endMs": 143184
+    },
+    {
+      "index": 295,
+      "text": "of",
+      "startMs": 143198,
+      "endMs": 143266
+    },
+    {
+      "index": 296,
+      "text": "accumulating",
+      "startMs": 143279,
+      "endMs": 144162
+    },
+    {
+      "index": 297,
+      "text": "or",
+      "startMs": 144284,
+      "endMs": 144583
+    },
+    {
+      "index": 298,
+      "text": "Updating",
+      "startMs": 144597,
+      "endMs": 145059
+    },
+    {
+      "index": 299,
+      "text": "parameters",
+      "startMs": 145073,
+      "endMs": 145807
+    },
+    {
+      "index": 300,
+      "text": "before",
+      "startMs": 145820,
+      "endMs": 146282
+    },
+    {
+      "index": 301,
+      "text": "every",
+      "startMs": 146350,
+      "endMs": 146635
+    },
+    {
+      "index": 302,
+      "text": "gradient",
+      "startMs": 146649,
+      "endMs": 147192
+    },
+    {
+      "index": 303,
+      "text": "is",
+      "startMs": 147233,
+      "endMs": 147355
+    },
+    {
+      "index": 304,
+      "text": "complete",
+      "startMs": 147369,
+      "endMs": 147980
+    },
+    {
+      "index": 305,
+      "text": "You",
+      "startMs": 148374,
+      "endMs": 148578
+    },
+    {
+      "index": 306,
+      "text": "pass",
+      "startMs": 148592,
+      "endMs": 148972
+    },
+    {
+      "index": 307,
+      "text": "this",
+      "startMs": 148986,
+      "endMs": 149190
+    },
+    {
+      "index": 308,
+      "text": "lesson",
+      "startMs": 149203,
+      "endMs": 149679
+    },
+    {
+      "index": 309,
+      "text": "when",
+      "startMs": 149692,
+      "endMs": 149828
+    },
+    {
+      "index": 310,
+      "text": "you",
+      "startMs": 149842,
+      "endMs": 149951
+    },
+    {
+      "index": 311,
+      "text": "can",
+      "startMs": 149964,
+      "endMs": 150113
+    },
+    {
+      "index": 312,
+      "text": "represent",
+      "startMs": 150127,
+      "endMs": 150657
+    },
+    {
+      "index": 313,
+      "text": "a",
+      "startMs": 150670,
+      "endMs": 150724
+    },
+    {
+      "index": 314,
+      "text": "computation",
+      "startMs": 150738,
+      "endMs": 151798
+    },
+    {
+      "index": 315,
+      "text": "as",
+      "startMs": 151812,
+      "endMs": 151948
+    },
+    {
+      "index": 316,
+      "text": "a",
+      "startMs": 151961,
+      "endMs": 152043
+    },
+    {
+      "index": 317,
+      "text": "directed",
+      "startMs": 152056,
+      "endMs": 152586
+    },
+    {
+      "index": 318,
+      "text": "acyclic",
+      "startMs": 152613,
+      "endMs": 153265
+    },
+    {
+      "index": 319,
+      "text": "graph",
+      "startMs": 153279,
+      "endMs": 153727
+    },
+    {
+      "index": 320,
+      "text": "and",
+      "startMs": 154162,
+      "endMs": 154325
+    },
+    {
+      "index": 321,
+      "text": "explain",
+      "startMs": 154339,
+      "endMs": 154896
+    },
+    {
+      "index": 322,
+      "text": "why",
+      "startMs": 154909,
+      "endMs": 155072
+    },
+    {
+      "index": 323,
+      "text": "it",
+      "startMs": 155086,
+      "endMs": 155181
+    },
+    {
+      "index": 324,
+      "text": "works",
+      "startMs": 155195,
+      "endMs": 155725
+    }
+  ]
+}

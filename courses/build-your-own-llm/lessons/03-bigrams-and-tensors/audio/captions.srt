@@ -1,0 +1,259 @@
+1
+00:00:00,350 --> 00:00:02,388
+This lesson is Turn text into
+
+2
+00:00:02,402 --> 00:00:03,937
+a probabilistic machine
+
+3
+00:00:04,335 --> 00:00:06,645
+Build the smallest complete language model
+
+4
+00:00:06,659 --> 00:00:09,078
+twice first with counts then with
+
+5
+00:00:09,104 --> 00:00:10,721
+a one layer neural network
+
+6
+00:00:11,115 --> 00:00:12,936
+Your finish line is concrete
+
+7
+00:00:13,357 --> 00:00:15,830
+Construct training pairs for next token
+
+8
+00:00:15,843 --> 00:00:18,113
+prediction We will build toward that
+
+9
+00:00:18,126 --> 00:00:20,749
+result instead of memorizing a diagram
+
+10
+00:00:21,614 --> 00:00:23,163
+Keep one pipeline in view
+
+11
+00:00:23,584 --> 00:00:26,111
+token pairs then count or score
+
+12
+00:00:26,125 --> 00:00:29,073
+matrix then softmax probabilities
+
+13
+00:00:29,454 --> 00:00:31,261
+then negative log likelihood
+
+14
+00:00:31,628 --> 00:00:33,381
+then categorical sampling
+
+15
+00:00:33,779 --> 00:00:35,749
+Each stage leaves an invariant you
+
+16
+00:00:35,762 --> 00:00:36,455
+can test
+
+17
+00:00:36,849 --> 00:00:38,126
+When the output is wrong
+
+18
+00:00:38,534 --> 00:00:41,292
+inspect the first broken invariant instead
+
+19
+00:00:41,306 --> 00:00:42,814
+of guessing at the whole model
+
+20
+00:00:43,670 --> 00:00:46,265
+Language modeling is conditional prediction
+
+21
+00:00:46,663 --> 00:00:49,164
+Given a context the model returns
+
+22
+00:00:49,177 --> 00:00:51,473
+a distribution over the next token
+
+23
+00:00:51,867 --> 00:00:54,490
+A bigram uses one previous character
+
+24
+00:00:54,952 --> 00:00:55,971
+the same train
+
+25
+00:00:56,487 --> 00:00:59,245
+evaluate sample loop survives when the
+
+26
+00:00:59,259 --> 00:01:01,963
+context and network become much larger
+
+27
+00:01:02,356 --> 00:01:04,381
+Counts and a linear neural model
+
+28
+00:01:04,394 --> 00:01:06,215
+meet at the same interface
+
+29
+00:01:06,609 --> 00:01:09,435
+The count model normalizes observed transition
+
+30
+00:01:09,449 --> 00:01:12,071
+counts The neural version indexes a
+
+31
+00:01:12,085 --> 00:01:12,900
+row of weights
+
+32
+00:01:13,267 --> 00:01:16,324
+interprets it as logits applies softmax
+
+33
+00:01:16,365 --> 00:01:19,177
+and optimizes negative log likelihood
+
+34
+00:01:19,571 --> 00:01:23,552
+Their parameterization differs their probabilistic contract
+
+35
+00:01:23,634 --> 00:01:24,503
+is the same
+
+36
+00:01:25,382 --> 00:01:26,958
+Tensor shape is part of the
+
+37
+00:01:26,972 --> 00:01:30,930
+program Batch time and vocabulary axes
+
+38
+00:01:30,943 --> 00:01:31,772
+carry meaning
+
+39
+00:01:32,166 --> 00:01:34,489
+Broadcasting is useful only when the
+
+40
+00:01:34,503 --> 00:01:36,433
+aligned dimensions mean what you think
+
+41
+00:01:36,446 --> 00:01:37,003
+they mean
+
+42
+00:01:37,397 --> 00:01:40,536
+Write shapes beside every intermediate until
+
+43
+00:01:40,549 --> 00:01:41,623
+you can predict them
+
+44
+00:01:42,017 --> 00:01:43,810
+Type the small version yourself
+
+45
+00:01:44,204 --> 00:01:46,297
+Print every important tensor shape
+
+46
+00:01:46,718 --> 00:01:48,647
+compare one result with a simpler
+
+47
+00:01:48,661 --> 00:01:50,780
+reference and refuse to scale a
+
+48
+00:01:50,794 --> 00:01:52,859
+model that cannot pass a tiny
+
+49
+00:01:52,873 --> 00:01:53,946
+controlled test
+
+50
+00:01:54,806 --> 00:01:55,865
+Build in this order
+
+51
+00:01:56,264 --> 00:01:58,887
+First Train count based bigram and
+
+52
+00:01:58,900 --> 00:02:01,183
+trigram models on the same split
+
+53
+00:02:01,577 --> 00:02:04,621
+Next Implement row normalization once with
+
+54
+00:02:04,634 --> 00:02:07,079
+loops and once with broadcasting
+
+55
+00:02:07,473 --> 00:02:10,436
+Then Replace explicit one hot vectors
+
+56
+00:02:10,449 --> 00:02:12,160
+with direct weight indexing
+
+57
+00:02:12,555 --> 00:02:14,471
+Stop and debug if you see
+
+58
+00:02:14,484 --> 00:02:17,202
+Normalizing the entire matrix instead of
+
+59
+00:02:17,256 --> 00:02:18,438
+each context row
+
+60
+00:02:18,873 --> 00:02:20,802
+or Taking log of exact zero
+
+61
+00:02:20,816 --> 00:02:22,609
+probabilities without smoothing
+
+62
+00:02:23,003 --> 00:02:24,471
+You pass this lesson when you
+
+63
+00:02:24,484 --> 00:02:26,454
+can construct training pairs for next
+
+64
+00:02:26,454 --> 00:02:27,446
+token prediction
+
+65
+00:02:27,827 --> 00:02:29,416
+and explain why it works

@@ -1,0 +1,5 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="attention-code-title">A Transformer block has two kinds of work</h2><div class="code-layout" data-html-video-id="attention-code"><div class="code-window"><pre><code>q, k, v = x @ Wq, x @ Wk, x @ Wv       # [B,T,H]
+wei = q @ k.transpose(-2, -1) * H**-0.5   # [B,T,T]
+wei = wei.masked_fill(causal_mask == 0, float('-inf'))
+wei = F.softmax(wei, dim=-1)
+out = wei @ v                              # [B,T,H]</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

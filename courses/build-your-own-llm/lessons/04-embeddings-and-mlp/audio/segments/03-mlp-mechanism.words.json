@@ -1,0 +1,399 @@
+{
+  "words": [
+    {
+      "text": "Embeddings",
+      "startMs": 100,
+      "endMs": 752
+    },
+    {
+      "text": "make",
+      "startMs": 766,
+      "endMs": 1011
+    },
+    {
+      "text": "similarity",
+      "startMs": 1024,
+      "endMs": 1676
+    },
+    {
+      "text": "learnable",
+      "startMs": 1690,
+      "endMs": 2301
+    },
+    {
+      "text": "A",
+      "startMs": 2699,
+      "endMs": 2889
+    },
+    {
+      "text": "token",
+      "startMs": 2903,
+      "endMs": 3311
+    },
+    {
+      "text": "id",
+      "startMs": 3324,
+      "endMs": 3759
+    },
+    {
+      "text": "has",
+      "startMs": 3773,
+      "endMs": 4018
+    },
+    {
+      "text": "no",
+      "startMs": 4031,
+      "endMs": 4303
+    },
+    {
+      "text": "geometry",
+      "startMs": 4316,
+      "endMs": 5131
+    },
+    {
+      "text": "An",
+      "startMs": 5526,
+      "endMs": 5743
+    },
+    {
+      "text": "embedding",
+      "startMs": 5757,
+      "endMs": 6233
+    },
+    {
+      "text": "table",
+      "startMs": 6246,
+      "endMs": 6599
+    },
+    {
+      "text": "maps",
+      "startMs": 6612,
+      "endMs": 7033
+    },
+    {
+      "text": "each",
+      "startMs": 7115,
+      "endMs": 7332
+    },
+    {
+      "text": "id",
+      "startMs": 7346,
+      "endMs": 7781
+    },
+    {
+      "text": "to",
+      "startMs": 7795,
+      "endMs": 7972
+    },
+    {
+      "text": "a",
+      "startMs": 7985,
+      "endMs": 8067
+    },
+    {
+      "text": "vector",
+      "startMs": 8080,
+      "endMs": 8569
+    },
+    {
+      "text": "whose",
+      "startMs": 8583,
+      "endMs": 8841
+    },
+    {
+      "text": "coordinates",
+      "startMs": 8854,
+      "endMs": 9533
+    },
+    {
+      "text": "are",
+      "startMs": 9547,
+      "endMs": 9737
+    },
+    {
+      "text": "changed",
+      "startMs": 9751,
+      "endMs": 10362
+    },
+    {
+      "text": "by",
+      "startMs": 10376,
+      "endMs": 10539
+    },
+    {
+      "text": "gradient",
+      "startMs": 10553,
+      "endMs": 11110
+    },
+    {
+      "text": "descent",
+      "startMs": 11123,
+      "endMs": 11680
+    },
+    {
+      "text": "Tokens",
+      "startMs": 12074,
+      "endMs": 12577
+    },
+    {
+      "text": "useful",
+      "startMs": 12591,
+      "endMs": 13067
+    },
+    {
+      "text": "in",
+      "startMs": 13080,
+      "endMs": 13284
+    },
+    {
+      "text": "similar",
+      "startMs": 13297,
+      "endMs": 13732
+    },
+    {
+      "text": "contexts",
+      "startMs": 13746,
+      "endMs": 14480
+    },
+    {
+      "text": "can",
+      "startMs": 14656,
+      "endMs": 14819
+    },
+    {
+      "text": "acquire",
+      "startMs": 14833,
+      "endMs": 15349
+    },
+    {
+      "text": "nearby",
+      "startMs": 15362,
+      "endMs": 15851
+    },
+    {
+      "text": "representations",
+      "startMs": 15865,
+      "endMs": 17033
+    },
+    {
+      "text": "Context",
+      "startMs": 17428,
+      "endMs": 18162
+    },
+    {
+      "text": "is",
+      "startMs": 18202,
+      "endMs": 18324
+    },
+    {
+      "text": "a",
+      "startMs": 18338,
+      "endMs": 18392
+    },
+    {
+      "text": "tensor",
+      "startMs": 18406,
+      "endMs": 18882
+    },
+    {
+      "text": "transformation",
+      "startMs": 18895,
+      "endMs": 19873
+    },
+    {
+      "text": "For",
+      "startMs": 20267,
+      "endMs": 20512
+    },
+    {
+      "text": "context",
+      "startMs": 20526,
+      "endMs": 21097
+    },
+    {
+      "text": "length",
+      "startMs": 21110,
+      "endMs": 21327
+    },
+    {
+      "text": "three",
+      "startMs": 21341,
+      "endMs": 21817
+    },
+    {
+      "text": "and",
+      "startMs": 21830,
+      "endMs": 22047
+    },
+    {
+      "text": "embedding",
+      "startMs": 22061,
+      "endMs": 22537
+    },
+    {
+      "text": "width",
+      "startMs": 22550,
+      "endMs": 22781
+    },
+    {
+      "text": "C",
+      "startMs": 22795,
+      "endMs": 23162
+    },
+    {
+      "text": "lookup",
+      "startMs": 23610,
+      "endMs": 23950
+    },
+    {
+      "text": "produces",
+      "startMs": 23963,
+      "endMs": 24724
+    },
+    {
+      "text": "B",
+      "startMs": 24928,
+      "endMs": 25349
+    },
+    {
+      "text": "3",
+      "startMs": 25593,
+      "endMs": 26041
+    },
+    {
+      "text": "C",
+      "startMs": 26382,
+      "endMs": 26858
+    },
+    {
+      "text": "flattening",
+      "startMs": 27292,
+      "endMs": 27768
+    },
+    {
+      "text": "produces",
+      "startMs": 27781,
+      "endMs": 28528
+    },
+    {
+      "text": "B",
+      "startMs": 28623,
+      "endMs": 29058
+    },
+    {
+      "text": "3C",
+      "startMs": 29343,
+      "endMs": 30117
+    },
+    {
+      "text": "and",
+      "startMs": 30376,
+      "endMs": 30593
+    },
+    {
+      "text": "the",
+      "startMs": 30607,
+      "endMs": 30689
+    },
+    {
+      "text": "output",
+      "startMs": 30716,
+      "endMs": 31096
+    },
+    {
+      "text": "layer",
+      "startMs": 31110,
+      "endMs": 31395
+    },
+    {
+      "text": "returns",
+      "startMs": 31409,
+      "endMs": 32075
+    },
+    {
+      "text": "B",
+      "startMs": 32387,
+      "endMs": 32713
+    },
+    {
+      "text": "vocab",
+      "startMs": 32998,
+      "endMs": 33541
+    },
+    {
+      "text": "Losing",
+      "startMs": 33949,
+      "endMs": 34370
+    },
+    {
+      "text": "track",
+      "startMs": 34384,
+      "endMs": 34751
+    },
+    {
+      "text": "of",
+      "startMs": 34765,
+      "endMs": 34874
+    },
+    {
+      "text": "one",
+      "startMs": 34887,
+      "endMs": 35145
+    },
+    {
+      "text": "axis",
+      "startMs": 35159,
+      "endMs": 35743
+    },
+    {
+      "text": "usually",
+      "startMs": 35933,
+      "endMs": 36341
+    },
+    {
+      "text": "produces",
+      "startMs": 36354,
+      "endMs": 36857
+    },
+    {
+      "text": "a",
+      "startMs": 36871,
+      "endMs": 36925
+    },
+    {
+      "text": "model",
+      "startMs": 36939,
+      "endMs": 37333
+    },
+    {
+      "text": "that",
+      "startMs": 37346,
+      "endMs": 37577
+    },
+    {
+      "text": "runs",
+      "startMs": 37591,
+      "endMs": 37999
+    },
+    {
+      "text": "but",
+      "startMs": 38012,
+      "endMs": 38257
+    },
+    {
+      "text": "means",
+      "startMs": 38270,
+      "endMs": 38569
+    },
+    {
+      "text": "something",
+      "startMs": 38583,
+      "endMs": 38950
+    },
+    {
+      "text": "else",
+      "startMs": 38963,
+      "endMs": 39452
+    }
+  ]
+}

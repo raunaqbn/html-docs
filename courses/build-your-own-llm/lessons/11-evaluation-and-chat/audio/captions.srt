@@ -1,0 +1,283 @@
+1
+00:00:00,350 --> 00:00:03,054
+This lesson is Evaluate honestly add
+
+2
+00:00:03,067 --> 00:00:04,630
+chat behavior deliberately
+
+3
+00:00:05,028 --> 00:00:09,009
+Separate validation loss benchmark behavior sampling
+
+4
+00:00:09,023 --> 00:00:11,129
+choices and post training so the
+
+5
+00:00:11,142 --> 00:00:13,751
+final system’s claims stay precise
+
+6
+00:00:14,145 --> 00:00:16,033
+Your finish line is concrete
+
+7
+00:00:16,468 --> 00:00:18,819
+Choose metrics that match base model
+
+8
+00:00:18,833 --> 00:00:20,504
+and assistant stage claims
+
+9
+00:00:20,898 --> 00:00:22,488
+We will build toward that result
+
+10
+00:00:22,528 --> 00:00:24,675
+instead of memorizing a diagram
+
+11
+00:00:25,550 --> 00:00:27,099
+Keep one pipeline in view
+
+12
+00:00:27,466 --> 00:00:30,753
+validation loss then task evaluation then
+
+13
+00:00:30,767 --> 00:00:31,882
+sampling policy
+
+14
+00:00:32,316 --> 00:00:34,300
+then supervised fine tuning data
+
+15
+00:00:34,667 --> 00:00:35,985
+then chat interface
+
+16
+00:00:36,383 --> 00:00:38,353
+Each stage leaves an invariant you
+
+17
+00:00:38,367 --> 00:00:39,060
+can test
+
+18
+00:00:39,454 --> 00:00:40,731
+When the output is wrong
+
+19
+00:00:41,139 --> 00:00:43,896
+inspect the first broken invariant instead
+
+20
+00:00:43,910 --> 00:00:45,418
+of guessing at the whole model
+
+21
+00:00:46,286 --> 00:00:48,541
+One metric cannot certify the whole
+
+22
+00:00:48,555 --> 00:00:51,902
+system Validation loss measures the model
+
+23
+00:00:51,929 --> 00:00:53,314
+on held out data from a
+
+24
+00:00:53,328 --> 00:00:54,809
+defined distribution
+
+25
+00:00:55,203 --> 00:00:58,600
+Task evaluations probe selected capabilities
+
+26
+00:00:58,994 --> 00:01:02,051
+Human review catches qualitative failure modes
+
+27
+00:01:02,445 --> 00:01:04,863
+Report the dataset tokenizer
+
+28
+00:01:05,271 --> 00:01:06,236
+prompt format
+
+29
+00:01:06,603 --> 00:01:09,822
+decoding settings and uncertainty around every
+
+30
+00:01:09,837 --> 00:01:12,689
+result Sampling is a policy over
+
+31
+00:01:12,703 --> 00:01:13,831
+fixed logits
+
+32
+00:01:14,225 --> 00:01:17,785
+Temperature rescales logits before softmax K
+
+33
+00:01:17,798 --> 00:01:19,578
+best truncates candidates
+
+34
+00:01:19,972 --> 00:01:22,147
+They change diversity and error rate
+
+35
+00:01:22,160 --> 00:01:23,722
+at inference but they do not
+
+36
+00:01:23,736 --> 00:01:25,258
+improve the trained weights
+
+37
+00:01:25,652 --> 00:01:28,165
+Keep decoding settings fixed when comparing
+
+38
+00:01:28,179 --> 00:01:28,981
+checkpoints
+
+39
+00:01:29,846 --> 00:01:32,129
+Chat is a later data curriculum
+
+40
+00:01:32,527 --> 00:01:35,081
+A pretrained model continues documents
+
+41
+00:01:35,475 --> 00:01:38,166
+Supervised fine tuning trains on instruction
+
+42
+00:01:38,600 --> 00:01:41,617
+response or conversation formatted sequences
+
+43
+00:01:42,011 --> 00:01:44,347
+Preference based stages can further shape
+
+44
+00:01:44,361 --> 00:01:47,065
+behavior The nanochat path is an
+
+45
+00:01:47,187 --> 00:01:49,755
+optional full stack continuation after the
+
+46
+00:01:49,769 --> 00:01:51,237
+base model is understood
+
+47
+00:01:51,630 --> 00:01:53,424
+Type the small version yourself
+
+48
+00:01:53,818 --> 00:01:55,910
+Print every important tensor shape
+
+49
+00:01:56,331 --> 00:01:58,261
+compare one result with a simpler
+
+50
+00:01:58,274 --> 00:02:00,393
+reference and refuse to scale a
+
+51
+00:02:00,407 --> 00:02:02,473
+model that cannot pass a tiny
+
+52
+00:02:02,486 --> 00:02:03,560
+controlled test
+
+53
+00:02:04,430 --> 00:02:05,489
+Build in this order
+
+54
+00:02:05,888 --> 00:02:08,537
+First Freeze a validation split and
+
+55
+00:02:08,646 --> 00:02:12,043
+decoding configuration before comparing checkpoints
+
+56
+00:02:12,437 --> 00:02:14,625
+Next Create a one page model
+
+57
+00:02:14,638 --> 00:02:15,698
+card with data
+
+58
+00:02:16,092 --> 00:02:19,652
+budget metrics known limits and sample
+
+59
+00:02:19,665 --> 00:02:21,092
+settings Then
+
+60
+00:02:21,595 --> 00:02:22,382
+Run a temperature
+
+61
+00:02:22,899 --> 00:02:25,467
+K best grid and annotate diversity
+
+62
+00:02:25,481 --> 00:02:26,771
+versus coherence
+
+63
+00:02:27,165 --> 00:02:28,999
+Stop and debug if you see
+
+64
+00:02:29,013 --> 00:02:30,916
+Cherry picking the best sample from
+
+65
+00:02:30,929 --> 00:02:32,382
+many without disclosure
+
+66
+00:02:32,790 --> 00:02:35,209
+or Reporting benchmark scores without the
+
+67
+00:02:35,222 --> 00:02:37,043
+exact evaluation harness
+
+68
+00:02:37,437 --> 00:02:38,945
+You pass this lesson when you
+
+69
+00:02:38,959 --> 00:02:41,011
+can choose metrics that match base
+
+70
+00:02:41,011 --> 00:02:43,538
+model and assistant stage claims and
+
+71
+00:02:43,551 --> 00:02:44,937
+explain why it works

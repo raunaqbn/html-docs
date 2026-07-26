@@ -2,13 +2,20 @@
   "kind": "html-video-project",
   "version": 2,
   "id": "build-an-llm-from-first-principles-vector-backprop",
-  "title": "Become a tensor backpropagation debugger · motion study",
+  "title": "Become a tensor backpropagation debugger · narrated build-along",
   "width": 1280,
   "height": 720,
   "fps": 30,
   "globalCss": "scenes/shared.css",
   "variables": [],
   "assets": [],
+  "audio": {
+    "master": "audio/master.wav",
+    "timings": "audio/words.json",
+    "manifest": "audio/manifest.json",
+    "provider": "custom",
+    "voiceProfile": "gentle-guide"
+  },
   "captions": {
     "defaultOn": true,
     "minWords": 2,
@@ -26,9 +33,9 @@
   "manualOverrides": [],
   "scenes": [
     {
-      "id": "vector-backprop-scene-1",
-      "label": "Orient the mechanism",
-      "teachingJob": "Name the lesson pipeline.",
+      "id": "vector-backprop-orient",
+      "label": "Name the useful win",
+      "teachingJob": "Orient the learner to one observable capability.",
       "evidenceIds": [
         "ev_3ff28e0410ad38fc83b2",
         "ev_0a9c8a2be1259dd831c9",
@@ -37,41 +44,178 @@
       "layout": "full-width",
       "html": "scenes/01.html",
       "script": "scenes/01.js",
-      "durationMs": 6000,
-      "cues": [],
+      "spokenText": "This lesson is Become a tensor backpropagation debugger. Derive gradients through cross-entropy, linear layers, tanh, BatchNorm, and embeddings—then compare with autograd. Your finish line is concrete: Derive a vector-Jacobian product without materializing the full Jacobian. We will build toward that result instead of memorizing a diagram.",
+      "cues": [
+        {
+          "id": "vector-backprop-1-1",
+          "spokenText": "This lesson is Become a tensor backpropagation debugger. Derive gradients through cross-entropy, linear layers, tanh, BatchNorm, and embeddings—then compare with autograd.",
+          "targets": [
+            "vector-backprop-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "vector-backprop-1-2",
+          "spokenText": "Your finish line is concrete: Derive a vector-Jacobian product without materializing the full Jacobian. We will build toward that result instead of memorizing a diagram.",
+          "targets": [
+            "vector-backprop-objective"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
       "transition": "cut"
     },
     {
-      "id": "vector-backprop-scene-2",
-      "label": "Trace the mechanism",
-      "teachingJob": "Show the central transformation spatially.",
+      "id": "vector-backprop-pipeline",
+      "label": "Trace the invariant chain",
+      "teachingJob": "Trace the lesson through a stable five-stage pipeline.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "layout": "timeline",
+      "html": "scenes/02.html",
+      "script": "scenes/02.js",
+      "spokenText": "Keep one pipeline in view: loss seed, then softmax + negative log likelihood, then linear transpose, then elementwise derivative, then scatter-add to embeddings. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "cues": [
+        {
+          "id": "vector-backprop-2-1",
+          "spokenText": "Keep one pipeline in view: loss seed, then softmax + negative log likelihood, then linear transpose, then elementwise derivative, then scatter-add to embeddings.",
+          "targets": [
+            "vector-backprop-pipeline-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "vector-backprop-2-2",
+          "spokenText": "Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+          "targets": [
+            "vector-backprop-pipeline"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-left"
+    },
+    {
+      "id": "vector-backprop-mechanism",
+      "label": "Explain the causal mechanism",
+      "teachingJob": "Explain two linked causal ideas with a concrete mechanism map.",
       "evidenceIds": [
         "ev_3ff28e0410ad38fc83b2",
         "ev_0a9c8a2be1259dd831c9",
         "ev_f49dba4cb48bf7ec527f"
       ],
       "layout": "diagram",
-      "html": "scenes/02.html",
-      "script": "scenes/02.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "zoom"
+      "html": "scenes/03.html",
+      "script": "scenes/03.js",
+      "spokenText": "Backprop computes products, not giant Jacobians. For each operation, the upstream gradient is multiplied by the operation’s local Jacobian. Efficient code uses algebra and tensor operations to form that product directly instead of constructing the Jacobian matrix. Broadcasting has a backward rule. If a value was broadcast across a dimension during the forward pass, its gradient must sum across that dimension on the way back. Shape reconstruction is part of the derivative.",
+      "cues": [
+        {
+          "id": "vector-backprop-3-1",
+          "spokenText": "Backprop computes products, not giant Jacobians. For each operation, the upstream gradient is multiplied by the operation’s local Jacobian. Efficient code uses algebra and tensor operations to form that product directly instead of constructing the Jacobian matrix.",
+          "targets": [
+            "vector-backprop-mechanism-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "vector-backprop-3-2",
+          "spokenText": "Broadcasting has a backward rule. If a value was broadcast across a dimension during the forward pass, its gradient must sum across that dimension on the way back. Shape reconstruction is part of the derivative.",
+          "targets": [
+            "vector-backprop-mechanism"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "crossfade"
     },
     {
-      "id": "vector-backprop-scene-3",
-      "label": "Pass the build gate",
-      "teachingJob": "Convert the model into an observable build gate.",
+      "id": "vector-backprop-implementation",
+      "label": "Connect mechanism to code",
+      "teachingJob": "Tie the model to a code-shaped implementation and test strategy.",
       "evidenceIds": [
         "ev_3ff28e0410ad38fc83b2",
         "ev_0a9c8a2be1259dd831c9",
         "ev_f49dba4cb48bf7ec527f"
       ],
       "layout": "split",
-      "html": "scenes/03.html",
-      "script": "scenes/03.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "crossfade"
+      "html": "scenes/04.html",
+      "script": "scenes/04.js",
+      "spokenText": "Gradient checking turns derivation into engineering. Compare each manual gradient to the autograd result using a strict tolerance. A mismatch should name the operation and shape. This isolates bugs far better than staring at final loss. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "cues": [
+        {
+          "id": "vector-backprop-4-1",
+          "spokenText": "Gradient checking turns derivation into engineering. Compare each manual gradient to the autograd result using a strict tolerance. A mismatch should name the operation and shape. This isolates bugs far better than staring at final loss.",
+          "targets": [
+            "vector-backprop-code-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "vector-backprop-4-2",
+          "spokenText": "Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+          "targets": [
+            "vector-backprop-code"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": "vector-backprop-gate",
+      "label": "Build, test, and debug",
+      "teachingJob": "Convert explanation into an ordered build gate and failure checks.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_f49dba4cb48bf7ec527f"
+      ],
+      "layout": "asymmetric",
+      "html": "scenes/05.html",
+      "script": "scenes/05.js",
+      "spokenText": "Build in this order. First, Derive and implement each local backward rule in a separate notebook cell. Next, Write a cmp(name, manual, autograd) helper reporting max absolute difference. Then, Finish with a fused cross-entropy gradient and compare it to the expanded path. Stop and debug if you see Returning a gradient with the broadcasted output shape, or Forgetting transposes in matrix products. You pass this lesson when you can derive a vector-jacobian product without materializing the full jacobian, and explain why it works.",
+      "cues": [
+        {
+          "id": "vector-backprop-5-1",
+          "spokenText": "Build in this order. First, Derive and implement each local backward rule in a separate notebook cell. Next, Write a cmp(name, manual, autograd) helper reporting max absolute difference. Then, Finish with a fused cross-entropy gradient and compare it to the expanded path.",
+          "targets": [
+            "vector-backprop-gate-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "vector-backprop-5-2",
+          "spokenText": "Stop and debug if you see Returning a gradient with the broadcasted output shape, or Forgetting transposes in matrix products. You pass this lesson when you can derive a vector-jacobian product without materializing the full jacobian, and explain why it works.",
+          "targets": [
+            "vector-backprop-gate"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-up"
     }
   ]
 }

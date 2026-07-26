@@ -1,0 +1,2138 @@
+{
+  "version": 1,
+  "provider": "custom",
+  "providerLabel": "edge-tts",
+  "voiceProfile": "gentle-guide",
+  "voiceId": "en-US-AvaNeural",
+  "preRollMs": 250,
+  "postRollMs": 700,
+  "sceneGapMs": 360,
+  "integratedLoudnessLufs": -16,
+  "truePeakDbtp": -1,
+  "masterPath": "audio/master.wav",
+  "masterDurationMs": 166046,
+  "segments": [
+    {
+      "id": "segment-01",
+      "sceneId": "evaluation-orient",
+      "spokenText": "This lesson is Evaluate honestly; add chat behavior deliberately. Separate validation loss, benchmark behavior, sampling choices, and post-training so the final system\u2019s claims stay precise. Your finish line is concrete: Choose metrics that match base-model and assistant-stage claims. We will build toward that result instead of memorizing a diagram.",
+      "audioPath": "audio/segments/01-evaluation-orient.mp3",
+      "timingsPath": "audio/segments/01-evaluation-orient.words.json",
+      "durationMs": 24840,
+      "contextBefore": null,
+      "contextAfter": "Keep one pipeline in view: validation loss, then task evaluation, then sampling policy, then supervised fine tuning data, then chat interface. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "sha256": "95804eaf5c28ccf7b4af5be43e7cc62661f0c83511fbc4568e95234d8ad196cb"
+    },
+    {
+      "id": "segment-02",
+      "sceneId": "evaluation-pipeline",
+      "spokenText": "Keep one pipeline in view: validation loss, then task evaluation, then sampling policy, then supervised fine tuning data, then chat interface. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "audioPath": "audio/segments/02-evaluation-pipeline.mp3",
+      "timingsPath": "audio/segments/02-evaluation-pipeline.words.json",
+      "durationMs": 20376,
+      "contextBefore": "This lesson is Evaluate honestly; add chat behavior deliberately. Separate validation loss, benchmark behavior, sampling choices, and post-training so the final system\u2019s claims stay precise. Your finish line is concrete: Choose metrics that match base-model and assistant-stage claims. We will build toward that result instead of memorizing a diagram.",
+      "contextAfter": "One metric cannot certify the whole system. Validation loss measures the model on held-out data from a defined distribution. Task evaluations probe selected capabilities. Human review catches qualitative failure modes. Report the dataset, tokenizer, prompt format, decoding settings, and uncertainty around every result. Sampling is a policy over fixed logits. Temperature rescales logits before softmax; K best truncates candidates. They change diversity and error rate at inference, but they do not improve the trained weights. Keep decoding settings fixed when comparing checkpoints.",
+      "sha256": "07ca1b81abc4094b71225f508925c1ced532fd48d6d7b8b9111bba4aefd0f493"
+    },
+    {
+      "id": "segment-03",
+      "sceneId": "evaluation-mechanism",
+      "spokenText": "One metric cannot certify the whole system. Validation loss measures the model on held-out data from a defined distribution. Task evaluations probe selected capabilities. Human review catches qualitative failure modes. Report the dataset, tokenizer, prompt format, decoding settings, and uncertainty around every result. Sampling is a policy over fixed logits. Temperature rescales logits before softmax; K best truncates candidates. They change diversity and error rate at inference, but they do not improve the trained weights. Keep decoding settings fixed when comparing checkpoints.",
+      "audioPath": "audio/segments/03-evaluation-mechanism.mp3",
+      "timingsPath": "audio/segments/03-evaluation-mechanism.words.json",
+      "durationMs": 43200,
+      "contextBefore": "Keep one pipeline in view: validation loss, then task evaluation, then sampling policy, then supervised fine tuning data, then chat interface. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "contextAfter": "Chat is a later data curriculum. A pretrained model continues documents. Supervised fine-tuning trains on instruction/response or conversation-formatted sequences. Preference-based stages can further shape behavior. The nanochat path is an optional full-stack continuation after the base model is understood. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "sha256": "fd92539556601d1c8f89b0c9534f55e0ae8471bbed380204046b92efc69295d6"
+    },
+    {
+      "id": "segment-04",
+      "sceneId": "evaluation-implementation",
+      "spokenText": "Chat is a later data curriculum. A pretrained model continues documents. Supervised fine-tuning trains on instruction/response or conversation-formatted sequences. Preference-based stages can further shape behavior. The nanochat path is an optional full-stack continuation after the base model is understood. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "audioPath": "audio/segments/04-evaluation-implementation.mp3",
+      "timingsPath": "audio/segments/04-evaluation-implementation.words.json",
+      "durationMs": 34224,
+      "contextBefore": "One metric cannot certify the whole system. Validation loss measures the model on held-out data from a defined distribution. Task evaluations probe selected capabilities. Human review catches qualitative failure modes. Report the dataset, tokenizer, prompt format, decoding settings, and uncertainty around every result. Sampling is a policy over fixed logits. Temperature rescales logits before softmax; K best truncates candidates. They change diversity and error rate at inference, but they do not improve the trained weights. Keep decoding settings fixed when comparing checkpoints.",
+      "contextAfter": "Build in this order. First, Freeze a validation split and decoding configuration before comparing checkpoints. Next, Create a one-page model card with data, budget, metrics, known limits, and sample settings. Then, Run a temperature \u00d7 K best grid and annotate diversity versus coherence. Stop and debug if you see Cherry-picking the best sample from many without disclosure, or Reporting benchmark scores without the exact evaluation harness. You pass this lesson when you can choose metrics that match base-model and assistant-stage claims, and explain why it works.",
+      "sha256": "484fac74144fab6c63f5b52fff351982aa028811e7859e0ad3e7377f72af92d1"
+    },
+    {
+      "id": "segment-05",
+      "sceneId": "evaluation-gate",
+      "spokenText": "Build in this order. First, Freeze a validation split and decoding configuration before comparing checkpoints. Next, Create a one-page model card with data, budget, metrics, known limits, and sample settings. Then, Run a temperature \u00d7 K best grid and annotate diversity versus coherence. Stop and debug if you see Cherry-picking the best sample from many without disclosure, or Reporting benchmark scores without the exact evaluation harness. You pass this lesson when you can choose metrics that match base-model and assistant-stage claims, and explain why it works.",
+      "audioPath": "audio/segments/05-evaluation-gate.mp3",
+      "timingsPath": "audio/segments/05-evaluation-gate.words.json",
+      "durationMs": 41016,
+      "contextBefore": "Chat is a later data curriculum. A pretrained model continues documents. Supervised fine-tuning trains on instruction/response or conversation-formatted sequences. Preference-based stages can further shape behavior. The nanochat path is an optional full-stack continuation after the base model is understood. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "contextAfter": null,
+      "sha256": "1811989a2d67a939185c81cf433a50522f36ff845366a64ff8a4bcb63ee85456"
+    }
+  ],
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 622
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 635,
+      "endMs": 1124
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1138,
+      "endMs": 1287
+    },
+    {
+      "index": 3,
+      "text": "Evaluate",
+      "startMs": 1301,
+      "endMs": 1912
+    },
+    {
+      "index": 4,
+      "text": "honestly",
+      "startMs": 1926,
+      "endMs": 2565
+    },
+    {
+      "index": 5,
+      "text": "add",
+      "startMs": 2823,
+      "endMs": 3054
+    },
+    {
+      "index": 6,
+      "text": "chat",
+      "startMs": 3067,
+      "endMs": 3352
+    },
+    {
+      "index": 7,
+      "text": "behavior",
+      "startMs": 3366,
+      "endMs": 3882
+    },
+    {
+      "index": 8,
+      "text": "deliberately",
+      "startMs": 3896,
+      "endMs": 4630
+    },
+    {
+      "index": 9,
+      "text": "Separate",
+      "startMs": 5028,
+      "endMs": 5544
+    },
+    {
+      "index": 10,
+      "text": "validation",
+      "startMs": 5558,
+      "endMs": 6183
+    },
+    {
+      "index": 11,
+      "text": "loss",
+      "startMs": 6197,
+      "endMs": 6605
+    },
+    {
+      "index": 12,
+      "text": "benchmark",
+      "startMs": 6903,
+      "endMs": 7474
+    },
+    {
+      "index": 13,
+      "text": "behavior",
+      "startMs": 7488,
+      "endMs": 8235
+    },
+    {
+      "index": 14,
+      "text": "sampling",
+      "startMs": 8520,
+      "endMs": 9009
+    },
+    {
+      "index": 15,
+      "text": "choices",
+      "startMs": 9023,
+      "endMs": 9689
+    },
+    {
+      "index": 16,
+      "text": "and",
+      "startMs": 9716,
+      "endMs": 10028
+    },
+    {
+      "index": 17,
+      "text": "post",
+      "startMs": 10042,
+      "endMs": 10436
+    },
+    {
+      "index": 18,
+      "text": "training",
+      "startMs": 10436,
+      "endMs": 10830
+    },
+    {
+      "index": 19,
+      "text": "so",
+      "startMs": 10857,
+      "endMs": 10993
+    },
+    {
+      "index": 20,
+      "text": "the",
+      "startMs": 11007,
+      "endMs": 11129
+    },
+    {
+      "index": 21,
+      "text": "final",
+      "startMs": 11142,
+      "endMs": 11590
+    },
+    {
+      "index": 22,
+      "text": "system\u2019s",
+      "startMs": 11604,
+      "endMs": 12202
+    },
+    {
+      "index": 23,
+      "text": "claims",
+      "startMs": 12216,
+      "endMs": 12692
+    },
+    {
+      "index": 24,
+      "text": "stay",
+      "startMs": 12705,
+      "endMs": 12977
+    },
+    {
+      "index": 25,
+      "text": "precise",
+      "startMs": 12990,
+      "endMs": 13751
+    },
+    {
+      "index": 26,
+      "text": "Your",
+      "startMs": 14145,
+      "endMs": 14376
+    },
+    {
+      "index": 27,
+      "text": "finish",
+      "startMs": 14390,
+      "endMs": 14757
+    },
+    {
+      "index": 28,
+      "text": "line",
+      "startMs": 14770,
+      "endMs": 15123
+    },
+    {
+      "index": 29,
+      "text": "is",
+      "startMs": 15137,
+      "endMs": 15341
+    },
+    {
+      "index": 30,
+      "text": "concrete",
+      "startMs": 15354,
+      "endMs": 16033
+    },
+    {
+      "index": 31,
+      "text": "Choose",
+      "startMs": 16468,
+      "endMs": 16767
+    },
+    {
+      "index": 32,
+      "text": "metrics",
+      "startMs": 16781,
+      "endMs": 17324
+    },
+    {
+      "index": 33,
+      "text": "that",
+      "startMs": 17338,
+      "endMs": 17555
+    },
+    {
+      "index": 34,
+      "text": "match",
+      "startMs": 17569,
+      "endMs": 18004
+    },
+    {
+      "index": 35,
+      "text": "base",
+      "startMs": 18017,
+      "endMs": 18418
+    },
+    {
+      "index": 36,
+      "text": "model",
+      "startMs": 18418,
+      "endMs": 18819
+    },
+    {
+      "index": 37,
+      "text": "and",
+      "startMs": 18833,
+      "endMs": 18982
+    },
+    {
+      "index": 38,
+      "text": "assistant",
+      "startMs": 19009,
+      "endMs": 19430
+    },
+    {
+      "index": 39,
+      "text": "stage",
+      "startMs": 19430,
+      "endMs": 19851
+    },
+    {
+      "index": 40,
+      "text": "claims",
+      "startMs": 19865,
+      "endMs": 20504
+    },
+    {
+      "index": 41,
+      "text": "We",
+      "startMs": 20898,
+      "endMs": 21102
+    },
+    {
+      "index": 42,
+      "text": "will",
+      "startMs": 21115,
+      "endMs": 21292
+    },
+    {
+      "index": 43,
+      "text": "build",
+      "startMs": 21305,
+      "endMs": 21604
+    },
+    {
+      "index": 44,
+      "text": "toward",
+      "startMs": 21618,
+      "endMs": 21890
+    },
+    {
+      "index": 45,
+      "text": "that",
+      "startMs": 21903,
+      "endMs": 22039
+    },
+    {
+      "index": 46,
+      "text": "result",
+      "startMs": 22053,
+      "endMs": 22488
+    },
+    {
+      "index": 47,
+      "text": "instead",
+      "startMs": 22528,
+      "endMs": 23031
+    },
+    {
+      "index": 48,
+      "text": "of",
+      "startMs": 23045,
+      "endMs": 23140
+    },
+    {
+      "index": 49,
+      "text": "memorizing",
+      "startMs": 23153,
+      "endMs": 23832
+    },
+    {
+      "index": 50,
+      "text": "a",
+      "startMs": 23846,
+      "endMs": 23900
+    },
+    {
+      "index": 51,
+      "text": "diagram",
+      "startMs": 23914,
+      "endMs": 24675
+    },
+    {
+      "index": 52,
+      "text": "Keep",
+      "startMs": 25550,
+      "endMs": 25849
+    },
+    {
+      "index": 53,
+      "text": "one",
+      "startMs": 25862,
+      "endMs": 26079
+    },
+    {
+      "index": 54,
+      "text": "pipeline",
+      "startMs": 26093,
+      "endMs": 26609
+    },
+    {
+      "index": 55,
+      "text": "in",
+      "startMs": 26623,
+      "endMs": 26759
+    },
+    {
+      "index": 56,
+      "text": "view",
+      "startMs": 26773,
+      "endMs": 27099
+    },
+    {
+      "index": 57,
+      "text": "validation",
+      "startMs": 27466,
+      "endMs": 28064
+    },
+    {
+      "index": 58,
+      "text": "loss",
+      "startMs": 28077,
+      "endMs": 28444
+    },
+    {
+      "index": 59,
+      "text": "then",
+      "startMs": 28729,
+      "endMs": 28960
+    },
+    {
+      "index": 60,
+      "text": "task",
+      "startMs": 28974,
+      "endMs": 29382
+    },
+    {
+      "index": 61,
+      "text": "evaluation",
+      "startMs": 29395,
+      "endMs": 30210
+    },
+    {
+      "index": 62,
+      "text": "then",
+      "startMs": 30536,
+      "endMs": 30753
+    },
+    {
+      "index": 63,
+      "text": "sampling",
+      "startMs": 30767,
+      "endMs": 31270
+    },
+    {
+      "index": 64,
+      "text": "policy",
+      "startMs": 31284,
+      "endMs": 31882
+    },
+    {
+      "index": 65,
+      "text": "then",
+      "startMs": 32316,
+      "endMs": 32547
+    },
+    {
+      "index": 66,
+      "text": "supervised",
+      "startMs": 32561,
+      "endMs": 33335
+    },
+    {
+      "index": 67,
+      "text": "fine",
+      "startMs": 33349,
+      "endMs": 33607
+    },
+    {
+      "index": 68,
+      "text": "tuning",
+      "startMs": 33621,
+      "endMs": 33933
+    },
+    {
+      "index": 69,
+      "text": "data",
+      "startMs": 33947,
+      "endMs": 34300
+    },
+    {
+      "index": 70,
+      "text": "then",
+      "startMs": 34667,
+      "endMs": 34912
+    },
+    {
+      "index": 71,
+      "text": "chat",
+      "startMs": 34925,
+      "endMs": 35183
+    },
+    {
+      "index": 72,
+      "text": "interface",
+      "startMs": 35197,
+      "endMs": 35985
+    },
+    {
+      "index": 73,
+      "text": "Each",
+      "startMs": 36383,
+      "endMs": 36709
+    },
+    {
+      "index": 74,
+      "text": "stage",
+      "startMs": 36723,
+      "endMs": 37199
+    },
+    {
+      "index": 75,
+      "text": "leaves",
+      "startMs": 37212,
+      "endMs": 37511
+    },
+    {
+      "index": 76,
+      "text": "an",
+      "startMs": 37524,
+      "endMs": 37619
+    },
+    {
+      "index": 77,
+      "text": "invariant",
+      "startMs": 37633,
+      "endMs": 38244
+    },
+    {
+      "index": 78,
+      "text": "you",
+      "startMs": 38258,
+      "endMs": 38353
+    },
+    {
+      "index": 79,
+      "text": "can",
+      "startMs": 38367,
+      "endMs": 38516
+    },
+    {
+      "index": 80,
+      "text": "test",
+      "startMs": 38530,
+      "endMs": 39060
+    },
+    {
+      "index": 81,
+      "text": "When",
+      "startMs": 39454,
+      "endMs": 39658
+    },
+    {
+      "index": 82,
+      "text": "the",
+      "startMs": 39671,
+      "endMs": 39739
+    },
+    {
+      "index": 83,
+      "text": "output",
+      "startMs": 39753,
+      "endMs": 40147
+    },
+    {
+      "index": 84,
+      "text": "is",
+      "startMs": 40160,
+      "endMs": 40296
+    },
+    {
+      "index": 85,
+      "text": "wrong",
+      "startMs": 40310,
+      "endMs": 40731
+    },
+    {
+      "index": 86,
+      "text": "inspect",
+      "startMs": 41139,
+      "endMs": 41642
+    },
+    {
+      "index": 87,
+      "text": "the",
+      "startMs": 41655,
+      "endMs": 41791
+    },
+    {
+      "index": 88,
+      "text": "first",
+      "startMs": 41804,
+      "endMs": 42293
+    },
+    {
+      "index": 89,
+      "text": "broken",
+      "startMs": 42307,
+      "endMs": 42647
+    },
+    {
+      "index": 90,
+      "text": "invariant",
+      "startMs": 42660,
+      "endMs": 43353
+    },
+    {
+      "index": 91,
+      "text": "instead",
+      "startMs": 43380,
+      "endMs": 43896
+    },
+    {
+      "index": 92,
+      "text": "of",
+      "startMs": 43910,
+      "endMs": 44005
+    },
+    {
+      "index": 93,
+      "text": "guessing",
+      "startMs": 44019,
+      "endMs": 44413
+    },
+    {
+      "index": 94,
+      "text": "at",
+      "startMs": 44427,
+      "endMs": 44509
+    },
+    {
+      "index": 95,
+      "text": "the",
+      "startMs": 44522,
+      "endMs": 44617
+    },
+    {
+      "index": 96,
+      "text": "whole",
+      "startMs": 44630,
+      "endMs": 44888
+    },
+    {
+      "index": 97,
+      "text": "model",
+      "startMs": 44902,
+      "endMs": 45418
+    },
+    {
+      "index": 98,
+      "text": "One",
+      "startMs": 46286,
+      "endMs": 46639
+    },
+    {
+      "index": 99,
+      "text": "metric",
+      "startMs": 46653,
+      "endMs": 47129
+    },
+    {
+      "index": 100,
+      "text": "cannot",
+      "startMs": 47142,
+      "endMs": 47563
+    },
+    {
+      "index": 101,
+      "text": "certify",
+      "startMs": 47577,
+      "endMs": 48107
+    },
+    {
+      "index": 102,
+      "text": "the",
+      "startMs": 48120,
+      "endMs": 48242
+    },
+    {
+      "index": 103,
+      "text": "whole",
+      "startMs": 48256,
+      "endMs": 48541
+    },
+    {
+      "index": 104,
+      "text": "system",
+      "startMs": 48555,
+      "endMs": 49207
+    },
+    {
+      "index": 105,
+      "text": "Validation",
+      "startMs": 49606,
+      "endMs": 50421
+    },
+    {
+      "index": 106,
+      "text": "loss",
+      "startMs": 50434,
+      "endMs": 50774
+    },
+    {
+      "index": 107,
+      "text": "measures",
+      "startMs": 50788,
+      "endMs": 51264
+    },
+    {
+      "index": 108,
+      "text": "the",
+      "startMs": 51277,
+      "endMs": 51386
+    },
+    {
+      "index": 109,
+      "text": "model",
+      "startMs": 51399,
+      "endMs": 51902
+    },
+    {
+      "index": 110,
+      "text": "on",
+      "startMs": 51929,
+      "endMs": 52092
+    },
+    {
+      "index": 111,
+      "text": "held",
+      "startMs": 52106,
+      "endMs": 52337
+    },
+    {
+      "index": 112,
+      "text": "out",
+      "startMs": 52337,
+      "endMs": 52568
+    },
+    {
+      "index": 113,
+      "text": "data",
+      "startMs": 52581,
+      "endMs": 53002
+    },
+    {
+      "index": 114,
+      "text": "from",
+      "startMs": 53029,
+      "endMs": 53246
+    },
+    {
+      "index": 115,
+      "text": "a",
+      "startMs": 53260,
+      "endMs": 53314
+    },
+    {
+      "index": 116,
+      "text": "defined",
+      "startMs": 53328,
+      "endMs": 53912
+    },
+    {
+      "index": 117,
+      "text": "distribution",
+      "startMs": 53926,
+      "endMs": 54809
+    },
+    {
+      "index": 118,
+      "text": "Task",
+      "startMs": 55203,
+      "endMs": 55651
+    },
+    {
+      "index": 119,
+      "text": "evaluations",
+      "startMs": 55665,
+      "endMs": 56562
+    },
+    {
+      "index": 120,
+      "text": "probe",
+      "startMs": 56576,
+      "endMs": 57038
+    },
+    {
+      "index": 121,
+      "text": "selected",
+      "startMs": 57051,
+      "endMs": 57622
+    },
+    {
+      "index": 122,
+      "text": "capabilities",
+      "startMs": 57635,
+      "endMs": 58600
+    },
+    {
+      "index": 123,
+      "text": "Human",
+      "startMs": 58994,
+      "endMs": 59456
+    },
+    {
+      "index": 124,
+      "text": "review",
+      "startMs": 59470,
+      "endMs": 59837
+    },
+    {
+      "index": 125,
+      "text": "catches",
+      "startMs": 59850,
+      "endMs": 60312
+    },
+    {
+      "index": 126,
+      "text": "qualitative",
+      "startMs": 60326,
+      "endMs": 61087
+    },
+    {
+      "index": 127,
+      "text": "failure",
+      "startMs": 61100,
+      "endMs": 61494
+    },
+    {
+      "index": 128,
+      "text": "modes",
+      "startMs": 61508,
+      "endMs": 62051
+    },
+    {
+      "index": 129,
+      "text": "Report",
+      "startMs": 62445,
+      "endMs": 62934
+    },
+    {
+      "index": 130,
+      "text": "the",
+      "startMs": 62948,
+      "endMs": 63070
+    },
+    {
+      "index": 131,
+      "text": "dataset",
+      "startMs": 63084,
+      "endMs": 63695
+    },
+    {
+      "index": 132,
+      "text": "tokenizer",
+      "startMs": 64021,
+      "endMs": 64863
+    },
+    {
+      "index": 133,
+      "text": "prompt",
+      "startMs": 65271,
+      "endMs": 65638
+    },
+    {
+      "index": 134,
+      "text": "format",
+      "startMs": 65652,
+      "endMs": 66236
+    },
+    {
+      "index": 135,
+      "text": "decoding",
+      "startMs": 66603,
+      "endMs": 67146
+    },
+    {
+      "index": 136,
+      "text": "settings",
+      "startMs": 67160,
+      "endMs": 67717
+    },
+    {
+      "index": 137,
+      "text": "and",
+      "startMs": 67744,
+      "endMs": 68124
+    },
+    {
+      "index": 138,
+      "text": "uncertainty",
+      "startMs": 68179,
+      "endMs": 68913
+    },
+    {
+      "index": 139,
+      "text": "around",
+      "startMs": 68953,
+      "endMs": 69374
+    },
+    {
+      "index": 140,
+      "text": "every",
+      "startMs": 69510,
+      "endMs": 69822
+    },
+    {
+      "index": 141,
+      "text": "result",
+      "startMs": 69837,
+      "endMs": 70408
+    },
+    {
+      "index": 142,
+      "text": "Sampling",
+      "startMs": 70801,
+      "endMs": 71508
+    },
+    {
+      "index": 143,
+      "text": "is",
+      "startMs": 71521,
+      "endMs": 71616
+    },
+    {
+      "index": 144,
+      "text": "a",
+      "startMs": 71630,
+      "endMs": 71725
+    },
+    {
+      "index": 145,
+      "text": "policy",
+      "startMs": 71739,
+      "endMs": 72364
+    },
+    {
+      "index": 146,
+      "text": "over",
+      "startMs": 72377,
+      "endMs": 72689
+    },
+    {
+      "index": 147,
+      "text": "fixed",
+      "startMs": 72703,
+      "endMs": 73138
+    },
+    {
+      "index": 148,
+      "text": "logits",
+      "startMs": 73152,
+      "endMs": 73831
+    },
+    {
+      "index": 149,
+      "text": "Temperature",
+      "startMs": 74225,
+      "endMs": 74850
+    },
+    {
+      "index": 150,
+      "text": "rescales",
+      "startMs": 74864,
+      "endMs": 75448
+    },
+    {
+      "index": 151,
+      "text": "logits",
+      "startMs": 75462,
+      "endMs": 75992
+    },
+    {
+      "index": 152,
+      "text": "before",
+      "startMs": 76005,
+      "endMs": 76440
+    },
+    {
+      "index": 153,
+      "text": "softmax",
+      "startMs": 76453,
+      "endMs": 77255
+    },
+    {
+      "index": 154,
+      "text": "K",
+      "startMs": 77581,
+      "endMs": 77785
+    },
+    {
+      "index": 155,
+      "text": "best",
+      "startMs": 77798,
+      "endMs": 78192
+    },
+    {
+      "index": 156,
+      "text": "truncates",
+      "startMs": 78206,
+      "endMs": 78777
+    },
+    {
+      "index": 157,
+      "text": "candidates",
+      "startMs": 78790,
+      "endMs": 79578
+    },
+    {
+      "index": 158,
+      "text": "They",
+      "startMs": 79972,
+      "endMs": 80189
+    },
+    {
+      "index": 159,
+      "text": "change",
+      "startMs": 80203,
+      "endMs": 80583
+    },
+    {
+      "index": 160,
+      "text": "diversity",
+      "startMs": 80597,
+      "endMs": 81317
+    },
+    {
+      "index": 161,
+      "text": "and",
+      "startMs": 81331,
+      "endMs": 81535
+    },
+    {
+      "index": 162,
+      "text": "error",
+      "startMs": 81657,
+      "endMs": 81956
+    },
+    {
+      "index": 163,
+      "text": "rate",
+      "startMs": 81970,
+      "endMs": 82147
+    },
+    {
+      "index": 164,
+      "text": "at",
+      "startMs": 82160,
+      "endMs": 82242
+    },
+    {
+      "index": 165,
+      "text": "inference",
+      "startMs": 82255,
+      "endMs": 82826
+    },
+    {
+      "index": 166,
+      "text": "but",
+      "startMs": 82962,
+      "endMs": 83179
+    },
+    {
+      "index": 167,
+      "text": "they",
+      "startMs": 83193,
+      "endMs": 83315
+    },
+    {
+      "index": 168,
+      "text": "do",
+      "startMs": 83328,
+      "endMs": 83450
+    },
+    {
+      "index": 169,
+      "text": "not",
+      "startMs": 83464,
+      "endMs": 83722
+    },
+    {
+      "index": 170,
+      "text": "improve",
+      "startMs": 83736,
+      "endMs": 84212
+    },
+    {
+      "index": 171,
+      "text": "the",
+      "startMs": 84225,
+      "endMs": 84307
+    },
+    {
+      "index": 172,
+      "text": "trained",
+      "startMs": 84320,
+      "endMs": 84687
+    },
+    {
+      "index": 173,
+      "text": "weights",
+      "startMs": 84701,
+      "endMs": 85258
+    },
+    {
+      "index": 174,
+      "text": "Keep",
+      "startMs": 85652,
+      "endMs": 85951
+    },
+    {
+      "index": 175,
+      "text": "decoding",
+      "startMs": 85964,
+      "endMs": 86521
+    },
+    {
+      "index": 176,
+      "text": "settings",
+      "startMs": 86535,
+      "endMs": 87011
+    },
+    {
+      "index": 177,
+      "text": "fixed",
+      "startMs": 87024,
+      "endMs": 87418
+    },
+    {
+      "index": 178,
+      "text": "when",
+      "startMs": 87432,
+      "endMs": 87609
+    },
+    {
+      "index": 179,
+      "text": "comparing",
+      "startMs": 87622,
+      "endMs": 88165
+    },
+    {
+      "index": 180,
+      "text": "checkpoints",
+      "startMs": 88179,
+      "endMs": 88981
+    },
+    {
+      "index": 181,
+      "text": "Chat",
+      "startMs": 89846,
+      "endMs": 90294
+    },
+    {
+      "index": 182,
+      "text": "is",
+      "startMs": 90403,
+      "endMs": 90539
+    },
+    {
+      "index": 183,
+      "text": "a",
+      "startMs": 90553,
+      "endMs": 90635
+    },
+    {
+      "index": 184,
+      "text": "later",
+      "startMs": 90648,
+      "endMs": 91015
+    },
+    {
+      "index": 185,
+      "text": "data",
+      "startMs": 91028,
+      "endMs": 91354
+    },
+    {
+      "index": 186,
+      "text": "curriculum",
+      "startMs": 91368,
+      "endMs": 92129
+    },
+    {
+      "index": 187,
+      "text": "A",
+      "startMs": 92527,
+      "endMs": 92731
+    },
+    {
+      "index": 188,
+      "text": "pretrained",
+      "startMs": 92744,
+      "endMs": 93328
+    },
+    {
+      "index": 189,
+      "text": "model",
+      "startMs": 93342,
+      "endMs": 93736
+    },
+    {
+      "index": 190,
+      "text": "continues",
+      "startMs": 93750,
+      "endMs": 94321
+    },
+    {
+      "index": 191,
+      "text": "documents",
+      "startMs": 94334,
+      "endMs": 95081
+    },
+    {
+      "index": 192,
+      "text": "Supervised",
+      "startMs": 95475,
+      "endMs": 96222
+    },
+    {
+      "index": 193,
+      "text": "fine",
+      "startMs": 96236,
+      "endMs": 96528
+    },
+    {
+      "index": 194,
+      "text": "tuning",
+      "startMs": 96528,
+      "endMs": 96820
+    },
+    {
+      "index": 195,
+      "text": "trains",
+      "startMs": 96834,
+      "endMs": 97323
+    },
+    {
+      "index": 196,
+      "text": "on",
+      "startMs": 97337,
+      "endMs": 97486
+    },
+    {
+      "index": 197,
+      "text": "instruction",
+      "startMs": 97500,
+      "endMs": 98166
+    },
+    {
+      "index": 198,
+      "text": "response",
+      "startMs": 98600,
+      "endMs": 99252
+    },
+    {
+      "index": 199,
+      "text": "or",
+      "startMs": 99293,
+      "endMs": 99538
+    },
+    {
+      "index": 200,
+      "text": "conversation",
+      "startMs": 99551,
+      "endMs": 100197
+    },
+    {
+      "index": 201,
+      "text": "formatted",
+      "startMs": 100197,
+      "endMs": 100842
+    },
+    {
+      "index": 202,
+      "text": "sequences",
+      "startMs": 100856,
+      "endMs": 101617
+    },
+    {
+      "index": 203,
+      "text": "Preference",
+      "startMs": 102011,
+      "endMs": 102412
+    },
+    {
+      "index": 204,
+      "text": "based",
+      "startMs": 102412,
+      "endMs": 102813
+    },
+    {
+      "index": 205,
+      "text": "stages",
+      "startMs": 102826,
+      "endMs": 103397
+    },
+    {
+      "index": 206,
+      "text": "can",
+      "startMs": 103410,
+      "endMs": 103655
+    },
+    {
+      "index": 207,
+      "text": "further",
+      "startMs": 103668,
+      "endMs": 104048
+    },
+    {
+      "index": 208,
+      "text": "shape",
+      "startMs": 104062,
+      "endMs": 104347
+    },
+    {
+      "index": 209,
+      "text": "behavior",
+      "startMs": 104361,
+      "endMs": 105027
+    },
+    {
+      "index": 210,
+      "text": "The",
+      "startMs": 105421,
+      "endMs": 105598
+    },
+    {
+      "index": 211,
+      "text": "nanochat",
+      "startMs": 105611,
+      "endMs": 106277
+    },
+    {
+      "index": 212,
+      "text": "path",
+      "startMs": 106291,
+      "endMs": 106739
+    },
+    {
+      "index": 213,
+      "text": "is",
+      "startMs": 106820,
+      "endMs": 106929
+    },
+    {
+      "index": 214,
+      "text": "an",
+      "startMs": 106943,
+      "endMs": 107065
+    },
+    {
+      "index": 215,
+      "text": "optional",
+      "startMs": 107187,
+      "endMs": 107635
+    },
+    {
+      "index": 216,
+      "text": "full",
+      "startMs": 107649,
+      "endMs": 107935
+    },
+    {
+      "index": 217,
+      "text": "stack",
+      "startMs": 107935,
+      "endMs": 108220
+    },
+    {
+      "index": 218,
+      "text": "continuation",
+      "startMs": 108234,
+      "endMs": 109185
+    },
+    {
+      "index": 219,
+      "text": "after",
+      "startMs": 109293,
+      "endMs": 109619
+    },
+    {
+      "index": 220,
+      "text": "the",
+      "startMs": 109633,
+      "endMs": 109755
+    },
+    {
+      "index": 221,
+      "text": "base",
+      "startMs": 109769,
+      "endMs": 110068
+    },
+    {
+      "index": 222,
+      "text": "model",
+      "startMs": 110081,
+      "endMs": 110434
+    },
+    {
+      "index": 223,
+      "text": "is",
+      "startMs": 110448,
+      "endMs": 110584
+    },
+    {
+      "index": 224,
+      "text": "understood",
+      "startMs": 110598,
+      "endMs": 111237
+    },
+    {
+      "index": 225,
+      "text": "Type",
+      "startMs": 111630,
+      "endMs": 111956
+    },
+    {
+      "index": 226,
+      "text": "the",
+      "startMs": 111970,
+      "endMs": 112079
+    },
+    {
+      "index": 227,
+      "text": "small",
+      "startMs": 112092,
+      "endMs": 112459
+    },
+    {
+      "index": 228,
+      "text": "version",
+      "startMs": 112473,
+      "endMs": 112785
+    },
+    {
+      "index": 229,
+      "text": "yourself",
+      "startMs": 112799,
+      "endMs": 113424
+    },
+    {
+      "index": 230,
+      "text": "Print",
+      "startMs": 113818,
+      "endMs": 114212
+    },
+    {
+      "index": 231,
+      "text": "every",
+      "startMs": 114334,
+      "endMs": 114606
+    },
+    {
+      "index": 232,
+      "text": "important",
+      "startMs": 114619,
+      "endMs": 115122
+    },
+    {
+      "index": 233,
+      "text": "tensor",
+      "startMs": 115136,
+      "endMs": 115503
+    },
+    {
+      "index": 234,
+      "text": "shape",
+      "startMs": 115516,
+      "endMs": 115910
+    },
+    {
+      "index": 235,
+      "text": "compare",
+      "startMs": 116331,
+      "endMs": 116793
+    },
+    {
+      "index": 236,
+      "text": "one",
+      "startMs": 116807,
+      "endMs": 117065
+    },
+    {
+      "index": 237,
+      "text": "result",
+      "startMs": 117079,
+      "endMs": 117500
+    },
+    {
+      "index": 238,
+      "text": "with",
+      "startMs": 117513,
+      "endMs": 117662
+    },
+    {
+      "index": 239,
+      "text": "a",
+      "startMs": 117676,
+      "endMs": 117744
+    },
+    {
+      "index": 240,
+      "text": "simpler",
+      "startMs": 117758,
+      "endMs": 118261
+    },
+    {
+      "index": 241,
+      "text": "reference",
+      "startMs": 118274,
+      "endMs": 118804
+    },
+    {
+      "index": 242,
+      "text": "and",
+      "startMs": 119022,
+      "endMs": 119212
+    },
+    {
+      "index": 243,
+      "text": "refuse",
+      "startMs": 119225,
+      "endMs": 119782
+    },
+    {
+      "index": 244,
+      "text": "to",
+      "startMs": 119796,
+      "endMs": 119891
+    },
+    {
+      "index": 245,
+      "text": "scale",
+      "startMs": 119905,
+      "endMs": 120326
+    },
+    {
+      "index": 246,
+      "text": "a",
+      "startMs": 120339,
+      "endMs": 120393
+    },
+    {
+      "index": 247,
+      "text": "model",
+      "startMs": 120407,
+      "endMs": 120869
+    },
+    {
+      "index": 248,
+      "text": "that",
+      "startMs": 120883,
+      "endMs": 121060
+    },
+    {
+      "index": 249,
+      "text": "cannot",
+      "startMs": 121073,
+      "endMs": 121549
+    },
+    {
+      "index": 250,
+      "text": "pass",
+      "startMs": 121562,
+      "endMs": 121915
+    },
+    {
+      "index": 251,
+      "text": "a",
+      "startMs": 121929,
+      "endMs": 121997
+    },
+    {
+      "index": 252,
+      "text": "tiny",
+      "startMs": 122011,
+      "endMs": 122473
+    },
+    {
+      "index": 253,
+      "text": "controlled",
+      "startMs": 122486,
+      "endMs": 123002
+    },
+    {
+      "index": 254,
+      "text": "test",
+      "startMs": 123030,
+      "endMs": 123560
+    },
+    {
+      "index": 255,
+      "text": "Build",
+      "startMs": 124430,
+      "endMs": 124770
+    },
+    {
+      "index": 256,
+      "text": "in",
+      "startMs": 124783,
+      "endMs": 124851
+    },
+    {
+      "index": 257,
+      "text": "this",
+      "startMs": 124865,
+      "endMs": 125028
+    },
+    {
+      "index": 258,
+      "text": "order",
+      "startMs": 125041,
+      "endMs": 125489
+    },
+    {
+      "index": 259,
+      "text": "First",
+      "startMs": 125888,
+      "endMs": 126459
+    },
+    {
+      "index": 260,
+      "text": "Freeze",
+      "startMs": 126595,
+      "endMs": 126880
+    },
+    {
+      "index": 261,
+      "text": "a",
+      "startMs": 126894,
+      "endMs": 126976
+    },
+    {
+      "index": 262,
+      "text": "validation",
+      "startMs": 126989,
+      "endMs": 127791
+    },
+    {
+      "index": 263,
+      "text": "split",
+      "startMs": 127804,
+      "endMs": 128239
+    },
+    {
+      "index": 264,
+      "text": "and",
+      "startMs": 128388,
+      "endMs": 128537
+    },
+    {
+      "index": 265,
+      "text": "decoding",
+      "startMs": 128646,
+      "endMs": 129230
+    },
+    {
+      "index": 266,
+      "text": "configuration",
+      "startMs": 129244,
+      "endMs": 130141
+    },
+    {
+      "index": 267,
+      "text": "before",
+      "startMs": 130168,
+      "endMs": 130603
+    },
+    {
+      "index": 268,
+      "text": "comparing",
+      "startMs": 130616,
+      "endMs": 131200
+    },
+    {
+      "index": 269,
+      "text": "checkpoints",
+      "startMs": 131214,
+      "endMs": 132043
+    },
+    {
+      "index": 270,
+      "text": "Next",
+      "startMs": 132437,
+      "endMs": 133008
+    },
+    {
+      "index": 271,
+      "text": "Create",
+      "startMs": 133130,
+      "endMs": 133510
+    },
+    {
+      "index": 272,
+      "text": "a",
+      "startMs": 133524,
+      "endMs": 133619
+    },
+    {
+      "index": 273,
+      "text": "one",
+      "startMs": 133633,
+      "endMs": 133939
+    },
+    {
+      "index": 274,
+      "text": "page",
+      "startMs": 133939,
+      "endMs": 134244
+    },
+    {
+      "index": 275,
+      "text": "model",
+      "startMs": 134258,
+      "endMs": 134625
+    },
+    {
+      "index": 276,
+      "text": "card",
+      "startMs": 134638,
+      "endMs": 134978
+    },
+    {
+      "index": 277,
+      "text": "with",
+      "startMs": 134991,
+      "endMs": 135222
+    },
+    {
+      "index": 278,
+      "text": "data",
+      "startMs": 135250,
+      "endMs": 135698
+    },
+    {
+      "index": 279,
+      "text": "budget",
+      "startMs": 136092,
+      "endMs": 136608
+    },
+    {
+      "index": 280,
+      "text": "metrics",
+      "startMs": 137043,
+      "endMs": 137709
+    },
+    {
+      "index": 281,
+      "text": "known",
+      "startMs": 137818,
+      "endMs": 138171
+    },
+    {
+      "index": 282,
+      "text": "limits",
+      "startMs": 138184,
+      "endMs": 138646
+    },
+    {
+      "index": 283,
+      "text": "and",
+      "startMs": 138673,
+      "endMs": 139162
+    },
+    {
+      "index": 284,
+      "text": "sample",
+      "startMs": 139176,
+      "endMs": 139652
+    },
+    {
+      "index": 285,
+      "text": "settings",
+      "startMs": 139665,
+      "endMs": 140276
+    },
+    {
+      "index": 286,
+      "text": "Then",
+      "startMs": 140671,
+      "endMs": 141092
+    },
+    {
+      "index": 287,
+      "text": "Run",
+      "startMs": 141595,
+      "endMs": 141772
+    },
+    {
+      "index": 288,
+      "text": "a",
+      "startMs": 141785,
+      "endMs": 141853
+    },
+    {
+      "index": 289,
+      "text": "temperature",
+      "startMs": 141866,
+      "endMs": 142382
+    },
+    {
+      "index": 290,
+      "text": "K",
+      "startMs": 142899,
+      "endMs": 143130
+    },
+    {
+      "index": 291,
+      "text": "best",
+      "startMs": 143144,
+      "endMs": 143565
+    },
+    {
+      "index": 292,
+      "text": "grid",
+      "startMs": 143578,
+      "endMs": 143945
+    },
+    {
+      "index": 293,
+      "text": "and",
+      "startMs": 144013,
+      "endMs": 144244
+    },
+    {
+      "index": 294,
+      "text": "annotate",
+      "startMs": 144353,
+      "endMs": 144829
+    },
+    {
+      "index": 295,
+      "text": "diversity",
+      "startMs": 144842,
+      "endMs": 145467
+    },
+    {
+      "index": 296,
+      "text": "versus",
+      "startMs": 145481,
+      "endMs": 145929
+    },
+    {
+      "index": 297,
+      "text": "coherence",
+      "startMs": 145942,
+      "endMs": 146771
+    },
+    {
+      "index": 298,
+      "text": "Stop",
+      "startMs": 147165,
+      "endMs": 147668
+    },
+    {
+      "index": 299,
+      "text": "and",
+      "startMs": 147736,
+      "endMs": 147899
+    },
+    {
+      "index": 300,
+      "text": "debug",
+      "startMs": 147926,
+      "endMs": 148456
+    },
+    {
+      "index": 301,
+      "text": "if",
+      "startMs": 148551,
+      "endMs": 148646
+    },
+    {
+      "index": 302,
+      "text": "you",
+      "startMs": 148660,
+      "endMs": 148769
+    },
+    {
+      "index": 303,
+      "text": "see",
+      "startMs": 148782,
+      "endMs": 148999
+    },
+    {
+      "index": 304,
+      "text": "Cherry",
+      "startMs": 149013,
+      "endMs": 149373
+    },
+    {
+      "index": 305,
+      "text": "picking",
+      "startMs": 149373,
+      "endMs": 149733
+    },
+    {
+      "index": 306,
+      "text": "the",
+      "startMs": 149747,
+      "endMs": 149856
+    },
+    {
+      "index": 307,
+      "text": "best",
+      "startMs": 149869,
+      "endMs": 150209
+    },
+    {
+      "index": 308,
+      "text": "sample",
+      "startMs": 150222,
+      "endMs": 150657
+    },
+    {
+      "index": 309,
+      "text": "from",
+      "startMs": 150671,
+      "endMs": 150916
+    },
+    {
+      "index": 310,
+      "text": "many",
+      "startMs": 150929,
+      "endMs": 151269
+    },
+    {
+      "index": 311,
+      "text": "without",
+      "startMs": 151282,
+      "endMs": 151622
+    },
+    {
+      "index": 312,
+      "text": "disclosure",
+      "startMs": 151635,
+      "endMs": 152382
+    },
+    {
+      "index": 313,
+      "text": "or",
+      "startMs": 152790,
+      "endMs": 153116
+    },
+    {
+      "index": 314,
+      "text": "Reporting",
+      "startMs": 153130,
+      "endMs": 153673
+    },
+    {
+      "index": 315,
+      "text": "benchmark",
+      "startMs": 153687,
+      "endMs": 154190
+    },
+    {
+      "index": 316,
+      "text": "scores",
+      "startMs": 154203,
+      "endMs": 154746
+    },
+    {
+      "index": 317,
+      "text": "without",
+      "startMs": 154774,
+      "endMs": 155127
+    },
+    {
+      "index": 318,
+      "text": "the",
+      "startMs": 155141,
+      "endMs": 155209
+    },
+    {
+      "index": 319,
+      "text": "exact",
+      "startMs": 155222,
+      "endMs": 155643
+    },
+    {
+      "index": 320,
+      "text": "evaluation",
+      "startMs": 155657,
+      "endMs": 156377
+    },
+    {
+      "index": 321,
+      "text": "harness",
+      "startMs": 156391,
+      "endMs": 157043
+    },
+    {
+      "index": 322,
+      "text": "You",
+      "startMs": 157437,
+      "endMs": 157627
+    },
+    {
+      "index": 323,
+      "text": "pass",
+      "startMs": 157641,
+      "endMs": 158021
+    },
+    {
+      "index": 324,
+      "text": "this",
+      "startMs": 158035,
+      "endMs": 158239
+    },
+    {
+      "index": 325,
+      "text": "lesson",
+      "startMs": 158252,
+      "endMs": 158700
+    },
+    {
+      "index": 326,
+      "text": "when",
+      "startMs": 158714,
+      "endMs": 158836
+    },
+    {
+      "index": 327,
+      "text": "you",
+      "startMs": 158850,
+      "endMs": 158945
+    },
+    {
+      "index": 328,
+      "text": "can",
+      "startMs": 158959,
+      "endMs": 159108
+    },
+    {
+      "index": 329,
+      "text": "choose",
+      "startMs": 159122,
+      "endMs": 159394
+    },
+    {
+      "index": 330,
+      "text": "metrics",
+      "startMs": 159407,
+      "endMs": 159937
+    },
+    {
+      "index": 331,
+      "text": "that",
+      "startMs": 159951,
+      "endMs": 160155
+    },
+    {
+      "index": 332,
+      "text": "match",
+      "startMs": 160168,
+      "endMs": 160589
+    },
+    {
+      "index": 333,
+      "text": "base",
+      "startMs": 160603,
+      "endMs": 161011
+    },
+    {
+      "index": 334,
+      "text": "model",
+      "startMs": 161011,
+      "endMs": 161418
+    },
+    {
+      "index": 335,
+      "text": "and",
+      "startMs": 161432,
+      "endMs": 161568
+    },
+    {
+      "index": 336,
+      "text": "assistant",
+      "startMs": 161581,
+      "endMs": 161989
+    },
+    {
+      "index": 337,
+      "text": "stage",
+      "startMs": 161989,
+      "endMs": 162396
+    },
+    {
+      "index": 338,
+      "text": "claims",
+      "startMs": 162410,
+      "endMs": 162967
+    },
+    {
+      "index": 339,
+      "text": "and",
+      "startMs": 163293,
+      "endMs": 163538
+    },
+    {
+      "index": 340,
+      "text": "explain",
+      "startMs": 163551,
+      "endMs": 164108
+    },
+    {
+      "index": 341,
+      "text": "why",
+      "startMs": 164122,
+      "endMs": 164271
+    },
+    {
+      "index": 342,
+      "text": "it",
+      "startMs": 164285,
+      "endMs": 164380
+    },
+    {
+      "index": 343,
+      "text": "works",
+      "startMs": 164394,
+      "endMs": 164937
+    }
+  ],
+  "generatedAt": "2026-07-26T20:54:19.822414Z"
+}

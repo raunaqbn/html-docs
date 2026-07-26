@@ -1,0 +1,4 @@
+# Narration source binaries are generated locally and uploaded with the course.
+# Keep timing manifests and word-boundary data in Git so the audio is reproducible.
+lessons/*/audio/master.wav
+lessons/*/audio/segments/*.mp3

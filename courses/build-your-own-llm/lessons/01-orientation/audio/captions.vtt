@@ -1,0 +1,317 @@
+WEBVTT
+
+caption-0001
+00:00:00.350 --> 00:00:02.497
+This lesson is Define the machine
+
+caption-0002
+00:00:02.510 --> 00:00:03.448
+before you build it
+
+caption-0003
+00:00:03.846 --> 00:00:06.102
+Turn build an LLM into a
+
+caption-0004
+00:00:06.115 --> 00:00:08.031
+ladder of testable artifacts
+
+caption-0005
+00:00:08.479 --> 00:00:09.784
+scalar autograd
+
+caption-0006
+00:00:10.246 --> 00:00:12.840
+a character model a Transformer then
+
+caption-0007
+00:00:12.854 --> 00:00:14.267
+a budgeted training run
+
+caption-0008
+00:00:14.661 --> 00:00:16.550
+Your finish line is concrete
+
+caption-0009
+00:00:16.958 --> 00:00:19.118
+Distinguish a toy language model
+
+caption-0010
+00:00:19.512 --> 00:00:21.618
+a pretrained base model and a
+
+caption-0011
+00:00:21.632 --> 00:00:22.664
+chat assistant
+
+caption-0012
+00:00:23.058 --> 00:00:24.648
+We will build toward that result
+
+caption-0013
+00:00:24.689 --> 00:00:26.835
+instead of memorizing a diagram
+
+caption-0014
+00:00:27.710 --> 00:00:29.232
+Keep one pipeline in view
+
+caption-0015
+00:00:29.639 --> 00:00:32.180
+text becomes tokens then a network
+
+caption-0016
+00:00:32.194 --> 00:00:33.607
+predicts the next token
+
+caption-0017
+00:00:34.042 --> 00:00:35.699
+then loss becomes gradients
+
+caption-0018
+00:00:36.093 --> 00:00:38.620
+then an optimizer changes weights then
+
+caption-0019
+00:00:38.634 --> 00:00:41.215
+evaluation decides what survives
+
+caption-0020
+00:00:41.614 --> 00:00:43.584
+Each stage leaves an invariant you
+
+caption-0021
+00:00:43.598 --> 00:00:44.291
+can test
+
+caption-0022
+00:00:44.684 --> 00:00:45.961
+When the output is wrong
+
+caption-0023
+00:00:46.369 --> 00:00:49.127
+inspect the first broken invariant instead
+
+caption-0024
+00:00:49.141 --> 00:00:50.649
+of guessing at the whole model
+
+caption-0025
+00:00:51.518 --> 00:00:53.868
+The finish line is behavior not
+
+caption-0026
+00:00:53.882 --> 00:00:54.915
+parameter count
+
+caption-0027
+00:00:55.313 --> 00:00:57.337
+A useful first build is small
+
+caption-0028
+00:00:57.351 --> 00:00:58.424
+enough to inspect
+
+caption-0029
+00:00:58.819 --> 00:01:00.245
+You should be able to overfit
+
+caption-0030
+00:01:00.259 --> 00:01:03.112
+one batch trace tensor shapes sample
+
+caption-0031
+00:01:03.126 --> 00:01:05.109
+text and explain why the loss
+
+caption-0032
+00:01:05.123 --> 00:01:07.474
+moves G P T two scale
+
+caption-0033
+00:01:07.487 --> 00:01:10.259
+reproduction is a later systems exercise
+
+caption-0034
+00:01:10.626 --> 00:01:12.528
+not proof that the fundamentals are
+
+caption-0035
+00:01:12.541 --> 00:01:15.095
+understood Three different things are often
+
+caption-0036
+00:01:15.109 --> 00:01:16.699
+called an LLM
+
+caption-0037
+00:01:17.093 --> 00:01:19.634
+A base model predicts continuations from
+
+caption-0038
+00:01:19.647 --> 00:01:20.734
+pretraining data
+
+caption-0039
+00:01:21.128 --> 00:01:23.805
+Supervised fine tuning changes the dataset
+
+caption-0040
+00:01:23.927 --> 00:01:24.769
+and behavior
+
+caption-0041
+00:01:25.164 --> 00:01:28.167
+Preference or reinforcement stages further shape
+
+caption-0042
+00:01:28.180 --> 00:01:31.061
+responses This course builds the base
+
+caption-0043
+00:01:31.061 --> 00:01:33.724
+model mechanism first and labels assistant
+
+caption-0044
+00:01:33.737 --> 00:01:35.775
+training as a separate extension
+
+caption-0045
+00:01:36.638 --> 00:01:38.010
+Pick a compute lane now
+
+caption-0046
+00:01:38.409 --> 00:01:41.045
+The CPU lane trains tiny character
+
+caption-0047
+00:01:41.072 --> 00:01:42.199
+or byte models
+
+caption-0048
+00:01:42.593 --> 00:01:44.876
+The single GPU lane scales the
+
+caption-0049
+00:01:44.890 --> 00:01:47.661
+same code to a compact Transformer
+
+caption-0050
+00:01:48.055 --> 00:01:50.461
+The cluster lane reproduces G P
+
+caption-0051
+00:01:50.474 --> 00:01:52.321
+T two style throughput work
+
+caption-0052
+00:01:52.716 --> 00:01:54.129
+The concepts are shared
+
+caption-0053
+00:01:54.509 --> 00:01:57.458
+the batch size model width dataset
+
+caption-0054
+00:01:57.539 --> 00:01:58.993
+and runtime are not
+
+caption-0055
+00:01:59.387 --> 00:02:01.180
+Type the small version yourself
+
+caption-0056
+00:02:01.574 --> 00:02:03.667
+Print every important tensor shape
+
+caption-0057
+00:02:04.088 --> 00:02:06.018
+compare one result with a simpler
+
+caption-0058
+00:02:06.031 --> 00:02:08.150
+reference and refuse to scale a
+
+caption-0059
+00:02:08.164 --> 00:02:10.229
+model that cannot pass a tiny
+
+caption-0060
+00:02:10.243 --> 00:02:11.316
+controlled test
+
+caption-0061
+00:02:12.182 --> 00:02:13.241
+Build in this order
+
+caption-0062
+00:02:13.640 --> 00:02:16.487
+First Create a repository with data
+
+caption-0063
+00:02:16.487 --> 00:02:20.244
+py model py train py
+
+caption-0064
+00:02:20.624 --> 00:02:22.838
+sample py and tests
+
+caption-0065
+00:02:23.858 --> 00:02:25.502
+Next Write down your lane
+
+caption-0066
+00:02:25.896 --> 00:02:29.238
+CPU single GPU or cluster
+
+caption-0067
+00:02:29.632 --> 00:02:32.037
+Then Set one observable finish line
+
+caption-0068
+00:02:32.336 --> 00:02:35.230
+generate 200 tokens after training and
+
+caption-0069
+00:02:35.243 --> 00:02:37.268
+explain every tensor shape
+
+caption-0070
+00:02:37.662 --> 00:02:39.469
+Stop and debug if you see
+
+caption-0071
+00:02:39.483 --> 00:02:41.127
+Starting with G P T two
+
+caption-0072
+00:02:41.140 --> 00:02:43.573
+optimization before a tiny model can
+
+caption-0073
+00:02:43.586 --> 00:02:44.713
+overfit one batch
+
+caption-0074
+00:02:45.148 --> 00:02:47.322
+or Calling a pretrained checkpoint from
+
+caption-0075
+00:02:47.336 --> 00:02:49.795
+scratch You pass this lesson when
+
+caption-0076
+00:02:49.809 --> 00:02:51.575
+you can distinguish a toy language
+
+caption-0077
+00:02:51.589 --> 00:02:53.966
+model a pretrained base model
+
+caption-0078
+00:02:54.333 --> 00:02:56.629
+and a chat assistant and explain
+
+caption-0079
+00:02:56.643 --> 00:02:57.445
+why it works

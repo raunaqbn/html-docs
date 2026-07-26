@@ -1,0 +1,1964 @@
+{
+  "version": 1,
+  "provider": "custom",
+  "providerLabel": "edge-tts",
+  "voiceProfile": "gentle-guide",
+  "voiceId": "en-US-AvaNeural",
+  "preRollMs": 250,
+  "postRollMs": 700,
+  "sceneGapMs": 360,
+  "integratedLoudnessLufs": -16,
+  "truePeakDbtp": -1,
+  "masterPath": "audio/master.wav",
+  "masterDurationMs": 151622,
+  "segments": [
+    {
+      "id": "segment-01",
+      "sceneId": "attention-orient",
+      "spokenText": "This lesson is Build causal self-attention, then a Transformer. Derive masked weighted aggregation, add multiple heads, residual pathways, normalization, and feed-forward computation. Your finish line is concrete: Derive causal attention as content-dependent weighted aggregation. We will build toward that result instead of memorizing a diagram.",
+      "audioPath": "audio/segments/01-attention-orient.mp3",
+      "timingsPath": "audio/segments/01-attention-orient.words.json",
+      "durationMs": 25560,
+      "contextBefore": null,
+      "contextAfter": "Keep one pipeline in view: token states, then queries + keys, then masked affinities, then softmax weights, then weighted values. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "sha256": "146e263041925fdcc8bac46e4bf00a971555727ef0bdc24004abef44b882e949"
+    },
+    {
+      "id": "segment-02",
+      "sceneId": "attention-pipeline",
+      "spokenText": "Keep one pipeline in view: token states, then queries + keys, then masked affinities, then softmax weights, then weighted values. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "audioPath": "audio/segments/02-attention-pipeline.mp3",
+      "timingsPath": "audio/segments/02-attention-pipeline.words.json",
+      "durationMs": 20136,
+      "contextBefore": "This lesson is Build causal self-attention, then a Transformer. Derive masked weighted aggregation, add multiple heads, residual pathways, normalization, and feed-forward computation. Your finish line is concrete: Derive causal attention as content-dependent weighted aggregation. We will build toward that result instead of memorizing a diagram.",
+      "contextAfter": "Attention is a communication mechanism. Each token emits a query describing what it seeks, a key describing what it offers, and a value carrying the information to aggregate. Query-key similarity creates data-dependent weights over allowed source positions. Causality is enforced before softmax. Future positions receive negative infinity in the affinity matrix, which turns into zero probability after softmax. The mask constrains information flow; it is not a post-processing filter on the output.",
+      "sha256": "5814d87b09643493e1f74d0f097cf8cc069d09a95fe31299a170d7120ed6b259"
+    },
+    {
+      "id": "segment-03",
+      "sceneId": "attention-mechanism",
+      "spokenText": "Attention is a communication mechanism. Each token emits a query describing what it seeks, a key describing what it offers, and a value carrying the information to aggregate. Query-key similarity creates data-dependent weights over allowed source positions. Causality is enforced before softmax. Future positions receive negative infinity in the affinity matrix, which turns into zero probability after softmax. The mask constrains information flow; it is not a post-processing filter on the output.",
+      "audioPath": "audio/segments/03-attention-mechanism.mp3",
+      "timingsPath": "audio/segments/03-attention-mechanism.words.json",
+      "durationMs": 34440,
+      "contextBefore": "Keep one pipeline in view: token states, then queries + keys, then masked affinities, then softmax weights, then weighted values. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "contextAfter": "A Transformer block has two kinds of work. Multi-head attention communicates across positions. The feed-forward network computes independently at each position. Residual connections preserve an update path, and normalization manages scale. Stacking blocks alternates communication and computation. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "sha256": "5a0763142133917b1bd9f8067414b44954fe1dd3900f7c56308de2b17dd67518"
+    },
+    {
+      "id": "segment-04",
+      "sceneId": "attention-implementation",
+      "spokenText": "A Transformer block has two kinds of work. Multi-head attention communicates across positions. The feed-forward network computes independently at each position. Residual connections preserve an update path, and normalization manages scale. Stacking blocks alternates communication and computation. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "audioPath": "audio/segments/04-attention-implementation.mp3",
+      "timingsPath": "audio/segments/04-attention-implementation.words.json",
+      "durationMs": 33984,
+      "contextBefore": "Attention is a communication mechanism. Each token emits a query describing what it seeks, a key describing what it offers, and a value carrying the information to aggregate. Query-key similarity creates data-dependent weights over allowed source positions. Causality is enforced before softmax. Future positions receive negative infinity in the affinity matrix, which turns into zero probability after softmax. The mask constrains information flow; it is not a post-processing filter on the output.",
+      "contextAfter": "Build in this order. First, Implement the progression: uniform average then learned weights then masked self-attention. Next, Assert that changing a future token cannot change an earlier output. Then, Combine heads in parallel and verify the final channel dimension. Stop and debug if you see Masking after softmax, or Scaling by the model width instead of head width. You pass this lesson when you can derive causal attention as content-dependent weighted aggregation, and explain why it works.",
+      "sha256": "08bc88a1f75ef7f7aaf1751ba26f3cf79331d9e098b7c254c4ed3b3a6ec44930"
+    },
+    {
+      "id": "segment-05",
+      "sceneId": "attention-gate",
+      "spokenText": "Build in this order. First, Implement the progression: uniform average then learned weights then masked self-attention. Next, Assert that changing a future token cannot change an earlier output. Then, Combine heads in parallel and verify the final channel dimension. Stop and debug if you see Masking after softmax, or Scaling by the model width instead of head width. You pass this lesson when you can derive causal attention as content-dependent weighted aggregation, and explain why it works.",
+      "audioPath": "audio/segments/05-attention-gate.mp3",
+      "timingsPath": "audio/segments/05-attention-gate.words.json",
+      "durationMs": 35112,
+      "contextBefore": "A Transformer block has two kinds of work. Multi-head attention communicates across positions. The feed-forward network computes independently at each position. Residual connections preserve an update path, and normalization manages scale. Stacking blocks alternates communication and computation. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "contextAfter": null,
+      "sha256": "155189c0de52090aee8b9cf047c1d3c3d16dea0ab7c3b8bea38da2b77d6737dc"
+    }
+  ],
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 622
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 635,
+      "endMs": 1124
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1152,
+      "endMs": 1342
+    },
+    {
+      "index": 3,
+      "text": "Build",
+      "startMs": 1355,
+      "endMs": 1695
+    },
+    {
+      "index": 4,
+      "text": "causal",
+      "startMs": 1709,
+      "endMs": 2157
+    },
+    {
+      "index": 5,
+      "text": "self",
+      "startMs": 2171,
+      "endMs": 2572
+    },
+    {
+      "index": 6,
+      "text": "attention",
+      "startMs": 2572,
+      "endMs": 2973
+    },
+    {
+      "index": 7,
+      "text": "then",
+      "startMs": 3285,
+      "endMs": 3434
+    },
+    {
+      "index": 8,
+      "text": "a",
+      "startMs": 3448,
+      "endMs": 3516
+    },
+    {
+      "index": 9,
+      "text": "Transformer",
+      "startMs": 3529,
+      "endMs": 4453
+    },
+    {
+      "index": 10,
+      "text": "Derive",
+      "startMs": 4852,
+      "endMs": 5423
+    },
+    {
+      "index": 11,
+      "text": "masked",
+      "startMs": 5436,
+      "endMs": 6047
+    },
+    {
+      "index": 12,
+      "text": "weighted",
+      "startMs": 6061,
+      "endMs": 6414
+    },
+    {
+      "index": 13,
+      "text": "aggregation",
+      "startMs": 6428,
+      "endMs": 7298
+    },
+    {
+      "index": 14,
+      "text": "add",
+      "startMs": 7746,
+      "endMs": 7977
+    },
+    {
+      "index": 15,
+      "text": "multiple",
+      "startMs": 7990,
+      "endMs": 8520
+    },
+    {
+      "index": 16,
+      "text": "heads",
+      "startMs": 8534,
+      "endMs": 8996
+    },
+    {
+      "index": 17,
+      "text": "residual",
+      "startMs": 9390,
+      "endMs": 9961
+    },
+    {
+      "index": 18,
+      "text": "pathways",
+      "startMs": 9974,
+      "endMs": 10721
+    },
+    {
+      "index": 19,
+      "text": "normalization",
+      "startMs": 11061,
+      "endMs": 12229
+    },
+    {
+      "index": 20,
+      "text": "and",
+      "startMs": 12270,
+      "endMs": 12582
+    },
+    {
+      "index": 21,
+      "text": "feed",
+      "startMs": 12596,
+      "endMs": 13065
+    },
+    {
+      "index": 22,
+      "text": "forward",
+      "startMs": 13065,
+      "endMs": 13534
+    },
+    {
+      "index": 23,
+      "text": "computation",
+      "startMs": 13547,
+      "endMs": 14457
+    },
+    {
+      "index": 24,
+      "text": "Your",
+      "startMs": 14852,
+      "endMs": 15083
+    },
+    {
+      "index": 25,
+      "text": "finish",
+      "startMs": 15096,
+      "endMs": 15463
+    },
+    {
+      "index": 26,
+      "text": "line",
+      "startMs": 15477,
+      "endMs": 15817
+    },
+    {
+      "index": 27,
+      "text": "is",
+      "startMs": 15830,
+      "endMs": 16020
+    },
+    {
+      "index": 28,
+      "text": "concrete",
+      "startMs": 16034,
+      "endMs": 16686
+    },
+    {
+      "index": 29,
+      "text": "Derive",
+      "startMs": 17039,
+      "endMs": 17447
+    },
+    {
+      "index": 30,
+      "text": "causal",
+      "startMs": 17460,
+      "endMs": 17868
+    },
+    {
+      "index": 31,
+      "text": "attention",
+      "startMs": 17882,
+      "endMs": 18616
+    },
+    {
+      "index": 32,
+      "text": "as",
+      "startMs": 18656,
+      "endMs": 18901
+    },
+    {
+      "index": 33,
+      "text": "content",
+      "startMs": 18914,
+      "endMs": 19458
+    },
+    {
+      "index": 34,
+      "text": "dependent",
+      "startMs": 19458,
+      "endMs": 20001
+    },
+    {
+      "index": 35,
+      "text": "weighted",
+      "startMs": 20015,
+      "endMs": 20341
+    },
+    {
+      "index": 36,
+      "text": "aggregation",
+      "startMs": 20354,
+      "endMs": 21224
+    },
+    {
+      "index": 37,
+      "text": "We",
+      "startMs": 21618,
+      "endMs": 21822
+    },
+    {
+      "index": 38,
+      "text": "will",
+      "startMs": 21835,
+      "endMs": 22012
+    },
+    {
+      "index": 39,
+      "text": "build",
+      "startMs": 22026,
+      "endMs": 22325
+    },
+    {
+      "index": 40,
+      "text": "toward",
+      "startMs": 22338,
+      "endMs": 22610
+    },
+    {
+      "index": 41,
+      "text": "that",
+      "startMs": 22623,
+      "endMs": 22759
+    },
+    {
+      "index": 42,
+      "text": "result",
+      "startMs": 22773,
+      "endMs": 23208
+    },
+    {
+      "index": 43,
+      "text": "instead",
+      "startMs": 23248,
+      "endMs": 23751
+    },
+    {
+      "index": 44,
+      "text": "of",
+      "startMs": 23765,
+      "endMs": 23860
+    },
+    {
+      "index": 45,
+      "text": "memorizing",
+      "startMs": 23873,
+      "endMs": 24552
+    },
+    {
+      "index": 46,
+      "text": "a",
+      "startMs": 24566,
+      "endMs": 24620
+    },
+    {
+      "index": 47,
+      "text": "diagram",
+      "startMs": 24634,
+      "endMs": 25395
+    },
+    {
+      "index": 48,
+      "text": "Keep",
+      "startMs": 26270,
+      "endMs": 26569
+    },
+    {
+      "index": 49,
+      "text": "one",
+      "startMs": 26582,
+      "endMs": 26786
+    },
+    {
+      "index": 50,
+      "text": "pipeline",
+      "startMs": 26800,
+      "endMs": 27357
+    },
+    {
+      "index": 51,
+      "text": "in",
+      "startMs": 27371,
+      "endMs": 27507
+    },
+    {
+      "index": 52,
+      "text": "view",
+      "startMs": 27520,
+      "endMs": 27819
+    },
+    {
+      "index": 53,
+      "text": "token",
+      "startMs": 28254,
+      "endMs": 28662
+    },
+    {
+      "index": 54,
+      "text": "states",
+      "startMs": 28675,
+      "endMs": 29191
+    },
+    {
+      "index": 55,
+      "text": "then",
+      "startMs": 29531,
+      "endMs": 29762
+    },
+    {
+      "index": 56,
+      "text": "queries",
+      "startMs": 29775,
+      "endMs": 30386
+    },
+    {
+      "index": 57,
+      "text": "keys",
+      "startMs": 30727,
+      "endMs": 31230
+    },
+    {
+      "index": 58,
+      "text": "then",
+      "startMs": 31569,
+      "endMs": 31800
+    },
+    {
+      "index": 59,
+      "text": "masked",
+      "startMs": 31813,
+      "endMs": 32289
+    },
+    {
+      "index": 60,
+      "text": "affinities",
+      "startMs": 32303,
+      "endMs": 32982
+    },
+    {
+      "index": 61,
+      "text": "then",
+      "startMs": 33335,
+      "endMs": 33566
+    },
+    {
+      "index": 62,
+      "text": "softmax",
+      "startMs": 33580,
+      "endMs": 34368
+    },
+    {
+      "index": 63,
+      "text": "weights",
+      "startMs": 34381,
+      "endMs": 34802
+    },
+    {
+      "index": 64,
+      "text": "then",
+      "startMs": 35115,
+      "endMs": 35346
+    },
+    {
+      "index": 65,
+      "text": "weighted",
+      "startMs": 35360,
+      "endMs": 35727
+    },
+    {
+      "index": 66,
+      "text": "values",
+      "startMs": 35740,
+      "endMs": 36460
+    },
+    {
+      "index": 67,
+      "text": "Each",
+      "startMs": 36859,
+      "endMs": 37185
+    },
+    {
+      "index": 68,
+      "text": "stage",
+      "startMs": 37198,
+      "endMs": 37674
+    },
+    {
+      "index": 69,
+      "text": "leaves",
+      "startMs": 37687,
+      "endMs": 37986
+    },
+    {
+      "index": 70,
+      "text": "an",
+      "startMs": 38000,
+      "endMs": 38095
+    },
+    {
+      "index": 71,
+      "text": "invariant",
+      "startMs": 38109,
+      "endMs": 38720
+    },
+    {
+      "index": 72,
+      "text": "you",
+      "startMs": 38734,
+      "endMs": 38829
+    },
+    {
+      "index": 73,
+      "text": "can",
+      "startMs": 38842,
+      "endMs": 38991
+    },
+    {
+      "index": 74,
+      "text": "test",
+      "startMs": 39005,
+      "endMs": 39535
+    },
+    {
+      "index": 75,
+      "text": "When",
+      "startMs": 39929,
+      "endMs": 40133
+    },
+    {
+      "index": 76,
+      "text": "the",
+      "startMs": 40147,
+      "endMs": 40215
+    },
+    {
+      "index": 77,
+      "text": "output",
+      "startMs": 40228,
+      "endMs": 40622
+    },
+    {
+      "index": 78,
+      "text": "is",
+      "startMs": 40636,
+      "endMs": 40772
+    },
+    {
+      "index": 79,
+      "text": "wrong",
+      "startMs": 40785,
+      "endMs": 41206
+    },
+    {
+      "index": 80,
+      "text": "inspect",
+      "startMs": 41614,
+      "endMs": 42117
+    },
+    {
+      "index": 81,
+      "text": "the",
+      "startMs": 42130,
+      "endMs": 42266
+    },
+    {
+      "index": 82,
+      "text": "first",
+      "startMs": 42280,
+      "endMs": 42769
+    },
+    {
+      "index": 83,
+      "text": "broken",
+      "startMs": 42782,
+      "endMs": 43122
+    },
+    {
+      "index": 84,
+      "text": "invariant",
+      "startMs": 43136,
+      "endMs": 43829
+    },
+    {
+      "index": 85,
+      "text": "instead",
+      "startMs": 43856,
+      "endMs": 44372
+    },
+    {
+      "index": 86,
+      "text": "of",
+      "startMs": 44386,
+      "endMs": 44481
+    },
+    {
+      "index": 87,
+      "text": "guessing",
+      "startMs": 44494,
+      "endMs": 44888
+    },
+    {
+      "index": 88,
+      "text": "at",
+      "startMs": 44902,
+      "endMs": 44984
+    },
+    {
+      "index": 89,
+      "text": "the",
+      "startMs": 44997,
+      "endMs": 45092
+    },
+    {
+      "index": 90,
+      "text": "whole",
+      "startMs": 45106,
+      "endMs": 45364
+    },
+    {
+      "index": 91,
+      "text": "model",
+      "startMs": 45378,
+      "endMs": 45894
+    },
+    {
+      "index": 92,
+      "text": "Attention",
+      "startMs": 46766,
+      "endMs": 47540
+    },
+    {
+      "index": 93,
+      "text": "is",
+      "startMs": 47568,
+      "endMs": 47717
+    },
+    {
+      "index": 94,
+      "text": "a",
+      "startMs": 47731,
+      "endMs": 47799
+    },
+    {
+      "index": 95,
+      "text": "communication",
+      "startMs": 47812,
+      "endMs": 48654
+    },
+    {
+      "index": 96,
+      "text": "mechanism",
+      "startMs": 48668,
+      "endMs": 49347
+    },
+    {
+      "index": 97,
+      "text": "Each",
+      "startMs": 49746,
+      "endMs": 50113
+    },
+    {
+      "index": 98,
+      "text": "token",
+      "startMs": 50126,
+      "endMs": 50574
+    },
+    {
+      "index": 99,
+      "text": "emits",
+      "startMs": 50602,
+      "endMs": 50955
+    },
+    {
+      "index": 100,
+      "text": "a",
+      "startMs": 50969,
+      "endMs": 51064
+    },
+    {
+      "index": 101,
+      "text": "query",
+      "startMs": 51077,
+      "endMs": 51553
+    },
+    {
+      "index": 102,
+      "text": "describing",
+      "startMs": 51567,
+      "endMs": 52246
+    },
+    {
+      "index": 103,
+      "text": "what",
+      "startMs": 52259,
+      "endMs": 52422
+    },
+    {
+      "index": 104,
+      "text": "it",
+      "startMs": 52436,
+      "endMs": 52545
+    },
+    {
+      "index": 105,
+      "text": "seeks",
+      "startMs": 52558,
+      "endMs": 53061
+    },
+    {
+      "index": 106,
+      "text": "a",
+      "startMs": 53428,
+      "endMs": 53523
+    },
+    {
+      "index": 107,
+      "text": "key",
+      "startMs": 53550,
+      "endMs": 53835
+    },
+    {
+      "index": 108,
+      "text": "describing",
+      "startMs": 53849,
+      "endMs": 54528
+    },
+    {
+      "index": 109,
+      "text": "what",
+      "startMs": 54542,
+      "endMs": 54719
+    },
+    {
+      "index": 110,
+      "text": "it",
+      "startMs": 54732,
+      "endMs": 54800
+    },
+    {
+      "index": 111,
+      "text": "offers",
+      "startMs": 54814,
+      "endMs": 55412
+    },
+    {
+      "index": 112,
+      "text": "and",
+      "startMs": 55629,
+      "endMs": 55806
+    },
+    {
+      "index": 113,
+      "text": "a",
+      "startMs": 55819,
+      "endMs": 55873
+    },
+    {
+      "index": 114,
+      "text": "value",
+      "startMs": 55887,
+      "endMs": 56444
+    },
+    {
+      "index": 115,
+      "text": "carrying",
+      "startMs": 56458,
+      "endMs": 56974
+    },
+    {
+      "index": 116,
+      "text": "the",
+      "startMs": 56988,
+      "endMs": 57070
+    },
+    {
+      "index": 117,
+      "text": "information",
+      "startMs": 57110,
+      "endMs": 57898
+    },
+    {
+      "index": 118,
+      "text": "to",
+      "startMs": 57912,
+      "endMs": 58021
+    },
+    {
+      "index": 119,
+      "text": "aggregate",
+      "startMs": 58034,
+      "endMs": 58741
+    },
+    {
+      "index": 120,
+      "text": "Query",
+      "startMs": 59134,
+      "endMs": 59440
+    },
+    {
+      "index": 121,
+      "text": "key",
+      "startMs": 59440,
+      "endMs": 59745
+    },
+    {
+      "index": 122,
+      "text": "similarity",
+      "startMs": 59759,
+      "endMs": 60466
+    },
+    {
+      "index": 123,
+      "text": "creates",
+      "startMs": 60480,
+      "endMs": 60956
+    },
+    {
+      "index": 124,
+      "text": "data",
+      "startMs": 60969,
+      "endMs": 61370
+    },
+    {
+      "index": 125,
+      "text": "dependent",
+      "startMs": 61370,
+      "endMs": 61771
+    },
+    {
+      "index": 126,
+      "text": "weights",
+      "startMs": 61784,
+      "endMs": 62151
+    },
+    {
+      "index": 127,
+      "text": "over",
+      "startMs": 62178,
+      "endMs": 62409
+    },
+    {
+      "index": 128,
+      "text": "allowed",
+      "startMs": 62423,
+      "endMs": 62803
+    },
+    {
+      "index": 129,
+      "text": "source",
+      "startMs": 62817,
+      "endMs": 63116
+    },
+    {
+      "index": 130,
+      "text": "positions",
+      "startMs": 63129,
+      "endMs": 63836
+    },
+    {
+      "index": 131,
+      "text": "Causality",
+      "startMs": 64230,
+      "endMs": 64896
+    },
+    {
+      "index": 132,
+      "text": "is",
+      "startMs": 64909,
+      "endMs": 65045
+    },
+    {
+      "index": 133,
+      "text": "enforced",
+      "startMs": 65058,
+      "endMs": 65697
+    },
+    {
+      "index": 134,
+      "text": "before",
+      "startMs": 65711,
+      "endMs": 66078
+    },
+    {
+      "index": 135,
+      "text": "softmax",
+      "startMs": 66091,
+      "endMs": 66961
+    },
+    {
+      "index": 136,
+      "text": "Future",
+      "startMs": 67355,
+      "endMs": 67817
+    },
+    {
+      "index": 137,
+      "text": "positions",
+      "startMs": 67830,
+      "endMs": 68441
+    },
+    {
+      "index": 138,
+      "text": "receive",
+      "startMs": 68455,
+      "endMs": 68903
+    },
+    {
+      "index": 139,
+      "text": "negative",
+      "startMs": 68917,
+      "endMs": 69406
+    },
+    {
+      "index": 140,
+      "text": "infinity",
+      "startMs": 69420,
+      "endMs": 70004
+    },
+    {
+      "index": 141,
+      "text": "in",
+      "startMs": 70018,
+      "endMs": 70113
+    },
+    {
+      "index": 142,
+      "text": "the",
+      "startMs": 70126,
+      "endMs": 70208
+    },
+    {
+      "index": 143,
+      "text": "affinity",
+      "startMs": 70221,
+      "endMs": 70697
+    },
+    {
+      "index": 144,
+      "text": "matrix",
+      "startMs": 70711,
+      "endMs": 71322
+    },
+    {
+      "index": 145,
+      "text": "which",
+      "startMs": 71634,
+      "endMs": 71892
+    },
+    {
+      "index": 146,
+      "text": "turns",
+      "startMs": 71906,
+      "endMs": 72218
+    },
+    {
+      "index": 147,
+      "text": "into",
+      "startMs": 72232,
+      "endMs": 72504
+    },
+    {
+      "index": 148,
+      "text": "zero",
+      "startMs": 72518,
+      "endMs": 72926
+    },
+    {
+      "index": 149,
+      "text": "probability",
+      "startMs": 72939,
+      "endMs": 73741
+    },
+    {
+      "index": 150,
+      "text": "after",
+      "startMs": 73754,
+      "endMs": 74066
+    },
+    {
+      "index": 151,
+      "text": "softmax",
+      "startMs": 74080,
+      "endMs": 75018
+    },
+    {
+      "index": 152,
+      "text": "The",
+      "startMs": 75412,
+      "endMs": 75589
+    },
+    {
+      "index": 153,
+      "text": "mask",
+      "startMs": 75602,
+      "endMs": 76050
+    },
+    {
+      "index": 154,
+      "text": "constrains",
+      "startMs": 76064,
+      "endMs": 76607
+    },
+    {
+      "index": 155,
+      "text": "information",
+      "startMs": 76621,
+      "endMs": 77328
+    },
+    {
+      "index": 156,
+      "text": "flow",
+      "startMs": 77341,
+      "endMs": 77708
+    },
+    {
+      "index": 157,
+      "text": "it",
+      "startMs": 78048,
+      "endMs": 78157
+    },
+    {
+      "index": 158,
+      "text": "is",
+      "startMs": 78170,
+      "endMs": 78279
+    },
+    {
+      "index": 159,
+      "text": "not",
+      "startMs": 78292,
+      "endMs": 78550
+    },
+    {
+      "index": 160,
+      "text": "a",
+      "startMs": 78564,
+      "endMs": 78632
+    },
+    {
+      "index": 161,
+      "text": "post",
+      "startMs": 78645,
+      "endMs": 79093
+    },
+    {
+      "index": 162,
+      "text": "processing",
+      "startMs": 79093,
+      "endMs": 79542
+    },
+    {
+      "index": 163,
+      "text": "filter",
+      "startMs": 79556,
+      "endMs": 79977
+    },
+    {
+      "index": 164,
+      "text": "on",
+      "startMs": 79990,
+      "endMs": 80099
+    },
+    {
+      "index": 165,
+      "text": "the",
+      "startMs": 80113,
+      "endMs": 80181
+    },
+    {
+      "index": 166,
+      "text": "output",
+      "startMs": 80194,
+      "endMs": 80697
+    },
+    {
+      "index": 167,
+      "text": "A",
+      "startMs": 81566,
+      "endMs": 81756
+    },
+    {
+      "index": 168,
+      "text": "Transformer",
+      "startMs": 81770,
+      "endMs": 82585
+    },
+    {
+      "index": 169,
+      "text": "block",
+      "startMs": 82599,
+      "endMs": 82952
+    },
+    {
+      "index": 170,
+      "text": "has",
+      "startMs": 82979,
+      "endMs": 83224
+    },
+    {
+      "index": 171,
+      "text": "two",
+      "startMs": 83237,
+      "endMs": 83495
+    },
+    {
+      "index": 172,
+      "text": "kinds",
+      "startMs": 83509,
+      "endMs": 83957
+    },
+    {
+      "index": 173,
+      "text": "of",
+      "startMs": 83971,
+      "endMs": 84093
+    },
+    {
+      "index": 174,
+      "text": "work",
+      "startMs": 84107,
+      "endMs": 84583
+    },
+    {
+      "index": 175,
+      "text": "Multi",
+      "startMs": 84981,
+      "endMs": 85314
+    },
+    {
+      "index": 176,
+      "text": "head",
+      "startMs": 85314,
+      "endMs": 85647
+    },
+    {
+      "index": 177,
+      "text": "attention",
+      "startMs": 85660,
+      "endMs": 86312
+    },
+    {
+      "index": 178,
+      "text": "communicates",
+      "startMs": 86326,
+      "endMs": 87114
+    },
+    {
+      "index": 179,
+      "text": "across",
+      "startMs": 87127,
+      "endMs": 87535
+    },
+    {
+      "index": 180,
+      "text": "positions",
+      "startMs": 87549,
+      "endMs": 88283
+    },
+    {
+      "index": 181,
+      "text": "The",
+      "startMs": 88676,
+      "endMs": 88880
+    },
+    {
+      "index": 182,
+      "text": "feed",
+      "startMs": 88894,
+      "endMs": 89295
+    },
+    {
+      "index": 183,
+      "text": "forward",
+      "startMs": 89295,
+      "endMs": 89696
+    },
+    {
+      "index": 184,
+      "text": "network",
+      "startMs": 89709,
+      "endMs": 90157
+    },
+    {
+      "index": 185,
+      "text": "computes",
+      "startMs": 90171,
+      "endMs": 90701
+    },
+    {
+      "index": 186,
+      "text": "independently",
+      "startMs": 90755,
+      "endMs": 91665
+    },
+    {
+      "index": 187,
+      "text": "at",
+      "startMs": 91679,
+      "endMs": 91910
+    },
+    {
+      "index": 188,
+      "text": "each",
+      "startMs": 91978,
+      "endMs": 92182
+    },
+    {
+      "index": 189,
+      "text": "position",
+      "startMs": 92195,
+      "endMs": 92834
+    },
+    {
+      "index": 190,
+      "text": "Residual",
+      "startMs": 93228,
+      "endMs": 93826
+    },
+    {
+      "index": 191,
+      "text": "connections",
+      "startMs": 93839,
+      "endMs": 94505
+    },
+    {
+      "index": 192,
+      "text": "preserve",
+      "startMs": 94519,
+      "endMs": 94981
+    },
+    {
+      "index": 193,
+      "text": "an",
+      "startMs": 94994,
+      "endMs": 95143
+    },
+    {
+      "index": 194,
+      "text": "update",
+      "startMs": 95252,
+      "endMs": 95660
+    },
+    {
+      "index": 195,
+      "text": "path",
+      "startMs": 95674,
+      "endMs": 96095
+    },
+    {
+      "index": 196,
+      "text": "and",
+      "startMs": 96190,
+      "endMs": 96475
+    },
+    {
+      "index": 197,
+      "text": "normalization",
+      "startMs": 96502,
+      "endMs": 97412
+    },
+    {
+      "index": 198,
+      "text": "manages",
+      "startMs": 97426,
+      "endMs": 97888
+    },
+    {
+      "index": 199,
+      "text": "scale",
+      "startMs": 97902,
+      "endMs": 98432
+    },
+    {
+      "index": 200,
+      "text": "Stacking",
+      "startMs": 98826,
+      "endMs": 99424
+    },
+    {
+      "index": 201,
+      "text": "blocks",
+      "startMs": 99437,
+      "endMs": 99790
+    },
+    {
+      "index": 202,
+      "text": "alternates",
+      "startMs": 99804,
+      "endMs": 100402
+    },
+    {
+      "index": 203,
+      "text": "communication",
+      "startMs": 100415,
+      "endMs": 101488
+    },
+    {
+      "index": 204,
+      "text": "and",
+      "startMs": 101516,
+      "endMs": 101774
+    },
+    {
+      "index": 205,
+      "text": "computation",
+      "startMs": 101788,
+      "endMs": 102712
+    },
+    {
+      "index": 206,
+      "text": "Type",
+      "startMs": 103106,
+      "endMs": 103432
+    },
+    {
+      "index": 207,
+      "text": "the",
+      "startMs": 103445,
+      "endMs": 103554
+    },
+    {
+      "index": 208,
+      "text": "small",
+      "startMs": 103568,
+      "endMs": 103935
+    },
+    {
+      "index": 209,
+      "text": "version",
+      "startMs": 103948,
+      "endMs": 104260
+    },
+    {
+      "index": 210,
+      "text": "yourself",
+      "startMs": 104274,
+      "endMs": 104899
+    },
+    {
+      "index": 211,
+      "text": "Print",
+      "startMs": 105293,
+      "endMs": 105687
+    },
+    {
+      "index": 212,
+      "text": "every",
+      "startMs": 105809,
+      "endMs": 106081
+    },
+    {
+      "index": 213,
+      "text": "important",
+      "startMs": 106095,
+      "endMs": 106598
+    },
+    {
+      "index": 214,
+      "text": "tensor",
+      "startMs": 106611,
+      "endMs": 106978
+    },
+    {
+      "index": 215,
+      "text": "shape",
+      "startMs": 106992,
+      "endMs": 107386
+    },
+    {
+      "index": 216,
+      "text": "compare",
+      "startMs": 107807,
+      "endMs": 108269
+    },
+    {
+      "index": 217,
+      "text": "one",
+      "startMs": 108282,
+      "endMs": 108540
+    },
+    {
+      "index": 218,
+      "text": "result",
+      "startMs": 108554,
+      "endMs": 108975
+    },
+    {
+      "index": 219,
+      "text": "with",
+      "startMs": 108989,
+      "endMs": 109138
+    },
+    {
+      "index": 220,
+      "text": "a",
+      "startMs": 109152,
+      "endMs": 109220
+    },
+    {
+      "index": 221,
+      "text": "simpler",
+      "startMs": 109233,
+      "endMs": 109736
+    },
+    {
+      "index": 222,
+      "text": "reference",
+      "startMs": 109750,
+      "endMs": 110280
+    },
+    {
+      "index": 223,
+      "text": "and",
+      "startMs": 110497,
+      "endMs": 110687
+    },
+    {
+      "index": 224,
+      "text": "refuse",
+      "startMs": 110701,
+      "endMs": 111258
+    },
+    {
+      "index": 225,
+      "text": "to",
+      "startMs": 111271,
+      "endMs": 111366
+    },
+    {
+      "index": 226,
+      "text": "scale",
+      "startMs": 111380,
+      "endMs": 111801
+    },
+    {
+      "index": 227,
+      "text": "a",
+      "startMs": 111815,
+      "endMs": 111869
+    },
+    {
+      "index": 228,
+      "text": "model",
+      "startMs": 111883,
+      "endMs": 112345
+    },
+    {
+      "index": 229,
+      "text": "that",
+      "startMs": 112358,
+      "endMs": 112535
+    },
+    {
+      "index": 230,
+      "text": "cannot",
+      "startMs": 112549,
+      "endMs": 113025
+    },
+    {
+      "index": 231,
+      "text": "pass",
+      "startMs": 113038,
+      "endMs": 113391
+    },
+    {
+      "index": 232,
+      "text": "a",
+      "startMs": 113405,
+      "endMs": 113473
+    },
+    {
+      "index": 233,
+      "text": "tiny",
+      "startMs": 113486,
+      "endMs": 113948
+    },
+    {
+      "index": 234,
+      "text": "controlled",
+      "startMs": 113962,
+      "endMs": 114478
+    },
+    {
+      "index": 235,
+      "text": "test",
+      "startMs": 114505,
+      "endMs": 115035
+    },
+    {
+      "index": 236,
+      "text": "Build",
+      "startMs": 115910,
+      "endMs": 116250
+    },
+    {
+      "index": 237,
+      "text": "in",
+      "startMs": 116263,
+      "endMs": 116331
+    },
+    {
+      "index": 238,
+      "text": "this",
+      "startMs": 116345,
+      "endMs": 116508
+    },
+    {
+      "index": 239,
+      "text": "order",
+      "startMs": 116521,
+      "endMs": 116969
+    },
+    {
+      "index": 240,
+      "text": "First",
+      "startMs": 117368,
+      "endMs": 117939
+    },
+    {
+      "index": 241,
+      "text": "Implement",
+      "startMs": 118075,
+      "endMs": 118564
+    },
+    {
+      "index": 242,
+      "text": "the",
+      "startMs": 118577,
+      "endMs": 118672
+    },
+    {
+      "index": 243,
+      "text": "progression",
+      "startMs": 118686,
+      "endMs": 119338
+    },
+    {
+      "index": 244,
+      "text": "uniform",
+      "startMs": 119814,
+      "endMs": 120439
+    },
+    {
+      "index": 245,
+      "text": "average",
+      "startMs": 120466,
+      "endMs": 121009
+    },
+    {
+      "index": 246,
+      "text": "then",
+      "startMs": 121023,
+      "endMs": 121295
+    },
+    {
+      "index": 247,
+      "text": "learned",
+      "startMs": 121308,
+      "endMs": 121593
+    },
+    {
+      "index": 248,
+      "text": "weights",
+      "startMs": 121607,
+      "endMs": 122028
+    },
+    {
+      "index": 249,
+      "text": "then",
+      "startMs": 122042,
+      "endMs": 122287
+    },
+    {
+      "index": 250,
+      "text": "masked",
+      "startMs": 122300,
+      "endMs": 122857
+    },
+    {
+      "index": 251,
+      "text": "self",
+      "startMs": 122871,
+      "endMs": 123326
+    },
+    {
+      "index": 252,
+      "text": "attention",
+      "startMs": 123326,
+      "endMs": 123781
+    },
+    {
+      "index": 253,
+      "text": "Next",
+      "startMs": 124175,
+      "endMs": 124718
+    },
+    {
+      "index": 254,
+      "text": "Assert",
+      "startMs": 124841,
+      "endMs": 125276
+    },
+    {
+      "index": 255,
+      "text": "that",
+      "startMs": 125289,
+      "endMs": 125534
+    },
+    {
+      "index": 256,
+      "text": "changing",
+      "startMs": 125548,
+      "endMs": 125983
+    },
+    {
+      "index": 257,
+      "text": "a",
+      "startMs": 125996,
+      "endMs": 126064
+    },
+    {
+      "index": 258,
+      "text": "future",
+      "startMs": 126077,
+      "endMs": 126539
+    },
+    {
+      "index": 259,
+      "text": "token",
+      "startMs": 126553,
+      "endMs": 127069
+    },
+    {
+      "index": 260,
+      "text": "cannot",
+      "startMs": 127083,
+      "endMs": 127626
+    },
+    {
+      "index": 261,
+      "text": "change",
+      "startMs": 127640,
+      "endMs": 128061
+    },
+    {
+      "index": 262,
+      "text": "an",
+      "startMs": 128211,
+      "endMs": 128333
+    },
+    {
+      "index": 263,
+      "text": "earlier",
+      "startMs": 128387,
+      "endMs": 128876
+    },
+    {
+      "index": 264,
+      "text": "output",
+      "startMs": 128890,
+      "endMs": 129420
+    },
+    {
+      "index": 265,
+      "text": "Then",
+      "startMs": 129814,
+      "endMs": 130303
+    },
+    {
+      "index": 266,
+      "text": "Combine",
+      "startMs": 130371,
+      "endMs": 130860
+    },
+    {
+      "index": 267,
+      "text": "heads",
+      "startMs": 130874,
+      "endMs": 131268
+    },
+    {
+      "index": 268,
+      "text": "in",
+      "startMs": 131281,
+      "endMs": 131430
+    },
+    {
+      "index": 269,
+      "text": "parallel",
+      "startMs": 131444,
+      "endMs": 132232
+    },
+    {
+      "index": 270,
+      "text": "and",
+      "startMs": 132341,
+      "endMs": 132531
+    },
+    {
+      "index": 271,
+      "text": "verify",
+      "startMs": 132667,
+      "endMs": 133251
+    },
+    {
+      "index": 272,
+      "text": "the",
+      "startMs": 133265,
+      "endMs": 133414
+    },
+    {
+      "index": 273,
+      "text": "final",
+      "startMs": 133428,
+      "endMs": 133876
+    },
+    {
+      "index": 274,
+      "text": "channel",
+      "startMs": 133890,
+      "endMs": 134230
+    },
+    {
+      "index": 275,
+      "text": "dimension",
+      "startMs": 134243,
+      "endMs": 134977
+    },
+    {
+      "index": 276,
+      "text": "Stop",
+      "startMs": 135371,
+      "endMs": 135874
+    },
+    {
+      "index": 277,
+      "text": "and",
+      "startMs": 135955,
+      "endMs": 136132
+    },
+    {
+      "index": 278,
+      "text": "debug",
+      "startMs": 136145,
+      "endMs": 136688
+    },
+    {
+      "index": 279,
+      "text": "if",
+      "startMs": 136730,
+      "endMs": 136839
+    },
+    {
+      "index": 280,
+      "text": "you",
+      "startMs": 136852,
+      "endMs": 136961
+    },
+    {
+      "index": 281,
+      "text": "see",
+      "startMs": 136974,
+      "endMs": 137232
+    },
+    {
+      "index": 282,
+      "text": "Masking",
+      "startMs": 137246,
+      "endMs": 137817
+    },
+    {
+      "index": 283,
+      "text": "after",
+      "startMs": 137830,
+      "endMs": 138115
+    },
+    {
+      "index": 284,
+      "text": "softmax",
+      "startMs": 138129,
+      "endMs": 138876
+    },
+    {
+      "index": 285,
+      "text": "or",
+      "startMs": 139189,
+      "endMs": 139461
+    },
+    {
+      "index": 286,
+      "text": "Scaling",
+      "startMs": 139474,
+      "endMs": 140004
+    },
+    {
+      "index": 287,
+      "text": "by",
+      "startMs": 140018,
+      "endMs": 140195
+    },
+    {
+      "index": 288,
+      "text": "the",
+      "startMs": 140208,
+      "endMs": 140317
+    },
+    {
+      "index": 289,
+      "text": "model",
+      "startMs": 140330,
+      "endMs": 140765
+    },
+    {
+      "index": 290,
+      "text": "width",
+      "startMs": 140778,
+      "endMs": 141090
+    },
+    {
+      "index": 291,
+      "text": "instead",
+      "startMs": 141105,
+      "endMs": 141621
+    },
+    {
+      "index": 292,
+      "text": "of",
+      "startMs": 141634,
+      "endMs": 141716
+    },
+    {
+      "index": 293,
+      "text": "head",
+      "startMs": 141730,
+      "endMs": 141988
+    },
+    {
+      "index": 294,
+      "text": "width",
+      "startMs": 142001,
+      "endMs": 142436
+    },
+    {
+      "index": 295,
+      "text": "You",
+      "startMs": 142830,
+      "endMs": 143034
+    },
+    {
+      "index": 296,
+      "text": "pass",
+      "startMs": 143048,
+      "endMs": 143428
+    },
+    {
+      "index": 297,
+      "text": "this",
+      "startMs": 143442,
+      "endMs": 143646
+    },
+    {
+      "index": 298,
+      "text": "lesson",
+      "startMs": 143659,
+      "endMs": 144121
+    },
+    {
+      "index": 299,
+      "text": "when",
+      "startMs": 144134,
+      "endMs": 144270
+    },
+    {
+      "index": 300,
+      "text": "you",
+      "startMs": 144284,
+      "endMs": 144393
+    },
+    {
+      "index": 301,
+      "text": "can",
+      "startMs": 144406,
+      "endMs": 144515
+    },
+    {
+      "index": 302,
+      "text": "derive",
+      "startMs": 144528,
+      "endMs": 144949
+    },
+    {
+      "index": 303,
+      "text": "causal",
+      "startMs": 144963,
+      "endMs": 145384
+    },
+    {
+      "index": 304,
+      "text": "attention",
+      "startMs": 145398,
+      "endMs": 146064
+    },
+    {
+      "index": 305,
+      "text": "as",
+      "startMs": 146091,
+      "endMs": 146295
+    },
+    {
+      "index": 306,
+      "text": "content",
+      "startMs": 146308,
+      "endMs": 146831
+    },
+    {
+      "index": 307,
+      "text": "dependent",
+      "startMs": 146831,
+      "endMs": 147354
+    },
+    {
+      "index": 308,
+      "text": "weighted",
+      "startMs": 147368,
+      "endMs": 147694
+    },
+    {
+      "index": 309,
+      "text": "aggregation",
+      "startMs": 147708,
+      "endMs": 148550
+    },
+    {
+      "index": 310,
+      "text": "and",
+      "startMs": 148903,
+      "endMs": 149148
+    },
+    {
+      "index": 311,
+      "text": "explain",
+      "startMs": 149162,
+      "endMs": 149719
+    },
+    {
+      "index": 312,
+      "text": "why",
+      "startMs": 149732,
+      "endMs": 149881
+    },
+    {
+      "index": 313,
+      "text": "it",
+      "startMs": 149895,
+      "endMs": 149990
+    },
+    {
+      "index": 314,
+      "text": "works",
+      "startMs": 150004,
+      "endMs": 150520
+    }
+  ],
+  "generatedAt": "2026-07-26T20:50:22.824635Z"
+}

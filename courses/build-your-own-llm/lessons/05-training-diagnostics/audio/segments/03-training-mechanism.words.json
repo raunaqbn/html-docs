@@ -1,0 +1,404 @@
+{
+  "words": [
+    {
+      "text": "Start",
+      "startMs": 100,
+      "endMs": 548
+    },
+    {
+      "text": "with",
+      "startMs": 562,
+      "endMs": 698
+    },
+    {
+      "text": "losses",
+      "startMs": 711,
+      "endMs": 1214
+    },
+    {
+      "text": "you",
+      "startMs": 1228,
+      "endMs": 1323
+    },
+    {
+      "text": "can",
+      "startMs": 1336,
+      "endMs": 1499
+    },
+    {
+      "text": "predict",
+      "startMs": 1513,
+      "endMs": 2084
+    },
+    {
+      "text": "Uniform",
+      "startMs": 2482,
+      "endMs": 3121
+    },
+    {
+      "text": "predictions",
+      "startMs": 3134,
+      "endMs": 3773
+    },
+    {
+      "text": "over",
+      "startMs": 3786,
+      "endMs": 4071
+    },
+    {
+      "text": "V",
+      "startMs": 4085,
+      "endMs": 4357
+    },
+    {
+      "text": "classes",
+      "startMs": 4371,
+      "endMs": 4969
+    },
+    {
+      "text": "imply",
+      "startMs": 4996,
+      "endMs": 5390
+    },
+    {
+      "text": "a",
+      "startMs": 5403,
+      "endMs": 5485
+    },
+    {
+      "text": "cross",
+      "startMs": 5498,
+      "endMs": 5906
+    },
+    {
+      "text": "entropy",
+      "startMs": 5906,
+      "endMs": 6313
+    },
+    {
+      "text": "near",
+      "startMs": 6327,
+      "endMs": 6544
+    },
+    {
+      "text": "log",
+      "startMs": 6558,
+      "endMs": 6898
+    },
+    {
+      "text": "V",
+      "startMs": 6939,
+      "endMs": 7360
+    },
+    {
+      "text": "A",
+      "startMs": 7754,
+      "endMs": 7931
+    },
+    {
+      "text": "much",
+      "startMs": 7944,
+      "endMs": 8229
+    },
+    {
+      "text": "larger",
+      "startMs": 8243,
+      "endMs": 8705
+    },
+    {
+      "text": "first",
+      "startMs": 8718,
+      "endMs": 9044
+    },
+    {
+      "text": "loss",
+      "startMs": 9058,
+      "endMs": 9398
+    },
+    {
+      "text": "suggests",
+      "startMs": 9411,
+      "endMs": 9995
+    },
+    {
+      "text": "overconfident",
+      "startMs": 10077,
+      "endMs": 10947
+    },
+    {
+      "text": "random",
+      "startMs": 10960,
+      "endMs": 11354
+    },
+    {
+      "text": "logits",
+      "startMs": 11368,
+      "endMs": 12061
+    },
+    {
+      "text": "Fixing",
+      "startMs": 12455,
+      "endMs": 13026
+    },
+    {
+      "text": "initialization",
+      "startMs": 13039,
+      "endMs": 14031
+    },
+    {
+      "text": "makes",
+      "startMs": 14153,
+      "endMs": 14425
+    },
+    {
+      "text": "the",
+      "startMs": 14439,
+      "endMs": 14575
+    },
+    {
+      "text": "first",
+      "startMs": 14588,
+      "endMs": 15036
+    },
+    {
+      "text": "optimization",
+      "startMs": 15050,
+      "endMs": 15933
+    },
+    {
+      "text": "steps",
+      "startMs": 15947,
+      "endMs": 16327
+    },
+    {
+      "text": "informative",
+      "startMs": 16341,
+      "endMs": 16993
+    },
+    {
+      "text": "instead",
+      "startMs": 17020,
+      "endMs": 17536
+    },
+    {
+      "text": "of",
+      "startMs": 17550,
+      "endMs": 17632
+    },
+    {
+      "text": "spending",
+      "startMs": 17645,
+      "endMs": 18039
+    },
+    {
+      "text": "them",
+      "startMs": 18053,
+      "endMs": 18284
+    },
+    {
+      "text": "merely",
+      "startMs": 18297,
+      "endMs": 18691
+    },
+    {
+      "text": "shrinking",
+      "startMs": 18705,
+      "endMs": 19194
+    },
+    {
+      "text": "logits",
+      "startMs": 19208,
+      "endMs": 19887
+    },
+    {
+      "text": "Inspect",
+      "startMs": 20281,
+      "endMs": 20920
+    },
+    {
+      "text": "distributions",
+      "startMs": 20933,
+      "endMs": 21898
+    },
+    {
+      "text": "not",
+      "startMs": 22197,
+      "endMs": 22509
+    },
+    {
+      "text": "only",
+      "startMs": 22645,
+      "endMs": 22985
+    },
+    {
+      "text": "the",
+      "startMs": 22998,
+      "endMs": 23093
+    },
+    {
+      "text": "scalar",
+      "startMs": 23107,
+      "endMs": 23569
+    },
+    {
+      "text": "loss",
+      "startMs": 23583,
+      "endMs": 24113
+    },
+    {
+      "text": "A",
+      "startMs": 24507,
+      "endMs": 24711
+    },
+    {
+      "text": "falling",
+      "startMs": 24724,
+      "endMs": 25145
+    },
+    {
+      "text": "loss",
+      "startMs": 25159,
+      "endMs": 25512
+    },
+    {
+      "text": "can",
+      "startMs": 25526,
+      "endMs": 25703
+    },
+    {
+      "text": "hide",
+      "startMs": 25716,
+      "endMs": 26056
+    },
+    {
+      "text": "dead",
+      "startMs": 26069,
+      "endMs": 26314
+    },
+    {
+      "text": "units",
+      "startMs": 26327,
+      "endMs": 26857
+    },
+    {
+      "text": "saturated",
+      "startMs": 27224,
+      "endMs": 27903
+    },
+    {
+      "text": "tanh",
+      "startMs": 27917,
+      "endMs": 28243
+    },
+    {
+      "text": "outputs",
+      "startMs": 28257,
+      "endMs": 28760
+    },
+    {
+      "text": "exploding",
+      "startMs": 28990,
+      "endMs": 29574
+    },
+    {
+      "text": "gradients",
+      "startMs": 29588,
+      "endMs": 30172
+    },
+    {
+      "text": "or",
+      "startMs": 30471,
+      "endMs": 30743
+    },
+    {
+      "text": "layers",
+      "startMs": 30757,
+      "endMs": 31287
+    },
+    {
+      "text": "that",
+      "startMs": 31300,
+      "endMs": 31558
+    },
+    {
+      "text": "barely",
+      "startMs": 31572,
+      "endMs": 31993
+    },
+    {
+      "text": "update",
+      "startMs": 32007,
+      "endMs": 32564
+    },
+    {
+      "text": "Plot",
+      "startMs": 32958,
+      "endMs": 33298
+    },
+    {
+      "text": "activations",
+      "startMs": 33311,
+      "endMs": 34235
+    },
+    {
+      "text": "gradients",
+      "startMs": 34330,
+      "endMs": 34996
+    },
+    {
+      "text": "parameter",
+      "startMs": 35077,
+      "endMs": 35480
+    },
+    {
+      "text": "to",
+      "startMs": 35480,
+      "endMs": 35883
+    },
+    {
+      "text": "gradient",
+      "startMs": 35883,
+      "endMs": 36286
+    },
+    {
+      "text": "scale",
+      "startMs": 36300,
+      "endMs": 36898
+    },
+    {
+      "text": "and",
+      "startMs": 36979,
+      "endMs": 37128
+    },
+    {
+      "text": "update",
+      "startMs": 37319,
+      "endMs": 37681
+    },
+    {
+      "text": "to",
+      "startMs": 37681,
+      "endMs": 38044
+    },
+    {
+      "text": "parameter",
+      "startMs": 38044,
+      "endMs": 38406
+    },
+    {
+      "text": "ratios",
+      "startMs": 38420,
+      "endMs": 39031
+    },
+    {
+      "text": "by",
+      "startMs": 39045,
+      "endMs": 39208
+    },
+    {
+      "text": "layer",
+      "startMs": 39221,
+      "endMs": 39751
+    }
+  ]
+}

@@ -2,13 +2,20 @@
   "kind": "html-video-project",
   "version": 2,
   "id": "build-an-llm-from-first-principles-mlp",
-  "title": "Learn representations with an MLP · motion study",
+  "title": "Learn representations with an MLP · narrated build-along",
   "width": 1280,
   "height": 720,
   "fps": 30,
   "globalCss": "scenes/shared.css",
   "variables": [],
   "assets": [],
+  "audio": {
+    "master": "audio/master.wav",
+    "timings": "audio/words.json",
+    "manifest": "audio/manifest.json",
+    "provider": "custom",
+    "voiceProfile": "gentle-guide"
+  },
   "captions": {
     "defaultOn": true,
     "minWords": 2,
@@ -26,9 +33,9 @@
   "manualOverrides": [],
   "scenes": [
     {
-      "id": "mlp-scene-1",
-      "label": "Orient the mechanism",
-      "teachingJob": "Name the lesson pipeline.",
+      "id": "mlp-orient",
+      "label": "Name the useful win",
+      "teachingJob": "Orient the learner to one observable capability.",
       "evidenceIds": [
         "ev_89f06e52f0461152c8d3",
         "ev_0a9c8a2be1259dd831c9",
@@ -37,41 +44,178 @@
       "layout": "full-width",
       "html": "scenes/01.html",
       "script": "scenes/01.js",
-      "durationMs": 6000,
-      "cues": [],
+      "spokenText": "This lesson is Learn representations with an M L P. Replace literal token identities with embeddings, concatenate context, and learn nonlinear features without corrupting evaluation. Your finish line is concrete: Explain an embedding lookup as learned row selection. We will build toward that result instead of memorizing a diagram.",
+      "cues": [
+        {
+          "id": "mlp-1-1",
+          "spokenText": "This lesson is Learn representations with an M L P. Replace literal token identities with embeddings, concatenate context, and learn nonlinear features without corrupting evaluation.",
+          "targets": [
+            "mlp-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "mlp-1-2",
+          "spokenText": "Your finish line is concrete: Explain an embedding lookup as learned row selection. We will build toward that result instead of memorizing a diagram.",
+          "targets": [
+            "mlp-objective"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
       "transition": "cut"
     },
     {
-      "id": "mlp-scene-2",
-      "label": "Trace the mechanism",
-      "teachingJob": "Show the central transformation spatially.",
+      "id": "mlp-pipeline",
+      "label": "Trace the invariant chain",
+      "teachingJob": "Trace the lesson through a stable five-stage pipeline.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "timeline",
+      "html": "scenes/02.html",
+      "script": "scenes/02.js",
+      "spokenText": "Keep one pipeline in view: token ids, then embedding vectors, then flattened context, then tanh hidden state, then vocabulary logits. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "cues": [
+        {
+          "id": "mlp-2-1",
+          "spokenText": "Keep one pipeline in view: token ids, then embedding vectors, then flattened context, then tanh hidden state, then vocabulary logits.",
+          "targets": [
+            "mlp-pipeline-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "mlp-2-2",
+          "spokenText": "Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+          "targets": [
+            "mlp-pipeline"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-left"
+    },
+    {
+      "id": "mlp-mechanism",
+      "label": "Explain the causal mechanism",
+      "teachingJob": "Explain two linked causal ideas with a concrete mechanism map.",
       "evidenceIds": [
         "ev_89f06e52f0461152c8d3",
         "ev_0a9c8a2be1259dd831c9",
         "ev_56a488f3acdc4fd47dc8"
       ],
       "layout": "diagram",
-      "html": "scenes/02.html",
-      "script": "scenes/02.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "zoom"
+      "html": "scenes/03.html",
+      "script": "scenes/03.js",
+      "spokenText": "Embeddings make similarity learnable. A token id has no geometry. An embedding table maps each id to a vector whose coordinates are changed by gradient descent. Tokens useful in similar contexts can acquire nearby representations. Context is a tensor transformation. For context length three and embedding width C, lookup produces [B, 3, C], flattening produces [B, 3C], and the output layer returns [B, vocab]. Losing track of one axis usually produces a model that runs but means something else.",
+      "cues": [
+        {
+          "id": "mlp-3-1",
+          "spokenText": "Embeddings make similarity learnable. A token id has no geometry. An embedding table maps each id to a vector whose coordinates are changed by gradient descent. Tokens useful in similar contexts can acquire nearby representations.",
+          "targets": [
+            "mlp-mechanism-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "mlp-3-2",
+          "spokenText": "Context is a tensor transformation. For context length three and embedding width C, lookup produces [B, 3, C], flattening produces [B, 3C], and the output layer returns [B, vocab]. Losing track of one axis usually produces a model that runs but means something else.",
+          "targets": [
+            "mlp-mechanism"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "crossfade"
     },
     {
-      "id": "mlp-scene-3",
-      "label": "Pass the build gate",
-      "teachingJob": "Convert the model into an observable build gate.",
+      "id": "mlp-implementation",
+      "label": "Connect mechanism to code",
+      "teachingJob": "Tie the model to a code-shaped implementation and test strategy.",
       "evidenceIds": [
         "ev_89f06e52f0461152c8d3",
         "ev_0a9c8a2be1259dd831c9",
         "ev_56a488f3acdc4fd47dc8"
       ],
       "layout": "split",
-      "html": "scenes/03.html",
-      "script": "scenes/03.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "crossfade"
+      "html": "scenes/04.html",
+      "script": "scenes/04.js",
+      "spokenText": "Evaluation is a decision protocol. Train data fits parameters. Validation data chooses hyperparameters and architecture. Test data estimates the final selected system once. Repeatedly consulting test loss turns it into another validation set. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "cues": [
+        {
+          "id": "mlp-4-1",
+          "spokenText": "Evaluation is a decision protocol. Train data fits parameters. Validation data chooses hyperparameters and architecture. Test data estimates the final selected system once. Repeatedly consulting test loss turns it into another validation set.",
+          "targets": [
+            "mlp-code-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "mlp-4-2",
+          "spokenText": "Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+          "targets": [
+            "mlp-code"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": "mlp-gate",
+      "label": "Build, test, and debug",
+      "teachingJob": "Convert explanation into an ordered build gate and failure checks.",
+      "evidenceIds": [
+        "ev_89f06e52f0461152c8d3",
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "asymmetric",
+      "html": "scenes/05.html",
+      "script": "scenes/05.js",
+      "spokenText": "Build in this order. First, Compute every tensor shape on paper before running the notebook. Next, Overfit one mini-batch, then restore the real data loader. Then, Sweep embedding width, hidden width, and learning rate using validation loss. Stop and debug if you see A starting loss far above -log(1 / vocab), or A training loss that improves while validation degrades. You pass this lesson when you can explain an embedding lookup as learned row selection, and explain why it works.",
+      "cues": [
+        {
+          "id": "mlp-5-1",
+          "spokenText": "Build in this order. First, Compute every tensor shape on paper before running the notebook. Next, Overfit one mini-batch, then restore the real data loader. Then, Sweep embedding width, hidden width, and learning rate using validation loss.",
+          "targets": [
+            "mlp-gate-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "mlp-5-2",
+          "spokenText": "Stop and debug if you see A starting loss far above -log(1 / vocab), or A training loss that improves while validation degrades. You pass this lesson when you can explain an embedding lookup as learned row selection, and explain why it works.",
+          "targets": [
+            "mlp-gate"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-up"
     }
   ]
 }

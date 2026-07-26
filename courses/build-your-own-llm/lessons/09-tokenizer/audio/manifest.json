@@ -1,0 +1,2012 @@
+{
+  "version": 1,
+  "provider": "custom",
+  "providerLabel": "edge-tts",
+  "voiceProfile": "gentle-guide",
+  "voiceId": "en-US-AvaNeural",
+  "preRollMs": 250,
+  "postRollMs": 700,
+  "sceneGapMs": 360,
+  "integratedLoudnessLufs": -16,
+  "truePeakDbtp": -1,
+  "masterPath": "audio/master.wav",
+  "masterDurationMs": 151958,
+  "segments": [
+    {
+      "id": "segment-01",
+      "sceneId": "tokenizer-orient",
+      "spokenText": "This lesson is Build the tokenizer as a separate learned system. Start from UTF-8 bytes, train byte-pair merges, and make encode/decode behavior explicit and testable. Your finish line is concrete: Explain the boundary between tokenizer training and model training. We will build toward that result instead of memorizing a diagram.",
+      "audioPath": "audio/segments/01-tokenizer-orient.mp3",
+      "timingsPath": "audio/segments/01-tokenizer-orient.words.json",
+      "durationMs": 24552,
+      "contextBefore": null,
+      "contextAfter": "Keep one pipeline in view: Unicode text, then UTF-8 bytes, then pair counts, then ranked merges, then token ids. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "sha256": "aa8b8e61771c3e5f7ee60fa9d2cf2c4e3ae548c8ffe58c1d36414dda998ed824"
+    },
+    {
+      "id": "segment-02",
+      "sceneId": "tokenizer-pipeline",
+      "spokenText": "Keep one pipeline in view: Unicode text, then UTF-8 bytes, then pair counts, then ranked merges, then token ids. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "audioPath": "audio/segments/02-tokenizer-pipeline.mp3",
+      "timingsPath": "audio/segments/02-tokenizer-pipeline.words.json",
+      "durationMs": 19200,
+      "contextBefore": "This lesson is Build the tokenizer as a separate learned system. Start from UTF-8 bytes, train byte-pair merges, and make encode/decode behavior explicit and testable. Your finish line is concrete: Explain the boundary between tokenizer training and model training. We will build toward that result instead of memorizing a diagram.",
+      "contextAfter": "Tokenization is not a neural layer. The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation. byte pair encoding repeatedly compresses frequent adjacent pairs. Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input.",
+      "sha256": "d277f72b51cf3cacfc103deb19db4a75625457b0ceb90191b2f788ee3cf05847"
+    },
+    {
+      "id": "segment-03",
+      "sceneId": "tokenizer-mechanism",
+      "spokenText": "Tokenization is not a neural layer. The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation. byte pair encoding repeatedly compresses frequent adjacent pairs. Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input.",
+      "audioPath": "audio/segments/03-tokenizer-mechanism.mp3",
+      "timingsPath": "audio/segments/03-tokenizer-mechanism.words.json",
+      "durationMs": 37848,
+      "contextBefore": "Keep one pipeline in view: Unicode text, then UTF-8 bytes, then pair counts, then ranked merges, then token ids. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "contextAfter": "Round-trip correctness is the first invariant. For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "sha256": "5aae430b20fe8b203a526e757d8fdc8b4ca7965e5188a0b12e8ae94111de78ce"
+    },
+    {
+      "id": "segment-04",
+      "sceneId": "tokenizer-implementation",
+      "spokenText": "Round-trip correctness is the first invariant. For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "audioPath": "audio/segments/04-tokenizer-implementation.mp3",
+      "timingsPath": "audio/segments/04-tokenizer-implementation.words.json",
+      "durationMs": 29952,
+      "contextBefore": "Tokenization is not a neural layer. The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation. byte pair encoding repeatedly compresses frequent adjacent pairs. Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input.",
+      "contextAfter": "Build in this order. First, Implement get_stats and merge without reading the solution. Next, Train a 512-token vocabulary on a small multilingual corpus. Then, Measure compression ratio and inspect the first twenty learned merges. Stop and debug if you see Counting overlapping pairs inconsistently between training and encoding, or Applying merges in arbitrary dictionary order instead of learned rank. You pass this lesson when you can explain the boundary between tokenizer training and model training, and explain why it works.",
+      "sha256": "50b94b125e84eb39ab197742a56b776d6f526df04e0dee5974c53d2b690262fd"
+    },
+    {
+      "id": "segment-05",
+      "sceneId": "tokenizer-gate",
+      "spokenText": "Build in this order. First, Implement get_stats and merge without reading the solution. Next, Train a 512-token vocabulary on a small multilingual corpus. Then, Measure compression ratio and inspect the first twenty learned merges. Stop and debug if you see Counting overlapping pairs inconsistently between training and encoding, or Applying merges in arbitrary dictionary order instead of learned rank. You pass this lesson when you can explain the boundary between tokenizer training and model training, and explain why it works.",
+      "audioPath": "audio/segments/05-tokenizer-gate.mp3",
+      "timingsPath": "audio/segments/05-tokenizer-gate.words.json",
+      "durationMs": 38016,
+      "contextBefore": "Round-trip correctness is the first invariant. For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "contextAfter": null,
+      "sha256": "67bbf18c9574f13a9898c77ef9570a960a17a05c6f82dff0ecf8ce868179b719"
+    }
+  ],
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 635
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 649,
+      "endMs": 1152
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1179,
+      "endMs": 1369
+    },
+    {
+      "index": 3,
+      "text": "Build",
+      "startMs": 1383,
+      "endMs": 1668
+    },
+    {
+      "index": 4,
+      "text": "the",
+      "startMs": 1682,
+      "endMs": 1764
+    },
+    {
+      "index": 5,
+      "text": "tokenizer",
+      "startMs": 1777,
+      "endMs": 2511
+    },
+    {
+      "index": 6,
+      "text": "as",
+      "startMs": 2565,
+      "endMs": 2701
+    },
+    {
+      "index": 7,
+      "text": "a",
+      "startMs": 2714,
+      "endMs": 2782
+    },
+    {
+      "index": 8,
+      "text": "separate",
+      "startMs": 2796,
+      "endMs": 3326
+    },
+    {
+      "index": 9,
+      "text": "learned",
+      "startMs": 3339,
+      "endMs": 3638
+    },
+    {
+      "index": 10,
+      "text": "system",
+      "startMs": 3652,
+      "endMs": 4263
+    },
+    {
+      "index": 11,
+      "text": "Start",
+      "startMs": 4661,
+      "endMs": 5069
+    },
+    {
+      "index": 12,
+      "text": "from",
+      "startMs": 5083,
+      "endMs": 5273
+    },
+    {
+      "index": 13,
+      "text": "UTF",
+      "startMs": 5286,
+      "endMs": 5890
+    },
+    {
+      "index": 14,
+      "text": "8",
+      "startMs": 5890,
+      "endMs": 6495
+    },
+    {
+      "index": 15,
+      "text": "bytes",
+      "startMs": 6509,
+      "endMs": 7025
+    },
+    {
+      "index": 16,
+      "text": "train",
+      "startMs": 7189,
+      "endMs": 7515
+    },
+    {
+      "index": 17,
+      "text": "byte",
+      "startMs": 7528,
+      "endMs": 7772
+    },
+    {
+      "index": 18,
+      "text": "pair",
+      "startMs": 7772,
+      "endMs": 8017
+    },
+    {
+      "index": 19,
+      "text": "merges",
+      "startMs": 8031,
+      "endMs": 8574
+    },
+    {
+      "index": 20,
+      "text": "and",
+      "startMs": 8833,
+      "endMs": 9064
+    },
+    {
+      "index": 21,
+      "text": "make",
+      "startMs": 9077,
+      "endMs": 9322
+    },
+    {
+      "index": 22,
+      "text": "encode",
+      "startMs": 9362,
+      "endMs": 9933
+    },
+    {
+      "index": 23,
+      "text": "decode",
+      "startMs": 10558,
+      "endMs": 11101
+    },
+    {
+      "index": 24,
+      "text": "behavior",
+      "startMs": 11115,
+      "endMs": 11591
+    },
+    {
+      "index": 25,
+      "text": "explicit",
+      "startMs": 11604,
+      "endMs": 12283
+    },
+    {
+      "index": 26,
+      "text": "and",
+      "startMs": 12406,
+      "endMs": 12596
+    },
+    {
+      "index": 27,
+      "text": "testable",
+      "startMs": 12651,
+      "endMs": 13276
+    },
+    {
+      "index": 28,
+      "text": "Your",
+      "startMs": 13670,
+      "endMs": 13915
+    },
+    {
+      "index": 29,
+      "text": "finish",
+      "startMs": 13928,
+      "endMs": 14281
+    },
+    {
+      "index": 30,
+      "text": "line",
+      "startMs": 14295,
+      "endMs": 14635
+    },
+    {
+      "index": 31,
+      "text": "is",
+      "startMs": 14648,
+      "endMs": 14825
+    },
+    {
+      "index": 32,
+      "text": "concrete",
+      "startMs": 14838,
+      "endMs": 15504
+    },
+    {
+      "index": 33,
+      "text": "Explain",
+      "startMs": 15925,
+      "endMs": 16428
+    },
+    {
+      "index": 34,
+      "text": "the",
+      "startMs": 16441,
+      "endMs": 16536
+    },
+    {
+      "index": 35,
+      "text": "boundary",
+      "startMs": 16550,
+      "endMs": 17053
+    },
+    {
+      "index": 36,
+      "text": "between",
+      "startMs": 17066,
+      "endMs": 17487
+    },
+    {
+      "index": 37,
+      "text": "tokenizer",
+      "startMs": 17501,
+      "endMs": 18221
+    },
+    {
+      "index": 38,
+      "text": "training",
+      "startMs": 18235,
+      "endMs": 18955
+    },
+    {
+      "index": 39,
+      "text": "and",
+      "startMs": 18968,
+      "endMs": 19226
+    },
+    {
+      "index": 40,
+      "text": "model",
+      "startMs": 19322,
+      "endMs": 19648
+    },
+    {
+      "index": 41,
+      "text": "training",
+      "startMs": 19661,
+      "endMs": 20218
+    },
+    {
+      "index": 42,
+      "text": "We",
+      "startMs": 20612,
+      "endMs": 20816
+    },
+    {
+      "index": 43,
+      "text": "will",
+      "startMs": 20830,
+      "endMs": 21007
+    },
+    {
+      "index": 44,
+      "text": "build",
+      "startMs": 21020,
+      "endMs": 21319
+    },
+    {
+      "index": 45,
+      "text": "toward",
+      "startMs": 21333,
+      "endMs": 21605
+    },
+    {
+      "index": 46,
+      "text": "that",
+      "startMs": 21618,
+      "endMs": 21754
+    },
+    {
+      "index": 47,
+      "text": "result",
+      "startMs": 21767,
+      "endMs": 22202
+    },
+    {
+      "index": 48,
+      "text": "instead",
+      "startMs": 22243,
+      "endMs": 22746
+    },
+    {
+      "index": 49,
+      "text": "of",
+      "startMs": 22759,
+      "endMs": 22854
+    },
+    {
+      "index": 50,
+      "text": "memorizing",
+      "startMs": 22868,
+      "endMs": 23547
+    },
+    {
+      "index": 51,
+      "text": "a",
+      "startMs": 23561,
+      "endMs": 23615
+    },
+    {
+      "index": 52,
+      "text": "diagram",
+      "startMs": 23629,
+      "endMs": 24390
+    },
+    {
+      "index": 53,
+      "text": "Keep",
+      "startMs": 25262,
+      "endMs": 25574
+    },
+    {
+      "index": 54,
+      "text": "one",
+      "startMs": 25588,
+      "endMs": 25792
+    },
+    {
+      "index": 55,
+      "text": "pipeline",
+      "startMs": 25805,
+      "endMs": 26308
+    },
+    {
+      "index": 56,
+      "text": "in",
+      "startMs": 26322,
+      "endMs": 26444
+    },
+    {
+      "index": 57,
+      "text": "view",
+      "startMs": 26458,
+      "endMs": 26784
+    },
+    {
+      "index": 58,
+      "text": "Unicode",
+      "startMs": 27219,
+      "endMs": 27654
+    },
+    {
+      "index": 59,
+      "text": "text",
+      "startMs": 27667,
+      "endMs": 28102
+    },
+    {
+      "index": 60,
+      "text": "then",
+      "startMs": 28387,
+      "endMs": 28536
+    },
+    {
+      "index": 61,
+      "text": "UTF",
+      "startMs": 28550,
+      "endMs": 29182
+    },
+    {
+      "index": 62,
+      "text": "8",
+      "startMs": 29182,
+      "endMs": 29814
+    },
+    {
+      "index": 63,
+      "text": "bytes",
+      "startMs": 29827,
+      "endMs": 30303
+    },
+    {
+      "index": 64,
+      "text": "then",
+      "startMs": 30629,
+      "endMs": 30846
+    },
+    {
+      "index": 65,
+      "text": "pair",
+      "startMs": 30860,
+      "endMs": 31132
+    },
+    {
+      "index": 66,
+      "text": "counts",
+      "startMs": 31145,
+      "endMs": 31607
+    },
+    {
+      "index": 67,
+      "text": "then",
+      "startMs": 31906,
+      "endMs": 32151
+    },
+    {
+      "index": 68,
+      "text": "ranked",
+      "startMs": 32164,
+      "endMs": 32476
+    },
+    {
+      "index": 69,
+      "text": "merges",
+      "startMs": 32490,
+      "endMs": 33033
+    },
+    {
+      "index": 70,
+      "text": "then",
+      "startMs": 33278,
+      "endMs": 33495
+    },
+    {
+      "index": 71,
+      "text": "token",
+      "startMs": 33509,
+      "endMs": 33889
+    },
+    {
+      "index": 72,
+      "text": "ids",
+      "startMs": 33903,
+      "endMs": 34514
+    },
+    {
+      "index": 73,
+      "text": "Each",
+      "startMs": 34913,
+      "endMs": 35239
+    },
+    {
+      "index": 74,
+      "text": "stage",
+      "startMs": 35253,
+      "endMs": 35729
+    },
+    {
+      "index": 75,
+      "text": "leaves",
+      "startMs": 35742,
+      "endMs": 36041
+    },
+    {
+      "index": 76,
+      "text": "an",
+      "startMs": 36054,
+      "endMs": 36149
+    },
+    {
+      "index": 77,
+      "text": "invariant",
+      "startMs": 36163,
+      "endMs": 36774
+    },
+    {
+      "index": 78,
+      "text": "you",
+      "startMs": 36788,
+      "endMs": 36883
+    },
+    {
+      "index": 79,
+      "text": "can",
+      "startMs": 36897,
+      "endMs": 37046
+    },
+    {
+      "index": 80,
+      "text": "test",
+      "startMs": 37060,
+      "endMs": 37590
+    },
+    {
+      "index": 81,
+      "text": "When",
+      "startMs": 37984,
+      "endMs": 38188
+    },
+    {
+      "index": 82,
+      "text": "the",
+      "startMs": 38201,
+      "endMs": 38269
+    },
+    {
+      "index": 83,
+      "text": "output",
+      "startMs": 38283,
+      "endMs": 38677
+    },
+    {
+      "index": 84,
+      "text": "is",
+      "startMs": 38690,
+      "endMs": 38826
+    },
+    {
+      "index": 85,
+      "text": "wrong",
+      "startMs": 38840,
+      "endMs": 39261
+    },
+    {
+      "index": 86,
+      "text": "inspect",
+      "startMs": 39669,
+      "endMs": 40172
+    },
+    {
+      "index": 87,
+      "text": "the",
+      "startMs": 40185,
+      "endMs": 40321
+    },
+    {
+      "index": 88,
+      "text": "first",
+      "startMs": 40334,
+      "endMs": 40823
+    },
+    {
+      "index": 89,
+      "text": "broken",
+      "startMs": 40837,
+      "endMs": 41177
+    },
+    {
+      "index": 90,
+      "text": "invariant",
+      "startMs": 41190,
+      "endMs": 41883
+    },
+    {
+      "index": 91,
+      "text": "instead",
+      "startMs": 41910,
+      "endMs": 42426
+    },
+    {
+      "index": 92,
+      "text": "of",
+      "startMs": 42440,
+      "endMs": 42535
+    },
+    {
+      "index": 93,
+      "text": "guessing",
+      "startMs": 42549,
+      "endMs": 42943
+    },
+    {
+      "index": 94,
+      "text": "at",
+      "startMs": 42957,
+      "endMs": 43039
+    },
+    {
+      "index": 95,
+      "text": "the",
+      "startMs": 43052,
+      "endMs": 43147
+    },
+    {
+      "index": 96,
+      "text": "whole",
+      "startMs": 43160,
+      "endMs": 43418
+    },
+    {
+      "index": 97,
+      "text": "model",
+      "startMs": 43432,
+      "endMs": 43948
+    },
+    {
+      "index": 98,
+      "text": "Tokenization",
+      "startMs": 44822,
+      "endMs": 45827
+    },
+    {
+      "index": 99,
+      "text": "is",
+      "startMs": 45868,
+      "endMs": 46072
+    },
+    {
+      "index": 100,
+      "text": "not",
+      "startMs": 46086,
+      "endMs": 46412
+    },
+    {
+      "index": 101,
+      "text": "a",
+      "startMs": 46425,
+      "endMs": 46466
+    },
+    {
+      "index": 102,
+      "text": "neural",
+      "startMs": 46480,
+      "endMs": 46847
+    },
+    {
+      "index": 103,
+      "text": "layer",
+      "startMs": 46860,
+      "endMs": 47281
+    },
+    {
+      "index": 104,
+      "text": "The",
+      "startMs": 47680,
+      "endMs": 47857
+    },
+    {
+      "index": 105,
+      "text": "tokenizer",
+      "startMs": 47870,
+      "endMs": 48590
+    },
+    {
+      "index": 106,
+      "text": "has",
+      "startMs": 48604,
+      "endMs": 48862
+    },
+    {
+      "index": 107,
+      "text": "its",
+      "startMs": 48875,
+      "endMs": 49038
+    },
+    {
+      "index": 108,
+      "text": "own",
+      "startMs": 49065,
+      "endMs": 49282
+    },
+    {
+      "index": 109,
+      "text": "corpus",
+      "startMs": 49296,
+      "endMs": 49935
+    },
+    {
+      "index": 110,
+      "text": "training",
+      "startMs": 50261,
+      "endMs": 50696
+    },
+    {
+      "index": 111,
+      "text": "algorithm",
+      "startMs": 50710,
+      "endMs": 51444
+    },
+    {
+      "index": 112,
+      "text": "vocabulary",
+      "startMs": 51715,
+      "endMs": 52693
+    },
+    {
+      "index": 113,
+      "text": "and",
+      "startMs": 52720,
+      "endMs": 53100
+    },
+    {
+      "index": 114,
+      "text": "serialization",
+      "startMs": 53114,
+      "endMs": 54364
+    },
+    {
+      "index": 115,
+      "text": "The",
+      "startMs": 54758,
+      "endMs": 54935
+    },
+    {
+      "index": 116,
+      "text": "Transformer",
+      "startMs": 54949,
+      "endMs": 55751
+    },
+    {
+      "index": 117,
+      "text": "consumes",
+      "startMs": 55764,
+      "endMs": 56307
+    },
+    {
+      "index": 118,
+      "text": "integer",
+      "startMs": 56321,
+      "endMs": 56769
+    },
+    {
+      "index": 119,
+      "text": "ids",
+      "startMs": 56783,
+      "endMs": 57326
+    },
+    {
+      "index": 120,
+      "text": "it",
+      "startMs": 57720,
+      "endMs": 57802
+    },
+    {
+      "index": 121,
+      "text": "does",
+      "startMs": 57815,
+      "endMs": 57992
+    },
+    {
+      "index": 122,
+      "text": "not",
+      "startMs": 58006,
+      "endMs": 58251
+    },
+    {
+      "index": 123,
+      "text": "learn",
+      "startMs": 58264,
+      "endMs": 58481
+    },
+    {
+      "index": 124,
+      "text": "the",
+      "startMs": 58495,
+      "endMs": 58604
+    },
+    {
+      "index": 125,
+      "text": "byte",
+      "startMs": 58617,
+      "endMs": 58869
+    },
+    {
+      "index": 126,
+      "text": "pair",
+      "startMs": 58869,
+      "endMs": 59120
+    },
+    {
+      "index": 127,
+      "text": "merge",
+      "startMs": 59133,
+      "endMs": 59459
+    },
+    {
+      "index": 128,
+      "text": "table",
+      "startMs": 59473,
+      "endMs": 59921
+    },
+    {
+      "index": 129,
+      "text": "through",
+      "startMs": 59935,
+      "endMs": 60139
+    },
+    {
+      "index": 130,
+      "text": "backpropagation",
+      "startMs": 60152,
+      "endMs": 61334
+    },
+    {
+      "index": 131,
+      "text": "byte",
+      "startMs": 61729,
+      "endMs": 62069
+    },
+    {
+      "index": 132,
+      "text": "pair",
+      "startMs": 62082,
+      "endMs": 62394
+    },
+    {
+      "index": 133,
+      "text": "encoding",
+      "startMs": 62408,
+      "endMs": 63074
+    },
+    {
+      "index": 134,
+      "text": "repeatedly",
+      "startMs": 63087,
+      "endMs": 63766
+    },
+    {
+      "index": 135,
+      "text": "compresses",
+      "startMs": 63780,
+      "endMs": 64609
+    },
+    {
+      "index": 136,
+      "text": "frequent",
+      "startMs": 64623,
+      "endMs": 65166
+    },
+    {
+      "index": 137,
+      "text": "adjacent",
+      "startMs": 65180,
+      "endMs": 65669
+    },
+    {
+      "index": 138,
+      "text": "pairs",
+      "startMs": 65682,
+      "endMs": 66239
+    },
+    {
+      "index": 139,
+      "text": "Begin",
+      "startMs": 66633,
+      "endMs": 67095
+    },
+    {
+      "index": 140,
+      "text": "with",
+      "startMs": 67109,
+      "endMs": 67272
+    },
+    {
+      "index": 141,
+      "text": "byte",
+      "startMs": 67286,
+      "endMs": 67585
+    },
+    {
+      "index": 142,
+      "text": "ids",
+      "startMs": 67598,
+      "endMs": 68223
+    },
+    {
+      "index": 143,
+      "text": "Count",
+      "startMs": 68617,
+      "endMs": 68943
+    },
+    {
+      "index": 144,
+      "text": "adjacent",
+      "startMs": 68957,
+      "endMs": 69487
+    },
+    {
+      "index": 145,
+      "text": "pairs",
+      "startMs": 69500,
+      "endMs": 69989
+    },
+    {
+      "index": 146,
+      "text": "merge",
+      "startMs": 70411,
+      "endMs": 70751
+    },
+    {
+      "index": 147,
+      "text": "the",
+      "startMs": 70764,
+      "endMs": 70873
+    },
+    {
+      "index": 148,
+      "text": "most",
+      "startMs": 70886,
+      "endMs": 71226
+    },
+    {
+      "index": 149,
+      "text": "frequent",
+      "startMs": 71239,
+      "endMs": 71769
+    },
+    {
+      "index": 150,
+      "text": "pair",
+      "startMs": 71783,
+      "endMs": 72082
+    },
+    {
+      "index": 151,
+      "text": "into",
+      "startMs": 72095,
+      "endMs": 72380
+    },
+    {
+      "index": 152,
+      "text": "a",
+      "startMs": 72394,
+      "endMs": 72448
+    },
+    {
+      "index": 153,
+      "text": "new",
+      "startMs": 72462,
+      "endMs": 72747
+    },
+    {
+      "index": 154,
+      "text": "id",
+      "startMs": 72761,
+      "endMs": 73277
+    },
+    {
+      "index": 155,
+      "text": "and",
+      "startMs": 73712,
+      "endMs": 73889
+    },
+    {
+      "index": 156,
+      "text": "repeat",
+      "startMs": 73902,
+      "endMs": 74391
+    },
+    {
+      "index": 157,
+      "text": "until",
+      "startMs": 74446,
+      "endMs": 74745
+    },
+    {
+      "index": 158,
+      "text": "the",
+      "startMs": 74758,
+      "endMs": 74867
+    },
+    {
+      "index": 159,
+      "text": "target",
+      "startMs": 74881,
+      "endMs": 75370
+    },
+    {
+      "index": 160,
+      "text": "vocabulary",
+      "startMs": 75383,
+      "endMs": 76130
+    },
+    {
+      "index": 161,
+      "text": "size",
+      "startMs": 76144,
+      "endMs": 76742
+    },
+    {
+      "index": 162,
+      "text": "Encoding",
+      "startMs": 77136,
+      "endMs": 77802
+    },
+    {
+      "index": 163,
+      "text": "must",
+      "startMs": 77815,
+      "endMs": 78100
+    },
+    {
+      "index": 164,
+      "text": "replay",
+      "startMs": 78114,
+      "endMs": 78576
+    },
+    {
+      "index": 165,
+      "text": "learned",
+      "startMs": 78590,
+      "endMs": 78902
+    },
+    {
+      "index": 166,
+      "text": "merges",
+      "startMs": 78916,
+      "endMs": 79378
+    },
+    {
+      "index": 167,
+      "text": "by",
+      "startMs": 79392,
+      "endMs": 79569
+    },
+    {
+      "index": 168,
+      "text": "rank",
+      "startMs": 79582,
+      "endMs": 79962
+    },
+    {
+      "index": 169,
+      "text": "not",
+      "startMs": 80356,
+      "endMs": 80601
+    },
+    {
+      "index": 170,
+      "text": "retrain",
+      "startMs": 80614,
+      "endMs": 81049
+    },
+    {
+      "index": 171,
+      "text": "them",
+      "startMs": 81063,
+      "endMs": 81240
+    },
+    {
+      "index": 172,
+      "text": "on",
+      "startMs": 81253,
+      "endMs": 81416
+    },
+    {
+      "index": 173,
+      "text": "each",
+      "startMs": 81443,
+      "endMs": 81633
+    },
+    {
+      "index": 174,
+      "text": "input",
+      "startMs": 81647,
+      "endMs": 82177
+    },
+    {
+      "index": 175,
+      "text": "Round",
+      "startMs": 83030,
+      "endMs": 83295
+    },
+    {
+      "index": 176,
+      "text": "trip",
+      "startMs": 83295,
+      "endMs": 83560
+    },
+    {
+      "index": 177,
+      "text": "correctness",
+      "startMs": 83573,
+      "endMs": 84307
+    },
+    {
+      "index": 178,
+      "text": "is",
+      "startMs": 84416,
+      "endMs": 84565
+    },
+    {
+      "index": 179,
+      "text": "the",
+      "startMs": 84579,
+      "endMs": 84715
+    },
+    {
+      "index": 180,
+      "text": "first",
+      "startMs": 84728,
+      "endMs": 85190
+    },
+    {
+      "index": 181,
+      "text": "invariant",
+      "startMs": 85204,
+      "endMs": 85978
+    },
+    {
+      "index": 182,
+      "text": "For",
+      "startMs": 86377,
+      "endMs": 86744
+    },
+    {
+      "index": 183,
+      "text": "ordinary",
+      "startMs": 86757,
+      "endMs": 87273
+    },
+    {
+      "index": 184,
+      "text": "text",
+      "startMs": 87287,
+      "endMs": 87776
+    },
+    {
+      "index": 185,
+      "text": "decode",
+      "startMs": 87898,
+      "endMs": 88577
+    },
+    {
+      "index": 186,
+      "text": "encode",
+      "startMs": 88754,
+      "endMs": 89365
+    },
+    {
+      "index": 187,
+      "text": "text",
+      "startMs": 89583,
+      "endMs": 90059
+    },
+    {
+      "index": 188,
+      "text": "should",
+      "startMs": 90195,
+      "endMs": 90453
+    },
+    {
+      "index": 189,
+      "text": "reproduce",
+      "startMs": 90466,
+      "endMs": 91050
+    },
+    {
+      "index": 190,
+      "text": "the",
+      "startMs": 91064,
+      "endMs": 91159
+    },
+    {
+      "index": 191,
+      "text": "input",
+      "startMs": 91173,
+      "endMs": 91567
+    },
+    {
+      "index": 192,
+      "text": "bytes",
+      "startMs": 91581,
+      "endMs": 92084
+    },
+    {
+      "index": 193,
+      "text": "Special",
+      "startMs": 92477,
+      "endMs": 93020
+    },
+    {
+      "index": 194,
+      "text": "tokens",
+      "startMs": 93034,
+      "endMs": 93537
+    },
+    {
+      "index": 195,
+      "text": "require",
+      "startMs": 93551,
+      "endMs": 94081
+    },
+    {
+      "index": 196,
+      "text": "an",
+      "startMs": 94094,
+      "endMs": 94176
+    },
+    {
+      "index": 197,
+      "text": "explicit",
+      "startMs": 94189,
+      "endMs": 94746
+    },
+    {
+      "index": 198,
+      "text": "policy",
+      "startMs": 94760,
+      "endMs": 95331
+    },
+    {
+      "index": 199,
+      "text": "because",
+      "startMs": 95371,
+      "endMs": 95697
+    },
+    {
+      "index": 200,
+      "text": "interpreting",
+      "startMs": 95711,
+      "endMs": 96404
+    },
+    {
+      "index": 201,
+      "text": "a",
+      "startMs": 96418,
+      "endMs": 96500
+    },
+    {
+      "index": 202,
+      "text": "literal",
+      "startMs": 96513,
+      "endMs": 96921
+    },
+    {
+      "index": 203,
+      "text": "string",
+      "startMs": 96934,
+      "endMs": 97437
+    },
+    {
+      "index": 204,
+      "text": "as",
+      "startMs": 97464,
+      "endMs": 97668
+    },
+    {
+      "index": 205,
+      "text": "a",
+      "startMs": 97681,
+      "endMs": 97749
+    },
+    {
+      "index": 206,
+      "text": "control",
+      "startMs": 97763,
+      "endMs": 98239
+    },
+    {
+      "index": 207,
+      "text": "token",
+      "startMs": 98252,
+      "endMs": 98714
+    },
+    {
+      "index": 208,
+      "text": "can",
+      "startMs": 98809,
+      "endMs": 99040
+    },
+    {
+      "index": 209,
+      "text": "change",
+      "startMs": 99053,
+      "endMs": 99447
+    },
+    {
+      "index": 210,
+      "text": "behavior",
+      "startMs": 99461,
+      "endMs": 100154
+    },
+    {
+      "index": 211,
+      "text": "Type",
+      "startMs": 100548,
+      "endMs": 100874
+    },
+    {
+      "index": 212,
+      "text": "the",
+      "startMs": 100888,
+      "endMs": 100997
+    },
+    {
+      "index": 213,
+      "text": "small",
+      "startMs": 101010,
+      "endMs": 101377
+    },
+    {
+      "index": 214,
+      "text": "version",
+      "startMs": 101390,
+      "endMs": 101702
+    },
+    {
+      "index": 215,
+      "text": "yourself",
+      "startMs": 101716,
+      "endMs": 102341
+    },
+    {
+      "index": 216,
+      "text": "Print",
+      "startMs": 102735,
+      "endMs": 103129
+    },
+    {
+      "index": 217,
+      "text": "every",
+      "startMs": 103252,
+      "endMs": 103524
+    },
+    {
+      "index": 218,
+      "text": "important",
+      "startMs": 103537,
+      "endMs": 104040
+    },
+    {
+      "index": 219,
+      "text": "tensor",
+      "startMs": 104053,
+      "endMs": 104420
+    },
+    {
+      "index": 220,
+      "text": "shape",
+      "startMs": 104434,
+      "endMs": 104828
+    },
+    {
+      "index": 221,
+      "text": "compare",
+      "startMs": 105249,
+      "endMs": 105711
+    },
+    {
+      "index": 222,
+      "text": "one",
+      "startMs": 105725,
+      "endMs": 105983
+    },
+    {
+      "index": 223,
+      "text": "result",
+      "startMs": 105996,
+      "endMs": 106417
+    },
+    {
+      "index": 224,
+      "text": "with",
+      "startMs": 106431,
+      "endMs": 106580
+    },
+    {
+      "index": 225,
+      "text": "a",
+      "startMs": 106594,
+      "endMs": 106662
+    },
+    {
+      "index": 226,
+      "text": "simpler",
+      "startMs": 106676,
+      "endMs": 107179
+    },
+    {
+      "index": 227,
+      "text": "reference",
+      "startMs": 107192,
+      "endMs": 107722
+    },
+    {
+      "index": 228,
+      "text": "and",
+      "startMs": 107939,
+      "endMs": 108129
+    },
+    {
+      "index": 229,
+      "text": "refuse",
+      "startMs": 108143,
+      "endMs": 108700
+    },
+    {
+      "index": 230,
+      "text": "to",
+      "startMs": 108714,
+      "endMs": 108809
+    },
+    {
+      "index": 231,
+      "text": "scale",
+      "startMs": 108822,
+      "endMs": 109243
+    },
+    {
+      "index": 232,
+      "text": "a",
+      "startMs": 109257,
+      "endMs": 109311
+    },
+    {
+      "index": 233,
+      "text": "model",
+      "startMs": 109325,
+      "endMs": 109787
+    },
+    {
+      "index": 234,
+      "text": "that",
+      "startMs": 109801,
+      "endMs": 109978
+    },
+    {
+      "index": 235,
+      "text": "cannot",
+      "startMs": 109991,
+      "endMs": 110467
+    },
+    {
+      "index": 236,
+      "text": "pass",
+      "startMs": 110480,
+      "endMs": 110833
+    },
+    {
+      "index": 237,
+      "text": "a",
+      "startMs": 110847,
+      "endMs": 110915
+    },
+    {
+      "index": 238,
+      "text": "tiny",
+      "startMs": 110928,
+      "endMs": 111390
+    },
+    {
+      "index": 239,
+      "text": "controlled",
+      "startMs": 111404,
+      "endMs": 111920
+    },
+    {
+      "index": 240,
+      "text": "test",
+      "startMs": 111947,
+      "endMs": 112477
+    },
+    {
+      "index": 241,
+      "text": "Build",
+      "startMs": 113342,
+      "endMs": 113682
+    },
+    {
+      "index": 242,
+      "text": "in",
+      "startMs": 113695,
+      "endMs": 113763
+    },
+    {
+      "index": 243,
+      "text": "this",
+      "startMs": 113777,
+      "endMs": 113940
+    },
+    {
+      "index": 244,
+      "text": "order",
+      "startMs": 113953,
+      "endMs": 114401
+    },
+    {
+      "index": 245,
+      "text": "First",
+      "startMs": 114800,
+      "endMs": 115343
+    },
+    {
+      "index": 246,
+      "text": "Implement",
+      "startMs": 115480,
+      "endMs": 116010
+    },
+    {
+      "index": 247,
+      "text": "get",
+      "startMs": 116023,
+      "endMs": 116648
+    },
+    {
+      "index": 248,
+      "text": "stats",
+      "startMs": 116648,
+      "endMs": 117273
+    },
+    {
+      "index": 249,
+      "text": "and",
+      "startMs": 117287,
+      "endMs": 117545
+    },
+    {
+      "index": 250,
+      "text": "merge",
+      "startMs": 117558,
+      "endMs": 118034
+    },
+    {
+      "index": 251,
+      "text": "without",
+      "startMs": 118143,
+      "endMs": 118551
+    },
+    {
+      "index": 252,
+      "text": "reading",
+      "startMs": 118564,
+      "endMs": 118876
+    },
+    {
+      "index": 253,
+      "text": "the",
+      "startMs": 118890,
+      "endMs": 118972
+    },
+    {
+      "index": 254,
+      "text": "solution",
+      "startMs": 118985,
+      "endMs": 119692
+    },
+    {
+      "index": 255,
+      "text": "Next",
+      "startMs": 120085,
+      "endMs": 120656
+    },
+    {
+      "index": 256,
+      "text": "Train",
+      "startMs": 120778,
+      "endMs": 121063
+    },
+    {
+      "index": 257,
+      "text": "a",
+      "startMs": 121077,
+      "endMs": 121159
+    },
+    {
+      "index": 258,
+      "text": "512",
+      "startMs": 121172,
+      "endMs": 121987
+    },
+    {
+      "index": 259,
+      "text": "token",
+      "startMs": 121987,
+      "endMs": 122802
+    },
+    {
+      "index": 260,
+      "text": "vocabulary",
+      "startMs": 122816,
+      "endMs": 123767
+    },
+    {
+      "index": 261,
+      "text": "on",
+      "startMs": 123781,
+      "endMs": 123944
+    },
+    {
+      "index": 262,
+      "text": "a",
+      "startMs": 123958,
+      "endMs": 124026
+    },
+    {
+      "index": 263,
+      "text": "small",
+      "startMs": 124039,
+      "endMs": 124637
+    },
+    {
+      "index": 264,
+      "text": "multilingual",
+      "startMs": 124651,
+      "endMs": 125398
+    },
+    {
+      "index": 265,
+      "text": "corpus",
+      "startMs": 125412,
+      "endMs": 126064
+    },
+    {
+      "index": 266,
+      "text": "Then",
+      "startMs": 126458,
+      "endMs": 126893
+    },
+    {
+      "index": 267,
+      "text": "Measure",
+      "startMs": 127382,
+      "endMs": 127681
+    },
+    {
+      "index": 268,
+      "text": "compression",
+      "startMs": 127694,
+      "endMs": 128265
+    },
+    {
+      "index": 269,
+      "text": "ratio",
+      "startMs": 128278,
+      "endMs": 128876
+    },
+    {
+      "index": 270,
+      "text": "and",
+      "startMs": 128903,
+      "endMs": 129134
+    },
+    {
+      "index": 271,
+      "text": "inspect",
+      "startMs": 129148,
+      "endMs": 129651
+    },
+    {
+      "index": 272,
+      "text": "the",
+      "startMs": 129664,
+      "endMs": 129786
+    },
+    {
+      "index": 273,
+      "text": "first",
+      "startMs": 129800,
+      "endMs": 130316
+    },
+    {
+      "index": 274,
+      "text": "twenty",
+      "startMs": 130330,
+      "endMs": 130683
+    },
+    {
+      "index": 275,
+      "text": "learned",
+      "startMs": 130697,
+      "endMs": 131009
+    },
+    {
+      "index": 276,
+      "text": "merges",
+      "startMs": 131023,
+      "endMs": 131648
+    },
+    {
+      "index": 277,
+      "text": "Stop",
+      "startMs": 132042,
+      "endMs": 132545
+    },
+    {
+      "index": 278,
+      "text": "and",
+      "startMs": 132626,
+      "endMs": 132775
+    },
+    {
+      "index": 279,
+      "text": "debug",
+      "startMs": 132789,
+      "endMs": 133360
+    },
+    {
+      "index": 280,
+      "text": "if",
+      "startMs": 133469,
+      "endMs": 133578
+    },
+    {
+      "index": 281,
+      "text": "you",
+      "startMs": 133591,
+      "endMs": 133700
+    },
+    {
+      "index": 282,
+      "text": "see",
+      "startMs": 133713,
+      "endMs": 133903
+    },
+    {
+      "index": 283,
+      "text": "Counting",
+      "startMs": 133917,
+      "endMs": 134365
+    },
+    {
+      "index": 284,
+      "text": "overlapping",
+      "startMs": 134393,
+      "endMs": 135059
+    },
+    {
+      "index": 285,
+      "text": "pairs",
+      "startMs": 135072,
+      "endMs": 135412
+    },
+    {
+      "index": 286,
+      "text": "inconsistently",
+      "startMs": 135439,
+      "endMs": 136295
+    },
+    {
+      "index": 287,
+      "text": "between",
+      "startMs": 136308,
+      "endMs": 136675
+    },
+    {
+      "index": 288,
+      "text": "training",
+      "startMs": 136689,
+      "endMs": 137273
+    },
+    {
+      "index": 289,
+      "text": "and",
+      "startMs": 137287,
+      "endMs": 137450
+    },
+    {
+      "index": 290,
+      "text": "encoding",
+      "startMs": 137463,
+      "endMs": 138115
+    },
+    {
+      "index": 291,
+      "text": "or",
+      "startMs": 138441,
+      "endMs": 138699
+    },
+    {
+      "index": 292,
+      "text": "Applying",
+      "startMs": 138713,
+      "endMs": 139134
+    },
+    {
+      "index": 293,
+      "text": "merges",
+      "startMs": 139148,
+      "endMs": 139624
+    },
+    {
+      "index": 294,
+      "text": "in",
+      "startMs": 139651,
+      "endMs": 139828
+    },
+    {
+      "index": 295,
+      "text": "arbitrary",
+      "startMs": 139841,
+      "endMs": 140466
+    },
+    {
+      "index": 296,
+      "text": "dictionary",
+      "startMs": 140480,
+      "endMs": 141078
+    },
+    {
+      "index": 297,
+      "text": "order",
+      "startMs": 141091,
+      "endMs": 141539
+    },
+    {
+      "index": 298,
+      "text": "instead",
+      "startMs": 141566,
+      "endMs": 142042
+    },
+    {
+      "index": 299,
+      "text": "of",
+      "startMs": 142056,
+      "endMs": 142151
+    },
+    {
+      "index": 300,
+      "text": "learned",
+      "startMs": 142164,
+      "endMs": 142381
+    },
+    {
+      "index": 301,
+      "text": "rank",
+      "startMs": 142395,
+      "endMs": 142843
+    },
+    {
+      "index": 302,
+      "text": "You",
+      "startMs": 143238,
+      "endMs": 143455
+    },
+    {
+      "index": 303,
+      "text": "pass",
+      "startMs": 143469,
+      "endMs": 143849
+    },
+    {
+      "index": 304,
+      "text": "this",
+      "startMs": 143863,
+      "endMs": 144067
+    },
+    {
+      "index": 305,
+      "text": "lesson",
+      "startMs": 144080,
+      "endMs": 144515
+    },
+    {
+      "index": 306,
+      "text": "when",
+      "startMs": 144528,
+      "endMs": 144664
+    },
+    {
+      "index": 307,
+      "text": "you",
+      "startMs": 144678,
+      "endMs": 144787
+    },
+    {
+      "index": 308,
+      "text": "can",
+      "startMs": 144800,
+      "endMs": 144922
+    },
+    {
+      "index": 309,
+      "text": "explain",
+      "startMs": 144936,
+      "endMs": 145371
+    },
+    {
+      "index": 310,
+      "text": "the",
+      "startMs": 145384,
+      "endMs": 145466
+    },
+    {
+      "index": 311,
+      "text": "boundary",
+      "startMs": 145480,
+      "endMs": 145956
+    },
+    {
+      "index": 312,
+      "text": "between",
+      "startMs": 145969,
+      "endMs": 146377
+    },
+    {
+      "index": 313,
+      "text": "tokenizer",
+      "startMs": 146390,
+      "endMs": 147056
+    },
+    {
+      "index": 314,
+      "text": "training",
+      "startMs": 147069,
+      "endMs": 147748
+    },
+    {
+      "index": 315,
+      "text": "and",
+      "startMs": 147762,
+      "endMs": 147952
+    },
+    {
+      "index": 316,
+      "text": "model",
+      "startMs": 147980,
+      "endMs": 148292
+    },
+    {
+      "index": 317,
+      "text": "training",
+      "startMs": 148306,
+      "endMs": 148836
+    },
+    {
+      "index": 318,
+      "text": "and",
+      "startMs": 149216,
+      "endMs": 149447
+    },
+    {
+      "index": 319,
+      "text": "explain",
+      "startMs": 149460,
+      "endMs": 150017
+    },
+    {
+      "index": 320,
+      "text": "why",
+      "startMs": 150031,
+      "endMs": 150180
+    },
+    {
+      "index": 321,
+      "text": "it",
+      "startMs": 150194,
+      "endMs": 150289
+    },
+    {
+      "index": 322,
+      "text": "works",
+      "startMs": 150303,
+      "endMs": 150846
+    }
+  ],
+  "generatedAt": "2026-07-26T20:50:45.264744Z"
+}

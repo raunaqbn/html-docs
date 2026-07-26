@@ -1,7 +1,9 @@
 # Storyboard
 
-1. Orient: expression → graph → local rule → chain rule → update.
-2. Trace: forward values → local derivatives → reverse topological order → gradient accumulation → parameter update.
-3. Gate: Represent a computation as a directed acyclic graph.
+1. Orient the useful win and make the objective visible.
+2. Trace forward values → local derivatives → reverse topological order → gradient accumulation → parameter update as a testable invariant chain.
+3. Explain the causal mechanism through two linked claims.
+4. Move into the implementation compass and recurring shape/reference/overfit checks.
+5. Land on the ordered build gate and two likely failure signatures.
 
-Transitions: cut to the mechanism, zoom into causal detail, crossfade to the synthesis gate.
+Transitions follow meaning: cut to orient, push through the pipeline, crossfade into mechanism, zoom into code, and push up to the build gate.

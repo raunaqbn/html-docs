@@ -1,0 +1,254 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 372
+    },
+    {
+      "text": "lesson",
+      "startMs": 385,
+      "endMs": 861
+    },
+    {
+      "text": "is",
+      "startMs": 942,
+      "endMs": 1078
+    },
+    {
+      "text": "Grow",
+      "startMs": 1092,
+      "endMs": 1377
+    },
+    {
+      "text": "the",
+      "startMs": 1391,
+      "endMs": 1486
+    },
+    {
+      "text": "model\u2019s",
+      "startMs": 1499,
+      "endMs": 2042
+    },
+    {
+      "text": "receptive",
+      "startMs": 2057,
+      "endMs": 2668
+    },
+    {
+      "text": "field",
+      "startMs": 2682,
+      "endMs": 3198
+    },
+    {
+      "text": "Use",
+      "startMs": 3596,
+      "endMs": 3922
+    },
+    {
+      "text": "hierarchical",
+      "startMs": 3936,
+      "endMs": 4697
+    },
+    {
+      "text": "grouping",
+      "startMs": 4710,
+      "endMs": 5118
+    },
+    {
+      "text": "to",
+      "startMs": 5132,
+      "endMs": 5227
+    },
+    {
+      "text": "deepen",
+      "startMs": 5240,
+      "endMs": 5566
+    },
+    {
+      "text": "the",
+      "startMs": 5580,
+      "endMs": 5648
+    },
+    {
+      "text": "network",
+      "startMs": 5661,
+      "endMs": 6177
+    },
+    {
+      "text": "manage",
+      "startMs": 6477,
+      "endMs": 6871
+    },
+    {
+      "text": "tensor",
+      "startMs": 6884,
+      "endMs": 7332
+    },
+    {
+      "text": "shapes",
+      "startMs": 7346,
+      "endMs": 7754
+    },
+    {
+      "text": "and",
+      "startMs": 8039,
+      "endMs": 8351
+    },
+    {
+      "text": "see",
+      "startMs": 8365,
+      "endMs": 8650
+    },
+    {
+      "text": "why",
+      "startMs": 8664,
+      "endMs": 8895
+    },
+    {
+      "text": "architecture",
+      "startMs": 8909,
+      "endMs": 9602
+    },
+    {
+      "text": "changes",
+      "startMs": 9615,
+      "endMs": 10158
+    },
+    {
+      "text": "how",
+      "startMs": 10172,
+      "endMs": 10362
+    },
+    {
+      "text": "context",
+      "startMs": 10376,
+      "endMs": 11096
+    },
+    {
+      "text": "can",
+      "startMs": 11110,
+      "endMs": 11246
+    },
+    {
+      "text": "interact",
+      "startMs": 11259,
+      "endMs": 11966
+    },
+    {
+      "text": "Your",
+      "startMs": 12360,
+      "endMs": 12605
+    },
+    {
+      "text": "finish",
+      "startMs": 12618,
+      "endMs": 12985
+    },
+    {
+      "text": "line",
+      "startMs": 12998,
+      "endMs": 13324
+    },
+    {
+      "text": "is",
+      "startMs": 13338,
+      "endMs": 13515
+    },
+    {
+      "text": "concrete",
+      "startMs": 13528,
+      "endMs": 14221
+    },
+    {
+      "text": "Compute",
+      "startMs": 14629,
+      "endMs": 15118
+    },
+    {
+      "text": "receptive",
+      "startMs": 15132,
+      "endMs": 15716
+    },
+    {
+      "text": "field",
+      "startMs": 15729,
+      "endMs": 16109
+    },
+    {
+      "text": "growth",
+      "startMs": 16123,
+      "endMs": 16558
+    },
+    {
+      "text": "across",
+      "startMs": 16612,
+      "endMs": 16979
+    },
+    {
+      "text": "hierarchical",
+      "startMs": 16993,
+      "endMs": 17740
+    },
+    {
+      "text": "layers",
+      "startMs": 17754,
+      "endMs": 18311
+    },
+    {
+      "text": "We",
+      "startMs": 18705,
+      "endMs": 18909
+    },
+    {
+      "text": "will",
+      "startMs": 18922,
+      "endMs": 19099
+    },
+    {
+      "text": "build",
+      "startMs": 19112,
+      "endMs": 19411
+    },
+    {
+      "text": "toward",
+      "startMs": 19425,
+      "endMs": 19697
+    },
+    {
+      "text": "that",
+      "startMs": 19710,
+      "endMs": 19846
+    },
+    {
+      "text": "result",
+      "startMs": 19860,
+      "endMs": 20295
+    },
+    {
+      "text": "instead",
+      "startMs": 20335,
+      "endMs": 20838
+    },
+    {
+      "text": "of",
+      "startMs": 20852,
+      "endMs": 20947
+    },
+    {
+      "text": "memorizing",
+      "startMs": 20960,
+      "endMs": 21639
+    },
+    {
+      "text": "a",
+      "startMs": 21653,
+      "endMs": 21707
+    },
+    {
+      "text": "diagram",
+      "startMs": 21721,
+      "endMs": 22482
+    }
+  ]
+}

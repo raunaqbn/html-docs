@@ -1,0 +1,244 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 372
+    },
+    {
+      "text": "lesson",
+      "startMs": 385,
+      "endMs": 874
+    },
+    {
+      "text": "is",
+      "startMs": 902,
+      "endMs": 1092
+    },
+    {
+      "text": "Build",
+      "startMs": 1105,
+      "endMs": 1445
+    },
+    {
+      "text": "causal",
+      "startMs": 1459,
+      "endMs": 1907
+    },
+    {
+      "text": "self",
+      "startMs": 1921,
+      "endMs": 2322
+    },
+    {
+      "text": "attention",
+      "startMs": 2322,
+      "endMs": 2723
+    },
+    {
+      "text": "then",
+      "startMs": 3035,
+      "endMs": 3184
+    },
+    {
+      "text": "a",
+      "startMs": 3198,
+      "endMs": 3266
+    },
+    {
+      "text": "Transformer",
+      "startMs": 3279,
+      "endMs": 4203
+    },
+    {
+      "text": "Derive",
+      "startMs": 4602,
+      "endMs": 5173
+    },
+    {
+      "text": "masked",
+      "startMs": 5186,
+      "endMs": 5797
+    },
+    {
+      "text": "weighted",
+      "startMs": 5811,
+      "endMs": 6164
+    },
+    {
+      "text": "aggregation",
+      "startMs": 6178,
+      "endMs": 7048
+    },
+    {
+      "text": "add",
+      "startMs": 7496,
+      "endMs": 7727
+    },
+    {
+      "text": "multiple",
+      "startMs": 7740,
+      "endMs": 8270
+    },
+    {
+      "text": "heads",
+      "startMs": 8284,
+      "endMs": 8746
+    },
+    {
+      "text": "residual",
+      "startMs": 9140,
+      "endMs": 9711
+    },
+    {
+      "text": "pathways",
+      "startMs": 9724,
+      "endMs": 10471
+    },
+    {
+      "text": "normalization",
+      "startMs": 10811,
+      "endMs": 11979
+    },
+    {
+      "text": "and",
+      "startMs": 12020,
+      "endMs": 12332
+    },
+    {
+      "text": "feed",
+      "startMs": 12346,
+      "endMs": 12815
+    },
+    {
+      "text": "forward",
+      "startMs": 12815,
+      "endMs": 13284
+    },
+    {
+      "text": "computation",
+      "startMs": 13297,
+      "endMs": 14207
+    },
+    {
+      "text": "Your",
+      "startMs": 14602,
+      "endMs": 14833
+    },
+    {
+      "text": "finish",
+      "startMs": 14846,
+      "endMs": 15213
+    },
+    {
+      "text": "line",
+      "startMs": 15227,
+      "endMs": 15567
+    },
+    {
+      "text": "is",
+      "startMs": 15580,
+      "endMs": 15770
+    },
+    {
+      "text": "concrete",
+      "startMs": 15784,
+      "endMs": 16436
+    },
+    {
+      "text": "Derive",
+      "startMs": 16789,
+      "endMs": 17197
+    },
+    {
+      "text": "causal",
+      "startMs": 17210,
+      "endMs": 17618
+    },
+    {
+      "text": "attention",
+      "startMs": 17632,
+      "endMs": 18366
+    },
+    {
+      "text": "as",
+      "startMs": 18406,
+      "endMs": 18651
+    },
+    {
+      "text": "content",
+      "startMs": 18664,
+      "endMs": 19208
+    },
+    {
+      "text": "dependent",
+      "startMs": 19208,
+      "endMs": 19751
+    },
+    {
+      "text": "weighted",
+      "startMs": 19765,
+      "endMs": 20091
+    },
+    {
+      "text": "aggregation",
+      "startMs": 20104,
+      "endMs": 20974
+    },
+    {
+      "text": "We",
+      "startMs": 21368,
+      "endMs": 21572
+    },
+    {
+      "text": "will",
+      "startMs": 21585,
+      "endMs": 21762
+    },
+    {
+      "text": "build",
+      "startMs": 21776,
+      "endMs": 22075
+    },
+    {
+      "text": "toward",
+      "startMs": 22088,
+      "endMs": 22360
+    },
+    {
+      "text": "that",
+      "startMs": 22373,
+      "endMs": 22509
+    },
+    {
+      "text": "result",
+      "startMs": 22523,
+      "endMs": 22958
+    },
+    {
+      "text": "instead",
+      "startMs": 22998,
+      "endMs": 23501
+    },
+    {
+      "text": "of",
+      "startMs": 23515,
+      "endMs": 23610
+    },
+    {
+      "text": "memorizing",
+      "startMs": 23623,
+      "endMs": 24302
+    },
+    {
+      "text": "a",
+      "startMs": 24316,
+      "endMs": 24370
+    },
+    {
+      "text": "diagram",
+      "startMs": 24384,
+      "endMs": 25145
+    }
+  ]
+}

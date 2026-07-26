@@ -1,0 +1,324 @@
+{
+  "words": [
+    {
+      "text": "Compatibility",
+      "startMs": 100,
+      "endMs": 1160
+    },
+    {
+      "text": "is",
+      "startMs": 1173,
+      "endMs": 1350
+    },
+    {
+      "text": "a",
+      "startMs": 1364,
+      "endMs": 1446
+    },
+    {
+      "text": "powerful",
+      "startMs": 1459,
+      "endMs": 2152
+    },
+    {
+      "text": "correctness",
+      "startMs": 2165,
+      "endMs": 2776
+    },
+    {
+      "text": "test",
+      "startMs": 2790,
+      "endMs": 3333
+    },
+    {
+      "text": "Match",
+      "startMs": 3732,
+      "endMs": 4180
+    },
+    {
+      "text": "the",
+      "startMs": 4194,
+      "endMs": 4303
+    },
+    {
+      "text": "reference",
+      "startMs": 4316,
+      "endMs": 4737
+    },
+    {
+      "text": "configuration",
+      "startMs": 4751,
+      "endMs": 5824
+    },
+    {
+      "text": "and",
+      "startMs": 5838,
+      "endMs": 6055
+    },
+    {
+      "text": "parameter",
+      "startMs": 6069,
+      "endMs": 6667
+    },
+    {
+      "text": "layout",
+      "startMs": 6680,
+      "endMs": 7128
+    },
+    {
+      "text": "load",
+      "startMs": 7618,
+      "endMs": 7822
+    },
+    {
+      "text": "a",
+      "startMs": 7835,
+      "endMs": 7876
+    },
+    {
+      "text": "released",
+      "startMs": 7890,
+      "endMs": 8338
+    },
+    {
+      "text": "checkpoint",
+      "startMs": 8352,
+      "endMs": 9099
+    },
+    {
+      "text": "and",
+      "startMs": 9303,
+      "endMs": 9548
+    },
+    {
+      "text": "compare",
+      "startMs": 9574,
+      "endMs": 10104
+    },
+    {
+      "text": "logits",
+      "startMs": 10118,
+      "endMs": 10838
+    },
+    {
+      "text": "This",
+      "startMs": 11232,
+      "endMs": 11544
+    },
+    {
+      "text": "isolates",
+      "startMs": 11585,
+      "endMs": 12169
+    },
+    {
+      "text": "architecture",
+      "startMs": 12183,
+      "endMs": 12890
+    },
+    {
+      "text": "mistakes",
+      "startMs": 12903,
+      "endMs": 13487
+    },
+    {
+      "text": "before",
+      "startMs": 13501,
+      "endMs": 13936
+    },
+    {
+      "text": "expensive",
+      "startMs": 13949,
+      "endMs": 14628
+    },
+    {
+      "text": "training",
+      "startMs": 14642,
+      "endMs": 15050
+    },
+    {
+      "text": "begins",
+      "startMs": 15064,
+      "endMs": 15757
+    },
+    {
+      "text": "Make",
+      "startMs": 16151,
+      "endMs": 16423
+    },
+    {
+      "text": "it",
+      "startMs": 16436,
+      "endMs": 16545
+    },
+    {
+      "text": "correct",
+      "startMs": 16558,
+      "endMs": 17088
+    },
+    {
+      "text": "then",
+      "startMs": 17373,
+      "endMs": 17550
+    },
+    {
+      "text": "make",
+      "startMs": 17564,
+      "endMs": 17741
+    },
+    {
+      "text": "it",
+      "startMs": 17754,
+      "endMs": 17876
+    },
+    {
+      "text": "fast",
+      "startMs": 17890,
+      "endMs": 18474
+    },
+    {
+      "text": "Overfit",
+      "startMs": 18868,
+      "endMs": 19411
+    },
+    {
+      "text": "one",
+      "startMs": 19425,
+      "endMs": 19642
+    },
+    {
+      "text": "batch",
+      "startMs": 19656,
+      "endMs": 19982
+    },
+    {
+      "text": "first",
+      "startMs": 19996,
+      "endMs": 20553
+    },
+    {
+      "text": "Add",
+      "startMs": 20947,
+      "endMs": 21273
+    },
+    {
+      "text": "mixed",
+      "startMs": 21300,
+      "endMs": 21694
+    },
+    {
+      "text": "precision",
+      "startMs": 21708,
+      "endMs": 22401
+    },
+    {
+      "text": "compilation",
+      "startMs": 22468,
+      "endMs": 23419
+    },
+    {
+      "text": "fused",
+      "startMs": 23569,
+      "endMs": 23977
+    },
+    {
+      "text": "attention",
+      "startMs": 23990,
+      "endMs": 24710
+    },
+    {
+      "text": "vocabulary",
+      "startMs": 24996,
+      "endMs": 25594
+    },
+    {
+      "text": "friendly",
+      "startMs": 25594,
+      "endMs": 26192
+    },
+    {
+      "text": "dimensions",
+      "startMs": 26205,
+      "endMs": 26993
+    },
+    {
+      "text": "gradient",
+      "startMs": 27319,
+      "endMs": 27822
+    },
+    {
+      "text": "accumulation",
+      "startMs": 27835,
+      "endMs": 28881
+    },
+    {
+      "text": "and",
+      "startMs": 28909,
+      "endMs": 29113
+    },
+    {
+      "text": "distributed",
+      "startMs": 29208,
+      "endMs": 29915
+    },
+    {
+      "text": "execution",
+      "startMs": 29928,
+      "endMs": 30662
+    },
+    {
+      "text": "one",
+      "startMs": 30675,
+      "endMs": 30865
+    },
+    {
+      "text": "at",
+      "startMs": 30879,
+      "endMs": 30974
+    },
+    {
+      "text": "a",
+      "startMs": 30988,
+      "endMs": 31056
+    },
+    {
+      "text": "time",
+      "startMs": 31069,
+      "endMs": 31531
+    },
+    {
+      "text": "while",
+      "startMs": 31667,
+      "endMs": 31884
+    },
+    {
+      "text": "checking",
+      "startMs": 31898,
+      "endMs": 32319
+    },
+    {
+      "text": "that",
+      "startMs": 32333,
+      "endMs": 32591
+    },
+    {
+      "text": "loss",
+      "startMs": 32604,
+      "endMs": 32984
+    },
+    {
+      "text": "behavior",
+      "startMs": 32998,
+      "endMs": 33637
+    },
+    {
+      "text": "remains",
+      "startMs": 33691,
+      "endMs": 34207
+    },
+    {
+      "text": "plausible",
+      "startMs": 34221,
+      "endMs": 34941
+    }
+  ]
+}

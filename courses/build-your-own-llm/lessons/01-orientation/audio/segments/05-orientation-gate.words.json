@@ -1,0 +1,494 @@
+{
+  "words": [
+    {
+      "text": "Build",
+      "startMs": 100,
+      "endMs": 440
+    },
+    {
+      "text": "in",
+      "startMs": 453,
+      "endMs": 521
+    },
+    {
+      "text": "this",
+      "startMs": 535,
+      "endMs": 698
+    },
+    {
+      "text": "order",
+      "startMs": 711,
+      "endMs": 1159
+    },
+    {
+      "text": "First",
+      "startMs": 1558,
+      "endMs": 2142
+    },
+    {
+      "text": "Create",
+      "startMs": 2319,
+      "endMs": 2686
+    },
+    {
+      "text": "a",
+      "startMs": 2699,
+      "endMs": 2753
+    },
+    {
+      "text": "repository",
+      "startMs": 2767,
+      "endMs": 3596
+    },
+    {
+      "text": "with",
+      "startMs": 3610,
+      "endMs": 3800
+    },
+    {
+      "text": "data",
+      "startMs": 3814,
+      "endMs": 4405
+    },
+    {
+      "text": "py",
+      "startMs": 4405,
+      "endMs": 4996
+    },
+    {
+      "text": "model",
+      "startMs": 5485,
+      "endMs": 6069
+    },
+    {
+      "text": "py",
+      "startMs": 6069,
+      "endMs": 6653
+    },
+    {
+      "text": "train",
+      "startMs": 7007,
+      "endMs": 7585
+    },
+    {
+      "text": "py",
+      "startMs": 7585,
+      "endMs": 8162
+    },
+    {
+      "text": "sample",
+      "startMs": 8542,
+      "endMs": 9174
+    },
+    {
+      "text": "py",
+      "startMs": 9174,
+      "endMs": 9806
+    },
+    {
+      "text": "and",
+      "startMs": 9955,
+      "endMs": 10240
+    },
+    {
+      "text": "tests",
+      "startMs": 10376,
+      "endMs": 10756
+    },
+    {
+      "text": "Next",
+      "startMs": 11776,
+      "endMs": 12306
+    },
+    {
+      "text": "Write",
+      "startMs": 12428,
+      "endMs": 12632
+    },
+    {
+      "text": "down",
+      "startMs": 12645,
+      "endMs": 12849
+    },
+    {
+      "text": "your",
+      "startMs": 12862,
+      "endMs": 13011
+    },
+    {
+      "text": "lane",
+      "startMs": 13026,
+      "endMs": 13420
+    },
+    {
+      "text": "CPU",
+      "startMs": 13814,
+      "endMs": 14575
+    },
+    {
+      "text": "single",
+      "startMs": 14955,
+      "endMs": 15376
+    },
+    {
+      "text": "GPU",
+      "startMs": 15390,
+      "endMs": 16178
+    },
+    {
+      "text": "or",
+      "startMs": 16246,
+      "endMs": 16504
+    },
+    {
+      "text": "cluster",
+      "startMs": 16517,
+      "endMs": 17156
+    },
+    {
+      "text": "Then",
+      "startMs": 17550,
+      "endMs": 17985
+    },
+    {
+      "text": "Set",
+      "startMs": 18080,
+      "endMs": 18325
+    },
+    {
+      "text": "one",
+      "startMs": 18338,
+      "endMs": 18542
+    },
+    {
+      "text": "observable",
+      "startMs": 18555,
+      "endMs": 19180
+    },
+    {
+      "text": "finish",
+      "startMs": 19194,
+      "endMs": 19547
+    },
+    {
+      "text": "line",
+      "startMs": 19561,
+      "endMs": 19955
+    },
+    {
+      "text": "generate",
+      "startMs": 20254,
+      "endMs": 20770
+    },
+    {
+      "text": "200",
+      "startMs": 20784,
+      "endMs": 21409
+    },
+    {
+      "text": "tokens",
+      "startMs": 21422,
+      "endMs": 21952
+    },
+    {
+      "text": "after",
+      "startMs": 21966,
+      "endMs": 22278
+    },
+    {
+      "text": "training",
+      "startMs": 22292,
+      "endMs": 22931
+    },
+    {
+      "text": "and",
+      "startMs": 22944,
+      "endMs": 23148
+    },
+    {
+      "text": "explain",
+      "startMs": 23161,
+      "endMs": 23827
+    },
+    {
+      "text": "every",
+      "startMs": 24017,
+      "endMs": 24316
+    },
+    {
+      "text": "tensor",
+      "startMs": 24330,
+      "endMs": 24724
+    },
+    {
+      "text": "shape",
+      "startMs": 24738,
+      "endMs": 25186
+    },
+    {
+      "text": "Stop",
+      "startMs": 25580,
+      "endMs": 26083
+    },
+    {
+      "text": "and",
+      "startMs": 26151,
+      "endMs": 26314
+    },
+    {
+      "text": "debug",
+      "startMs": 26327,
+      "endMs": 26857
+    },
+    {
+      "text": "if",
+      "startMs": 26911,
+      "endMs": 27006
+    },
+    {
+      "text": "you",
+      "startMs": 27020,
+      "endMs": 27129
+    },
+    {
+      "text": "see",
+      "startMs": 27142,
+      "endMs": 27387
+    },
+    {
+      "text": "Starting",
+      "startMs": 27401,
+      "endMs": 27781
+    },
+    {
+      "text": "with",
+      "startMs": 27795,
+      "endMs": 28012
+    },
+    {
+      "text": "G",
+      "startMs": 28080,
+      "endMs": 28311
+    },
+    {
+      "text": "P",
+      "startMs": 28324,
+      "endMs": 28541
+    },
+    {
+      "text": "T",
+      "startMs": 28555,
+      "endMs": 28759
+    },
+    {
+      "text": "two",
+      "startMs": 28773,
+      "endMs": 29045
+    },
+    {
+      "text": "optimization",
+      "startMs": 29058,
+      "endMs": 29955
+    },
+    {
+      "text": "before",
+      "startMs": 29968,
+      "endMs": 30308
+    },
+    {
+      "text": "a",
+      "startMs": 30322,
+      "endMs": 30390
+    },
+    {
+      "text": "tiny",
+      "startMs": 30403,
+      "endMs": 30838
+    },
+    {
+      "text": "model",
+      "startMs": 30852,
+      "endMs": 31300
+    },
+    {
+      "text": "can",
+      "startMs": 31314,
+      "endMs": 31491
+    },
+    {
+      "text": "overfit",
+      "startMs": 31504,
+      "endMs": 31980
+    },
+    {
+      "text": "one",
+      "startMs": 31993,
+      "endMs": 32197
+    },
+    {
+      "text": "batch",
+      "startMs": 32210,
+      "endMs": 32631
+    },
+    {
+      "text": "or",
+      "startMs": 33066,
+      "endMs": 33283
+    },
+    {
+      "text": "Calling",
+      "startMs": 33297,
+      "endMs": 33691
+    },
+    {
+      "text": "a",
+      "startMs": 33705,
+      "endMs": 33773
+    },
+    {
+      "text": "pretrained",
+      "startMs": 33786,
+      "endMs": 34397
+    },
+    {
+      "text": "checkpoint",
+      "startMs": 34411,
+      "endMs": 34995
+    },
+    {
+      "text": "from",
+      "startMs": 35023,
+      "endMs": 35240
+    },
+    {
+      "text": "scratch",
+      "startMs": 35254,
+      "endMs": 35906
+    },
+    {
+      "text": "You",
+      "startMs": 36300,
+      "endMs": 36504
+    },
+    {
+      "text": "pass",
+      "startMs": 36517,
+      "endMs": 36897
+    },
+    {
+      "text": "this",
+      "startMs": 36911,
+      "endMs": 37115
+    },
+    {
+      "text": "lesson",
+      "startMs": 37129,
+      "endMs": 37577
+    },
+    {
+      "text": "when",
+      "startMs": 37591,
+      "endMs": 37713
+    },
+    {
+      "text": "you",
+      "startMs": 37727,
+      "endMs": 37822
+    },
+    {
+      "text": "can",
+      "startMs": 37835,
+      "endMs": 37944
+    },
+    {
+      "text": "distinguish",
+      "startMs": 37958,
+      "endMs": 38583
+    },
+    {
+      "text": "a",
+      "startMs": 38596,
+      "endMs": 38678
+    },
+    {
+      "text": "toy",
+      "startMs": 38691,
+      "endMs": 39003
+    },
+    {
+      "text": "language",
+      "startMs": 39017,
+      "endMs": 39493
+    },
+    {
+      "text": "model",
+      "startMs": 39507,
+      "endMs": 39955
+    },
+    {
+      "text": "a",
+      "startMs": 40390,
+      "endMs": 40431
+    },
+    {
+      "text": "pretrained",
+      "startMs": 40444,
+      "endMs": 41137
+    },
+    {
+      "text": "base",
+      "startMs": 41151,
+      "endMs": 41423
+    },
+    {
+      "text": "model",
+      "startMs": 41436,
+      "endMs": 41884
+    },
+    {
+      "text": "and",
+      "startMs": 42251,
+      "endMs": 42455
+    },
+    {
+      "text": "a",
+      "startMs": 42468,
+      "endMs": 42522
+    },
+    {
+      "text": "chat",
+      "startMs": 42536,
+      "endMs": 42862
+    },
+    {
+      "text": "assistant",
+      "startMs": 42876,
+      "endMs": 43487
+    },
+    {
+      "text": "and",
+      "startMs": 43759,
+      "endMs": 43976
+    },
+    {
+      "text": "explain",
+      "startMs": 43990,
+      "endMs": 44547
+    },
+    {
+      "text": "why",
+      "startMs": 44561,
+      "endMs": 44710
+    },
+    {
+      "text": "it",
+      "startMs": 44724,
+      "endMs": 44819
+    },
+    {
+      "text": "works",
+      "startMs": 44833,
+      "endMs": 45363
+    }
+  ]
+}

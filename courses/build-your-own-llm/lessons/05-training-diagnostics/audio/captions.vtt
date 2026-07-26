@@ -1,0 +1,253 @@
+WEBVTT
+
+caption-0001
+00:00:00.350 --> 00:00:02.972
+This lesson is Train deep networks
+
+caption-0002
+00:00:02.999 --> 00:00:04.358
+without superstition
+
+caption-0003
+00:00:04.757 --> 00:00:09.607
+Use initialization activation statistics gradient statistics
+
+caption-0004
+00:00:09.634 --> 00:00:12.107
+and update ratios to debug the
+
+caption-0005
+00:00:12.121 --> 00:00:13.140
+learning process
+
+caption-0006
+00:00:13.534 --> 00:00:15.327
+Your finish line is concrete
+
+caption-0007
+00:00:15.776 --> 00:00:18.181
+Predict the loss of uniform initial
+
+caption-0008
+00:00:18.194 --> 00:00:20.518
+predictions We will build toward that
+
+caption-0009
+00:00:20.531 --> 00:00:23.153
+result instead of memorizing a diagram
+
+caption-0010
+00:00:24.014 --> 00:00:26.392
+Keep one pipeline in view initial
+
+caption-0011
+00:00:26.405 --> 00:00:30.183
+logits then activation distribution then gradient
+
+caption-0012
+00:00:30.196 --> 00:00:32.071
+distribution then update
+
+caption-0013
+00:00:32.547 --> 00:00:35.183
+data ratio then validation curve
+
+caption-0014
+00:00:35.581 --> 00:00:37.551
+Each stage leaves an invariant you
+
+caption-0015
+00:00:37.565 --> 00:00:38.258
+can test
+
+caption-0016
+00:00:38.652 --> 00:00:39.928
+When the output is wrong
+
+caption-0017
+00:00:40.336 --> 00:00:43.094
+inspect the first broken invariant instead
+
+caption-0018
+00:00:43.108 --> 00:00:44.616
+of guessing at the whole model
+
+caption-0019
+00:00:45.470 --> 00:00:47.454
+Start with losses you can predict
+
+caption-0020
+00:00:47.852 --> 00:00:50.760
+Uniform predictions over V classes imply
+
+caption-0021
+00:00:50.773 --> 00:00:52.730
+a cross entropy near log V
+
+caption-0022
+00:00:53.124 --> 00:00:55.365
+A much larger first loss suggests
+
+caption-0023
+00:00:55.447 --> 00:00:57.431
+overconfident random logits
+
+caption-0024
+00:00:57.825 --> 00:01:01.303
+Fixing initialization makes the first optimization
+
+caption-0025
+00:01:01.317 --> 00:01:03.654
+steps informative instead of spending them
+
+caption-0026
+00:01:03.667 --> 00:01:05.257
+merely shrinking logits
+
+caption-0027
+00:01:05.651 --> 00:01:08.939
+Inspect distributions not only the scalar
+
+caption-0028
+00:01:08.953 --> 00:01:11.426
+loss A falling loss can hide
+
+caption-0029
+00:01:11.439 --> 00:01:12.227
+dead units
+
+caption-0030
+00:01:12.594 --> 00:01:16.113
+saturated tanh outputs exploding gradients or
+
+caption-0031
+00:01:16.127 --> 00:01:17.934
+layers that barely update
+
+caption-0032
+00:01:18.328 --> 00:01:21.656
+Plot activations gradients parameter to gradient
+
+caption-0033
+00:01:21.670 --> 00:01:24.401
+scale and update to parameter ratios
+
+caption-0034
+00:01:24.415 --> 00:01:25.121
+by layer
+
+caption-0035
+00:01:25.982 --> 00:01:29.216
+Normalization is a tool not absolution
+
+caption-0036
+00:01:29.614 --> 00:01:33.112
+BatchNorm stabilizes layer statistics using batch
+
+caption-0037
+00:01:33.112 --> 00:01:36.054
+dependent normalization during training and running
+
+caption-0038
+00:01:36.068 --> 00:01:37.671
+statistics at inference
+
+caption-0039
+00:01:38.065 --> 00:01:41.067
+It helps optimization but introduces distinct
+
+caption-0040
+00:01:41.081 --> 00:01:43.052
+train eval behavior
+
+caption-0041
+00:01:43.514 --> 00:01:46.530
+later Transformer blocks commonly rely on
+
+caption-0042
+00:01:46.543 --> 00:01:49.152
+LayerNorm style normalization instead
+
+caption-0043
+00:01:49.546 --> 00:01:51.340
+Type the small version yourself
+
+caption-0044
+00:01:51.734 --> 00:01:53.826
+Print every important tensor shape
+
+caption-0045
+00:01:54.247 --> 00:01:56.177
+compare one result with a simpler
+
+caption-0046
+00:01:56.190 --> 00:01:58.309
+reference and refuse to scale a
+
+caption-0047
+00:01:58.323 --> 00:02:00.389
+model that cannot pass a tiny
+
+caption-0048
+00:02:00.402 --> 00:02:01.476
+controlled test
+
+caption-0049
+00:02:02.342 --> 00:02:03.401
+Build in this order
+
+caption-0050
+00:02:03.800 --> 00:02:06.898
+First Intentionally initialize all weights to
+
+caption-0051
+00:02:06.912 --> 00:02:10.037
+zero inspect which symmetry prevents full
+
+caption-0052
+00:02:10.050 --> 00:02:13.733
+learning Next Create activation and gradient
+
+caption-0053
+00:02:13.746 --> 00:02:15.730
+histograms for every layer
+
+caption-0054
+00:02:16.124 --> 00:02:19.126
+Then Compare naive Kaiming scaled and
+
+caption-0055
+00:02:19.153 --> 00:02:20.974
+normalized training starts
+
+caption-0056
+00:02:21.368 --> 00:02:23.257
+Stop and debug if you see
+
+caption-0057
+00:02:23.270 --> 00:02:25.553
+Loss is improving so assuming every
+
+caption-0058
+00:02:25.566 --> 00:02:27.774
+layer is healthy or Mixing training
+
+caption-0059
+00:02:27.774 --> 00:02:30.729
+mode and evaluation mode BatchNorm behavior
+
+caption-0060
+00:02:31.124 --> 00:02:32.604
+You pass this lesson when you
+
+caption-0061
+00:02:32.618 --> 00:02:34.466
+can predict the loss of uniform
+
+caption-0062
+00:02:34.507 --> 00:02:36.994
+initial predictions and explain why it
+
+caption-0063
+00:02:37.007 --> 00:02:37.550
+works

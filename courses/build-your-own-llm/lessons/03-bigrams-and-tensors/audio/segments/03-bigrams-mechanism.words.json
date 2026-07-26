@@ -1,0 +1,424 @@
+{
+  "words": [
+    {
+      "text": "Language",
+      "startMs": 100,
+      "endMs": 630
+    },
+    {
+      "text": "modeling",
+      "startMs": 643,
+      "endMs": 1214
+    },
+    {
+      "text": "is",
+      "startMs": 1228,
+      "endMs": 1405
+    },
+    {
+      "text": "conditional",
+      "startMs": 1418,
+      "endMs": 2029
+    },
+    {
+      "text": "prediction",
+      "startMs": 2043,
+      "endMs": 2695
+    },
+    {
+      "text": "Given",
+      "startMs": 3093,
+      "endMs": 3433
+    },
+    {
+      "text": "a",
+      "startMs": 3447,
+      "endMs": 3515
+    },
+    {
+      "text": "context",
+      "startMs": 3528,
+      "endMs": 4289
+    },
+    {
+      "text": "the",
+      "startMs": 4561,
+      "endMs": 4656
+    },
+    {
+      "text": "model",
+      "startMs": 4670,
+      "endMs": 5118
+    },
+    {
+      "text": "returns",
+      "startMs": 5132,
+      "endMs": 5594
+    },
+    {
+      "text": "a",
+      "startMs": 5607,
+      "endMs": 5702
+    },
+    {
+      "text": "distribution",
+      "startMs": 5716,
+      "endMs": 6681
+    },
+    {
+      "text": "over",
+      "startMs": 6694,
+      "endMs": 6939
+    },
+    {
+      "text": "the",
+      "startMs": 6952,
+      "endMs": 7034
+    },
+    {
+      "text": "next",
+      "startMs": 7047,
+      "endMs": 7346
+    },
+    {
+      "text": "token",
+      "startMs": 7360,
+      "endMs": 7903
+    },
+    {
+      "text": "A",
+      "startMs": 8297,
+      "endMs": 8514
+    },
+    {
+      "text": "bigram",
+      "startMs": 8528,
+      "endMs": 9004
+    },
+    {
+      "text": "uses",
+      "startMs": 9017,
+      "endMs": 9520
+    },
+    {
+      "text": "one",
+      "startMs": 9534,
+      "endMs": 9792
+    },
+    {
+      "text": "previous",
+      "startMs": 9805,
+      "endMs": 10335
+    },
+    {
+      "text": "character",
+      "startMs": 10349,
+      "endMs": 10920
+    },
+    {
+      "text": "the",
+      "startMs": 11382,
+      "endMs": 11477
+    },
+    {
+      "text": "same",
+      "startMs": 11490,
+      "endMs": 11911
+    },
+    {
+      "text": "train",
+      "startMs": 11925,
+      "endMs": 12401
+    },
+    {
+      "text": "evaluate",
+      "startMs": 12917,
+      "endMs": 13583
+    },
+    {
+      "text": "sample",
+      "startMs": 14112,
+      "endMs": 14547
+    },
+    {
+      "text": "loop",
+      "startMs": 14561,
+      "endMs": 14778
+    },
+    {
+      "text": "survives",
+      "startMs": 14792,
+      "endMs": 15431
+    },
+    {
+      "text": "when",
+      "startMs": 15444,
+      "endMs": 15580
+    },
+    {
+      "text": "the",
+      "startMs": 15593,
+      "endMs": 15675
+    },
+    {
+      "text": "context",
+      "startMs": 15689,
+      "endMs": 16396
+    },
+    {
+      "text": "and",
+      "startMs": 16436,
+      "endMs": 16626
+    },
+    {
+      "text": "network",
+      "startMs": 16653,
+      "endMs": 17061
+    },
+    {
+      "text": "become",
+      "startMs": 17074,
+      "endMs": 17509
+    },
+    {
+      "text": "much",
+      "startMs": 17523,
+      "endMs": 17781
+    },
+    {
+      "text": "larger",
+      "startMs": 17795,
+      "endMs": 18393
+    },
+    {
+      "text": "Counts",
+      "startMs": 18786,
+      "endMs": 19221
+    },
+    {
+      "text": "and",
+      "startMs": 19248,
+      "endMs": 19479
+    },
+    {
+      "text": "a",
+      "startMs": 19493,
+      "endMs": 19575
+    },
+    {
+      "text": "linear",
+      "startMs": 19588,
+      "endMs": 20077
+    },
+    {
+      "text": "neural",
+      "startMs": 20091,
+      "endMs": 20444
+    },
+    {
+      "text": "model",
+      "startMs": 20458,
+      "endMs": 20811
+    },
+    {
+      "text": "meet",
+      "startMs": 20824,
+      "endMs": 21082
+    },
+    {
+      "text": "at",
+      "startMs": 21218,
+      "endMs": 21327
+    },
+    {
+      "text": "the",
+      "startMs": 21341,
+      "endMs": 21436
+    },
+    {
+      "text": "same",
+      "startMs": 21449,
+      "endMs": 21857
+    },
+    {
+      "text": "interface",
+      "startMs": 21871,
+      "endMs": 22645
+    },
+    {
+      "text": "The",
+      "startMs": 23039,
+      "endMs": 23216
+    },
+    {
+      "text": "count",
+      "startMs": 23229,
+      "endMs": 23514
+    },
+    {
+      "text": "model",
+      "startMs": 23528,
+      "endMs": 23922
+    },
+    {
+      "text": "normalizes",
+      "startMs": 23936,
+      "endMs": 24738
+    },
+    {
+      "text": "observed",
+      "startMs": 24751,
+      "endMs": 25254
+    },
+    {
+      "text": "transition",
+      "startMs": 25267,
+      "endMs": 25865
+    },
+    {
+      "text": "counts",
+      "startMs": 25879,
+      "endMs": 26436
+    },
+    {
+      "text": "The",
+      "startMs": 26830,
+      "endMs": 26993
+    },
+    {
+      "text": "neural",
+      "startMs": 27007,
+      "endMs": 27387
+    },
+    {
+      "text": "version",
+      "startMs": 27401,
+      "endMs": 27822
+    },
+    {
+      "text": "indexes",
+      "startMs": 27849,
+      "endMs": 28420
+    },
+    {
+      "text": "a",
+      "startMs": 28433,
+      "endMs": 28501
+    },
+    {
+      "text": "row",
+      "startMs": 28515,
+      "endMs": 28800
+    },
+    {
+      "text": "of",
+      "startMs": 28814,
+      "endMs": 28909
+    },
+    {
+      "text": "weights",
+      "startMs": 28922,
+      "endMs": 29330
+    },
+    {
+      "text": "interprets",
+      "startMs": 29697,
+      "endMs": 30336
+    },
+    {
+      "text": "it",
+      "startMs": 30349,
+      "endMs": 30458
+    },
+    {
+      "text": "as",
+      "startMs": 30471,
+      "endMs": 30634
+    },
+    {
+      "text": "logits",
+      "startMs": 30648,
+      "endMs": 31232
+    },
+    {
+      "text": "applies",
+      "startMs": 31517,
+      "endMs": 31952
+    },
+    {
+      "text": "softmax",
+      "startMs": 31966,
+      "endMs": 32754
+    },
+    {
+      "text": "and",
+      "startMs": 32795,
+      "endMs": 33053
+    },
+    {
+      "text": "optimizes",
+      "startMs": 33189,
+      "endMs": 33963
+    },
+    {
+      "text": "negative",
+      "startMs": 33977,
+      "endMs": 34534
+    },
+    {
+      "text": "log",
+      "startMs": 34547,
+      "endMs": 34914
+    },
+    {
+      "text": "likelihood",
+      "startMs": 34928,
+      "endMs": 35607
+    },
+    {
+      "text": "Their",
+      "startMs": 36001,
+      "endMs": 36273
+    },
+    {
+      "text": "parameterization",
+      "startMs": 36286,
+      "endMs": 37441
+    },
+    {
+      "text": "differs",
+      "startMs": 37455,
+      "endMs": 37958
+    },
+    {
+      "text": "their",
+      "startMs": 38297,
+      "endMs": 38460
+    },
+    {
+      "text": "probabilistic",
+      "startMs": 38474,
+      "endMs": 39316
+    },
+    {
+      "text": "contract",
+      "startMs": 39330,
+      "endMs": 39982
+    },
+    {
+      "text": "is",
+      "startMs": 40064,
+      "endMs": 40213
+    },
+    {
+      "text": "the",
+      "startMs": 40227,
+      "endMs": 40349
+    },
+    {
+      "text": "same",
+      "startMs": 40362,
+      "endMs": 40933
+    }
+  ]
+}

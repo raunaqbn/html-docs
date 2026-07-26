@@ -1,0 +1,6 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="context-code-title">The WaveNet connection is conceptual</h2><div class="code-layout" data-html-video-id="context-code"><div class="code-window"><pre><code>class FlattenConsecutive:
+    def __init__(self, n): self.n = n
+    def __call__(self, x):
+        B, T, C = x.shape
+        x = x.view(B, T &#47;&#47; self.n, C * self.n)
+        return x.squeeze(1) if x.shape[1] == 1 else x</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

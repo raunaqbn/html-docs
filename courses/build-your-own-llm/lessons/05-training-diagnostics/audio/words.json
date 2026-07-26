@@ -1,0 +1,1912 @@
+{
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 649
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 662,
+      "endMs": 1219
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1274,
+      "endMs": 1519
+    },
+    {
+      "index": 3,
+      "text": "Train",
+      "startMs": 1532,
+      "endMs": 1994
+    },
+    {
+      "index": 4,
+      "text": "deep",
+      "startMs": 2008,
+      "endMs": 2307
+    },
+    {
+      "index": 5,
+      "text": "networks",
+      "startMs": 2320,
+      "endMs": 2972
+    },
+    {
+      "index": 6,
+      "text": "without",
+      "startMs": 2999,
+      "endMs": 3379
+    },
+    {
+      "index": 7,
+      "text": "superstition",
+      "startMs": 3393,
+      "endMs": 4358
+    },
+    {
+      "index": 8,
+      "text": "Use",
+      "startMs": 4757,
+      "endMs": 5110
+    },
+    {
+      "index": 9,
+      "text": "initialization",
+      "startMs": 5123,
+      "endMs": 6210
+    },
+    {
+      "index": 10,
+      "text": "activation",
+      "startMs": 6550,
+      "endMs": 7270
+    },
+    {
+      "index": 11,
+      "text": "statistics",
+      "startMs": 7284,
+      "endMs": 8058
+    },
+    {
+      "index": 12,
+      "text": "gradient",
+      "startMs": 8289,
+      "endMs": 8819
+    },
+    {
+      "index": 13,
+      "text": "statistics",
+      "startMs": 8833,
+      "endMs": 9607
+    },
+    {
+      "index": 14,
+      "text": "and",
+      "startMs": 9634,
+      "endMs": 9974
+    },
+    {
+      "index": 15,
+      "text": "update",
+      "startMs": 10083,
+      "endMs": 10504
+    },
+    {
+      "index": 16,
+      "text": "ratios",
+      "startMs": 10517,
+      "endMs": 11169
+    },
+    {
+      "index": 17,
+      "text": "to",
+      "startMs": 11183,
+      "endMs": 11332
+    },
+    {
+      "index": 18,
+      "text": "debug",
+      "startMs": 11346,
+      "endMs": 11957
+    },
+    {
+      "index": 19,
+      "text": "the",
+      "startMs": 11998,
+      "endMs": 12107
+    },
+    {
+      "index": 20,
+      "text": "learning",
+      "startMs": 12121,
+      "endMs": 12433
+    },
+    {
+      "index": 21,
+      "text": "process",
+      "startMs": 12447,
+      "endMs": 13140
+    },
+    {
+      "index": 22,
+      "text": "Your",
+      "startMs": 13534,
+      "endMs": 13765
+    },
+    {
+      "index": 23,
+      "text": "finish",
+      "startMs": 13778,
+      "endMs": 14158
+    },
+    {
+      "index": 24,
+      "text": "line",
+      "startMs": 14172,
+      "endMs": 14471
+    },
+    {
+      "index": 25,
+      "text": "is",
+      "startMs": 14485,
+      "endMs": 14634
+    },
+    {
+      "index": 26,
+      "text": "concrete",
+      "startMs": 14648,
+      "endMs": 15327
+    },
+    {
+      "index": 27,
+      "text": "Predict",
+      "startMs": 15776,
+      "endMs": 16197
+    },
+    {
+      "index": 28,
+      "text": "the",
+      "startMs": 16210,
+      "endMs": 16346
+    },
+    {
+      "index": 29,
+      "text": "loss",
+      "startMs": 16360,
+      "endMs": 16740
+    },
+    {
+      "index": 30,
+      "text": "of",
+      "startMs": 16754,
+      "endMs": 16876
+    },
+    {
+      "index": 31,
+      "text": "uniform",
+      "startMs": 16890,
+      "endMs": 17624
+    },
+    {
+      "index": 32,
+      "text": "initial",
+      "startMs": 17705,
+      "endMs": 18181
+    },
+    {
+      "index": 33,
+      "text": "predictions",
+      "startMs": 18194,
+      "endMs": 18982
+    },
+    {
+      "index": 34,
+      "text": "We",
+      "startMs": 19376,
+      "endMs": 19580
+    },
+    {
+      "index": 35,
+      "text": "will",
+      "startMs": 19593,
+      "endMs": 19770
+    },
+    {
+      "index": 36,
+      "text": "build",
+      "startMs": 19784,
+      "endMs": 20083
+    },
+    {
+      "index": 37,
+      "text": "toward",
+      "startMs": 20096,
+      "endMs": 20368
+    },
+    {
+      "index": 38,
+      "text": "that",
+      "startMs": 20382,
+      "endMs": 20518
+    },
+    {
+      "index": 39,
+      "text": "result",
+      "startMs": 20531,
+      "endMs": 20966
+    },
+    {
+      "index": 40,
+      "text": "instead",
+      "startMs": 21007,
+      "endMs": 21510
+    },
+    {
+      "index": 41,
+      "text": "of",
+      "startMs": 21523,
+      "endMs": 21618
+    },
+    {
+      "index": 42,
+      "text": "memorizing",
+      "startMs": 21632,
+      "endMs": 22311
+    },
+    {
+      "index": 43,
+      "text": "a",
+      "startMs": 22324,
+      "endMs": 22378
+    },
+    {
+      "index": 44,
+      "text": "diagram",
+      "startMs": 22392,
+      "endMs": 23153
+    },
+    {
+      "index": 45,
+      "text": "Keep",
+      "startMs": 24014,
+      "endMs": 24326
+    },
+    {
+      "index": 46,
+      "text": "one",
+      "startMs": 24340,
+      "endMs": 24544
+    },
+    {
+      "index": 47,
+      "text": "pipeline",
+      "startMs": 24557,
+      "endMs": 25114
+    },
+    {
+      "index": 48,
+      "text": "in",
+      "startMs": 25128,
+      "endMs": 25277
+    },
+    {
+      "index": 49,
+      "text": "view",
+      "startMs": 25291,
+      "endMs": 25658
+    },
+    {
+      "index": 50,
+      "text": "initial",
+      "startMs": 25930,
+      "endMs": 26392
+    },
+    {
+      "index": 51,
+      "text": "logits",
+      "startMs": 26405,
+      "endMs": 27003
+    },
+    {
+      "index": 52,
+      "text": "then",
+      "startMs": 27261,
+      "endMs": 27492
+    },
+    {
+      "index": 53,
+      "text": "activation",
+      "startMs": 27519,
+      "endMs": 28239
+    },
+    {
+      "index": 54,
+      "text": "distribution",
+      "startMs": 28253,
+      "endMs": 29109
+    },
+    {
+      "index": 55,
+      "text": "then",
+      "startMs": 29394,
+      "endMs": 29598
+    },
+    {
+      "index": 56,
+      "text": "gradient",
+      "startMs": 29612,
+      "endMs": 30183
+    },
+    {
+      "index": 57,
+      "text": "distribution",
+      "startMs": 30196,
+      "endMs": 31011
+    },
+    {
+      "index": 58,
+      "text": "then",
+      "startMs": 31337,
+      "endMs": 31541
+    },
+    {
+      "index": 59,
+      "text": "update",
+      "startMs": 31568,
+      "endMs": 32071
+    },
+    {
+      "index": 60,
+      "text": "data",
+      "startMs": 32547,
+      "endMs": 32887
+    },
+    {
+      "index": 61,
+      "text": "ratio",
+      "startMs": 32900,
+      "endMs": 33552
+    },
+    {
+      "index": 62,
+      "text": "then",
+      "startMs": 33851,
+      "endMs": 34041
+    },
+    {
+      "index": 63,
+      "text": "validation",
+      "startMs": 34055,
+      "endMs": 34707
+    },
+    {
+      "index": 64,
+      "text": "curve",
+      "startMs": 34721,
+      "endMs": 35183
+    },
+    {
+      "index": 65,
+      "text": "Each",
+      "startMs": 35581,
+      "endMs": 35907
+    },
+    {
+      "index": 66,
+      "text": "stage",
+      "startMs": 35921,
+      "endMs": 36397
+    },
+    {
+      "index": 67,
+      "text": "leaves",
+      "startMs": 36410,
+      "endMs": 36709
+    },
+    {
+      "index": 68,
+      "text": "an",
+      "startMs": 36722,
+      "endMs": 36817
+    },
+    {
+      "index": 69,
+      "text": "invariant",
+      "startMs": 36831,
+      "endMs": 37442
+    },
+    {
+      "index": 70,
+      "text": "you",
+      "startMs": 37456,
+      "endMs": 37551
+    },
+    {
+      "index": 71,
+      "text": "can",
+      "startMs": 37565,
+      "endMs": 37714
+    },
+    {
+      "index": 72,
+      "text": "test",
+      "startMs": 37728,
+      "endMs": 38258
+    },
+    {
+      "index": 73,
+      "text": "When",
+      "startMs": 38652,
+      "endMs": 38856
+    },
+    {
+      "index": 74,
+      "text": "the",
+      "startMs": 38869,
+      "endMs": 38937
+    },
+    {
+      "index": 75,
+      "text": "output",
+      "startMs": 38950,
+      "endMs": 39344
+    },
+    {
+      "index": 76,
+      "text": "is",
+      "startMs": 39358,
+      "endMs": 39494
+    },
+    {
+      "index": 77,
+      "text": "wrong",
+      "startMs": 39507,
+      "endMs": 39928
+    },
+    {
+      "index": 78,
+      "text": "inspect",
+      "startMs": 40336,
+      "endMs": 40839
+    },
+    {
+      "index": 79,
+      "text": "the",
+      "startMs": 40853,
+      "endMs": 40989
+    },
+    {
+      "index": 80,
+      "text": "first",
+      "startMs": 41002,
+      "endMs": 41491
+    },
+    {
+      "index": 81,
+      "text": "broken",
+      "startMs": 41505,
+      "endMs": 41845
+    },
+    {
+      "index": 82,
+      "text": "invariant",
+      "startMs": 41858,
+      "endMs": 42551
+    },
+    {
+      "index": 83,
+      "text": "instead",
+      "startMs": 42578,
+      "endMs": 43094
+    },
+    {
+      "index": 84,
+      "text": "of",
+      "startMs": 43108,
+      "endMs": 43203
+    },
+    {
+      "index": 85,
+      "text": "guessing",
+      "startMs": 43217,
+      "endMs": 43611
+    },
+    {
+      "index": 86,
+      "text": "at",
+      "startMs": 43624,
+      "endMs": 43706
+    },
+    {
+      "index": 87,
+      "text": "the",
+      "startMs": 43719,
+      "endMs": 43814
+    },
+    {
+      "index": 88,
+      "text": "whole",
+      "startMs": 43828,
+      "endMs": 44086
+    },
+    {
+      "index": 89,
+      "text": "model",
+      "startMs": 44100,
+      "endMs": 44616
+    },
+    {
+      "index": 90,
+      "text": "Start",
+      "startMs": 45470,
+      "endMs": 45918
+    },
+    {
+      "index": 91,
+      "text": "with",
+      "startMs": 45932,
+      "endMs": 46068
+    },
+    {
+      "index": 92,
+      "text": "losses",
+      "startMs": 46081,
+      "endMs": 46584
+    },
+    {
+      "index": 93,
+      "text": "you",
+      "startMs": 46598,
+      "endMs": 46693
+    },
+    {
+      "index": 94,
+      "text": "can",
+      "startMs": 46706,
+      "endMs": 46869
+    },
+    {
+      "index": 95,
+      "text": "predict",
+      "startMs": 46883,
+      "endMs": 47454
+    },
+    {
+      "index": 96,
+      "text": "Uniform",
+      "startMs": 47852,
+      "endMs": 48491
+    },
+    {
+      "index": 97,
+      "text": "predictions",
+      "startMs": 48504,
+      "endMs": 49143
+    },
+    {
+      "index": 98,
+      "text": "over",
+      "startMs": 49156,
+      "endMs": 49441
+    },
+    {
+      "index": 99,
+      "text": "V",
+      "startMs": 49455,
+      "endMs": 49727
+    },
+    {
+      "index": 100,
+      "text": "classes",
+      "startMs": 49741,
+      "endMs": 50339
+    },
+    {
+      "index": 101,
+      "text": "imply",
+      "startMs": 50366,
+      "endMs": 50760
+    },
+    {
+      "index": 102,
+      "text": "a",
+      "startMs": 50773,
+      "endMs": 50855
+    },
+    {
+      "index": 103,
+      "text": "cross",
+      "startMs": 50868,
+      "endMs": 51276
+    },
+    {
+      "index": 104,
+      "text": "entropy",
+      "startMs": 51276,
+      "endMs": 51683
+    },
+    {
+      "index": 105,
+      "text": "near",
+      "startMs": 51697,
+      "endMs": 51914
+    },
+    {
+      "index": 106,
+      "text": "log",
+      "startMs": 51928,
+      "endMs": 52268
+    },
+    {
+      "index": 107,
+      "text": "V",
+      "startMs": 52309,
+      "endMs": 52730
+    },
+    {
+      "index": 108,
+      "text": "A",
+      "startMs": 53124,
+      "endMs": 53301
+    },
+    {
+      "index": 109,
+      "text": "much",
+      "startMs": 53314,
+      "endMs": 53599
+    },
+    {
+      "index": 110,
+      "text": "larger",
+      "startMs": 53613,
+      "endMs": 54075
+    },
+    {
+      "index": 111,
+      "text": "first",
+      "startMs": 54088,
+      "endMs": 54414
+    },
+    {
+      "index": 112,
+      "text": "loss",
+      "startMs": 54428,
+      "endMs": 54768
+    },
+    {
+      "index": 113,
+      "text": "suggests",
+      "startMs": 54781,
+      "endMs": 55365
+    },
+    {
+      "index": 114,
+      "text": "overconfident",
+      "startMs": 55447,
+      "endMs": 56317
+    },
+    {
+      "index": 115,
+      "text": "random",
+      "startMs": 56330,
+      "endMs": 56724
+    },
+    {
+      "index": 116,
+      "text": "logits",
+      "startMs": 56738,
+      "endMs": 57431
+    },
+    {
+      "index": 117,
+      "text": "Fixing",
+      "startMs": 57825,
+      "endMs": 58396
+    },
+    {
+      "index": 118,
+      "text": "initialization",
+      "startMs": 58409,
+      "endMs": 59401
+    },
+    {
+      "index": 119,
+      "text": "makes",
+      "startMs": 59523,
+      "endMs": 59795
+    },
+    {
+      "index": 120,
+      "text": "the",
+      "startMs": 59809,
+      "endMs": 59945
+    },
+    {
+      "index": 121,
+      "text": "first",
+      "startMs": 59958,
+      "endMs": 60406
+    },
+    {
+      "index": 122,
+      "text": "optimization",
+      "startMs": 60420,
+      "endMs": 61303
+    },
+    {
+      "index": 123,
+      "text": "steps",
+      "startMs": 61317,
+      "endMs": 61697
+    },
+    {
+      "index": 124,
+      "text": "informative",
+      "startMs": 61711,
+      "endMs": 62363
+    },
+    {
+      "index": 125,
+      "text": "instead",
+      "startMs": 62390,
+      "endMs": 62906
+    },
+    {
+      "index": 126,
+      "text": "of",
+      "startMs": 62920,
+      "endMs": 63002
+    },
+    {
+      "index": 127,
+      "text": "spending",
+      "startMs": 63015,
+      "endMs": 63409
+    },
+    {
+      "index": 128,
+      "text": "them",
+      "startMs": 63423,
+      "endMs": 63654
+    },
+    {
+      "index": 129,
+      "text": "merely",
+      "startMs": 63667,
+      "endMs": 64061
+    },
+    {
+      "index": 130,
+      "text": "shrinking",
+      "startMs": 64075,
+      "endMs": 64564
+    },
+    {
+      "index": 131,
+      "text": "logits",
+      "startMs": 64578,
+      "endMs": 65257
+    },
+    {
+      "index": 132,
+      "text": "Inspect",
+      "startMs": 65651,
+      "endMs": 66290
+    },
+    {
+      "index": 133,
+      "text": "distributions",
+      "startMs": 66303,
+      "endMs": 67268
+    },
+    {
+      "index": 134,
+      "text": "not",
+      "startMs": 67567,
+      "endMs": 67879
+    },
+    {
+      "index": 135,
+      "text": "only",
+      "startMs": 68015,
+      "endMs": 68355
+    },
+    {
+      "index": 136,
+      "text": "the",
+      "startMs": 68368,
+      "endMs": 68463
+    },
+    {
+      "index": 137,
+      "text": "scalar",
+      "startMs": 68477,
+      "endMs": 68939
+    },
+    {
+      "index": 138,
+      "text": "loss",
+      "startMs": 68953,
+      "endMs": 69483
+    },
+    {
+      "index": 139,
+      "text": "A",
+      "startMs": 69877,
+      "endMs": 70081
+    },
+    {
+      "index": 140,
+      "text": "falling",
+      "startMs": 70094,
+      "endMs": 70515
+    },
+    {
+      "index": 141,
+      "text": "loss",
+      "startMs": 70529,
+      "endMs": 70882
+    },
+    {
+      "index": 142,
+      "text": "can",
+      "startMs": 70896,
+      "endMs": 71073
+    },
+    {
+      "index": 143,
+      "text": "hide",
+      "startMs": 71086,
+      "endMs": 71426
+    },
+    {
+      "index": 144,
+      "text": "dead",
+      "startMs": 71439,
+      "endMs": 71684
+    },
+    {
+      "index": 145,
+      "text": "units",
+      "startMs": 71697,
+      "endMs": 72227
+    },
+    {
+      "index": 146,
+      "text": "saturated",
+      "startMs": 72594,
+      "endMs": 73273
+    },
+    {
+      "index": 147,
+      "text": "tanh",
+      "startMs": 73287,
+      "endMs": 73613
+    },
+    {
+      "index": 148,
+      "text": "outputs",
+      "startMs": 73627,
+      "endMs": 74130
+    },
+    {
+      "index": 149,
+      "text": "exploding",
+      "startMs": 74360,
+      "endMs": 74944
+    },
+    {
+      "index": 150,
+      "text": "gradients",
+      "startMs": 74958,
+      "endMs": 75542
+    },
+    {
+      "index": 151,
+      "text": "or",
+      "startMs": 75841,
+      "endMs": 76113
+    },
+    {
+      "index": 152,
+      "text": "layers",
+      "startMs": 76127,
+      "endMs": 76657
+    },
+    {
+      "index": 153,
+      "text": "that",
+      "startMs": 76670,
+      "endMs": 76928
+    },
+    {
+      "index": 154,
+      "text": "barely",
+      "startMs": 76942,
+      "endMs": 77363
+    },
+    {
+      "index": 155,
+      "text": "update",
+      "startMs": 77377,
+      "endMs": 77934
+    },
+    {
+      "index": 156,
+      "text": "Plot",
+      "startMs": 78328,
+      "endMs": 78668
+    },
+    {
+      "index": 157,
+      "text": "activations",
+      "startMs": 78681,
+      "endMs": 79605
+    },
+    {
+      "index": 158,
+      "text": "gradients",
+      "startMs": 79700,
+      "endMs": 80366
+    },
+    {
+      "index": 159,
+      "text": "parameter",
+      "startMs": 80447,
+      "endMs": 80850
+    },
+    {
+      "index": 160,
+      "text": "to",
+      "startMs": 80850,
+      "endMs": 81253
+    },
+    {
+      "index": 161,
+      "text": "gradient",
+      "startMs": 81253,
+      "endMs": 81656
+    },
+    {
+      "index": 162,
+      "text": "scale",
+      "startMs": 81670,
+      "endMs": 82268
+    },
+    {
+      "index": 163,
+      "text": "and",
+      "startMs": 82349,
+      "endMs": 82498
+    },
+    {
+      "index": 164,
+      "text": "update",
+      "startMs": 82689,
+      "endMs": 83051
+    },
+    {
+      "index": 165,
+      "text": "to",
+      "startMs": 83051,
+      "endMs": 83414
+    },
+    {
+      "index": 166,
+      "text": "parameter",
+      "startMs": 83414,
+      "endMs": 83776
+    },
+    {
+      "index": 167,
+      "text": "ratios",
+      "startMs": 83790,
+      "endMs": 84401
+    },
+    {
+      "index": 168,
+      "text": "by",
+      "startMs": 84415,
+      "endMs": 84578
+    },
+    {
+      "index": 169,
+      "text": "layer",
+      "startMs": 84591,
+      "endMs": 85121
+    },
+    {
+      "index": 170,
+      "text": "Normalization",
+      "startMs": 85982,
+      "endMs": 87096
+    },
+    {
+      "index": 171,
+      "text": "is",
+      "startMs": 87123,
+      "endMs": 87259
+    },
+    {
+      "index": 172,
+      "text": "a",
+      "startMs": 87273,
+      "endMs": 87355
+    },
+    {
+      "index": 173,
+      "text": "tool",
+      "startMs": 87368,
+      "endMs": 87789
+    },
+    {
+      "index": 174,
+      "text": "not",
+      "startMs": 88074,
+      "endMs": 88264
+    },
+    {
+      "index": 175,
+      "text": "absolution",
+      "startMs": 88278,
+      "endMs": 89216
+    },
+    {
+      "index": 176,
+      "text": "BatchNorm",
+      "startMs": 89614,
+      "endMs": 90375
+    },
+    {
+      "index": 177,
+      "text": "stabilizes",
+      "startMs": 90389,
+      "endMs": 91204
+    },
+    {
+      "index": 178,
+      "text": "layer",
+      "startMs": 91217,
+      "endMs": 91516
+    },
+    {
+      "index": 179,
+      "text": "statistics",
+      "startMs": 91530,
+      "endMs": 92291
+    },
+    {
+      "index": 180,
+      "text": "using",
+      "startMs": 92318,
+      "endMs": 92685
+    },
+    {
+      "index": 181,
+      "text": "batch",
+      "startMs": 92698,
+      "endMs": 93112
+    },
+    {
+      "index": 182,
+      "text": "dependent",
+      "startMs": 93112,
+      "endMs": 93527
+    },
+    {
+      "index": 183,
+      "text": "normalization",
+      "startMs": 93541,
+      "endMs": 94465
+    },
+    {
+      "index": 184,
+      "text": "during",
+      "startMs": 94478,
+      "endMs": 94750
+    },
+    {
+      "index": 185,
+      "text": "training",
+      "startMs": 94764,
+      "endMs": 95443
+    },
+    {
+      "index": 186,
+      "text": "and",
+      "startMs": 95443,
+      "endMs": 95688
+    },
+    {
+      "index": 187,
+      "text": "running",
+      "startMs": 95742,
+      "endMs": 96054
+    },
+    {
+      "index": 188,
+      "text": "statistics",
+      "startMs": 96068,
+      "endMs": 96802
+    },
+    {
+      "index": 189,
+      "text": "at",
+      "startMs": 96815,
+      "endMs": 96992
+    },
+    {
+      "index": 190,
+      "text": "inference",
+      "startMs": 97005,
+      "endMs": 97671
+    },
+    {
+      "index": 191,
+      "text": "It",
+      "startMs": 98065,
+      "endMs": 98242
+    },
+    {
+      "index": 192,
+      "text": "helps",
+      "startMs": 98255,
+      "endMs": 98567
+    },
+    {
+      "index": 193,
+      "text": "optimization",
+      "startMs": 98581,
+      "endMs": 99519
+    },
+    {
+      "index": 194,
+      "text": "but",
+      "startMs": 99546,
+      "endMs": 99791
+    },
+    {
+      "index": 195,
+      "text": "introduces",
+      "startMs": 99831,
+      "endMs": 100510
+    },
+    {
+      "index": 196,
+      "text": "distinct",
+      "startMs": 100524,
+      "endMs": 101067
+    },
+    {
+      "index": 197,
+      "text": "train",
+      "startMs": 101081,
+      "endMs": 101489
+    },
+    {
+      "index": 198,
+      "text": "eval",
+      "startMs": 102114,
+      "endMs": 102399
+    },
+    {
+      "index": 199,
+      "text": "behavior",
+      "startMs": 102413,
+      "endMs": 103052
+    },
+    {
+      "index": 200,
+      "text": "later",
+      "startMs": 103514,
+      "endMs": 103786
+    },
+    {
+      "index": 201,
+      "text": "Transformer",
+      "startMs": 103799,
+      "endMs": 104628
+    },
+    {
+      "index": 202,
+      "text": "blocks",
+      "startMs": 104641,
+      "endMs": 105117
+    },
+    {
+      "index": 203,
+      "text": "commonly",
+      "startMs": 105130,
+      "endMs": 105633
+    },
+    {
+      "index": 204,
+      "text": "rely",
+      "startMs": 105647,
+      "endMs": 106218
+    },
+    {
+      "index": 205,
+      "text": "on",
+      "startMs": 106231,
+      "endMs": 106530
+    },
+    {
+      "index": 206,
+      "text": "LayerNorm",
+      "startMs": 106543,
+      "endMs": 107019
+    },
+    {
+      "index": 207,
+      "text": "style",
+      "startMs": 107019,
+      "endMs": 107494
+    },
+    {
+      "index": 208,
+      "text": "normalization",
+      "startMs": 107508,
+      "endMs": 108473
+    },
+    {
+      "index": 209,
+      "text": "instead",
+      "startMs": 108486,
+      "endMs": 109152
+    },
+    {
+      "index": 210,
+      "text": "Type",
+      "startMs": 109546,
+      "endMs": 109872
+    },
+    {
+      "index": 211,
+      "text": "the",
+      "startMs": 109886,
+      "endMs": 109995
+    },
+    {
+      "index": 212,
+      "text": "small",
+      "startMs": 110008,
+      "endMs": 110375
+    },
+    {
+      "index": 213,
+      "text": "version",
+      "startMs": 110389,
+      "endMs": 110701
+    },
+    {
+      "index": 214,
+      "text": "yourself",
+      "startMs": 110715,
+      "endMs": 111340
+    },
+    {
+      "index": 215,
+      "text": "Print",
+      "startMs": 111734,
+      "endMs": 112128
+    },
+    {
+      "index": 216,
+      "text": "every",
+      "startMs": 112250,
+      "endMs": 112522
+    },
+    {
+      "index": 217,
+      "text": "important",
+      "startMs": 112535,
+      "endMs": 113038
+    },
+    {
+      "index": 218,
+      "text": "tensor",
+      "startMs": 113052,
+      "endMs": 113419
+    },
+    {
+      "index": 219,
+      "text": "shape",
+      "startMs": 113432,
+      "endMs": 113826
+    },
+    {
+      "index": 220,
+      "text": "compare",
+      "startMs": 114247,
+      "endMs": 114709
+    },
+    {
+      "index": 221,
+      "text": "one",
+      "startMs": 114723,
+      "endMs": 114981
+    },
+    {
+      "index": 222,
+      "text": "result",
+      "startMs": 114994,
+      "endMs": 115415
+    },
+    {
+      "index": 223,
+      "text": "with",
+      "startMs": 115429,
+      "endMs": 115578
+    },
+    {
+      "index": 224,
+      "text": "a",
+      "startMs": 115592,
+      "endMs": 115660
+    },
+    {
+      "index": 225,
+      "text": "simpler",
+      "startMs": 115674,
+      "endMs": 116177
+    },
+    {
+      "index": 226,
+      "text": "reference",
+      "startMs": 116190,
+      "endMs": 116720
+    },
+    {
+      "index": 227,
+      "text": "and",
+      "startMs": 116937,
+      "endMs": 117127
+    },
+    {
+      "index": 228,
+      "text": "refuse",
+      "startMs": 117141,
+      "endMs": 117698
+    },
+    {
+      "index": 229,
+      "text": "to",
+      "startMs": 117712,
+      "endMs": 117807
+    },
+    {
+      "index": 230,
+      "text": "scale",
+      "startMs": 117821,
+      "endMs": 118242
+    },
+    {
+      "index": 231,
+      "text": "a",
+      "startMs": 118255,
+      "endMs": 118309
+    },
+    {
+      "index": 232,
+      "text": "model",
+      "startMs": 118323,
+      "endMs": 118785
+    },
+    {
+      "index": 233,
+      "text": "that",
+      "startMs": 118799,
+      "endMs": 118976
+    },
+    {
+      "index": 234,
+      "text": "cannot",
+      "startMs": 118989,
+      "endMs": 119465
+    },
+    {
+      "index": 235,
+      "text": "pass",
+      "startMs": 119478,
+      "endMs": 119831
+    },
+    {
+      "index": 236,
+      "text": "a",
+      "startMs": 119845,
+      "endMs": 119913
+    },
+    {
+      "index": 237,
+      "text": "tiny",
+      "startMs": 119927,
+      "endMs": 120389
+    },
+    {
+      "index": 238,
+      "text": "controlled",
+      "startMs": 120402,
+      "endMs": 120918
+    },
+    {
+      "index": 239,
+      "text": "test",
+      "startMs": 120946,
+      "endMs": 121476
+    },
+    {
+      "index": 240,
+      "text": "Build",
+      "startMs": 122342,
+      "endMs": 122682
+    },
+    {
+      "index": 241,
+      "text": "in",
+      "startMs": 122695,
+      "endMs": 122763
+    },
+    {
+      "index": 242,
+      "text": "this",
+      "startMs": 122777,
+      "endMs": 122940
+    },
+    {
+      "index": 243,
+      "text": "order",
+      "startMs": 122953,
+      "endMs": 123401
+    },
+    {
+      "index": 244,
+      "text": "First",
+      "startMs": 123800,
+      "endMs": 124371
+    },
+    {
+      "index": 245,
+      "text": "Intentionally",
+      "startMs": 124493,
+      "endMs": 125295
+    },
+    {
+      "index": 246,
+      "text": "initialize",
+      "startMs": 125308,
+      "endMs": 126150
+    },
+    {
+      "index": 247,
+      "text": "all",
+      "startMs": 126246,
+      "endMs": 126450
+    },
+    {
+      "index": 248,
+      "text": "weights",
+      "startMs": 126463,
+      "endMs": 126775
+    },
+    {
+      "index": 249,
+      "text": "to",
+      "startMs": 126789,
+      "endMs": 126898
+    },
+    {
+      "index": 250,
+      "text": "zero",
+      "startMs": 126912,
+      "endMs": 127415
+    },
+    {
+      "index": 251,
+      "text": "inspect",
+      "startMs": 127822,
+      "endMs": 128420
+    },
+    {
+      "index": 252,
+      "text": "which",
+      "startMs": 128433,
+      "endMs": 128678
+    },
+    {
+      "index": 253,
+      "text": "symmetry",
+      "startMs": 128691,
+      "endMs": 129262
+    },
+    {
+      "index": 254,
+      "text": "prevents",
+      "startMs": 129276,
+      "endMs": 129819
+    },
+    {
+      "index": 255,
+      "text": "full",
+      "startMs": 129833,
+      "endMs": 130037
+    },
+    {
+      "index": 256,
+      "text": "learning",
+      "startMs": 130050,
+      "endMs": 130553
+    },
+    {
+      "index": 257,
+      "text": "Next",
+      "startMs": 130947,
+      "endMs": 131463
+    },
+    {
+      "index": 258,
+      "text": "Create",
+      "startMs": 131572,
+      "endMs": 131980
+    },
+    {
+      "index": 259,
+      "text": "activation",
+      "startMs": 132007,
+      "endMs": 132958
+    },
+    {
+      "index": 260,
+      "text": "and",
+      "startMs": 132971,
+      "endMs": 133148
+    },
+    {
+      "index": 261,
+      "text": "gradient",
+      "startMs": 133162,
+      "endMs": 133733
+    },
+    {
+      "index": 262,
+      "text": "histograms",
+      "startMs": 133746,
+      "endMs": 134575
+    },
+    {
+      "index": 263,
+      "text": "for",
+      "startMs": 134588,
+      "endMs": 134792
+    },
+    {
+      "index": 264,
+      "text": "every",
+      "startMs": 134982,
+      "endMs": 135254
+    },
+    {
+      "index": 265,
+      "text": "layer",
+      "startMs": 135268,
+      "endMs": 135730
+    },
+    {
+      "index": 266,
+      "text": "Then",
+      "startMs": 136124,
+      "endMs": 136600
+    },
+    {
+      "index": 267,
+      "text": "Compare",
+      "startMs": 136681,
+      "endMs": 137102
+    },
+    {
+      "index": 268,
+      "text": "naive",
+      "startMs": 137115,
+      "endMs": 137645
+    },
+    {
+      "index": 269,
+      "text": "Kaiming",
+      "startMs": 137754,
+      "endMs": 138270
+    },
+    {
+      "index": 270,
+      "text": "scaled",
+      "startMs": 138270,
+      "endMs": 138787
+    },
+    {
+      "index": 271,
+      "text": "and",
+      "startMs": 138841,
+      "endMs": 139126
+    },
+    {
+      "index": 272,
+      "text": "normalized",
+      "startMs": 139153,
+      "endMs": 139941
+    },
+    {
+      "index": 273,
+      "text": "training",
+      "startMs": 139955,
+      "endMs": 140349
+    },
+    {
+      "index": 274,
+      "text": "starts",
+      "startMs": 140363,
+      "endMs": 140974
+    },
+    {
+      "index": 275,
+      "text": "Stop",
+      "startMs": 141368,
+      "endMs": 141857
+    },
+    {
+      "index": 276,
+      "text": "and",
+      "startMs": 141925,
+      "endMs": 142102
+    },
+    {
+      "index": 277,
+      "text": "debug",
+      "startMs": 142129,
+      "endMs": 142672
+    },
+    {
+      "index": 278,
+      "text": "if",
+      "startMs": 142740,
+      "endMs": 142849
+    },
+    {
+      "index": 279,
+      "text": "you",
+      "startMs": 142863,
+      "endMs": 142972
+    },
+    {
+      "index": 280,
+      "text": "see",
+      "startMs": 142985,
+      "endMs": 143257
+    },
+    {
+      "index": 281,
+      "text": "Loss",
+      "startMs": 143270,
+      "endMs": 143542
+    },
+    {
+      "index": 282,
+      "text": "is",
+      "startMs": 143556,
+      "endMs": 143665
+    },
+    {
+      "index": 283,
+      "text": "improving",
+      "startMs": 143678,
+      "endMs": 144289
+    },
+    {
+      "index": 284,
+      "text": "so",
+      "startMs": 144425,
+      "endMs": 144642
+    },
+    {
+      "index": 285,
+      "text": "assuming",
+      "startMs": 144656,
+      "endMs": 145254
+    },
+    {
+      "index": 286,
+      "text": "every",
+      "startMs": 145268,
+      "endMs": 145553
+    },
+    {
+      "index": 287,
+      "text": "layer",
+      "startMs": 145566,
+      "endMs": 145878
+    },
+    {
+      "index": 288,
+      "text": "is",
+      "startMs": 145893,
+      "endMs": 146002
+    },
+    {
+      "index": 289,
+      "text": "healthy",
+      "startMs": 146015,
+      "endMs": 146613
+    },
+    {
+      "index": 290,
+      "text": "or",
+      "startMs": 146735,
+      "endMs": 146993
+    },
+    {
+      "index": 291,
+      "text": "Mixing",
+      "startMs": 147007,
+      "endMs": 147401
+    },
+    {
+      "index": 292,
+      "text": "training",
+      "startMs": 147414,
+      "endMs": 147774
+    },
+    {
+      "index": 293,
+      "text": "mode",
+      "startMs": 147774,
+      "endMs": 148134
+    },
+    {
+      "index": 294,
+      "text": "and",
+      "startMs": 148162,
+      "endMs": 148393
+    },
+    {
+      "index": 295,
+      "text": "evaluation",
+      "startMs": 148406,
+      "endMs": 148942
+    },
+    {
+      "index": 296,
+      "text": "mode",
+      "startMs": 148942,
+      "endMs": 149479
+    },
+    {
+      "index": 297,
+      "text": "BatchNorm",
+      "startMs": 149493,
+      "endMs": 150064
+    },
+    {
+      "index": 298,
+      "text": "behavior",
+      "startMs": 150077,
+      "endMs": 150729
+    },
+    {
+      "index": 299,
+      "text": "You",
+      "startMs": 151124,
+      "endMs": 151314
+    },
+    {
+      "index": 300,
+      "text": "pass",
+      "startMs": 151327,
+      "endMs": 151694
+    },
+    {
+      "index": 301,
+      "text": "this",
+      "startMs": 151708,
+      "endMs": 151912
+    },
+    {
+      "index": 302,
+      "text": "lesson",
+      "startMs": 151925,
+      "endMs": 152346
+    },
+    {
+      "index": 303,
+      "text": "when",
+      "startMs": 152360,
+      "endMs": 152496
+    },
+    {
+      "index": 304,
+      "text": "you",
+      "startMs": 152509,
+      "endMs": 152604
+    },
+    {
+      "index": 305,
+      "text": "can",
+      "startMs": 152618,
+      "endMs": 152767
+    },
+    {
+      "index": 306,
+      "text": "predict",
+      "startMs": 152781,
+      "endMs": 153161
+    },
+    {
+      "index": 307,
+      "text": "the",
+      "startMs": 153175,
+      "endMs": 153284
+    },
+    {
+      "index": 308,
+      "text": "loss",
+      "startMs": 153297,
+      "endMs": 153650
+    },
+    {
+      "index": 309,
+      "text": "of",
+      "startMs": 153664,
+      "endMs": 153746
+    },
+    {
+      "index": 310,
+      "text": "uniform",
+      "startMs": 153759,
+      "endMs": 154466
+    },
+    {
+      "index": 311,
+      "text": "initial",
+      "startMs": 154507,
+      "endMs": 154942
+    },
+    {
+      "index": 312,
+      "text": "predictions",
+      "startMs": 154955,
+      "endMs": 155634
+    },
+    {
+      "index": 313,
+      "text": "and",
+      "startMs": 155920,
+      "endMs": 156178
+    },
+    {
+      "index": 314,
+      "text": "explain",
+      "startMs": 156191,
+      "endMs": 156734
+    },
+    {
+      "index": 315,
+      "text": "why",
+      "startMs": 156749,
+      "endMs": 156898
+    },
+    {
+      "index": 316,
+      "text": "it",
+      "startMs": 156912,
+      "endMs": 156994
+    },
+    {
+      "index": 317,
+      "text": "works",
+      "startMs": 157007,
+      "endMs": 157550
+    }
+  ]
+}

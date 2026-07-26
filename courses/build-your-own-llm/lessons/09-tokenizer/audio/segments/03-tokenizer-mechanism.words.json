@@ -1,0 +1,389 @@
+{
+  "words": [
+    {
+      "text": "Tokenization",
+      "startMs": 100,
+      "endMs": 1105
+    },
+    {
+      "text": "is",
+      "startMs": 1146,
+      "endMs": 1350
+    },
+    {
+      "text": "not",
+      "startMs": 1364,
+      "endMs": 1690
+    },
+    {
+      "text": "a",
+      "startMs": 1703,
+      "endMs": 1744
+    },
+    {
+      "text": "neural",
+      "startMs": 1758,
+      "endMs": 2125
+    },
+    {
+      "text": "layer",
+      "startMs": 2138,
+      "endMs": 2559
+    },
+    {
+      "text": "The",
+      "startMs": 2958,
+      "endMs": 3135
+    },
+    {
+      "text": "tokenizer",
+      "startMs": 3148,
+      "endMs": 3868
+    },
+    {
+      "text": "has",
+      "startMs": 3882,
+      "endMs": 4140
+    },
+    {
+      "text": "its",
+      "startMs": 4153,
+      "endMs": 4316
+    },
+    {
+      "text": "own",
+      "startMs": 4343,
+      "endMs": 4560
+    },
+    {
+      "text": "corpus",
+      "startMs": 4574,
+      "endMs": 5213
+    },
+    {
+      "text": "training",
+      "startMs": 5539,
+      "endMs": 5974
+    },
+    {
+      "text": "algorithm",
+      "startMs": 5988,
+      "endMs": 6722
+    },
+    {
+      "text": "vocabulary",
+      "startMs": 6993,
+      "endMs": 7971
+    },
+    {
+      "text": "and",
+      "startMs": 7998,
+      "endMs": 8378
+    },
+    {
+      "text": "serialization",
+      "startMs": 8392,
+      "endMs": 9642
+    },
+    {
+      "text": "The",
+      "startMs": 10036,
+      "endMs": 10213
+    },
+    {
+      "text": "Transformer",
+      "startMs": 10227,
+      "endMs": 11029
+    },
+    {
+      "text": "consumes",
+      "startMs": 11042,
+      "endMs": 11585
+    },
+    {
+      "text": "integer",
+      "startMs": 11599,
+      "endMs": 12047
+    },
+    {
+      "text": "ids",
+      "startMs": 12061,
+      "endMs": 12604
+    },
+    {
+      "text": "it",
+      "startMs": 12998,
+      "endMs": 13080
+    },
+    {
+      "text": "does",
+      "startMs": 13093,
+      "endMs": 13270
+    },
+    {
+      "text": "not",
+      "startMs": 13284,
+      "endMs": 13529
+    },
+    {
+      "text": "learn",
+      "startMs": 13542,
+      "endMs": 13759
+    },
+    {
+      "text": "the",
+      "startMs": 13773,
+      "endMs": 13882
+    },
+    {
+      "text": "byte",
+      "startMs": 13895,
+      "endMs": 14147
+    },
+    {
+      "text": "pair",
+      "startMs": 14147,
+      "endMs": 14398
+    },
+    {
+      "text": "merge",
+      "startMs": 14411,
+      "endMs": 14737
+    },
+    {
+      "text": "table",
+      "startMs": 14751,
+      "endMs": 15199
+    },
+    {
+      "text": "through",
+      "startMs": 15213,
+      "endMs": 15417
+    },
+    {
+      "text": "backpropagation",
+      "startMs": 15430,
+      "endMs": 16612
+    },
+    {
+      "text": "byte",
+      "startMs": 17007,
+      "endMs": 17347
+    },
+    {
+      "text": "pair",
+      "startMs": 17360,
+      "endMs": 17672
+    },
+    {
+      "text": "encoding",
+      "startMs": 17686,
+      "endMs": 18352
+    },
+    {
+      "text": "repeatedly",
+      "startMs": 18365,
+      "endMs": 19044
+    },
+    {
+      "text": "compresses",
+      "startMs": 19058,
+      "endMs": 19887
+    },
+    {
+      "text": "frequent",
+      "startMs": 19901,
+      "endMs": 20444
+    },
+    {
+      "text": "adjacent",
+      "startMs": 20458,
+      "endMs": 20947
+    },
+    {
+      "text": "pairs",
+      "startMs": 20960,
+      "endMs": 21517
+    },
+    {
+      "text": "Begin",
+      "startMs": 21911,
+      "endMs": 22373
+    },
+    {
+      "text": "with",
+      "startMs": 22387,
+      "endMs": 22550
+    },
+    {
+      "text": "byte",
+      "startMs": 22564,
+      "endMs": 22863
+    },
+    {
+      "text": "ids",
+      "startMs": 22876,
+      "endMs": 23501
+    },
+    {
+      "text": "Count",
+      "startMs": 23895,
+      "endMs": 24221
+    },
+    {
+      "text": "adjacent",
+      "startMs": 24235,
+      "endMs": 24765
+    },
+    {
+      "text": "pairs",
+      "startMs": 24778,
+      "endMs": 25267
+    },
+    {
+      "text": "merge",
+      "startMs": 25689,
+      "endMs": 26029
+    },
+    {
+      "text": "the",
+      "startMs": 26042,
+      "endMs": 26151
+    },
+    {
+      "text": "most",
+      "startMs": 26164,
+      "endMs": 26504
+    },
+    {
+      "text": "frequent",
+      "startMs": 26517,
+      "endMs": 27047
+    },
+    {
+      "text": "pair",
+      "startMs": 27061,
+      "endMs": 27360
+    },
+    {
+      "text": "into",
+      "startMs": 27373,
+      "endMs": 27658
+    },
+    {
+      "text": "a",
+      "startMs": 27672,
+      "endMs": 27726
+    },
+    {
+      "text": "new",
+      "startMs": 27740,
+      "endMs": 28025
+    },
+    {
+      "text": "id",
+      "startMs": 28039,
+      "endMs": 28555
+    },
+    {
+      "text": "and",
+      "startMs": 28990,
+      "endMs": 29167
+    },
+    {
+      "text": "repeat",
+      "startMs": 29180,
+      "endMs": 29669
+    },
+    {
+      "text": "until",
+      "startMs": 29724,
+      "endMs": 30023
+    },
+    {
+      "text": "the",
+      "startMs": 30036,
+      "endMs": 30145
+    },
+    {
+      "text": "target",
+      "startMs": 30159,
+      "endMs": 30648
+    },
+    {
+      "text": "vocabulary",
+      "startMs": 30661,
+      "endMs": 31408
+    },
+    {
+      "text": "size",
+      "startMs": 31422,
+      "endMs": 32020
+    },
+    {
+      "text": "Encoding",
+      "startMs": 32414,
+      "endMs": 33080
+    },
+    {
+      "text": "must",
+      "startMs": 33093,
+      "endMs": 33378
+    },
+    {
+      "text": "replay",
+      "startMs": 33392,
+      "endMs": 33854
+    },
+    {
+      "text": "learned",
+      "startMs": 33868,
+      "endMs": 34180
+    },
+    {
+      "text": "merges",
+      "startMs": 34194,
+      "endMs": 34656
+    },
+    {
+      "text": "by",
+      "startMs": 34670,
+      "endMs": 34847
+    },
+    {
+      "text": "rank",
+      "startMs": 34860,
+      "endMs": 35240
+    },
+    {
+      "text": "not",
+      "startMs": 35634,
+      "endMs": 35879
+    },
+    {
+      "text": "retrain",
+      "startMs": 35892,
+      "endMs": 36327
+    },
+    {
+      "text": "them",
+      "startMs": 36341,
+      "endMs": 36518
+    },
+    {
+      "text": "on",
+      "startMs": 36531,
+      "endMs": 36694
+    },
+    {
+      "text": "each",
+      "startMs": 36721,
+      "endMs": 36911
+    },
+    {
+      "text": "input",
+      "startMs": 36925,
+      "endMs": 37455
+    }
+  ]
+}

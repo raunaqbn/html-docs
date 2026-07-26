@@ -493,6 +493,19 @@ const modules = [
 const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const inline = (value) => esc(value).replace(/`([^`]+)`/g, '<code>$1</code>')
 const slugLabel = (value) => value.replaceAll('-', ' ')
+const youtubeByLesson = {
+  orientation: 'bZQun8Y4L2A',
+  autograd: 'VMj-3S1tku0',
+  bigrams: 'PaCmpygFfXo',
+  mlp: 'TCH_1BHY58I',
+  training: 'P6sfmUTpUmc',
+  'vector-backprop': 'q8SA3rM6ckI',
+  context: 't3YJ5hKiMQ0',
+  attention: 'kCc8FmEb1nY',
+  tokenizer: 'zduSFxRajkE',
+  gpt2: 'l8pRSuU81PU',
+  evaluation: 'bZQun8Y4L2A',
+}
 
 function baseCss() {
   return `
@@ -514,40 +527,70 @@ function baseCss() {
     .workbench{display:grid;grid-template-columns:1.2fr .8fr;gap:34px}.code{background:var(--code);color:#eef4e8;padding:28px;overflow:auto;border-left:7px solid var(--acid)}pre{margin:0;font:14px/1.65 ui-monospace,"SF Mono",Menlo,monospace;tab-size:4}.lab{padding:4px 0}.lab li{margin:.75em 0}.bugs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.bug{padding:20px;border-top:1px solid var(--ink);background:color-mix(in srgb,var(--surface),transparent 20%);font-size:.92rem}
     .quiz{max-width:820px}.question{padding:26px 0;border-top:1px solid var(--ink)}.choices{display:grid;gap:8px}.choice{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);padding:13px 15px;color:var(--ink);font:inherit;cursor:pointer}.choice:hover,.choice:focus-visible{border-color:var(--ink)}.choice.correct{background:var(--acid);border-color:var(--ink)}.choice.wrong{background:#f1d5cb;border-color:#8a3b28}.feedback{min-height:1.6em;color:var(--muted);font-size:.9rem}.complete{display:inline-flex;gap:10px;align-items:center;background:var(--ink);color:var(--paper);border:0;padding:15px 18px;font:700 .75rem ui-monospace,monospace;text-transform:uppercase;cursor:pointer}.complete:after{content:"→";color:var(--acid)}
     .sources{font-size:.9rem}.sources li{margin:.65em 0}.video-shell{background:#0d1510;padding:8px;aspect-ratio:16/9;display:grid;place-items:center}.video-shell html-video,.video-shell video{width:100%;height:100%}.video-fallback{color:#dbe4d7;font:700 .75rem/1.5 ui-monospace,monospace;text-align:center;max-width:42ch}
-    @media(max-width:760px){.section-head,.objective-grid,.workbench,.source-grid{grid-template-columns:1fr}.explain-grid,.bugs{grid-template-columns:1fr}.module{grid-template-columns:58px 1fr}.lesson-link{grid-template-columns:38px 1fr}.time{display:none}.rail,.concept-rail{grid-template-columns:1fr}.rail span,.concept-rail div{min-height:auto;border-right:1px solid var(--line)}.watch{grid-template-columns:auto 1fr}.watch>a{grid-column:2}.footer{display:block}.hero{min-height:auto}.top span:last-child{display:none}}
+    .course-shell{width:min(1380px,calc(100% - 30px));margin:auto}.tab-dock{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--paper),transparent 4%);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);box-shadow:0 14px 35px rgba(27,39,31,.07)}.tab-dock-inner{display:flex;gap:0;overflow-x:auto;scrollbar-width:thin}.course-tab{flex:0 0 230px;width:230px;border:0;border-right:1px solid var(--line);background:transparent;color:var(--muted);padding:17px 18px;text-align:left;cursor:pointer}.course-tab span{display:block;font:800 .66rem/1 ui-monospace,"SF Mono",monospace;letter-spacing:.12em;text-transform:uppercase}.course-tab strong{display:block;margin-top:7px;font:700 .82rem/1.3 ui-monospace,"SF Mono",monospace;color:var(--ink)}.course-tab[aria-selected="true"]{background:var(--ink);color:var(--acid)}.course-tab[aria-selected="true"] strong{color:#f4f6ed}.course-tab:focus-visible{outline:3px solid var(--acid);outline-offset:-3px}.lesson-panel{padding-bottom:70px}.js .lesson-panel{display:none}.js .lesson-panel.is-active{display:block}.panel-intro{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:end}.panel-number{font:900 clamp(5rem,12vw,10rem)/.78 ui-monospace,"SF Mono",monospace;color:color-mix(in srgb,var(--forest),transparent 12%);letter-spacing:-.1em}.media-pair{display:grid;grid-template-columns:1fr 1fr;gap:22px}.media-card{min-width:0}.media-label{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:10px;font:800 .7rem/1.3 ui-monospace,"SF Mono",monospace;text-transform:uppercase;letter-spacing:.08em}.media-label span{color:var(--muted);font-weight:600}.media-frame{aspect-ratio:16/9;background:#0d1510;border:1px solid #0d1510;overflow:hidden}.media-frame iframe{width:100%;height:100%;border:0}.source-frame{position:relative}.source-frame:after{content:"Primary workshop";position:absolute;right:12px;top:12px;background:var(--acid);color:var(--ink);padding:7px 9px;font:800 .6rem/1 ui-monospace,monospace;text-transform:uppercase;pointer-events:none}.lesson-section{padding:70px 0}.lesson-section:first-of-type{padding-top:48px}.panel-progress{display:flex;align-items:center;gap:14px;color:var(--muted);font:700 .72rem/1.3 ui-monospace,monospace}.panel-progress:before{content:"";width:56px;height:4px;background:var(--line)}.panel-progress.done:before{background:var(--acid);box-shadow:inset 0 0 0 1px var(--ink)}.tab-instructions{padding:18px 0;color:var(--muted);font-size:.88rem}.course-summary{display:grid;grid-template-columns:1.4fr .6fr;gap:70px;align-items:end;padding:70px 0 52px}.course-summary h1{font-size:clamp(3rem,7vw,6.6rem)}.course-summary .lede{font-size:1.18rem}.course-summary aside{border-top:4px solid var(--ink);padding-top:18px}.course-summary aside p{font-size:.9rem}.course-footer{padding:50px 0 80px;border-top:1px solid var(--line);color:var(--muted);display:flex;justify-content:space-between;gap:30px;font-size:.85rem}
+    @media(max-width:900px){.media-pair,.course-summary{grid-template-columns:1fr}.panel-number{display:none}.panel-intro{grid-template-columns:1fr}.course-summary{gap:24px}}
+    @media(max-width:760px){.section-head,.objective-grid,.workbench,.source-grid{grid-template-columns:1fr}.explain-grid,.bugs{grid-template-columns:1fr}.module{grid-template-columns:58px 1fr}.lesson-link{grid-template-columns:38px 1fr}.time{display:none}.rail,.concept-rail{grid-template-columns:1fr}.rail span,.concept-rail div{min-height:auto;border-right:1px solid var(--line)}.watch{grid-template-columns:auto 1fr}.watch>a{grid-column:2}.footer,.course-footer{display:block}.hero{min-height:auto}.top span:last-child{display:none}.course-tab{flex-basis:210px;width:210px;padding:14px}.course-shell{width:min(100% - 24px,1380px)}}
     @media(prefers-reduced-motion:no-preference){.hero>*{animation:settle .55s cubic-bezier(.16,1,.3,1) both}.hero>*:nth-child(2){animation-delay:.05s}.hero>*:nth-child(3){animation-delay:.1s}@keyframes settle{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
     @media print{body{background:#fff}.top,.complete{display:none}section{break-inside:auto}.code{break-inside:avoid}}
   `
 }
 
-function courseIndex() {
-  const moduleHtml = modules.map(([id, title, summary], moduleIndex) => {
-    const items = lessons.filter((lesson) => lesson.moduleId === id).map((lesson) => {
-      const n = String(lessons.indexOf(lesson) + 1).padStart(2, '0')
-      return `<a class="lesson-link" href="./${lesson.slug}">
-        <span class="lesson-n">${n}</span><span><span class="lesson-title">${esc(lesson.title)}</span><span class="lesson-summary">${esc(lesson.summary)}</span></span><span class="time">${esc(lesson.duration)}</span>
-      </a>`
-    }).join('')
-    return `<div class="module"><div class="module-num">${String(moduleIndex).padStart(2, '0')}</div><div><h3>${esc(title)}</h3><p>${esc(summary)}</p><div class="lesson-list">${items}</div></div></div>`
-  }).join('')
-  const watchRows = videos.map(([n, title, id, role]) => `<tr><td>${n}</td><td><a href="https://www.youtube.com/watch?v=${id}">${esc(title)}</a></td><td>${esc(role)}</td></tr>`).join('')
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build an LLM from First Principles</title><style>${baseCss()}</style></head>
-  <body><div class="wrap"><header class="top"><span class="mark">LLM / first principles</span><span>private course preview · 2026 edition</span></header>
-  <main>
-    <div class="hero"><p class="kicker">A build-first course · 11 lessons · one capstone</p><h1>Build the machine.<br>Know every joint.</h1><p class="lede">A clean path from one scalar derivative to a working decoder-only language model. Karpathy’s complete Zero-to-Hero sequence is the primary workshop; papers, PyTorch references, and generated HTML motion studies close the gaps.</p>
-      <div class="meta"><span>Default lane · laptop → 1 GPU</span><span>Effort · 45–75 focused hours</span><span>Outcome · explain + train + evaluate</span></div>
-      <div class="rail" aria-label="The recurring model-building loop"><span>01 · data</span><span>02 · tokens</span><span>03 · logits</span><span>04 · loss</span><span>05 · update</span></div>
-    </div>
-    <section><div class="section-head"><h2>The contract</h2><p>You do not “finish” by watching eleven videos. You finish when you can rebuild the small system, diagnose it, and transfer the same reasoning to the GPT-2-shaped capstone.</p></div>
-      <div class="note"><strong>Observable finish line.</strong> From a blank repository, implement a tokenizer, decoder-only Transformer, data loader, training loop, checkpoint, evaluator, and sampler; overfit one batch; train a small corpus; and explain every tensor axis and every major failure check.</div>
+function videoEmbedFor(lesson) {
+  const publishedVideo = publishedVideos[lesson.id]
+  return publishedVideo?.share_url
+    ? `<iframe title="${esc(lesson.title)} narrated build-along" src="${esc(publishedVideo.share_url)}?embed=1" loading="lazy" allow="fullscreen; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+    : `<div class="video-fallback">Narrated build-along render is being prepared from the local deterministic HTML project.</div>`
+}
+
+function lessonContent(lesson, index) {
+  const number = String(index + 1).padStart(2, '0')
+  const objectiveHtml = lesson.objectives.map((item) => `<li>${esc(item)}</li>`).join('')
+  const modelHtml = lesson.model.map((item) => `<div>${esc(item)}</div>`).join('')
+  const explainHtml = lesson.explain.map(([title, body]) => `<article><h3>${esc(title)}</h3><p>${esc(body)}</p></article>`).join('')
+  const labHtml = lesson.lab.map((item) => `<li>${inline(item)}</li>`).join('')
+  const bugHtml = lesson.debug.map((item) => `<div class="bug">${inline(item)}</div>`).join('')
+  const quizHtml = lesson.checks.map(([id, prompt, choices, answer, explanation], qIndex) => `<div class="question" data-answer="${answer}" data-explanation="${esc(explanation)}"><h3>${qIndex + 1}. ${esc(prompt)}</h3><div class="choices">${choices.map((choice, cIndex) => `<button class="choice" type="button" data-choice="${cIndex}">${esc(choice)}</button>`).join('')}</div><p class="feedback" aria-live="polite"></p></div>`).join('')
+  const citationHtml = lesson.citations.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noreferrer">${esc(label)}</a></li>`).join('')
+  const youtubeId = youtubeByLesson[lesson.id]
+  return `<article class="lesson-panel${index === 0 ? ' is-active' : ''}" id="panel-${lesson.id}" role="tabpanel" aria-labelledby="tab-${lesson.id}" data-lesson="${lesson.id}" tabindex="0">
+    <div class="lesson-hero"><div class="panel-intro"><div><p class="kicker">${number} / ${String(lessons.length).padStart(2, '0')} · ${esc(lesson.module)}</p><h1>${esc(lesson.title)}</h1><p class="lede">${esc(lesson.summary)}</p><div class="meta"><span>workshop · ${esc(lesson.duration)}</span><span>evidence · ${lesson.evidenceIds.length} records</span><span>gate · build + explain</span></div></div><div class="panel-number" aria-hidden="true">${number}</div></div></div>
+    <section class="lesson-section"><div class="section-head"><h2>Watch, then build</h2><p>The Karpathy workshop is embedded beside a shorter narrated build-along. Use the workshop for the full derivation; use the build-along to understand the mechanism, implementation order, and failure checks before you type.</p></div>
+      <div class="media-pair">
+        <div class="media-card"><div class="media-label">Karpathy · source workshop <span>${esc(lesson.watch[0])}</span></div><div class="media-frame source-frame"><iframe title="${esc(lesson.watch[0])}" src="https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p>${esc(lesson.watch[2])} <a href="${lesson.watch[1]}" target="_blank" rel="noreferrer">Open on YouTube ↗</a></p></div>
+        <div class="media-card"><div class="media-label">Narrated mechanism <span>soft female voice · captions on</span></div><div class="media-frame">${videoEmbedFor(lesson)}</div><p>Pause after each scene and reproduce the visible invariant in your own repository.</p></div>
+      </div>
     </section>
-    <section id="course"><div class="section-head"><h2>The build path</h2><p>Each lesson ends at a gate. The next lesson assumes the artifact works, not merely that the source was watched.</p></div>${moduleHtml}</section>
-    <section><div class="section-head"><h2>The watch bench</h2><p>All ten playlist videos remain in the course. They are reordered by dependency and paired with a build job, so the playlist becomes practice instead of passive exposure.</p></div><div class="matrix"><table><thead><tr><th>#</th><th>Primary workshop</th><th>What it contributes</th></tr></thead><tbody>${watchRows}</tbody></table></div></section>
-    <section><div class="source-grid"><div><h2>What “from scratch” means here</h2><p>You write the learning machinery and the model architecture. PyTorch still supplies tensors, kernels, autograd for comparison, and hardware execution. The scalar engine teaches the abstraction; the later system uses the abstraction responsibly.</p><p>The default capstone is a small model you can afford to train and interrogate. GPT-2 124M is a systems stretch goal with explicit compute cost—not a prerequisite for mastery.</p></div><div><h3>Primary companions</h3><ol>
-      <li><a href="${sources.zeroRepo[1]}">Zero-to-Hero notebooks + exercises</a></li><li><a href="${sources.attention[1]}">Attention Is All You Need</a></li><li><a href="${sources.minbpe[1]}">minBPE exercises</a></li><li><a href="${sources.buildNanoGpt[1]}">build-nanogpt commits</a></li><li><a href="${sources.nanochat[1]}">nanochat, after the base model</a></li><li><a href="${sources.cs336[1]}">CS336, advanced continuation</a></li>
-    </ol></div></div></section>
-  </main><footer class="footer"><span>Designed as a private, source-grounded HTML Docs course.</span><span id="progress">0 / ${lessons.length} build gates recorded on this device</span></footer></div>
-  <script>const done=JSON.parse(localStorage.getItem('llm-course-progress')||'[]');document.getElementById('progress').textContent=done.length+' / ${lessons.length} build gates recorded on this device';for(const link of document.querySelectorAll('.lesson-link')){if(done.includes(link.getAttribute('href').slice(2)))link.querySelector('.lesson-n').textContent='✓'}</script>
+    <section class="lesson-section"><div class="objective-grid"><div><p class="kicker">Before pressing play</p><h2>Predict first.</h2><p>Write a one-sentence prediction for the mechanism below. Keep it visible while you work; revise it only after the build gives you evidence.</p></div><div><h3>Demonstrated objectives</h3><ol>${objectiveHtml}</ol></div></div><div class="concept-rail" aria-label="Lesson mechanism">${modelHtml}</div></section>
+    <section class="lesson-section"><div class="section-head"><h2>The mental model</h2><p>These three ideas are the reference layer behind the videos. If a narrated step feels too fast, return here and trace the causal claim in prose.</p></div><div class="explain-grid">${explainHtml}</div></section>
+    <section class="lesson-section"><div class="section-head"><h2>The workbench</h2><p>Type this shape yourself. The snippet is a compass, not a complete solution.</p></div><div class="workbench"><div class="code"><pre><code>${esc(lesson.code)}</code></pre></div><div class="lab"><h3>Build gate</h3><ol>${labHtml}</ol></div></div></section>
+    <section class="lesson-section"><h2>Failure signatures</h2><div class="bugs">${bugHtml}</div></section>
+    <section class="lesson-section"><div class="section-head"><h2>Diagnostic checks</h2><p>A correct click is practice, not proof. Explain the answer aloud and use the build gate for demonstrated mastery.</p></div><div class="quiz">${quizHtml}</div></section>
+    <section class="lesson-section"><div class="source-grid"><div><h2>Primary evidence</h2><ol class="sources">${citationHtml}</ol></div><div><h3>Evidence record IDs</h3><p><code>${lesson.evidenceIds.join('</code> · <code>')}</code></p><p>These IDs connect the page, narration, visual cues, checks, and frozen source snapshot.</p></div></div></section>
+    <footer class="course-footer"><button class="complete" type="button" data-complete="${lesson.id}">Record build gate</button><span class="panel-progress">Progress is stored on this device · viewing alone is not mastery</span></footer>
+  </article>`
+}
+
+function courseIndex() {
+  const tabs = lessons.map((lesson, index) => `<button class="course-tab" id="tab-${lesson.id}" type="button" role="tab" aria-selected="${index === 0}" aria-controls="panel-${lesson.id}" tabindex="${index === 0 ? '0' : '-1'}" data-target="${lesson.id}"><span>${String(index + 1).padStart(2, '0')} · ${esc(lesson.module)}</span><strong>${esc(lesson.title)}</strong></button>`).join('')
+  const panels = lessons.map(lessonContent).join('')
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build an LLM from First Principles</title><style>${baseCss()}</style></head>
+  <body><div class="course-shell"><header class="top"><span class="mark">LLM / first principles</span><span>one document · private course preview · 2026 edition</span></header>
+    <div class="course-summary"><div><p class="kicker">A build-first course · embedded workshops · narrated build-alongs</p><h1>Build the machine.<br>Know every joint.</h1><p class="lede">One cohesive learning document from a scalar derivative to a decoder-only language model. Every tab contains the embedded Karpathy workshop, a voiced mechanism explainer, the matching reference notes, code compass, build gate, failure signatures, and diagnostic checks.</p><div class="meta"><span>Default lane · laptop → 1 GPU</span><span>Effort · 45–75 focused hours</span><span>Outcome · explain + train + evaluate</span></div></div><aside><p class="kicker">Observable finish line</p><p>From a blank repository, implement a tokenizer, decoder-only Transformer, data loader, training loop, checkpoint, evaluator, and sampler; overfit one batch; train a small corpus; and explain every major tensor axis.</p></aside></div>
+    <div class="rail" aria-label="The recurring model-building loop"><span>01 · data</span><span>02 · tokens</span><span>03 · logits</span><span>04 · loss</span><span>05 · update</span></div>
+    <p class="tab-instructions">Choose a lesson tab. Use ← and → while the tab row is focused. Your position and completed build gates stay on this device.</p>
+  </div>
+  <div class="tab-anchor" aria-hidden="true"></div><nav class="tab-dock" aria-label="Course lessons"><div class="course-shell tab-dock-inner" role="tablist" aria-orientation="horizontal">${tabs}</div></nav>
+  <main class="course-shell">${panels}</main>
+  <script>
+  document.documentElement.classList.add('js');
+  const tabs=[...document.querySelectorAll('[role="tab"]')],panels=[...document.querySelectorAll('[role="tabpanel"]')],key='llm-course-progress';
+  const done=new Set(JSON.parse(localStorage.getItem(key)||'[]'));
+  function updateProgress(){for(const panel of panels){const complete=done.has(panel.dataset.lesson);const progress=panel.querySelector('.panel-progress');progress.classList.toggle('done',complete);progress.textContent=complete?'Build gate recorded · revisit when retrieval is due':'Progress is stored on this device · viewing alone is not mastery';const button=panel.querySelector('.complete');button.textContent=complete?'Build gate recorded':'Record build gate';}}
+  function activate(id,options={}){const index=Math.max(0,tabs.findIndex(tab=>tab.dataset.target===id));for(const [i,tab] of tabs.entries()){const active=i===index;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panels[i].classList.toggle('is-active',active);}localStorage.setItem('llm-course-active',tabs[index].dataset.target);const dock=tabs[index].parentElement;dock.scrollLeft=Math.max(0,tabs[index].offsetLeft-dock.clientWidth/2+tabs[index].clientWidth/2);if(options.hash!==false)history.replaceState(null,'','#lesson-'+tabs[index].dataset.target);if(options.scroll!==false)scrollTo({top:document.querySelector('.tab-anchor').offsetTop,behavior:options.behavior||(matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')});}
+  for(const tab of tabs){tab.addEventListener('click',()=>activate(tab.dataset.target));tab.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const current=tabs.indexOf(tab);const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(current+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();activate(tabs[next].dataset.target);});}
+  for(const panel of panels){for(const q of panel.querySelectorAll('.question'))for(const button of q.querySelectorAll('.choice'))button.addEventListener('click',()=>{const ok=Number(button.dataset.choice)===Number(q.dataset.answer);for(const choice of q.querySelectorAll('.choice'))choice.classList.remove('correct','wrong');button.classList.add(ok?'correct':'wrong');q.querySelector('.feedback').textContent=ok?'Correct. '+q.dataset.explanation:'Not yet. Rebuild the mechanism and explain which step your choice changes.'});panel.querySelector('.complete').addEventListener('click',()=>{done.add(panel.dataset.lesson);localStorage.setItem(key,JSON.stringify([...done]));updateProgress();const index=panels.indexOf(panel);if(index<panels.length-1){tabs[index+1].focus();activate(tabs[index+1].dataset.target);}});}
+  const hasLessonHash=location.hash.startsWith('#lesson-');const initial=hasLessonHash?location.hash.slice(8):localStorage.getItem('llm-course-active')||tabs[0].dataset.target;activate(initial,{hash:false,scroll:hasLessonHash,behavior:'auto'});updateProgress();
+  </script>
   </body></html>`
 }
 
@@ -583,52 +626,134 @@ function lessonPage(lesson, index) {
 }
 
 function videoCss() {
-  return `.stage{position:absolute;inset:0;overflow:hidden;background:#0b120e;color:#eff5e9;font-family:"Avenir Next","Segoe UI",system-ui;padding:58px 66px}.eyebrow{margin:0 0 14px;color:#d9ff62;font:800 16px/1 ui-monospace,"SF Mono",monospace;letter-spacing:.16em;text-transform:uppercase}.stage h1{margin:0;font:800 56px/1.02 ui-monospace,"SF Mono",monospace;letter-spacing:-.055em;max-width:980px}.sub{color:#aebcaf;font-size:20px;max-width:780px}.flowline{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:48px}.node{min-height:150px;border:1px solid #526258;padding:16px;display:flex;align-items:flex-end;font:800 17px/1.25 ui-monospace,"SF Mono",monospace;transform-origin:left center}.node.hot{background:#d9ff62;color:#101713;border-color:#d9ff62}.diagram{display:grid;grid-template-columns:.9fr 1.1fr;gap:54px;align-items:center;height:100%}.big{font:900 118px/1 ui-monospace,"SF Mono",monospace;color:#d9ff62;letter-spacing:-.09em}.mechanism{position:relative;height:430px;border:1px solid #3a4a40;background:linear-gradient(135deg,#111d16,#0b120e)}svg{width:100%;height:100%}.synthesis{display:grid;grid-template-columns:1.2fr .8fr;gap:50px;height:100%;align-items:center}.gate{border-top:5px solid #d9ff62;padding-top:24px}.gate h2{font:800 48px/1.05 ui-monospace,"SF Mono",monospace;margin:0 0 22px}.check{display:flex;gap:14px;align-items:center;margin:13px 0;color:#cbd7cc}.check:before{content:"";width:13px;height:13px;border:1px solid #d9ff62}.stamp{width:260px;height:260px;border:2px solid #d9ff62;border-radius:50%;display:grid;place-items:center;text-align:center;color:#d9ff62;font:900 30px/1.15 ui-monospace,monospace;transform:rotate(-7deg)}`
+  return `.stage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 84% 8%,#1a3022 0,transparent 34%),#0b120e;color:#eff5e9;font-family:"Avenir Next","Segoe UI",system-ui;padding:52px 66px 132px}.stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(217,255,98,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(217,255,98,.035) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}.scene-index{position:absolute;right:58px;top:48px;color:#53665a;font:900 84px/.8 ui-monospace,"SF Mono",monospace;letter-spacing:-.1em}.eyebrow{position:relative;margin:0 0 14px;color:#d9ff62;font:800 15px/1 ui-monospace,"SF Mono",monospace;letter-spacing:.16em;text-transform:uppercase}.stage h1,.stage h2,.stage h3{position:relative;font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.05em}.stage h1{margin:0;font-size:54px;line-height:1.02;max-width:980px}.stage h2{font-size:38px;line-height:1.08;margin:0 0 20px}.stage h3{font-size:20px;line-height:1.2}.sub{position:relative;color:#b6c4b8;font-size:20px;line-height:1.5;max-width:790px}.objective-card{position:relative;margin-top:42px;border-top:5px solid #d9ff62;background:#111d16;padding:24px 28px;max-width:880px;font:700 24px/1.35 ui-monospace,"SF Mono",monospace}.flowline{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:42px}.node{min-height:176px;border:1px solid #526258;background:#101b14;padding:16px;display:flex;align-items:flex-end;font:800 17px/1.25 ui-monospace,"SF Mono",monospace}.node:not(:last-child):after{content:"→";position:absolute;margin-left:calc(20% - 4px);align-self:center;color:#d9ff62;font-size:23px}.node.hot{background:#d9ff62;color:#101713;border-color:#d9ff62}.mechanism-grid{position:relative;display:grid;grid-template-columns:.82fr 1.18fr;gap:46px;align-items:center;height:100%}.mechanism-copy{padding-right:10px}.mechanism-copy p{color:#b6c4b8;font-size:18px;line-height:1.48}.mechanism-map{height:410px;border:1px solid #526258;background:#101b14;padding:28px;display:grid;align-content:center;gap:18px}.mechanism-step{display:grid;grid-template-columns:42px 1fr;gap:16px;align-items:start;border-top:1px solid #526258;padding-top:14px}.mechanism-step b{display:grid;place-items:center;width:34px;height:34px;background:#d9ff62;color:#101713;font:900 14px ui-monospace,monospace}.mechanism-step span{font:700 18px/1.3 ui-monospace,"SF Mono",monospace}.code-layout{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:38px;align-items:start}.code-window{background:#07100a;border:1px solid #526258;border-left:8px solid #d9ff62;padding:24px;min-height:360px;overflow:hidden}.code-window pre{white-space:pre-wrap;margin:0;color:#e9f3e6;font:17px/1.52 ui-monospace,"SF Mono",Menlo,monospace}.invariants{padding-top:12px}.invariant{border-top:1px solid #526258;padding:16px 0;color:#bfccbf;font-size:17px;line-height:1.4}.invariant strong{display:block;color:#d9ff62;font:800 12px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px}.gate-layout{position:relative;display:grid;grid-template-columns:1.18fr .82fr;gap:44px;height:100%;align-items:center}.gate{border-top:6px solid #d9ff62;padding-top:22px}.gate-list{display:grid;gap:11px}.check{display:grid;grid-template-columns:36px 1fr;gap:13px;align-items:start;color:#d4ded4;font-size:17px;line-height:1.35}.check:before{content:"";width:18px;height:18px;margin-top:3px;border:2px solid #d9ff62}.failure-box{border:1px solid #75584d;background:#201714;padding:24px}.failure-box strong{display:block;color:#f1c5b6;font:800 13px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em;margin-bottom:16px}.failure-box p{color:#d9c8c0;font-size:17px;line-height:1.45}.ready{margin-top:24px;color:#d9ff62;font:900 25px/1.15 ui-monospace,monospace}`
 }
 
-function sceneHtml(lesson, index, kind) {
+function voiceText(value) {
+  return String(value)
+    .replaceAll('→', 'then')
+    .replaceAll('>=', 'at least')
+    .replaceAll('<=', 'at most')
+    .replaceAll('+=', 'plus equals')
+    .replaceAll('[]', 'empty brackets')
+    .replaceAll('NLL', 'negative log likelihood')
+    .replaceAll('BPE', 'byte pair encoding')
+    .replaceAll('GPT-2', 'G P T two')
+    .replaceAll('MLP', 'M L P')
+    .replaceAll('SFT', 'supervised fine tuning')
+    .replaceAll('top-k', 'K best')
+    .replace(/`/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function narrationPlan(lesson) {
+  const parts = [
+    [
+      voiceText(`This lesson is ${lesson.title}. ${lesson.summary}`),
+      voiceText(`Your finish line is concrete: ${lesson.objectives[0]} We will build toward that result instead of memorizing a diagram.`),
+    ],
+    [
+      voiceText(`Keep one pipeline in view: ${lesson.model.join(', then ')}.`),
+      voiceText('Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.'),
+    ],
+    [
+      voiceText(`${lesson.explain[0][0]}. ${lesson.explain[0][1]}`),
+      voiceText(`${lesson.explain[1][0]}. ${lesson.explain[1][1]}`),
+    ],
+    [
+      voiceText(`${lesson.explain[2][0]}. ${lesson.explain[2][1]}`),
+      voiceText('Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.'),
+    ],
+    [
+      voiceText(`Build in this order. First, ${lesson.lab[0]} Next, ${lesson.lab[1]} Then, ${lesson.lab[2]}`),
+      voiceText(`Stop and debug if you see ${lesson.debug[0]}, or ${lesson.debug[1]}. You pass this lesson when you can ${lesson.objectives[0].replace(/\.$/, '').toLowerCase()}, and explain why it works.`),
+    ],
+  ]
+  const names = ['orient', 'pipeline', 'mechanism', 'implementation', 'gate']
+  const labels = ['Name the useful win', 'Trace the invariant chain', 'Explain the causal mechanism', 'Connect mechanism to code', 'Build, test, and debug']
+  const jobs = [
+    'Orient the learner to one observable capability.',
+    'Trace the lesson through a stable five-stage pipeline.',
+    'Explain two linked causal ideas with a concrete mechanism map.',
+    'Tie the model to a code-shaped implementation and test strategy.',
+    'Convert explanation into an ordered build gate and failure checks.',
+  ]
+  const layouts = ['full-width', 'timeline', 'diagram', 'split', 'asymmetric']
+  const transitions = ['cut', 'push-left', 'crossfade', 'zoom', 'push-up']
+  const targets = [
+    [`${lesson.id}-title`, `${lesson.id}-objective`],
+    [`${lesson.id}-pipeline-title`, `${lesson.id}-pipeline`],
+    [`${lesson.id}-mechanism-title`, `${lesson.id}-mechanism`],
+    [`${lesson.id}-code-title`, `${lesson.id}-code`],
+    [`${lesson.id}-gate-title`, `${lesson.id}-gate`],
+  ]
+  return parts.map((sceneParts, index) => ({
+    id: `${lesson.id}-${names[index]}`,
+    label: labels[index],
+    teachingJob: jobs[index],
+    layout: layouts[index],
+    transition: transitions[index],
+    parts: sceneParts,
+    targets: targets[index],
+  }))
+}
+
+function sceneHtml(lesson, index, sceneIndex) {
   const n = String(index + 1).padStart(2, '0')
   const id = lesson.id
-  if (kind === 1) return `<div class="stage"><p class="eyebrow">${n} · orient</p><h1 data-html-video-id="${id}-title">${esc(lesson.title)}</h1><p class="sub">${esc(lesson.summary)}</p><div class="flowline" data-html-video-id="${id}-flow">${lesson.visual.map((label, i) => `<div class="node ${i === lesson.visual.length - 1 ? 'hot' : ''}" data-html-video-id="${id}-node-${i}">${esc(label)}</div>`).join('')}</div></div>`
-  if (kind === 2) return `<div class="stage"><div class="diagram"><div><p class="eyebrow">${n} · mechanism</p><div class="big" data-html-video-id="${id}-number">0${Math.min(9,index + 1)}</div><h1>${esc(lesson.model[2])}</h1><p class="sub">${esc(lesson.explain[0][1])}</p></div><div class="mechanism" data-html-video-id="${id}-diagram"><svg viewBox="0 0 620 430" role="img" aria-label="${esc(lesson.model.join(' to '))}"><defs><marker id="${id}-arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6Z" fill="#d9ff62"/></marker></defs>${lesson.model.map((label,i)=>{const x=60+(i%2)*300;const y=42+Math.floor(i/2)*125;return `<rect x="${x}" y="${y}" width="240" height="72" fill="${i===2?'#d9ff62':'#15231a'}" stroke="#718177"/><text x="${x+120}" y="${y+43}" text-anchor="middle" fill="${i===2?'#111713':'#edf4e8'}" font-size="18" font-family="monospace">${esc(label)}</text>${i<lesson.model.length-1?`<path d="M${x+240} ${y+36} C${x+270} ${y+36},${60+((i+1)%2)*300-30} ${42+Math.floor((i+1)/2)*125+36},${60+((i+1)%2)*300} ${42+Math.floor((i+1)/2)*125+36}" fill="none" stroke="#d9ff62" stroke-width="3" marker-end="url(#${id}-arrow)"/>`:''}`}).join('')}</svg></div></div></div>`
-  return `<div class="stage"><div class="synthesis"><div class="gate" data-html-video-id="${id}-gate"><p class="eyebrow">${n} · build gate</p><h2>${esc(lesson.objectives[0])}</h2>${lesson.lab.slice(0,3).map((item,i)=>`<div class="check" data-html-video-id="${id}-check-${i}">${esc(item)}</div>`).join('')}</div><div class="stamp" data-html-video-id="${id}-stamp">BUILD<br>THEN<br>EXPLAIN</div></div></div>`
+  if (sceneIndex === 0) return `<div class="stage"><div class="scene-index">01</div><p class="eyebrow">${n} · useful win</p><h1 data-html-video-id="${id}-title">${esc(lesson.title)}</h1><p class="sub">${esc(lesson.summary)}</p><div class="objective-card" data-html-video-id="${id}-objective">${esc(lesson.objectives[0])}</div></div>`
+  if (sceneIndex === 1) return `<div class="stage"><div class="scene-index">02</div><p class="eyebrow">The invariant chain</p><h2 data-html-video-id="${id}-pipeline-title">${esc(lesson.model[0])} becomes a testable update</h2><div class="flowline" data-html-video-id="${id}-pipeline">${lesson.model.map((label, itemIndex) => `<div class="node ${itemIndex === lesson.model.length - 1 ? 'hot' : ''}">${esc(label)}</div>`).join('')}</div></div>`
+  if (sceneIndex === 2) return `<div class="stage"><div class="scene-index">03</div><div class="mechanism-grid"><div class="mechanism-copy" data-html-video-id="${id}-mechanism-title"><p class="eyebrow">Why it works</p><h2>${esc(lesson.explain[0][0])}</h2><p>${esc(lesson.explain[0][1])}</p></div><div class="mechanism-map" data-html-video-id="${id}-mechanism"><div class="mechanism-step"><b>1</b><span>${esc(lesson.explain[0][0])}</span></div><div class="mechanism-step"><b>2</b><span>${esc(lesson.explain[1][0])}</span></div><div class="mechanism-step"><b>3</b><span>${esc(lesson.model[2])} becomes observable</span></div></div></div></div>`
+  if (sceneIndex === 3) return `<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="${id}-code-title">${esc(lesson.explain[2][0])}</h2><div class="code-layout" data-html-video-id="${id}-code"><div class="code-window"><pre><code>${esc(lesson.code).replaceAll('//', '&#47;&#47;')}</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>`
+  return `<div class="stage"><div class="scene-index">05</div><div class="gate-layout"><div class="gate" data-html-video-id="${id}-gate-title"><p class="eyebrow">Build gate</p><h2>${esc(lesson.objectives[0])}</h2><div class="gate-list">${lesson.lab.slice(0,3).map((item) => `<div class="check">${esc(item)}</div>`).join('')}</div></div><div data-html-video-id="${id}-gate"><div class="failure-box"><strong>Stop and inspect</strong><p>${esc(lesson.debug[0])}</p><p>${esc(lesson.debug[1])}</p></div><div class="ready">BUILD → TEST → EXPLAIN</div></div></div></div>`
 }
 
-function sceneScript(lesson, kind) {
-  const id = lesson.id
-  if (kind === 1) return `var p=h.ease.outCubic(progress);var t=root.querySelector('[data-html-video-id="${id}-title"]');var f=root.querySelector('[data-html-video-id="${id}-flow"]');t.style.opacity=String(h.phase(p,0,.24));t.style.transform='translate3d(0,'+h.lerp(24,0,h.phase(p,0,.24))+'px,0)';f.style.opacity=String(h.phase(p,.18,.62));for(var i=0;i<5;i++){var n=root.querySelector('[data-html-video-id="${id}-node-'+i+'"]');n.style.transform='scaleX('+h.lerp(.08,1,h.phase(p,.22+i*.09,.48+i*.09))+')';}`
-  if (kind === 2) return `var p=h.ease.outCubic(progress);var d=root.querySelector('[data-html-video-id="${id}-diagram"]');var n=root.querySelector('[data-html-video-id="${id}-number"]');d.style.opacity=String(h.phase(p,.12,.42));d.style.transform='translate3d('+h.lerp(45,0,h.phase(p,.12,.5))+'px,0,0)';n.style.opacity=String(h.phase(p,0,.28));n.style.transform='scale('+h.lerp(.82,1,h.phase(p,0,.4))+')';`
-  return `var p=h.ease.outCubic(progress);var g=root.querySelector('[data-html-video-id="${id}-gate"]');var s=root.querySelector('[data-html-video-id="${id}-stamp"]');g.style.opacity=String(h.phase(p,0,.38));g.style.transform='translate3d('+h.lerp(-38,0,h.phase(p,0,.42))+'px,0,0)';s.style.opacity=String(h.phase(p,.42,.76));s.style.transform='rotate('+h.lerp(-18,-7,h.phase(p,.42,.8))+'deg) scale('+h.lerp(1.18,1,h.phase(p,.42,.8))+')';`
+function sceneScript(sceneIndex) {
+  return `var index=root.querySelector('.scene-index');var e=h.ease.outCubic(h.phase(progress,0,.22));index.style.opacity=String(h.lerp(.18,.72,e));index.style.transform='translate3d(0,'+h.lerp(-12,0,e)+'px,0)';root.style.setProperty('--scene-progress',String(progress));`
 }
 
 function videoProject(lesson, index, sourceHash) {
-  const layouts = ['full-width', 'diagram', 'split']
-  const transitions = ['cut', 'zoom', 'crossfade']
+  const plan = narrationPlan(lesson)
   return {
     kind: 'html-video-project',
     version: 2,
     id: `build-an-llm-from-first-principles-${lesson.id}`,
-    title: `${lesson.title} · motion study`,
+    title: `${lesson.title} · narrated build-along`,
     width: 1280,
     height: 720,
     fps: 30,
     globalCss: 'scenes/shared.css',
     variables: [],
     assets: [],
+    audio: {
+      master: 'audio/master.wav',
+      timings: 'audio/words.json',
+      manifest: 'audio/manifest.json',
+      provider: 'custom',
+      voiceProfile: 'gentle-guide',
+    },
     captions: { defaultOn: true, minWords: 2, maxWords: 6, pauseMs: 360 },
     source: { evidenceIds: lesson.evidenceIds, sourceHash },
     manualOverrides: [],
-    scenes: [1, 2, 3].map((kind) => ({
-      id: `${lesson.id}-scene-${kind}`,
-      label: kind === 1 ? 'Orient the mechanism' : kind === 2 ? 'Trace the mechanism' : 'Pass the build gate',
-      teachingJob: kind === 1 ? 'Name the lesson pipeline.' : kind === 2 ? 'Show the central transformation spatially.' : 'Convert the model into an observable build gate.',
+    scenes: plan.map((scene, sceneIndex) => ({
+      id: scene.id,
+      label: scene.label,
+      teachingJob: scene.teachingJob,
       evidenceIds: lesson.evidenceIds,
-      layout: layouts[kind - 1],
-      html: `scenes/0${kind}.html`,
-      script: `scenes/0${kind}.js`,
-      durationMs: 6000,
-      cues: [],
-      transition: transitions[kind - 1],
+      layout: scene.layout,
+      html: `scenes/0${sceneIndex + 1}.html`,
+      script: `scenes/0${sceneIndex + 1}.js`,
+      spokenText: scene.parts.join(' '),
+      cues: scene.parts.map((part, cueIndex) => ({
+        id: `${lesson.id}-${sceneIndex + 1}-${cueIndex + 1}`,
+        spokenText: part,
+        targets: [scene.targets[cueIndex]],
+        effect: cueIndex === 0 ? 'rise' : 'wipe',
+        visualVerb: cueIndex === 0 ? 'introduce the teaching claim' : 'reveal the explanatory relation',
+        settledState: cueIndex === 0 ? 'The scene claim is legible and anchored.' : 'The full mechanism is visible and ready to inspect.',
+      })),
+      transition: scene.transition,
     })),
   }
 }
@@ -705,12 +830,12 @@ function courseProject(sourceHash) {
       'Evaluate checkpoints and separate base-model, sampling, and post-training claims.',
     ],
     visibility: 'private',
-    voiceProfile: 'precise-engineer',
+    voiceProfile: 'gentle-guide',
     designPath: 'design.md',
     source: { manifestPath: 'source/manifest.json', evidencePath: 'source/evidence.jsonl', fingerprintsPath: 'source/fingerprints.json' },
     learning: { learnerPath: 'learning/LEARNER.md', glossaryPath: 'learning/GLOSSARY.md', resourcesPath: 'learning/RESOURCES.md', recordsDirectory: 'learning/records', masteryModel: 'evidence-state' },
     production: { specificationPath: 'COURSE-SPEC.md', slicesDirectory: 'production', strategy: 'vertical-slices' },
-    website: { slug: 'build-an-llm-from-first-principles' },
+    website: { slug: 'build-an-llm-from-first-principles', delivery: 'single-document-tabs' },
     modules: modules.map(([id, title, summary]) => ({ id, title, summary, lessons: lessons.map(lessonRecord).filter((_, index) => lessons[index].moduleId === id) })),
     generation: { createdAt: new Date().toISOString(), sourceFingerprint: sourceHash, privatePreviewOnly: true },
   }
@@ -722,8 +847,11 @@ sourceManifest.sourceUri = 'topic:build a small decoder-only language model from
 sourceManifest.privacy = { uploadMode: 'used-excerpts', safeToExposePaths: false }
 const sourceHash = sourceManifest.fingerprint
 
-await rm(join(root, 'lessons'), { recursive: true, force: true })
-await rm(join(root, 'production'), { recursive: true, force: true })
+const preserveGeneratedMedia = process.argv.includes('--preserve-media')
+if (!preserveGeneratedMedia) {
+  await rm(join(root, 'lessons'), { recursive: true, force: true })
+  await rm(join(root, 'production'), { recursive: true, force: true })
+}
 await mkdir(join(root, 'lessons'), { recursive: true })
 await mkdir(join(root, 'production'), { recursive: true })
 await mkdir(join(root, 'learning', 'records'), { recursive: true })
@@ -731,21 +859,24 @@ await mkdir(join(root, 'learning', 'records'), { recursive: true })
 for (const [index, lesson] of lessons.entries()) {
   const lessonRoot = join(root, 'lessons', `${String(index + 1).padStart(2, '0')}-${lesson.slug}`)
   const scenesRoot = join(lessonRoot, 'scenes')
+  const audioRoot = join(lessonRoot, 'audio')
   await mkdir(scenesRoot, { recursive: true })
+  await mkdir(join(audioRoot, 'segments'), { recursive: true })
   const record = lessonRecord(lesson, index)
+  const plan = narrationPlan(lesson)
   await Promise.all([
     writeFile(join(lessonRoot, 'lesson.json'), `${JSON.stringify(record, null, 2)}\n`),
     writeFile(join(lessonRoot, 'page.html'), lessonPage(lesson, index)),
-    writeFile(join(lessonRoot, 'BRIEF.md'), `# ${lesson.title}\n\nTeaching job: ${lesson.summary}\n\nEvidence: ${lesson.evidenceIds.join(', ')}\n\nBuild gate: ${lesson.lab[0]}\n`),
-    writeFile(join(lessonRoot, 'SCRIPT.md'), `# Silent deterministic motion study\n\nThe page carries detailed prose. The 18-second HTML motion study orients the pipeline, traces the central mechanism, and lands on the build gate. No narration is used; all instructional text is visible and the video remains meaningful without audio.\n`),
-    writeFile(join(lessonRoot, 'STORYBOARD.md'), `# Storyboard\n\n1. Orient: ${lesson.visual.join(' → ')}.\n2. Trace: ${lesson.model.join(' → ')}.\n3. Gate: ${lesson.objectives[0]}\n\nTransitions: cut to the mechanism, zoom into causal detail, crossfade to the synthesis gate.\n`),
+    writeFile(join(lessonRoot, 'BRIEF.md'), `# ${lesson.title}\n\nTeaching job: make ${lesson.objectives[0].replace(/\.$/, '').toLowerCase()} buildable and debuggable.\n\nVoice: gentle-guide, soft female neural fallback because ElevenLabs credentials were unavailable at production time.\n\nEvidence: ${lesson.evidenceIds.join(', ')}\n\nBuild gate: ${lesson.lab[0]}\n`),
+    writeFile(join(lessonRoot, 'SCRIPT.md'), `# Locked narration\n\n${plan.map((scene, sceneIndex) => `## ${sceneIndex + 1}. ${scene.label}\n\n${scene.parts.join(' ')}`).join('\n\n')}\n`),
+    writeFile(join(lessonRoot, 'STORYBOARD.md'), `# Storyboard\n\n1. Orient the useful win and make the objective visible.\n2. Trace ${lesson.model.join(' → ')} as a testable invariant chain.\n3. Explain the causal mechanism through two linked claims.\n4. Move into the implementation compass and recurring shape/reference/overfit checks.\n5. Land on the ordered build gate and two likely failure signatures.\n\nTransitions follow meaning: cut to orient, push through the pipeline, crossfade into mechanism, zoom into code, and push up to the build gate.\n`),
     writeFile(join(lessonRoot, 'video.project.json'), `${JSON.stringify(videoProject(lesson, index, sourceHash), null, 2)}\n`),
     writeFile(join(scenesRoot, 'shared.css'), videoCss()),
-    ...[1, 2, 3].flatMap((kind) => [
-      writeFile(join(scenesRoot, `0${kind}.html`), sceneHtml(lesson, index, kind)),
-      writeFile(join(scenesRoot, `0${kind}.js`), sceneScript(lesson, kind)),
+    ...[0, 1, 2, 3, 4].flatMap((sceneIndex) => [
+      writeFile(join(scenesRoot, `0${sceneIndex + 1}.html`), sceneHtml(lesson, index, sceneIndex)),
+      writeFile(join(scenesRoot, `0${sceneIndex + 1}.js`), sceneScript(sceneIndex)),
     ]),
-    writeFile(join(root, 'production', `${String(index + 1).padStart(2, '0')}-${lesson.slug}.md`), `# ${String(index + 1).padStart(2, '0')} — ${lesson.title}\n\n## Learner-visible result\nA complete lesson page, deterministic HTML motion study, two diagnostic checks, and the build gate: ${lesson.lab[0]}\n\n## Depends on\n${index ? lessons[index - 1].title : 'Nothing'}\n\n## Acceptance\n- [x] Page claims and check answers cite ${lesson.evidenceIds.join(', ')}.\n- [x] Three distinct video framing families show orientation, mechanism, and synthesis.\n- [x] Build gate produces observable code or evaluation output.\n- [x] Transfer task requires a changed corpus or architecture choice.\n\n## Source scope\n${lesson.dependencies.map((item) => `- ${item}`).join('\n')}\n`),
+    writeFile(join(root, 'production', `${String(index + 1).padStart(2, '0')}-${lesson.slug}.md`), `# ${String(index + 1).padStart(2, '0')} — ${lesson.title}\n\n## Learner-visible result\nA complete in-document lesson tab, embedded primary workshop, narrated deterministic build-along, two diagnostic checks, and the build gate: ${lesson.lab[0]}\n\n## Depends on\n${index ? lessons[index - 1].title : 'Nothing'}\n\n## Acceptance\n- [x] Page claims and check answers cite ${lesson.evidenceIds.join(', ')}.\n- [x] Five distinct video scenes move from orientation through implementation to a build gate.\n- [ ] Locked narration, exact word timings, captions, and sound-on audit pass.\n- [x] Build gate produces observable code or evaluation output.\n- [x] Transfer task requires a changed corpus or architecture choice.\n\n## Source scope\n${lesson.dependencies.map((item) => `- ${item}`).join('\n')}\n`),
   ])
 }
 
@@ -754,8 +885,8 @@ await Promise.all([
   writeFile(join(root, 'course.project.json'), `${JSON.stringify(courseProject(sourceHash), null, 2)}\n`),
   writeFile(join(root, 'index.html'), courseIndex()),
   writeFile(join(root, 'COURSE.md'), `# Build an LLM from First Principles\n\nThis is a build-first course organized around eleven observable gates. Karpathy’s complete Zero-to-Hero playlist remains the primary workshop, reordered by dependency and supplemented with primary papers, official PyTorch references, generated deterministic HTML motion studies, diagnostic checks, and an honest compute ladder.\n\n## Default path\n\nLaptop-scale autodiff and character models → small decoder-only Transformer → optional single-GPU training → optional GPT-2 systems reproduction.\n\n## Completion evidence\n\nA source repository, passing shape/gradient/overfit checks, a frozen tokenizer, a restartable checkpoint, an evaluation note, generated samples with disclosed decoding settings, and a five-minute explanation of the full data-to-update loop.\n`),
-  writeFile(join(root, 'COURSE-SPEC.md'), `# Course specification: Build an LLM from First Principles\n\n## Learning problem\nLearners can often follow a GPT implementation while lacking a reliable causal model of gradients, tensor shapes, language-model loss, attention, tokenization, training health, and evaluation. That gap makes copied systems hard to debug and expensive experiments easy to misread.\n\n## Learner and finish line\nPython programmers with basic algebra and a vague recollection of calculus. From a blank repository, they can implement, train, evaluate, and explain a small decoder-only language model and can map each component to a GPT-2-shaped system without pretending that scale or assistant behavior comes for free.\n\n## Learner journeys\n1. As a builder, I want every abstraction reduced to a testable mechanism, so I can debug failures without guessing.\n2. As a compute-conscious learner, I want CPU, single-GPU, and cluster lanes, so I can progress without an accidental cloud bill.\n3. As a model evaluator, I want claims tied to a metric, dataset, and decoding policy, so I can report results honestly.\n\n## Teaching decisions\n- Preserve all ten Karpathy playlist videos, but reorder work by prerequisite.\n- Require prediction before explanation and a build gate after each source.\n- Use scalar autograd before PyTorch autograd, a bigram before an MLP, hierarchy before attention, and a tiny run before GPT-2 systems work.\n- Keep base-model pretraining, sampling policy, SFT, and preference optimization as distinct stages.\n- Treat tensor shape annotations, one-batch overfitting, reference compatibility, and checkpoint recovery as recurring invariants.\n\n## Artifact decisions\n- Pages are searchable technical references with code-shaped compasses, failure signatures, labs, and citations.\n- Silent deterministic HTML motion studies teach sequence and spatial causality without duplicating prose.\n- YouTube videos remain linked primary workshops; no remote media is required for the page to render.\n- Two diagnostic checks per lesson measure application or discrimination; build gates carry mastery evidence.\n\n## Evidence and uncertainty\n- Frozen snapshot: 14 primary or authoritative source files and 125 evidence chunks.\n- GPT-2 reproduction cost and timing are hardware- and date-dependent; the course never promises a fixed price or runtime.\n- nanochat and CS336 are stretch continuations, not prerequisites.\n- The course teaches a decoder-only text model; multimodal models and production safety operations are excluded.\n\n## Assessment decisions\n- Final demonstration: implement a small model, overfit one batch, train on a held-out split, resume a checkpoint, generate with fixed decoding settings, and explain every major tensor axis.\n- Each lesson has one objective-level mastery record and one changed-surface transfer task.\n- Video completion and correct guesses do not update mastery state.\n\n## Accessibility and delivery\n- Private preview, responsive single-column fallback, keyboard-operable checks, high contrast, reduced-motion support, semantic headings, and no audio dependency.\n\n## Exclusions\n- Frontier-scale distributed pretraining, multimodal tokenization, production serving, RL infrastructure, safety policy design, and claims of ChatGPT equivalence.\n\n## Open decisions\n- Learner-specific hardware lane and corpus choice can be selected after the orientation gate without changing the curriculum spine.\n`),
-  writeFile(join(root, 'design.md'), `# Course design\n\n## Creative brief\n- Purpose: make a long technical journey feel like one inspectable machine.\n- Metaphor: a precision machine shop workbench—parts laid out, measured, assembled, and tested.\n- Display type: ui-monospace / SF Mono for mechanism labels and technical hierarchy.\n- Body type: Avenir Next / Segoe UI with Iowan Old Style for short orienting prose.\n- Dominant hue: deep graphite-green; accent: acid citron reserved for the active transformation and completed gate.\n- Signature: the five-station rail—data → tokens → logits → loss → update—reappears at course, lesson, and video scale.\n- Composition: spacious 1120px editorial column, asymmetrical section heads, flat surfaces, sharp technical edges.\n\n## Motion\nDeterministic, silent, 18-second studies. Three families per lesson: full-width pipeline, asymmetric mechanism diagram, split synthesis gate. No ambient loops. Every scene derives pixels from seek time and honors the caption-safe lower region even though narration is absent.\n\n## Accessibility\nNear-black on warm paper, citron never carries meaning alone, 16px minimum text, keyboard buttons, visible focus through native controls, reduced motion for documents, semantic labels for diagrams, and responsive single-column layouts.\n`),
+  writeFile(join(root, 'COURSE-SPEC.md'), `# Course specification: Build an LLM from First Principles\n\n## Learning problem\nLearners can often follow a GPT implementation while lacking a reliable causal model of gradients, tensor shapes, language-model loss, attention, tokenization, training health, and evaluation. That gap makes copied systems hard to debug and expensive experiments easy to misread.\n\n## Learner and finish line\nPython programmers with basic algebra and a vague recollection of calculus. From a blank repository, they can implement, train, evaluate, and explain a small decoder-only language model and can map each component to a GPT-2-shaped system without pretending that scale or assistant behavior comes for free.\n\n## Learner journeys\n1. As a builder, I want every abstraction reduced to a testable mechanism, so I can debug failures without guessing.\n2. As a compute-conscious learner, I want CPU, single-GPU, and cluster lanes, so I can progress without an accidental cloud bill.\n3. As a model evaluator, I want claims tied to a metric, dataset, and decoding policy, so I can report results honestly.\n\n## Teaching decisions\n- Preserve all ten Karpathy playlist videos, but reorder work by prerequisite and embed them beside the build work.\n- Require prediction before explanation and a build gate after each source.\n- Use scalar autograd before PyTorch autograd, a bigram before an MLP, hierarchy before attention, and a tiny run before GPT-2 systems work.\n- Keep base-model pretraining, sampling policy, SFT, and preference optimization as distinct stages.\n- Treat tensor shape annotations, one-batch overfitting, reference compatibility, and checkpoint recovery as recurring invariants.\n\n## Artifact decisions\n- The entire course is one tabbed HTML document; lessons never require navigation to another document.\n- Every tab preserves the original course visual language and contains reference prose, code, failure signatures, checks, and citations.\n- YouTube workshops are privacy-enhanced embeds inside the matching tab, with ordinary links as fallback.\n- Narrated deterministic HTML build-alongs use a gentle soft-female voice, exact word timings, active captions, five explanatory scenes, and an explicit build gate.\n- Two diagnostic checks per lesson measure application or discrimination; build gates carry mastery evidence.\n\n## Evidence and uncertainty\n- Frozen snapshot: 14 primary or authoritative source files and 125 evidence chunks.\n- GPT-2 reproduction cost and timing are hardware- and date-dependent; the course never promises a fixed price or runtime.\n- ElevenLabs was preferred but no credential was configured; a timestamped soft female neural fallback is used without changing the provider-neutral voice contract.\n- nanochat and CS336 are stretch continuations, not prerequisites.\n\n## Assessment decisions\n- Final demonstration: implement a small model, overfit one batch, train on a held-out split, resume a checkpoint, generate with fixed decoding settings, and explain every major tensor axis.\n- Each lesson has one objective-level mastery record and one changed-surface transfer task.\n- Video completion and correct guesses do not update mastery state.\n\n## Accessibility and delivery\n- Private preview, one-document tab delivery, keyboard arrow navigation, responsive single-column fallback, captioned narration, high contrast, reduced-motion support, and semantic headings.\n\n## Exclusions\n- Frontier-scale distributed pretraining, multimodal tokenization, production serving, RL infrastructure, safety policy design, and claims of ChatGPT equivalence.\n\n## Open decisions\n- Learner-specific hardware lane and corpus choice can be selected after the orientation gate without changing the curriculum spine.\n`),
+  writeFile(join(root, 'design.md'), `# Course design\n\n## Creative brief\n- Purpose: make a long technical journey feel like one inspectable machine.\n- Metaphor: a precision machine shop workbench—parts laid out, measured, assembled, and tested.\n- Display type: ui-monospace / SF Mono for mechanism labels and technical hierarchy.\n- Body type: Avenir Next / Segoe UI with Iowan Old Style for short orienting prose.\n- Dominant hue: deep graphite-green; accent: acid citron reserved for the active transformation and completed gate.\n- Signature: the five-station rail—data → tokens → logits → loss → update—reappears at course, lesson, and video scale.\n- Composition: one cohesive tabbed document with spacious editorial panels, embedded workshop benches, flat surfaces, and sharp technical edges.\n\n## Motion and voice\nNarrated deterministic build-alongs use five framing families: useful-win hook, invariant pipeline, causal mechanism map, code close-up, and build gate. The gentle-guide voice is soft, female, unhurried, and normalized near minus sixteen L U F S. Exact word timings drive visual cues and active captions. No ambient loops or decorative-only scenes.\n\n## Accessibility\nNear-black on warm paper, citron never carries meaning alone, 16px minimum page text, keyboard tabs and buttons, default-on captions, visible focus, reduced motion, semantic labels, and responsive single-column layouts.\n`),
   writeFile(join(root, 'learning/LEARNER.md'), `# Learner contract: Build an LLM from First Principles\n\n## Purpose\nBuild enough of the language-model stack personally that model behavior, loss curves, tensor-shape failures, and compute tradeoffs can be reasoned about instead of guessed.\n\n## Finish line\n- Implement and test a tokenizer, decoder-only Transformer, data loader, optimizer loop, checkpoint, evaluator, and sampler.\n- Overfit one batch, train a small corpus, resume from a checkpoint, and explain every major tensor axis.\n- Distinguish pretraining, decoding, supervised fine-tuning, and preference-based post-training.\n\n## Starting point\n- Comfortable writing basic Python functions and classes.\n- Familiar with algebra, arrays, and a vague high-school-calculus notion of a derivative.\n- PyTorch expertise is not assumed; tensor fluency is built in the course.\n\n## Constraints\n- Default path must work conceptually on a laptop and practically on CPU/MPS for tiny models.\n- Cloud work requires a written budget and a tested tiny run first.\n- Pages remain useful without YouTube access or audio.\n\n## Exclusions\n- Frontier-scale training, multimodal systems, production inference infrastructure, and full RLHF implementation.\n`),
   writeFile(join(root, 'learning/GLOSSARY.md'), `# Canonical glossary\n\n- **Autoregressive language model** — a model that factors a sequence into next-token conditional probabilities.\n- **Token** — an integer symbol produced by a tokenizer; not necessarily a word or character.\n- **Logit** — an unnormalized score over candidate outputs.\n- **Cross-entropy / negative log likelihood** — the training objective that penalizes low probability assigned to the observed next token.\n- **Gradient** — a local first-order sensitivity of a scalar objective to a parameter.\n- **Backpropagation** — reverse-mode accumulation of gradient contributions through a computation graph.\n- **Embedding** — a learned lookup table mapping token ids to continuous vectors.\n- **Context length / block size** — the maximum number of preceding tokens presented to the model for one prediction.\n- **Receptive field** — input positions capable of influencing a representation.\n- **Self-attention** — content-dependent weighted aggregation among positions in one sequence.\n- **Query / key / value** — learned projections that determine what a position seeks, offers, and transmits.\n- **Causal mask** — a constraint that prevents a position from attending to future tokens.\n- **Residual connection** — an identity path plus a learned update.\n- **Normalization** — a scale-management transform such as BatchNorm or LayerNorm, with distinct semantics.\n- **BPE** — byte-pair encoding, a tokenizer-training algorithm that repeatedly merges frequent adjacent token pairs.\n- **Pretraining** — broad next-token training that produces a base model.\n- **Supervised fine-tuning (SFT)** — continued training on curated input/output or conversation-formatted examples.\n- **Temperature** — an inference-time divisor on logits that changes distribution sharpness.\n- **Gradient accumulation** — summing scaled gradients across micro-batches before one optimizer step.\n- **Checkpoint** — serialized model and training state sufficient to evaluate or resume a run.\n`),
   writeFile(join(root, 'learning/RESOURCES.md'), `# Trusted resources\n\n## Core workshop\n- [Karpathy · Neural Networks: Zero to Hero](${sources.playlist[1]}) — authoritative for the ten-video build sequence, chapter maps, and exercises.\n- [nn-zero-to-hero](${sources.zeroRepo[1]}) — notebooks and lecture summaries.\n- [micrograd](${sources.micrograd[1]}) — scalar autodiff reference implementation.\n- [minBPE](${sources.minbpe[1]}) — tokenizer reference and exercises.\n- [build-nanogpt](${sources.buildNanoGpt[1]}) — commit-by-commit GPT-2 reproduction.\n\n## Primary papers and official references\n- [PyTorch tensors](${sources.torchTensors[1]}) and [autograd](${sources.torchAutograd[1]}) — framework semantics.\n- [Bengio et al. 2003](${sources.bengio[1]}) — embedding + MLP language-model lineage.\n- [Kaiming initialization](${sources.kaiming[1]}) and [Batch Normalization](${sources.batchnorm[1]}) — training scale and normalization.\n- [WaveNet](${sources.wavenet[1]}) — causal hierarchical receptive fields.\n- [Attention Is All You Need](${sources.attention[1]}) — Transformer architecture.\n\n## Continuations\n- [nanoGPT](${sources.nanoGpt[1]}) — compact training and fine-tuning code.\n- [nanochat](${sources.nanochat[1]}) — optional end-to-end base-model-to-chat continuation.\n- [Stanford CS336](${sources.cs336[1]}) — advanced systems assignments after the course gates.\n\n## Evidence gaps and cautions\n- Cloud prices, hardware throughput, and repository defaults change; verify them at run time.\n- GPT-2 training data is not reproduced exactly by common open corpora, so loss comparisons have domain gaps.\n- A base-model reproduction does not reproduce ChatGPT’s data, scale, safety systems, or post-training.\n`),

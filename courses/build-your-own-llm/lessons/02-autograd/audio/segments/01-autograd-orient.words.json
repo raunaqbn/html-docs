@@ -1,0 +1,239 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 385
+    },
+    {
+      "text": "lesson",
+      "startMs": 399,
+      "endMs": 929
+    },
+    {
+      "text": "is",
+      "startMs": 970,
+      "endMs": 1215
+    },
+    {
+      "text": "Build",
+      "startMs": 1228,
+      "endMs": 1568
+    },
+    {
+      "text": "backpropagation",
+      "startMs": 1581,
+      "endMs": 2654
+    },
+    {
+      "text": "from",
+      "startMs": 2668,
+      "endMs": 2872
+    },
+    {
+      "text": "scalar",
+      "startMs": 2885,
+      "endMs": 3265
+    },
+    {
+      "text": "values",
+      "startMs": 3279,
+      "endMs": 3931
+    },
+    {
+      "text": "Make",
+      "startMs": 4330,
+      "endMs": 4602
+    },
+    {
+      "text": "a",
+      "startMs": 4615,
+      "endMs": 4683
+    },
+    {
+      "text": "tiny",
+      "startMs": 4697,
+      "endMs": 5118
+    },
+    {
+      "text": "reverse",
+      "startMs": 5132,
+      "endMs": 5512
+    },
+    {
+      "text": "mode",
+      "startMs": 5512,
+      "endMs": 5893
+    },
+    {
+      "text": "autodiff",
+      "startMs": 5906,
+      "endMs": 6382
+    },
+    {
+      "text": "engine",
+      "startMs": 6395,
+      "endMs": 6871
+    },
+    {
+      "text": "so",
+      "startMs": 7074,
+      "endMs": 7400
+    },
+    {
+      "text": "gradients",
+      "startMs": 7414,
+      "endMs": 8012
+    },
+    {
+      "text": "stop",
+      "startMs": 8026,
+      "endMs": 8379
+    },
+    {
+      "text": "feeling",
+      "startMs": 8392,
+      "endMs": 8840
+    },
+    {
+      "text": "like",
+      "startMs": 8854,
+      "endMs": 9099
+    },
+    {
+      "text": "hidden",
+      "startMs": 9153,
+      "endMs": 9506
+    },
+    {
+      "text": "framework",
+      "startMs": 9520,
+      "endMs": 10036
+    },
+    {
+      "text": "magic",
+      "startMs": 10050,
+      "endMs": 10689
+    },
+    {
+      "text": "Your",
+      "startMs": 11083,
+      "endMs": 11314
+    },
+    {
+      "text": "finish",
+      "startMs": 11327,
+      "endMs": 11707
+    },
+    {
+      "text": "line",
+      "startMs": 11721,
+      "endMs": 12061
+    },
+    {
+      "text": "is",
+      "startMs": 12074,
+      "endMs": 12223
+    },
+    {
+      "text": "concrete",
+      "startMs": 12238,
+      "endMs": 12917
+    },
+    {
+      "text": "Represent",
+      "startMs": 13474,
+      "endMs": 14031
+    },
+    {
+      "text": "a",
+      "startMs": 14058,
+      "endMs": 14126
+    },
+    {
+      "text": "computation",
+      "startMs": 14140,
+      "endMs": 15227
+    },
+    {
+      "text": "as",
+      "startMs": 15254,
+      "endMs": 15431
+    },
+    {
+      "text": "a",
+      "startMs": 15444,
+      "endMs": 15526
+    },
+    {
+      "text": "directed",
+      "startMs": 15539,
+      "endMs": 16096
+    },
+    {
+      "text": "acyclic",
+      "startMs": 16164,
+      "endMs": 16803
+    },
+    {
+      "text": "graph",
+      "startMs": 16816,
+      "endMs": 17346
+    },
+    {
+      "text": "We",
+      "startMs": 17740,
+      "endMs": 17944
+    },
+    {
+      "text": "will",
+      "startMs": 17958,
+      "endMs": 18135
+    },
+    {
+      "text": "build",
+      "startMs": 18148,
+      "endMs": 18447
+    },
+    {
+      "text": "toward",
+      "startMs": 18460,
+      "endMs": 18732
+    },
+    {
+      "text": "that",
+      "startMs": 18746,
+      "endMs": 18882
+    },
+    {
+      "text": "result",
+      "startMs": 18895,
+      "endMs": 19330
+    },
+    {
+      "text": "instead",
+      "startMs": 19371,
+      "endMs": 19874
+    },
+    {
+      "text": "of",
+      "startMs": 19887,
+      "endMs": 19982
+    },
+    {
+      "text": "memorizing",
+      "startMs": 19996,
+      "endMs": 20675
+    },
+    {
+      "text": "a",
+      "startMs": 20689,
+      "endMs": 20743
+    },
+    {
+      "text": "diagram",
+      "startMs": 20757,
+      "endMs": 21518
+    }
+  ]
+}

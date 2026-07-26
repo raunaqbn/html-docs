@@ -2,13 +2,20 @@
   "kind": "html-video-project",
   "version": 2,
   "id": "build-an-llm-from-first-principles-training",
-  "title": "Train deep networks without superstition · motion study",
+  "title": "Train deep networks without superstition · narrated build-along",
   "width": 1280,
   "height": 720,
   "fps": 30,
   "globalCss": "scenes/shared.css",
   "variables": [],
   "assets": [],
+  "audio": {
+    "master": "audio/master.wav",
+    "timings": "audio/words.json",
+    "manifest": "audio/manifest.json",
+    "provider": "custom",
+    "voiceProfile": "gentle-guide"
+  },
   "captions": {
     "defaultOn": true,
     "minWords": 2,
@@ -27,9 +34,9 @@
   "manualOverrides": [],
   "scenes": [
     {
-      "id": "training-scene-1",
-      "label": "Orient the mechanism",
-      "teachingJob": "Name the lesson pipeline.",
+      "id": "training-orient",
+      "label": "Name the useful win",
+      "teachingJob": "Orient the learner to one observable capability.",
       "evidenceIds": [
         "ev_9181ce75364185d9042b",
         "ev_d83e255fd3ecc25328f9",
@@ -39,14 +46,73 @@
       "layout": "full-width",
       "html": "scenes/01.html",
       "script": "scenes/01.js",
-      "durationMs": 6000,
-      "cues": [],
+      "spokenText": "This lesson is Train deep networks without superstition. Use initialization, activation statistics, gradient statistics, and update ratios to debug the learning process. Your finish line is concrete: Predict the loss of uniform initial predictions. We will build toward that result instead of memorizing a diagram.",
+      "cues": [
+        {
+          "id": "training-1-1",
+          "spokenText": "This lesson is Train deep networks without superstition. Use initialization, activation statistics, gradient statistics, and update ratios to debug the learning process.",
+          "targets": [
+            "training-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "training-1-2",
+          "spokenText": "Your finish line is concrete: Predict the loss of uniform initial predictions. We will build toward that result instead of memorizing a diagram.",
+          "targets": [
+            "training-objective"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
       "transition": "cut"
     },
     {
-      "id": "training-scene-2",
-      "label": "Trace the mechanism",
-      "teachingJob": "Show the central transformation spatially.",
+      "id": "training-pipeline",
+      "label": "Trace the invariant chain",
+      "teachingJob": "Trace the lesson through a stable five-stage pipeline.",
+      "evidenceIds": [
+        "ev_9181ce75364185d9042b",
+        "ev_d83e255fd3ecc25328f9",
+        "ev_26ad5c841af2beb2941a",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "timeline",
+      "html": "scenes/02.html",
+      "script": "scenes/02.js",
+      "spokenText": "Keep one pipeline in view: initial logits, then activation distribution, then gradient distribution, then update:data ratio, then validation curve. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "cues": [
+        {
+          "id": "training-2-1",
+          "spokenText": "Keep one pipeline in view: initial logits, then activation distribution, then gradient distribution, then update:data ratio, then validation curve.",
+          "targets": [
+            "training-pipeline-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "training-2-2",
+          "spokenText": "Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+          "targets": [
+            "training-pipeline"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-left"
+    },
+    {
+      "id": "training-mechanism",
+      "label": "Explain the causal mechanism",
+      "teachingJob": "Explain two linked causal ideas with a concrete mechanism map.",
       "evidenceIds": [
         "ev_9181ce75364185d9042b",
         "ev_d83e255fd3ecc25328f9",
@@ -54,16 +120,37 @@
         "ev_56a488f3acdc4fd47dc8"
       ],
       "layout": "diagram",
-      "html": "scenes/02.html",
-      "script": "scenes/02.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "zoom"
+      "html": "scenes/03.html",
+      "script": "scenes/03.js",
+      "spokenText": "Start with losses you can predict. Uniform predictions over V classes imply a cross-entropy near log(V). A much larger first loss suggests overconfident random logits. Fixing initialization makes the first optimization steps informative instead of spending them merely shrinking logits. Inspect distributions, not only the scalar loss. A falling loss can hide dead units, saturated tanh outputs, exploding gradients, or layers that barely update. Plot activations, gradients, parameter-to-gradient scale, and update-to-parameter ratios by layer.",
+      "cues": [
+        {
+          "id": "training-3-1",
+          "spokenText": "Start with losses you can predict. Uniform predictions over V classes imply a cross-entropy near log(V). A much larger first loss suggests overconfident random logits. Fixing initialization makes the first optimization steps informative instead of spending them merely shrinking logits.",
+          "targets": [
+            "training-mechanism-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "training-3-2",
+          "spokenText": "Inspect distributions, not only the scalar loss. A falling loss can hide dead units, saturated tanh outputs, exploding gradients, or layers that barely update. Plot activations, gradients, parameter-to-gradient scale, and update-to-parameter ratios by layer.",
+          "targets": [
+            "training-mechanism"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "crossfade"
     },
     {
-      "id": "training-scene-3",
-      "label": "Pass the build gate",
-      "teachingJob": "Convert the model into an observable build gate.",
+      "id": "training-implementation",
+      "label": "Connect mechanism to code",
+      "teachingJob": "Tie the model to a code-shaped implementation and test strategy.",
       "evidenceIds": [
         "ev_9181ce75364185d9042b",
         "ev_d83e255fd3ecc25328f9",
@@ -71,11 +158,70 @@
         "ev_56a488f3acdc4fd47dc8"
       ],
       "layout": "split",
-      "html": "scenes/03.html",
-      "script": "scenes/03.js",
-      "durationMs": 6000,
-      "cues": [],
-      "transition": "crossfade"
+      "html": "scenes/04.html",
+      "script": "scenes/04.js",
+      "spokenText": "Normalization is a tool, not absolution. BatchNorm stabilizes layer statistics using batch-dependent normalization during training and running statistics at inference. It helps optimization but introduces distinct train/eval behavior; later Transformer blocks commonly rely on LayerNorm-style normalization instead. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "cues": [
+        {
+          "id": "training-4-1",
+          "spokenText": "Normalization is a tool, not absolution. BatchNorm stabilizes layer statistics using batch-dependent normalization during training and running statistics at inference. It helps optimization but introduces distinct train/eval behavior; later Transformer blocks commonly rely on LayerNorm-style normalization instead.",
+          "targets": [
+            "training-code-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "training-4-2",
+          "spokenText": "Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+          "targets": [
+            "training-code"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "zoom"
+    },
+    {
+      "id": "training-gate",
+      "label": "Build, test, and debug",
+      "teachingJob": "Convert explanation into an ordered build gate and failure checks.",
+      "evidenceIds": [
+        "ev_9181ce75364185d9042b",
+        "ev_d83e255fd3ecc25328f9",
+        "ev_26ad5c841af2beb2941a",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "layout": "asymmetric",
+      "html": "scenes/05.html",
+      "script": "scenes/05.js",
+      "spokenText": "Build in this order. First, Intentionally initialize all weights to zero; inspect which symmetry prevents full learning. Next, Create activation and gradient histograms for every layer. Then, Compare naive, Kaiming-scaled, and normalized training starts. Stop and debug if you see Loss is improving, so assuming every layer is healthy, or Mixing training-mode and evaluation-mode BatchNorm behavior. You pass this lesson when you can predict the loss of uniform initial predictions, and explain why it works.",
+      "cues": [
+        {
+          "id": "training-5-1",
+          "spokenText": "Build in this order. First, Intentionally initialize all weights to zero; inspect which symmetry prevents full learning. Next, Create activation and gradient histograms for every layer. Then, Compare naive, Kaiming-scaled, and normalized training starts.",
+          "targets": [
+            "training-gate-title"
+          ],
+          "effect": "rise",
+          "visualVerb": "introduce the teaching claim",
+          "settledState": "The scene claim is legible and anchored."
+        },
+        {
+          "id": "training-5-2",
+          "spokenText": "Stop and debug if you see Loss is improving, so assuming every layer is healthy, or Mixing training-mode and evaluation-mode BatchNorm behavior. You pass this lesson when you can predict the loss of uniform initial predictions, and explain why it works.",
+          "targets": [
+            "training-gate"
+          ],
+          "effect": "wipe",
+          "visualVerb": "reveal the explanatory relation",
+          "settledState": "The full mechanism is visible and ready to inspect."
+        }
+      ],
+      "transition": "push-up"
     }
   ]
 }

@@ -1,0 +1,374 @@
+{
+  "words": [
+    {
+      "text": "Chat",
+      "startMs": 100,
+      "endMs": 548
+    },
+    {
+      "text": "is",
+      "startMs": 657,
+      "endMs": 793
+    },
+    {
+      "text": "a",
+      "startMs": 807,
+      "endMs": 889
+    },
+    {
+      "text": "later",
+      "startMs": 902,
+      "endMs": 1269
+    },
+    {
+      "text": "data",
+      "startMs": 1282,
+      "endMs": 1608
+    },
+    {
+      "text": "curriculum",
+      "startMs": 1622,
+      "endMs": 2383
+    },
+    {
+      "text": "A",
+      "startMs": 2781,
+      "endMs": 2985
+    },
+    {
+      "text": "pretrained",
+      "startMs": 2998,
+      "endMs": 3582
+    },
+    {
+      "text": "model",
+      "startMs": 3596,
+      "endMs": 3990
+    },
+    {
+      "text": "continues",
+      "startMs": 4004,
+      "endMs": 4575
+    },
+    {
+      "text": "documents",
+      "startMs": 4588,
+      "endMs": 5335
+    },
+    {
+      "text": "Supervised",
+      "startMs": 5729,
+      "endMs": 6476
+    },
+    {
+      "text": "fine",
+      "startMs": 6490,
+      "endMs": 6782
+    },
+    {
+      "text": "tuning",
+      "startMs": 6782,
+      "endMs": 7074
+    },
+    {
+      "text": "trains",
+      "startMs": 7088,
+      "endMs": 7577
+    },
+    {
+      "text": "on",
+      "startMs": 7591,
+      "endMs": 7740
+    },
+    {
+      "text": "instruction",
+      "startMs": 7754,
+      "endMs": 8420
+    },
+    {
+      "text": "response",
+      "startMs": 8854,
+      "endMs": 9506
+    },
+    {
+      "text": "or",
+      "startMs": 9547,
+      "endMs": 9792
+    },
+    {
+      "text": "conversation",
+      "startMs": 9805,
+      "endMs": 10451
+    },
+    {
+      "text": "formatted",
+      "startMs": 10451,
+      "endMs": 11096
+    },
+    {
+      "text": "sequences",
+      "startMs": 11110,
+      "endMs": 11871
+    },
+    {
+      "text": "Preference",
+      "startMs": 12265,
+      "endMs": 12666
+    },
+    {
+      "text": "based",
+      "startMs": 12666,
+      "endMs": 13067
+    },
+    {
+      "text": "stages",
+      "startMs": 13080,
+      "endMs": 13651
+    },
+    {
+      "text": "can",
+      "startMs": 13664,
+      "endMs": 13909
+    },
+    {
+      "text": "further",
+      "startMs": 13922,
+      "endMs": 14302
+    },
+    {
+      "text": "shape",
+      "startMs": 14316,
+      "endMs": 14601
+    },
+    {
+      "text": "behavior",
+      "startMs": 14615,
+      "endMs": 15281
+    },
+    {
+      "text": "The",
+      "startMs": 15675,
+      "endMs": 15852
+    },
+    {
+      "text": "nanochat",
+      "startMs": 15865,
+      "endMs": 16531
+    },
+    {
+      "text": "path",
+      "startMs": 16545,
+      "endMs": 16993
+    },
+    {
+      "text": "is",
+      "startMs": 17074,
+      "endMs": 17183
+    },
+    {
+      "text": "an",
+      "startMs": 17197,
+      "endMs": 17319
+    },
+    {
+      "text": "optional",
+      "startMs": 17441,
+      "endMs": 17889
+    },
+    {
+      "text": "full",
+      "startMs": 17903,
+      "endMs": 18189
+    },
+    {
+      "text": "stack",
+      "startMs": 18189,
+      "endMs": 18474
+    },
+    {
+      "text": "continuation",
+      "startMs": 18488,
+      "endMs": 19439
+    },
+    {
+      "text": "after",
+      "startMs": 19547,
+      "endMs": 19873
+    },
+    {
+      "text": "the",
+      "startMs": 19887,
+      "endMs": 20009
+    },
+    {
+      "text": "base",
+      "startMs": 20023,
+      "endMs": 20322
+    },
+    {
+      "text": "model",
+      "startMs": 20335,
+      "endMs": 20688
+    },
+    {
+      "text": "is",
+      "startMs": 20702,
+      "endMs": 20838
+    },
+    {
+      "text": "understood",
+      "startMs": 20852,
+      "endMs": 21491
+    },
+    {
+      "text": "Type",
+      "startMs": 21884,
+      "endMs": 22210
+    },
+    {
+      "text": "the",
+      "startMs": 22224,
+      "endMs": 22333
+    },
+    {
+      "text": "small",
+      "startMs": 22346,
+      "endMs": 22713
+    },
+    {
+      "text": "version",
+      "startMs": 22727,
+      "endMs": 23039
+    },
+    {
+      "text": "yourself",
+      "startMs": 23053,
+      "endMs": 23678
+    },
+    {
+      "text": "Print",
+      "startMs": 24072,
+      "endMs": 24466
+    },
+    {
+      "text": "every",
+      "startMs": 24588,
+      "endMs": 24860
+    },
+    {
+      "text": "important",
+      "startMs": 24873,
+      "endMs": 25376
+    },
+    {
+      "text": "tensor",
+      "startMs": 25390,
+      "endMs": 25757
+    },
+    {
+      "text": "shape",
+      "startMs": 25770,
+      "endMs": 26164
+    },
+    {
+      "text": "compare",
+      "startMs": 26585,
+      "endMs": 27047
+    },
+    {
+      "text": "one",
+      "startMs": 27061,
+      "endMs": 27319
+    },
+    {
+      "text": "result",
+      "startMs": 27333,
+      "endMs": 27754
+    },
+    {
+      "text": "with",
+      "startMs": 27767,
+      "endMs": 27916
+    },
+    {
+      "text": "a",
+      "startMs": 27930,
+      "endMs": 27998
+    },
+    {
+      "text": "simpler",
+      "startMs": 28012,
+      "endMs": 28515
+    },
+    {
+      "text": "reference",
+      "startMs": 28528,
+      "endMs": 29058
+    },
+    {
+      "text": "and",
+      "startMs": 29276,
+      "endMs": 29466
+    },
+    {
+      "text": "refuse",
+      "startMs": 29479,
+      "endMs": 30036
+    },
+    {
+      "text": "to",
+      "startMs": 30050,
+      "endMs": 30145
+    },
+    {
+      "text": "scale",
+      "startMs": 30159,
+      "endMs": 30580
+    },
+    {
+      "text": "a",
+      "startMs": 30593,
+      "endMs": 30647
+    },
+    {
+      "text": "model",
+      "startMs": 30661,
+      "endMs": 31123
+    },
+    {
+      "text": "that",
+      "startMs": 31137,
+      "endMs": 31314
+    },
+    {
+      "text": "cannot",
+      "startMs": 31327,
+      "endMs": 31803
+    },
+    {
+      "text": "pass",
+      "startMs": 31816,
+      "endMs": 32169
+    },
+    {
+      "text": "a",
+      "startMs": 32183,
+      "endMs": 32251
+    },
+    {
+      "text": "tiny",
+      "startMs": 32265,
+      "endMs": 32727
+    },
+    {
+      "text": "controlled",
+      "startMs": 32740,
+      "endMs": 33256
+    },
+    {
+      "text": "test",
+      "startMs": 33284,
+      "endMs": 33814
+    }
+  ]
+}

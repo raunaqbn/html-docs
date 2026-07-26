@@ -1,0 +1,304 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 399
+    },
+    {
+      "text": "lesson",
+      "startMs": 412,
+      "endMs": 901
+    },
+    {
+      "text": "is",
+      "startMs": 915,
+      "endMs": 1064
+    },
+    {
+      "text": "Scale",
+      "startMs": 1078,
+      "endMs": 1445
+    },
+    {
+      "text": "the",
+      "startMs": 1459,
+      "endMs": 1568
+    },
+    {
+      "text": "same",
+      "startMs": 1581,
+      "endMs": 2029
+    },
+    {
+      "text": "loop",
+      "startMs": 2043,
+      "endMs": 2315
+    },
+    {
+      "text": "into",
+      "startMs": 2342,
+      "endMs": 2654
+    },
+    {
+      "text": "a",
+      "startMs": 2668,
+      "endMs": 2885
+    },
+    {
+      "text": "G",
+      "startMs": 2912,
+      "endMs": 3170
+    },
+    {
+      "text": "P",
+      "startMs": 3184,
+      "endMs": 3429
+    },
+    {
+      "text": "T",
+      "startMs": 3442,
+      "endMs": 3687
+    },
+    {
+      "text": "two",
+      "startMs": 3701,
+      "endMs": 3986
+    },
+    {
+      "text": "reproduction",
+      "startMs": 3999,
+      "endMs": 4814
+    },
+    {
+      "text": "Implement",
+      "startMs": 5213,
+      "endMs": 5797
+    },
+    {
+      "text": "the",
+      "startMs": 5811,
+      "endMs": 5920
+    },
+    {
+      "text": "G",
+      "startMs": 5933,
+      "endMs": 6191
+    },
+    {
+      "text": "P",
+      "startMs": 6205,
+      "endMs": 6450
+    },
+    {
+      "text": "T",
+      "startMs": 6463,
+      "endMs": 6653
+    },
+    {
+      "text": "two",
+      "startMs": 6667,
+      "endMs": 6898
+    },
+    {
+      "text": "module",
+      "startMs": 6911,
+      "endMs": 7522
+    },
+    {
+      "text": "verify",
+      "startMs": 7985,
+      "endMs": 8528
+    },
+    {
+      "text": "compatibility",
+      "startMs": 8542,
+      "endMs": 9507
+    },
+    {
+      "text": "make",
+      "startMs": 9982,
+      "endMs": 10213
+    },
+    {
+      "text": "training",
+      "startMs": 10227,
+      "endMs": 10675
+    },
+    {
+      "text": "fast",
+      "startMs": 10689,
+      "endMs": 11219
+    },
+    {
+      "text": "and",
+      "startMs": 11395,
+      "endMs": 11599
+    },
+    {
+      "text": "run",
+      "startMs": 11667,
+      "endMs": 11871
+    },
+    {
+      "text": "a",
+      "startMs": 11884,
+      "endMs": 11925
+    },
+    {
+      "text": "measured",
+      "startMs": 11939,
+      "endMs": 12496
+    },
+    {
+      "text": "restartable",
+      "startMs": 12890,
+      "endMs": 13624
+    },
+    {
+      "text": "experiment",
+      "startMs": 13637,
+      "endMs": 14493
+    },
+    {
+      "text": "Your",
+      "startMs": 14887,
+      "endMs": 15118
+    },
+    {
+      "text": "finish",
+      "startMs": 15132,
+      "endMs": 15472
+    },
+    {
+      "text": "line",
+      "startMs": 15485,
+      "endMs": 15784
+    },
+    {
+      "text": "is",
+      "startMs": 15797,
+      "endMs": 15933
+    },
+    {
+      "text": "concrete",
+      "startMs": 15947,
+      "endMs": 16572
+    },
+    {
+      "text": "Implement",
+      "startMs": 16993,
+      "endMs": 17482
+    },
+    {
+      "text": "a",
+      "startMs": 17577,
+      "endMs": 17794
+    },
+    {
+      "text": "G",
+      "startMs": 17808,
+      "endMs": 18066
+    },
+    {
+      "text": "P",
+      "startMs": 18080,
+      "endMs": 18325
+    },
+    {
+      "text": "T",
+      "startMs": 18338,
+      "endMs": 18583
+    },
+    {
+      "text": "two",
+      "startMs": 18596,
+      "endMs": 19024
+    },
+    {
+      "text": "compatible",
+      "startMs": 19024,
+      "endMs": 19452
+    },
+    {
+      "text": "module",
+      "startMs": 19466,
+      "endMs": 20118
+    },
+    {
+      "text": "and",
+      "startMs": 20145,
+      "endMs": 20281
+    },
+    {
+      "text": "load",
+      "startMs": 20335,
+      "endMs": 20607
+    },
+    {
+      "text": "reference",
+      "startMs": 20621,
+      "endMs": 20988
+    },
+    {
+      "text": "weights",
+      "startMs": 21001,
+      "endMs": 21504
+    },
+    {
+      "text": "We",
+      "startMs": 21898,
+      "endMs": 22102
+    },
+    {
+      "text": "will",
+      "startMs": 22115,
+      "endMs": 22292
+    },
+    {
+      "text": "build",
+      "startMs": 22305,
+      "endMs": 22604
+    },
+    {
+      "text": "toward",
+      "startMs": 22618,
+      "endMs": 22890
+    },
+    {
+      "text": "that",
+      "startMs": 22903,
+      "endMs": 23039
+    },
+    {
+      "text": "result",
+      "startMs": 23053,
+      "endMs": 23488
+    },
+    {
+      "text": "instead",
+      "startMs": 23528,
+      "endMs": 24031
+    },
+    {
+      "text": "of",
+      "startMs": 24045,
+      "endMs": 24140
+    },
+    {
+      "text": "memorizing",
+      "startMs": 24153,
+      "endMs": 24832
+    },
+    {
+      "text": "a",
+      "startMs": 24846,
+      "endMs": 24900
+    },
+    {
+      "text": "diagram",
+      "startMs": 24914,
+      "endMs": 25675
+    }
+  ]
+}

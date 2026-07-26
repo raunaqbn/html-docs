@@ -1,0 +1,349 @@
+{
+  "words": [
+    {
+      "text": "A",
+      "startMs": 100,
+      "endMs": 290
+    },
+    {
+      "text": "Transformer",
+      "startMs": 304,
+      "endMs": 1119
+    },
+    {
+      "text": "block",
+      "startMs": 1133,
+      "endMs": 1486
+    },
+    {
+      "text": "has",
+      "startMs": 1513,
+      "endMs": 1758
+    },
+    {
+      "text": "two",
+      "startMs": 1771,
+      "endMs": 2029
+    },
+    {
+      "text": "kinds",
+      "startMs": 2043,
+      "endMs": 2491
+    },
+    {
+      "text": "of",
+      "startMs": 2505,
+      "endMs": 2627
+    },
+    {
+      "text": "work",
+      "startMs": 2641,
+      "endMs": 3117
+    },
+    {
+      "text": "Multi",
+      "startMs": 3515,
+      "endMs": 3848
+    },
+    {
+      "text": "head",
+      "startMs": 3848,
+      "endMs": 4181
+    },
+    {
+      "text": "attention",
+      "startMs": 4194,
+      "endMs": 4846
+    },
+    {
+      "text": "communicates",
+      "startMs": 4860,
+      "endMs": 5648
+    },
+    {
+      "text": "across",
+      "startMs": 5661,
+      "endMs": 6069
+    },
+    {
+      "text": "positions",
+      "startMs": 6083,
+      "endMs": 6817
+    },
+    {
+      "text": "The",
+      "startMs": 7210,
+      "endMs": 7414
+    },
+    {
+      "text": "feed",
+      "startMs": 7428,
+      "endMs": 7829
+    },
+    {
+      "text": "forward",
+      "startMs": 7829,
+      "endMs": 8230
+    },
+    {
+      "text": "network",
+      "startMs": 8243,
+      "endMs": 8691
+    },
+    {
+      "text": "computes",
+      "startMs": 8705,
+      "endMs": 9235
+    },
+    {
+      "text": "independently",
+      "startMs": 9289,
+      "endMs": 10199
+    },
+    {
+      "text": "at",
+      "startMs": 10213,
+      "endMs": 10444
+    },
+    {
+      "text": "each",
+      "startMs": 10512,
+      "endMs": 10716
+    },
+    {
+      "text": "position",
+      "startMs": 10729,
+      "endMs": 11368
+    },
+    {
+      "text": "Residual",
+      "startMs": 11762,
+      "endMs": 12360
+    },
+    {
+      "text": "connections",
+      "startMs": 12373,
+      "endMs": 13039
+    },
+    {
+      "text": "preserve",
+      "startMs": 13053,
+      "endMs": 13515
+    },
+    {
+      "text": "an",
+      "startMs": 13528,
+      "endMs": 13677
+    },
+    {
+      "text": "update",
+      "startMs": 13786,
+      "endMs": 14194
+    },
+    {
+      "text": "path",
+      "startMs": 14208,
+      "endMs": 14629
+    },
+    {
+      "text": "and",
+      "startMs": 14724,
+      "endMs": 15009
+    },
+    {
+      "text": "normalization",
+      "startMs": 15036,
+      "endMs": 15946
+    },
+    {
+      "text": "manages",
+      "startMs": 15960,
+      "endMs": 16422
+    },
+    {
+      "text": "scale",
+      "startMs": 16436,
+      "endMs": 16966
+    },
+    {
+      "text": "Stacking",
+      "startMs": 17360,
+      "endMs": 17958
+    },
+    {
+      "text": "blocks",
+      "startMs": 17971,
+      "endMs": 18324
+    },
+    {
+      "text": "alternates",
+      "startMs": 18338,
+      "endMs": 18936
+    },
+    {
+      "text": "communication",
+      "startMs": 18949,
+      "endMs": 20022
+    },
+    {
+      "text": "and",
+      "startMs": 20050,
+      "endMs": 20308
+    },
+    {
+      "text": "computation",
+      "startMs": 20322,
+      "endMs": 21246
+    },
+    {
+      "text": "Type",
+      "startMs": 21640,
+      "endMs": 21966
+    },
+    {
+      "text": "the",
+      "startMs": 21979,
+      "endMs": 22088
+    },
+    {
+      "text": "small",
+      "startMs": 22102,
+      "endMs": 22469
+    },
+    {
+      "text": "version",
+      "startMs": 22482,
+      "endMs": 22794
+    },
+    {
+      "text": "yourself",
+      "startMs": 22808,
+      "endMs": 23433
+    },
+    {
+      "text": "Print",
+      "startMs": 23827,
+      "endMs": 24221
+    },
+    {
+      "text": "every",
+      "startMs": 24343,
+      "endMs": 24615
+    },
+    {
+      "text": "important",
+      "startMs": 24629,
+      "endMs": 25132
+    },
+    {
+      "text": "tensor",
+      "startMs": 25145,
+      "endMs": 25512
+    },
+    {
+      "text": "shape",
+      "startMs": 25526,
+      "endMs": 25920
+    },
+    {
+      "text": "compare",
+      "startMs": 26341,
+      "endMs": 26803
+    },
+    {
+      "text": "one",
+      "startMs": 26816,
+      "endMs": 27074
+    },
+    {
+      "text": "result",
+      "startMs": 27088,
+      "endMs": 27509
+    },
+    {
+      "text": "with",
+      "startMs": 27523,
+      "endMs": 27672
+    },
+    {
+      "text": "a",
+      "startMs": 27686,
+      "endMs": 27754
+    },
+    {
+      "text": "simpler",
+      "startMs": 27767,
+      "endMs": 28270
+    },
+    {
+      "text": "reference",
+      "startMs": 28284,
+      "endMs": 28814
+    },
+    {
+      "text": "and",
+      "startMs": 29031,
+      "endMs": 29221
+    },
+    {
+      "text": "refuse",
+      "startMs": 29235,
+      "endMs": 29792
+    },
+    {
+      "text": "to",
+      "startMs": 29805,
+      "endMs": 29900
+    },
+    {
+      "text": "scale",
+      "startMs": 29914,
+      "endMs": 30335
+    },
+    {
+      "text": "a",
+      "startMs": 30349,
+      "endMs": 30403
+    },
+    {
+      "text": "model",
+      "startMs": 30417,
+      "endMs": 30879
+    },
+    {
+      "text": "that",
+      "startMs": 30892,
+      "endMs": 31069
+    },
+    {
+      "text": "cannot",
+      "startMs": 31083,
+      "endMs": 31559
+    },
+    {
+      "text": "pass",
+      "startMs": 31572,
+      "endMs": 31925
+    },
+    {
+      "text": "a",
+      "startMs": 31939,
+      "endMs": 32007
+    },
+    {
+      "text": "tiny",
+      "startMs": 32020,
+      "endMs": 32482
+    },
+    {
+      "text": "controlled",
+      "startMs": 32496,
+      "endMs": 33012
+    },
+    {
+      "text": "test",
+      "startMs": 33039,
+      "endMs": 33569
+    }
+  ]
+}
