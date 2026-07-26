@@ -1036,10 +1036,10 @@
           <div>
             <h3>What is strong</h3>
             <ul>
-              <li>The Shadow DOM renderer preserves imported-page fidelity and isolates styles. <a class="source" href="../packages/editor/src/viewer/shadow-dom-viewer.tsx">LOCAL-01</a></li>
-              <li>The mutation engine already expresses useful block commands: insert, move, split, merge, convert, indent, and delete. <a class="source" href="../packages/editor/src/mutations/engine.ts">LOCAL-03</a></li>
-              <li>Docsmith proposals are explicitly accepted or rejected; user control is already a product value. <a class="source" href="../components/chat/chat-panel.tsx">LOCAL-05</a></li>
-              <li>The desktop app already includes a Codex adapter and streams externally authored file changes into the editor. <a class="source" href="../apps/desktop/src/main/agents/codex-adapter.ts">LOCAL-07</a> <a class="source" href="../apps/desktop/src/renderer/src/editor/editor-screen.tsx">LOCAL-09</a></li>
+              <li>The Shadow DOM renderer preserves imported-page fidelity and isolates styles. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/packages/editor/src/viewer/shadow-dom-viewer.tsx">LOCAL-01</a></li>
+              <li>The mutation engine already expresses useful block commands: insert, move, split, merge, convert, indent, and delete. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/packages/editor/src/mutations/engine.ts">LOCAL-03</a></li>
+              <li>Docsmith proposals are explicitly accepted or rejected; user control is already a product value. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/components/chat/chat-panel.tsx">LOCAL-05</a></li>
+              <li>The desktop app already includes a Codex adapter and streams externally authored file changes into the editor. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/apps/desktop/src/main/agents/codex-adapter.ts">LOCAL-07</a> <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/apps/desktop/src/renderer/src/editor/editor-screen.tsx">LOCAL-09</a></li>
             </ul>
           </div>
           <div>
@@ -1048,7 +1048,7 @@
               <li>A character edit lives in native contenteditable history, while a structural edit lives in a separate snapshot history.</li>
               <li>Shell edits can rebuild the Shadow DOM, so caret and selection must be captured and restored.</li>
               <li>Remote patches need active-region, recent-edit, selection, and IME guards to avoid overwriting local intent.</li>
-              <li>Formatting and focus depend on DOM selection timing and legacy browser commands; the existing editor-options investigation documents recurring failure modes. <a class="source" href="../plans/i-want-you-to-go-through-all-the-edit-options-in-the-tool-bb.html">LOCAL-11</a></li>
+              <li>Formatting and focus depend on DOM selection timing and legacy browser commands; the existing editor-options investigation documents recurring failure modes. <span class="source">LOCAL-11</span></li>
             </ul>
           </div>
         </div>
@@ -1234,7 +1234,7 @@
           </li>
         </ul>
 
-        <p>Docsmith’s existing accept/reject cards are the right control primitive, while the desktop Codex adapter is the right transport primitive. The missing layer is a common transaction protocol between them. Today, web proposals replace region HTML or insert blocks, while desktop agents can edit the backing HTML file. Both should converge on model commands. <a class="source" href="../lib/actions/chat.ts">LOCAL-06</a> <a class="source" href="../apps/desktop/src/main/agents/agent-manager.ts">LOCAL-08</a></p>
+        <p>Docsmith’s existing accept/reject cards are the right control primitive, while the desktop Codex adapter is the right transport primitive. The missing layer is a common transaction protocol between them. Today, web proposals replace region HTML or insert blocks, while desktop agents can edit the backing HTML file. Both should converge on model commands. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/lib/actions/chat.ts">LOCAL-06</a> <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/apps/desktop/src/main/agents/agent-manager.ts">LOCAL-08</a></p>
       </section>
 
       <section id="architecture">
@@ -1426,7 +1426,7 @@
           <li>Current HTML Docs evidence: parser, viewer, mutation engine, document viewer, Docsmith, desktop agent adapters, and prior editor investigation are linked inline.</li>
           <li>Paper evidence: <a href="https://paper.design/">product positioning</a>, <a href="https://paper.design/pricing">pricing</a>, <a href="https://paper.design/docs/mcp">MCP</a>, <a href="https://paper.design/docs/tokens">tokens</a>, <a href="https://paper.design/docs/support">support</a>, <a href="https://paper.design/build-log">build log</a>, and official essays.</li>
           <li>Architecture evidence: <a href="https://prosemirror.net/docs/guide/">ProseMirror Guide</a>, <a href="https://docs.yjs.dev/">Yjs Documentation</a>, and <a href="https://github.com/facebook/lexical">Lexical</a>.</li>
-          <li>Full source ledger with hashes and locators: <a href="2026-07-25-editing-first-product-direction.sources.json">source manifest</a>.</li>
+          <li>Full source ledger with hashes and locators: <a href="https://github.com/raunaqbn/html-docs/blob/8b507c19026c18fde2858ed24136ae09c2327aab/audits/2026-07-25-editing-first-product-direction.sources.json">source manifest</a>.</li>
         </ol>
       </aside>
     </main>
