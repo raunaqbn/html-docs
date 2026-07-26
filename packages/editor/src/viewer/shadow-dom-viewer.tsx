@@ -999,8 +999,13 @@ export function ShadowDomViewer({
 
       shadowContent =
         `<script data-html-docs-shim="true">(function(){
-  if(document.__shadowShimApplied__)return;
-  document.__shadowShimApplied__=true;
+  // The prototype patch is global, but its callback queue belongs to the
+  // CURRENT shadow-tree render. React StrictMode and edit/view toggles rebuild
+  // this tree without reloading the page. Reusing the previous render's
+  // already-fired queue leaves every new DOMContentLoaded initializer inert.
+  var state=document.__shadowShimState__||(document.__shadowShimState__={pending:[],fired:false});
+  state.pending=[];
+  state.fired=false;
   // Resolve the shadow root AT CALL TIME, never capture it. The shim runs
   // once per document (prototype patches must not stack), but the viewer
   // mounts several times — StrictMode's throwaway mount, remounts, client
@@ -1009,6 +1014,8 @@ export function ShadowDomViewer({
   // mutate a detached DOM while the visible tree stays inert.
   var srf=function(){return document.__currentShadowRoot__;};
   if(!srf())return;
+  if(document.__shadowShimApplied__)return;
+  document.__shadowShimApplied__=true;
   var dp=Document.prototype,wp=Window.prototype;
   var _gbi=dp.getElementById,_qs=dp.querySelector,_qsa=dp.querySelectorAll,_dael=dp.addEventListener,_wael=wp.addEventListener;
   // Shadow-root-aware DOM queries
@@ -1017,9 +1024,8 @@ export function ShadowDomViewer({
   dp.querySelectorAll=function(s){try{var sr=srf();var r=sr&&sr.querySelectorAll(s);return (r&&r.length)?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
   // Collect DOMContentLoaded/load callbacks — fire them only after external
   // scripts have loaded (see __fireShadowDCL__ below).
-  var pending=[];
-  dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_dael.call(this,type,fn,opts);};
-  wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')pending.push(fn);return;}_wael.call(this,type,fn,opts);};
+  dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')document.__shadowShimState__.pending.push(fn);return;}_dael.call(this,type,fn,opts);};
+  wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')document.__shadowShimState__.pending.push(fn);return;}_wael.call(this,type,fn,opts);};
   // Called by host once every external CDN script has loaded.
   // Order matters: fire the deferred callbacks BEFORE restoring native
   // Document.prototype methods. Callbacks call getElementById/querySelector
@@ -1028,10 +1034,10 @@ export function ShadowDomViewer({
   // Leave the prototype patches in place permanently for this document.
   // They're harmless once init is done (queries fall through to native)
   // and they protect lazy callbacks (setTimeout, requestAnimationFrame).
-  var fired=false;
   window.__fireShadowDCL__=function(){
-    if(fired)return;fired=true;
-    var cbs=pending.slice();pending=[];
+    var current=document.__shadowShimState__;
+    if(!current||current.fired)return;current.fired=true;
+    var cbs=current.pending.slice();current.pending=[];
     cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
   };
 })()</script>` + shadowContent
