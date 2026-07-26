@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Files, Plus, Pencil, Trash2, Check, X } from 'lucide-react'
+import { FileText, Plus, Pencil, Trash2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   getDocumentTabs,
@@ -86,56 +86,37 @@ export function DocumentTabsRail({
     [documentId, router, refresh],
   )
 
-  // Single-page document — no rail.
-  if (tabs.length <= 1 && !canEdit) return null
-  if (tabs.length <= 1) {
-    // Still offer an "add tab" affordance so a single doc can become tabbed.
-    return (
-      <div className="shrink-0 border-b border-border">
-        <div className="flex items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <Files className="size-3.5" />
-            Tabs
-          </span>
-          <button
-            onClick={handleAdd}
-            disabled={busy}
-            className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
-            title="Add a tab"
-            aria-label="Add a tab"
-          >
-            <Plus className="size-3.5" />
-          </button>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="shrink-0 border-b border-border">
-      <div className="flex items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <Files className="size-3.5" />
-          Tabs
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center justify-between px-3 pb-1 pt-2">
+        <span className="text-[11px] font-medium text-muted-foreground">
+          {tabs.length === 0
+            ? 'Pages'
+            : tabs.length === 1
+              ? '1 page'
+              : `${tabs.length} pages`}
         </span>
-        {canEdit && (
-          <button
-            onClick={handleAdd}
-            disabled={busy}
-            className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
-            title="Add a tab"
-            aria-label="Add a tab"
-          >
-            <Plus className="size-3.5" />
-          </button>
-        )}
       </div>
-      <ul className="max-h-48 overflow-y-auto pb-1.5">
+
+      <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 py-1">
         {tabs.map((tab) => {
           const isActive = tab.id === documentId
           const isEditing = editingId === tab.id
           return (
-            <li key={tab.id} className="group flex items-center">
+            <li
+              key={tab.id}
+              className={`group relative flex min-h-9 items-center rounded-lg transition-colors ${
+                isActive
+                  ? 'bg-accent-soft text-foreground'
+                  : 'text-sidebar-foreground hover:bg-sidebar-accent'
+              }`}
+            >
+              {isActive && (
+                <span
+                  className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-foreground"
+                  aria-hidden="true"
+                />
+              )}
               {isEditing ? (
                 <div className="flex w-full items-center gap-1 px-2 py-1">
                   <input
@@ -146,18 +127,18 @@ export function DocumentTabsRail({
                       if (e.key === 'Enter') void handleRename(tab.id)
                       if (e.key === 'Escape') setEditingId(null)
                     }}
-                    className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-sm outline-none focus:border-accent"
+                    className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm outline-none focus:border-foreground/30 focus:ring-2 focus:ring-ring/20"
                   />
                   <button
                     onClick={() => void handleRename(tab.id)}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground"
                     aria-label="Save tab name"
                   >
                     <Check className="size-3.5" />
                   </button>
                   <button
                     onClick={() => setEditingId(null)}
-                    className="rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground"
                     aria-label="Cancel rename"
                   >
                     <X className="size-3.5" />
@@ -170,31 +151,37 @@ export function DocumentTabsRail({
                       if (!isActive) router.push(`/documents/${tab.id}`)
                     }}
                     title={tab.title}
-                    className={`min-w-0 flex-1 truncate py-1.5 pl-3 pr-2 text-left text-sm transition-colors hover:bg-secondary ${
-                      isActive ? 'bg-accent-soft font-medium text-accent' : 'text-foreground'
-                    }`}
+                    aria-current={isActive ? 'page' : undefined}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-3 pr-2 text-left text-sm"
                   >
-                    {tab.title}
+                    <FileText
+                      className={`size-4 shrink-0 ${
+                        isActive ? 'text-foreground' : 'text-muted-foreground'
+                      }`}
+                    />
+                    <span className={`truncate ${isActive ? 'font-medium' : ''}`}>
+                      {tab.title || 'Untitled'}
+                    </span>
                   </button>
                   {canEdit && (
-                    <div className="flex shrink-0 items-center pr-2 opacity-0 transition-opacity group-hover:opacity-100">
+                    <div className="mr-1 flex shrink-0 items-center rounded-md bg-inherit opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                       <button
                         onClick={() => {
                           setDraftTitle(tab.title)
                           setEditingId(tab.id)
                         }}
-                        className="rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                        className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-card hover:text-foreground"
                         aria-label="Rename tab"
                       >
-                        <Pencil className="size-3" />
+                        <Pencil className="size-3.5" />
                       </button>
                       {!tab.isRoot && (
                         <button
                           onClick={() => void handleDelete(tab)}
-                          className="rounded p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           aria-label="Delete tab"
                         >
-                          <Trash2 className="size-3" />
+                          <Trash2 className="size-3.5" />
                         </button>
                       )}
                     </div>
@@ -205,6 +192,23 @@ export function DocumentTabsRail({
           )
         })}
       </ul>
+
+      {canEdit && (
+        <div className="shrink-0 p-2">
+          <button
+            onClick={handleAdd}
+            disabled={busy}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground disabled:cursor-wait disabled:opacity-50"
+            title="Add a page"
+            aria-label="Add a page"
+          >
+            <span className="grid size-5 place-items-center rounded-md border border-sidebar-border bg-card">
+              <Plus className="size-3.5" />
+            </span>
+            {busy ? 'Creating page…' : 'New page'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

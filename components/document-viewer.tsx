@@ -5399,7 +5399,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             headings / tabs). */}
         {leftPaneOpen && document.type !== 'pdf' && (
           <aside
-            className="z-20 flex w-64 shrink-0 flex-col border-r bg-card absolute inset-y-0 left-0 sm:relative sm:inset-auto"
+            className="z-20 flex w-72 shrink-0 flex-col border-r bg-sidebar absolute inset-y-0 left-0 shadow-xl sm:relative sm:inset-auto sm:shadow-none"
             style={{ borderColor: 'var(--border)' }}
           >
             <LeftPane
