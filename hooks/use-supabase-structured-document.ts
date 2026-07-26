@@ -6,6 +6,7 @@ import { prosemirrorJSONToYDoc } from 'y-prosemirror'
 import { structuredSchema } from '@html-docs/editor/structured/schema'
 import type { StructuredDocumentProjection } from '@html-docs/editor/structured/types'
 import { createClient } from '@/lib/supabase/client'
+import { yjsUpdateChangesDocument } from '@/lib/yjs-update-novelty'
 
 const REMOTE_UPDATE_ORIGIN = Symbol('supabase-structured-remote')
 const SAVE_DEBOUNCE_MS = 180
@@ -49,6 +50,12 @@ function initialYDoc(projection: StructuredDocumentProjection): Y.Doc {
     projection.content,
     'default',
   )
+}
+
+function applyRemoteUpdate(ydoc: Y.Doc, update: Uint8Array): boolean {
+  if (!yjsUpdateChangesDocument(ydoc, update)) return false
+  Y.applyUpdate(ydoc, update, REMOTE_UPDATE_ORIGIN)
+  return true
 }
 
 export function useSupabaseStructuredDocument(options: {
@@ -100,11 +107,7 @@ export function useSupabaseStructuredDocument(options: {
         editable?: boolean
       }
       if (payload.update) {
-        Y.applyUpdate(
-          ydoc,
-          base64ToBytes(payload.update),
-          REMOTE_UPDATE_ORIGIN,
-        )
+        applyRemoteUpdate(ydoc, base64ToBytes(payload.update))
       }
       const canEdit = Boolean(payload.editable) && options.editable
       serverEditableRef.current = canEdit
@@ -187,11 +190,7 @@ export function useSupabaseStructuredDocument(options: {
           const payload = message.payload
           if (typeof payload?.update !== 'string') return
           try {
-            Y.applyUpdate(
-              ydoc,
-              base64ToBytes(payload.update),
-              REMOTE_UPDATE_ORIGIN,
-            )
+            applyRemoteUpdate(ydoc, base64ToBytes(payload.update))
           } catch {
             // The polling catch-up path repairs malformed/missed broadcasts.
           }
