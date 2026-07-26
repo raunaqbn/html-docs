@@ -1063,7 +1063,26 @@ export function ShadowDomViewer({
       for (const attr of Array.from(oldScript.attributes)) {
         newScript.setAttribute(attr.name, attr.value)
       }
-      if (oldScript.textContent) newScript.textContent = oldScript.textContent
+      if (oldScript.textContent) {
+        const type = oldScript.getAttribute('type')?.trim().toLowerCase()
+        const isClassicInlineScript =
+          !oldScript.hasAttribute('src') &&
+          !oldScript.hasAttribute('data-html-docs-shim') &&
+          (!type ||
+            type === 'text/javascript' ||
+            type === 'application/javascript')
+
+        // A shadow-tree rebuild re-executes inline scripts in the same page.
+        // Top-level `let` / `const` declarations live in the page's global
+        // lexical environment even after the old shadow tree is removed, so
+        // the second execution otherwise throws "Identifier has already been
+        // declared" before it can wire any controls. Give each render its own
+        // function scope. Explicit window globals and external libraries stay
+        // available, while module/data scripts retain their native semantics.
+        newScript.textContent = isClassicInlineScript
+          ? `(function(){\n${oldScript.textContent}\n}).call(window);`
+          : oldScript.textContent
+      }
 
       // Build a settled-on-load promise for every external script: the
       // sequential executor below awaits it so later scripts can rely on
