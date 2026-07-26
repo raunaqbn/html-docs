@@ -1,12 +1,20 @@
-// Canvas flavor for blank documents. 'notion' is the original cream
-// block canvas; 'gdoc' is the Google-Docs-style white paper sheet. The
-// flavor is stored as data-canvas="gdoc" on the doc's <article> shell
-// (absence = notion) — no DB column; see GDOC_CANVAS_OVERRIDES in
-// packages/editor/src/blocks/blank-doc-styles.ts.
+// Canvas flavor for blank documents. 'notion' is the original regions-based
+// cream block canvas; 'gdoc' opts into the structured Google-Docs-style
+// editor when structured creation is enabled. The legacy fallback still
+// stores data-canvas="gdoc" on its <article> shell.
 
 export type CanvasStyle = 'notion' | 'gdoc'
 
 export const CANVAS_STYLE_STORAGE_KEY = 'html-docs:last-canvas-style'
+
+export function blankDocumentEditorEngine(
+  style: CanvasStyle,
+  structuredCreationEnabled: boolean,
+): 'regions' | 'structured' {
+  return style === 'gdoc' && structuredCreationEnabled
+    ? 'structured'
+    : 'regions'
+}
 
 /** Last canvas style the user picked; defaults to 'notion'. */
 export function getLastCanvasStyle(): CanvasStyle {

@@ -21,7 +21,10 @@ import {
   type MutationEffects,
 } from '@html-docs/editor/mutations'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
-import type { CanvasStyle } from '@/lib/canvas-style'
+import {
+  blankDocumentEditorEngine,
+  type CanvasStyle,
+} from '@/lib/canvas-style'
 import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions, RefineQuestion, SharedDocument } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
@@ -1892,11 +1895,11 @@ export async function importDocument(
 }
 
 /**
- * Create a blank, Notion-style document.
+ * Create a blank document using the selected editing experience.
  *
- * Skips the import-pipeline (no precompile, no parseHtml) since the shell
- * we generate is already in canonical form. Inserts one empty <p> region
- * the user can immediately type into.
+ * Notion style deliberately stays on the original shell-and-regions engine.
+ * Docs style uses the structured Tiptap/Yjs engine when its creation flag is
+ * enabled, with the previous regions-based Docs canvas as a safe fallback.
  *
  * is_blank=true is the renderer-routing signal — DocumentViewer uses it
  * to default-route blank docs into ShadowDomViewer (where BlockControls
@@ -1920,7 +1923,11 @@ export async function createBlankDocument(
     throw new Error('Must be signed in to create a blank document')
   }
 
-  const useStructuredEngine = canCreateStructuredBlankDocument(user.id)
+  const editorEngine = blankDocumentEditorEngine(
+    canvasStyle,
+    canCreateStructuredBlankDocument(user.id),
+  )
+  const useStructuredEngine = editorEngine === 'structured'
   const title = customTitle?.trim() || 'Untitled'
 
   if (useStructuredEngine) {
@@ -1969,9 +1976,9 @@ export async function createBlankDocument(
   const regionKey = newRegionKey()
   // Wrap in <article data-blank-doc> so the viewer can detect blank-doc
   // shells visually (debug only — the authoritative signal is is_blank).
-  // The canvas flavor lives ONLY in this attribute (no DB column):
-  // data-canvas="gdoc" switches on the Google-Docs override layer in the
-  // combined blank-doc stylesheet; absence means Notion style.
+  // This is the legacy regions path. data-canvas="gdoc" is retained as the
+  // fallback when structured creation is disabled; normal Notion creation
+  // intentionally reaches this path without the attribute.
   // Single empty <p> region with the placeholder is what gets persisted;
   // when the user types, updateRegion() fills it in.
   const canvasAttr = canvasStyle === 'gdoc' ? ' data-canvas="gdoc"' : ''

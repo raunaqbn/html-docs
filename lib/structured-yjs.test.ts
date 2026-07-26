@@ -12,6 +12,18 @@ import {
 } from '@html-docs/editor/structured/schema'
 import { createInitialStructuredContent } from '@html-docs/editor/structured/types'
 import { yjsUpdateChangesDocument } from '@/lib/yjs-update-novelty'
+import { blankDocumentEditorEngine } from '@/lib/canvas-style'
+
+test('blank canvas choice preserves Notion regions and opts Docs into structured editing', () => {
+  assert.equal(blankDocumentEditorEngine('notion', true), 'regions')
+  assert.equal(blankDocumentEditorEngine('notion', false), 'regions')
+  assert.equal(blankDocumentEditorEngine('gdoc', true), 'structured')
+  assert.equal(
+    blankDocumentEditorEngine('gdoc', false),
+    'regions',
+    'Docs style keeps its legacy regions fallback when the pilot is disabled',
+  )
+})
 
 test('Supabase Yjs snapshots and append-only updates preserve structured content', () => {
   const initial = validateStructuredContent(createInitialStructuredContent())
