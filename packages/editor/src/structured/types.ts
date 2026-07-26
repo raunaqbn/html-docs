@@ -15,6 +15,9 @@ export interface StructuredDocumentTheme {
   contentWidth: number
 }
 
+export const STRUCTURED_PAGE_WIDTH = 816
+export const LEGACY_STRUCTURED_PAGE_WIDTH = 760
+
 export const DEFAULT_STRUCTURED_THEME: StructuredDocumentTheme = {
   pageBackground: '#f5f5f4',
   contentBackground: '#ffffff',
@@ -25,7 +28,25 @@ export const DEFAULT_STRUCTURED_THEME: StructuredDocumentTheme = {
     'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   headingFontFamily:
     'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-  contentWidth: 760,
+  contentWidth: STRUCTURED_PAGE_WIDTH,
+}
+
+/**
+ * Structured documents created during the first editor pilot used a narrow
+ * 760px page. Upgrade that legacy default to the Google Docs-sized page while
+ * preserving every explicitly wider/custom layout.
+ */
+export function normalizeStructuredTheme(
+  theme?: Partial<StructuredDocumentTheme> | null,
+): StructuredDocumentTheme {
+  const normalized = {
+    ...DEFAULT_STRUCTURED_THEME,
+    ...(theme || {}),
+  }
+  if (normalized.contentWidth === LEGACY_STRUCTURED_PAGE_WIDTH) {
+    normalized.contentWidth = STRUCTURED_PAGE_WIDTH
+  }
+  return normalized
 }
 
 export interface StructuredDocumentProjection {

@@ -59,6 +59,7 @@ import {
   refreshStructuredProjection,
 } from '@/lib/structured-documents'
 import { structuredDocumentToMarkdown } from '@html-docs/editor/structured/serializer'
+import { STRUCTURED_PAGE_WIDTH } from '@html-docs/editor/structured/types'
 import {
   hashSourceHtml,
   initializeRegionYjsDocument,
@@ -2023,7 +2024,10 @@ export async function createBlankDocument(
         admin,
         theme:
           canvasStyle === 'gdoc'
-            ? { pageBackground: '#f8f9fa', contentWidth: 816 }
+            ? {
+                pageBackground: '#f8f9fa',
+                contentWidth: STRUCTURED_PAGE_WIDTH,
+              }
             : undefined,
       })
     } catch (projectionError) {

@@ -14,6 +14,7 @@ import {
 import {
   createInitialStructuredContent,
   DEFAULT_STRUCTURED_THEME,
+  normalizeStructuredTheme,
   STRUCTURED_SCHEMA_VERSION,
   type StructuredDocumentProjection,
   type StructuredDocumentTheme,
@@ -150,10 +151,9 @@ function normalizeProjection(row: Record<string, unknown>): StructuredDocumentPr
     document_id: String(row.document_id),
     schema_version: Number(row.schema_version) || STRUCTURED_SCHEMA_VERSION,
     content,
-    theme: {
-      ...DEFAULT_STRUCTURED_THEME,
-      ...((row.theme || {}) as Partial<StructuredDocumentTheme>),
-    },
+    theme: normalizeStructuredTheme(
+      (row.theme || {}) as Partial<StructuredDocumentTheme>,
+    ),
     compiled_html: String(row.compiled_html || ''),
     plain_text: String(row.plain_text || ''),
     room_id: String(row.room_id),
@@ -207,7 +207,7 @@ export async function createInitialStructuredProjection(options: {
 }): Promise<StructuredDocumentProjection> {
   const admin = options.admin || createAdminClient()
   const content = validateStructuredContent(createInitialStructuredContent())
-  const theme = { ...DEFAULT_STRUCTURED_THEME, ...(options.theme || {}) }
+  const theme = normalizeStructuredTheme(options.theme)
   const now = new Date().toISOString()
   const ydoc = yDocFromContent(content)
   const yjsState = encodeYjsUpdate(Y.encodeStateAsUpdate(ydoc))
