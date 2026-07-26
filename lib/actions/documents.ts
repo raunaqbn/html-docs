@@ -2960,25 +2960,34 @@ export async function updateRegion(
   content: string,
   opts: { flush?: boolean } = {},
 ) {
-  const supabase = await createClient()
+  // RLS is not consistently enabled in every deployed environment. Reuse
+  // the explicit owner/admin gate from structural mutations so knowing a
+  // document id + region key is never enough to overwrite its content.
+  const loaded = await loadShellAsOwner(documentId)
+  if (!loaded.ok) throw new Error(loaded.error)
+  const { admin } = loaded
 
   // Strip comment-highlight marks before persisting — those are UI-only
   // annotations from the editor and shouldn't end up in the saved HTML.
   const cleanContent = stripCommentHighlights(content)
 
-  const { error } = await supabase
+  const { data: updated, error } = await admin
     .from('editable_regions')
     .update({ content: cleanContent, updated_at: new Date().toISOString() })
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
+    .select('region_key')
 
   if (error) {
     console.error('[v0] Update region error:', error)
     throw error
   }
+  if (!updated || updated.length !== 1) {
+    throw new Error('Region no longer exists. Refresh the document and retry.')
+  }
 
   if (opts.flush) {
-    await supabase
+    await admin
       .from('documents')
       .update({ updated_at: new Date().toISOString() })
       .eq('id', documentId)
@@ -4334,8 +4343,44 @@ async function saveShellAdmin(
 async function persistMutationEffects(
   admin: ReturnType<typeof createAdminClient>,
   documentId: string,
+  expectedHtml: string,
   effects: MutationEffects,
 ) {
+  // Preferred path: one PostgreSQL transaction with a compare-and-swap on
+  // documents.html_content. This prevents two structural edits from silently
+  // overwriting one another and guarantees the shell and region rows commit
+  // together. See scripts/sql/region_editor_reliability.sql.
+  const { data: applied, error: rpcError } = await admin.rpc(
+    'apply_region_mutation',
+    {
+      p_document_id: documentId,
+      p_expected_html: expectedHtml,
+      p_new_html: effects.newHtml,
+      p_update_regions: effects.updateRegions,
+      p_insert_regions: effects.insertRegions,
+      p_delete_region_keys: effects.deleteRegionKeys,
+    },
+  )
+  if (!rpcError) {
+    if (applied !== true) {
+      throw new Error(
+        'Document changed in another session. Refresh and retry this block action.',
+      )
+    }
+    return
+  }
+
+  // Rollout compatibility: an environment that has not applied the migration
+  // yet keeps working. Any real RPC/database error still fails closed.
+  const rpcUnavailable =
+    rpcError.code === 'PGRST202' ||
+    /apply_region_mutation/i.test(rpcError.message || '') &&
+      /schema cache|could not find|does not exist/i.test(rpcError.message || '')
+  if (!rpcUnavailable) throw rpcError
+  console.warn(
+    '[region-editor] atomic mutation RPC unavailable; apply scripts/sql/region_editor_reliability.sql',
+  )
+
   for (const [regionKey, content] of Object.entries(effects.updateRegions)) {
     const { error } = await admin
       .from('editable_regions')
@@ -4395,7 +4440,7 @@ export async function duplicateRegion(
     const result = applyStructuralOp(html, { kind: 'duplicate', regionKey, sourceContent })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4439,7 +4484,7 @@ export async function insertEmptyRegion(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4486,7 +4531,7 @@ export async function insertBlockAfter(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4543,7 +4588,7 @@ export async function commitSlashInsertAfter(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4592,7 +4637,7 @@ export async function upgradeRegionToDivWrapper(
 
     // Note: this action has never busted the document cache (the Refine
     // flow that calls it refetches explicitly), so don't start here.
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     return { ok: true, newHtml: result.newHtml }
   } catch (e) {
     console.error('[upgradeRegionToDivWrapper]', e)
@@ -4623,13 +4668,47 @@ export async function setRegionStyle(
     const el = $(`[data-editable-region="${regionKey}"]`).first()
     if (!el.length) return { ok: false, error: 'Region not found' }
 
+    const validatedPatch: Record<string, string | null> = {}
+    for (const [rawKey, rawValue] of Object.entries(patch)) {
+      const key = rawKey.trim().toLowerCase()
+      if (
+        ![
+          'text-align',
+          'margin-left',
+          'line-height',
+          'color',
+          'background-color',
+        ].includes(key)
+      ) {
+        return { ok: false, error: `Unsupported block style: ${key}` }
+      }
+      if (rawValue === null || rawValue === '') {
+        validatedPatch[key] = null
+        continue
+      }
+      const value = rawValue.trim().toLowerCase()
+      const valid =
+        (key === 'text-align' &&
+          ['left', 'center', 'right', 'justify'].includes(value)) ||
+        (key === 'margin-left' &&
+          /^(?:0|[1-9]\d{0,2}|400)px$/.test(value) &&
+          Number.parseInt(value, 10) <= 400) ||
+        (key === 'line-height' &&
+          ['1', '1.15', '1.5', '2'].includes(value)) ||
+        ((key === 'color' || key === 'background-color') &&
+          (/^#[0-9a-f]{6}$/.test(value) ||
+            ['transparent', 'inherit'].includes(value)))
+      if (!valid) return { ok: false, error: `Invalid value for ${key}.` }
+      validatedPatch[key] = value
+    }
+
     // Parse → merge → serialize the inline style.
     const style: Record<string, string> = {}
     for (const decl of (el.attr('style') || '').split(';')) {
       const i = decl.indexOf(':')
       if (i > 0) style[decl.slice(0, i).trim().toLowerCase()] = decl.slice(i + 1).trim()
     }
-    for (const [k, v] of Object.entries(patch)) {
+    for (const [k, v] of Object.entries(validatedPatch)) {
       const key = k.trim().toLowerCase()
       if (v === null || v === '') delete style[key]
       else style[key] = v
@@ -4641,16 +4720,84 @@ export async function setRegionStyle(
     else el.removeAttr('style')
 
     const newHtml = $.html()
-    const { error } = await admin
-      .from('documents')
-      .update({ html_content: newHtml, updated_at: new Date().toISOString() })
-      .eq('id', documentId)
-    if (error) return { ok: false, error: error.message }
+    const effects: MutationEffects = {
+      ok: true,
+      newHtml,
+      shellChanged: newHtml !== html,
+      updateRegions: {},
+      insertRegions: {},
+      deleteRegionKeys: [],
+    }
+    await persistMutationEffects(admin, documentId, html, effects)
     await bustDocumentCache(documentId)
     return { ok: true, newHtml }
   } catch (error) {
     console.error('[v0] setRegionStyle error:', error)
     return { ok: false, error: (error as Error).message ?? 'Set style failed' }
+  }
+}
+
+export async function updateNotionPageSettings(
+  documentId: string,
+  patch: Partial<{
+    font: 'default' | 'serif' | 'mono'
+    smallText: boolean
+    fullWidth: boolean
+    locked: boolean
+  }>,
+): Promise<{ ok: true; newHtml: string } | { ok: false; error: string }> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+    const $ = cheerio.load(html, undefined, false)
+    const article = $('article[data-blank-doc]').not('[data-canvas]').first()
+    if (!article.length) {
+      return {
+        ok: false,
+        error: 'Page settings are only available for Notion-style documents.',
+      }
+    }
+
+    if (patch.font !== undefined) {
+      if (!['default', 'serif', 'mono'].includes(patch.font)) {
+        return { ok: false, error: 'Unsupported page font.' }
+      }
+      if (patch.font === 'default') article.removeAttr('data-notion-font')
+      else article.attr('data-notion-font', patch.font)
+    }
+    const booleanAttrs: Array<[keyof typeof patch, string]> = [
+      ['smallText', 'data-small-text'],
+      ['fullWidth', 'data-full-width'],
+      ['locked', 'data-page-locked'],
+    ]
+    for (const [key, attr] of booleanAttrs) {
+      if (patch[key] === undefined) continue
+      if (patch[key]) article.attr(attr, 'true')
+      else article.removeAttr(attr)
+    }
+
+    const newHtml = $.html()
+    const effects: MutationEffects = {
+      ok: true,
+      newHtml,
+      shellChanged: newHtml !== html,
+      updateRegions: {},
+      insertRegions: {},
+      deleteRegionKeys: [],
+    }
+    await persistMutationEffects(admin, documentId, html, effects)
+    await bustDocumentCache(documentId)
+    return { ok: true, newHtml }
+  } catch (error) {
+    console.error('[updateNotionPageSettings]', error)
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Could not update page settings.',
+    }
   }
 }
 
@@ -4686,7 +4833,7 @@ export async function convertRegionType(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4702,6 +4849,47 @@ export async function convertRegionType(
   } catch (error) {
     console.error('[v0] convertRegionType error:', error)
     return { ok: false, error: (error as Error).message ?? 'Convert failed' }
+  }
+}
+
+export async function commitMarkdownTransform(
+  documentId: string,
+  regionKey: string,
+  blockTypeId: BlockTypeId,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+    const result = applyStructuralOp(html, {
+      kind: 'convertType',
+      regionKey,
+      blockTypeId,
+      sourceContent: '',
+    })
+    if (!result.ok) return result
+    // The opening marker is content, not decoration. Remove it in the same
+    // transaction as the shell conversion so reloads cannot resurrect it.
+    if (!(regionKey in result.updateRegions)) {
+      result.updateRegions[regionKey] = ''
+    }
+    await persistMutationEffects(admin, documentId, html, result)
+    await bustDocumentCache(documentId)
+    return {
+      ok: true,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
+      mediaRegionKey: result.mediaRegionKey,
+      mediaRegionContent: result.mediaRegionContent,
+    }
+  } catch (error) {
+    console.error('[commitMarkdownTransform]', error)
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : 'Markdown transform failed',
+    }
   }
 }
 
@@ -4728,7 +4916,7 @@ export async function updateHtmlBlock(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4762,7 +4950,7 @@ export async function moveRegion(
     const result = applyStructuralOp(html, { kind: 'move', regionKey, direction })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return { ok: true, newHtml: result.newHtml }
   } catch (error) {
@@ -4801,7 +4989,7 @@ export async function moveRegionToSibling(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return { ok: true, newHtml: result.newHtml }
   } catch (error) {
@@ -4840,7 +5028,7 @@ export async function splitRegion(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4891,7 +5079,7 @@ export async function commitSplitRegion(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4902,6 +5090,41 @@ export async function commitSplitRegion(
   } catch (error) {
     console.error('[v0] commitSplitRegion error:', error)
     return { ok: false, error: (error as Error).message ?? 'Split failed' }
+  }
+}
+
+export async function commitExitCodeOnEnter(
+  documentId: string,
+  regionKey: string,
+  newKey: string,
+  trimmedContent: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+    const result = applyStructuralOp(html, {
+      kind: 'insertEmpty',
+      afterRegionKey: regionKey,
+      tagName: 'p',
+      clientKey: newKey,
+    })
+    if (!result.ok) return result
+    result.updateRegions[regionKey] = stripCommentHighlights(trimmedContent)
+    await persistMutationEffects(admin, documentId, html, result)
+    await bustDocumentCache(documentId)
+    return {
+      ok: true,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
+    }
+  } catch (error) {
+    console.error('[commitExitCodeOnEnter]', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Code exit failed',
+    }
   }
 }
 
@@ -4949,7 +5172,7 @@ export async function mergeRegionWithPrevious(
     })
     if (!result.ok) return result
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return {
       ok: true,
@@ -4960,6 +5183,42 @@ export async function mergeRegionWithPrevious(
   } catch (error) {
     console.error('[v0] mergeRegionWithPrevious error:', error)
     return { ok: false, error: (error as Error).message ?? 'Merge failed' }
+  }
+}
+
+export async function commitMergeRegionWithPrevious(
+  documentId: string,
+  regionKey: string,
+  prevKey: string,
+  prevContent: string,
+  myContent: string,
+): Promise<RegionMutationResult & { caretOffset?: number; mergedIntoKey?: string }> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+    const result = applyStructuralOp(html, {
+      kind: 'mergePrevious',
+      regionKey,
+      prevKey,
+      prevContent: stripCommentHighlights(prevContent),
+      myContent: stripCommentHighlights(myContent),
+    })
+    if (!result.ok) return result
+    await persistMutationEffects(admin, documentId, html, result)
+    await bustDocumentCache(documentId)
+    return {
+      ok: true,
+      newHtml: result.newHtml,
+      mergedIntoKey: result.mergedIntoKey,
+      caretOffset: result.caretOffset,
+    }
+  } catch (error) {
+    console.error('[commitMergeRegionWithPrevious]', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Merge failed',
+    }
   }
 }
 
@@ -5010,12 +5269,41 @@ export async function setRegionIndent(
       return { ok: true, newHtml: result.newHtml }
     }
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return { ok: true, newHtml: result.newHtml }
   } catch (error) {
     console.error('[v0] setRegionIndent error:', error)
     return { ok: false, error: (error as Error).message ?? 'Indent failed' }
+  }
+}
+
+export async function setRegionIndentLevel(
+  documentId: string,
+  regionKey: string,
+  level: number,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+    const result = applyStructuralOp(html, {
+      kind: 'setIndentLevel',
+      regionKey,
+      level,
+    })
+    if (!result.ok) return result
+    if (result.shellChanged) {
+      await persistMutationEffects(admin, documentId, html, result)
+      await bustDocumentCache(documentId)
+    }
+    return { ok: true, newHtml: result.newHtml }
+  } catch (error) {
+    console.error('[setRegionIndentLevel]', error)
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Indent failed',
+    }
   }
 }
 
@@ -5039,7 +5327,7 @@ export async function deleteRegion(
       )
     }
 
-    await persistMutationEffects(admin, documentId, result)
+    await persistMutationEffects(admin, documentId, html, result)
     await bustDocumentCache(documentId)
     return { ok: true, newHtml: result.newHtml }
   } catch (error) {
@@ -5066,7 +5354,39 @@ export async function restoreDocumentSnapshot(
   try {
     const loaded = await loadShellAsOwner(documentId)
     if (!loaded.ok) return loaded
-    const { admin } = loaded
+    const { admin, html: expectedHtml } = loaded
+
+    const snapshot = Object.fromEntries(
+      regions.map((region) => [region.region_key, region.content]),
+    )
+    const { data: restored, error: rpcError } = await admin.rpc(
+      'restore_region_snapshot',
+      {
+        p_document_id: documentId,
+        p_expected_html: expectedHtml,
+        p_new_html: htmlContent,
+        p_regions: snapshot,
+      },
+    )
+    if (!rpcError) {
+      if (restored !== true) {
+        return {
+          ok: false,
+          error:
+            'Document changed in another session. Refresh before undoing this block action.',
+        }
+      }
+      await bustDocumentCache(documentId)
+      return { ok: true }
+    }
+    const rpcUnavailable =
+      rpcError.code === 'PGRST202' ||
+      /restore_region_snapshot/i.test(rpcError.message || '') &&
+        /schema cache|could not find|does not exist/i.test(rpcError.message || '')
+    if (!rpcUnavailable) throw rpcError
+    console.warn(
+      '[region-editor] atomic snapshot RPC unavailable; apply scripts/sql/region_editor_reliability.sql',
+    )
 
     // Save shell HTML
     await saveShellAdmin(admin, documentId, htmlContent)

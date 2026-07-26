@@ -14,6 +14,8 @@
     "./runtime/linkify": "./src/runtime/linkify.ts",
     "./runtime/image-resize": "./src/runtime/image-resize.ts",
     "./runtime/clipboard-sanitize": "./src/runtime/clipboard-sanitize.ts",
+    "./runtime/region-save-queue": "./src/runtime/region-save-queue.ts",
+    "./runtime/markdown-shortcuts": "./src/runtime/markdown-shortcuts.ts",
     "./export/markdown": "./src/export/markdown.ts",
     "./model/types": "./src/model/types.ts",
     "./model/comment-shape": "./src/model/comment-shape.ts",

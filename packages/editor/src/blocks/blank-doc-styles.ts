@@ -53,6 +53,35 @@ article[data-blank-doc] {
   cursor: text;
 }
 
+/* Page-level typography and width controls mirror Notion's page menu.
+   The attributes live in the persisted shell, so collaborators and
+   exports render the same page instead of relying on client-only state. */
+article[data-blank-doc][data-notion-font="serif"] {
+  font-family: var(--font-source-serif), 'Source Serif 4', Georgia, serif;
+}
+article[data-blank-doc][data-notion-font="serif"] h1,
+article[data-blank-doc][data-notion-font="serif"] h2,
+article[data-blank-doc][data-notion-font="serif"] h3 {
+  font-family: inherit;
+}
+article[data-blank-doc][data-notion-font="mono"] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+article[data-blank-doc][data-notion-font="mono"] h1,
+article[data-blank-doc][data-notion-font="mono"] h2,
+article[data-blank-doc][data-notion-font="mono"] h3 {
+  font-family: inherit;
+}
+article[data-blank-doc][data-small-text="true"] {
+  font-size: 14px;
+}
+article[data-blank-doc][data-full-width="true"] {
+  max-width: none;
+  padding-left: clamp(24px, 6vw, 96px);
+  padding-right: clamp(24px, 6vw, 96px);
+}
+
 @media (max-width: 640px) {
   article[data-blank-doc] {
     padding: 32px 20px 120px;

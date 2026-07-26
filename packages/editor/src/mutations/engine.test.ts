@@ -421,6 +421,37 @@ test('mergePrevious: stale prevKey is rejected', () => {
   assert.ok(!r.ok)
 })
 
+test('mergePrevious: caret offset counts visible text, not HTML markup', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'mergePrevious',
+      regionKey: 'region-bbbb2222',
+      prevKey: 'region-aaaa1111',
+      prevContent: '<strong>Hello</strong> ',
+      myContent: 'world',
+    }),
+  )
+  assert.equal(r.caretOffset, 'Hello '.length)
+})
+
+test('mergePrevious: crosses a list boundary and removes an empty list', () => {
+  const html =
+    '<html><body><p data-editable-region="region-bbbb2222">{{region-bbbb2222}}</p><ul><li data-editable-region="region-cccc3333">{{region-cccc3333}}</li></ul></body></html>'
+  const r = expectOk(
+    applyStructuralOp(html, {
+      kind: 'mergePrevious',
+      regionKey: 'region-cccc3333',
+      prevKey: 'region-bbbb2222',
+      prevContent: 'above',
+      myContent: 'list item',
+    }),
+  )
+  assert.doesNotMatch(r.newHtml, /<ul>/)
+  assert.deepEqual(r.updateRegions, {
+    'region-bbbb2222': 'abovelist item',
+  })
+})
+
 test('indent: li indents up to the cap, then no-ops; out removes the attr at 0', () => {
   let html = SHELL
   for (let i = 1; i <= 3; i++) {
@@ -434,6 +465,25 @@ test('indent: li indents up to the cap, then no-ops; out removes the attr at 0',
 
   const out = expectOk(applyStructuralOp(html, { kind: 'indent', regionKey: 'region-cccc3333', direction: 'out' }))
   assert.ok(out.newHtml.includes('data-indent="2"'))
+})
+
+test('setIndentLevel: persists the final absolute level in one mutation', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'setIndentLevel',
+      regionKey: 'region-cccc3333',
+      level: 3,
+    }),
+  )
+  assert.match(r.newHtml, /data-indent="3"/)
+  const reset = expectOk(
+    applyStructuralOp(r.newHtml, {
+      kind: 'setIndentLevel',
+      regionKey: 'region-cccc3333',
+      level: 0,
+    }),
+  )
+  assert.doesNotMatch(reset.newHtml, /data-indent=/)
 })
 
 test('split: indented list items inherit their indent level', () => {

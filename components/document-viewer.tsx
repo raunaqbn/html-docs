@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -53,8 +53,12 @@ import {
   beautifyDocument,
   commitSlashInsertAfter,
   commitSplitRegion,
+  commitMergeRegionWithPrevious,
+  commitMarkdownTransform,
+  commitExitCodeOnEnter,
   convertRegionType,
   setRegionStyle,
+  updateNotionPageSettings,
   deleteDocumentAuthorized,
   deleteRegion,
   duplicateRegion,
@@ -67,7 +71,7 @@ import {
   recordSharedDocument,
   redetectRegions,
   restoreDocumentSnapshot,
-  setRegionIndent,
+  setRegionIndentLevel,
   splitRegion,
   touchDocumentTimestamp,
   updateDocumentTitle,
@@ -102,9 +106,16 @@ import {
 } from '@/components/ui/drawer'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ShareDialog } from '@/components/share-dialog'
@@ -141,6 +152,7 @@ import {
 // self-echo. Re-import when adding back collaborative features.
 // import { useBroadcastEvent, useEventListener } from '@/liveblocks.config'
 import type { DocumentWithRegions } from '@/lib/types'
+import type { RegionSaveStatus } from '@html-docs/editor/runtime/region-save-queue'
 import {
   Popover,
   PopoverContent,
@@ -342,12 +354,43 @@ function regionSibling(
   return (sib as HTMLElement | null) ?? null
 }
 
+type NotionPageFont = 'default' | 'serif' | 'mono'
+type NotionPageSettings = {
+  font: NotionPageFont
+  smallText: boolean
+  fullWidth: boolean
+  locked: boolean
+}
+
+function readNotionPageSettings(html: string): NotionPageSettings {
+  const article =
+    html.match(/<article\b[^>]*\bdata-blank-doc(?:=(?:"true"|'true'|true))?[^>]*>/i)?.[0] ??
+    ''
+  const font = article.match(
+    /\bdata-notion-font\s*=\s*["'](default|serif|mono)["']/i,
+  )?.[1]
+  return {
+    font: font === 'serif' || font === 'mono' ? font : 'default',
+    smallText: /\bdata-small-text\s*=\s*["']true["']/i.test(article),
+    fullWidth: /\bdata-full-width\s*=\s*["']true["']/i.test(article),
+    locked: /\bdata-page-locked\s*=\s*["']true["']/i.test(article),
+  }
+}
+
 function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
   const isStructured = document.editor_engine === 'structured'
+  const notionPageSettings = useMemo(
+    () => readNotionPageSettings(document.html_content),
+    [document.html_content],
+  )
+  const isNotionStyle =
+    !isStructured &&
+    Boolean(document.is_blank) &&
+    !/\bdata-canvas\s*=\s*["']gdoc["']/i.test(document.html_content)
   const reportedStructuredClientFailures = useRef(new Set<string>())
 
   useEffect(() => {
@@ -527,6 +570,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const titleRef = useRef<EditableTitleHandle>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
   const structuredEditorRef = useRef<StructuredDocumentEditorHandle>(null)
+  const regionSaveControllerRef = useRef<{
+    flush: () => Promise<void>
+    retry: () => void
+    discard: (regionKeys: string[]) => void
+  } | null>(null)
+  const [regionSaveStatus, setRegionSaveStatus] = useState<RegionSaveStatus>({
+    state: 'saved',
+    pendingCount: 0,
+    savingRegionKeys: [],
+    failedRegionKeys: [],
+  })
   const blankAutofocusDoneRef = useRef(false)
   // Auto-versioning: true once the doc has been edited since the last
   // captured version, cleared after a successful capture. The timer holds
@@ -661,7 +715,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   // Derived read-only flag — true when the user shouldn't be able to
   // edit content (shared viewer, reviewing, or view-mode).
-  const readOnly = isShared || isReviewing || !isEditing
+  const notionPageLocked =
+    isNotionStyle && notionPageSettings.locked
+  const readOnly = isShared || isReviewing || !isEditing || notionPageLocked
 
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const isMobile = useIsMobile()
@@ -829,7 +885,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // consumed by a useLayoutEffect that runs AFTER ShadowDomViewer's
   // child effects have rebuilt the DOM. Replaces the prior setTimeout
   // retry loop (up to 8 × 30ms = 240ms of dead time on every Enter).
-  const pendingFocusRef = useRef<{ key: string; caret: 'start' | 'end' } | null>(null)
+  const pendingFocusRef = useRef<{
+    key: string
+    caret: 'start' | 'end' | number
+  } | null>(null)
 
   // Orphan-placeholder reconciliation. ShadowDomViewer fires
   // onOrphanPlaceholder when it sees a {{region-...}} in the shell with
@@ -1401,6 +1460,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     broadcastChange(regionKey, newContent)
   }, [isShared, isEditing, broadcastChange, captureAutoVersion])
 
+  const handleDraftRecovery = useCallback(
+    ({ recovered, conflicted }: { recovered: number; conflicted: number }) => {
+      if (recovered === 0) return
+      if (conflicted > 0) {
+        toast.warning(
+          `Recovered ${recovered} local draft${recovered === 1 ? '' : 's'}. ${conflicted} also changed elsewhere; your local text is preserved while changes resync.`,
+        )
+        return
+      }
+      toast.success(
+        `Recovered ${recovered} unsaved draft${recovered === 1 ? '' : 's'} from this device.`,
+      )
+    },
+    [],
+  )
+
   // Same content-replace as handleRegionChange, but for discrete,
   // non-typed region edits (Docsmith inline edit, Refine apply, the
   // Cmd+Enter todo toggle) instead of character-by-character typing.
@@ -1925,7 +2000,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Where to land the caret in the focused region. Defaults to 'end'
       // (correct for inserts / new empty blocks). A mid-sentence split wants
       // 'start' so the caret sits before the tail text, not after it.
-      focusCaret: 'start' | 'end' = 'end',
+      focusCaret: 'start' | 'end' | number = 'end',
       // skipUndoPush: used ONLY by handleStructuralUndo/handleStructuralRedo
       // themselves, which apply a popped snapshot via this same optimistic
       // path — pushing there would re-record the state undo/redo is moving
@@ -2010,7 +2085,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             .then(() => {
               setCommentRefreshKey((k) => k + 1)
               if (typeof window !== 'undefined') {
-                ;(window as Record<string, unknown>).__html_docs_last_comment_refresh = Date.now()
+                ;(window as unknown as Record<string, unknown>).__html_docs_last_comment_refresh =
+                  Date.now()
               }
             })
             .catch((e) =>
@@ -2079,11 +2155,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         ? (el.querySelector('span') ?? el)
         : el
     range.selectNodeContents(editable)
-    // collapse(true) → caret at START (split tail); collapse(false) → END.
-    // Keep this mapping explicit: reversing it makes Backspace from an empty
-    // block jump to the beginning of the previous block, and makes a
-    // mid-sentence Enter land after (rather than before) the split tail.
-    range.collapse(pending.caret === 'start')
+    if (typeof pending.caret === 'number') {
+      // Merge-on-Backspace needs the caret at the exact join, even when
+      // the previous block contains nested inline markup. Walk visible text
+      // nodes instead of treating serialized HTML length as a DOM offset.
+      const walker = win.document.createTreeWalker(
+        editable,
+        NodeFilter.SHOW_TEXT,
+      )
+      let remaining = Math.max(0, pending.caret)
+      let textNode = walker.nextNode()
+      while (textNode) {
+        const length = textNode.textContent?.length ?? 0
+        if (remaining <= length) {
+          range.setStart(textNode, remaining)
+          range.collapse(true)
+          break
+        }
+        remaining -= length
+        textNode = walker.nextNode()
+      }
+      if (!textNode) range.collapse(false)
+    } else {
+      // collapse(true) → caret at START (split tail); false → END.
+      range.collapse(pending.caret === 'start')
+    }
     const sel =
       (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
       window.getSelection()
@@ -2322,6 +2418,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
 
       let result: RegionMutationResult
+      await regionSaveControllerRef.current?.flush()
+      regionSaveControllerRef.current?.discard([pending.regionKey])
       if (pending.regionIsBlank) {
         // Match every other insert-only slash block: replace the blank
         // paragraph with the atomic block, then focus a fresh paragraph
@@ -2454,6 +2552,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         selectedKeys && selectedKeys.length > 1
           ? selectedKeys
           : [regionKey]
+      await regionSaveControllerRef.current?.flush()
 
       // For multi-block conversions, skip image/embed prompts (those are
       // single-block-only operations).
@@ -2668,7 +2767,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         // carry over — optimisticConvertShell returns '' for these (it has no
         // access to the row content), so preserve the existing region content
         // here. Types with their own initialContent (todo/code) keep it.
-        const preserved = type.initialContent ?? regionsMap[regionKey] ?? optimistic.newRowContent
+        const liveRegion = shadowRootRef.current?.querySelector<HTMLElement>(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        )
+        const preserved =
+          type.initialContent ??
+          liveRegion?.innerHTML ??
+          regionsMap[regionKey] ??
+          optimistic.newRowContent
         reloadDoc(regionKey, {
           newHtml: optimistic.newHtml,
           newRegions: [{ region_key: regionKey, content: preserved }],
@@ -2676,6 +2782,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         refocusRegionAtEndSoon(regionKey)
         void (async () => {
           try {
+            await regionSaveControllerRef.current?.flush()
             const result = await convertRegionType(document.id, regionKey, type.id)
             if (!result.ok) {
               const fresh = await getDocument(document.id)
@@ -2690,6 +2797,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
       // No optimistic path (rare) — go straight to the server and reload.
       void (async () => {
+        await regionSaveControllerRef.current?.flush()
         const result = await convertRegionType(document.id, regionKey, type.id)
         if (result.ok) {
           reloadDoc(result.newRegionKey ?? regionKey, {
@@ -2730,6 +2838,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     if (!blockMenu) return
     const { regionKey } = blockMenu
     setBlockMenu(null)
+    await regionSaveControllerRef.current?.flush()
     const result = await duplicateRegion(document.id, regionKey)
     if (!result.ok) {
       toast.error(`Couldn't duplicate: ${result.error}`)
@@ -3012,6 +3121,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         // response below repairs it.
       }
 
+      regionSaveControllerRef.current?.discard([regionKey])
       reloadDoc(prevKey, {
         newHtml,
         removedRegionKeys: [regionKey],
@@ -3019,7 +3129,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
       // Fire the server delete in the background. Don't await — the
       // user already sees the block gone. On failure, toast and refetch.
-      deleteRegion(document.id, regionKey)
+      void (async () => {
+        await regionSaveControllerRef.current?.flush()
+        regionSaveControllerRef.current?.discard([regionKey])
+        return deleteRegion(document.id, regionKey)
+      })()
         .then((result) => {
           if (!result.ok) {
             toast.error(`Couldn't delete block: ${result.error}`)
@@ -3373,6 +3487,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         mediaUrl = entered.trim()
       }
 
+      await regionSaveControllerRef.current?.flush()
+      regionSaveControllerRef.current?.discard([regionKey])
       perf.start('slash')
       if (ctx.regionIsBlank) {
         // Try optimistic conversion first (handles the common cases:
@@ -3656,6 +3772,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
 
       if (newHtml) {
+        regionSaveControllerRef.current?.discard([regionKey])
         // Optimistic apply: patch local state + focus new block. The
         // server will catch up in the background.
         reloadDoc(
@@ -3675,14 +3792,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
         // Background persist via commitSplitRegion (uses our newKey).
         // On failure: toast + refetch to repair.
-        commitSplitRegion(
-          document.id,
-          regionKey,
-          newKey,
-          parts.headHtml,
-          parts.tailHtml,
-          liveIndent,
-        )
+        void (async () => {
+          await regionSaveControllerRef.current?.flush()
+          regionSaveControllerRef.current?.discard([regionKey])
+          return commitSplitRegion(
+            document.id,
+            regionKey,
+            newKey,
+            parts.headHtml,
+            parts.tailHtml,
+            liveIndent,
+          )
+        })()
           .then((result) => {
             if (!result.ok) {
               console.error('[document-viewer] commitSplitRegion failed:', result.error)
@@ -3743,6 +3864,89 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       optimisticDelete(regionKey, true)
     },
     [optimisticDelete],
+  )
+
+  const handleMergeWithPrevious = useCallback(
+    async (regionKey: string, currentContent: string) => {
+      const root = shadowRootRef.current
+      if (!root) return
+      const all = Array.from(
+        root.querySelectorAll<HTMLElement>('[data-editable-region]'),
+      )
+      const current = root.querySelector<HTMLElement>(
+        `[data-editable-region="${CSS.escape(regionKey)}"]`,
+      )
+      const index = current ? all.indexOf(current) : -1
+      const previous = index > 0 ? all[index - 1] : null
+      if (!current || !previous) return
+      if (
+        ['HR', 'IFRAME', 'FIGURE', 'TABLE'].includes(previous.tagName) ||
+        previous.getAttribute('data-html-block') === 'true'
+      ) {
+        return
+      }
+
+      // Drain pending text writes before the atomic delete+merge. Otherwise
+      // an older queued save for the previous block could arrive after the
+      // merge and overwrite the joined content.
+      await regionSaveControllerRef.current?.flush()
+
+      const prevKey = previous.getAttribute('data-editable-region')
+      if (!prevKey) return
+      regionSaveControllerRef.current?.discard([prevKey, regionKey])
+      const prevContent = previous.innerHTML
+      const mergedContent = prevContent + currentContent
+      const caretOffset = previous.textContent?.length ?? 0
+      let newHtml: string | null = null
+      try {
+        const parsed = new window.DOMParser().parseFromString(
+          document.html_content,
+          'text/html',
+        )
+        const target = parsed.querySelector(
+          `[data-editable-region="${CSS.escape(regionKey)}"]`,
+        )
+        const parent = target?.parentElement
+        target?.remove()
+        if (
+          parent &&
+          ['UL', 'OL'].includes(parent.tagName) &&
+          !parent.querySelector('li')
+        ) {
+          parent.remove()
+        }
+        newHtml = parsed.documentElement.outerHTML
+      } catch (error) {
+        console.warn('[document-viewer] optimistic merge failed:', error)
+      }
+      if (!newHtml) return
+
+      await reloadDoc(
+        prevKey,
+        {
+          newHtml,
+          newRegions: [{ region_key: prevKey, content: mergedContent }],
+          removedRegionKeys: [regionKey],
+        },
+        caretOffset,
+      )
+
+      const result = await commitMergeRegionWithPrevious(
+        document.id,
+        regionKey,
+        prevKey,
+        prevContent,
+        currentContent,
+      )
+      if (!result.ok) {
+        toast.error(`Couldn't merge blocks: ${result.error}`)
+        const fresh = await getDocument(document.id)
+        if (fresh) setDocument(fresh)
+        return
+      }
+      setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+    },
+    [document.id, document.html_content, reloadDoc],
   )
 
   // Empty-bullet/todo/quote + Enter → convert to paragraph (Notion
@@ -3809,13 +4013,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
 
       if (newHtml) {
+        regionSaveControllerRef.current?.discard([regionKey])
         reloadDoc(regionKey, {
           newHtml,
           newRegions: [{ region_key: regionKey, content: '' }],
         })
         // Background persist via convertRegionType. On failure: toast
         // + refetch.
-        convertRegionType(document.id, regionKey, 'text')
+        void (async () => {
+          await regionSaveControllerRef.current?.flush()
+          regionSaveControllerRef.current?.discard([regionKey])
+          return convertRegionType(document.id, regionKey, 'text')
+        })()
           .then((result) => {
             if (!result.ok) {
               console.error('[document-viewer] exit-list convert failed:', result.error)
@@ -3838,6 +4047,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Fallback to synchronous server convert if the client rewrite
       // couldn't happen (shouldn't trigger for blank docs).
       void (async () => {
+        await regionSaveControllerRef.current?.flush()
+        regionSaveControllerRef.current?.discard([regionKey])
         const result = await convertRegionType(document.id, regionKey, 'text')
         if (!result.ok) {
           toast.error(`Couldn't exit list: ${result.error}`)
@@ -3896,51 +4107,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       indentDebounceRef.current = setTimeout(() => {
         const pending = new Map(indentPendingRef.current)
         indentPendingRef.current.clear()
-        // Convert each absolute target back into a sequence of in/out
-        // operations against the SERVER's current value. Since we don't
-        // have that locally, just send `direction` calls until we
-        // believe we've converged. Cheaper alternative: send the final
-        // delta as a single setRegionIndent call (it'll clamp on the
-        // server). The current setRegionIndent only does ±1 per call,
-        // so we issue one call per step.
         pending.forEach(async (targetLevel, key) => {
-          // Read current shell-side level from the local DOM (which now
-          // matches our optimistic state). If client and server were ever
-          // out of sync, the server would clamp at 0/MAX and the next
-          // refetch would reconcile.
-          const liveEl = root.querySelector(
-            `[data-editable-region="${CSS.escape(key)}"]`,
-          ) as HTMLElement | null
-          // We just need to push the server to the same target. Simplest
-          // way with the existing single-step action: issue (target -
-          // serverGuess) calls. We approximate serverGuess from the
-          // attribute we set; if user keeps mashing during the network
-          // call this can drift, but the next mutation will reconcile.
-          // For v1 of this debouncer just send ONE call with the
-          // appropriate direction — most users tap Tab 1-2 times, not 10.
-          const result = await setRegionIndent(
+          const result = await setRegionIndentLevel(
             document.id,
             key,
-            targetLevel >= (parseInt(liveEl?.getAttribute('data-indent') ?? '0', 10) || 0)
-              ? 'in'
-              : 'out',
+            targetLevel,
           )
           if (!result.ok) {
             toast.error(`Couldn't indent: ${result.error}`)
-            // Refetch to repair divergence.
             const fresh = await getDocument(document.id)
             if (fresh) setDocument(fresh)
+            return
           }
+          // Keep the local shell canonical. Structural actions use it for
+          // optimistic rewrites and the server uses compare-and-swap, so
+          // leaving the old shell here would turn the next action into a
+          // false conflict even though the visible DOM looked correct.
+          setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
         })
-        // Don't reloadDoc on success — the optimistic DOM already shows
-        // the right indent, and the next structural mutation (or page
-        // refresh) will pick up the canonical attr. The pushUndo() above
-        // (once per burst) covers Cmd+Z for this operation itself; a
-        // FUTURE undo snapshot won't include this indent change (it
-        // never touches document.html_content, by design, to keep Tab
-        // fast) — acceptable, since indent is trivially re-toggled with
-        // Tab/Shift+Tab and isn't the destructive case Cmd+Z needs to
-        // guard against.
       }, 300)
     },
     [document.id, pushUndo],
@@ -3973,6 +4157,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
       if (!newHtml) return
 
+      regionSaveControllerRef.current?.discard([regionKey])
       reloadDoc(newKey, {
         newHtml,
         newRegions: [
@@ -3981,16 +4166,63 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         ],
       })
 
-      // Background persistence: trim the code row + create the paragraph row
-      // (clientKey = newKey so the server matches our optimistic key).
-      void updateRegion(document.id, regionKey, trimmedContent).catch((e) =>
-        console.error('[document-viewer] code-exit updateRegion failed:', e),
-      )
-      void insertEmptyRegion(document.id, regionKey, 'p', newKey).catch((e) =>
-        console.error('[document-viewer] code-exit insertEmptyRegion failed:', e),
-      )
+      void (async () => {
+        await regionSaveControllerRef.current?.flush()
+        regionSaveControllerRef.current?.discard([regionKey])
+        const result = await commitExitCodeOnEnter(
+          document.id,
+          regionKey,
+          newKey,
+          trimmedContent,
+        )
+        if (!result.ok) {
+          toast.error(`Couldn't exit code block: ${result.error}`)
+          const fresh = await getDocument(document.id)
+          if (fresh) setDocument(fresh)
+        }
+      })()
     },
     [document.id, document.html_content, reloadDoc],
+  )
+
+  const handleMarkdownTransform = useCallback(
+    async (regionKey: string, blockTypeId: BlockTypeId) => {
+      await regionSaveControllerRef.current?.flush()
+      regionSaveControllerRef.current?.discard([regionKey])
+      const result = await commitMarkdownTransform(
+        document.id,
+        regionKey,
+        blockTypeId,
+      )
+      if (!result.ok) {
+        toast.error(`Couldn't transform block: ${result.error}`)
+        const fresh = await getDocument(document.id)
+        if (fresh) setDocument(fresh)
+        return
+      }
+      const rows = new Map<string, string>()
+      rows.set(
+        regionKey,
+        result.mediaRegionKey === regionKey
+          ? result.mediaRegionContent ?? ''
+          : result.newRegionContent ?? '',
+      )
+      if (result.newRegionKey && result.newRegionKey !== regionKey) {
+        rows.set(result.newRegionKey, result.newRegionContent ?? '')
+      }
+      await reloadDoc(
+        result.newRegionKey ?? regionKey,
+        {
+          newHtml: result.newHtml,
+          newRegions: Array.from(rows, ([region_key, content]) => ({
+            region_key,
+            content,
+          })),
+        },
+        'end',
+      )
+    },
+    [document.id, reloadDoc],
   )
 
   useBlockKeymap({
@@ -3998,9 +4230,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     enabled: slashEnabled,
     onSplit: handleEnterSplit,
     onDeleteEmptyBlock: handleDeleteEmptyBlock,
+    onMergeWithPrevious: handleMergeWithPrevious,
     onExitListOnEnter: handleExitListOnEnter,
     onIndent: handleIndent,
     onExitCodeOnEnter: handleExitCodeOnEnter,
+    onMarkdownTransform: handleMarkdownTransform,
   })
 
   // ── Document-level keyboard shortcuts ──────────────────────────────
@@ -4016,7 +4250,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Cmd+S — save (touch timestamp, prevent browser save dialog)
       if (!e.shiftKey && e.key === 's') {
         e.preventDefault()
-        void touchDocumentTimestamp(document.id)
+        const flush =
+          regionSaveControllerRef.current?.flush() ?? Promise.resolve()
+        void flush.then(() => touchDocumentTimestamp(document.id))
         return
       }
 
@@ -4139,8 +4375,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
     }
 
-    shadowRoot.addEventListener('keydown', handler)
-    return () => shadowRoot.removeEventListener('keydown', handler)
+    shadowRoot.addEventListener('keydown', handler as EventListener)
+    return () =>
+      shadowRoot.removeEventListener('keydown', handler as EventListener)
   }, [
     shadowRoot,
     readOnly,
@@ -4151,6 +4388,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     applyDiscreteRegionEdit,
     handleSetBlockType,
   ])
+
+  const handleNotionPageSettings = async (
+    patch: Partial<NotionPageSettings>,
+  ) => {
+    const result = await updateNotionPageSettings(document.id, patch)
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+    await reloadDoc(undefined, { newHtml: result.newHtml })
+  }
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
@@ -4209,6 +4457,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           onDelete={handleDeleteBlock}
           onMoveUp={handleMoveBlockUp}
           onMoveDown={handleMoveBlockDown}
+          onSetColor={(patch) => {
+            handleSetRegionStyle(blockMenu.regionKey, patch)
+            setBlockMenu(null)
+          }}
           canTurnInto={!blockMenu.isHtmlBlock}
           onAddBlockBelow={() => {
             handleAddBlockBelow(blockMenu.regionKey)
@@ -4832,6 +5084,51 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   </button>
                 )}
               </div>
+              {!isStructured && isEditing && !isShared && (
+                <button
+                  type="button"
+                  className={`mt-0.5 flex max-w-full items-center gap-1 text-[11px] leading-none ${
+                    regionSaveStatus.state === 'error'
+                      ? 'text-destructive'
+                      : regionSaveStatus.state === 'offline'
+                        ? 'text-amber-700'
+                        : 'text-muted-foreground'
+                  }`}
+                  onClick={() => {
+                    if (
+                      regionSaveStatus.state === 'error' ||
+                      regionSaveStatus.state === 'offline'
+                    ) {
+                      regionSaveControllerRef.current?.retry()
+                    }
+                  }}
+                  disabled={
+                    regionSaveStatus.state !== 'error' &&
+                    regionSaveStatus.state !== 'offline'
+                  }
+                  title={regionSaveStatus.message}
+                  aria-live="polite"
+                >
+                  {regionSaveStatus.state === 'saving' ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : regionSaveStatus.state === 'error' ? (
+                    <AlertTriangle className="size-3" />
+                  ) : regionSaveStatus.state === 'offline' ? (
+                    <CloudOff className="size-3" />
+                  ) : (
+                    <CheckCircle2 className="size-3" />
+                  )}
+                  <span className="truncate">
+                    {regionSaveStatus.state === 'saving'
+                      ? `Saving${regionSaveStatus.pendingCount > 1 ? ` ${regionSaveStatus.pendingCount} changes` : ''}…`
+                      : regionSaveStatus.state === 'error'
+                        ? 'Save delayed — retry'
+                        : regionSaveStatus.state === 'offline'
+                          ? 'Offline — draft safe'
+                          : 'Saved'}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -5177,7 +5474,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <FileText className="size-4" />
                   <span>Markdown</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportForGoogleDocs} disabled={gdocsDialogOpen} className="gap-2">
+                <DropdownMenuItem onClick={() => handleExportForGoogleDocs()} disabled={gdocsDialogOpen} className="gap-2">
                   <FileText className="size-4" />
                   <span>Google Docs</span>
                 </DropdownMenuItem>
@@ -5198,6 +5495,77 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
+                {!isShared &&
+                  isEditing &&
+                  isNotionStyle && (
+                    <>
+                      <DropdownMenuLabel>Page style</DropdownMenuLabel>
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                          <FileText className="size-4" />
+                          Font
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="w-44">
+                          <DropdownMenuRadioGroup
+                            value={notionPageSettings.font}
+                            onValueChange={(font) =>
+                              void handleNotionPageSettings({
+                                font: font as NotionPageFont,
+                              })
+                            }
+                          >
+                            <DropdownMenuRadioItem value="default">
+                              Default
+                            </DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem
+                              value="serif"
+                              className="font-serif"
+                            >
+                              Serif
+                            </DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem
+                              value="mono"
+                              className="font-mono"
+                            >
+                              Mono
+                            </DropdownMenuRadioItem>
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                      <DropdownMenuCheckboxItem
+                        checked={notionPageSettings.smallText}
+                        onCheckedChange={(checked) =>
+                          void handleNotionPageSettings({
+                            smallText: checked === true,
+                          })
+                        }
+                      >
+                        Small text
+                      </DropdownMenuCheckboxItem>
+                      <DropdownMenuCheckboxItem
+                        checked={notionPageSettings.fullWidth}
+                        onCheckedChange={(checked) =>
+                          void handleNotionPageSettings({
+                            fullWidth: checked === true,
+                          })
+                        }
+                      >
+                        Full width
+                      </DropdownMenuCheckboxItem>
+                      <DropdownMenuCheckboxItem
+                        checked={notionPageSettings.locked}
+                        onCheckedChange={(checked) =>
+                          void handleNotionPageSettings({
+                            locked: checked === true,
+                          })
+                        }
+                      >
+                        <LockKeyhole className="mr-2 size-4" />
+                        Lock page
+                      </DropdownMenuCheckboxItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
                 {!isShared && isEditing && (
                   <DropdownMenuItem
                     onClick={() => {
@@ -5325,7 +5693,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </div>
 
         {/* Toolbar - scrollable on mobile, hidden in view mode */}
-        {isEditing && !isShared && !isStructured && (
+        {isEditing && !isShared && !isStructured && !notionPageLocked && (
           <DocumentToolbar
             onZoomChange={setContentZoom}
             onGenerateVideo={() => setShowHtmlVideoDialog(true)}
@@ -5343,7 +5711,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     ?? root.querySelector('[contenteditable]') as HTMLElement | null
                   if (target) {
                     target.focus()
-                    document.execCommand('undo')
+                    window.document.execCommand('undo')
                   }
                 }
               }
@@ -5357,7 +5725,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     ?? root.querySelector('[contenteditable]') as HTMLElement | null
                   if (target) {
                     target.focus()
-                    document.execCommand('redo')
+                    window.document.execCommand('redo')
                   }
                 }
               }
@@ -5522,7 +5890,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               documentId={document.id}
               html={document.html_content}
               regions={regionsMap}
-              saveRegion={(regionKey, content) => updateRegion(document.id, regionKey, content)}
+              saveRegion={async (regionKey, content) => {
+                await updateRegion(document.id, regionKey, content)
+              }}
               onRegionChange={readOnly ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
@@ -5557,6 +5927,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               willFocusExternally={() => pendingFocusRef.current != null}
               onBeforeImageStructuralChange={readOnly ? undefined : pushUndo}
               onHtmlBlockEdit={readOnly ? undefined : openHtmlBlockEditor}
+              onSaveStatusChange={setRegionSaveStatus}
+              onSaveControllerReady={(controller) => {
+                regionSaveControllerRef.current = controller
+              }}
+              onDraftRecovery={handleDraftRecovery}
             />
 
             {/* Block controls — only in editing mode */}
