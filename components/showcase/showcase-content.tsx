@@ -62,7 +62,7 @@ const COURSES = [
     summary:
       'Move from the observation–policy–action loop through imitation learning, reinforcement learning, action representations, world models, and VLAs—then put the theory to work in a measured ANIMA-Kiwi build.',
     detail: 'ETH Zürich theory × practical Kiwi capstone',
-    href: '/courses/42078fdc-ed98-474a-907b-5322346dbf61',
+    href: '/c/f0fbf4203a',
     color: '#d8ff45',
   },
   {
@@ -71,7 +71,7 @@ const COURSES = [
     summary:
       'Build the stack instead of treating it as a black box: scalar autodiff, language modeling, embeddings, training diagnostics, causal attention, byte-pair tokenization, a decoder-only Transformer, and honest evaluation.',
     detail: 'Python · intermediate · build-first',
-    href: '/courses/dda6b2c1-b6e5-4d35-b79b-9a6531b2260b',
+    href: '/c/affbf55787',
     color: '#8fc9ff',
   },
   {
@@ -80,7 +80,7 @@ const COURSES = [
     summary:
       'Choose a defensible wedge, run evidence-seeking customer discovery, build and benchmark a production-shaped serving MVP, model the economics, operate it under load, and earn the right to pursue custom silicon.',
     detail: 'Advanced · technical founders and infrastructure leaders',
-    href: '/courses/300c8242-3c75-4d2d-a406-9f0b93c8bd6d',
+    href: '/c/3bcab5803e',
     color: '#ffb4a2',
   },
 ] as const
