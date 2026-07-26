@@ -35,8 +35,20 @@ export const USAGE = {
       'Inline scripts are preserved for interactive content (dashboards, charts, SPAs).',
     'GET    /api/v1/docs/:id': 'Read a doc: title, html_content, regions, metadata.',
     'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias).',
+    'GET    /api/v1/docs/:id/blocks':
+      'List editable blocks in document order with region_key, type, tag, content, and atomic.',
+    'POST   /api/v1/docs/:id/blocks':
+      'Insert a block through the human editor mutation engine. JSON: ' +
+      "{ after_region_key, type: 'text'|'h1'|'h2'|'h3'|'bullet'|'numbered'|" +
+      "'quote'|'divider'|'callout'|'todo'|'code'|'image'|'video'|'embed'|'table'|'html', " +
+      'content?, media_url? }. HTML/SVG content is sanitized and remains an atomic source-editable block.',
+    'GET    /api/v1/docs/:id/blocks/:regionKey': 'Read one typed block.',
+    'PATCH  /api/v1/docs/:id/blocks/:regionKey':
+      'Edit content, convert type, or move a block. JSON: { content }, { type, content?, media_url? }, ' +
+      "{ move: 'up'|'down' }, or { target_region_key, position: 'before'|'after' }.",
+    'DELETE /api/v1/docs/:id/blocks/:regionKey': 'Delete one block.',
     'PATCH  /api/v1/docs/:id/regions/:regionKey':
-      'Edit one region in place — preserves comment anchors.',
+      'Edit one region in place — preserves comment anchors. HTML/SVG block content is sanitized.',
     'GET    /api/v1/docs/:id/comments': 'List comment threads (?resolved=, ?region_key=).',
     'POST   /api/v1/docs/:id/comments': 'Add a comment (root, region-, or text-anchored; or a reply).',
     'PATCH  /api/v1/docs/:id/comments/:commentId': 'Edit an agent-authored comment.',
@@ -152,6 +164,9 @@ export const USAGE = {
       'anchored to the old content are orphaned — prefer PATCH .../regions/:key ' +
       'for targeted edits. Every API write snapshots the pre-update state to ' +
       'version history, so it stays restorable.',
+    'Block API writes use the same structural mutation engine as human edits. ' +
+      'Region changes and shell changes are published through Supabase Realtime, ' +
+      'so open editors receive agent edits without a manual refresh.',
     'Comments and versions created via the API are attributed to the agent and ' +
       'rendered distinctly from human contributions in the editor.',
   ],
@@ -160,6 +175,9 @@ export const USAGE = {
     "curl -X POST <host>/api/v1/docs?slug=my-dashboard -H 'Authorization: Bearer hdk_…' -H 'Content-Type: text/html' --data-binary @dashboard.html",
     "curl -X POST <host>/api/v1/docs -H 'X-Slug: quarterly-report' -H 'Content-Type: text/html' --data-binary @report.html",
     "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
+    "curl <host>/api/v1/docs/<id>/blocks -H 'Authorization: Bearer hdk_…'",
+    "curl -X POST <host>/api/v1/docs/<id>/blocks -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"after_region_key\":\"region-abc\",\"type\":\"html\",\"content\":\"<svg viewBox=\\\"0 0 100 100\\\"><circle cx=\\\"50\\\" cy=\\\"50\\\" r=\\\"40\\\"/></svg>\"}'",
+    "curl -X PATCH <host>/api/v1/docs/<id>/blocks/region-abc -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Updated by an agent\"}'",
     "curl -X PATCH <host>/api/v1/docs/<id>/regions/<key> -H 'x-doc-token: <token>' -H 'Content-Type: application/json' -d '{\"content\":\"<p>New text</p>\"}'",
     "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",
     "curl <host>/api/v1/docs/<id>/pdf -H 'x-doc-token: <token>' -o document.pdf",

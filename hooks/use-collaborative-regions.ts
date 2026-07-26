@@ -7,7 +7,9 @@ import { useSupabaseRegions } from "@/hooks/use-supabase-regions"
 export interface UseCollaborativeRegionsProps {
   documentId: string
   regions: Record<string, string>
+  shellHtml: string
   onRemoteChange: (regionKey: string, content: string) => void
+  onRemoteStructureChange: () => void
 }
 
 /**

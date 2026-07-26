@@ -218,6 +218,21 @@ test('insertBlockAfter: HTML / SVG is atomic, sanitized, and followed by a focus
   assert.equal(r.insertRegions[r.mediaRegionKey!], r.mediaRegionContent)
 })
 
+test('insertBlockAfter: API callers can populate a text-like block atomically', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'insertBlockAfter',
+      afterRegionKey: 'region-bbbb2222',
+      blockTypeId: 'callout',
+      blockContent:
+        '<mark class="comment-highlight" data-comment-id="stale">Agent note</mark>',
+    }),
+  )
+  assert.ok(r.newRegionKey)
+  assert.equal(r.insertRegions[r.newRegionKey!], 'Agent note')
+  assert.match(r.newHtml, /<aside[^>]*class="callout"/)
+})
+
 test('convertType: HTML / SVG preserves sanitized content on the converted region', () => {
   const r = expectOk(
     applyStructuralOp(SHELL, {

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { updateRegionContentAdmin } from '@/lib/document-api-ops'
+import { updateBlockContentAdmin } from '@/lib/block-api-ops'
 import { createVersionAdmin } from '@/lib/versions-api-ops'
 import { guardDocRequest, jsonError } from '../../../../_helpers'
 import { apiActor } from '../../../../_auth'
 import { MAX_BODY_BYTES } from '../../../_shared'
+import { isRegionKey } from '../../blocks/_shared'
 
 /**
  * Region-level read + edit.
@@ -58,6 +59,7 @@ export async function GET(
 ) {
   try {
     const { id, regionKey } = await params
+    if (!isRegionKey(regionKey)) return jsonError(400, 'Invalid region key.')
     const guard = await guardDocRequest(req, id, 'read')
     if ('error' in guard) return guard.error
     const { admin } = guard.ctx
@@ -83,6 +85,7 @@ export async function PATCH(
 ) {
   try {
     const { id, regionKey } = await params
+    if (!isRegionKey(regionKey)) return jsonError(400, 'Invalid region key.')
     const guard = await guardDocRequest(req, id, 'write')
     if ('error' in guard) return guard.error
     const { admin, document } = guard.ctx
@@ -97,12 +100,21 @@ export async function PATCH(
       await createVersionAdmin(admin, id, { author: apiActor(guard.ctx) })
     }
 
-    const result = await updateRegionContentAdmin(admin, id, regionKey, body.content)
+    const result = await updateBlockContentAdmin(
+      admin,
+      id,
+      regionKey,
+      body.content,
+    )
     if (!result.ok) {
       return jsonError(404, `No region "${regionKey}" on this document.`)
     }
 
-    return NextResponse.json({ region_key: regionKey, content: body.content })
+    return NextResponse.json({
+      region_key: regionKey,
+      content: result.content,
+      type: result.type,
+    })
   } catch (error) {
     console.error('[v1/docs/:id/regions] update failed:', error)
     return jsonError(500, 'Failed to update region.')

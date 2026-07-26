@@ -1104,11 +1104,45 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     })
   }, [])
 
+  const remoteStructureRequestRef = useRef(0)
+  const handleRemoteStructureChange = useCallback(async () => {
+    const requestId = ++remoteStructureRequestRef.current
+    try {
+      const fresh = await getDocument(document.id)
+      if (!fresh || requestId !== remoteStructureRequestRef.current) return
+
+      setDocument((prev) => {
+        // Preserve only the actively edited region so a shell refresh cannot
+        // erase keystrokes still inside the viewer's debounce window. Every
+        // other block uses the fresh DB row; new/removed blocks follow the
+        // fresh shell. Region realtime applies concurrent content updates.
+        const activelyEditedKey = activeRegionRef.current
+        const activeLocalContent = activelyEditedKey
+          ? prev.regions.find((region) => region.region_key === activelyEditedKey)
+              ?.content
+          : undefined
+        return {
+          ...fresh,
+          regions: fresh.regions.map((region) => {
+            return region.region_key === activelyEditedKey &&
+              activeLocalContent !== undefined
+              ? { ...region, content: activeLocalContent }
+              : region
+          }),
+        }
+      })
+    } catch (error) {
+      console.error('[document-viewer] remote structure refresh failed:', error)
+    }
+  }, [document.id])
+
   // Use collaborative sync for real-time editing
   const { broadcastChange } = useCollaborativeRegions({
     documentId: document.id,
     regions: regionsMap,
+    shellHtml: document.html_content,
     onRemoteChange: handleRemoteChange,
+    onRemoteStructureChange: handleRemoteStructureChange,
   })
 
   const handleRegionFocus = useCallback((regionKey: string | null) => {

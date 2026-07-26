@@ -2,17 +2,29 @@
 
 import { useCallback, useEffect, useRef } from "react"
 import { useStorage, useMutation, useBroadcastEvent, useEventListener } from "@/liveblocks.config"
+import { createClient } from "@/lib/supabase/client"
 
 interface UseLiveblocksRegionsProps {
-  // documentId is part of the shared CollaborativeRegions signature; the
-  // Liveblocks backend keys off the Room (mounted with the doc id) and so
-  // does not use this directly.
   documentId: string
   regions: Record<string, string>
+  shellHtml: string
   onRemoteChange: (regionKey: string, content: string) => void
+  onRemoteStructureChange: () => void
 }
 
-export function useLiveblocksRegions({ regions, onRemoteChange }: UseLiveblocksRegionsProps) {
+type PostgresChangePayload = {
+  eventType: "INSERT" | "UPDATE" | "DELETE"
+  new: Record<string, unknown>
+  old: Record<string, unknown>
+}
+
+export function useLiveblocksRegions({
+  documentId,
+  regions,
+  shellHtml,
+  onRemoteChange,
+  onRemoteStructureChange,
+}: UseLiveblocksRegionsProps) {
   const isLocalChange = useRef(false)
   const lastLocalUpdate = useRef<Record<string, number>>({})
   // Whether we've reconciled Liveblocks storage against the server-loaded
@@ -52,9 +64,99 @@ export function useLiveblocksRegions({ regions, onRemoteChange }: UseLiveblocksR
     },
     []
   )
+  const deleteSharedRegion = useMutation(
+    ({ storage }, regionKey: string) => {
+      const regionsMap = storage.get("regions")
+      if (regionsMap && typeof regionsMap.delete === "function") {
+        regionsMap.delete(regionKey)
+      }
+    },
+    [],
+  )
 
   // Broadcast event for immediate updates
   const broadcast = useBroadcastEvent()
+
+  // API writes happen in Postgres, outside the Liveblocks room. Bridge those
+  // WAL events into both local state and Liveblocks storage so an agent edit
+  // behaves like a human peer edit even when this optional backend is active.
+  const onRemoteChangeRef = useRef(onRemoteChange)
+  const onRemoteStructureChangeRef = useRef(onRemoteStructureChange)
+  const shellHtmlRef = useRef(shellHtml)
+  useEffect(() => {
+    onRemoteChangeRef.current = onRemoteChange
+    onRemoteStructureChangeRef.current = onRemoteStructureChange
+    shellHtmlRef.current = shellHtml
+  }, [onRemoteChange, onRemoteStructureChange, shellHtml])
+
+  useEffect(() => {
+    if (!documentId) return
+    const supabase = createClient()
+    let structureTimer: ReturnType<typeof setTimeout> | null = null
+    const scheduleStructureRefresh = () => {
+      if (structureTimer) clearTimeout(structureTimer)
+      structureTimer = setTimeout(() => {
+        structureTimer = null
+        onRemoteStructureChangeRef.current()
+      }, 180)
+    }
+
+    const channel = supabase
+      .channel(`liveblocks-db-bridge:${documentId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "editable_regions",
+          filter: `document_id=eq.${documentId}`,
+        },
+        (payload: PostgresChangePayload) => {
+          if (payload.eventType === "DELETE") {
+            const oldRow = payload.old as { region_key?: string }
+            if (oldRow.region_key) deleteSharedRegion(oldRow.region_key)
+            scheduleStructureRefresh()
+            return
+          }
+
+          const row = payload.new as { region_key?: string; content?: string }
+          if (!row.region_key) return
+          updateSharedRegion(row.region_key, row.content ?? "")
+          onRemoteChangeRef.current(row.region_key, row.content ?? "")
+          if (payload.eventType === "INSERT") scheduleStructureRefresh()
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "documents",
+          filter: `id=eq.${documentId}`,
+        },
+        (payload: PostgresChangePayload) => {
+          const row = payload.new as { html_content?: string }
+          if (
+            typeof row.html_content === "string" &&
+            row.html_content !== shellHtmlRef.current
+          ) {
+            scheduleStructureRefresh()
+          }
+        },
+      )
+      .subscribe((status: string) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error(
+            `[liveblocks-regions] database bridge ${status} for document ${documentId}`,
+          )
+        }
+      })
+
+    return () => {
+      if (structureTimer) clearTimeout(structureTimer)
+      supabase.removeChannel(channel)
+    }
+  }, [deleteSharedRegion, documentId, updateSharedRegion])
 
   // Listen for broadcast events from other users
   useEventListener(({ event }) => {
@@ -80,7 +182,9 @@ export function useLiveblocksRegions({ regions, onRemoteChange }: UseLiveblocksR
   // through a ref so we always see the latest value without making it
   // a dep.
   const regionsRef = useRef(regions)
-  regionsRef.current = regions
+  useEffect(() => {
+    regionsRef.current = regions
+  }, [regions])
   useEffect(() => {
     if (!sharedRegions) return
     const localRegions = regionsRef.current

@@ -461,6 +461,11 @@ function applyInsertBlock(
       `contenteditable="false" style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>`
   } else if (blockTypeId === 'html') {
     initialRegionContent = sanitizeHtmlBlockContent(blockContent ?? '')
+  } else if (!blockType.insertOnly && blockContent !== undefined) {
+    // Agent/API inserts can create a fully-populated text-like block in one
+    // mutation. Human slash inserts omit blockContent and keep the existing
+    // empty/initial-content behavior.
+    initialRegionContent = stripCommentHighlights(blockContent)
   } else if (blockType.initialContent && blockTypeId !== 'embed') {
     initialRegionContent = blockType.initialContent
   }

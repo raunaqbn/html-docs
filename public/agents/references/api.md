@@ -65,9 +65,73 @@ URLs, composition/render IDs, inserted region key, and validation report.
 
 Full content replacement. Prior state is snapshotted to version history.
 
+### GET /api/v1/docs/:id/blocks — List ordered blocks
+
+Returns every editable block in document order:
+
+```json
+{
+  "blocks": [
+    {
+      "position": 0,
+      "region_key": "region-abc123",
+      "type": "h2",
+      "tag": "h2",
+      "content": "Overview",
+      "atomic": false
+    }
+  ],
+  "updated_at": "2026-07-26T03:00:00.000Z"
+}
+```
+
+### POST /api/v1/docs/:id/blocks — Insert a block
+
+Uses the same structural mutation engine as the human editor. Insert an
+atomic HTML/SVG visual after an existing block:
+
+```json
+{
+  "after_region_key": "region-abc123",
+  "type": "html",
+  "content": "<svg viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\" /></svg>"
+}
+```
+
+Other supported types are `text`, `h1`, `h2`, `h3`, `bullet`, `numbered`,
+`quote`, `divider`, `callout`, `todo`, `code`, `image`, `video`, `embed`, and
+`table`. Use `media_url` for image, video, and embed blocks. HTML/SVG blocks
+preserve nested markup, SVG definitions, and inline styling while removing
+scripts, event handlers, unsafe URLs, frames, and nested editor markers.
+
+### GET /api/v1/docs/:id/blocks/:key — Read one block
+
+### PATCH /api/v1/docs/:id/blocks/:key — Edit, convert, or move
+
+Send exactly one operation:
+
+```json
+{ "content": "Replace this block's content" }
+{ "type": "callout", "content": "<strong>Important</strong>" }
+{ "move": "up" }
+{ "target_region_key": "region-def456", "position": "after" }
+```
+
+For an existing HTML/SVG block, `{ "content": "<svg>…</svg>" }` runs through
+the HTML-block sanitizer and updates the live document atomically.
+
+### DELETE /api/v1/docs/:id/blocks/:key — Delete one block
+
+Every block write snapshots the prior document version and is attributed
+using the API key/device identity and optional `x-agent-name`. Region content
+and structural shell changes publish through the collaboration backend, so
+open editors see agent edits without manually refreshing.
+
 ### PATCH /api/v1/docs/:id/regions/:key — Edit one region
 
-Precise edit that preserves comment anchors. Preferred over PUT for targeted changes.
+Precise content edit that preserves comment anchors. HTML/SVG block content
+is sanitized automatically. Prefer the `/blocks` endpoints when adding,
+moving, converting, or deleting structure.
 
 ### GET /api/v1/docs/:id/comments — List comments
 

@@ -1,4 +1,5 @@
--- Enable Supabase Realtime on editable_regions so live region sync works
+-- Enable Supabase Realtime on editable_regions AND documents so live region
+-- content plus structural shell changes (insert/move/delete/convert) sync
 -- when COLLAB_BACKEND = 'supabase' (see lib/collab-backend.ts and
 -- hooks/use-supabase-regions.ts). Run this once against your Supabase
 -- project via the SQL Editor (Dashboard → SQL → New query → paste → Run),
@@ -15,6 +16,14 @@
 do $$
 begin
   if not exists (
+    select 1 from pg_publication where pubname = 'supabase_realtime'
+  ) then
+    raise notice
+      'supabase_realtime publication not found; run this script on the Supabase project database';
+    return;
+  end if;
+
+  if not exists (
     select 1
     from pg_publication_tables
     where pubname = 'supabase_realtime'
@@ -23,11 +32,19 @@ begin
   ) then
     alter publication supabase_realtime add table public.editable_regions;
   end if;
+
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'documents'
+  ) then
+    alter publication supabase_realtime add table public.documents;
+  end if;
+
+  -- DELETE events need the old region_key to remove the corresponding
+  -- Liveblocks entry when the optional Liveblocks backend is active.
+  alter table public.editable_regions replica identity full;
 end
 $$;
-
--- Realtime delivers the full updated row only when REPLICA IDENTITY is FULL.
--- Our handler reads NEW.region_key and NEW.content, both of which are part
--- of the primary/updated columns, so DEFAULT identity is sufficient. If you
--- later need columns that aren't in the change set, uncomment:
--- alter table public.editable_regions replica identity full;

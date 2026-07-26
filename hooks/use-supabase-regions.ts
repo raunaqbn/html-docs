@@ -10,7 +10,9 @@ interface UseSupabaseRegionsProps {
   // the source of truth and region content is loaded server-side — so it's
   // accepted but unused.
   regions: Record<string, string>
+  shellHtml: string
   onRemoteChange: (regionKey: string, content: string) => void
+  onRemoteStructureChange: () => void
 }
 
 // How long after a local write we ignore the matching echo coming back
@@ -19,6 +21,12 @@ interface UseSupabaseRegionsProps {
 // (handleRemoteChange also no-ops when content already matches, so this is
 // belt-and-suspenders against a transient mismatch.)
 const SELF_ECHO_WINDOW_MS = 1500
+
+type PostgresChangePayload = {
+  eventType: "INSERT" | "UPDATE" | "DELETE"
+  new: Record<string, unknown>
+  old: Record<string, unknown>
+}
 
 /**
  * Region sync over Supabase Realtime.
@@ -35,35 +43,62 @@ const SELF_ECHO_WINDOW_MS = 1500
  * does NOT push anything on a local edit — `broadcastChange` only records a
  * timestamp so the inbound echo of our own write is suppressed.
  *
- * One-time Supabase setup required: enable Realtime on editable_regions
- * (Database → Replication in the dashboard, or
- * `ALTER PUBLICATION supabase_realtime ADD TABLE public.editable_regions;`).
- * Without it the subscription succeeds but no row events ever arrive.
+ * One-time Supabase setup required: enable Realtime on editable_regions and
+ * documents (run scripts/sql/editable_regions_realtime.sql). Region WAL
+ * events carry content; document WAL events signal shell/structure changes.
+ * Without the publication entries the subscription succeeds but no row
+ * events arrive.
  */
-export function useSupabaseRegions({ documentId, onRemoteChange }: UseSupabaseRegionsProps) {
+export function useSupabaseRegions({
+  documentId,
+  shellHtml,
+  onRemoteChange,
+  onRemoteStructureChange,
+}: UseSupabaseRegionsProps) {
   const lastLocalUpdate = useRef<Record<string, number>>({})
 
   // Read onRemoteChange through a ref so the subscription effect can depend
   // on documentId alone — we never want to tear down and re-open the
   // channel just because the callback identity changed.
   const onRemoteChangeRef = useRef(onRemoteChange)
-  onRemoteChangeRef.current = onRemoteChange
+  const onRemoteStructureChangeRef = useRef(onRemoteStructureChange)
+  const shellHtmlRef = useRef(shellHtml)
+  useEffect(() => {
+    onRemoteChangeRef.current = onRemoteChange
+    onRemoteStructureChangeRef.current = onRemoteStructureChange
+    shellHtmlRef.current = shellHtml
+  }, [onRemoteChange, onRemoteStructureChange, shellHtml])
 
   useEffect(() => {
     if (!documentId) return
 
     const supabase = createClient()
+    let structureTimer: ReturnType<typeof setTimeout> | null = null
+    const scheduleStructureRefresh = () => {
+      if (structureTimer) clearTimeout(structureTimer)
+      // Structural persistence spans the shell row plus one or more region
+      // rows. Debounce their WAL events so peers refetch one consistent
+      // snapshot after the final write lands.
+      structureTimer = setTimeout(() => {
+        structureTimer = null
+        onRemoteStructureChangeRef.current()
+      }, 180)
+    }
     const channel = supabase
       .channel(`editable_regions:${documentId}`)
       .on(
         "postgres_changes",
         {
-          event: "UPDATE",
+          event: "*",
           schema: "public",
           table: "editable_regions",
           filter: `document_id=eq.${documentId}`,
         },
-        (payload) => {
+        (payload: PostgresChangePayload) => {
+          if (payload.eventType === "INSERT" || payload.eventType === "DELETE") {
+            scheduleStructureRefresh()
+          }
+          if (payload.eventType !== "UPDATE") return
           const row = payload.new as { region_key?: string; content?: string }
           if (!row?.region_key) return
 
@@ -74,19 +109,38 @@ export function useSupabaseRegions({ documentId, onRemoteChange }: UseSupabaseRe
           onRemoteChangeRef.current(row.region_key, row.content ?? "")
         },
       )
-      .subscribe((status) => {
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "documents",
+          filter: `id=eq.${documentId}`,
+        },
+        (payload: PostgresChangePayload) => {
+          const row = payload.new as { html_content?: string }
+          if (
+            typeof row.html_content === "string" &&
+            row.html_content !== shellHtmlRef.current
+          ) {
+            scheduleStructureRefresh()
+          }
+        },
+      )
+      .subscribe((status: string) => {
         // Surface subscription health — a silent zero (subscribed but no
         // events) usually means editable_regions isn't in the
         // supabase_realtime publication. Don't let that fail silently.
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.error(
             `[supabase-regions] channel ${status} for document ${documentId} — ` +
-              `is editable_regions in the supabase_realtime publication?`,
+              `are editable_regions and documents in the supabase_realtime publication?`,
           )
         }
       })
 
     return () => {
+      if (structureTimer) clearTimeout(structureTimer)
       supabase.removeChannel(channel)
     }
   }, [documentId])
