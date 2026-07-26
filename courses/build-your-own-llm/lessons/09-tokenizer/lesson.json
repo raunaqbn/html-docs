@@ -101,6 +101,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 09",
+      "url": "https://www.youtube.com/watch?v=zduSFxRajkE",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/zduSFxRajkE?rel=0&modestbranding=1",
+      "note": "Implement each exercise before consulting minBPE."
+    },
+    "preflight": "Before pressing play, predict how “Unicode text” eventually produces “token ids.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Tokenization is not a neural layer",
+        "body": "The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation."
+      },
+      {
+        "title": "BPE repeatedly compresses frequent adjacent pairs",
+        "body": "Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input."
+      },
+      {
+        "title": "Round-trip correctness is the first invariant",
+        "body": "For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "tokenizer-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “Unicode text” to “token ids.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "tokenizer-mechanism-1",
+            "label": "Unicode text",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "tokenizer-mechanism-2",
+            "label": "UTF-8 bytes",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "tokenizer-mechanism-3",
+            "label": "pair counts",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "tokenizer-mechanism-4",
+            "label": "ranked merges",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "tokenizer-mechanism-5",
+            "label": "token ids",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "tokenizer-mechanism-1",
+            "to": "tokenizer-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-mechanism-2",
+            "to": "tokenizer-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-mechanism-3",
+            "to": "tokenizer-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-mechanism-4",
+            "to": "tokenizer-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "tokenizer-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "tokenizer-observable-1",
+            "label": "text",
+            "detail": "Make text visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "tokenizer-observable-2",
+            "label": "UTF-8 bytes",
+            "detail": "Make UTF-8 bytes visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "tokenizer-observable-3",
+            "label": "pair counts",
+            "detail": "Make pair counts visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "tokenizer-observable-4",
+            "label": "ranked merges",
+            "detail": "Make ranked merges visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "tokenizer-observable-5",
+            "label": "ids",
+            "detail": "Make ids visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "tokenizer-observable-1",
+            "to": "tokenizer-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-observable-2",
+            "to": "tokenizer-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-observable-3",
+            "to": "tokenizer-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-observable-4",
+            "to": "tokenizer-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "tokenizer-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "tokenizer-debug-build",
+            "label": "Build small",
+            "detail": "Implement get_stats and merge without reading the solution."
+          },
+          {
+            "id": "tokenizer-debug-predict",
+            "label": "Predict",
+            "detail": "Explain the boundary between tokenizer training and model training."
+          },
+          {
+            "id": "tokenizer-debug-compare",
+            "label": "Compare",
+            "detail": "Train a 512-token vocabulary on a small multilingual corpus."
+          },
+          {
+            "id": "tokenizer-debug-inspect",
+            "label": "Inspect",
+            "detail": "Counting overlapping pairs inconsistently between training and encoding"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tokenizer-debug-build",
+            "to": "tokenizer-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-debug-predict",
+            "to": "tokenizer-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-debug-compare",
+            "to": "tokenizer-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "tokenizer-debug-inspect",
+            "to": "tokenizer-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "ids = list(text.encode(\"utf-8\"))\nfor new_id in range(256, vocab_size):\n    pair = max(get_stats(ids), key=get_stats(ids).get)\n    ids = merge(ids, pair, new_id)\n    merges[pair] = new_id\n\nassert decode(encode(text)) == text"
+    },
+    "buildSteps": [
+      "Implement get_stats and merge without reading the solution.",
+      "Train a 512-token vocabulary on a small multilingual corpus.",
+      "Measure compression ratio and inspect the first twenty learned merges.",
+      "Add round-trip tests for emoji, combining marks, whitespace, and control-like text."
+    ],
+    "failureModes": [
+      "Counting overlapping pairs inconsistently between training and encoding",
+      "Applying merges in arbitrary dictionary order instead of learned rank",
+      "Letting special-token strings pass without an explicit allowed/disallowed policy"
+    ],
+    "citations": [
+      {
+        "label": "Karpathy · Let’s build the GPT Tokenizer",
+        "url": "https://www.youtube.com/watch?v=zduSFxRajkE"
+      },
+      {
+        "label": "minBPE source and exercises",
+        "url": "https://github.com/karpathy/minbpe"
+      }
+    ]
+  },
   "productionSlice": "production/09-tokenizer.md",
   "status": "authored"
 }

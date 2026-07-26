@@ -105,6 +105,218 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 04",
+      "url": "https://www.youtube.com/watch?v=P6sfmUTpUmc",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/P6sfmUTpUmc?rel=0&modestbranding=1",
+      "note": "Stop at each diagnostic plot and predict the failure before the fix."
+    },
+    "preflight": "Before pressing play, predict how “initial logits” eventually produces “validation curve.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Start with losses you can predict",
+        "body": "Uniform predictions over V classes imply a cross-entropy near log(V). A much larger first loss suggests overconfident random logits. Fixing initialization makes the first optimization steps informative instead of spending them merely shrinking logits."
+      },
+      {
+        "title": "Inspect distributions, not only the scalar loss",
+        "body": "A falling loss can hide dead units, saturated tanh outputs, exploding gradients, or layers that barely update. Plot activations, gradients, parameter-to-gradient scale, and update-to-parameter ratios by layer."
+      },
+      {
+        "title": "Normalization is a tool, not absolution",
+        "body": "BatchNorm stabilizes layer statistics using batch-dependent normalization during training and running statistics at inference. It helps optimization but introduces distinct train/eval behavior; later Transformer blocks commonly rely on LayerNorm-style normalization instead."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "training-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “initial logits” to “validation curve.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "training-mechanism-1",
+            "label": "initial logits",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "training-mechanism-2",
+            "label": "activation distribution",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "training-mechanism-3",
+            "label": "gradient distribution",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "training-mechanism-4",
+            "label": "update:data ratio",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "training-mechanism-5",
+            "label": "validation curve",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "training-mechanism-1",
+            "to": "training-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "training-mechanism-2",
+            "to": "training-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "training-mechanism-3",
+            "to": "training-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "training-mechanism-4",
+            "to": "training-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "training-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "training-observable-1",
+            "label": "expected loss",
+            "detail": "Make expected loss visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "training-observable-2",
+            "label": "activations",
+            "detail": "Make activations visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "training-observable-3",
+            "label": "gradients",
+            "detail": "Make gradients visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "training-observable-4",
+            "label": "update ratio",
+            "detail": "Make update ratio visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "training-observable-5",
+            "label": "validation",
+            "detail": "Make validation visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "training-observable-1",
+            "to": "training-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "training-observable-2",
+            "to": "training-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "training-observable-3",
+            "to": "training-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "training-observable-4",
+            "to": "training-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "training-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "training-debug-build",
+            "label": "Build small",
+            "detail": "Intentionally initialize all weights to zero; inspect which symmetry prevents full learning."
+          },
+          {
+            "id": "training-debug-predict",
+            "label": "Predict",
+            "detail": "Predict the loss of uniform initial predictions."
+          },
+          {
+            "id": "training-debug-compare",
+            "label": "Compare",
+            "detail": "Create activation and gradient histograms for every layer."
+          },
+          {
+            "id": "training-debug-inspect",
+            "label": "Inspect",
+            "detail": "Loss is improving, so assuming every layer is healthy"
+          }
+        ],
+        "edges": [
+          {
+            "from": "training-debug-build",
+            "to": "training-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "training-debug-predict",
+            "to": "training-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "training-debug-compare",
+            "to": "training-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "training-debug-inspect",
+            "to": "training-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "# A few health checks\nprint('expected init loss', -math.log(1 / vocab_size))\nfor name, p in model.named_parameters():\n    if p.grad is not None:\n        print(name, p.std().item(), p.grad.std().item(),\n              (lr * p.grad.std() / p.std()).log10().item())"
+    },
+    "buildSteps": [
+      "Intentionally initialize all weights to zero; inspect which symmetry prevents full learning.",
+      "Create activation and gradient histograms for every layer.",
+      "Compare naive, Kaiming-scaled, and normalized training starts.",
+      "Fold a trained BatchNorm transform into the preceding linear layer and verify inference output."
+    ],
+    "failureModes": [
+      "Loss is improving, so assuming every layer is healthy",
+      "Mixing training-mode and evaluation-mode BatchNorm behavior",
+      "Changing multiple suspected causes before measuring any one of them"
+    ],
+    "citations": [
+      {
+        "label": "He et al. · Delving Deep into Rectifiers",
+        "url": "https://arxiv.org/abs/1502.01852"
+      },
+      {
+        "label": "Ioffe & Szegedy · Batch Normalization",
+        "url": "https://arxiv.org/abs/1502.03167"
+      },
+      {
+        "label": "Karpathy · A Recipe for Training Neural Networks",
+        "url": "https://karpathy.github.io/2019/04/25/recipe/"
+      }
+    ]
+  },
   "productionSlice": "production/05-training-diagnostics.md",
   "status": "authored"
 }

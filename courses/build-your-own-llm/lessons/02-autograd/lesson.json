@@ -102,6 +102,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 01",
+      "url": "https://www.youtube.com/watch?v=VMj-3S1tku0",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/VMj-3S1tku0?rel=0&modestbranding=1",
+      "note": "Code along through the Value object and the MLP; pause for the exercises."
+    },
+    "preflight": "Before pressing play, predict how “forward values” eventually produces “parameter update.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "A gradient answers a local counterfactual",
+        "body": "For a scalar output, each parameter gradient measures the first-order change in that output for a tiny change in the parameter. Backpropagation reuses local derivatives so the same question can be answered for every upstream value efficiently."
+      },
+      {
+        "title": "The graph is the memory of the forward pass",
+        "body": "Each Value stores its data, parents, operation, gradient, and a local backward rule. A topological ordering guarantees that a node receives downstream gradient contributions before it sends its own contribution to its parents."
+      },
+      {
+        "title": "Accumulation is not optional",
+        "body": "When one value influences the output along multiple paths, those path contributions add. Assignment silently loses paths; += is the essential behavior. PyTorch follows the same accumulation idea, which is why training loops clear gradients between steps."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "autograd-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “forward values” to “parameter update.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "autograd-mechanism-1",
+            "label": "forward values",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "autograd-mechanism-2",
+            "label": "local derivatives",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "autograd-mechanism-3",
+            "label": "reverse topological order",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "autograd-mechanism-4",
+            "label": "gradient accumulation",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "autograd-mechanism-5",
+            "label": "parameter update",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "autograd-mechanism-1",
+            "to": "autograd-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-mechanism-2",
+            "to": "autograd-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-mechanism-3",
+            "to": "autograd-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-mechanism-4",
+            "to": "autograd-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "autograd-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "autograd-observable-1",
+            "label": "expression",
+            "detail": "Make expression visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "autograd-observable-2",
+            "label": "graph",
+            "detail": "Make graph visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "autograd-observable-3",
+            "label": "local rule",
+            "detail": "Make local rule visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "autograd-observable-4",
+            "label": "chain rule",
+            "detail": "Make chain rule visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "autograd-observable-5",
+            "label": "update",
+            "detail": "Make update visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "autograd-observable-1",
+            "to": "autograd-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-observable-2",
+            "to": "autograd-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-observable-3",
+            "to": "autograd-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-observable-4",
+            "to": "autograd-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "autograd-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "autograd-debug-build",
+            "label": "Build small",
+            "detail": "Implement +, *, tanh, exp, pow, and a backward() topological traversal."
+          },
+          {
+            "id": "autograd-debug-predict",
+            "label": "Predict",
+            "detail": "Represent a computation as a directed acyclic graph."
+          },
+          {
+            "id": "autograd-debug-compare",
+            "label": "Compare",
+            "detail": "Check each derivative against a finite-difference estimate."
+          },
+          {
+            "id": "autograd-debug-inspect",
+            "label": "Inspect",
+            "detail": "Overwriting gradients instead of accumulating"
+          }
+        ],
+        "edges": [
+          {
+            "from": "autograd-debug-build",
+            "to": "autograd-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-debug-predict",
+            "to": "autograd-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-debug-compare",
+            "to": "autograd-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "autograd-debug-inspect",
+            "to": "autograd-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "class Value:\n    def __init__(self, data, children=()):\n        self.data, self.grad = data, 0.0\n        self._prev = set(children)\n        self._backward = lambda: None\n\n# for out = a * b\nout._backward = lambda: (\n    setattr(a, \"grad\", a.grad + b.data * out.grad),\n    setattr(b, \"grad\", b.grad + a.data * out.grad),\n)"
+    },
+    "buildSteps": [
+      "Implement +, *, tanh, exp, pow, and a backward() topological traversal.",
+      "Check each derivative against a finite-difference estimate.",
+      "Add Neuron, Layer, and MLP modules with a parameters() method.",
+      "Train a tiny binary classifier and plot loss every step."
+    ],
+    "failureModes": [
+      "Overwriting gradients instead of accumulating",
+      "Updating parameters before every gradient is complete",
+      "Forgetting to zero gradients between optimization steps"
+    ],
+    "citations": [
+      {
+        "label": "micrograd source",
+        "url": "https://github.com/karpathy/micrograd"
+      },
+      {
+        "label": "PyTorch · Automatic differentiation",
+        "url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html"
+      }
+    ]
+  },
   "productionSlice": "production/02-autograd.md",
   "status": "authored"
 }

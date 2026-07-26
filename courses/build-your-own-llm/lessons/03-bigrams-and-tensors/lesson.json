@@ -102,6 +102,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 02",
+      "url": "https://www.youtube.com/watch?v=PaCmpygFfXo",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/PaCmpygFfXo?rel=0&modestbranding=1",
+      "note": "Focus on batching, broadcasting, NLL, and sampling."
+    },
+    "preflight": "Before pressing play, predict how “token pairs” eventually produces “categorical sampling.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Language modeling is conditional prediction",
+        "body": "Given a context, the model returns a distribution over the next token. A bigram uses one previous character; the same train/evaluate/sample loop survives when the context and network become much larger."
+      },
+      {
+        "title": "Counts and a linear neural model meet at the same interface",
+        "body": "The count model normalizes observed transition counts. The neural version indexes a row of weights, interprets it as logits, applies softmax, and optimizes negative log likelihood. Their parameterization differs; their probabilistic contract is the same."
+      },
+      {
+        "title": "Tensor shape is part of the program",
+        "body": "Batch, time, and vocabulary axes carry meaning. Broadcasting is useful only when the aligned dimensions mean what you think they mean. Write shapes beside every intermediate until you can predict them."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "bigrams-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “token pairs” to “categorical sampling.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "bigrams-mechanism-1",
+            "label": "token pairs",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "bigrams-mechanism-2",
+            "label": "count or score matrix",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "bigrams-mechanism-3",
+            "label": "softmax probabilities",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "bigrams-mechanism-4",
+            "label": "negative log likelihood",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "bigrams-mechanism-5",
+            "label": "categorical sampling",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "bigrams-mechanism-1",
+            "to": "bigrams-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-mechanism-2",
+            "to": "bigrams-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-mechanism-3",
+            "to": "bigrams-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-mechanism-4",
+            "to": "bigrams-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "bigrams-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "bigrams-observable-1",
+            "label": "characters",
+            "detail": "Make characters visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "bigrams-observable-2",
+            "label": "pairs",
+            "detail": "Make pairs visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "bigrams-observable-3",
+            "label": "matrix row",
+            "detail": "Make matrix row visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "bigrams-observable-4",
+            "label": "probabilities",
+            "detail": "Make probabilities visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "bigrams-observable-5",
+            "label": "sample",
+            "detail": "Make sample visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "bigrams-observable-1",
+            "to": "bigrams-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-observable-2",
+            "to": "bigrams-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-observable-3",
+            "to": "bigrams-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-observable-4",
+            "to": "bigrams-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "bigrams-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "bigrams-debug-build",
+            "label": "Build small",
+            "detail": "Train count-based bigram and trigram models on the same split."
+          },
+          {
+            "id": "bigrams-debug-predict",
+            "label": "Predict",
+            "detail": "Construct training pairs for next-token prediction."
+          },
+          {
+            "id": "bigrams-debug-compare",
+            "label": "Compare",
+            "detail": "Implement row normalization once with loops and once with broadcasting."
+          },
+          {
+            "id": "bigrams-debug-inspect",
+            "label": "Inspect",
+            "detail": "Normalizing the entire matrix instead of each context row"
+          }
+        ],
+        "edges": [
+          {
+            "from": "bigrams-debug-build",
+            "to": "bigrams-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-debug-predict",
+            "to": "bigrams-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-debug-compare",
+            "to": "bigrams-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "bigrams-debug-inspect",
+            "to": "bigrams-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "# xs: current token ids, ys: next token ids\nlogits = W[xs]                    # [N, vocab]\nloss = F.cross_entropy(logits, ys)\n\nfor _ in range(100):\n    loss.backward()\n    W.data += -0.1 * W.grad\n    W.grad = None"
+    },
+    "buildSteps": [
+      "Train count-based bigram and trigram models on the same split.",
+      "Implement row normalization once with loops and once with broadcasting.",
+      "Replace explicit one-hot vectors with direct weight indexing.",
+      "Report train, validation, and test NLL without tuning on the test split."
+    ],
+    "failureModes": [
+      "Normalizing the entire matrix instead of each context row",
+      "Taking log of exact zero probabilities without smoothing",
+      "Using the test set to choose smoothing strength"
+    ],
+    "citations": [
+      {
+        "label": "Zero to Hero notebooks and exercises",
+        "url": "https://github.com/karpathy/nn-zero-to-hero"
+      },
+      {
+        "label": "PyTorch · Tensors",
+        "url": "https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html"
+      }
+    ]
+  },
   "productionSlice": "production/03-bigrams-and-tensors.md",
   "status": "authored"
 }

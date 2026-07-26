@@ -109,6 +109,45 @@ test('accepts adaptive learning metadata while keeping legacy course projects re
           transfer: 'Try a new case.',
           feedback: 'Explain the causal mismatch.',
         },
+        reference: {
+          workshop: {
+            title: 'Primary workshop',
+            url: 'https://example.com/watch',
+            embedUrl: 'https://example.com/embed',
+            note: 'Pause after each mechanism.',
+          },
+          preflight: 'Predict the output before running the example.',
+          explanations: [
+            { title: 'First principle', body: 'The first claim explains the input.' },
+            { title: 'Second principle', body: 'The second claim explains the output.' },
+          ],
+          diagrams: [
+            {
+              id: 'mechanism-flow',
+              title: 'Mechanism flow',
+              caption: 'The input becomes an output through one testable transformation.',
+              nodes: [
+                { id: 'input', label: 'Input' },
+                { id: 'output', label: 'Output' },
+              ],
+              edges: [{ from: 'input', to: 'output', label: 'transforms' }],
+            },
+            {
+              id: 'debug-loop',
+              title: 'Debug loop',
+              caption: 'Build, test, and inspect the first broken invariant.',
+              nodes: [
+                { id: 'build', label: 'Build' },
+                { id: 'test', label: 'Test' },
+              ],
+              edges: [{ from: 'build', to: 'test' }],
+            },
+          ],
+          code: { language: 'ts', title: 'Smallest useful implementation', source: 'const output = model(input)' },
+          buildSteps: ['Implement the smallest version.', 'Compare it with a reference.'],
+          failureModes: ['The output shape changes unexpectedly.'],
+          citations: [{ label: 'Primary source', url: 'https://example.com/source' }],
+        },
         productionSlice: 'production/01-foundations.md',
         checks: base.modules[0].lessons[0].checks.map((check, index) => ({
           ...check,
@@ -124,5 +163,6 @@ test('accepts adaptive learning metadata while keeping legacy course projects re
 
   assert.equal(adaptive.learning?.masteryModel, 'evidence-state')
   assert.equal(adaptive.website.delivery, 'single-document-tabs')
+  assert.equal(adaptive.modules[0].lessons[0].reference?.diagrams.length, 2)
   assert.equal(adaptive.modules[0].lessons[0].checks[1].masteryTransition, 'demonstrated')
 })

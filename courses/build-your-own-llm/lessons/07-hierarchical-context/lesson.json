@@ -102,6 +102,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 06",
+      "url": "https://www.youtube.com/watch?v=t3YJ5hKiMQ0",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/t3YJ5hKiMQ0?rel=0&modestbranding=1",
+      "note": "Track the context and channel dimensions through every layer."
+    },
+    "preflight": "Before pressing play, predict how “token window” eventually produces “wide-context prediction.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Depth can aggregate context progressively",
+        "body": "Instead of flattening the entire context at once, group adjacent positions, transform them, then group again. Each level summarizes a larger receptive field while preserving a structured path for local interactions."
+      },
+      {
+        "title": "Shape discipline becomes architecture discipline",
+        "body": "A [B,T,C] tensor can become [B,T/n,Cn] when n consecutive positions are flattened. The operation is simple; consistently preserving batch, time, and channel meanings across layers is the real work."
+      },
+      {
+        "title": "The WaveNet connection is conceptual",
+        "body": "The lecture’s tree-like hierarchy resembles the receptive-field growth of causal dilated convolution. The paper’s convolutional implementation is more efficient and includes additional architectural details; do not claim the educational model is a full reproduction."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "context-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “token window” to “wide-context prediction.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "context-mechanism-1",
+            "label": "token window",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "context-mechanism-2",
+            "label": "pairwise grouping",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "context-mechanism-3",
+            "label": "local features",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "context-mechanism-4",
+            "label": "deeper grouping",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "context-mechanism-5",
+            "label": "wide-context prediction",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "context-mechanism-1",
+            "to": "context-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "context-mechanism-2",
+            "to": "context-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "context-mechanism-3",
+            "to": "context-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "context-mechanism-4",
+            "to": "context-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "context-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "context-observable-1",
+            "label": "8 tokens",
+            "detail": "Make 8 tokens visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "context-observable-2",
+            "label": "4 pairs",
+            "detail": "Make 4 pairs visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "context-observable-3",
+            "label": "2 groups",
+            "detail": "Make 2 groups visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "context-observable-4",
+            "label": "1 context",
+            "detail": "Make 1 context visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "context-observable-5",
+            "label": "prediction",
+            "detail": "Make prediction visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "context-observable-1",
+            "to": "context-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "context-observable-2",
+            "to": "context-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "context-observable-3",
+            "to": "context-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "context-observable-4",
+            "to": "context-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "context-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "context-debug-build",
+            "label": "Build small",
+            "detail": "Draw the receptive field of one output after each grouping layer."
+          },
+          {
+            "id": "context-debug-predict",
+            "label": "Predict",
+            "detail": "Compute receptive field growth across hierarchical layers."
+          },
+          {
+            "id": "context-debug-compare",
+            "label": "Compare",
+            "detail": "Print shapes after every module in the network."
+          },
+          {
+            "id": "context-debug-inspect",
+            "label": "Inspect",
+            "detail": "Treating a reshape as harmless when it changes which positions are adjacent"
+          }
+        ],
+        "edges": [
+          {
+            "from": "context-debug-build",
+            "to": "context-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "context-debug-predict",
+            "to": "context-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "context-debug-compare",
+            "to": "context-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "context-debug-inspect",
+            "to": "context-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "class FlattenConsecutive:\n    def __init__(self, n): self.n = n\n    def __call__(self, x):\n        B, T, C = x.shape\n        x = x.view(B, T // self.n, C * self.n)\n        return x.squeeze(1) if x.shape[1] == 1 else x"
+    },
+    "buildSteps": [
+      "Draw the receptive field of one output after each grouping layer.",
+      "Print shapes after every module in the network.",
+      "Compare parameter count and validation loss against the flat-context MLP.",
+      "Read the WaveNet abstract and name two differences from your educational model."
+    ],
+    "failureModes": [
+      "Treating a reshape as harmless when it changes which positions are adjacent",
+      "Claiming architectural equivalence from a shared receptive-field idea",
+      "Removing shape prints before the model is stable"
+    ],
+    "citations": [
+      {
+        "label": "Zero to Hero notebooks and exercises",
+        "url": "https://github.com/karpathy/nn-zero-to-hero"
+      },
+      {
+        "label": "van den Oord et al. · WaveNet",
+        "url": "https://arxiv.org/abs/1609.03499"
+      }
+    ]
+  },
   "productionSlice": "production/07-hierarchical-context.md",
   "status": "authored"
 }

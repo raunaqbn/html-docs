@@ -109,6 +109,223 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 08",
+      "url": "https://www.youtube.com/watch?v=bZQun8Y4L2A",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/bZQun8Y4L2A?rel=0&modestbranding=1",
+      "note": "Use this after the base-model capstone to map pretraining to assistant stages."
+    },
+    "preflight": "Before pressing play, predict how “validation loss” eventually produces “chat interface.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "One metric cannot certify the whole system",
+        "body": "Validation loss measures the model on held-out data from a defined distribution. Task evaluations probe selected capabilities. Human review catches qualitative failure modes. Report the dataset, tokenizer, prompt format, decoding settings, and uncertainty around every result."
+      },
+      {
+        "title": "Sampling is a policy over fixed logits",
+        "body": "Temperature rescales logits before softmax; top-k truncates candidates. They change diversity and error rate at inference, but they do not improve the trained weights. Keep decoding settings fixed when comparing checkpoints."
+      },
+      {
+        "title": "Chat is a later data curriculum",
+        "body": "A pretrained model continues documents. Supervised fine-tuning trains on instruction/response or conversation-formatted sequences. Preference-based stages can further shape behavior. The nanochat path is an optional full-stack continuation after the base model is understood."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "evaluation-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “validation loss” to “chat interface.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "evaluation-mechanism-1",
+            "label": "validation loss",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "evaluation-mechanism-2",
+            "label": "task evaluation",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "evaluation-mechanism-3",
+            "label": "sampling policy",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "evaluation-mechanism-4",
+            "label": "SFT data",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "evaluation-mechanism-5",
+            "label": "chat interface",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "evaluation-mechanism-1",
+            "to": "evaluation-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-mechanism-2",
+            "to": "evaluation-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-mechanism-3",
+            "to": "evaluation-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-mechanism-4",
+            "to": "evaluation-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "evaluation-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "evaluation-observable-1",
+            "label": "checkpoint",
+            "detail": "Make checkpoint visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "evaluation-observable-2",
+            "label": "validation",
+            "detail": "Make validation visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "evaluation-observable-3",
+            "label": "sampling",
+            "detail": "Make sampling visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "evaluation-observable-4",
+            "label": "SFT",
+            "detail": "Make SFT visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "evaluation-observable-5",
+            "label": "chat",
+            "detail": "Make chat visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "evaluation-observable-1",
+            "to": "evaluation-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-observable-2",
+            "to": "evaluation-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-observable-3",
+            "to": "evaluation-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-observable-4",
+            "to": "evaluation-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "evaluation-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "evaluation-debug-build",
+            "label": "Build small",
+            "detail": "Freeze a validation split and decoding configuration before comparing checkpoints."
+          },
+          {
+            "id": "evaluation-debug-predict",
+            "label": "Predict",
+            "detail": "Choose metrics that match base-model and assistant-stage claims."
+          },
+          {
+            "id": "evaluation-debug-compare",
+            "label": "Compare",
+            "detail": "Create a one-page model card with data, budget, metrics, known limits, and sample settings."
+          },
+          {
+            "id": "evaluation-debug-inspect",
+            "label": "Inspect",
+            "detail": "Cherry-picking the best sample from many without disclosure"
+          }
+        ],
+        "edges": [
+          {
+            "from": "evaluation-debug-build",
+            "to": "evaluation-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-debug-predict",
+            "to": "evaluation-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-debug-compare",
+            "to": "evaluation-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "evaluation-debug-inspect",
+            "to": "evaluation-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "@torch.no_grad()\ndef generate(model, idx, max_new, temperature=0.8, top_k=40):\n    for _ in range(max_new):\n        logits, _ = model(idx[:, -model.block_size:])\n        logits = logits[:, -1, :] / temperature\n        v, _ = torch.topk(logits, min(top_k, logits.size(-1)))\n        logits[logits < v[:, [-1]]] = -float(\"inf\")\n        idx = torch.cat((idx, torch.multinomial(logits.softmax(-1), 1)), 1)\n    return idx"
+    },
+    "buildSteps": [
+      "Freeze a validation split and decoding configuration before comparing checkpoints.",
+      "Create a one-page model card with data, budget, metrics, known limits, and sample settings.",
+      "Run a temperature × top-k grid and annotate diversity versus coherence.",
+      "Optional: format a tiny instruction dataset and continue training with a lower learning rate.",
+      "Stretch: use nanochat or CS336 only after every prior build gate passes."
+    ],
+    "failureModes": [
+      "Cherry-picking the best sample from many without disclosure",
+      "Reporting benchmark scores without the exact evaluation harness",
+      "Calling supervised fine-tuning “training from scratch”"
+    ],
+    "citations": [
+      {
+        "label": "Karpathy · State of GPT",
+        "url": "https://www.youtube.com/watch?v=bZQun8Y4L2A"
+      },
+      {
+        "label": "nanoGPT",
+        "url": "https://github.com/karpathy/nanoGPT"
+      },
+      {
+        "label": "nanochat end-to-end system",
+        "url": "https://github.com/karpathy/nanochat"
+      },
+      {
+        "label": "Stanford CS336 · Language Modeling from Scratch",
+        "url": "https://stanford-cs336.github.io/spring2025/"
+      }
+    ]
+  },
   "productionSlice": "production/11-evaluation-and-chat.md",
   "status": "authored"
 }

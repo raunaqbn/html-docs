@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import { ArrowRight, BookOpen, Check, CheckCircle2, Circle, Film, LockKeyhole, Play, RotateCcw } from 'lucide-react'
-import type { CourseProject } from '@html-docs/html-video/course'
+import { BookOpen, Check, CheckCircle2, Circle, ExternalLink, Film, LockKeyhole, Play, RotateCcw } from 'lucide-react'
+import type { CourseLesson, CourseProject } from '@html-docs/html-video/course'
 import { saveCourseCheckAttemptAction, saveCourseProgressAction } from '@/lib/actions/course-progress'
 
 interface LessonRecord {
@@ -20,6 +20,196 @@ interface CourseLearningPreviewProps {
   documentShares?: Record<string, string>
   initialCompleted?: string[]
   ownerView?: boolean
+}
+
+type LessonReference = NonNullable<CourseLesson['reference']>
+type ReferenceDiagram = LessonReference['diagrams'][number]
+
+function wrapDiagramLabel(label: string): string[] {
+  const words = label.split(/\s+/)
+  if (words.length === 1) return [label]
+  const lines: string[] = []
+  let current = ''
+  for (const word of words) {
+    if (`${current} ${word}`.trim().length <= 16 || lines.length === 1) {
+      current = `${current} ${word}`.trim()
+    } else {
+      lines.push(current)
+      current = word
+    }
+  }
+  if (current) lines.push(current)
+  return lines.slice(0, 2)
+}
+
+function LessonDiagram({ diagram }: { diagram: ReferenceDiagram }) {
+  const markerId = `arrow-${diagram.id}`
+  const nodeIndex = new Map(diagram.nodes.map((node, index) => [node.id, index]))
+  const step = diagram.nodes.length > 1 ? 820 / (diagram.nodes.length - 1) : 0
+  const nodeWidth = Math.max(108, Math.min(154, step - 24))
+  const nodeX = (index: number) => 90 + index * step
+
+  return (
+    <figure className="border-y border-[#17201d]/12 py-7">
+      <div className="mb-5 max-w-3xl">
+        <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#678078]">Explanatory diagram</p>
+        <h4 className="mt-2 text-xl font-semibold tracking-tight">{diagram.title}</h4>
+        <p className="mt-2 text-sm leading-6 text-[#53665f]">{diagram.caption}</p>
+      </div>
+      <div className="overflow-x-auto pb-2">
+        <svg
+          viewBox="0 0 1000 260"
+          role="img"
+          aria-label={`${diagram.title}. ${diagram.caption}`}
+          className="min-w-[720px]"
+        >
+          <defs>
+            <marker id={markerId} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0 0L8 4L0 8Z" fill="#698174" />
+            </marker>
+          </defs>
+          <rect x="20" y="22" width="960" height="202" rx="28" fill="#eef0e7" stroke="#d2d8cd" />
+          {diagram.edges.map((edge) => {
+            const fromIndex = nodeIndex.get(edge.from)
+            const toIndex = nodeIndex.get(edge.to)
+            if (fromIndex == null || toIndex == null) return null
+            const fromX = nodeX(fromIndex)
+            const toX = nodeX(toIndex)
+            const reverse = toIndex <= fromIndex
+            const path = reverse
+              ? `M ${fromX} 150 C ${fromX} 44, ${toX} 44, ${toX} 106`
+              : `M ${fromX + nodeWidth / 2} 136 L ${toX - nodeWidth / 2 - 8} 136`
+            const labelX = reverse ? (fromX + toX) / 2 : (fromX + toX) / 2
+            const labelY = reverse ? 55 : 118
+            return (
+              <g key={`${edge.from}-${edge.to}`}>
+                <path d={path} fill="none" stroke="#698174" strokeWidth="2" markerEnd={`url(#${markerId})`} />
+                {edge.label && (
+                  <text x={labelX} y={labelY} textAnchor="middle" fill="#53665f" fontSize="11" fontWeight="700">
+                    {edge.label.toUpperCase()}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+          {diagram.nodes.map((node, index) => {
+            const x = nodeX(index)
+            const lines = wrapDiagramLabel(node.label)
+            const active = index === diagram.nodes.length - 1
+            return (
+              <g key={node.id}>
+                <rect
+                  x={x - nodeWidth / 2}
+                  y="104"
+                  width={nodeWidth}
+                  height="66"
+                  rx="14"
+                  fill={active ? '#dff2a1' : '#ffffff'}
+                  stroke={active ? '#6f8925' : '#aab8ae'}
+                  strokeWidth={active ? 2 : 1}
+                />
+                <text x={x} y={lines.length === 1 ? 142 : 133} textAnchor="middle" fill="#17201d" fontSize="13" fontWeight="700">
+                  {lines.map((line, lineIndex) => (
+                    <tspan key={line} x={x} dy={lineIndex === 0 ? 0 : 17}>{line}</tspan>
+                  ))}
+                </text>
+                <text x={x} y="194" textAnchor="middle" fill="#74857e" fontSize="10" fontWeight="700">
+                  {String(index + 1).padStart(2, '0')}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+      <ol className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {diagram.nodes.map((node, index) => node.detail && (
+          <li key={node.id} className="grid grid-cols-[28px_1fr] gap-3 text-sm leading-6 text-[#53665f]">
+            <span className="font-mono text-xs font-bold text-[#718329]">{String(index + 1).padStart(2, '0')}</span>
+            <span><strong className="text-[#17201d]">{node.label}.</strong> {node.detail}</span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  )
+}
+
+function LessonReferenceContent({ reference }: { reference: LessonReference }) {
+  return (
+    <div className="mt-12 space-y-14">
+      <section>
+        <div className="mb-7 max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#678078]">Build the mental model</p>
+          <h3 className="mt-2 text-3xl font-semibold tracking-[-.035em]">See the mechanism before memorizing the code.</h3>
+          <p className="mt-3 text-base leading-7 text-[#53665f]">{reference.preflight}</p>
+        </div>
+        <div className="space-y-10">
+          {reference.diagrams.map((diagram) => <LessonDiagram key={diagram.id} diagram={diagram} />)}
+        </div>
+      </section>
+
+      <section className="border-t border-[#17201d]/12 pt-10">
+        <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#678078]">Why it works</p>
+        <div className="mt-6 divide-y divide-[#17201d]/10 border-y border-[#17201d]/10">
+          {reference.explanations.map((explanation, index) => (
+            <article key={explanation.title} className="grid gap-4 py-7 md:grid-cols-[52px_220px_1fr]">
+              <span className="font-mono text-xs font-bold text-[#718329]">{String(index + 1).padStart(2, '0')}</span>
+              <h4 className="text-base font-semibold leading-6">{explanation.title}</h4>
+              <p className="m-0 text-[15px] leading-7 text-[#53665f]">{explanation.body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-t border-[#17201d]/12 pt-10">
+        <div className="mb-6">
+          <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#678078]">Implementation</p>
+          <h3 className="mt-2 text-2xl font-semibold tracking-tight">{reference.code.title}</h3>
+        </div>
+        <div className="grid gap-7 lg:grid-cols-[1.15fr_.85fr]">
+          <div className="overflow-hidden rounded-[18px] bg-[#111914] text-[#edf4e9]">
+            <div className="border-b border-white/10 px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-[.16em] text-[#dff2a1]">{reference.code.language}</div>
+            <pre className="overflow-x-auto p-5 text-[13px] leading-6"><code>{reference.code.source}</code></pre>
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold">Build gate</h4>
+            <ol className="mt-4 divide-y divide-[#17201d]/10 border-y border-[#17201d]/10">
+              {reference.buildSteps.map((step, index) => (
+                <li key={step} className="grid grid-cols-[32px_1fr] gap-3 py-4 text-sm leading-6">
+                  <span className="font-mono text-xs font-bold text-[#718329]">{String(index + 1).padStart(2, '0')}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-[#17201d]/12 pt-10">
+        <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#8c5646]">Failure signatures</p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {reference.failureModes.map((failure, index) => (
+            <div key={failure} className="border-t-2 border-[#a96b57] bg-[#f3e7df] px-5 py-4 text-sm leading-6 text-[#593c33]">
+              <span className="mr-2 font-mono text-xs font-bold">{String(index + 1).padStart(2, '0')}</span>
+              {failure}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-t border-[#17201d]/12 pt-9">
+        <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#678078]">Primary evidence</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {reference.citations.map((citation) => (
+            <li key={citation.url}>
+              <a href={citation.url} target="_blank" rel="noreferrer" className="inline-flex items-start gap-2 text-sm font-medium text-[#245b3b] underline decoration-[#9cad61] underline-offset-4">
+                {citation.label}<ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
 }
 
 export function CourseLearningPreview(props: CourseLearningPreviewProps) {
@@ -78,18 +268,18 @@ export function CourseLearningPreview(props: CourseLearningPreviewProps) {
       </header>
 
       <main className="mx-auto grid max-w-7xl lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="border-r border-[#17201d]/10 p-5 lg:min-h-[calc(100vh-89px)]">
-          <div className="mb-6">
+        <aside className="min-w-0 border-b border-[#17201d]/10 p-4 lg:min-h-[calc(100vh-89px)] lg:border-r lg:border-b-0 lg:p-5">
+          <div className="mb-6 hidden lg:block">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#48635a]">Course outcome</p>
             <p className="text-sm leading-relaxed text-[#48635a]">{props.project.description}</p>
           </div>
-          <nav className="space-y-5">
+          <nav className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-5 lg:overflow-visible lg:px-0 lg:pb-0">
             {props.project.modules.map((module, moduleIndex) => (
-              <section key={module.id}>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-[.18em] text-[#72867f]">Module {moduleIndex + 1} · {module.title}</p>
-                <div className="space-y-1">
+              <section key={module.id} className="flex shrink-0 gap-2 lg:block">
+                <p className="mb-2 hidden text-[10px] font-bold uppercase tracking-[.18em] text-[#72867f] lg:block">Module {moduleIndex + 1} · {module.title}</p>
+                <div className="flex gap-2 lg:block lg:space-y-1">
                   {module.lessons.map((lesson) => (
-                    <button key={lesson.id} onClick={() => setActiveLesson(lesson.id)} className={`flex w-full items-start gap-2.5 rounded-xl p-2.5 text-left text-sm transition ${active.id === lesson.id ? 'bg-white shadow-sm ring-1 ring-[#17201d]/8' : 'hover:bg-white/60'}`}>
+                    <button key={lesson.id} onClick={() => setActiveLesson(lesson.id)} className={`flex w-[230px] shrink-0 items-start gap-2.5 rounded-xl p-2.5 text-left text-sm transition lg:w-full ${active.id === lesson.id ? 'bg-white shadow-sm ring-1 ring-[#17201d]/8' : 'hover:bg-white/60'}`}>
                       {completed.has(lesson.id) ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#23834f]" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[#9aa9a3]" />}
                       <span>{lesson.title}</span>
                     </button>
@@ -111,15 +301,42 @@ export function CourseLearningPreview(props: CourseLearningPreviewProps) {
               </div>
             </div>
 
-            {videoCode ? (
-              <div className="mb-9 overflow-hidden rounded-2xl bg-black shadow-xl">
-                <iframe title={`${active.title} video`} src={`/v/${videoCode}?embed=1`} allow="fullscreen; autoplay" className="aspect-video w-full border-0" />
+            <section className={`mb-10 grid gap-5 ${active.reference?.workshop ? 'xl:grid-cols-2' : ''}`}>
+              {active.reference?.workshop && (
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#678078]">Primary workshop</p>
+                    <a href={active.reference.workshop.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-[#245b3b]">
+                      YouTube <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                  <div className="overflow-hidden rounded-[18px] bg-black ring-1 ring-black/10">
+                    <iframe
+                      title={active.reference.workshop.title}
+                      src={active.reference.workshop.embedUrl}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                      className="aspect-video w-full border-0"
+                    />
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-[#53665f]">{active.reference.workshop.note}</p>
+                </div>
+              )}
+              <div>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#678078]">Narrated mechanism</p>
+                {videoCode ? (
+                  <div className="overflow-hidden rounded-[18px] bg-black ring-1 ring-black/10">
+                    <iframe title={`${active.title} video`} src={`/v/${videoCode}?embed=1`} allow="fullscreen; autoplay" className="aspect-video w-full border-0" />
+                  </div>
+                ) : (
+                  <div className="grid aspect-video place-items-center rounded-[18px] border border-dashed border-[#17201d]/20 bg-[#ebe9e1] text-center text-[#6b7772]">
+                    <div><Film className="mx-auto mb-3 h-7 w-7" /><p className="text-sm font-medium">Lesson video is waiting for its first private render.</p></div>
+                  </div>
+                )}
+                <p className="mt-3 text-sm leading-6 text-[#53665f]">Use this shorter explanation to trace the mechanism, implementation order, and failure checks.</p>
               </div>
-            ) : (
-              <div className="mb-9 grid aspect-video place-items-center rounded-2xl border border-dashed border-[#17201d]/20 bg-[#ebe9e1] text-center text-[#6b7772]">
-                <div><Film className="mx-auto mb-3 h-7 w-7" /><p className="text-sm font-medium">Lesson video is waiting for its first private render.</p></div>
-              </div>
-            )}
+            </section>
 
             <section className="mb-10 grid gap-4 sm:grid-cols-2">
               {active.objectives.map((objective, index) => (
@@ -130,14 +347,9 @@ export function CourseLearningPreview(props: CourseLearningPreviewProps) {
               ))}
             </section>
 
-            {activeRow?.document_id && (
-              <a href={props.ownerView ? `/documents/${activeRow.document_id}` : props.documentShares?.[activeRow.document_id] ? `/s/${props.documentShares[activeRow.document_id]}?present=1` : '#'} className="mb-10 flex items-center justify-between rounded-2xl bg-[#17201d] p-5 text-white transition hover:bg-[#25342f]">
-                <span><strong className="block text-sm">Read the detailed lesson</strong><span className="text-xs text-white/55">Sources, diagrams, transcript, and reference prose</span></span>
-                <ArrowRight className="h-5 w-5" />
-              </a>
-            )}
+            {active.reference && <LessonReferenceContent reference={active.reference} />}
 
-            <section className="border-t border-[#17201d]/10 pt-9">
+            <section className="mt-14 border-t border-[#17201d]/10 pt-9">
               <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#678078]">Knowledge check</p>
               <h3 className="mt-2 text-2xl font-semibold tracking-tight">Make the model stick</h3>
               <div className="mt-6 space-y-6">

@@ -105,6 +105,219 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 10",
+      "url": "https://www.youtube.com/watch?v=l8pRSuU81PU",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/l8pRSuU81PU?rel=0&modestbranding=1",
+      "note": "Use the commit history as a lab manual; stop after each verified stage."
+    },
+    "preflight": "Before pressing play, predict how “data shards” eventually produces “validate + checkpoint.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Compatibility is a powerful correctness test",
+        "body": "Match the reference configuration and parameter layout, load a released checkpoint, and compare logits. This isolates architecture mistakes before expensive training begins."
+      },
+      {
+        "title": "Make it correct, then make it fast",
+        "body": "Overfit one batch first. Add mixed precision, compilation, fused attention, vocabulary-friendly dimensions, gradient accumulation, and distributed execution one at a time while checking that loss behavior remains plausible."
+      },
+      {
+        "title": "A training run is an experiment with recovery",
+        "body": "Pin the code, data fingerprint, tokenizer, configuration, random seed, hardware, and library versions. Save optimizer and scheduler state with the model so interruption does not silently change the run."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "gpt2-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “data shards” to “validate + checkpoint.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "gpt2-mechanism-1",
+            "label": "data shards",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "gpt2-mechanism-2",
+            "label": "B×T batches",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "gpt2-mechanism-3",
+            "label": "forward + loss",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "gpt2-mechanism-4",
+            "label": "backward + accumulate",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "gpt2-mechanism-5",
+            "label": "validate + checkpoint",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "gpt2-mechanism-1",
+            "to": "gpt2-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-mechanism-2",
+            "to": "gpt2-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-mechanism-3",
+            "to": "gpt2-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-mechanism-4",
+            "to": "gpt2-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "gpt2-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "gpt2-observable-1",
+            "label": "shards",
+            "detail": "Make shards visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "gpt2-observable-2",
+            "label": "micro-batches",
+            "detail": "Make micro-batches visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "gpt2-observable-3",
+            "label": "gradients",
+            "detail": "Make gradients visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "gpt2-observable-4",
+            "label": "optimizer",
+            "detail": "Make optimizer visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "gpt2-observable-5",
+            "label": "checkpoint",
+            "detail": "Make checkpoint visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "gpt2-observable-1",
+            "to": "gpt2-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-observable-2",
+            "to": "gpt2-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-observable-3",
+            "to": "gpt2-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-observable-4",
+            "to": "gpt2-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "gpt2-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "gpt2-debug-build",
+            "label": "Build small",
+            "detail": "Walk the build-nanogpt commits in order and record one invariant per commit."
+          },
+          {
+            "id": "gpt2-debug-predict",
+            "label": "Predict",
+            "detail": "Implement a GPT-2-compatible module and load reference weights."
+          },
+          {
+            "id": "gpt2-debug-compare",
+            "label": "Compare",
+            "detail": "Load GPT-2 weights and compare a small slice of logits."
+          },
+          {
+            "id": "gpt2-debug-inspect",
+            "label": "Inspect",
+            "detail": "Changing model code and performance code in the same step"
+          }
+        ],
+        "edges": [
+          {
+            "from": "gpt2-debug-build",
+            "to": "gpt2-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-debug-predict",
+            "to": "gpt2-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-debug-compare",
+            "to": "gpt2-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "gpt2-debug-inspect",
+            "to": "gpt2-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "for step in range(max_steps):\n    optimizer.zero_grad(set_to_none=True)\n    for micro in range(grad_accum_steps):\n        with torch.autocast(device_type=device_type, dtype=torch.bfloat16):\n            _, loss = model(x, y)\n            loss = loss / grad_accum_steps\n        loss.backward()\n    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)\n    optimizer.step(); scheduler.step()"
+    },
+    "buildSteps": [
+      "Walk the build-nanogpt commits in order and record one invariant per commit.",
+      "Load GPT-2 weights and compare a small slice of logits.",
+      "Overfit one batch before enabling any performance feature.",
+      "Benchmark each optimization and reject changes that alter correctness checks.",
+      "Run a budgeted tiny reproduction before considering 124M parameters."
+    ],
+    "failureModes": [
+      "Changing model code and performance code in the same step",
+      "Comparing losses across different tokenizers or data distributions as if equivalent",
+      "Saving only model weights and losing optimizer/scheduler state"
+    ],
+    "citations": [
+      {
+        "label": "Karpathy · Let’s reproduce GPT-2 (124M)",
+        "url": "https://www.youtube.com/watch?v=l8pRSuU81PU"
+      },
+      {
+        "label": "build-nanogpt commit-by-commit source",
+        "url": "https://github.com/karpathy/build-nanogpt"
+      },
+      {
+        "label": "nanoGPT",
+        "url": "https://github.com/karpathy/nanoGPT"
+      }
+    ]
+  },
   "productionSlice": "production/10-gpt2-reproduction.md",
   "status": "authored"
 }

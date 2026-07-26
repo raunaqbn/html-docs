@@ -102,6 +102,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 03",
+      "url": "https://www.youtube.com/watch?v=TCH_1BHY58I",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/TCH_1BHY58I?rel=0&modestbranding=1",
+      "note": "Rebuild the Bengio-style model and run the hyperparameter exercises."
+    },
+    "preflight": "Before pressing play, predict how “token ids” eventually produces “vocabulary logits.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Embeddings make similarity learnable",
+        "body": "A token id has no geometry. An embedding table maps each id to a vector whose coordinates are changed by gradient descent. Tokens useful in similar contexts can acquire nearby representations."
+      },
+      {
+        "title": "Context is a tensor transformation",
+        "body": "For context length three and embedding width C, lookup produces [B, 3, C], flattening produces [B, 3C], and the output layer returns [B, vocab]. Losing track of one axis usually produces a model that runs but means something else."
+      },
+      {
+        "title": "Evaluation is a decision protocol",
+        "body": "Train data fits parameters. Validation data chooses hyperparameters and architecture. Test data estimates the final selected system once. Repeatedly consulting test loss turns it into another validation set."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "mlp-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “token ids” to “vocabulary logits.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "mlp-mechanism-1",
+            "label": "token ids",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "mlp-mechanism-2",
+            "label": "embedding vectors",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "mlp-mechanism-3",
+            "label": "flattened context",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "mlp-mechanism-4",
+            "label": "tanh hidden state",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "mlp-mechanism-5",
+            "label": "vocabulary logits",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "mlp-mechanism-1",
+            "to": "mlp-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-mechanism-2",
+            "to": "mlp-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-mechanism-3",
+            "to": "mlp-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-mechanism-4",
+            "to": "mlp-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "mlp-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "mlp-observable-1",
+            "label": "ids",
+            "detail": "Make ids visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "mlp-observable-2",
+            "label": "embedding table",
+            "detail": "Make embedding table visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "mlp-observable-3",
+            "label": "context vector",
+            "detail": "Make context vector visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "mlp-observable-4",
+            "label": "hidden layer",
+            "detail": "Make hidden layer visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "mlp-observable-5",
+            "label": "logits",
+            "detail": "Make logits visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "mlp-observable-1",
+            "to": "mlp-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-observable-2",
+            "to": "mlp-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-observable-3",
+            "to": "mlp-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-observable-4",
+            "to": "mlp-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "mlp-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "mlp-debug-build",
+            "label": "Build small",
+            "detail": "Compute every tensor shape on paper before running the notebook."
+          },
+          {
+            "id": "mlp-debug-predict",
+            "label": "Predict",
+            "detail": "Explain an embedding lookup as learned row selection."
+          },
+          {
+            "id": "mlp-debug-compare",
+            "label": "Compare",
+            "detail": "Overfit one mini-batch, then restore the real data loader."
+          },
+          {
+            "id": "mlp-debug-inspect",
+            "label": "Inspect",
+            "detail": "A starting loss far above -log(1 / vocab)"
+          }
+        ],
+        "edges": [
+          {
+            "from": "mlp-debug-build",
+            "to": "mlp-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-debug-predict",
+            "to": "mlp-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-debug-compare",
+            "to": "mlp-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "mlp-debug-inspect",
+            "to": "mlp-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "emb = C[X]                       # [B, context, emb]\nh = torch.tanh(emb.view(B, -1) @ W1 + b1)\nlogits = h @ W2 + b2\nloss = F.cross_entropy(logits, Y)"
+    },
+    "buildSteps": [
+      "Compute every tensor shape on paper before running the notebook.",
+      "Overfit one mini-batch, then restore the real data loader.",
+      "Sweep embedding width, hidden width, and learning rate using validation loss.",
+      "Visualize two embedding dimensions and describe one pattern cautiously."
+    ],
+    "failureModes": [
+      "A starting loss far above -log(1 / vocab)",
+      "A training loss that improves while validation degrades",
+      "A reshape that silently mixes batch and context axes"
+    ],
+    "citations": [
+      {
+        "label": "Zero to Hero notebooks and exercises",
+        "url": "https://github.com/karpathy/nn-zero-to-hero"
+      },
+      {
+        "label": "Bengio et al. · A Neural Probabilistic Language Model",
+        "url": "https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf"
+      }
+    ]
+  },
   "productionSlice": "production/04-embeddings-and-mlp.md",
   "status": "authored"
 }
