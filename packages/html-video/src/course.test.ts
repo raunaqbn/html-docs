@@ -75,9 +75,11 @@ test('accepts adaptive learning metadata while keeping legacy course projects re
   }
 
   assert.equal(courseProjectSchema.parse(base).modules[0].lessons[0].mastery, undefined)
+  assert.equal(courseProjectSchema.parse(base).website.delivery, 'multi-page')
 
   const adaptive = courseProjectSchema.parse({
     ...base,
+    website: { slug: 'course-one', delivery: 'single-document-tabs' },
     learning: {
       learnerPath: 'learning/LEARNER.md',
       glossaryPath: 'learning/GLOSSARY.md',
@@ -121,5 +123,6 @@ test('accepts adaptive learning metadata while keeping legacy course projects re
   })
 
   assert.equal(adaptive.learning?.masteryModel, 'evidence-state')
+  assert.equal(adaptive.website.delivery, 'single-document-tabs')
   assert.equal(adaptive.modules[0].lessons[0].checks[1].masteryTransition, 'demonstrated')
 })

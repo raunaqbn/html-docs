@@ -1,0 +1,255 @@
+1
+00:00:00,350 --> 00:00:02,945
+This lesson is Learn representations with
+
+2
+00:00:02,959 --> 00:00:04,154
+an M L P
+
+3
+00:00:04,643 --> 00:00:07,388
+Replace literal token identities with embeddings
+
+4
+00:00:07,714 --> 00:00:11,152
+concatenate context and learn nonlinear features
+
+5
+00:00:11,165 --> 00:00:12,972
+without corrupting evaluation
+
+6
+00:00:13,371 --> 00:00:15,191
+Your finish line is concrete
+
+7
+00:00:15,640 --> 00:00:17,881
+Explain an embedding lookup as learned
+
+8
+00:00:17,895 --> 00:00:18,860
+row selection
+
+9
+00:00:19,254 --> 00:00:20,844
+We will build toward that result
+
+10
+00:00:20,884 --> 00:00:23,031
+instead of memorizing a diagram
+
+11
+00:00:23,894 --> 00:00:25,470
+Keep one pipeline in view
+
+12
+00:00:25,878 --> 00:00:28,975
+token ids then embedding vectors then
+
+13
+00:00:28,989 --> 00:00:31,829
+flattened context then tanh hidden state
+
+14
+00:00:32,182 --> 00:00:33,989
+then vocabulary logits
+
+15
+00:00:34,387 --> 00:00:36,357
+Each stage leaves an invariant you
+
+16
+00:00:36,371 --> 00:00:37,064
+can test
+
+17
+00:00:37,458 --> 00:00:38,735
+When the output is wrong
+
+18
+00:00:39,143 --> 00:00:41,901
+inspect the first broken invariant instead
+
+19
+00:00:41,915 --> 00:00:43,422
+of guessing at the whole model
+
+20
+00:00:44,294 --> 00:00:46,495
+Embeddings make similarity learnable
+
+21
+00:00:46,893 --> 00:00:49,325
+A token id has no geometry
+
+22
+00:00:49,720 --> 00:00:51,975
+An embedding table maps each id
+
+23
+00:00:51,989 --> 00:00:53,931
+to a vector whose coordinates are
+
+24
+00:00:53,945 --> 00:00:55,874
+changed by gradient descent
+
+25
+00:00:56,268 --> 00:00:59,013
+Tokens useful in similar contexts can
+
+26
+00:00:59,027 --> 00:01:01,227
+acquire nearby representations
+
+27
+00:01:01,622 --> 00:01:04,067
+Context is a tensor transformation
+
+28
+00:01:04,461 --> 00:01:06,731
+For context length three and embedding
+
+29
+00:01:06,744 --> 00:01:07,356
+width C
+
+30
+00:01:07,804 --> 00:01:11,052
+lookup produces B 3 C
+
+31
+00:01:11,486 --> 00:01:14,883
+flattening produces B 3C and the
+
+32
+00:01:14,910 --> 00:01:17,735
+output layer returns B vocab
+
+33
+00:01:18,143 --> 00:01:20,535
+Losing track of one axis usually
+
+34
+00:01:20,548 --> 00:01:22,451
+produces a model that runs but
+
+35
+00:01:22,464 --> 00:01:23,646
+means something else
+
+36
+00:01:24,518 --> 00:01:27,086
+Evaluation is a decision protocol
+
+37
+00:01:27,484 --> 00:01:29,345
+Train data fits parameters
+
+38
+00:01:29,740 --> 00:01:33,680
+Validation data chooses hyperparameters and architecture
+
+39
+00:01:34,074 --> 00:01:36,669
+Test data estimates the final selected
+
+40
+00:01:36,683 --> 00:01:37,620
+system once
+
+41
+00:01:38,014 --> 00:01:40,569
+Repeatedly consulting test loss turns it
+
+42
+00:01:40,582 --> 00:01:42,294
+into another validation set
+
+43
+00:01:42,688 --> 00:01:44,482
+Type the small version yourself
+
+44
+00:01:44,876 --> 00:01:46,968
+Print every important tensor shape
+
+45
+00:01:47,389 --> 00:01:49,319
+compare one result with a simpler
+
+46
+00:01:49,332 --> 00:01:51,451
+reference and refuse to scale a
+
+47
+00:01:51,465 --> 00:01:53,531
+model that cannot pass a tiny
+
+48
+00:01:53,544 --> 00:01:54,618
+controlled test
+
+49
+00:01:55,478 --> 00:01:56,537
+Build in this order
+
+50
+00:01:56,936 --> 00:01:59,490
+First Compute every tensor shape on
+
+51
+00:01:59,504 --> 00:02:01,461
+paper before running the notebook
+
+52
+00:02:01,855 --> 00:02:04,314
+Next Overfit one mini batch then
+
+53
+00:02:04,327 --> 00:02:06,230
+restore the real data loader
+
+54
+00:02:06,624 --> 00:02:09,151
+Then Sweep embedding width hidden width
+
+55
+00:02:09,178 --> 00:02:11,732
+and learning rate using validation loss
+
+56
+00:02:12,126 --> 00:02:13,961
+Stop and debug if you see
+
+57
+00:02:13,974 --> 00:02:16,189
+A starting loss far above log
+
+58
+00:02:16,352 --> 00:02:17,737
+1 vocab
+
+59
+00:02:18,132 --> 00:02:20,143
+or A training loss that improves
+
+60
+00:02:20,156 --> 00:02:21,909
+while validation degrades
+
+61
+00:02:22,303 --> 00:02:23,839
+You pass this lesson when you
+
+62
+00:02:23,852 --> 00:02:25,890
+can explain an embedding lookup as
+
+63
+00:02:25,904 --> 00:02:27,154
+learned row selection
+
+64
+00:02:27,520 --> 00:02:29,123
+and explain why it works

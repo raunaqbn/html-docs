@@ -1,0 +1,379 @@
+{
+  "words": [
+    {
+      "text": "Depth",
+      "startMs": 100,
+      "endMs": 548
+    },
+    {
+      "text": "can",
+      "startMs": 562,
+      "endMs": 752
+    },
+    {
+      "text": "aggregate",
+      "startMs": 779,
+      "endMs": 1322
+    },
+    {
+      "text": "context",
+      "startMs": 1336,
+      "endMs": 1961
+    },
+    {
+      "text": "progressively",
+      "startMs": 1975,
+      "endMs": 2817
+    },
+    {
+      "text": "Instead",
+      "startMs": 3216,
+      "endMs": 3759
+    },
+    {
+      "text": "of",
+      "startMs": 3773,
+      "endMs": 3855
+    },
+    {
+      "text": "flattening",
+      "startMs": 3868,
+      "endMs": 4425
+    },
+    {
+      "text": "the",
+      "startMs": 4439,
+      "endMs": 4507
+    },
+    {
+      "text": "entire",
+      "startMs": 4520,
+      "endMs": 5118
+    },
+    {
+      "text": "context",
+      "startMs": 5132,
+      "endMs": 5730
+    },
+    {
+      "text": "at",
+      "startMs": 5743,
+      "endMs": 5865
+    },
+    {
+      "text": "once",
+      "startMs": 5879,
+      "endMs": 6355
+    },
+    {
+      "text": "group",
+      "startMs": 6708,
+      "endMs": 6939
+    },
+    {
+      "text": "adjacent",
+      "startMs": 6966,
+      "endMs": 7482
+    },
+    {
+      "text": "positions",
+      "startMs": 7496,
+      "endMs": 8203
+    },
+    {
+      "text": "transform",
+      "startMs": 8515,
+      "endMs": 9235
+    },
+    {
+      "text": "them",
+      "startMs": 9248,
+      "endMs": 9547
+    },
+    {
+      "text": "then",
+      "startMs": 9873,
+      "endMs": 10077
+    },
+    {
+      "text": "group",
+      "startMs": 10091,
+      "endMs": 10417
+    },
+    {
+      "text": "again",
+      "startMs": 10430,
+      "endMs": 10906
+    },
+    {
+      "text": "Each",
+      "startMs": 11300,
+      "endMs": 11640
+    },
+    {
+      "text": "level",
+      "startMs": 11653,
+      "endMs": 11965
+    },
+    {
+      "text": "summarizes",
+      "startMs": 11979,
+      "endMs": 12686
+    },
+    {
+      "text": "a",
+      "startMs": 12727,
+      "endMs": 12822
+    },
+    {
+      "text": "larger",
+      "startMs": 12835,
+      "endMs": 13351
+    },
+    {
+      "text": "receptive",
+      "startMs": 13365,
+      "endMs": 13908
+    },
+    {
+      "text": "field",
+      "startMs": 13922,
+      "endMs": 14398
+    },
+    {
+      "text": "while",
+      "startMs": 14411,
+      "endMs": 14628
+    },
+    {
+      "text": "preserving",
+      "startMs": 14642,
+      "endMs": 15158
+    },
+    {
+      "text": "a",
+      "startMs": 15172,
+      "endMs": 15226
+    },
+    {
+      "text": "structured",
+      "startMs": 15240,
+      "endMs": 15797
+    },
+    {
+      "text": "path",
+      "startMs": 15811,
+      "endMs": 16219
+    },
+    {
+      "text": "for",
+      "startMs": 16273,
+      "endMs": 16450
+    },
+    {
+      "text": "local",
+      "startMs": 16463,
+      "endMs": 16789
+    },
+    {
+      "text": "interactions",
+      "startMs": 16803,
+      "endMs": 17713
+    },
+    {
+      "text": "Shape",
+      "startMs": 18107,
+      "endMs": 18501
+    },
+    {
+      "text": "discipline",
+      "startMs": 18515,
+      "endMs": 19031
+    },
+    {
+      "text": "becomes",
+      "startMs": 19045,
+      "endMs": 19453
+    },
+    {
+      "text": "architecture",
+      "startMs": 19466,
+      "endMs": 20213
+    },
+    {
+      "text": "discipline",
+      "startMs": 20227,
+      "endMs": 20879
+    },
+    {
+      "text": "A",
+      "startMs": 21273,
+      "endMs": 21613
+    },
+    {
+      "text": "B",
+      "startMs": 21640,
+      "endMs": 22048
+    },
+    {
+      "text": "T",
+      "startMs": 22088,
+      "endMs": 22455
+    },
+    {
+      "text": "C",
+      "startMs": 22509,
+      "endMs": 22821
+    },
+    {
+      "text": "tensor",
+      "startMs": 22862,
+      "endMs": 23351
+    },
+    {
+      "text": "can",
+      "startMs": 23365,
+      "endMs": 23555
+    },
+    {
+      "text": "become",
+      "startMs": 23569,
+      "endMs": 24085
+    },
+    {
+      "text": "B",
+      "startMs": 24221,
+      "endMs": 24588
+    },
+    {
+      "text": "T",
+      "startMs": 24656,
+      "endMs": 24928
+    },
+    {
+      "text": "n",
+      "startMs": 25512,
+      "endMs": 25852
+    },
+    {
+      "text": "Cn",
+      "startMs": 25892,
+      "endMs": 26408
+    },
+    {
+      "text": "when",
+      "startMs": 26748,
+      "endMs": 26965
+    },
+    {
+      "text": "n",
+      "startMs": 27007,
+      "endMs": 27170
+    },
+    {
+      "text": "consecutive",
+      "startMs": 27183,
+      "endMs": 27835
+    },
+    {
+      "text": "positions",
+      "startMs": 27849,
+      "endMs": 28474
+    },
+    {
+      "text": "are",
+      "startMs": 28488,
+      "endMs": 28624
+    },
+    {
+      "text": "flattened",
+      "startMs": 28637,
+      "endMs": 29276
+    },
+    {
+      "text": "The",
+      "startMs": 29670,
+      "endMs": 29860
+    },
+    {
+      "text": "operation",
+      "startMs": 29873,
+      "endMs": 30566
+    },
+    {
+      "text": "is",
+      "startMs": 30580,
+      "endMs": 30689
+    },
+    {
+      "text": "simple",
+      "startMs": 30702,
+      "endMs": 31232
+    },
+    {
+      "text": "consistently",
+      "startMs": 31585,
+      "endMs": 32292
+    },
+    {
+      "text": "preserving",
+      "startMs": 32305,
+      "endMs": 32862
+    },
+    {
+      "text": "batch",
+      "startMs": 32876,
+      "endMs": 33379
+    },
+    {
+      "text": "time",
+      "startMs": 33773,
+      "endMs": 34344
+    },
+    {
+      "text": "and",
+      "startMs": 34425,
+      "endMs": 34629
+    },
+    {
+      "text": "channel",
+      "startMs": 34656,
+      "endMs": 35064
+    },
+    {
+      "text": "meanings",
+      "startMs": 35077,
+      "endMs": 35444
+    },
+    {
+      "text": "across",
+      "startMs": 35458,
+      "endMs": 35893
+    },
+    {
+      "text": "layers",
+      "startMs": 35906,
+      "endMs": 36422
+    },
+    {
+      "text": "is",
+      "startMs": 36708,
+      "endMs": 36857
+    },
+    {
+      "text": "the",
+      "startMs": 36871,
+      "endMs": 37007
+    },
+    {
+      "text": "real",
+      "startMs": 37020,
+      "endMs": 37346
+    },
+    {
+      "text": "work",
+      "startMs": 37360,
+      "endMs": 37795
+    }
+  ]
+}

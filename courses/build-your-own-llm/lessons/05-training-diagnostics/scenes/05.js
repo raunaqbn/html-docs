@@ -1,0 +1,1 @@
+var index=root.querySelector('.scene-index');var e=h.ease.outCubic(h.phase(progress,0,.22));index.style.opacity=String(h.lerp(.18,.72,e));index.style.transform='translate3d(0,'+h.lerp(-12,0,e)+'px,0)';root.style.setProperty('--scene-progress',String(progress));

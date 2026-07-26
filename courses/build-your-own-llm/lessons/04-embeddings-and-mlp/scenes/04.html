@@ -1,0 +1,4 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="mlp-code-title">Evaluation is a decision protocol</h2><div class="code-layout" data-html-video-id="mlp-code"><div class="code-window"><pre><code>emb = C[X]                       # [B, context, emb]
+h = torch.tanh(emb.view(B, -1) @ W1 + b1)
+logits = h @ W2 + b2
+loss = F.cross_entropy(logits, Y)</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

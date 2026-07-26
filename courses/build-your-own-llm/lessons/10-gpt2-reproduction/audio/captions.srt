@@ -1,0 +1,263 @@
+1
+00:00:00,350 --> 00:00:02,279
+This lesson is Scale the same
+
+2
+00:00:02,293 --> 00:00:03,937
+loop into a G P T
+
+3
+00:00:03,951 --> 00:00:05,064
+two reproduction
+
+4
+00:00:05,463 --> 00:00:07,148
+Implement the G P T two
+
+5
+00:00:07,161 --> 00:00:09,757
+module verify compatibility
+
+6
+00:00:10,232 --> 00:00:12,175
+make training fast and run a
+
+7
+00:00:12,189 --> 00:00:14,743
+measured restartable experiment
+
+8
+00:00:15,137 --> 00:00:16,822
+Your finish line is concrete
+
+9
+00:00:17,243 --> 00:00:19,274
+Implement a G P T two
+
+10
+00:00:19,274 --> 00:00:21,754
+compatible module and load reference weights
+
+11
+00:00:22,148 --> 00:00:23,738
+We will build toward that result
+
+12
+00:00:23,778 --> 00:00:25,925
+instead of memorizing a diagram
+
+13
+00:00:26,798 --> 00:00:29,012
+Keep one pipeline in view data
+
+14
+00:00:29,026 --> 00:00:30,371
+shards then B
+
+15
+00:00:30,847 --> 00:00:34,013
+T batches then forward loss then
+
+16
+00:00:34,026 --> 00:00:36,757
+backward accumulate then validate
+
+17
+00:00:37,138 --> 00:00:40,117
+checkpoint Each stage leaves an invariant
+
+18
+00:00:40,131 --> 00:00:40,933
+you can test
+
+19
+00:00:41,327 --> 00:00:42,604
+When the output is wrong
+
+20
+00:00:43,012 --> 00:00:45,769
+inspect the first broken invariant instead
+
+21
+00:00:45,783 --> 00:00:47,291
+of guessing at the whole model
+
+22
+00:00:48,158 --> 00:00:51,391
+Compatibility is a powerful correctness test
+
+23
+00:00:51,790 --> 00:00:54,725
+Match the reference configuration and parameter
+
+24
+00:00:54,738 --> 00:00:57,606
+layout load a released checkpoint and
+
+25
+00:00:57,632 --> 00:00:58,896
+compare logits
+
+26
+00:00:59,290 --> 00:01:02,686
+This isolates architecture mistakes before expensive
+
+27
+00:01:02,700 --> 00:01:03,815
+training begins
+
+28
+00:01:04,209 --> 00:01:05,934
+Make it correct then make it
+
+29
+00:01:05,948 --> 00:01:08,611
+fast Overfit one batch first
+
+30
+00:01:09,005 --> 00:01:12,768
+Add mixed precision compilation fused attention
+
+31
+00:01:13,054 --> 00:01:17,171
+vocabulary friendly dimensions gradient accumulation and
+
+32
+00:01:17,266 --> 00:01:19,589
+distributed execution one at a time
+
+33
+00:01:19,725 --> 00:01:22,265
+while checking that loss behavior remains
+
+34
+00:01:22,279 --> 00:01:22,999
+plausible
+
+35
+00:01:23,870 --> 00:01:25,963
+A training run is an experiment
+
+36
+00:01:25,976 --> 00:01:26,791
+with recovery
+
+37
+00:01:27,190 --> 00:01:30,478
+Pin the code data fingerprint tokenizer
+
+38
+00:01:30,613 --> 00:01:32,978
+configuration random seed
+
+39
+00:01:33,385 --> 00:01:35,844
+hardware and library versions
+
+40
+00:01:36,238 --> 00:01:38,901
+Save optimizer and scheduler state with
+
+41
+00:01:38,915 --> 00:01:40,953
+the model so interruption does not
+
+42
+00:01:40,967 --> 00:01:42,339
+silently change the run
+
+43
+00:01:42,733 --> 00:01:44,527
+Type the small version yourself
+
+44
+00:01:44,921 --> 00:01:47,013
+Print every important tensor shape
+
+45
+00:01:47,434 --> 00:01:49,364
+compare one result with a simpler
+
+46
+00:01:49,377 --> 00:01:51,496
+reference and refuse to scale a
+
+47
+00:01:51,510 --> 00:01:53,575
+model that cannot pass a tiny
+
+48
+00:01:53,589 --> 00:01:54,662
+controlled test
+
+49
+00:01:55,526 --> 00:01:56,585
+Build in this order
+
+50
+00:01:56,984 --> 00:01:59,633
+First Walk the build nanogpt commits
+
+51
+00:01:59,647 --> 00:02:02,052
+in order and record one invariant
+
+52
+00:02:02,066 --> 00:02:02,772
+per commit
+
+53
+00:02:03,166 --> 00:02:05,232
+Next Load G P T two
+
+54
+00:02:05,245 --> 00:02:07,310
+weights and compare a small slice
+
+55
+00:02:07,324 --> 00:02:08,180
+of logits
+
+56
+00:02:08,574 --> 00:02:11,277
+Then Overfit one batch before enabling
+
+57
+00:02:11,332 --> 00:02:12,704
+any performance feature
+
+58
+00:02:13,098 --> 00:02:14,960
+Stop and debug if you see
+
+59
+00:02:14,973 --> 00:02:17,364
+Changing model code and performance code
+
+60
+00:02:17,378 --> 00:02:18,411
+in the same step
+
+61
+00:02:18,859 --> 00:02:21,902
+or Comparing losses across different tokenizers
+
+62
+00:02:21,943 --> 00:02:24,566
+or data distributions as if equivalent
+
+63
+00:02:24,960 --> 00:02:26,427
+You pass this lesson when you
+
+64
+00:02:26,441 --> 00:02:29,376
+can implement a gpt 2 compatible
+
+65
+00:02:29,389 --> 00:02:31,902
+module and load reference weights and
+
+66
+00:02:31,916 --> 00:02:33,248
+explain why it works

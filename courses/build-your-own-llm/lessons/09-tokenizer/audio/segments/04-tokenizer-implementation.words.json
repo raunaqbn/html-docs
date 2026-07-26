@@ -1,0 +1,334 @@
+{
+  "words": [
+    {
+      "text": "Round",
+      "startMs": 100,
+      "endMs": 365
+    },
+    {
+      "text": "trip",
+      "startMs": 365,
+      "endMs": 630
+    },
+    {
+      "text": "correctness",
+      "startMs": 643,
+      "endMs": 1377
+    },
+    {
+      "text": "is",
+      "startMs": 1486,
+      "endMs": 1635
+    },
+    {
+      "text": "the",
+      "startMs": 1649,
+      "endMs": 1785
+    },
+    {
+      "text": "first",
+      "startMs": 1798,
+      "endMs": 2260
+    },
+    {
+      "text": "invariant",
+      "startMs": 2274,
+      "endMs": 3048
+    },
+    {
+      "text": "For",
+      "startMs": 3447,
+      "endMs": 3814
+    },
+    {
+      "text": "ordinary",
+      "startMs": 3827,
+      "endMs": 4343
+    },
+    {
+      "text": "text",
+      "startMs": 4357,
+      "endMs": 4846
+    },
+    {
+      "text": "decode",
+      "startMs": 4968,
+      "endMs": 5647
+    },
+    {
+      "text": "encode",
+      "startMs": 5824,
+      "endMs": 6435
+    },
+    {
+      "text": "text",
+      "startMs": 6653,
+      "endMs": 7129
+    },
+    {
+      "text": "should",
+      "startMs": 7265,
+      "endMs": 7523
+    },
+    {
+      "text": "reproduce",
+      "startMs": 7536,
+      "endMs": 8120
+    },
+    {
+      "text": "the",
+      "startMs": 8134,
+      "endMs": 8229
+    },
+    {
+      "text": "input",
+      "startMs": 8243,
+      "endMs": 8637
+    },
+    {
+      "text": "bytes",
+      "startMs": 8651,
+      "endMs": 9154
+    },
+    {
+      "text": "Special",
+      "startMs": 9547,
+      "endMs": 10090
+    },
+    {
+      "text": "tokens",
+      "startMs": 10104,
+      "endMs": 10607
+    },
+    {
+      "text": "require",
+      "startMs": 10621,
+      "endMs": 11151
+    },
+    {
+      "text": "an",
+      "startMs": 11164,
+      "endMs": 11246
+    },
+    {
+      "text": "explicit",
+      "startMs": 11259,
+      "endMs": 11816
+    },
+    {
+      "text": "policy",
+      "startMs": 11830,
+      "endMs": 12401
+    },
+    {
+      "text": "because",
+      "startMs": 12441,
+      "endMs": 12767
+    },
+    {
+      "text": "interpreting",
+      "startMs": 12781,
+      "endMs": 13474
+    },
+    {
+      "text": "a",
+      "startMs": 13488,
+      "endMs": 13570
+    },
+    {
+      "text": "literal",
+      "startMs": 13583,
+      "endMs": 13991
+    },
+    {
+      "text": "string",
+      "startMs": 14004,
+      "endMs": 14507
+    },
+    {
+      "text": "as",
+      "startMs": 14534,
+      "endMs": 14738
+    },
+    {
+      "text": "a",
+      "startMs": 14751,
+      "endMs": 14819
+    },
+    {
+      "text": "control",
+      "startMs": 14833,
+      "endMs": 15309
+    },
+    {
+      "text": "token",
+      "startMs": 15322,
+      "endMs": 15784
+    },
+    {
+      "text": "can",
+      "startMs": 15879,
+      "endMs": 16110
+    },
+    {
+      "text": "change",
+      "startMs": 16123,
+      "endMs": 16517
+    },
+    {
+      "text": "behavior",
+      "startMs": 16531,
+      "endMs": 17224
+    },
+    {
+      "text": "Type",
+      "startMs": 17618,
+      "endMs": 17944
+    },
+    {
+      "text": "the",
+      "startMs": 17958,
+      "endMs": 18067
+    },
+    {
+      "text": "small",
+      "startMs": 18080,
+      "endMs": 18447
+    },
+    {
+      "text": "version",
+      "startMs": 18460,
+      "endMs": 18772
+    },
+    {
+      "text": "yourself",
+      "startMs": 18786,
+      "endMs": 19411
+    },
+    {
+      "text": "Print",
+      "startMs": 19805,
+      "endMs": 20199
+    },
+    {
+      "text": "every",
+      "startMs": 20322,
+      "endMs": 20594
+    },
+    {
+      "text": "important",
+      "startMs": 20607,
+      "endMs": 21110
+    },
+    {
+      "text": "tensor",
+      "startMs": 21123,
+      "endMs": 21490
+    },
+    {
+      "text": "shape",
+      "startMs": 21504,
+      "endMs": 21898
+    },
+    {
+      "text": "compare",
+      "startMs": 22319,
+      "endMs": 22781
+    },
+    {
+      "text": "one",
+      "startMs": 22795,
+      "endMs": 23053
+    },
+    {
+      "text": "result",
+      "startMs": 23066,
+      "endMs": 23487
+    },
+    {
+      "text": "with",
+      "startMs": 23501,
+      "endMs": 23650
+    },
+    {
+      "text": "a",
+      "startMs": 23664,
+      "endMs": 23732
+    },
+    {
+      "text": "simpler",
+      "startMs": 23746,
+      "endMs": 24249
+    },
+    {
+      "text": "reference",
+      "startMs": 24262,
+      "endMs": 24792
+    },
+    {
+      "text": "and",
+      "startMs": 25009,
+      "endMs": 25199
+    },
+    {
+      "text": "refuse",
+      "startMs": 25213,
+      "endMs": 25770
+    },
+    {
+      "text": "to",
+      "startMs": 25784,
+      "endMs": 25879
+    },
+    {
+      "text": "scale",
+      "startMs": 25892,
+      "endMs": 26313
+    },
+    {
+      "text": "a",
+      "startMs": 26327,
+      "endMs": 26381
+    },
+    {
+      "text": "model",
+      "startMs": 26395,
+      "endMs": 26857
+    },
+    {
+      "text": "that",
+      "startMs": 26871,
+      "endMs": 27048
+    },
+    {
+      "text": "cannot",
+      "startMs": 27061,
+      "endMs": 27537
+    },
+    {
+      "text": "pass",
+      "startMs": 27550,
+      "endMs": 27903
+    },
+    {
+      "text": "a",
+      "startMs": 27917,
+      "endMs": 27985
+    },
+    {
+      "text": "tiny",
+      "startMs": 27998,
+      "endMs": 28460
+    },
+    {
+      "text": "controlled",
+      "startMs": 28474,
+      "endMs": 28990
+    },
+    {
+      "text": "test",
+      "startMs": 29017,
+      "endMs": 29547
+    }
+  ]
+}

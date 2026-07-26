@@ -1,0 +1,434 @@
+{
+  "words": [
+    {
+      "text": "A",
+      "startMs": 100,
+      "endMs": 290
+    },
+    {
+      "text": "gradient",
+      "startMs": 304,
+      "endMs": 793
+    },
+    {
+      "text": "answers",
+      "startMs": 820,
+      "endMs": 1309
+    },
+    {
+      "text": "a",
+      "startMs": 1404,
+      "endMs": 1458
+    },
+    {
+      "text": "local",
+      "startMs": 1472,
+      "endMs": 1961
+    },
+    {
+      "text": "counterfactual",
+      "startMs": 1975,
+      "endMs": 2967
+    },
+    {
+      "text": "For",
+      "startMs": 3365,
+      "endMs": 3582
+    },
+    {
+      "text": "a",
+      "startMs": 3596,
+      "endMs": 3664
+    },
+    {
+      "text": "scalar",
+      "startMs": 3678,
+      "endMs": 4181
+    },
+    {
+      "text": "output",
+      "startMs": 4194,
+      "endMs": 4683
+    },
+    {
+      "text": "each",
+      "startMs": 5254,
+      "endMs": 5512
+    },
+    {
+      "text": "parameter",
+      "startMs": 5526,
+      "endMs": 6137
+    },
+    {
+      "text": "gradient",
+      "startMs": 6151,
+      "endMs": 6708
+    },
+    {
+      "text": "measures",
+      "startMs": 6735,
+      "endMs": 7251
+    },
+    {
+      "text": "the",
+      "startMs": 7265,
+      "endMs": 7387
+    },
+    {
+      "text": "first",
+      "startMs": 7401,
+      "endMs": 7781
+    },
+    {
+      "text": "order",
+      "startMs": 7781,
+      "endMs": 8162
+    },
+    {
+      "text": "change",
+      "startMs": 8175,
+      "endMs": 8623
+    },
+    {
+      "text": "in",
+      "startMs": 8637,
+      "endMs": 8732
+    },
+    {
+      "text": "that",
+      "startMs": 8746,
+      "endMs": 8923
+    },
+    {
+      "text": "output",
+      "startMs": 8936,
+      "endMs": 9398
+    },
+    {
+      "text": "for",
+      "startMs": 9411,
+      "endMs": 9574
+    },
+    {
+      "text": "a",
+      "startMs": 9588,
+      "endMs": 9656
+    },
+    {
+      "text": "tiny",
+      "startMs": 9670,
+      "endMs": 10159
+    },
+    {
+      "text": "change",
+      "startMs": 10172,
+      "endMs": 10634
+    },
+    {
+      "text": "in",
+      "startMs": 10648,
+      "endMs": 10743
+    },
+    {
+      "text": "the",
+      "startMs": 10757,
+      "endMs": 10852
+    },
+    {
+      "text": "parameter",
+      "startMs": 10865,
+      "endMs": 11558
+    },
+    {
+      "text": "Backpropagation",
+      "startMs": 11952,
+      "endMs": 13161
+    },
+    {
+      "text": "reuses",
+      "startMs": 13189,
+      "endMs": 13773
+    },
+    {
+      "text": "local",
+      "startMs": 13786,
+      "endMs": 14194
+    },
+    {
+      "text": "derivatives",
+      "startMs": 14208,
+      "endMs": 14847
+    },
+    {
+      "text": "so",
+      "startMs": 14914,
+      "endMs": 15063
+    },
+    {
+      "text": "the",
+      "startMs": 15077,
+      "endMs": 15199
+    },
+    {
+      "text": "same",
+      "startMs": 15213,
+      "endMs": 15593
+    },
+    {
+      "text": "question",
+      "startMs": 15607,
+      "endMs": 16178
+    },
+    {
+      "text": "can",
+      "startMs": 16191,
+      "endMs": 16381
+    },
+    {
+      "text": "be",
+      "startMs": 16395,
+      "endMs": 16544
+    },
+    {
+      "text": "answered",
+      "startMs": 16558,
+      "endMs": 17061
+    },
+    {
+      "text": "for",
+      "startMs": 17074,
+      "endMs": 17291
+    },
+    {
+      "text": "every",
+      "startMs": 17414,
+      "endMs": 17740
+    },
+    {
+      "text": "upstream",
+      "startMs": 17754,
+      "endMs": 18311
+    },
+    {
+      "text": "value",
+      "startMs": 18324,
+      "endMs": 18691
+    },
+    {
+      "text": "efficiently",
+      "startMs": 18705,
+      "endMs": 19425
+    },
+    {
+      "text": "The",
+      "startMs": 19819,
+      "endMs": 19996
+    },
+    {
+      "text": "graph",
+      "startMs": 20009,
+      "endMs": 20498
+    },
+    {
+      "text": "is",
+      "startMs": 20593,
+      "endMs": 20688
+    },
+    {
+      "text": "the",
+      "startMs": 20702,
+      "endMs": 20811
+    },
+    {
+      "text": "memory",
+      "startMs": 20824,
+      "endMs": 21449
+    },
+    {
+      "text": "of",
+      "startMs": 21463,
+      "endMs": 21572
+    },
+    {
+      "text": "the",
+      "startMs": 21585,
+      "endMs": 21680
+    },
+    {
+      "text": "forward",
+      "startMs": 21694,
+      "endMs": 22197
+    },
+    {
+      "text": "pass",
+      "startMs": 22210,
+      "endMs": 22740
+    },
+    {
+      "text": "Each",
+      "startMs": 23134,
+      "endMs": 23446
+    },
+    {
+      "text": "Value",
+      "startMs": 23460,
+      "endMs": 23895
+    },
+    {
+      "text": "stores",
+      "startMs": 23909,
+      "endMs": 24371
+    },
+    {
+      "text": "its",
+      "startMs": 24384,
+      "endMs": 24561
+    },
+    {
+      "text": "data",
+      "startMs": 24574,
+      "endMs": 25009
+    },
+    {
+      "text": "parents",
+      "startMs": 25376,
+      "endMs": 25987
+    },
+    {
+      "text": "operation",
+      "startMs": 26042,
+      "endMs": 26884
+    },
+    {
+      "text": "gradient",
+      "startMs": 27007,
+      "endMs": 27659
+    },
+    {
+      "text": "and",
+      "startMs": 27754,
+      "endMs": 27999
+    },
+    {
+      "text": "a",
+      "startMs": 28053,
+      "endMs": 28107
+    },
+    {
+      "text": "local",
+      "startMs": 28121,
+      "endMs": 28569
+    },
+    {
+      "text": "backward",
+      "startMs": 28583,
+      "endMs": 29059
+    },
+    {
+      "text": "rule",
+      "startMs": 29072,
+      "endMs": 29493
+    },
+    {
+      "text": "A",
+      "startMs": 29887,
+      "endMs": 30091
+    },
+    {
+      "text": "topological",
+      "startMs": 30104,
+      "endMs": 31014
+    },
+    {
+      "text": "ordering",
+      "startMs": 31028,
+      "endMs": 31408
+    },
+    {
+      "text": "guarantees",
+      "startMs": 31422,
+      "endMs": 32210
+    },
+    {
+      "text": "that",
+      "startMs": 32238,
+      "endMs": 32387
+    },
+    {
+      "text": "a",
+      "startMs": 32401,
+      "endMs": 32442
+    },
+    {
+      "text": "node",
+      "startMs": 32455,
+      "endMs": 32849
+    },
+    {
+      "text": "receives",
+      "startMs": 32862,
+      "endMs": 33378
+    },
+    {
+      "text": "downstream",
+      "startMs": 33392,
+      "endMs": 34044
+    },
+    {
+      "text": "gradient",
+      "startMs": 34058,
+      "endMs": 34561
+    },
+    {
+      "text": "contributions",
+      "startMs": 34574,
+      "endMs": 35498
+    },
+    {
+      "text": "before",
+      "startMs": 35539,
+      "endMs": 35933
+    },
+    {
+      "text": "it",
+      "startMs": 35947,
+      "endMs": 36096
+    },
+    {
+      "text": "sends",
+      "startMs": 36151,
+      "endMs": 36463
+    },
+    {
+      "text": "its",
+      "startMs": 36477,
+      "endMs": 36626
+    },
+    {
+      "text": "own",
+      "startMs": 36735,
+      "endMs": 36966
+    },
+    {
+      "text": "contribution",
+      "startMs": 36979,
+      "endMs": 37835
+    },
+    {
+      "text": "to",
+      "startMs": 37849,
+      "endMs": 37971
+    },
+    {
+      "text": "its",
+      "startMs": 37985,
+      "endMs": 38148
+    },
+    {
+      "text": "parents",
+      "startMs": 38161,
+      "endMs": 38827
+    }
+  ]
+}

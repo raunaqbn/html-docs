@@ -2,74 +2,74 @@
   "version": 1,
   "courseId": "build-an-llm-from-first-principles",
   "privatePreview": true,
-  "generatedAt": "2026-07-26T20:21:41.407Z",
+  "generatedAt": "2026-07-26T22:09:27.170Z",
   "sourceFingerprint": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d",
   "lessons": [
     {
       "id": "orientation",
       "compositionPath": "lessons/01-orientation/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 178550,
+      "captions": 79
     },
     {
       "id": "autograd",
       "compositionPath": "lessons/02-autograd/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 156830,
+      "captions": 68
     },
     {
       "id": "bigrams",
       "compositionPath": "lessons/03-bigrams-and-tensors/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 150520,
+      "captions": 65
     },
     {
       "id": "mlp",
       "compositionPath": "lessons/04-embeddings-and-mlp/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 150230,
+      "captions": 64
     },
     {
       "id": "training",
       "compositionPath": "lessons/05-training-diagnostics/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 158650,
+      "captions": 63
     },
     {
       "id": "vector-backprop",
       "compositionPath": "lessons/06-vectorized-backprop/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 150370,
+      "captions": 64
     },
     {
       "id": "context",
       "compositionPath": "lessons/07-hierarchical-context/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 152650,
+      "captions": 64
     },
     {
       "id": "attention",
       "compositionPath": "lessons/08-attention-and-transformers/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 151620,
+      "captions": 63
     },
     {
       "id": "tokenizer",
       "compositionPath": "lessons/09-tokenizer/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 151960,
+      "captions": 62
     },
     {
       "id": "gpt2",
       "compositionPath": "lessons/10-gpt2-reproduction/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 154360,
+      "captions": 66
     },
     {
       "id": "evaluation",
       "compositionPath": "lessons/11-evaluation-and-chat/composition.json",
-      "durationMs": 18000,
-      "captions": 0
+      "durationMs": 166050,
+      "captions": 71
     }
   ]
 }

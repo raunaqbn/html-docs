@@ -1,0 +1,434 @@
+{
+  "words": [
+    {
+      "text": "Build",
+      "startMs": 100,
+      "endMs": 440
+    },
+    {
+      "text": "in",
+      "startMs": 453,
+      "endMs": 521
+    },
+    {
+      "text": "this",
+      "startMs": 535,
+      "endMs": 698
+    },
+    {
+      "text": "order",
+      "startMs": 711,
+      "endMs": 1159
+    },
+    {
+      "text": "First",
+      "startMs": 1558,
+      "endMs": 2129
+    },
+    {
+      "text": "Derive",
+      "startMs": 2346,
+      "endMs": 2889
+    },
+    {
+      "text": "and",
+      "startMs": 2903,
+      "endMs": 3080
+    },
+    {
+      "text": "implement",
+      "startMs": 3093,
+      "endMs": 3623
+    },
+    {
+      "text": "each",
+      "startMs": 3718,
+      "endMs": 3963
+    },
+    {
+      "text": "local",
+      "startMs": 3977,
+      "endMs": 4357
+    },
+    {
+      "text": "backward",
+      "startMs": 4371,
+      "endMs": 4806
+    },
+    {
+      "text": "rule",
+      "startMs": 4819,
+      "endMs": 5227
+    },
+    {
+      "text": "in",
+      "startMs": 5240,
+      "endMs": 5362
+    },
+    {
+      "text": "a",
+      "startMs": 5376,
+      "endMs": 5444
+    },
+    {
+      "text": "separate",
+      "startMs": 5458,
+      "endMs": 5893
+    },
+    {
+      "text": "notebook",
+      "startMs": 5906,
+      "endMs": 6327
+    },
+    {
+      "text": "cell",
+      "startMs": 6341,
+      "endMs": 6735
+    },
+    {
+      "text": "Next",
+      "startMs": 7129,
+      "endMs": 7659
+    },
+    {
+      "text": "Write",
+      "startMs": 7713,
+      "endMs": 7930
+    },
+    {
+      "text": "a",
+      "startMs": 7944,
+      "endMs": 8012
+    },
+    {
+      "text": "cmp",
+      "startMs": 8026,
+      "endMs": 8665
+    },
+    {
+      "text": "name",
+      "startMs": 8977,
+      "endMs": 9507
+    },
+    {
+      "text": "manual",
+      "startMs": 9846,
+      "endMs": 10444
+    },
+    {
+      "text": "autograd",
+      "startMs": 10498,
+      "endMs": 11218
+    },
+    {
+      "text": "helper",
+      "startMs": 11653,
+      "endMs": 11965
+    },
+    {
+      "text": "reporting",
+      "startMs": 11979,
+      "endMs": 12536
+    },
+    {
+      "text": "max",
+      "startMs": 12550,
+      "endMs": 12917
+    },
+    {
+      "text": "absolute",
+      "startMs": 12998,
+      "endMs": 13623
+    },
+    {
+      "text": "difference",
+      "startMs": 13637,
+      "endMs": 14303
+    },
+    {
+      "text": "Then",
+      "startMs": 14697,
+      "endMs": 15159
+    },
+    {
+      "text": "Finish",
+      "startMs": 15607,
+      "endMs": 16055
+    },
+    {
+      "text": "with",
+      "startMs": 16069,
+      "endMs": 16218
+    },
+    {
+      "text": "a",
+      "startMs": 16232,
+      "endMs": 16314
+    },
+    {
+      "text": "fused",
+      "startMs": 16327,
+      "endMs": 16884
+    },
+    {
+      "text": "cross",
+      "startMs": 16898,
+      "endMs": 17285
+    },
+    {
+      "text": "entropy",
+      "startMs": 17285,
+      "endMs": 17672
+    },
+    {
+      "text": "gradient",
+      "startMs": 17686,
+      "endMs": 18257
+    },
+    {
+      "text": "and",
+      "startMs": 18460,
+      "endMs": 18637
+    },
+    {
+      "text": "compare",
+      "startMs": 18651,
+      "endMs": 19140
+    },
+    {
+      "text": "it",
+      "startMs": 19153,
+      "endMs": 19275
+    },
+    {
+      "text": "to",
+      "startMs": 19289,
+      "endMs": 19411
+    },
+    {
+      "text": "the",
+      "startMs": 19425,
+      "endMs": 19520
+    },
+    {
+      "text": "expanded",
+      "startMs": 19534,
+      "endMs": 20268
+    },
+    {
+      "text": "path",
+      "startMs": 20281,
+      "endMs": 20757
+    },
+    {
+      "text": "Stop",
+      "startMs": 21151,
+      "endMs": 21667
+    },
+    {
+      "text": "and",
+      "startMs": 21748,
+      "endMs": 21911
+    },
+    {
+      "text": "debug",
+      "startMs": 21925,
+      "endMs": 22496
+    },
+    {
+      "text": "if",
+      "startMs": 22632,
+      "endMs": 22754
+    },
+    {
+      "text": "you",
+      "startMs": 22767,
+      "endMs": 22889
+    },
+    {
+      "text": "see",
+      "startMs": 22903,
+      "endMs": 23161
+    },
+    {
+      "text": "Returning",
+      "startMs": 23175,
+      "endMs": 23651
+    },
+    {
+      "text": "a",
+      "startMs": 23664,
+      "endMs": 23718
+    },
+    {
+      "text": "gradient",
+      "startMs": 23732,
+      "endMs": 24289
+    },
+    {
+      "text": "with",
+      "startMs": 24303,
+      "endMs": 24425
+    },
+    {
+      "text": "the",
+      "startMs": 24439,
+      "endMs": 24548
+    },
+    {
+      "text": "broadcasted",
+      "startMs": 24561,
+      "endMs": 25363
+    },
+    {
+      "text": "output",
+      "startMs": 25376,
+      "endMs": 25743
+    },
+    {
+      "text": "shape",
+      "startMs": 25757,
+      "endMs": 26124
+    },
+    {
+      "text": "or",
+      "startMs": 26572,
+      "endMs": 26830
+    },
+    {
+      "text": "Forgetting",
+      "startMs": 26843,
+      "endMs": 27305
+    },
+    {
+      "text": "transposes",
+      "startMs": 27319,
+      "endMs": 28216
+    },
+    {
+      "text": "in",
+      "startMs": 28229,
+      "endMs": 28392
+    },
+    {
+      "text": "matrix",
+      "startMs": 28406,
+      "endMs": 28827
+    },
+    {
+      "text": "products",
+      "startMs": 28841,
+      "endMs": 29507
+    },
+    {
+      "text": "You",
+      "startMs": 29901,
+      "endMs": 30105
+    },
+    {
+      "text": "pass",
+      "startMs": 30118,
+      "endMs": 30498
+    },
+    {
+      "text": "this",
+      "startMs": 30512,
+      "endMs": 30716
+    },
+    {
+      "text": "lesson",
+      "startMs": 30729,
+      "endMs": 31177
+    },
+    {
+      "text": "when",
+      "startMs": 31191,
+      "endMs": 31313
+    },
+    {
+      "text": "you",
+      "startMs": 31327,
+      "endMs": 31422
+    },
+    {
+      "text": "can",
+      "startMs": 31436,
+      "endMs": 31572
+    },
+    {
+      "text": "derive",
+      "startMs": 31585,
+      "endMs": 31938
+    },
+    {
+      "text": "a",
+      "startMs": 31952,
+      "endMs": 32034
+    },
+    {
+      "text": "vector",
+      "startMs": 32047,
+      "endMs": 32523
+    },
+    {
+      "text": "jacobian",
+      "startMs": 32523,
+      "endMs": 32998
+    },
+    {
+      "text": "product",
+      "startMs": 33012,
+      "endMs": 33569
+    },
+    {
+      "text": "without",
+      "startMs": 33583,
+      "endMs": 33882
+    },
+    {
+      "text": "materializing",
+      "startMs": 33895,
+      "endMs": 34724
+    },
+    {
+      "text": "the",
+      "startMs": 34738,
+      "endMs": 34833
+    },
+    {
+      "text": "full",
+      "startMs": 34846,
+      "endMs": 35172
+    },
+    {
+      "text": "jacobian",
+      "startMs": 35186,
+      "endMs": 35906
+    },
+    {
+      "text": "and",
+      "startMs": 36286,
+      "endMs": 36531
+    },
+    {
+      "text": "explain",
+      "startMs": 36545,
+      "endMs": 37116
+    },
+    {
+      "text": "why",
+      "startMs": 37129,
+      "endMs": 37278
+    },
+    {
+      "text": "it",
+      "startMs": 37292,
+      "endMs": 37387
+    },
+    {
+      "text": "works",
+      "startMs": 37401,
+      "endMs": 37931
+    }
+  ]
+}

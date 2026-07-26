@@ -1,0 +1,344 @@
+{
+  "words": [
+    {
+      "text": "Tensor",
+      "startMs": 100,
+      "endMs": 548
+    },
+    {
+      "text": "shape",
+      "startMs": 562,
+      "endMs": 956
+    },
+    {
+      "text": "is",
+      "startMs": 997,
+      "endMs": 1174
+    },
+    {
+      "text": "part",
+      "startMs": 1187,
+      "endMs": 1472
+    },
+    {
+      "text": "of",
+      "startMs": 1486,
+      "endMs": 1568
+    },
+    {
+      "text": "the",
+      "startMs": 1581,
+      "endMs": 1676
+    },
+    {
+      "text": "program",
+      "startMs": 1690,
+      "endMs": 2342
+    },
+    {
+      "text": "Batch",
+      "startMs": 2740,
+      "endMs": 3392
+    },
+    {
+      "text": "time",
+      "startMs": 3528,
+      "endMs": 4017
+    },
+    {
+      "text": "and",
+      "startMs": 4112,
+      "endMs": 4289
+    },
+    {
+      "text": "vocabulary",
+      "startMs": 4316,
+      "endMs": 5118
+    },
+    {
+      "text": "axes",
+      "startMs": 5132,
+      "endMs": 5648
+    },
+    {
+      "text": "carry",
+      "startMs": 5661,
+      "endMs": 5987
+    },
+    {
+      "text": "meaning",
+      "startMs": 6001,
+      "endMs": 6490
+    },
+    {
+      "text": "Broadcasting",
+      "startMs": 6884,
+      "endMs": 7754
+    },
+    {
+      "text": "is",
+      "startMs": 7767,
+      "endMs": 7930
+    },
+    {
+      "text": "useful",
+      "startMs": 7944,
+      "endMs": 8555
+    },
+    {
+      "text": "only",
+      "startMs": 8637,
+      "endMs": 8949
+    },
+    {
+      "text": "when",
+      "startMs": 8963,
+      "endMs": 9099
+    },
+    {
+      "text": "the",
+      "startMs": 9112,
+      "endMs": 9207
+    },
+    {
+      "text": "aligned",
+      "startMs": 9221,
+      "endMs": 9629
+    },
+    {
+      "text": "dimensions",
+      "startMs": 9642,
+      "endMs": 10294
+    },
+    {
+      "text": "mean",
+      "startMs": 10308,
+      "endMs": 10634
+    },
+    {
+      "text": "what",
+      "startMs": 10648,
+      "endMs": 10797
+    },
+    {
+      "text": "you",
+      "startMs": 10811,
+      "endMs": 10906
+    },
+    {
+      "text": "think",
+      "startMs": 10920,
+      "endMs": 11151
+    },
+    {
+      "text": "they",
+      "startMs": 11164,
+      "endMs": 11286
+    },
+    {
+      "text": "mean",
+      "startMs": 11300,
+      "endMs": 11721
+    },
+    {
+      "text": "Write",
+      "startMs": 12115,
+      "endMs": 12441
+    },
+    {
+      "text": "shapes",
+      "startMs": 12455,
+      "endMs": 12863
+    },
+    {
+      "text": "beside",
+      "startMs": 12876,
+      "endMs": 13474
+    },
+    {
+      "text": "every",
+      "startMs": 13596,
+      "endMs": 13949
+    },
+    {
+      "text": "intermediate",
+      "startMs": 13963,
+      "endMs": 14710
+    },
+    {
+      "text": "until",
+      "startMs": 14928,
+      "endMs": 15254
+    },
+    {
+      "text": "you",
+      "startMs": 15267,
+      "endMs": 15389
+    },
+    {
+      "text": "can",
+      "startMs": 15403,
+      "endMs": 15566
+    },
+    {
+      "text": "predict",
+      "startMs": 15580,
+      "endMs": 16001
+    },
+    {
+      "text": "them",
+      "startMs": 16015,
+      "endMs": 16341
+    },
+    {
+      "text": "Type",
+      "startMs": 16735,
+      "endMs": 17061
+    },
+    {
+      "text": "the",
+      "startMs": 17074,
+      "endMs": 17183
+    },
+    {
+      "text": "small",
+      "startMs": 17197,
+      "endMs": 17564
+    },
+    {
+      "text": "version",
+      "startMs": 17577,
+      "endMs": 17889
+    },
+    {
+      "text": "yourself",
+      "startMs": 17903,
+      "endMs": 18528
+    },
+    {
+      "text": "Print",
+      "startMs": 18922,
+      "endMs": 19316
+    },
+    {
+      "text": "every",
+      "startMs": 19439,
+      "endMs": 19711
+    },
+    {
+      "text": "important",
+      "startMs": 19724,
+      "endMs": 20227
+    },
+    {
+      "text": "tensor",
+      "startMs": 20240,
+      "endMs": 20607
+    },
+    {
+      "text": "shape",
+      "startMs": 20621,
+      "endMs": 21015
+    },
+    {
+      "text": "compare",
+      "startMs": 21436,
+      "endMs": 21898
+    },
+    {
+      "text": "one",
+      "startMs": 21911,
+      "endMs": 22169
+    },
+    {
+      "text": "result",
+      "startMs": 22183,
+      "endMs": 22604
+    },
+    {
+      "text": "with",
+      "startMs": 22618,
+      "endMs": 22767
+    },
+    {
+      "text": "a",
+      "startMs": 22781,
+      "endMs": 22849
+    },
+    {
+      "text": "simpler",
+      "startMs": 22862,
+      "endMs": 23365
+    },
+    {
+      "text": "reference",
+      "startMs": 23379,
+      "endMs": 23909
+    },
+    {
+      "text": "and",
+      "startMs": 24126,
+      "endMs": 24316
+    },
+    {
+      "text": "refuse",
+      "startMs": 24330,
+      "endMs": 24887
+    },
+    {
+      "text": "to",
+      "startMs": 24901,
+      "endMs": 24996
+    },
+    {
+      "text": "scale",
+      "startMs": 25009,
+      "endMs": 25430
+    },
+    {
+      "text": "a",
+      "startMs": 25444,
+      "endMs": 25498
+    },
+    {
+      "text": "model",
+      "startMs": 25512,
+      "endMs": 25974
+    },
+    {
+      "text": "that",
+      "startMs": 25988,
+      "endMs": 26165
+    },
+    {
+      "text": "cannot",
+      "startMs": 26178,
+      "endMs": 26654
+    },
+    {
+      "text": "pass",
+      "startMs": 26667,
+      "endMs": 27020
+    },
+    {
+      "text": "a",
+      "startMs": 27034,
+      "endMs": 27102
+    },
+    {
+      "text": "tiny",
+      "startMs": 27115,
+      "endMs": 27577
+    },
+    {
+      "text": "controlled",
+      "startMs": 27591,
+      "endMs": 28107
+    },
+    {
+      "text": "test",
+      "startMs": 28134,
+      "endMs": 28664
+    }
+  ]
+}

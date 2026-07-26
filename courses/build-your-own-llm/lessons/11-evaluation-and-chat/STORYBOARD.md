@@ -1,7 +1,9 @@
 # Storyboard
 
-1. Orient: checkpoint → validation → sampling → SFT → chat.
-2. Trace: validation loss → task evaluation → sampling policy → SFT data → chat interface.
-3. Gate: Choose metrics that match base-model and assistant-stage claims.
+1. Orient the useful win and make the objective visible.
+2. Trace validation loss → task evaluation → sampling policy → SFT data → chat interface as a testable invariant chain.
+3. Explain the causal mechanism through two linked claims.
+4. Move into the implementation compass and recurring shape/reference/overfit checks.
+5. Land on the ordered build gate and two likely failure signatures.
 
-Transitions: cut to the mechanism, zoom into causal detail, crossfade to the synthesis gate.
+Transitions follow meaning: cut to orient, push through the pipeline, crossfade into mechanism, zoom into code, and push up to the build gate.

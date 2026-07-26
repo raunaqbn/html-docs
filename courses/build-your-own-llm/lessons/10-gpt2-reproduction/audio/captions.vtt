@@ -1,0 +1,265 @@
+WEBVTT
+
+caption-0001
+00:00:00.350 --> 00:00:02.279
+This lesson is Scale the same
+
+caption-0002
+00:00:02.293 --> 00:00:03.937
+loop into a G P T
+
+caption-0003
+00:00:03.951 --> 00:00:05.064
+two reproduction
+
+caption-0004
+00:00:05.463 --> 00:00:07.148
+Implement the G P T two
+
+caption-0005
+00:00:07.161 --> 00:00:09.757
+module verify compatibility
+
+caption-0006
+00:00:10.232 --> 00:00:12.175
+make training fast and run a
+
+caption-0007
+00:00:12.189 --> 00:00:14.743
+measured restartable experiment
+
+caption-0008
+00:00:15.137 --> 00:00:16.822
+Your finish line is concrete
+
+caption-0009
+00:00:17.243 --> 00:00:19.274
+Implement a G P T two
+
+caption-0010
+00:00:19.274 --> 00:00:21.754
+compatible module and load reference weights
+
+caption-0011
+00:00:22.148 --> 00:00:23.738
+We will build toward that result
+
+caption-0012
+00:00:23.778 --> 00:00:25.925
+instead of memorizing a diagram
+
+caption-0013
+00:00:26.798 --> 00:00:29.012
+Keep one pipeline in view data
+
+caption-0014
+00:00:29.026 --> 00:00:30.371
+shards then B
+
+caption-0015
+00:00:30.847 --> 00:00:34.013
+T batches then forward loss then
+
+caption-0016
+00:00:34.026 --> 00:00:36.757
+backward accumulate then validate
+
+caption-0017
+00:00:37.138 --> 00:00:40.117
+checkpoint Each stage leaves an invariant
+
+caption-0018
+00:00:40.131 --> 00:00:40.933
+you can test
+
+caption-0019
+00:00:41.327 --> 00:00:42.604
+When the output is wrong
+
+caption-0020
+00:00:43.012 --> 00:00:45.769
+inspect the first broken invariant instead
+
+caption-0021
+00:00:45.783 --> 00:00:47.291
+of guessing at the whole model
+
+caption-0022
+00:00:48.158 --> 00:00:51.391
+Compatibility is a powerful correctness test
+
+caption-0023
+00:00:51.790 --> 00:00:54.725
+Match the reference configuration and parameter
+
+caption-0024
+00:00:54.738 --> 00:00:57.606
+layout load a released checkpoint and
+
+caption-0025
+00:00:57.632 --> 00:00:58.896
+compare logits
+
+caption-0026
+00:00:59.290 --> 00:01:02.686
+This isolates architecture mistakes before expensive
+
+caption-0027
+00:01:02.700 --> 00:01:03.815
+training begins
+
+caption-0028
+00:01:04.209 --> 00:01:05.934
+Make it correct then make it
+
+caption-0029
+00:01:05.948 --> 00:01:08.611
+fast Overfit one batch first
+
+caption-0030
+00:01:09.005 --> 00:01:12.768
+Add mixed precision compilation fused attention
+
+caption-0031
+00:01:13.054 --> 00:01:17.171
+vocabulary friendly dimensions gradient accumulation and
+
+caption-0032
+00:01:17.266 --> 00:01:19.589
+distributed execution one at a time
+
+caption-0033
+00:01:19.725 --> 00:01:22.265
+while checking that loss behavior remains
+
+caption-0034
+00:01:22.279 --> 00:01:22.999
+plausible
+
+caption-0035
+00:01:23.870 --> 00:01:25.963
+A training run is an experiment
+
+caption-0036
+00:01:25.976 --> 00:01:26.791
+with recovery
+
+caption-0037
+00:01:27.190 --> 00:01:30.478
+Pin the code data fingerprint tokenizer
+
+caption-0038
+00:01:30.613 --> 00:01:32.978
+configuration random seed
+
+caption-0039
+00:01:33.385 --> 00:01:35.844
+hardware and library versions
+
+caption-0040
+00:01:36.238 --> 00:01:38.901
+Save optimizer and scheduler state with
+
+caption-0041
+00:01:38.915 --> 00:01:40.953
+the model so interruption does not
+
+caption-0042
+00:01:40.967 --> 00:01:42.339
+silently change the run
+
+caption-0043
+00:01:42.733 --> 00:01:44.527
+Type the small version yourself
+
+caption-0044
+00:01:44.921 --> 00:01:47.013
+Print every important tensor shape
+
+caption-0045
+00:01:47.434 --> 00:01:49.364
+compare one result with a simpler
+
+caption-0046
+00:01:49.377 --> 00:01:51.496
+reference and refuse to scale a
+
+caption-0047
+00:01:51.510 --> 00:01:53.575
+model that cannot pass a tiny
+
+caption-0048
+00:01:53.589 --> 00:01:54.662
+controlled test
+
+caption-0049
+00:01:55.526 --> 00:01:56.585
+Build in this order
+
+caption-0050
+00:01:56.984 --> 00:01:59.633
+First Walk the build nanogpt commits
+
+caption-0051
+00:01:59.647 --> 00:02:02.052
+in order and record one invariant
+
+caption-0052
+00:02:02.066 --> 00:02:02.772
+per commit
+
+caption-0053
+00:02:03.166 --> 00:02:05.232
+Next Load G P T two
+
+caption-0054
+00:02:05.245 --> 00:02:07.310
+weights and compare a small slice
+
+caption-0055
+00:02:07.324 --> 00:02:08.180
+of logits
+
+caption-0056
+00:02:08.574 --> 00:02:11.277
+Then Overfit one batch before enabling
+
+caption-0057
+00:02:11.332 --> 00:02:12.704
+any performance feature
+
+caption-0058
+00:02:13.098 --> 00:02:14.960
+Stop and debug if you see
+
+caption-0059
+00:02:14.973 --> 00:02:17.364
+Changing model code and performance code
+
+caption-0060
+00:02:17.378 --> 00:02:18.411
+in the same step
+
+caption-0061
+00:02:18.859 --> 00:02:21.902
+or Comparing losses across different tokenizers
+
+caption-0062
+00:02:21.943 --> 00:02:24.566
+or data distributions as if equivalent
+
+caption-0063
+00:02:24.960 --> 00:02:26.427
+You pass this lesson when you
+
+caption-0064
+00:02:26.441 --> 00:02:29.376
+can implement a gpt 2 compatible
+
+caption-0065
+00:02:29.389 --> 00:02:31.902
+module and load reference weights and
+
+caption-0066
+00:02:31.916 --> 00:02:33.248
+explain why it works

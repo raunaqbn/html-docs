@@ -1,0 +1,319 @@
+{
+  "words": [
+    {
+      "text": "Evaluation",
+      "startMs": 100,
+      "endMs": 1133
+    },
+    {
+      "text": "is",
+      "startMs": 1160,
+      "endMs": 1309
+    },
+    {
+      "text": "a",
+      "startMs": 1323,
+      "endMs": 1391
+    },
+    {
+      "text": "decision",
+      "startMs": 1404,
+      "endMs": 1975
+    },
+    {
+      "text": "protocol",
+      "startMs": 1989,
+      "endMs": 2668
+    },
+    {
+      "text": "Train",
+      "startMs": 3066,
+      "endMs": 3460
+    },
+    {
+      "text": "data",
+      "startMs": 3474,
+      "endMs": 3786
+    },
+    {
+      "text": "fits",
+      "startMs": 3800,
+      "endMs": 4099
+    },
+    {
+      "text": "parameters",
+      "startMs": 4112,
+      "endMs": 4927
+    },
+    {
+      "text": "Validation",
+      "startMs": 5322,
+      "endMs": 6083
+    },
+    {
+      "text": "data",
+      "startMs": 6096,
+      "endMs": 6490
+    },
+    {
+      "text": "chooses",
+      "startMs": 6504,
+      "endMs": 6952
+    },
+    {
+      "text": "hyperparameters",
+      "startMs": 6966,
+      "endMs": 8189
+    },
+    {
+      "text": "and",
+      "startMs": 8202,
+      "endMs": 8433
+    },
+    {
+      "text": "architecture",
+      "startMs": 8447,
+      "endMs": 9262
+    },
+    {
+      "text": "Test",
+      "startMs": 9656,
+      "endMs": 10036
+    },
+    {
+      "text": "data",
+      "startMs": 10050,
+      "endMs": 10430
+    },
+    {
+      "text": "estimates",
+      "startMs": 10444,
+      "endMs": 11001
+    },
+    {
+      "text": "the",
+      "startMs": 11015,
+      "endMs": 11137
+    },
+    {
+      "text": "final",
+      "startMs": 11151,
+      "endMs": 11667
+    },
+    {
+      "text": "selected",
+      "startMs": 11680,
+      "endMs": 12251
+    },
+    {
+      "text": "system",
+      "startMs": 12265,
+      "endMs": 12659
+    },
+    {
+      "text": "once",
+      "startMs": 12672,
+      "endMs": 13202
+    },
+    {
+      "text": "Repeatedly",
+      "startMs": 13596,
+      "endMs": 14330
+    },
+    {
+      "text": "consulting",
+      "startMs": 14343,
+      "endMs": 14954
+    },
+    {
+      "text": "test",
+      "startMs": 14968,
+      "endMs": 15267
+    },
+    {
+      "text": "loss",
+      "startMs": 15281,
+      "endMs": 15621
+    },
+    {
+      "text": "turns",
+      "startMs": 15634,
+      "endMs": 15974
+    },
+    {
+      "text": "it",
+      "startMs": 15988,
+      "endMs": 16151
+    },
+    {
+      "text": "into",
+      "startMs": 16164,
+      "endMs": 16463
+    },
+    {
+      "text": "another",
+      "startMs": 16477,
+      "endMs": 16844
+    },
+    {
+      "text": "validation",
+      "startMs": 16857,
+      "endMs": 17509
+    },
+    {
+      "text": "set",
+      "startMs": 17523,
+      "endMs": 17876
+    },
+    {
+      "text": "Type",
+      "startMs": 18270,
+      "endMs": 18596
+    },
+    {
+      "text": "the",
+      "startMs": 18610,
+      "endMs": 18719
+    },
+    {
+      "text": "small",
+      "startMs": 18732,
+      "endMs": 19099
+    },
+    {
+      "text": "version",
+      "startMs": 19112,
+      "endMs": 19424
+    },
+    {
+      "text": "yourself",
+      "startMs": 19439,
+      "endMs": 20064
+    },
+    {
+      "text": "Print",
+      "startMs": 20458,
+      "endMs": 20852
+    },
+    {
+      "text": "every",
+      "startMs": 20974,
+      "endMs": 21246
+    },
+    {
+      "text": "important",
+      "startMs": 21259,
+      "endMs": 21762
+    },
+    {
+      "text": "tensor",
+      "startMs": 21776,
+      "endMs": 22143
+    },
+    {
+      "text": "shape",
+      "startMs": 22156,
+      "endMs": 22550
+    },
+    {
+      "text": "compare",
+      "startMs": 22971,
+      "endMs": 23433
+    },
+    {
+      "text": "one",
+      "startMs": 23447,
+      "endMs": 23705
+    },
+    {
+      "text": "result",
+      "startMs": 23718,
+      "endMs": 24139
+    },
+    {
+      "text": "with",
+      "startMs": 24153,
+      "endMs": 24302
+    },
+    {
+      "text": "a",
+      "startMs": 24316,
+      "endMs": 24384
+    },
+    {
+      "text": "simpler",
+      "startMs": 24398,
+      "endMs": 24901
+    },
+    {
+      "text": "reference",
+      "startMs": 24914,
+      "endMs": 25444
+    },
+    {
+      "text": "and",
+      "startMs": 25661,
+      "endMs": 25851
+    },
+    {
+      "text": "refuse",
+      "startMs": 25865,
+      "endMs": 26422
+    },
+    {
+      "text": "to",
+      "startMs": 26436,
+      "endMs": 26531
+    },
+    {
+      "text": "scale",
+      "startMs": 26545,
+      "endMs": 26966
+    },
+    {
+      "text": "a",
+      "startMs": 26979,
+      "endMs": 27033
+    },
+    {
+      "text": "model",
+      "startMs": 27047,
+      "endMs": 27509
+    },
+    {
+      "text": "that",
+      "startMs": 27523,
+      "endMs": 27700
+    },
+    {
+      "text": "cannot",
+      "startMs": 27713,
+      "endMs": 28189
+    },
+    {
+      "text": "pass",
+      "startMs": 28202,
+      "endMs": 28555
+    },
+    {
+      "text": "a",
+      "startMs": 28569,
+      "endMs": 28637
+    },
+    {
+      "text": "tiny",
+      "startMs": 28651,
+      "endMs": 29113
+    },
+    {
+      "text": "controlled",
+      "startMs": 29126,
+      "endMs": 29642
+    },
+    {
+      "text": "test",
+      "startMs": 29670,
+      "endMs": 30200
+    }
+  ]
+}

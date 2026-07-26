@@ -1,0 +1,309 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 385
+    },
+    {
+      "text": "lesson",
+      "startMs": 399,
+      "endMs": 902
+    },
+    {
+      "text": "is",
+      "startMs": 915,
+      "endMs": 1064
+    },
+    {
+      "text": "Define",
+      "startMs": 1078,
+      "endMs": 1581
+    },
+    {
+      "text": "the",
+      "startMs": 1595,
+      "endMs": 1663
+    },
+    {
+      "text": "machine",
+      "startMs": 1676,
+      "endMs": 2247
+    },
+    {
+      "text": "before",
+      "startMs": 2260,
+      "endMs": 2572
+    },
+    {
+      "text": "you",
+      "startMs": 2586,
+      "endMs": 2681
+    },
+    {
+      "text": "build",
+      "startMs": 2695,
+      "endMs": 2953
+    },
+    {
+      "text": "it",
+      "startMs": 2967,
+      "endMs": 3198
+    },
+    {
+      "text": "Turn",
+      "startMs": 3596,
+      "endMs": 4072
+    },
+    {
+      "text": "build",
+      "startMs": 4099,
+      "endMs": 4411
+    },
+    {
+      "text": "an",
+      "startMs": 4439,
+      "endMs": 4588
+    },
+    {
+      "text": "LLM",
+      "startMs": 4683,
+      "endMs": 5376
+    },
+    {
+      "text": "into",
+      "startMs": 5458,
+      "endMs": 5743
+    },
+    {
+      "text": "a",
+      "startMs": 5757,
+      "endMs": 5852
+    },
+    {
+      "text": "ladder",
+      "startMs": 5865,
+      "endMs": 6286
+    },
+    {
+      "text": "of",
+      "startMs": 6300,
+      "endMs": 6463
+    },
+    {
+      "text": "testable",
+      "startMs": 6477,
+      "endMs": 7075
+    },
+    {
+      "text": "artifacts",
+      "startMs": 7088,
+      "endMs": 7781
+    },
+    {
+      "text": "scalar",
+      "startMs": 8229,
+      "endMs": 8800
+    },
+    {
+      "text": "autograd",
+      "startMs": 8814,
+      "endMs": 9534
+    },
+    {
+      "text": "a",
+      "startMs": 9996,
+      "endMs": 10064
+    },
+    {
+      "text": "character",
+      "startMs": 10077,
+      "endMs": 10607
+    },
+    {
+      "text": "model",
+      "startMs": 10621,
+      "endMs": 11083
+    },
+    {
+      "text": "a",
+      "startMs": 11164,
+      "endMs": 11205
+    },
+    {
+      "text": "Transformer",
+      "startMs": 11218,
+      "endMs": 12115
+    },
+    {
+      "text": "then",
+      "startMs": 12441,
+      "endMs": 12590
+    },
+    {
+      "text": "a",
+      "startMs": 12604,
+      "endMs": 12686
+    },
+    {
+      "text": "budgeted",
+      "startMs": 12699,
+      "endMs": 13202
+    },
+    {
+      "text": "training",
+      "startMs": 13216,
+      "endMs": 13678
+    },
+    {
+      "text": "run",
+      "startMs": 13691,
+      "endMs": 14017
+    },
+    {
+      "text": "Your",
+      "startMs": 14411,
+      "endMs": 14656
+    },
+    {
+      "text": "finish",
+      "startMs": 14670,
+      "endMs": 15050
+    },
+    {
+      "text": "line",
+      "startMs": 15064,
+      "endMs": 15417
+    },
+    {
+      "text": "is",
+      "startMs": 15430,
+      "endMs": 15607
+    },
+    {
+      "text": "concrete",
+      "startMs": 15621,
+      "endMs": 16300
+    },
+    {
+      "text": "Distinguish",
+      "startMs": 16708,
+      "endMs": 17374
+    },
+    {
+      "text": "a",
+      "startMs": 17401,
+      "endMs": 17510
+    },
+    {
+      "text": "toy",
+      "startMs": 17523,
+      "endMs": 17863
+    },
+    {
+      "text": "language",
+      "startMs": 17876,
+      "endMs": 18379
+    },
+    {
+      "text": "model",
+      "startMs": 18392,
+      "endMs": 18868
+    },
+    {
+      "text": "a",
+      "startMs": 19262,
+      "endMs": 19316
+    },
+    {
+      "text": "pretrained",
+      "startMs": 19330,
+      "endMs": 20009
+    },
+    {
+      "text": "base",
+      "startMs": 20023,
+      "endMs": 20322
+    },
+    {
+      "text": "model",
+      "startMs": 20335,
+      "endMs": 20824
+    },
+    {
+      "text": "and",
+      "startMs": 21069,
+      "endMs": 21300
+    },
+    {
+      "text": "a",
+      "startMs": 21314,
+      "endMs": 21368
+    },
+    {
+      "text": "chat",
+      "startMs": 21382,
+      "endMs": 21708
+    },
+    {
+      "text": "assistant",
+      "startMs": 21721,
+      "endMs": 22414
+    },
+    {
+      "text": "We",
+      "startMs": 22808,
+      "endMs": 23012
+    },
+    {
+      "text": "will",
+      "startMs": 23026,
+      "endMs": 23203
+    },
+    {
+      "text": "build",
+      "startMs": 23216,
+      "endMs": 23515
+    },
+    {
+      "text": "toward",
+      "startMs": 23528,
+      "endMs": 23800
+    },
+    {
+      "text": "that",
+      "startMs": 23814,
+      "endMs": 23950
+    },
+    {
+      "text": "result",
+      "startMs": 23963,
+      "endMs": 24398
+    },
+    {
+      "text": "instead",
+      "startMs": 24439,
+      "endMs": 24942
+    },
+    {
+      "text": "of",
+      "startMs": 24955,
+      "endMs": 25050
+    },
+    {
+      "text": "memorizing",
+      "startMs": 25064,
+      "endMs": 25743
+    },
+    {
+      "text": "a",
+      "startMs": 25757,
+      "endMs": 25811
+    },
+    {
+      "text": "diagram",
+      "startMs": 25824,
+      "endMs": 26585
+    }
+  ]
+}

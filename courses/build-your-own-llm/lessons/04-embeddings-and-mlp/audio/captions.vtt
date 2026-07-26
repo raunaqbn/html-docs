@@ -1,0 +1,257 @@
+WEBVTT
+
+caption-0001
+00:00:00.350 --> 00:00:02.945
+This lesson is Learn representations with
+
+caption-0002
+00:00:02.959 --> 00:00:04.154
+an M L P
+
+caption-0003
+00:00:04.643 --> 00:00:07.388
+Replace literal token identities with embeddings
+
+caption-0004
+00:00:07.714 --> 00:00:11.152
+concatenate context and learn nonlinear features
+
+caption-0005
+00:00:11.165 --> 00:00:12.972
+without corrupting evaluation
+
+caption-0006
+00:00:13.371 --> 00:00:15.191
+Your finish line is concrete
+
+caption-0007
+00:00:15.640 --> 00:00:17.881
+Explain an embedding lookup as learned
+
+caption-0008
+00:00:17.895 --> 00:00:18.860
+row selection
+
+caption-0009
+00:00:19.254 --> 00:00:20.844
+We will build toward that result
+
+caption-0010
+00:00:20.884 --> 00:00:23.031
+instead of memorizing a diagram
+
+caption-0011
+00:00:23.894 --> 00:00:25.470
+Keep one pipeline in view
+
+caption-0012
+00:00:25.878 --> 00:00:28.975
+token ids then embedding vectors then
+
+caption-0013
+00:00:28.989 --> 00:00:31.829
+flattened context then tanh hidden state
+
+caption-0014
+00:00:32.182 --> 00:00:33.989
+then vocabulary logits
+
+caption-0015
+00:00:34.387 --> 00:00:36.357
+Each stage leaves an invariant you
+
+caption-0016
+00:00:36.371 --> 00:00:37.064
+can test
+
+caption-0017
+00:00:37.458 --> 00:00:38.735
+When the output is wrong
+
+caption-0018
+00:00:39.143 --> 00:00:41.901
+inspect the first broken invariant instead
+
+caption-0019
+00:00:41.915 --> 00:00:43.422
+of guessing at the whole model
+
+caption-0020
+00:00:44.294 --> 00:00:46.495
+Embeddings make similarity learnable
+
+caption-0021
+00:00:46.893 --> 00:00:49.325
+A token id has no geometry
+
+caption-0022
+00:00:49.720 --> 00:00:51.975
+An embedding table maps each id
+
+caption-0023
+00:00:51.989 --> 00:00:53.931
+to a vector whose coordinates are
+
+caption-0024
+00:00:53.945 --> 00:00:55.874
+changed by gradient descent
+
+caption-0025
+00:00:56.268 --> 00:00:59.013
+Tokens useful in similar contexts can
+
+caption-0026
+00:00:59.027 --> 00:01:01.227
+acquire nearby representations
+
+caption-0027
+00:01:01.622 --> 00:01:04.067
+Context is a tensor transformation
+
+caption-0028
+00:01:04.461 --> 00:01:06.731
+For context length three and embedding
+
+caption-0029
+00:01:06.744 --> 00:01:07.356
+width C
+
+caption-0030
+00:01:07.804 --> 00:01:11.052
+lookup produces B 3 C
+
+caption-0031
+00:01:11.486 --> 00:01:14.883
+flattening produces B 3C and the
+
+caption-0032
+00:01:14.910 --> 00:01:17.735
+output layer returns B vocab
+
+caption-0033
+00:01:18.143 --> 00:01:20.535
+Losing track of one axis usually
+
+caption-0034
+00:01:20.548 --> 00:01:22.451
+produces a model that runs but
+
+caption-0035
+00:01:22.464 --> 00:01:23.646
+means something else
+
+caption-0036
+00:01:24.518 --> 00:01:27.086
+Evaluation is a decision protocol
+
+caption-0037
+00:01:27.484 --> 00:01:29.345
+Train data fits parameters
+
+caption-0038
+00:01:29.740 --> 00:01:33.680
+Validation data chooses hyperparameters and architecture
+
+caption-0039
+00:01:34.074 --> 00:01:36.669
+Test data estimates the final selected
+
+caption-0040
+00:01:36.683 --> 00:01:37.620
+system once
+
+caption-0041
+00:01:38.014 --> 00:01:40.569
+Repeatedly consulting test loss turns it
+
+caption-0042
+00:01:40.582 --> 00:01:42.294
+into another validation set
+
+caption-0043
+00:01:42.688 --> 00:01:44.482
+Type the small version yourself
+
+caption-0044
+00:01:44.876 --> 00:01:46.968
+Print every important tensor shape
+
+caption-0045
+00:01:47.389 --> 00:01:49.319
+compare one result with a simpler
+
+caption-0046
+00:01:49.332 --> 00:01:51.451
+reference and refuse to scale a
+
+caption-0047
+00:01:51.465 --> 00:01:53.531
+model that cannot pass a tiny
+
+caption-0048
+00:01:53.544 --> 00:01:54.618
+controlled test
+
+caption-0049
+00:01:55.478 --> 00:01:56.537
+Build in this order
+
+caption-0050
+00:01:56.936 --> 00:01:59.490
+First Compute every tensor shape on
+
+caption-0051
+00:01:59.504 --> 00:02:01.461
+paper before running the notebook
+
+caption-0052
+00:02:01.855 --> 00:02:04.314
+Next Overfit one mini batch then
+
+caption-0053
+00:02:04.327 --> 00:02:06.230
+restore the real data loader
+
+caption-0054
+00:02:06.624 --> 00:02:09.151
+Then Sweep embedding width hidden width
+
+caption-0055
+00:02:09.178 --> 00:02:11.732
+and learning rate using validation loss
+
+caption-0056
+00:02:12.126 --> 00:02:13.961
+Stop and debug if you see
+
+caption-0057
+00:02:13.974 --> 00:02:16.189
+A starting loss far above log
+
+caption-0058
+00:02:16.352 --> 00:02:17.737
+1 vocab
+
+caption-0059
+00:02:18.132 --> 00:02:20.143
+or A training loss that improves
+
+caption-0060
+00:02:20.156 --> 00:02:21.909
+while validation degrades
+
+caption-0061
+00:02:22.303 --> 00:02:23.839
+You pass this lesson when you
+
+caption-0062
+00:02:23.852 --> 00:02:25.890
+can explain an embedding lookup as
+
+caption-0063
+00:02:25.904 --> 00:02:27.154
+learned row selection
+
+caption-0064
+00:02:27.520 --> 00:02:29.123
+and explain why it works

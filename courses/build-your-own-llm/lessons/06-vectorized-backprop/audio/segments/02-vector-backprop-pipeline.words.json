@@ -1,0 +1,244 @@
+{
+  "words": [
+    {
+      "text": "Keep",
+      "startMs": 100,
+      "endMs": 440
+    },
+    {
+      "text": "one",
+      "startMs": 453,
+      "endMs": 670
+    },
+    {
+      "text": "pipeline",
+      "startMs": 684,
+      "endMs": 1227
+    },
+    {
+      "text": "in",
+      "startMs": 1241,
+      "endMs": 1377
+    },
+    {
+      "text": "view",
+      "startMs": 1391,
+      "endMs": 1717
+    },
+    {
+      "text": "loss",
+      "startMs": 2206,
+      "endMs": 2518
+    },
+    {
+      "text": "seed",
+      "startMs": 2532,
+      "endMs": 2953
+    },
+    {
+      "text": "then",
+      "startMs": 3266,
+      "endMs": 3483
+    },
+    {
+      "text": "softmax",
+      "startMs": 3497,
+      "endMs": 4299
+    },
+    {
+      "text": "negative",
+      "startMs": 4679,
+      "endMs": 5236
+    },
+    {
+      "text": "log",
+      "startMs": 5249,
+      "endMs": 5589
+    },
+    {
+      "text": "likelihood",
+      "startMs": 5603,
+      "endMs": 6269
+    },
+    {
+      "text": "then",
+      "startMs": 6635,
+      "endMs": 6880
+    },
+    {
+      "text": "linear",
+      "startMs": 6893,
+      "endMs": 7287
+    },
+    {
+      "text": "transpose",
+      "startMs": 7301,
+      "endMs": 8157
+    },
+    {
+      "text": "then",
+      "startMs": 8578,
+      "endMs": 8836
+    },
+    {
+      "text": "elementwise",
+      "startMs": 8918,
+      "endMs": 9692
+    },
+    {
+      "text": "derivative",
+      "startMs": 9706,
+      "endMs": 10317
+    },
+    {
+      "text": "then",
+      "startMs": 10711,
+      "endMs": 10942
+    },
+    {
+      "text": "scatter",
+      "startMs": 10956,
+      "endMs": 11336
+    },
+    {
+      "text": "add",
+      "startMs": 11336,
+      "endMs": 11717
+    },
+    {
+      "text": "to",
+      "startMs": 11785,
+      "endMs": 11948
+    },
+    {
+      "text": "embeddings",
+      "startMs": 11961,
+      "endMs": 12749
+    },
+    {
+      "text": "Each",
+      "startMs": 13148,
+      "endMs": 13474
+    },
+    {
+      "text": "stage",
+      "startMs": 13488,
+      "endMs": 13964
+    },
+    {
+      "text": "leaves",
+      "startMs": 13977,
+      "endMs": 14276
+    },
+    {
+      "text": "an",
+      "startMs": 14289,
+      "endMs": 14384
+    },
+    {
+      "text": "invariant",
+      "startMs": 14398,
+      "endMs": 15009
+    },
+    {
+      "text": "you",
+      "startMs": 15023,
+      "endMs": 15118
+    },
+    {
+      "text": "can",
+      "startMs": 15132,
+      "endMs": 15281
+    },
+    {
+      "text": "test",
+      "startMs": 15295,
+      "endMs": 15825
+    },
+    {
+      "text": "When",
+      "startMs": 16218,
+      "endMs": 16422
+    },
+    {
+      "text": "the",
+      "startMs": 16436,
+      "endMs": 16504
+    },
+    {
+      "text": "output",
+      "startMs": 16517,
+      "endMs": 16911
+    },
+    {
+      "text": "is",
+      "startMs": 16925,
+      "endMs": 17061
+    },
+    {
+      "text": "wrong",
+      "startMs": 17074,
+      "endMs": 17495
+    },
+    {
+      "text": "inspect",
+      "startMs": 17903,
+      "endMs": 18406
+    },
+    {
+      "text": "the",
+      "startMs": 18420,
+      "endMs": 18556
+    },
+    {
+      "text": "first",
+      "startMs": 18569,
+      "endMs": 19058
+    },
+    {
+      "text": "broken",
+      "startMs": 19072,
+      "endMs": 19412
+    },
+    {
+      "text": "invariant",
+      "startMs": 19425,
+      "endMs": 20118
+    },
+    {
+      "text": "instead",
+      "startMs": 20145,
+      "endMs": 20661
+    },
+    {
+      "text": "of",
+      "startMs": 20675,
+      "endMs": 20770
+    },
+    {
+      "text": "guessing",
+      "startMs": 20784,
+      "endMs": 21178
+    },
+    {
+      "text": "at",
+      "startMs": 21191,
+      "endMs": 21273
+    },
+    {
+      "text": "the",
+      "startMs": 21286,
+      "endMs": 21381
+    },
+    {
+      "text": "whole",
+      "startMs": 21395,
+      "endMs": 21653
+    },
+    {
+      "text": "model",
+      "startMs": 21667,
+      "endMs": 22183
+    }
+  ]
+}

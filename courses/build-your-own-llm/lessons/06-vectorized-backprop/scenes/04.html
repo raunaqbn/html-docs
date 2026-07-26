@@ -1,0 +1,8 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="vector-backprop-code-title">Gradient checking turns derivation into engineering</h2><div class="code-layout" data-html-video-id="vector-backprop-code"><div class="code-window"><pre><code># Linear layer: out = x @ W + b
+dout = ...
+dx = dout @ W.T
+dW = x.T @ dout
+db = dout.sum(0)          # undo bias broadcasting
+
+# Verify
+assert torch.allclose(dW, W.grad, atol=1e-7)</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

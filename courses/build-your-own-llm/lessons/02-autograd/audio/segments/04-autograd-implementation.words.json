@@ -1,0 +1,364 @@
+{
+  "words": [
+    {
+      "text": "Accumulation",
+      "startMs": 100,
+      "endMs": 1024
+    },
+    {
+      "text": "is",
+      "startMs": 1065,
+      "endMs": 1228
+    },
+    {
+      "text": "not",
+      "startMs": 1241,
+      "endMs": 1513
+    },
+    {
+      "text": "optional",
+      "startMs": 1527,
+      "endMs": 2125
+    },
+    {
+      "text": "When",
+      "startMs": 2523,
+      "endMs": 2822
+    },
+    {
+      "text": "one",
+      "startMs": 2835,
+      "endMs": 3052
+    },
+    {
+      "text": "value",
+      "startMs": 3066,
+      "endMs": 3501
+    },
+    {
+      "text": "influences",
+      "startMs": 3515,
+      "endMs": 4249
+    },
+    {
+      "text": "the",
+      "startMs": 4262,
+      "endMs": 4371
+    },
+    {
+      "text": "output",
+      "startMs": 4425,
+      "endMs": 4901
+    },
+    {
+      "text": "along",
+      "startMs": 4968,
+      "endMs": 5362
+    },
+    {
+      "text": "multiple",
+      "startMs": 5376,
+      "endMs": 5933
+    },
+    {
+      "text": "paths",
+      "startMs": 5947,
+      "endMs": 6558
+    },
+    {
+      "text": "those",
+      "startMs": 6952,
+      "endMs": 7237
+    },
+    {
+      "text": "path",
+      "startMs": 7251,
+      "endMs": 7631
+    },
+    {
+      "text": "contributions",
+      "startMs": 7645,
+      "endMs": 8569
+    },
+    {
+      "text": "add",
+      "startMs": 8583,
+      "endMs": 8950
+    },
+    {
+      "text": "Assignment",
+      "startMs": 9343,
+      "endMs": 10050
+    },
+    {
+      "text": "silently",
+      "startMs": 10064,
+      "endMs": 10607
+    },
+    {
+      "text": "loses",
+      "startMs": 10621,
+      "endMs": 11001
+    },
+    {
+      "text": "paths",
+      "startMs": 11015,
+      "endMs": 11558
+    },
+    {
+      "text": "plus",
+      "startMs": 11884,
+      "endMs": 12183
+    },
+    {
+      "text": "equals",
+      "startMs": 12265,
+      "endMs": 12768
+    },
+    {
+      "text": "is",
+      "startMs": 12862,
+      "endMs": 13011
+    },
+    {
+      "text": "the",
+      "startMs": 13026,
+      "endMs": 13121
+    },
+    {
+      "text": "essential",
+      "startMs": 13134,
+      "endMs": 13800
+    },
+    {
+      "text": "behavior",
+      "startMs": 13814,
+      "endMs": 14507
+    },
+    {
+      "text": "PyTorch",
+      "startMs": 14901,
+      "endMs": 15540
+    },
+    {
+      "text": "follows",
+      "startMs": 15553,
+      "endMs": 16001
+    },
+    {
+      "text": "the",
+      "startMs": 16015,
+      "endMs": 16137
+    },
+    {
+      "text": "same",
+      "startMs": 16151,
+      "endMs": 16586
+    },
+    {
+      "text": "accumulation",
+      "startMs": 16599,
+      "endMs": 17360
+    },
+    {
+      "text": "idea",
+      "startMs": 17373,
+      "endMs": 17876
+    },
+    {
+      "text": "which",
+      "startMs": 18216,
+      "endMs": 18474
+    },
+    {
+      "text": "is",
+      "startMs": 18488,
+      "endMs": 18610
+    },
+    {
+      "text": "why",
+      "startMs": 18623,
+      "endMs": 18800
+    },
+    {
+      "text": "training",
+      "startMs": 18814,
+      "endMs": 19357
+    },
+    {
+      "text": "loops",
+      "startMs": 19371,
+      "endMs": 19724
+    },
+    {
+      "text": "clear",
+      "startMs": 19738,
+      "endMs": 20091
+    },
+    {
+      "text": "gradients",
+      "startMs": 20104,
+      "endMs": 20675
+    },
+    {
+      "text": "between",
+      "startMs": 20689,
+      "endMs": 21124
+    },
+    {
+      "text": "steps",
+      "startMs": 21137,
+      "endMs": 21694
+    },
+    {
+      "text": "Type",
+      "startMs": 22088,
+      "endMs": 22414
+    },
+    {
+      "text": "the",
+      "startMs": 22428,
+      "endMs": 22537
+    },
+    {
+      "text": "small",
+      "startMs": 22550,
+      "endMs": 22917
+    },
+    {
+      "text": "version",
+      "startMs": 22930,
+      "endMs": 23242
+    },
+    {
+      "text": "yourself",
+      "startMs": 23257,
+      "endMs": 23882
+    },
+    {
+      "text": "Print",
+      "startMs": 24276,
+      "endMs": 24670
+    },
+    {
+      "text": "every",
+      "startMs": 24792,
+      "endMs": 25064
+    },
+    {
+      "text": "important",
+      "startMs": 25077,
+      "endMs": 25580
+    },
+    {
+      "text": "tensor",
+      "startMs": 25593,
+      "endMs": 25960
+    },
+    {
+      "text": "shape",
+      "startMs": 25974,
+      "endMs": 26368
+    },
+    {
+      "text": "compare",
+      "startMs": 26789,
+      "endMs": 27251
+    },
+    {
+      "text": "one",
+      "startMs": 27265,
+      "endMs": 27523
+    },
+    {
+      "text": "result",
+      "startMs": 27536,
+      "endMs": 27957
+    },
+    {
+      "text": "with",
+      "startMs": 27971,
+      "endMs": 28120
+    },
+    {
+      "text": "a",
+      "startMs": 28134,
+      "endMs": 28202
+    },
+    {
+      "text": "simpler",
+      "startMs": 28216,
+      "endMs": 28719
+    },
+    {
+      "text": "reference",
+      "startMs": 28732,
+      "endMs": 29262
+    },
+    {
+      "text": "and",
+      "startMs": 29479,
+      "endMs": 29669
+    },
+    {
+      "text": "refuse",
+      "startMs": 29683,
+      "endMs": 30240
+    },
+    {
+      "text": "to",
+      "startMs": 30254,
+      "endMs": 30349
+    },
+    {
+      "text": "scale",
+      "startMs": 30362,
+      "endMs": 30783
+    },
+    {
+      "text": "a",
+      "startMs": 30797,
+      "endMs": 30851
+    },
+    {
+      "text": "model",
+      "startMs": 30865,
+      "endMs": 31327
+    },
+    {
+      "text": "that",
+      "startMs": 31341,
+      "endMs": 31518
+    },
+    {
+      "text": "cannot",
+      "startMs": 31531,
+      "endMs": 32007
+    },
+    {
+      "text": "pass",
+      "startMs": 32020,
+      "endMs": 32373
+    },
+    {
+      "text": "a",
+      "startMs": 32387,
+      "endMs": 32455
+    },
+    {
+      "text": "tiny",
+      "startMs": 32468,
+      "endMs": 32930
+    },
+    {
+      "text": "controlled",
+      "startMs": 32944,
+      "endMs": 33460
+    },
+    {
+      "text": "test",
+      "startMs": 33488,
+      "endMs": 34018
+    }
+  ]
+}

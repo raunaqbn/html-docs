@@ -1,0 +1,449 @@
+{
+  "words": [
+    {
+      "text": "Build",
+      "startMs": 100,
+      "endMs": 440
+    },
+    {
+      "text": "in",
+      "startMs": 453,
+      "endMs": 521
+    },
+    {
+      "text": "this",
+      "startMs": 535,
+      "endMs": 698
+    },
+    {
+      "text": "order",
+      "startMs": 711,
+      "endMs": 1159
+    },
+    {
+      "text": "First",
+      "startMs": 1558,
+      "endMs": 2129
+    },
+    {
+      "text": "Freeze",
+      "startMs": 2265,
+      "endMs": 2550
+    },
+    {
+      "text": "a",
+      "startMs": 2564,
+      "endMs": 2646
+    },
+    {
+      "text": "validation",
+      "startMs": 2659,
+      "endMs": 3461
+    },
+    {
+      "text": "split",
+      "startMs": 3474,
+      "endMs": 3909
+    },
+    {
+      "text": "and",
+      "startMs": 4058,
+      "endMs": 4207
+    },
+    {
+      "text": "decoding",
+      "startMs": 4316,
+      "endMs": 4900
+    },
+    {
+      "text": "configuration",
+      "startMs": 4914,
+      "endMs": 5811
+    },
+    {
+      "text": "before",
+      "startMs": 5838,
+      "endMs": 6273
+    },
+    {
+      "text": "comparing",
+      "startMs": 6286,
+      "endMs": 6870
+    },
+    {
+      "text": "checkpoints",
+      "startMs": 6884,
+      "endMs": 7713
+    },
+    {
+      "text": "Next",
+      "startMs": 8107,
+      "endMs": 8678
+    },
+    {
+      "text": "Create",
+      "startMs": 8800,
+      "endMs": 9180
+    },
+    {
+      "text": "a",
+      "startMs": 9194,
+      "endMs": 9289
+    },
+    {
+      "text": "one",
+      "startMs": 9303,
+      "endMs": 9609
+    },
+    {
+      "text": "page",
+      "startMs": 9609,
+      "endMs": 9914
+    },
+    {
+      "text": "model",
+      "startMs": 9928,
+      "endMs": 10295
+    },
+    {
+      "text": "card",
+      "startMs": 10308,
+      "endMs": 10648
+    },
+    {
+      "text": "with",
+      "startMs": 10661,
+      "endMs": 10892
+    },
+    {
+      "text": "data",
+      "startMs": 10920,
+      "endMs": 11368
+    },
+    {
+      "text": "budget",
+      "startMs": 11762,
+      "endMs": 12278
+    },
+    {
+      "text": "metrics",
+      "startMs": 12713,
+      "endMs": 13379
+    },
+    {
+      "text": "known",
+      "startMs": 13488,
+      "endMs": 13841
+    },
+    {
+      "text": "limits",
+      "startMs": 13854,
+      "endMs": 14316
+    },
+    {
+      "text": "and",
+      "startMs": 14343,
+      "endMs": 14832
+    },
+    {
+      "text": "sample",
+      "startMs": 14846,
+      "endMs": 15322
+    },
+    {
+      "text": "settings",
+      "startMs": 15335,
+      "endMs": 15946
+    },
+    {
+      "text": "Then",
+      "startMs": 16341,
+      "endMs": 16762
+    },
+    {
+      "text": "Run",
+      "startMs": 17265,
+      "endMs": 17442
+    },
+    {
+      "text": "a",
+      "startMs": 17455,
+      "endMs": 17523
+    },
+    {
+      "text": "temperature",
+      "startMs": 17536,
+      "endMs": 18052
+    },
+    {
+      "text": "K",
+      "startMs": 18569,
+      "endMs": 18800
+    },
+    {
+      "text": "best",
+      "startMs": 18814,
+      "endMs": 19235
+    },
+    {
+      "text": "grid",
+      "startMs": 19248,
+      "endMs": 19615
+    },
+    {
+      "text": "and",
+      "startMs": 19683,
+      "endMs": 19914
+    },
+    {
+      "text": "annotate",
+      "startMs": 20023,
+      "endMs": 20499
+    },
+    {
+      "text": "diversity",
+      "startMs": 20512,
+      "endMs": 21137
+    },
+    {
+      "text": "versus",
+      "startMs": 21151,
+      "endMs": 21599
+    },
+    {
+      "text": "coherence",
+      "startMs": 21612,
+      "endMs": 22441
+    },
+    {
+      "text": "Stop",
+      "startMs": 22835,
+      "endMs": 23338
+    },
+    {
+      "text": "and",
+      "startMs": 23406,
+      "endMs": 23569
+    },
+    {
+      "text": "debug",
+      "startMs": 23596,
+      "endMs": 24126
+    },
+    {
+      "text": "if",
+      "startMs": 24221,
+      "endMs": 24316
+    },
+    {
+      "text": "you",
+      "startMs": 24330,
+      "endMs": 24439
+    },
+    {
+      "text": "see",
+      "startMs": 24452,
+      "endMs": 24669
+    },
+    {
+      "text": "Cherry",
+      "startMs": 24683,
+      "endMs": 25043
+    },
+    {
+      "text": "picking",
+      "startMs": 25043,
+      "endMs": 25403
+    },
+    {
+      "text": "the",
+      "startMs": 25417,
+      "endMs": 25526
+    },
+    {
+      "text": "best",
+      "startMs": 25539,
+      "endMs": 25879
+    },
+    {
+      "text": "sample",
+      "startMs": 25892,
+      "endMs": 26327
+    },
+    {
+      "text": "from",
+      "startMs": 26341,
+      "endMs": 26586
+    },
+    {
+      "text": "many",
+      "startMs": 26599,
+      "endMs": 26939
+    },
+    {
+      "text": "without",
+      "startMs": 26952,
+      "endMs": 27292
+    },
+    {
+      "text": "disclosure",
+      "startMs": 27305,
+      "endMs": 28052
+    },
+    {
+      "text": "or",
+      "startMs": 28460,
+      "endMs": 28786
+    },
+    {
+      "text": "Reporting",
+      "startMs": 28800,
+      "endMs": 29343
+    },
+    {
+      "text": "benchmark",
+      "startMs": 29357,
+      "endMs": 29860
+    },
+    {
+      "text": "scores",
+      "startMs": 29873,
+      "endMs": 30416
+    },
+    {
+      "text": "without",
+      "startMs": 30444,
+      "endMs": 30797
+    },
+    {
+      "text": "the",
+      "startMs": 30811,
+      "endMs": 30879
+    },
+    {
+      "text": "exact",
+      "startMs": 30892,
+      "endMs": 31313
+    },
+    {
+      "text": "evaluation",
+      "startMs": 31327,
+      "endMs": 32047
+    },
+    {
+      "text": "harness",
+      "startMs": 32061,
+      "endMs": 32713
+    },
+    {
+      "text": "You",
+      "startMs": 33107,
+      "endMs": 33297
+    },
+    {
+      "text": "pass",
+      "startMs": 33311,
+      "endMs": 33691
+    },
+    {
+      "text": "this",
+      "startMs": 33705,
+      "endMs": 33909
+    },
+    {
+      "text": "lesson",
+      "startMs": 33922,
+      "endMs": 34370
+    },
+    {
+      "text": "when",
+      "startMs": 34384,
+      "endMs": 34506
+    },
+    {
+      "text": "you",
+      "startMs": 34520,
+      "endMs": 34615
+    },
+    {
+      "text": "can",
+      "startMs": 34629,
+      "endMs": 34778
+    },
+    {
+      "text": "choose",
+      "startMs": 34792,
+      "endMs": 35064
+    },
+    {
+      "text": "metrics",
+      "startMs": 35077,
+      "endMs": 35607
+    },
+    {
+      "text": "that",
+      "startMs": 35621,
+      "endMs": 35825
+    },
+    {
+      "text": "match",
+      "startMs": 35838,
+      "endMs": 36259
+    },
+    {
+      "text": "base",
+      "startMs": 36273,
+      "endMs": 36681
+    },
+    {
+      "text": "model",
+      "startMs": 36681,
+      "endMs": 37088
+    },
+    {
+      "text": "and",
+      "startMs": 37102,
+      "endMs": 37238
+    },
+    {
+      "text": "assistant",
+      "startMs": 37251,
+      "endMs": 37659
+    },
+    {
+      "text": "stage",
+      "startMs": 37659,
+      "endMs": 38066
+    },
+    {
+      "text": "claims",
+      "startMs": 38080,
+      "endMs": 38637
+    },
+    {
+      "text": "and",
+      "startMs": 38963,
+      "endMs": 39208
+    },
+    {
+      "text": "explain",
+      "startMs": 39221,
+      "endMs": 39778
+    },
+    {
+      "text": "why",
+      "startMs": 39792,
+      "endMs": 39941
+    },
+    {
+      "text": "it",
+      "startMs": 39955,
+      "endMs": 40050
+    },
+    {
+      "text": "works",
+      "startMs": 40064,
+      "endMs": 40607
+    }
+  ]
+}

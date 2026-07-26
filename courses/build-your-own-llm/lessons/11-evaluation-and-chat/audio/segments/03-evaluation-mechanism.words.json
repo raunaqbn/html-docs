@@ -1,0 +1,419 @@
+{
+  "words": [
+    {
+      "text": "One",
+      "startMs": 100,
+      "endMs": 453
+    },
+    {
+      "text": "metric",
+      "startMs": 467,
+      "endMs": 943
+    },
+    {
+      "text": "cannot",
+      "startMs": 956,
+      "endMs": 1377
+    },
+    {
+      "text": "certify",
+      "startMs": 1391,
+      "endMs": 1921
+    },
+    {
+      "text": "the",
+      "startMs": 1934,
+      "endMs": 2056
+    },
+    {
+      "text": "whole",
+      "startMs": 2070,
+      "endMs": 2355
+    },
+    {
+      "text": "system",
+      "startMs": 2369,
+      "endMs": 3021
+    },
+    {
+      "text": "Validation",
+      "startMs": 3420,
+      "endMs": 4235
+    },
+    {
+      "text": "loss",
+      "startMs": 4248,
+      "endMs": 4588
+    },
+    {
+      "text": "measures",
+      "startMs": 4602,
+      "endMs": 5078
+    },
+    {
+      "text": "the",
+      "startMs": 5091,
+      "endMs": 5200
+    },
+    {
+      "text": "model",
+      "startMs": 5213,
+      "endMs": 5716
+    },
+    {
+      "text": "on",
+      "startMs": 5743,
+      "endMs": 5906
+    },
+    {
+      "text": "held",
+      "startMs": 5920,
+      "endMs": 6151
+    },
+    {
+      "text": "out",
+      "startMs": 6151,
+      "endMs": 6382
+    },
+    {
+      "text": "data",
+      "startMs": 6395,
+      "endMs": 6816
+    },
+    {
+      "text": "from",
+      "startMs": 6843,
+      "endMs": 7060
+    },
+    {
+      "text": "a",
+      "startMs": 7074,
+      "endMs": 7128
+    },
+    {
+      "text": "defined",
+      "startMs": 7142,
+      "endMs": 7726
+    },
+    {
+      "text": "distribution",
+      "startMs": 7740,
+      "endMs": 8623
+    },
+    {
+      "text": "Task",
+      "startMs": 9017,
+      "endMs": 9465
+    },
+    {
+      "text": "evaluations",
+      "startMs": 9479,
+      "endMs": 10376
+    },
+    {
+      "text": "probe",
+      "startMs": 10390,
+      "endMs": 10852
+    },
+    {
+      "text": "selected",
+      "startMs": 10865,
+      "endMs": 11436
+    },
+    {
+      "text": "capabilities",
+      "startMs": 11449,
+      "endMs": 12414
+    },
+    {
+      "text": "Human",
+      "startMs": 12808,
+      "endMs": 13270
+    },
+    {
+      "text": "review",
+      "startMs": 13284,
+      "endMs": 13651
+    },
+    {
+      "text": "catches",
+      "startMs": 13664,
+      "endMs": 14126
+    },
+    {
+      "text": "qualitative",
+      "startMs": 14140,
+      "endMs": 14901
+    },
+    {
+      "text": "failure",
+      "startMs": 14914,
+      "endMs": 15308
+    },
+    {
+      "text": "modes",
+      "startMs": 15322,
+      "endMs": 15865
+    },
+    {
+      "text": "Report",
+      "startMs": 16259,
+      "endMs": 16748
+    },
+    {
+      "text": "the",
+      "startMs": 16762,
+      "endMs": 16884
+    },
+    {
+      "text": "dataset",
+      "startMs": 16898,
+      "endMs": 17509
+    },
+    {
+      "text": "tokenizer",
+      "startMs": 17835,
+      "endMs": 18677
+    },
+    {
+      "text": "prompt",
+      "startMs": 19085,
+      "endMs": 19452
+    },
+    {
+      "text": "format",
+      "startMs": 19466,
+      "endMs": 20050
+    },
+    {
+      "text": "decoding",
+      "startMs": 20417,
+      "endMs": 20960
+    },
+    {
+      "text": "settings",
+      "startMs": 20974,
+      "endMs": 21531
+    },
+    {
+      "text": "and",
+      "startMs": 21558,
+      "endMs": 21938
+    },
+    {
+      "text": "uncertainty",
+      "startMs": 21993,
+      "endMs": 22727
+    },
+    {
+      "text": "around",
+      "startMs": 22767,
+      "endMs": 23188
+    },
+    {
+      "text": "every",
+      "startMs": 23324,
+      "endMs": 23636
+    },
+    {
+      "text": "result",
+      "startMs": 23651,
+      "endMs": 24222
+    },
+    {
+      "text": "Sampling",
+      "startMs": 24615,
+      "endMs": 25322
+    },
+    {
+      "text": "is",
+      "startMs": 25335,
+      "endMs": 25430
+    },
+    {
+      "text": "a",
+      "startMs": 25444,
+      "endMs": 25539
+    },
+    {
+      "text": "policy",
+      "startMs": 25553,
+      "endMs": 26178
+    },
+    {
+      "text": "over",
+      "startMs": 26191,
+      "endMs": 26503
+    },
+    {
+      "text": "fixed",
+      "startMs": 26517,
+      "endMs": 26952
+    },
+    {
+      "text": "logits",
+      "startMs": 26966,
+      "endMs": 27645
+    },
+    {
+      "text": "Temperature",
+      "startMs": 28039,
+      "endMs": 28664
+    },
+    {
+      "text": "rescales",
+      "startMs": 28678,
+      "endMs": 29262
+    },
+    {
+      "text": "logits",
+      "startMs": 29276,
+      "endMs": 29806
+    },
+    {
+      "text": "before",
+      "startMs": 29819,
+      "endMs": 30254
+    },
+    {
+      "text": "softmax",
+      "startMs": 30267,
+      "endMs": 31069
+    },
+    {
+      "text": "K",
+      "startMs": 31395,
+      "endMs": 31599
+    },
+    {
+      "text": "best",
+      "startMs": 31612,
+      "endMs": 32006
+    },
+    {
+      "text": "truncates",
+      "startMs": 32020,
+      "endMs": 32591
+    },
+    {
+      "text": "candidates",
+      "startMs": 32604,
+      "endMs": 33392
+    },
+    {
+      "text": "They",
+      "startMs": 33786,
+      "endMs": 34003
+    },
+    {
+      "text": "change",
+      "startMs": 34017,
+      "endMs": 34397
+    },
+    {
+      "text": "diversity",
+      "startMs": 34411,
+      "endMs": 35131
+    },
+    {
+      "text": "and",
+      "startMs": 35145,
+      "endMs": 35349
+    },
+    {
+      "text": "error",
+      "startMs": 35471,
+      "endMs": 35770
+    },
+    {
+      "text": "rate",
+      "startMs": 35784,
+      "endMs": 35961
+    },
+    {
+      "text": "at",
+      "startMs": 35974,
+      "endMs": 36056
+    },
+    {
+      "text": "inference",
+      "startMs": 36069,
+      "endMs": 36640
+    },
+    {
+      "text": "but",
+      "startMs": 36776,
+      "endMs": 36993
+    },
+    {
+      "text": "they",
+      "startMs": 37007,
+      "endMs": 37129
+    },
+    {
+      "text": "do",
+      "startMs": 37142,
+      "endMs": 37264
+    },
+    {
+      "text": "not",
+      "startMs": 37278,
+      "endMs": 37536
+    },
+    {
+      "text": "improve",
+      "startMs": 37550,
+      "endMs": 38026
+    },
+    {
+      "text": "the",
+      "startMs": 38039,
+      "endMs": 38121
+    },
+    {
+      "text": "trained",
+      "startMs": 38134,
+      "endMs": 38501
+    },
+    {
+      "text": "weights",
+      "startMs": 38515,
+      "endMs": 39072
+    },
+    {
+      "text": "Keep",
+      "startMs": 39466,
+      "endMs": 39765
+    },
+    {
+      "text": "decoding",
+      "startMs": 39778,
+      "endMs": 40335
+    },
+    {
+      "text": "settings",
+      "startMs": 40349,
+      "endMs": 40825
+    },
+    {
+      "text": "fixed",
+      "startMs": 40838,
+      "endMs": 41232
+    },
+    {
+      "text": "when",
+      "startMs": 41246,
+      "endMs": 41423
+    },
+    {
+      "text": "comparing",
+      "startMs": 41436,
+      "endMs": 41979
+    },
+    {
+      "text": "checkpoints",
+      "startMs": 41993,
+      "endMs": 42795
+    }
+  ]
+}

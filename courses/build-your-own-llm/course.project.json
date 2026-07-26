@@ -18,7 +18,7 @@
     "Evaluate checkpoints and separate base-model, sampling, and post-training claims."
   ],
   "visibility": "private",
-  "voiceProfile": "precise-engineer",
+  "voiceProfile": "gentle-guide",
   "designPath": "design.md",
   "source": {
     "manifestPath": "source/manifest.json",
@@ -38,7 +38,8 @@
     "strategy": "vertical-slices"
   },
   "website": {
-    "slug": "build-an-llm-from-first-principles"
+    "slug": "build-an-llm-from-first-principles",
+    "delivery": "single-document-tabs"
   },
   "modules": [
     {
@@ -69,7 +70,7 @@
           ],
           "page": "lessons/01-orientation/page.html",
           "videoProject": "lessons/01-orientation/video.project.json",
-          "compositionId": "15bbc4d2-f3d8-4798-a47e-2535d086417b",
+          "compositionId": "65d52b47-a5f1-4d1c-be92-255ec50d73d5",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -181,7 +182,7 @@
           ],
           "page": "lessons/02-autograd/page.html",
           "videoProject": "lessons/02-autograd/video.project.json",
-          "compositionId": "9eba6444-18f1-4f45-a5cb-f96d253198f6",
+          "compositionId": "68fe6f0b-5024-4feb-b8ab-f5df02a88cf6",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -288,7 +289,7 @@
           ],
           "page": "lessons/03-bigrams-and-tensors/page.html",
           "videoProject": "lessons/03-bigrams-and-tensors/video.project.json",
-          "compositionId": "47cf7cbd-49a4-4114-a398-f35e98cfa332",
+          "compositionId": "50275bc3-d336-484a-9ad7-4ba2b7968c6e",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -402,7 +403,7 @@
           ],
           "page": "lessons/04-embeddings-and-mlp/page.html",
           "videoProject": "lessons/04-embeddings-and-mlp/video.project.json",
-          "compositionId": "0f296d88-030d-4316-9c6f-3050e922efa3",
+          "compositionId": "a2c2b891-797f-4925-a955-b2ed0e9fc635",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -510,7 +511,7 @@
           ],
           "page": "lessons/05-training-diagnostics/page.html",
           "videoProject": "lessons/05-training-diagnostics/video.project.json",
-          "compositionId": "252738bf-1ea2-446a-91e4-cecf16460568",
+          "compositionId": "7340d4ac-d32d-465a-b645-8863541578d4",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -619,7 +620,7 @@
           ],
           "page": "lessons/06-vectorized-backprop/page.html",
           "videoProject": "lessons/06-vectorized-backprop/video.project.json",
-          "compositionId": "b8134f19-e656-457c-8fda-0479a03ff8b6",
+          "compositionId": "71f6aa38-a931-41d0-87b1-16e40852829b",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -733,7 +734,7 @@
           ],
           "page": "lessons/07-hierarchical-context/page.html",
           "videoProject": "lessons/07-hierarchical-context/video.project.json",
-          "compositionId": "6941089f-49c6-48b1-aec6-3e856b0566e3",
+          "compositionId": "5f74d743-060c-43e6-b2d5-e44432493e82",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -847,7 +848,7 @@
           ],
           "page": "lessons/08-attention-and-transformers/page.html",
           "videoProject": "lessons/08-attention-and-transformers/video.project.json",
-          "compositionId": "2e45d843-b218-45ac-af1b-39d3a350d38c",
+          "compositionId": "1f348c48-e226-4844-83a6-4239715ea74e",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -953,7 +954,7 @@
           ],
           "page": "lessons/09-tokenizer/page.html",
           "videoProject": "lessons/09-tokenizer/video.project.json",
-          "compositionId": "61d212db-e219-4fcd-ac39-479834e0a024",
+          "compositionId": "81c4a86e-71bd-4787-af7e-92c2af852af8",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -1068,7 +1069,7 @@
           ],
           "page": "lessons/10-gpt2-reproduction/page.html",
           "videoProject": "lessons/10-gpt2-reproduction/video.project.json",
-          "compositionId": "e5737400-8d04-4ed6-80f5-48edbff73f69",
+          "compositionId": "e3324bad-4a49-43f4-9c1d-50a4eb0fb1bc",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -1180,7 +1181,7 @@
           ],
           "page": "lessons/11-evaluation-and-chat/page.html",
           "videoProject": "lessons/11-evaluation-and-chat/video.project.json",
-          "compositionId": "a5e5098c-b4c4-4904-9979-083f059f643e",
+          "compositionId": "cf2645d1-ac88-47cf-83d4-05eaa088f384",
           "durationTargetMinutes": 7,
           "checks": [
             {
@@ -1270,7 +1271,7 @@
     }
   ],
   "generation": {
-    "createdAt": "2026-07-26T20:21:40.853Z",
+    "createdAt": "2026-07-26T21:57:30.535Z",
     "sourceFingerprint": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d",
     "privatePreviewOnly": true
   }

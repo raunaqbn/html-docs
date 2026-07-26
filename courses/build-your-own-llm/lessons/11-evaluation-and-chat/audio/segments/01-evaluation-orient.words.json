@@ -1,0 +1,264 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 372
+    },
+    {
+      "text": "lesson",
+      "startMs": 385,
+      "endMs": 874
+    },
+    {
+      "text": "is",
+      "startMs": 888,
+      "endMs": 1037
+    },
+    {
+      "text": "Evaluate",
+      "startMs": 1051,
+      "endMs": 1662
+    },
+    {
+      "text": "honestly",
+      "startMs": 1676,
+      "endMs": 2315
+    },
+    {
+      "text": "add",
+      "startMs": 2573,
+      "endMs": 2804
+    },
+    {
+      "text": "chat",
+      "startMs": 2817,
+      "endMs": 3102
+    },
+    {
+      "text": "behavior",
+      "startMs": 3116,
+      "endMs": 3632
+    },
+    {
+      "text": "deliberately",
+      "startMs": 3646,
+      "endMs": 4380
+    },
+    {
+      "text": "Separate",
+      "startMs": 4778,
+      "endMs": 5294
+    },
+    {
+      "text": "validation",
+      "startMs": 5308,
+      "endMs": 5933
+    },
+    {
+      "text": "loss",
+      "startMs": 5947,
+      "endMs": 6355
+    },
+    {
+      "text": "benchmark",
+      "startMs": 6653,
+      "endMs": 7224
+    },
+    {
+      "text": "behavior",
+      "startMs": 7238,
+      "endMs": 7985
+    },
+    {
+      "text": "sampling",
+      "startMs": 8270,
+      "endMs": 8759
+    },
+    {
+      "text": "choices",
+      "startMs": 8773,
+      "endMs": 9439
+    },
+    {
+      "text": "and",
+      "startMs": 9466,
+      "endMs": 9778
+    },
+    {
+      "text": "post",
+      "startMs": 9792,
+      "endMs": 10186
+    },
+    {
+      "text": "training",
+      "startMs": 10186,
+      "endMs": 10580
+    },
+    {
+      "text": "so",
+      "startMs": 10607,
+      "endMs": 10743
+    },
+    {
+      "text": "the",
+      "startMs": 10757,
+      "endMs": 10879
+    },
+    {
+      "text": "final",
+      "startMs": 10892,
+      "endMs": 11340
+    },
+    {
+      "text": "system\u2019s",
+      "startMs": 11354,
+      "endMs": 11952
+    },
+    {
+      "text": "claims",
+      "startMs": 11966,
+      "endMs": 12442
+    },
+    {
+      "text": "stay",
+      "startMs": 12455,
+      "endMs": 12727
+    },
+    {
+      "text": "precise",
+      "startMs": 12740,
+      "endMs": 13501
+    },
+    {
+      "text": "Your",
+      "startMs": 13895,
+      "endMs": 14126
+    },
+    {
+      "text": "finish",
+      "startMs": 14140,
+      "endMs": 14507
+    },
+    {
+      "text": "line",
+      "startMs": 14520,
+      "endMs": 14873
+    },
+    {
+      "text": "is",
+      "startMs": 14887,
+      "endMs": 15091
+    },
+    {
+      "text": "concrete",
+      "startMs": 15104,
+      "endMs": 15783
+    },
+    {
+      "text": "Choose",
+      "startMs": 16218,
+      "endMs": 16517
+    },
+    {
+      "text": "metrics",
+      "startMs": 16531,
+      "endMs": 17074
+    },
+    {
+      "text": "that",
+      "startMs": 17088,
+      "endMs": 17305
+    },
+    {
+      "text": "match",
+      "startMs": 17319,
+      "endMs": 17754
+    },
+    {
+      "text": "base",
+      "startMs": 17767,
+      "endMs": 18168
+    },
+    {
+      "text": "model",
+      "startMs": 18168,
+      "endMs": 18569
+    },
+    {
+      "text": "and",
+      "startMs": 18583,
+      "endMs": 18732
+    },
+    {
+      "text": "assistant",
+      "startMs": 18759,
+      "endMs": 19180
+    },
+    {
+      "text": "stage",
+      "startMs": 19180,
+      "endMs": 19601
+    },
+    {
+      "text": "claims",
+      "startMs": 19615,
+      "endMs": 20254
+    },
+    {
+      "text": "We",
+      "startMs": 20648,
+      "endMs": 20852
+    },
+    {
+      "text": "will",
+      "startMs": 20865,
+      "endMs": 21042
+    },
+    {
+      "text": "build",
+      "startMs": 21055,
+      "endMs": 21354
+    },
+    {
+      "text": "toward",
+      "startMs": 21368,
+      "endMs": 21640
+    },
+    {
+      "text": "that",
+      "startMs": 21653,
+      "endMs": 21789
+    },
+    {
+      "text": "result",
+      "startMs": 21803,
+      "endMs": 22238
+    },
+    {
+      "text": "instead",
+      "startMs": 22278,
+      "endMs": 22781
+    },
+    {
+      "text": "of",
+      "startMs": 22795,
+      "endMs": 22890
+    },
+    {
+      "text": "memorizing",
+      "startMs": 22903,
+      "endMs": 23582
+    },
+    {
+      "text": "a",
+      "startMs": 23596,
+      "endMs": 23650
+    },
+    {
+      "text": "diagram",
+      "startMs": 23664,
+      "endMs": 24425
+    }
+  ]
+}

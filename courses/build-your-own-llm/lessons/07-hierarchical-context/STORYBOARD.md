@@ -1,7 +1,9 @@
 # Storyboard
 
-1. Orient: 8 tokens → 4 pairs → 2 groups → 1 context → prediction.
-2. Trace: token window → pairwise grouping → local features → deeper grouping → wide-context prediction.
-3. Gate: Compute receptive field growth across hierarchical layers.
+1. Orient the useful win and make the objective visible.
+2. Trace token window → pairwise grouping → local features → deeper grouping → wide-context prediction as a testable invariant chain.
+3. Explain the causal mechanism through two linked claims.
+4. Move into the implementation compass and recurring shape/reference/overfit checks.
+5. Land on the ordered build gate and two likely failure signatures.
 
-Transitions: cut to the mechanism, zoom into causal detail, crossfade to the synthesis gate.
+Transitions follow meaning: cut to orient, push through the pipeline, crossfade into mechanism, zoom into code, and push up to the build gate.

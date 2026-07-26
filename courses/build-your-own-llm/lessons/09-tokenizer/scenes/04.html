@@ -1,0 +1,7 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="tokenizer-code-title">Round-trip correctness is the first invariant</h2><div class="code-layout" data-html-video-id="tokenizer-code"><div class="code-window"><pre><code>ids = list(text.encode(&quot;utf-8&quot;))
+for new_id in range(256, vocab_size):
+    pair = max(get_stats(ids), key=get_stats(ids).get)
+    ids = merge(ids, pair, new_id)
+    merges[pair] = new_id
+
+assert decode(encode(text)) == text</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

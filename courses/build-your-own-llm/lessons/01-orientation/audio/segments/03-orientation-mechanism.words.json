@@ -1,0 +1,509 @@
+{
+  "words": [
+    {
+      "text": "The",
+      "startMs": 100,
+      "endMs": 290
+    },
+    {
+      "text": "finish",
+      "startMs": 304,
+      "endMs": 725
+    },
+    {
+      "text": "line",
+      "startMs": 739,
+      "endMs": 1011
+    },
+    {
+      "text": "is",
+      "startMs": 1024,
+      "endMs": 1146
+    },
+    {
+      "text": "behavior",
+      "startMs": 1160,
+      "endMs": 1880
+    },
+    {
+      "text": "not",
+      "startMs": 2192,
+      "endMs": 2450
+    },
+    {
+      "text": "parameter",
+      "startMs": 2464,
+      "endMs": 3021
+    },
+    {
+      "text": "count",
+      "startMs": 3035,
+      "endMs": 3497
+    },
+    {
+      "text": "A",
+      "startMs": 3895,
+      "endMs": 4072
+    },
+    {
+      "text": "useful",
+      "startMs": 4085,
+      "endMs": 4601
+    },
+    {
+      "text": "first",
+      "startMs": 4615,
+      "endMs": 4955
+    },
+    {
+      "text": "build",
+      "startMs": 4968,
+      "endMs": 5308
+    },
+    {
+      "text": "is",
+      "startMs": 5349,
+      "endMs": 5485
+    },
+    {
+      "text": "small",
+      "startMs": 5498,
+      "endMs": 5919
+    },
+    {
+      "text": "enough",
+      "startMs": 5933,
+      "endMs": 6164
+    },
+    {
+      "text": "to",
+      "startMs": 6178,
+      "endMs": 6314
+    },
+    {
+      "text": "inspect",
+      "startMs": 6327,
+      "endMs": 7006
+    },
+    {
+      "text": "You",
+      "startMs": 7401,
+      "endMs": 7605
+    },
+    {
+      "text": "should",
+      "startMs": 7618,
+      "endMs": 7808
+    },
+    {
+      "text": "be",
+      "startMs": 7822,
+      "endMs": 7944
+    },
+    {
+      "text": "able",
+      "startMs": 7958,
+      "endMs": 8203
+    },
+    {
+      "text": "to",
+      "startMs": 8216,
+      "endMs": 8325
+    },
+    {
+      "text": "overfit",
+      "startMs": 8338,
+      "endMs": 8827
+    },
+    {
+      "text": "one",
+      "startMs": 8841,
+      "endMs": 9031
+    },
+    {
+      "text": "batch",
+      "startMs": 9045,
+      "endMs": 9507
+    },
+    {
+      "text": "trace",
+      "startMs": 9819,
+      "endMs": 10145
+    },
+    {
+      "text": "tensor",
+      "startMs": 10159,
+      "endMs": 10526
+    },
+    {
+      "text": "shapes",
+      "startMs": 10539,
+      "endMs": 10974
+    },
+    {
+      "text": "sample",
+      "startMs": 11259,
+      "endMs": 11694
+    },
+    {
+      "text": "text",
+      "startMs": 11708,
+      "endMs": 12197
+    },
+    {
+      "text": "and",
+      "startMs": 12305,
+      "endMs": 12563
+    },
+    {
+      "text": "explain",
+      "startMs": 12577,
+      "endMs": 13134
+    },
+    {
+      "text": "why",
+      "startMs": 13148,
+      "endMs": 13270
+    },
+    {
+      "text": "the",
+      "startMs": 13284,
+      "endMs": 13393
+    },
+    {
+      "text": "loss",
+      "startMs": 13406,
+      "endMs": 13691
+    },
+    {
+      "text": "moves",
+      "startMs": 13705,
+      "endMs": 14221
+    },
+    {
+      "text": "G",
+      "startMs": 14615,
+      "endMs": 14955
+    },
+    {
+      "text": "P",
+      "startMs": 14968,
+      "endMs": 15199
+    },
+    {
+      "text": "T",
+      "startMs": 15213,
+      "endMs": 15403
+    },
+    {
+      "text": "two",
+      "startMs": 15417,
+      "endMs": 15737
+    },
+    {
+      "text": "scale",
+      "startMs": 15737,
+      "endMs": 16056
+    },
+    {
+      "text": "reproduction",
+      "startMs": 16069,
+      "endMs": 16857
+    },
+    {
+      "text": "is",
+      "startMs": 16911,
+      "endMs": 17074
+    },
+    {
+      "text": "a",
+      "startMs": 17088,
+      "endMs": 17170
+    },
+    {
+      "text": "later",
+      "startMs": 17183,
+      "endMs": 17591
+    },
+    {
+      "text": "systems",
+      "startMs": 17604,
+      "endMs": 18093
+    },
+    {
+      "text": "exercise",
+      "startMs": 18107,
+      "endMs": 18841
+    },
+    {
+      "text": "not",
+      "startMs": 19208,
+      "endMs": 19466
+    },
+    {
+      "text": "proof",
+      "startMs": 19479,
+      "endMs": 19832
+    },
+    {
+      "text": "that",
+      "startMs": 19846,
+      "endMs": 19995
+    },
+    {
+      "text": "the",
+      "startMs": 20009,
+      "endMs": 20118
+    },
+    {
+      "text": "fundamentals",
+      "startMs": 20132,
+      "endMs": 20934
+    },
+    {
+      "text": "are",
+      "startMs": 20947,
+      "endMs": 21110
+    },
+    {
+      "text": "understood",
+      "startMs": 21123,
+      "endMs": 21802
+    },
+    {
+      "text": "Three",
+      "startMs": 22197,
+      "endMs": 22509
+    },
+    {
+      "text": "different",
+      "startMs": 22523,
+      "endMs": 22849
+    },
+    {
+      "text": "things",
+      "startMs": 22862,
+      "endMs": 23120
+    },
+    {
+      "text": "are",
+      "startMs": 23134,
+      "endMs": 23283
+    },
+    {
+      "text": "often",
+      "startMs": 23297,
+      "endMs": 23677
+    },
+    {
+      "text": "called",
+      "startMs": 23691,
+      "endMs": 24112
+    },
+    {
+      "text": "an",
+      "startMs": 24194,
+      "endMs": 24371
+    },
+    {
+      "text": "LLM",
+      "startMs": 24602,
+      "endMs": 25281
+    },
+    {
+      "text": "A",
+      "startMs": 25675,
+      "endMs": 25879
+    },
+    {
+      "text": "base",
+      "startMs": 25892,
+      "endMs": 26191
+    },
+    {
+      "text": "model",
+      "startMs": 26205,
+      "endMs": 26545
+    },
+    {
+      "text": "predicts",
+      "startMs": 26558,
+      "endMs": 27020
+    },
+    {
+      "text": "continuations",
+      "startMs": 27034,
+      "endMs": 27999
+    },
+    {
+      "text": "from",
+      "startMs": 28012,
+      "endMs": 28216
+    },
+    {
+      "text": "pretraining",
+      "startMs": 28229,
+      "endMs": 28854
+    },
+    {
+      "text": "data",
+      "startMs": 28868,
+      "endMs": 29316
+    },
+    {
+      "text": "Supervised",
+      "startMs": 29710,
+      "endMs": 30484
+    },
+    {
+      "text": "fine",
+      "startMs": 30498,
+      "endMs": 30818
+    },
+    {
+      "text": "tuning",
+      "startMs": 30818,
+      "endMs": 31137
+    },
+    {
+      "text": "changes",
+      "startMs": 31151,
+      "endMs": 31640
+    },
+    {
+      "text": "the",
+      "startMs": 31653,
+      "endMs": 31775
+    },
+    {
+      "text": "dataset",
+      "startMs": 31789,
+      "endMs": 32387
+    },
+    {
+      "text": "and",
+      "startMs": 32509,
+      "endMs": 32658
+    },
+    {
+      "text": "behavior",
+      "startMs": 32672,
+      "endMs": 33351
+    },
+    {
+      "text": "Preference",
+      "startMs": 33746,
+      "endMs": 34357
+    },
+    {
+      "text": "or",
+      "startMs": 34371,
+      "endMs": 34670
+    },
+    {
+      "text": "reinforcement",
+      "startMs": 34683,
+      "endMs": 35457
+    },
+    {
+      "text": "stages",
+      "startMs": 35471,
+      "endMs": 36096
+    },
+    {
+      "text": "further",
+      "startMs": 36110,
+      "endMs": 36490
+    },
+    {
+      "text": "shape",
+      "startMs": 36504,
+      "endMs": 36749
+    },
+    {
+      "text": "responses",
+      "startMs": 36762,
+      "endMs": 37591
+    },
+    {
+      "text": "This",
+      "startMs": 37985,
+      "endMs": 38284
+    },
+    {
+      "text": "course",
+      "startMs": 38297,
+      "endMs": 38759
+    },
+    {
+      "text": "builds",
+      "startMs": 38786,
+      "endMs": 39153
+    },
+    {
+      "text": "the",
+      "startMs": 39167,
+      "endMs": 39289
+    },
+    {
+      "text": "base",
+      "startMs": 39303,
+      "endMs": 39643
+    },
+    {
+      "text": "model",
+      "startMs": 39643,
+      "endMs": 39982
+    },
+    {
+      "text": "mechanism",
+      "startMs": 39996,
+      "endMs": 40567
+    },
+    {
+      "text": "first",
+      "startMs": 40580,
+      "endMs": 41069
+    },
+    {
+      "text": "and",
+      "startMs": 41205,
+      "endMs": 41382
+    },
+    {
+      "text": "labels",
+      "startMs": 41395,
+      "endMs": 41762
+    },
+    {
+      "text": "assistant",
+      "startMs": 41776,
+      "endMs": 42306
+    },
+    {
+      "text": "training",
+      "startMs": 42319,
+      "endMs": 42903
+    },
+    {
+      "text": "as",
+      "startMs": 42917,
+      "endMs": 43066
+    },
+    {
+      "text": "a",
+      "startMs": 43080,
+      "endMs": 43148
+    },
+    {
+      "text": "separate",
+      "startMs": 43161,
+      "endMs": 43569
+    },
+    {
+      "text": "extension",
+      "startMs": 43583,
+      "endMs": 44357
+    }
+  ]
+}

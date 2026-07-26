@@ -189,33 +189,59 @@ export async function materializeCourseSite(
     visibility: 'private',
   }).eq('id', homeDocument.id)
 
-  let position = 10
-  for (const courseModule of project.modules) {
-    for (const lesson of courseModule.lessons) {
-      const html = files[lesson.page]
-      if (!html) throw new Error(`Uploaded course project is missing ${lesson.page}.`)
-      const { data: existingLesson } = await admin
-        .from('course_lessons')
-        .select('id, document_id')
-        .eq('course_id', courseId)
-        .eq('logical_id', lesson.id)
-        .single()
-      if (!existingLesson) throw new Error(`Course lesson record is missing: ${lesson.id}.`)
-      const document = existingLesson.document_id
-        ? (await replaceDocumentContent(admin, existingLesson.document_id, html, lesson.title), { id: existingLesson.document_id })
-        : await createDocumentFromApi(admin, html, lesson.title, ownerId)
-      await admin.from('documents').update({
-        folder_id: resolvedFolderId,
-        page_slug: lesson.slug,
-        page_position: position,
-        visibility: 'private',
-      }).eq('id', document.id)
-      await admin.from('course_lessons').update({
-        document_id: document.id,
-        status: lesson.status === 'planned' ? 'authored' : lesson.status,
-        updated_at: new Date().toISOString(),
-      }).eq('id', existingLesson.id)
-      position += 10
+  if (project.website.delivery === 'single-document-tabs') {
+    const { data: legacyDocuments, error: legacyDocumentsError } = await admin
+      .from('documents')
+      .select('id')
+      .eq('folder_id', resolvedFolderId)
+      .neq('id', homeDocument.id)
+    if (legacyDocumentsError) {
+      throw new Error(`Could not read legacy course pages: ${legacyDocumentsError.message}`)
+    }
+    const legacyDocumentIds = (legacyDocuments ?? []).map((document: { id: string }) => document.id)
+    if (legacyDocumentIds.length) {
+      const { error: detachError } = await admin
+        .from('documents')
+        .update({ folder_id: null, site_id: null, page_slug: null, visibility: 'private' })
+        .in('id', legacyDocumentIds)
+      if (detachError) throw new Error(`Could not detach legacy lesson pages: ${detachError.message}`)
+    }
+    const { error: clearLessonDocumentsError } = await admin
+      .from('course_lessons')
+      .update({ document_id: null, updated_at: new Date().toISOString() })
+      .eq('course_id', courseId)
+    if (clearLessonDocumentsError) {
+      throw new Error(`Could not switch course lessons to tabbed delivery: ${clearLessonDocumentsError.message}`)
+    }
+  } else {
+    let position = 10
+    for (const courseModule of project.modules) {
+      for (const lesson of courseModule.lessons) {
+        const html = files[lesson.page]
+        if (!html) throw new Error(`Uploaded course project is missing ${lesson.page}.`)
+        const { data: existingLesson } = await admin
+          .from('course_lessons')
+          .select('id, document_id')
+          .eq('course_id', courseId)
+          .eq('logical_id', lesson.id)
+          .single()
+        if (!existingLesson) throw new Error(`Course lesson record is missing: ${lesson.id}.`)
+        const document = existingLesson.document_id
+          ? (await replaceDocumentContent(admin, existingLesson.document_id, html, lesson.title), { id: existingLesson.document_id })
+          : await createDocumentFromApi(admin, html, lesson.title, ownerId)
+        await admin.from('documents').update({
+          folder_id: resolvedFolderId,
+          page_slug: lesson.slug,
+          page_position: position,
+          visibility: 'private',
+        }).eq('id', document.id)
+        await admin.from('course_lessons').update({
+          document_id: document.id,
+          status: lesson.status === 'planned' ? 'authored' : lesson.status,
+          updated_at: new Date().toISOString(),
+        }).eq('id', existingLesson.id)
+        position += 10
+      }
     }
   }
 

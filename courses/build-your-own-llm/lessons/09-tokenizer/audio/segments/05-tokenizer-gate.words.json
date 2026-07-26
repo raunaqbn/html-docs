@@ -1,0 +1,414 @@
+{
+  "words": [
+    {
+      "text": "Build",
+      "startMs": 100,
+      "endMs": 440
+    },
+    {
+      "text": "in",
+      "startMs": 453,
+      "endMs": 521
+    },
+    {
+      "text": "this",
+      "startMs": 535,
+      "endMs": 698
+    },
+    {
+      "text": "order",
+      "startMs": 711,
+      "endMs": 1159
+    },
+    {
+      "text": "First",
+      "startMs": 1558,
+      "endMs": 2101
+    },
+    {
+      "text": "Implement",
+      "startMs": 2238,
+      "endMs": 2768
+    },
+    {
+      "text": "get",
+      "startMs": 2781,
+      "endMs": 3406
+    },
+    {
+      "text": "stats",
+      "startMs": 3406,
+      "endMs": 4031
+    },
+    {
+      "text": "and",
+      "startMs": 4045,
+      "endMs": 4303
+    },
+    {
+      "text": "merge",
+      "startMs": 4316,
+      "endMs": 4792
+    },
+    {
+      "text": "without",
+      "startMs": 4901,
+      "endMs": 5309
+    },
+    {
+      "text": "reading",
+      "startMs": 5322,
+      "endMs": 5634
+    },
+    {
+      "text": "the",
+      "startMs": 5648,
+      "endMs": 5730
+    },
+    {
+      "text": "solution",
+      "startMs": 5743,
+      "endMs": 6450
+    },
+    {
+      "text": "Next",
+      "startMs": 6843,
+      "endMs": 7414
+    },
+    {
+      "text": "Train",
+      "startMs": 7536,
+      "endMs": 7821
+    },
+    {
+      "text": "a",
+      "startMs": 7835,
+      "endMs": 7917
+    },
+    {
+      "text": "512",
+      "startMs": 7930,
+      "endMs": 8745
+    },
+    {
+      "text": "token",
+      "startMs": 8745,
+      "endMs": 9560
+    },
+    {
+      "text": "vocabulary",
+      "startMs": 9574,
+      "endMs": 10525
+    },
+    {
+      "text": "on",
+      "startMs": 10539,
+      "endMs": 10702
+    },
+    {
+      "text": "a",
+      "startMs": 10716,
+      "endMs": 10784
+    },
+    {
+      "text": "small",
+      "startMs": 10797,
+      "endMs": 11395
+    },
+    {
+      "text": "multilingual",
+      "startMs": 11409,
+      "endMs": 12156
+    },
+    {
+      "text": "corpus",
+      "startMs": 12170,
+      "endMs": 12822
+    },
+    {
+      "text": "Then",
+      "startMs": 13216,
+      "endMs": 13651
+    },
+    {
+      "text": "Measure",
+      "startMs": 14140,
+      "endMs": 14439
+    },
+    {
+      "text": "compression",
+      "startMs": 14452,
+      "endMs": 15023
+    },
+    {
+      "text": "ratio",
+      "startMs": 15036,
+      "endMs": 15634
+    },
+    {
+      "text": "and",
+      "startMs": 15661,
+      "endMs": 15892
+    },
+    {
+      "text": "inspect",
+      "startMs": 15906,
+      "endMs": 16409
+    },
+    {
+      "text": "the",
+      "startMs": 16422,
+      "endMs": 16544
+    },
+    {
+      "text": "first",
+      "startMs": 16558,
+      "endMs": 17074
+    },
+    {
+      "text": "twenty",
+      "startMs": 17088,
+      "endMs": 17441
+    },
+    {
+      "text": "learned",
+      "startMs": 17455,
+      "endMs": 17767
+    },
+    {
+      "text": "merges",
+      "startMs": 17781,
+      "endMs": 18406
+    },
+    {
+      "text": "Stop",
+      "startMs": 18800,
+      "endMs": 19303
+    },
+    {
+      "text": "and",
+      "startMs": 19384,
+      "endMs": 19533
+    },
+    {
+      "text": "debug",
+      "startMs": 19547,
+      "endMs": 20118
+    },
+    {
+      "text": "if",
+      "startMs": 20227,
+      "endMs": 20336
+    },
+    {
+      "text": "you",
+      "startMs": 20349,
+      "endMs": 20458
+    },
+    {
+      "text": "see",
+      "startMs": 20471,
+      "endMs": 20661
+    },
+    {
+      "text": "Counting",
+      "startMs": 20675,
+      "endMs": 21123
+    },
+    {
+      "text": "overlapping",
+      "startMs": 21151,
+      "endMs": 21817
+    },
+    {
+      "text": "pairs",
+      "startMs": 21830,
+      "endMs": 22170
+    },
+    {
+      "text": "inconsistently",
+      "startMs": 22197,
+      "endMs": 23053
+    },
+    {
+      "text": "between",
+      "startMs": 23066,
+      "endMs": 23433
+    },
+    {
+      "text": "training",
+      "startMs": 23447,
+      "endMs": 24031
+    },
+    {
+      "text": "and",
+      "startMs": 24045,
+      "endMs": 24208
+    },
+    {
+      "text": "encoding",
+      "startMs": 24221,
+      "endMs": 24873
+    },
+    {
+      "text": "or",
+      "startMs": 25199,
+      "endMs": 25457
+    },
+    {
+      "text": "Applying",
+      "startMs": 25471,
+      "endMs": 25892
+    },
+    {
+      "text": "merges",
+      "startMs": 25906,
+      "endMs": 26382
+    },
+    {
+      "text": "in",
+      "startMs": 26409,
+      "endMs": 26586
+    },
+    {
+      "text": "arbitrary",
+      "startMs": 26599,
+      "endMs": 27224
+    },
+    {
+      "text": "dictionary",
+      "startMs": 27238,
+      "endMs": 27836
+    },
+    {
+      "text": "order",
+      "startMs": 27849,
+      "endMs": 28297
+    },
+    {
+      "text": "instead",
+      "startMs": 28324,
+      "endMs": 28800
+    },
+    {
+      "text": "of",
+      "startMs": 28814,
+      "endMs": 28909
+    },
+    {
+      "text": "learned",
+      "startMs": 28922,
+      "endMs": 29139
+    },
+    {
+      "text": "rank",
+      "startMs": 29153,
+      "endMs": 29601
+    },
+    {
+      "text": "You",
+      "startMs": 29996,
+      "endMs": 30213
+    },
+    {
+      "text": "pass",
+      "startMs": 30227,
+      "endMs": 30607
+    },
+    {
+      "text": "this",
+      "startMs": 30621,
+      "endMs": 30825
+    },
+    {
+      "text": "lesson",
+      "startMs": 30838,
+      "endMs": 31273
+    },
+    {
+      "text": "when",
+      "startMs": 31286,
+      "endMs": 31422
+    },
+    {
+      "text": "you",
+      "startMs": 31436,
+      "endMs": 31545
+    },
+    {
+      "text": "can",
+      "startMs": 31558,
+      "endMs": 31680
+    },
+    {
+      "text": "explain",
+      "startMs": 31694,
+      "endMs": 32129
+    },
+    {
+      "text": "the",
+      "startMs": 32142,
+      "endMs": 32224
+    },
+    {
+      "text": "boundary",
+      "startMs": 32238,
+      "endMs": 32714
+    },
+    {
+      "text": "between",
+      "startMs": 32727,
+      "endMs": 33135
+    },
+    {
+      "text": "tokenizer",
+      "startMs": 33148,
+      "endMs": 33814
+    },
+    {
+      "text": "training",
+      "startMs": 33827,
+      "endMs": 34506
+    },
+    {
+      "text": "and",
+      "startMs": 34520,
+      "endMs": 34710
+    },
+    {
+      "text": "model",
+      "startMs": 34738,
+      "endMs": 35050
+    },
+    {
+      "text": "training",
+      "startMs": 35064,
+      "endMs": 35594
+    },
+    {
+      "text": "and",
+      "startMs": 35974,
+      "endMs": 36205
+    },
+    {
+      "text": "explain",
+      "startMs": 36218,
+      "endMs": 36775
+    },
+    {
+      "text": "why",
+      "startMs": 36789,
+      "endMs": 36938
+    },
+    {
+      "text": "it",
+      "startMs": 36952,
+      "endMs": 37047
+    },
+    {
+      "text": "works",
+      "startMs": 37061,
+      "endMs": 37604
+    }
+  ]
+}

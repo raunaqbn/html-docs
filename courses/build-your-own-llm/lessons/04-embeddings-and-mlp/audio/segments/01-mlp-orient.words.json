@@ -1,0 +1,249 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 399
+    },
+    {
+      "text": "lesson",
+      "startMs": 412,
+      "endMs": 928
+    },
+    {
+      "text": "is",
+      "startMs": 956,
+      "endMs": 1214
+    },
+    {
+      "text": "Learn",
+      "startMs": 1228,
+      "endMs": 1513
+    },
+    {
+      "text": "representations",
+      "startMs": 1527,
+      "endMs": 2519
+    },
+    {
+      "text": "with",
+      "startMs": 2532,
+      "endMs": 2695
+    },
+    {
+      "text": "an",
+      "startMs": 2709,
+      "endMs": 2872
+    },
+    {
+      "text": "M",
+      "startMs": 3076,
+      "endMs": 3280
+    },
+    {
+      "text": "L",
+      "startMs": 3361,
+      "endMs": 3565
+    },
+    {
+      "text": "P",
+      "startMs": 3578,
+      "endMs": 3904
+    },
+    {
+      "text": "Replace",
+      "startMs": 4393,
+      "endMs": 4828
+    },
+    {
+      "text": "literal",
+      "startMs": 4842,
+      "endMs": 5304
+    },
+    {
+      "text": "token",
+      "startMs": 5317,
+      "endMs": 5657
+    },
+    {
+      "text": "identities",
+      "startMs": 5671,
+      "endMs": 6296
+    },
+    {
+      "text": "with",
+      "startMs": 6309,
+      "endMs": 6458
+    },
+    {
+      "text": "embeddings",
+      "startMs": 6472,
+      "endMs": 7138
+    },
+    {
+      "text": "concatenate",
+      "startMs": 7464,
+      "endMs": 8266
+    },
+    {
+      "text": "context",
+      "startMs": 8279,
+      "endMs": 8972
+    },
+    {
+      "text": "and",
+      "startMs": 9095,
+      "endMs": 9340
+    },
+    {
+      "text": "learn",
+      "startMs": 9366,
+      "endMs": 9611
+    },
+    {
+      "text": "nonlinear",
+      "startMs": 9624,
+      "endMs": 10290
+    },
+    {
+      "text": "features",
+      "startMs": 10304,
+      "endMs": 10902
+    },
+    {
+      "text": "without",
+      "startMs": 10915,
+      "endMs": 11282
+    },
+    {
+      "text": "corrupting",
+      "startMs": 11296,
+      "endMs": 11826
+    },
+    {
+      "text": "evaluation",
+      "startMs": 11839,
+      "endMs": 12722
+    },
+    {
+      "text": "Your",
+      "startMs": 13121,
+      "endMs": 13379
+    },
+    {
+      "text": "finish",
+      "startMs": 13392,
+      "endMs": 13745
+    },
+    {
+      "text": "line",
+      "startMs": 13759,
+      "endMs": 14071
+    },
+    {
+      "text": "is",
+      "startMs": 14085,
+      "endMs": 14234
+    },
+    {
+      "text": "concrete",
+      "startMs": 14248,
+      "endMs": 14941
+    },
+    {
+      "text": "Explain",
+      "startMs": 15390,
+      "endMs": 15933
+    },
+    {
+      "text": "an",
+      "startMs": 15947,
+      "endMs": 16042
+    },
+    {
+      "text": "embedding",
+      "startMs": 16055,
+      "endMs": 16544
+    },
+    {
+      "text": "lookup",
+      "startMs": 16558,
+      "endMs": 17034
+    },
+    {
+      "text": "as",
+      "startMs": 17074,
+      "endMs": 17305
+    },
+    {
+      "text": "learned",
+      "startMs": 17319,
+      "endMs": 17631
+    },
+    {
+      "text": "row",
+      "startMs": 17645,
+      "endMs": 17835
+    },
+    {
+      "text": "selection",
+      "startMs": 17849,
+      "endMs": 18610
+    },
+    {
+      "text": "We",
+      "startMs": 19004,
+      "endMs": 19208
+    },
+    {
+      "text": "will",
+      "startMs": 19221,
+      "endMs": 19398
+    },
+    {
+      "text": "build",
+      "startMs": 19411,
+      "endMs": 19710
+    },
+    {
+      "text": "toward",
+      "startMs": 19724,
+      "endMs": 19996
+    },
+    {
+      "text": "that",
+      "startMs": 20009,
+      "endMs": 20145
+    },
+    {
+      "text": "result",
+      "startMs": 20159,
+      "endMs": 20594
+    },
+    {
+      "text": "instead",
+      "startMs": 20634,
+      "endMs": 21137
+    },
+    {
+      "text": "of",
+      "startMs": 21151,
+      "endMs": 21246
+    },
+    {
+      "text": "memorizing",
+      "startMs": 21259,
+      "endMs": 21938
+    },
+    {
+      "text": "a",
+      "startMs": 21952,
+      "endMs": 22006
+    },
+    {
+      "text": "diagram",
+      "startMs": 22020,
+      "endMs": 22781
+    }
+  ]
+}

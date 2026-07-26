@@ -1,0 +1,247 @@
+1
+00:00:00,350 --> 00:00:02,511
+This lesson is Build the tokenizer
+
+2
+00:00:02,565 --> 00:00:04,263
+as a separate learned system
+
+3
+00:00:04,661 --> 00:00:07,515
+Start from UTF 8 bytes train
+
+4
+00:00:07,528 --> 00:00:09,933
+byte pair merges and make encode
+
+5
+00:00:10,558 --> 00:00:13,276
+decode behavior explicit and testable
+
+6
+00:00:13,670 --> 00:00:15,504
+Your finish line is concrete
+
+7
+00:00:15,925 --> 00:00:18,955
+Explain the boundary between tokenizer training
+
+8
+00:00:18,968 --> 00:00:20,218
+and model training
+
+9
+00:00:20,612 --> 00:00:22,202
+We will build toward that result
+
+10
+00:00:22,243 --> 00:00:24,390
+instead of memorizing a diagram
+
+11
+00:00:25,262 --> 00:00:26,784
+Keep one pipeline in view
+
+12
+00:00:27,219 --> 00:00:30,303
+Unicode text then UTF 8 bytes
+
+13
+00:00:30,629 --> 00:00:33,033
+then pair counts then ranked merges
+
+14
+00:00:33,278 --> 00:00:34,514
+then token ids
+
+15
+00:00:34,913 --> 00:00:36,883
+Each stage leaves an invariant you
+
+16
+00:00:36,897 --> 00:00:37,590
+can test
+
+17
+00:00:37,984 --> 00:00:39,261
+When the output is wrong
+
+18
+00:00:39,669 --> 00:00:42,426
+inspect the first broken invariant instead
+
+19
+00:00:42,440 --> 00:00:43,948
+of guessing at the whole model
+
+20
+00:00:44,822 --> 00:00:47,281
+Tokenization is not a neural layer
+
+21
+00:00:47,680 --> 00:00:49,935
+The tokenizer has its own corpus
+
+22
+00:00:50,261 --> 00:00:54,364
+training algorithm vocabulary and serialization
+
+23
+00:00:54,758 --> 00:00:57,326
+The Transformer consumes integer ids
+
+24
+00:00:57,720 --> 00:00:58,869
+it does not learn the byte
+
+25
+00:00:58,869 --> 00:01:01,334
+pair merge table through backpropagation
+
+26
+00:01:01,729 --> 00:01:05,166
+byte pair encoding repeatedly compresses frequent
+
+27
+00:01:05,180 --> 00:01:06,239
+adjacent pairs
+
+28
+00:01:06,633 --> 00:01:08,223
+Begin with byte ids
+
+29
+00:01:08,617 --> 00:01:09,989
+Count adjacent pairs
+
+30
+00:01:10,411 --> 00:01:12,380
+merge the most frequent pair into
+
+31
+00:01:12,394 --> 00:01:13,277
+a new id
+
+32
+00:01:13,712 --> 00:01:16,130
+and repeat until the target vocabulary
+
+33
+00:01:16,144 --> 00:01:19,378
+size Encoding must replay learned merges
+
+34
+00:01:19,392 --> 00:01:19,962
+by rank
+
+35
+00:01:20,356 --> 00:01:22,177
+not retrain them on each input
+
+36
+00:01:23,030 --> 00:01:25,190
+Round trip correctness is the first
+
+37
+00:01:25,204 --> 00:01:29,365
+invariant For ordinary text decode encode
+
+38
+00:01:29,583 --> 00:01:32,084
+text should reproduce the input bytes
+
+39
+00:01:32,477 --> 00:01:35,331
+Special tokens require an explicit policy
+
+40
+00:01:35,371 --> 00:01:37,668
+because interpreting a literal string as
+
+41
+00:01:37,681 --> 00:01:40,154
+a control token can change behavior
+
+42
+00:01:40,548 --> 00:01:42,341
+Type the small version yourself
+
+43
+00:01:42,735 --> 00:01:44,828
+Print every important tensor shape
+
+44
+00:01:45,249 --> 00:01:47,179
+compare one result with a simpler
+
+45
+00:01:47,192 --> 00:01:49,311
+reference and refuse to scale a
+
+46
+00:01:49,325 --> 00:01:51,390
+model that cannot pass a tiny
+
+47
+00:01:51,404 --> 00:01:52,477
+controlled test
+
+48
+00:01:53,342 --> 00:01:54,401
+Build in this order
+
+49
+00:01:54,800 --> 00:01:58,034
+First Implement get stats and merge
+
+50
+00:01:58,143 --> 00:01:59,692
+without reading the solution
+
+51
+00:02:00,085 --> 00:02:03,767
+Next Train a 512 token vocabulary
+
+52
+00:02:03,781 --> 00:02:06,064
+on a small multilingual corpus
+
+53
+00:02:06,458 --> 00:02:09,651
+Then Measure compression ratio and inspect
+
+54
+00:02:09,664 --> 00:02:11,648
+the first twenty learned merges
+
+55
+00:02:12,042 --> 00:02:13,903
+Stop and debug if you see
+
+56
+00:02:13,917 --> 00:02:17,273
+Counting overlapping pairs inconsistently between training
+
+57
+00:02:17,287 --> 00:02:19,828
+and encoding or Applying merges in
+
+58
+00:02:19,841 --> 00:02:22,381
+arbitrary dictionary order instead of learned
+
+59
+00:02:22,395 --> 00:02:24,664
+rank You pass this lesson when
+
+60
+00:02:24,678 --> 00:02:26,377
+you can explain the boundary between
+
+61
+00:02:26,390 --> 00:02:28,836
+tokenizer training and model training
+
+62
+00:02:29,216 --> 00:02:30,846
+and explain why it works

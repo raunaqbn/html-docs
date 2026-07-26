@@ -1,7 +1,9 @@
 # Storyboard
 
-1. Orient: upstream grad → local rule → shape reduction → parameter grad → comparison.
-2. Trace: loss seed → softmax + NLL → linear transpose → elementwise derivative → scatter-add to embeddings.
-3. Gate: Derive a vector-Jacobian product without materializing the full Jacobian.
+1. Orient the useful win and make the objective visible.
+2. Trace loss seed → softmax + NLL → linear transpose → elementwise derivative → scatter-add to embeddings as a testable invariant chain.
+3. Explain the causal mechanism through two linked claims.
+4. Move into the implementation compass and recurring shape/reference/overfit checks.
+5. Land on the ordered build gate and two likely failure signatures.
 
-Transitions: cut to the mechanism, zoom into causal detail, crossfade to the synthesis gate.
+Transitions follow meaning: cut to orient, push through the pipeline, crossfade into mechanism, zoom into code, and push up to the build gate.

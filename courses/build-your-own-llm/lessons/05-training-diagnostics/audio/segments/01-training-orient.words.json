@@ -1,0 +1,229 @@
+{
+  "words": [
+    {
+      "text": "This",
+      "startMs": 100,
+      "endMs": 399
+    },
+    {
+      "text": "lesson",
+      "startMs": 412,
+      "endMs": 969
+    },
+    {
+      "text": "is",
+      "startMs": 1024,
+      "endMs": 1269
+    },
+    {
+      "text": "Train",
+      "startMs": 1282,
+      "endMs": 1744
+    },
+    {
+      "text": "deep",
+      "startMs": 1758,
+      "endMs": 2057
+    },
+    {
+      "text": "networks",
+      "startMs": 2070,
+      "endMs": 2722
+    },
+    {
+      "text": "without",
+      "startMs": 2749,
+      "endMs": 3129
+    },
+    {
+      "text": "superstition",
+      "startMs": 3143,
+      "endMs": 4108
+    },
+    {
+      "text": "Use",
+      "startMs": 4507,
+      "endMs": 4860
+    },
+    {
+      "text": "initialization",
+      "startMs": 4873,
+      "endMs": 5960
+    },
+    {
+      "text": "activation",
+      "startMs": 6300,
+      "endMs": 7020
+    },
+    {
+      "text": "statistics",
+      "startMs": 7034,
+      "endMs": 7808
+    },
+    {
+      "text": "gradient",
+      "startMs": 8039,
+      "endMs": 8569
+    },
+    {
+      "text": "statistics",
+      "startMs": 8583,
+      "endMs": 9357
+    },
+    {
+      "text": "and",
+      "startMs": 9384,
+      "endMs": 9724
+    },
+    {
+      "text": "update",
+      "startMs": 9833,
+      "endMs": 10254
+    },
+    {
+      "text": "ratios",
+      "startMs": 10267,
+      "endMs": 10919
+    },
+    {
+      "text": "to",
+      "startMs": 10933,
+      "endMs": 11082
+    },
+    {
+      "text": "debug",
+      "startMs": 11096,
+      "endMs": 11707
+    },
+    {
+      "text": "the",
+      "startMs": 11748,
+      "endMs": 11857
+    },
+    {
+      "text": "learning",
+      "startMs": 11871,
+      "endMs": 12183
+    },
+    {
+      "text": "process",
+      "startMs": 12197,
+      "endMs": 12890
+    },
+    {
+      "text": "Your",
+      "startMs": 13284,
+      "endMs": 13515
+    },
+    {
+      "text": "finish",
+      "startMs": 13528,
+      "endMs": 13908
+    },
+    {
+      "text": "line",
+      "startMs": 13922,
+      "endMs": 14221
+    },
+    {
+      "text": "is",
+      "startMs": 14235,
+      "endMs": 14384
+    },
+    {
+      "text": "concrete",
+      "startMs": 14398,
+      "endMs": 15077
+    },
+    {
+      "text": "Predict",
+      "startMs": 15526,
+      "endMs": 15947
+    },
+    {
+      "text": "the",
+      "startMs": 15960,
+      "endMs": 16096
+    },
+    {
+      "text": "loss",
+      "startMs": 16110,
+      "endMs": 16490
+    },
+    {
+      "text": "of",
+      "startMs": 16504,
+      "endMs": 16626
+    },
+    {
+      "text": "uniform",
+      "startMs": 16640,
+      "endMs": 17374
+    },
+    {
+      "text": "initial",
+      "startMs": 17455,
+      "endMs": 17931
+    },
+    {
+      "text": "predictions",
+      "startMs": 17944,
+      "endMs": 18732
+    },
+    {
+      "text": "We",
+      "startMs": 19126,
+      "endMs": 19330
+    },
+    {
+      "text": "will",
+      "startMs": 19343,
+      "endMs": 19520
+    },
+    {
+      "text": "build",
+      "startMs": 19534,
+      "endMs": 19833
+    },
+    {
+      "text": "toward",
+      "startMs": 19846,
+      "endMs": 20118
+    },
+    {
+      "text": "that",
+      "startMs": 20132,
+      "endMs": 20268
+    },
+    {
+      "text": "result",
+      "startMs": 20281,
+      "endMs": 20716
+    },
+    {
+      "text": "instead",
+      "startMs": 20757,
+      "endMs": 21260
+    },
+    {
+      "text": "of",
+      "startMs": 21273,
+      "endMs": 21368
+    },
+    {
+      "text": "memorizing",
+      "startMs": 21382,
+      "endMs": 22061
+    },
+    {
+      "text": "a",
+      "startMs": 22074,
+      "endMs": 22128
+    },
+    {
+      "text": "diagram",
+      "startMs": 22142,
+      "endMs": 22903
+    }
+  ]
+}

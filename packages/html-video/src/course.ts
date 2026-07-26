@@ -124,6 +124,7 @@ export const courseProjectSchema = z.object({
   }).optional(),
   website: z.object({
     slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    delivery: z.enum(['multi-page', 'single-document-tabs']).default('multi-page'),
     trailerCompositionId: z.string().uuid().optional(),
     siteId: z.string().uuid().optional(),
     folderId: z.string().uuid().optional(),

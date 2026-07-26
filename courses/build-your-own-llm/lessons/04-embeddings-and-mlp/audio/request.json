@@ -1,0 +1,10 @@
+{
+  "provider": "edge-tts",
+  "reason": "ElevenLabs was preferred, but no API credential was configured.",
+  "voiceProfile": "gentle-guide",
+  "voice": "en-US-AvaNeural",
+  "delivery": "Soft, patient, unhurried female technical teacher.",
+  "rate": "-8%",
+  "pitch": "-2Hz",
+  "volume": "-4%"
+}

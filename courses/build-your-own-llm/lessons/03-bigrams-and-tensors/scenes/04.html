@@ -1,0 +1,8 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="bigrams-code-title">Tensor shape is part of the program</h2><div class="code-layout" data-html-video-id="bigrams-code"><div class="code-window"><pre><code># xs: current token ids, ys: next token ids
+logits = W[xs]                    # [N, vocab]
+loss = F.cross_entropy(logits, ys)
+
+for _ in range(100):
+    loss.backward()
+    W.data += -0.1 * W.grad
+    W.grad = None</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

@@ -1,0 +1,2036 @@
+{
+  "version": 1,
+  "provider": "custom",
+  "providerLabel": "edge-tts",
+  "voiceProfile": "gentle-guide",
+  "voiceId": "en-US-AvaNeural",
+  "preRollMs": 250,
+  "postRollMs": 700,
+  "sceneGapMs": 360,
+  "integratedLoudnessLufs": -16,
+  "truePeakDbtp": -1,
+  "masterPath": "audio/master.wav",
+  "masterDurationMs": 152654,
+  "segments": [
+    {
+      "id": "segment-01",
+      "sceneId": "context-orient",
+      "spokenText": "This lesson is Grow the model\u2019s receptive field. Use hierarchical grouping to deepen the network, manage tensor shapes, and see why architecture changes how context can interact. Your finish line is concrete: Compute receptive field growth across hierarchical layers. We will build toward that result instead of memorizing a diagram.",
+      "audioPath": "audio/segments/01-context-orient.mp3",
+      "timingsPath": "audio/segments/01-context-orient.words.json",
+      "durationMs": 22896,
+      "contextBefore": null,
+      "contextAfter": "Keep one pipeline in view: token window, then pairwise grouping, then local features, then deeper grouping, then wide-context prediction. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "sha256": "3f9607dd0862229507c740558685e389ea84c58e862ea589e4845d46392c28c0"
+    },
+    {
+      "id": "segment-02",
+      "sceneId": "context-pipeline",
+      "spokenText": "Keep one pipeline in view: token window, then pairwise grouping, then local features, then deeper grouping, then wide-context prediction. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "audioPath": "audio/segments/02-context-pipeline.mp3",
+      "timingsPath": "audio/segments/02-context-pipeline.words.json",
+      "durationMs": 19752,
+      "contextBefore": "This lesson is Grow the model\u2019s receptive field. Use hierarchical grouping to deepen the network, manage tensor shapes, and see why architecture changes how context can interact. Your finish line is concrete: Compute receptive field growth across hierarchical layers. We will build toward that result instead of memorizing a diagram.",
+      "contextAfter": "Depth can aggregate context progressively. Instead of flattening the entire context at once, group adjacent positions, transform them, then group again. Each level summarizes a larger receptive field while preserving a structured path for local interactions. Shape discipline becomes architecture discipline. A [B,T,C] tensor can become [B,T/n,Cn] when n consecutive positions are flattened. The operation is simple; consistently preserving batch, time, and channel meanings across layers is the real work.",
+      "sha256": "90582ef173258cc26fe31978aa0898641bc757e8dd54d7d595ea320f1b96ba38"
+    },
+    {
+      "id": "segment-03",
+      "sceneId": "context-mechanism",
+      "spokenText": "Depth can aggregate context progressively. Instead of flattening the entire context at once, group adjacent positions, transform them, then group again. Each level summarizes a larger receptive field while preserving a structured path for local interactions. Shape discipline becomes architecture discipline. A [B,T,C] tensor can become [B,T/n,Cn] when n consecutive positions are flattened. The operation is simple; consistently preserving batch, time, and channel meanings across layers is the real work.",
+      "audioPath": "audio/segments/03-context-mechanism.mp3",
+      "timingsPath": "audio/segments/03-context-mechanism.words.json",
+      "durationMs": 38208,
+      "contextBefore": "Keep one pipeline in view: token window, then pairwise grouping, then local features, then deeper grouping, then wide-context prediction. Each stage leaves an invariant you can test. When the output is wrong, inspect the first broken invariant instead of guessing at the whole model.",
+      "contextAfter": "The WaveNet connection is conceptual. The lecture\u2019s tree-like hierarchy resembles the receptive-field growth of causal dilated convolution. The paper\u2019s convolutional implementation is more efficient and includes additional architectural details; do not claim the educational model is a full reproduction. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "sha256": "dddbd175fef162a6892da80d925378a2e6ac037eee44033f3e25f7b9089e541b"
+    },
+    {
+      "id": "segment-04",
+      "sceneId": "context-implementation",
+      "spokenText": "The WaveNet connection is conceptual. The lecture\u2019s tree-like hierarchy resembles the receptive-field growth of causal dilated convolution. The paper\u2019s convolutional implementation is more efficient and includes additional architectural details; do not claim the educational model is a full reproduction. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "audioPath": "audio/segments/04-context-implementation.mp3",
+      "timingsPath": "audio/segments/04-context-implementation.words.json",
+      "durationMs": 32544,
+      "contextBefore": "Depth can aggregate context progressively. Instead of flattening the entire context at once, group adjacent positions, transform them, then group again. Each level summarizes a larger receptive field while preserving a structured path for local interactions. Shape discipline becomes architecture discipline. A [B,T,C] tensor can become [B,T/n,Cn] when n consecutive positions are flattened. The operation is simple; consistently preserving batch, time, and channel meanings across layers is the real work.",
+      "contextAfter": "Build in this order. First, Draw the receptive field of one output after each grouping layer. Next, Print shapes after every module in the network. Then, Compare parameter count and validation loss against the flat-context M L P. Stop and debug if you see Treating a reshape as harmless when it changes which positions are adjacent, or Claiming architectural equivalence from a shared receptive-field idea. You pass this lesson when you can compute receptive field growth across hierarchical layers, and explain why it works.",
+      "sha256": "d763b1f2b53cc6f0627626b402fa8b74f61baee0e1bb56791d296a2d6c9e0389"
+    },
+    {
+      "id": "segment-05",
+      "sceneId": "context-gate",
+      "spokenText": "Build in this order. First, Draw the receptive field of one output after each grouping layer. Next, Print shapes after every module in the network. Then, Compare parameter count and validation loss against the flat-context M L P. Stop and debug if you see Treating a reshape as harmless when it changes which positions are adjacent, or Claiming architectural equivalence from a shared receptive-field idea. You pass this lesson when you can compute receptive field growth across hierarchical layers, and explain why it works.",
+      "audioPath": "audio/segments/05-context-gate.mp3",
+      "timingsPath": "audio/segments/05-context-gate.words.json",
+      "durationMs": 36864,
+      "contextBefore": "The WaveNet connection is conceptual. The lecture\u2019s tree-like hierarchy resembles the receptive-field growth of causal dilated convolution. The paper\u2019s convolutional implementation is more efficient and includes additional architectural details; do not claim the educational model is a full reproduction. Type the small version yourself. Print every important tensor shape, compare one result with a simpler reference, and refuse to scale a model that cannot pass a tiny controlled test.",
+      "contextAfter": null,
+      "sha256": "acc8edcb5e01faf1d7745466aaf76dd0004b2c7c027ebf20b60bc68570cfce99"
+    }
+  ],
+  "words": [
+    {
+      "index": 0,
+      "text": "This",
+      "startMs": 350,
+      "endMs": 622
+    },
+    {
+      "index": 1,
+      "text": "lesson",
+      "startMs": 635,
+      "endMs": 1111
+    },
+    {
+      "index": 2,
+      "text": "is",
+      "startMs": 1192,
+      "endMs": 1328
+    },
+    {
+      "index": 3,
+      "text": "Grow",
+      "startMs": 1342,
+      "endMs": 1627
+    },
+    {
+      "index": 4,
+      "text": "the",
+      "startMs": 1641,
+      "endMs": 1736
+    },
+    {
+      "index": 5,
+      "text": "model\u2019s",
+      "startMs": 1749,
+      "endMs": 2292
+    },
+    {
+      "index": 6,
+      "text": "receptive",
+      "startMs": 2307,
+      "endMs": 2918
+    },
+    {
+      "index": 7,
+      "text": "field",
+      "startMs": 2932,
+      "endMs": 3448
+    },
+    {
+      "index": 8,
+      "text": "Use",
+      "startMs": 3846,
+      "endMs": 4172
+    },
+    {
+      "index": 9,
+      "text": "hierarchical",
+      "startMs": 4186,
+      "endMs": 4947
+    },
+    {
+      "index": 10,
+      "text": "grouping",
+      "startMs": 4960,
+      "endMs": 5368
+    },
+    {
+      "index": 11,
+      "text": "to",
+      "startMs": 5382,
+      "endMs": 5477
+    },
+    {
+      "index": 12,
+      "text": "deepen",
+      "startMs": 5490,
+      "endMs": 5816
+    },
+    {
+      "index": 13,
+      "text": "the",
+      "startMs": 5830,
+      "endMs": 5898
+    },
+    {
+      "index": 14,
+      "text": "network",
+      "startMs": 5911,
+      "endMs": 6427
+    },
+    {
+      "index": 15,
+      "text": "manage",
+      "startMs": 6727,
+      "endMs": 7121
+    },
+    {
+      "index": 16,
+      "text": "tensor",
+      "startMs": 7134,
+      "endMs": 7582
+    },
+    {
+      "index": 17,
+      "text": "shapes",
+      "startMs": 7596,
+      "endMs": 8004
+    },
+    {
+      "index": 18,
+      "text": "and",
+      "startMs": 8289,
+      "endMs": 8601
+    },
+    {
+      "index": 19,
+      "text": "see",
+      "startMs": 8615,
+      "endMs": 8900
+    },
+    {
+      "index": 20,
+      "text": "why",
+      "startMs": 8914,
+      "endMs": 9145
+    },
+    {
+      "index": 21,
+      "text": "architecture",
+      "startMs": 9159,
+      "endMs": 9852
+    },
+    {
+      "index": 22,
+      "text": "changes",
+      "startMs": 9865,
+      "endMs": 10408
+    },
+    {
+      "index": 23,
+      "text": "how",
+      "startMs": 10422,
+      "endMs": 10612
+    },
+    {
+      "index": 24,
+      "text": "context",
+      "startMs": 10626,
+      "endMs": 11346
+    },
+    {
+      "index": 25,
+      "text": "can",
+      "startMs": 11360,
+      "endMs": 11496
+    },
+    {
+      "index": 26,
+      "text": "interact",
+      "startMs": 11509,
+      "endMs": 12216
+    },
+    {
+      "index": 27,
+      "text": "Your",
+      "startMs": 12610,
+      "endMs": 12855
+    },
+    {
+      "index": 28,
+      "text": "finish",
+      "startMs": 12868,
+      "endMs": 13235
+    },
+    {
+      "index": 29,
+      "text": "line",
+      "startMs": 13248,
+      "endMs": 13574
+    },
+    {
+      "index": 30,
+      "text": "is",
+      "startMs": 13588,
+      "endMs": 13765
+    },
+    {
+      "index": 31,
+      "text": "concrete",
+      "startMs": 13778,
+      "endMs": 14471
+    },
+    {
+      "index": 32,
+      "text": "Compute",
+      "startMs": 14879,
+      "endMs": 15368
+    },
+    {
+      "index": 33,
+      "text": "receptive",
+      "startMs": 15382,
+      "endMs": 15966
+    },
+    {
+      "index": 34,
+      "text": "field",
+      "startMs": 15979,
+      "endMs": 16359
+    },
+    {
+      "index": 35,
+      "text": "growth",
+      "startMs": 16373,
+      "endMs": 16808
+    },
+    {
+      "index": 36,
+      "text": "across",
+      "startMs": 16862,
+      "endMs": 17229
+    },
+    {
+      "index": 37,
+      "text": "hierarchical",
+      "startMs": 17243,
+      "endMs": 17990
+    },
+    {
+      "index": 38,
+      "text": "layers",
+      "startMs": 18004,
+      "endMs": 18561
+    },
+    {
+      "index": 39,
+      "text": "We",
+      "startMs": 18955,
+      "endMs": 19159
+    },
+    {
+      "index": 40,
+      "text": "will",
+      "startMs": 19172,
+      "endMs": 19349
+    },
+    {
+      "index": 41,
+      "text": "build",
+      "startMs": 19362,
+      "endMs": 19661
+    },
+    {
+      "index": 42,
+      "text": "toward",
+      "startMs": 19675,
+      "endMs": 19947
+    },
+    {
+      "index": 43,
+      "text": "that",
+      "startMs": 19960,
+      "endMs": 20096
+    },
+    {
+      "index": 44,
+      "text": "result",
+      "startMs": 20110,
+      "endMs": 20545
+    },
+    {
+      "index": 45,
+      "text": "instead",
+      "startMs": 20585,
+      "endMs": 21088
+    },
+    {
+      "index": 46,
+      "text": "of",
+      "startMs": 21102,
+      "endMs": 21197
+    },
+    {
+      "index": 47,
+      "text": "memorizing",
+      "startMs": 21210,
+      "endMs": 21889
+    },
+    {
+      "index": 48,
+      "text": "a",
+      "startMs": 21903,
+      "endMs": 21957
+    },
+    {
+      "index": 49,
+      "text": "diagram",
+      "startMs": 21971,
+      "endMs": 22732
+    },
+    {
+      "index": 50,
+      "text": "Keep",
+      "startMs": 23606,
+      "endMs": 23946
+    },
+    {
+      "index": 51,
+      "text": "one",
+      "startMs": 23959,
+      "endMs": 24190
+    },
+    {
+      "index": 52,
+      "text": "pipeline",
+      "startMs": 24204,
+      "endMs": 24761
+    },
+    {
+      "index": 53,
+      "text": "in",
+      "startMs": 24774,
+      "endMs": 24910
+    },
+    {
+      "index": 54,
+      "text": "view",
+      "startMs": 24924,
+      "endMs": 25182
+    },
+    {
+      "index": 55,
+      "text": "token",
+      "startMs": 25658,
+      "endMs": 26052
+    },
+    {
+      "index": 56,
+      "text": "window",
+      "startMs": 26065,
+      "endMs": 26554
+    },
+    {
+      "index": 57,
+      "text": "then",
+      "startMs": 26894,
+      "endMs": 27111
+    },
+    {
+      "index": 58,
+      "text": "pairwise",
+      "startMs": 27125,
+      "endMs": 27723
+    },
+    {
+      "index": 59,
+      "text": "grouping",
+      "startMs": 27736,
+      "endMs": 28307
+    },
+    {
+      "index": 60,
+      "text": "then",
+      "startMs": 28620,
+      "endMs": 28824
+    },
+    {
+      "index": 61,
+      "text": "local",
+      "startMs": 28837,
+      "endMs": 29163
+    },
+    {
+      "index": 62,
+      "text": "features",
+      "startMs": 29177,
+      "endMs": 29802
+    },
+    {
+      "index": 63,
+      "text": "then",
+      "startMs": 30114,
+      "endMs": 30345
+    },
+    {
+      "index": 64,
+      "text": "deeper",
+      "startMs": 30359,
+      "endMs": 30712
+    },
+    {
+      "index": 65,
+      "text": "grouping",
+      "startMs": 30726,
+      "endMs": 31242
+    },
+    {
+      "index": 66,
+      "text": "then",
+      "startMs": 31554,
+      "endMs": 31812
+    },
+    {
+      "index": 67,
+      "text": "wide",
+      "startMs": 31826,
+      "endMs": 32281
+    },
+    {
+      "index": 68,
+      "text": "context",
+      "startMs": 32281,
+      "endMs": 32736
+    },
+    {
+      "index": 69,
+      "text": "prediction",
+      "startMs": 32750,
+      "endMs": 33429
+    },
+    {
+      "index": 70,
+      "text": "Each",
+      "startMs": 33828,
+      "endMs": 34154
+    },
+    {
+      "index": 71,
+      "text": "stage",
+      "startMs": 34167,
+      "endMs": 34643
+    },
+    {
+      "index": 72,
+      "text": "leaves",
+      "startMs": 34657,
+      "endMs": 34956
+    },
+    {
+      "index": 73,
+      "text": "an",
+      "startMs": 34969,
+      "endMs": 35064
+    },
+    {
+      "index": 74,
+      "text": "invariant",
+      "startMs": 35078,
+      "endMs": 35689
+    },
+    {
+      "index": 75,
+      "text": "you",
+      "startMs": 35703,
+      "endMs": 35798
+    },
+    {
+      "index": 76,
+      "text": "can",
+      "startMs": 35811,
+      "endMs": 35960
+    },
+    {
+      "index": 77,
+      "text": "test",
+      "startMs": 35974,
+      "endMs": 36504
+    },
+    {
+      "index": 78,
+      "text": "When",
+      "startMs": 36898,
+      "endMs": 37102
+    },
+    {
+      "index": 79,
+      "text": "the",
+      "startMs": 37116,
+      "endMs": 37184
+    },
+    {
+      "index": 80,
+      "text": "output",
+      "startMs": 37197,
+      "endMs": 37591
+    },
+    {
+      "index": 81,
+      "text": "is",
+      "startMs": 37605,
+      "endMs": 37741
+    },
+    {
+      "index": 82,
+      "text": "wrong",
+      "startMs": 37754,
+      "endMs": 38175
+    },
+    {
+      "index": 83,
+      "text": "inspect",
+      "startMs": 38583,
+      "endMs": 39086
+    },
+    {
+      "index": 84,
+      "text": "the",
+      "startMs": 39099,
+      "endMs": 39235
+    },
+    {
+      "index": 85,
+      "text": "first",
+      "startMs": 39249,
+      "endMs": 39738
+    },
+    {
+      "index": 86,
+      "text": "broken",
+      "startMs": 39752,
+      "endMs": 40092
+    },
+    {
+      "index": 87,
+      "text": "invariant",
+      "startMs": 40105,
+      "endMs": 40798
+    },
+    {
+      "index": 88,
+      "text": "instead",
+      "startMs": 40825,
+      "endMs": 41341
+    },
+    {
+      "index": 89,
+      "text": "of",
+      "startMs": 41355,
+      "endMs": 41450
+    },
+    {
+      "index": 90,
+      "text": "guessing",
+      "startMs": 41464,
+      "endMs": 41858
+    },
+    {
+      "index": 91,
+      "text": "at",
+      "startMs": 41871,
+      "endMs": 41953
+    },
+    {
+      "index": 92,
+      "text": "the",
+      "startMs": 41966,
+      "endMs": 42061
+    },
+    {
+      "index": 93,
+      "text": "whole",
+      "startMs": 42075,
+      "endMs": 42333
+    },
+    {
+      "index": 94,
+      "text": "model",
+      "startMs": 42347,
+      "endMs": 42863
+    },
+    {
+      "index": 95,
+      "text": "Depth",
+      "startMs": 43718,
+      "endMs": 44166
+    },
+    {
+      "index": 96,
+      "text": "can",
+      "startMs": 44180,
+      "endMs": 44370
+    },
+    {
+      "index": 97,
+      "text": "aggregate",
+      "startMs": 44397,
+      "endMs": 44940
+    },
+    {
+      "index": 98,
+      "text": "context",
+      "startMs": 44954,
+      "endMs": 45579
+    },
+    {
+      "index": 99,
+      "text": "progressively",
+      "startMs": 45593,
+      "endMs": 46435
+    },
+    {
+      "index": 100,
+      "text": "Instead",
+      "startMs": 46834,
+      "endMs": 47377
+    },
+    {
+      "index": 101,
+      "text": "of",
+      "startMs": 47391,
+      "endMs": 47473
+    },
+    {
+      "index": 102,
+      "text": "flattening",
+      "startMs": 47486,
+      "endMs": 48043
+    },
+    {
+      "index": 103,
+      "text": "the",
+      "startMs": 48057,
+      "endMs": 48125
+    },
+    {
+      "index": 104,
+      "text": "entire",
+      "startMs": 48138,
+      "endMs": 48736
+    },
+    {
+      "index": 105,
+      "text": "context",
+      "startMs": 48750,
+      "endMs": 49348
+    },
+    {
+      "index": 106,
+      "text": "at",
+      "startMs": 49361,
+      "endMs": 49483
+    },
+    {
+      "index": 107,
+      "text": "once",
+      "startMs": 49497,
+      "endMs": 49973
+    },
+    {
+      "index": 108,
+      "text": "group",
+      "startMs": 50326,
+      "endMs": 50557
+    },
+    {
+      "index": 109,
+      "text": "adjacent",
+      "startMs": 50584,
+      "endMs": 51100
+    },
+    {
+      "index": 110,
+      "text": "positions",
+      "startMs": 51114,
+      "endMs": 51821
+    },
+    {
+      "index": 111,
+      "text": "transform",
+      "startMs": 52133,
+      "endMs": 52853
+    },
+    {
+      "index": 112,
+      "text": "them",
+      "startMs": 52866,
+      "endMs": 53165
+    },
+    {
+      "index": 113,
+      "text": "then",
+      "startMs": 53491,
+      "endMs": 53695
+    },
+    {
+      "index": 114,
+      "text": "group",
+      "startMs": 53709,
+      "endMs": 54035
+    },
+    {
+      "index": 115,
+      "text": "again",
+      "startMs": 54048,
+      "endMs": 54524
+    },
+    {
+      "index": 116,
+      "text": "Each",
+      "startMs": 54918,
+      "endMs": 55258
+    },
+    {
+      "index": 117,
+      "text": "level",
+      "startMs": 55271,
+      "endMs": 55583
+    },
+    {
+      "index": 118,
+      "text": "summarizes",
+      "startMs": 55597,
+      "endMs": 56304
+    },
+    {
+      "index": 119,
+      "text": "a",
+      "startMs": 56345,
+      "endMs": 56440
+    },
+    {
+      "index": 120,
+      "text": "larger",
+      "startMs": 56453,
+      "endMs": 56969
+    },
+    {
+      "index": 121,
+      "text": "receptive",
+      "startMs": 56983,
+      "endMs": 57526
+    },
+    {
+      "index": 122,
+      "text": "field",
+      "startMs": 57540,
+      "endMs": 58016
+    },
+    {
+      "index": 123,
+      "text": "while",
+      "startMs": 58029,
+      "endMs": 58246
+    },
+    {
+      "index": 124,
+      "text": "preserving",
+      "startMs": 58260,
+      "endMs": 58776
+    },
+    {
+      "index": 125,
+      "text": "a",
+      "startMs": 58790,
+      "endMs": 58844
+    },
+    {
+      "index": 126,
+      "text": "structured",
+      "startMs": 58858,
+      "endMs": 59415
+    },
+    {
+      "index": 127,
+      "text": "path",
+      "startMs": 59429,
+      "endMs": 59837
+    },
+    {
+      "index": 128,
+      "text": "for",
+      "startMs": 59891,
+      "endMs": 60068
+    },
+    {
+      "index": 129,
+      "text": "local",
+      "startMs": 60081,
+      "endMs": 60407
+    },
+    {
+      "index": 130,
+      "text": "interactions",
+      "startMs": 60421,
+      "endMs": 61331
+    },
+    {
+      "index": 131,
+      "text": "Shape",
+      "startMs": 61725,
+      "endMs": 62119
+    },
+    {
+      "index": 132,
+      "text": "discipline",
+      "startMs": 62133,
+      "endMs": 62649
+    },
+    {
+      "index": 133,
+      "text": "becomes",
+      "startMs": 62663,
+      "endMs": 63071
+    },
+    {
+      "index": 134,
+      "text": "architecture",
+      "startMs": 63084,
+      "endMs": 63831
+    },
+    {
+      "index": 135,
+      "text": "discipline",
+      "startMs": 63845,
+      "endMs": 64497
+    },
+    {
+      "index": 136,
+      "text": "A",
+      "startMs": 64891,
+      "endMs": 65231
+    },
+    {
+      "index": 137,
+      "text": "B",
+      "startMs": 65258,
+      "endMs": 65666
+    },
+    {
+      "index": 138,
+      "text": "T",
+      "startMs": 65706,
+      "endMs": 66073
+    },
+    {
+      "index": 139,
+      "text": "C",
+      "startMs": 66127,
+      "endMs": 66439
+    },
+    {
+      "index": 140,
+      "text": "tensor",
+      "startMs": 66480,
+      "endMs": 66969
+    },
+    {
+      "index": 141,
+      "text": "can",
+      "startMs": 66983,
+      "endMs": 67173
+    },
+    {
+      "index": 142,
+      "text": "become",
+      "startMs": 67187,
+      "endMs": 67703
+    },
+    {
+      "index": 143,
+      "text": "B",
+      "startMs": 67839,
+      "endMs": 68206
+    },
+    {
+      "index": 144,
+      "text": "T",
+      "startMs": 68274,
+      "endMs": 68546
+    },
+    {
+      "index": 145,
+      "text": "n",
+      "startMs": 69130,
+      "endMs": 69470
+    },
+    {
+      "index": 146,
+      "text": "Cn",
+      "startMs": 69510,
+      "endMs": 70026
+    },
+    {
+      "index": 147,
+      "text": "when",
+      "startMs": 70366,
+      "endMs": 70583
+    },
+    {
+      "index": 148,
+      "text": "n",
+      "startMs": 70625,
+      "endMs": 70788
+    },
+    {
+      "index": 149,
+      "text": "consecutive",
+      "startMs": 70801,
+      "endMs": 71453
+    },
+    {
+      "index": 150,
+      "text": "positions",
+      "startMs": 71467,
+      "endMs": 72092
+    },
+    {
+      "index": 151,
+      "text": "are",
+      "startMs": 72106,
+      "endMs": 72242
+    },
+    {
+      "index": 152,
+      "text": "flattened",
+      "startMs": 72255,
+      "endMs": 72894
+    },
+    {
+      "index": 153,
+      "text": "The",
+      "startMs": 73288,
+      "endMs": 73478
+    },
+    {
+      "index": 154,
+      "text": "operation",
+      "startMs": 73491,
+      "endMs": 74184
+    },
+    {
+      "index": 155,
+      "text": "is",
+      "startMs": 74198,
+      "endMs": 74307
+    },
+    {
+      "index": 156,
+      "text": "simple",
+      "startMs": 74320,
+      "endMs": 74850
+    },
+    {
+      "index": 157,
+      "text": "consistently",
+      "startMs": 75203,
+      "endMs": 75910
+    },
+    {
+      "index": 158,
+      "text": "preserving",
+      "startMs": 75923,
+      "endMs": 76480
+    },
+    {
+      "index": 159,
+      "text": "batch",
+      "startMs": 76494,
+      "endMs": 76997
+    },
+    {
+      "index": 160,
+      "text": "time",
+      "startMs": 77391,
+      "endMs": 77962
+    },
+    {
+      "index": 161,
+      "text": "and",
+      "startMs": 78043,
+      "endMs": 78247
+    },
+    {
+      "index": 162,
+      "text": "channel",
+      "startMs": 78274,
+      "endMs": 78682
+    },
+    {
+      "index": 163,
+      "text": "meanings",
+      "startMs": 78695,
+      "endMs": 79062
+    },
+    {
+      "index": 164,
+      "text": "across",
+      "startMs": 79076,
+      "endMs": 79511
+    },
+    {
+      "index": 165,
+      "text": "layers",
+      "startMs": 79524,
+      "endMs": 80040
+    },
+    {
+      "index": 166,
+      "text": "is",
+      "startMs": 80326,
+      "endMs": 80475
+    },
+    {
+      "index": 167,
+      "text": "the",
+      "startMs": 80489,
+      "endMs": 80625
+    },
+    {
+      "index": 168,
+      "text": "real",
+      "startMs": 80638,
+      "endMs": 80964
+    },
+    {
+      "index": 169,
+      "text": "work",
+      "startMs": 80978,
+      "endMs": 81413
+    },
+    {
+      "index": 170,
+      "text": "The",
+      "startMs": 82286,
+      "endMs": 82476
+    },
+    {
+      "index": 171,
+      "text": "WaveNet",
+      "startMs": 82490,
+      "endMs": 82938
+    },
+    {
+      "index": 172,
+      "text": "connection",
+      "startMs": 82952,
+      "endMs": 83563
+    },
+    {
+      "index": 173,
+      "text": "is",
+      "startMs": 83604,
+      "endMs": 83821
+    },
+    {
+      "index": 174,
+      "text": "conceptual",
+      "startMs": 83835,
+      "endMs": 84677
+    },
+    {
+      "index": 175,
+      "text": "The",
+      "startMs": 85076,
+      "endMs": 85266
+    },
+    {
+      "index": 176,
+      "text": "lecture\u2019s",
+      "startMs": 85279,
+      "endMs": 85795
+    },
+    {
+      "index": 177,
+      "text": "tree",
+      "startMs": 85809,
+      "endMs": 86067
+    },
+    {
+      "index": 178,
+      "text": "like",
+      "startMs": 86067,
+      "endMs": 86325
+    },
+    {
+      "index": 179,
+      "text": "hierarchy",
+      "startMs": 86339,
+      "endMs": 87059
+    },
+    {
+      "index": 180,
+      "text": "resembles",
+      "startMs": 87073,
+      "endMs": 87616
+    },
+    {
+      "index": 181,
+      "text": "the",
+      "startMs": 87630,
+      "endMs": 87725
+    },
+    {
+      "index": 182,
+      "text": "receptive",
+      "startMs": 87739,
+      "endMs": 88255
+    },
+    {
+      "index": 183,
+      "text": "field",
+      "startMs": 88255,
+      "endMs": 88772
+    },
+    {
+      "index": 184,
+      "text": "growth",
+      "startMs": 88785,
+      "endMs": 89233
+    },
+    {
+      "index": 185,
+      "text": "of",
+      "startMs": 89274,
+      "endMs": 89423
+    },
+    {
+      "index": 186,
+      "text": "causal",
+      "startMs": 89437,
+      "endMs": 89967
+    },
+    {
+      "index": 187,
+      "text": "dilated",
+      "startMs": 89981,
+      "endMs": 90511
+    },
+    {
+      "index": 188,
+      "text": "convolution",
+      "startMs": 90524,
+      "endMs": 91407
+    },
+    {
+      "index": 189,
+      "text": "The",
+      "startMs": 91801,
+      "endMs": 91991
+    },
+    {
+      "index": 190,
+      "text": "paper\u2019s",
+      "startMs": 92005,
+      "endMs": 92440
+    },
+    {
+      "index": 191,
+      "text": "convolutional",
+      "startMs": 92453,
+      "endMs": 93309
+    },
+    {
+      "index": 192,
+      "text": "implementation",
+      "startMs": 93323,
+      "endMs": 94288
+    },
+    {
+      "index": 193,
+      "text": "is",
+      "startMs": 94315,
+      "endMs": 94505
+    },
+    {
+      "index": 194,
+      "text": "more",
+      "startMs": 94519,
+      "endMs": 94818
+    },
+    {
+      "index": 195,
+      "text": "efficient",
+      "startMs": 94831,
+      "endMs": 95415
+    },
+    {
+      "index": 196,
+      "text": "and",
+      "startMs": 95483,
+      "endMs": 95673
+    },
+    {
+      "index": 197,
+      "text": "includes",
+      "startMs": 95687,
+      "endMs": 96135
+    },
+    {
+      "index": 198,
+      "text": "additional",
+      "startMs": 96149,
+      "endMs": 96665
+    },
+    {
+      "index": 199,
+      "text": "architectural",
+      "startMs": 96679,
+      "endMs": 97440
+    },
+    {
+      "index": 200,
+      "text": "details",
+      "startMs": 97453,
+      "endMs": 98092
+    },
+    {
+      "index": 201,
+      "text": "do",
+      "startMs": 98513,
+      "endMs": 98608
+    },
+    {
+      "index": 202,
+      "text": "not",
+      "startMs": 98622,
+      "endMs": 98867
+    },
+    {
+      "index": 203,
+      "text": "claim",
+      "startMs": 98880,
+      "endMs": 99220
+    },
+    {
+      "index": 204,
+      "text": "the",
+      "startMs": 99233,
+      "endMs": 99315
+    },
+    {
+      "index": 205,
+      "text": "educational",
+      "startMs": 99328,
+      "endMs": 100089
+    },
+    {
+      "index": 206,
+      "text": "model",
+      "startMs": 100103,
+      "endMs": 100511
+    },
+    {
+      "index": 207,
+      "text": "is",
+      "startMs": 100524,
+      "endMs": 100660
+    },
+    {
+      "index": 208,
+      "text": "a",
+      "startMs": 100674,
+      "endMs": 100742
+    },
+    {
+      "index": 209,
+      "text": "full",
+      "startMs": 100755,
+      "endMs": 101190
+    },
+    {
+      "index": 210,
+      "text": "reproduction",
+      "startMs": 101203,
+      "endMs": 102005
+    },
+    {
+      "index": 211,
+      "text": "Type",
+      "startMs": 102399,
+      "endMs": 102725
+    },
+    {
+      "index": 212,
+      "text": "the",
+      "startMs": 102739,
+      "endMs": 102848
+    },
+    {
+      "index": 213,
+      "text": "small",
+      "startMs": 102861,
+      "endMs": 103228
+    },
+    {
+      "index": 214,
+      "text": "version",
+      "startMs": 103241,
+      "endMs": 103553
+    },
+    {
+      "index": 215,
+      "text": "yourself",
+      "startMs": 103568,
+      "endMs": 104193
+    },
+    {
+      "index": 216,
+      "text": "Print",
+      "startMs": 104587,
+      "endMs": 104981
+    },
+    {
+      "index": 217,
+      "text": "every",
+      "startMs": 105103,
+      "endMs": 105375
+    },
+    {
+      "index": 218,
+      "text": "important",
+      "startMs": 105388,
+      "endMs": 105891
+    },
+    {
+      "index": 219,
+      "text": "tensor",
+      "startMs": 105904,
+      "endMs": 106271
+    },
+    {
+      "index": 220,
+      "text": "shape",
+      "startMs": 106285,
+      "endMs": 106679
+    },
+    {
+      "index": 221,
+      "text": "compare",
+      "startMs": 107100,
+      "endMs": 107562
+    },
+    {
+      "index": 222,
+      "text": "one",
+      "startMs": 107576,
+      "endMs": 107834
+    },
+    {
+      "index": 223,
+      "text": "result",
+      "startMs": 107847,
+      "endMs": 108268
+    },
+    {
+      "index": 224,
+      "text": "with",
+      "startMs": 108282,
+      "endMs": 108431
+    },
+    {
+      "index": 225,
+      "text": "a",
+      "startMs": 108445,
+      "endMs": 108513
+    },
+    {
+      "index": 226,
+      "text": "simpler",
+      "startMs": 108527,
+      "endMs": 109030
+    },
+    {
+      "index": 227,
+      "text": "reference",
+      "startMs": 109043,
+      "endMs": 109573
+    },
+    {
+      "index": 228,
+      "text": "and",
+      "startMs": 109790,
+      "endMs": 109980
+    },
+    {
+      "index": 229,
+      "text": "refuse",
+      "startMs": 109994,
+      "endMs": 110551
+    },
+    {
+      "index": 230,
+      "text": "to",
+      "startMs": 110565,
+      "endMs": 110660
+    },
+    {
+      "index": 231,
+      "text": "scale",
+      "startMs": 110674,
+      "endMs": 111095
+    },
+    {
+      "index": 232,
+      "text": "a",
+      "startMs": 111108,
+      "endMs": 111162
+    },
+    {
+      "index": 233,
+      "text": "model",
+      "startMs": 111176,
+      "endMs": 111638
+    },
+    {
+      "index": 234,
+      "text": "that",
+      "startMs": 111652,
+      "endMs": 111829
+    },
+    {
+      "index": 235,
+      "text": "cannot",
+      "startMs": 111842,
+      "endMs": 112318
+    },
+    {
+      "index": 236,
+      "text": "pass",
+      "startMs": 112331,
+      "endMs": 112684
+    },
+    {
+      "index": 237,
+      "text": "a",
+      "startMs": 112698,
+      "endMs": 112766
+    },
+    {
+      "index": 238,
+      "text": "tiny",
+      "startMs": 112779,
+      "endMs": 113241
+    },
+    {
+      "index": 239,
+      "text": "controlled",
+      "startMs": 113255,
+      "endMs": 113771
+    },
+    {
+      "index": 240,
+      "text": "test",
+      "startMs": 113798,
+      "endMs": 114328
+    },
+    {
+      "index": 241,
+      "text": "Build",
+      "startMs": 115190,
+      "endMs": 115530
+    },
+    {
+      "index": 242,
+      "text": "in",
+      "startMs": 115543,
+      "endMs": 115611
+    },
+    {
+      "index": 243,
+      "text": "this",
+      "startMs": 115625,
+      "endMs": 115788
+    },
+    {
+      "index": 244,
+      "text": "order",
+      "startMs": 115801,
+      "endMs": 116249
+    },
+    {
+      "index": 245,
+      "text": "First",
+      "startMs": 116648,
+      "endMs": 117232
+    },
+    {
+      "index": 246,
+      "text": "Draw",
+      "startMs": 117463,
+      "endMs": 117694
+    },
+    {
+      "index": 247,
+      "text": "the",
+      "startMs": 117708,
+      "endMs": 117817
+    },
+    {
+      "index": 248,
+      "text": "receptive",
+      "startMs": 117830,
+      "endMs": 118428
+    },
+    {
+      "index": 249,
+      "text": "field",
+      "startMs": 118442,
+      "endMs": 118877
+    },
+    {
+      "index": 250,
+      "text": "of",
+      "startMs": 118890,
+      "endMs": 118972
+    },
+    {
+      "index": 251,
+      "text": "one",
+      "startMs": 118985,
+      "endMs": 119311
+    },
+    {
+      "index": 252,
+      "text": "output",
+      "startMs": 119325,
+      "endMs": 119801
+    },
+    {
+      "index": 253,
+      "text": "after",
+      "startMs": 119963,
+      "endMs": 120289
+    },
+    {
+      "index": 254,
+      "text": "each",
+      "startMs": 120303,
+      "endMs": 120548
+    },
+    {
+      "index": 255,
+      "text": "grouping",
+      "startMs": 120561,
+      "endMs": 120982
+    },
+    {
+      "index": 256,
+      "text": "layer",
+      "startMs": 120996,
+      "endMs": 121404
+    },
+    {
+      "index": 257,
+      "text": "Next",
+      "startMs": 121798,
+      "endMs": 122314
+    },
+    {
+      "index": 258,
+      "text": "Print",
+      "startMs": 122436,
+      "endMs": 122681
+    },
+    {
+      "index": 259,
+      "text": "shapes",
+      "startMs": 122694,
+      "endMs": 123115
+    },
+    {
+      "index": 260,
+      "text": "after",
+      "startMs": 123129,
+      "endMs": 123605
+    },
+    {
+      "index": 261,
+      "text": "every",
+      "startMs": 123700,
+      "endMs": 123972
+    },
+    {
+      "index": 262,
+      "text": "module",
+      "startMs": 123985,
+      "endMs": 124556
+    },
+    {
+      "index": 263,
+      "text": "in",
+      "startMs": 124569,
+      "endMs": 124705
+    },
+    {
+      "index": 264,
+      "text": "the",
+      "startMs": 124719,
+      "endMs": 124787
+    },
+    {
+      "index": 265,
+      "text": "network",
+      "startMs": 124800,
+      "endMs": 125411
+    },
+    {
+      "index": 266,
+      "text": "Then",
+      "startMs": 125806,
+      "endMs": 126295
+    },
+    {
+      "index": 267,
+      "text": "Compare",
+      "startMs": 126376,
+      "endMs": 126784
+    },
+    {
+      "index": 268,
+      "text": "parameter",
+      "startMs": 126798,
+      "endMs": 127369
+    },
+    {
+      "index": 269,
+      "text": "count",
+      "startMs": 127382,
+      "endMs": 127749
+    },
+    {
+      "index": 270,
+      "text": "and",
+      "startMs": 127789,
+      "endMs": 127966
+    },
+    {
+      "index": 271,
+      "text": "validation",
+      "startMs": 127980,
+      "endMs": 128632
+    },
+    {
+      "index": 272,
+      "text": "loss",
+      "startMs": 128645,
+      "endMs": 128930
+    },
+    {
+      "index": 273,
+      "text": "against",
+      "startMs": 128944,
+      "endMs": 129270
+    },
+    {
+      "index": 274,
+      "text": "the",
+      "startMs": 129284,
+      "endMs": 129379
+    },
+    {
+      "index": 275,
+      "text": "flat",
+      "startMs": 129393,
+      "endMs": 129895
+    },
+    {
+      "index": 276,
+      "text": "context",
+      "startMs": 129895,
+      "endMs": 130398
+    },
+    {
+      "index": 277,
+      "text": "M",
+      "startMs": 130588,
+      "endMs": 130860
+    },
+    {
+      "index": 278,
+      "text": "L",
+      "startMs": 130955,
+      "endMs": 131159
+    },
+    {
+      "index": 279,
+      "text": "P",
+      "startMs": 131173,
+      "endMs": 131513
+    },
+    {
+      "index": 280,
+      "text": "Stop",
+      "startMs": 132137,
+      "endMs": 132585
+    },
+    {
+      "index": 281,
+      "text": "and",
+      "startMs": 132681,
+      "endMs": 132858
+    },
+    {
+      "index": 282,
+      "text": "debug",
+      "startMs": 132912,
+      "endMs": 133510
+    },
+    {
+      "index": 283,
+      "text": "if",
+      "startMs": 133849,
+      "endMs": 133958
+    },
+    {
+      "index": 284,
+      "text": "you",
+      "startMs": 133972,
+      "endMs": 134094
+    },
+    {
+      "index": 285,
+      "text": "see",
+      "startMs": 134107,
+      "endMs": 134379
+    },
+    {
+      "index": 286,
+      "text": "Treating",
+      "startMs": 134393,
+      "endMs": 134801
+    },
+    {
+      "index": 287,
+      "text": "a",
+      "startMs": 134814,
+      "endMs": 134896
+    },
+    {
+      "index": 288,
+      "text": "reshape",
+      "startMs": 134909,
+      "endMs": 135452
+    },
+    {
+      "index": 289,
+      "text": "as",
+      "startMs": 135507,
+      "endMs": 135656
+    },
+    {
+      "index": 290,
+      "text": "harmless",
+      "startMs": 135670,
+      "endMs": 136336
+    },
+    {
+      "index": 291,
+      "text": "when",
+      "startMs": 136431,
+      "endMs": 136567
+    },
+    {
+      "index": 292,
+      "text": "it",
+      "startMs": 136580,
+      "endMs": 136689
+    },
+    {
+      "index": 293,
+      "text": "changes",
+      "startMs": 136702,
+      "endMs": 137313
+    },
+    {
+      "index": 294,
+      "text": "which",
+      "startMs": 137328,
+      "endMs": 137586
+    },
+    {
+      "index": 295,
+      "text": "positions",
+      "startMs": 137599,
+      "endMs": 138183
+    },
+    {
+      "index": 296,
+      "text": "are",
+      "startMs": 138197,
+      "endMs": 138319
+    },
+    {
+      "index": 297,
+      "text": "adjacent",
+      "startMs": 138333,
+      "endMs": 138999
+    },
+    {
+      "index": 298,
+      "text": "or",
+      "startMs": 139338,
+      "endMs": 139623
+    },
+    {
+      "index": 299,
+      "text": "Claiming",
+      "startMs": 139637,
+      "endMs": 140153
+    },
+    {
+      "index": 300,
+      "text": "architectural",
+      "startMs": 140167,
+      "endMs": 140941
+    },
+    {
+      "index": 301,
+      "text": "equivalence",
+      "startMs": 140955,
+      "endMs": 141621
+    },
+    {
+      "index": 302,
+      "text": "from",
+      "startMs": 141689,
+      "endMs": 141906
+    },
+    {
+      "index": 303,
+      "text": "a",
+      "startMs": 141920,
+      "endMs": 141974
+    },
+    {
+      "index": 304,
+      "text": "shared",
+      "startMs": 141988,
+      "endMs": 142477
+    },
+    {
+      "index": 305,
+      "text": "receptive",
+      "startMs": 142491,
+      "endMs": 142946
+    },
+    {
+      "index": 306,
+      "text": "field",
+      "startMs": 142946,
+      "endMs": 143401
+    },
+    {
+      "index": 307,
+      "text": "idea",
+      "startMs": 143414,
+      "endMs": 143944
+    },
+    {
+      "index": 308,
+      "text": "You",
+      "startMs": 144338,
+      "endMs": 144542
+    },
+    {
+      "index": 309,
+      "text": "pass",
+      "startMs": 144556,
+      "endMs": 144936
+    },
+    {
+      "index": 310,
+      "text": "this",
+      "startMs": 144950,
+      "endMs": 145154
+    },
+    {
+      "index": 311,
+      "text": "lesson",
+      "startMs": 145167,
+      "endMs": 145643
+    },
+    {
+      "index": 312,
+      "text": "when",
+      "startMs": 145656,
+      "endMs": 145792
+    },
+    {
+      "index": 313,
+      "text": "you",
+      "startMs": 145806,
+      "endMs": 145915
+    },
+    {
+      "index": 314,
+      "text": "can",
+      "startMs": 145928,
+      "endMs": 146064
+    },
+    {
+      "index": 315,
+      "text": "compute",
+      "startMs": 146078,
+      "endMs": 146526
+    },
+    {
+      "index": 316,
+      "text": "receptive",
+      "startMs": 146539,
+      "endMs": 147110
+    },
+    {
+      "index": 317,
+      "text": "field",
+      "startMs": 147124,
+      "endMs": 147504
+    },
+    {
+      "index": 318,
+      "text": "growth",
+      "startMs": 147518,
+      "endMs": 147966
+    },
+    {
+      "index": 319,
+      "text": "across",
+      "startMs": 148007,
+      "endMs": 148374
+    },
+    {
+      "index": 320,
+      "text": "hierarchical",
+      "startMs": 148387,
+      "endMs": 149134
+    },
+    {
+      "index": 321,
+      "text": "layers",
+      "startMs": 149148,
+      "endMs": 149624
+    },
+    {
+      "index": 322,
+      "text": "and",
+      "startMs": 149950,
+      "endMs": 150167
+    },
+    {
+      "index": 323,
+      "text": "explain",
+      "startMs": 150181,
+      "endMs": 150711
+    },
+    {
+      "index": 324,
+      "text": "why",
+      "startMs": 150724,
+      "endMs": 150873
+    },
+    {
+      "index": 325,
+      "text": "it",
+      "startMs": 150887,
+      "endMs": 150982
+    },
+    {
+      "index": 326,
+      "text": "works",
+      "startMs": 150996,
+      "endMs": 151539
+    }
+  ],
+  "generatedAt": "2026-07-26T20:49:56.953256Z"
+}

@@ -1,0 +1,5 @@
+<div class="stage"><div class="scene-index">04</div><p class="eyebrow">Implementation compass</p><h2 data-html-video-id="orientation-code-title">Pick a compute lane now</h2><div class="code-layout" data-html-video-id="orientation-code"><div class="code-window"><pre><code># One invariant survives every scale
+logits = model(x)                 # [batch, time, vocab]
+loss = cross_entropy(logits, y)  # one scalar
+loss.backward()                  # gradients for parameters
+optimizer.step()                 # a slightly better model</code></pre></div><div class="invariants"><div class="invariant"><strong>Shape</strong>Write every semantic axis beside the tensor.</div><div class="invariant"><strong>Reference</strong>Compare one output against the smallest trusted version.</div><div class="invariant"><strong>Scale gate</strong>Overfit one controlled batch before a real run.</div></div></div></div>

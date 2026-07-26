@@ -1,0 +1,229 @@
+{
+  "words": [
+    {
+      "text": "Keep",
+      "startMs": 100,
+      "endMs": 412
+    },
+    {
+      "text": "one",
+      "startMs": 426,
+      "endMs": 630
+    },
+    {
+      "text": "pipeline",
+      "startMs": 643,
+      "endMs": 1146
+    },
+    {
+      "text": "in",
+      "startMs": 1160,
+      "endMs": 1282
+    },
+    {
+      "text": "view",
+      "startMs": 1296,
+      "endMs": 1622
+    },
+    {
+      "text": "Unicode",
+      "startMs": 2057,
+      "endMs": 2492
+    },
+    {
+      "text": "text",
+      "startMs": 2505,
+      "endMs": 2940
+    },
+    {
+      "text": "then",
+      "startMs": 3225,
+      "endMs": 3374
+    },
+    {
+      "text": "UTF",
+      "startMs": 3388,
+      "endMs": 4020
+    },
+    {
+      "text": "8",
+      "startMs": 4020,
+      "endMs": 4652
+    },
+    {
+      "text": "bytes",
+      "startMs": 4665,
+      "endMs": 5141
+    },
+    {
+      "text": "then",
+      "startMs": 5467,
+      "endMs": 5684
+    },
+    {
+      "text": "pair",
+      "startMs": 5698,
+      "endMs": 5970
+    },
+    {
+      "text": "counts",
+      "startMs": 5983,
+      "endMs": 6445
+    },
+    {
+      "text": "then",
+      "startMs": 6744,
+      "endMs": 6989
+    },
+    {
+      "text": "ranked",
+      "startMs": 7002,
+      "endMs": 7314
+    },
+    {
+      "text": "merges",
+      "startMs": 7328,
+      "endMs": 7871
+    },
+    {
+      "text": "then",
+      "startMs": 8116,
+      "endMs": 8333
+    },
+    {
+      "text": "token",
+      "startMs": 8347,
+      "endMs": 8727
+    },
+    {
+      "text": "ids",
+      "startMs": 8741,
+      "endMs": 9352
+    },
+    {
+      "text": "Each",
+      "startMs": 9751,
+      "endMs": 10077
+    },
+    {
+      "text": "stage",
+      "startMs": 10091,
+      "endMs": 10567
+    },
+    {
+      "text": "leaves",
+      "startMs": 10580,
+      "endMs": 10879
+    },
+    {
+      "text": "an",
+      "startMs": 10892,
+      "endMs": 10987
+    },
+    {
+      "text": "invariant",
+      "startMs": 11001,
+      "endMs": 11612
+    },
+    {
+      "text": "you",
+      "startMs": 11626,
+      "endMs": 11721
+    },
+    {
+      "text": "can",
+      "startMs": 11735,
+      "endMs": 11884
+    },
+    {
+      "text": "test",
+      "startMs": 11898,
+      "endMs": 12428
+    },
+    {
+      "text": "When",
+      "startMs": 12822,
+      "endMs": 13026
+    },
+    {
+      "text": "the",
+      "startMs": 13039,
+      "endMs": 13107
+    },
+    {
+      "text": "output",
+      "startMs": 13121,
+      "endMs": 13515
+    },
+    {
+      "text": "is",
+      "startMs": 13528,
+      "endMs": 13664
+    },
+    {
+      "text": "wrong",
+      "startMs": 13678,
+      "endMs": 14099
+    },
+    {
+      "text": "inspect",
+      "startMs": 14507,
+      "endMs": 15010
+    },
+    {
+      "text": "the",
+      "startMs": 15023,
+      "endMs": 15159
+    },
+    {
+      "text": "first",
+      "startMs": 15172,
+      "endMs": 15661
+    },
+    {
+      "text": "broken",
+      "startMs": 15675,
+      "endMs": 16015
+    },
+    {
+      "text": "invariant",
+      "startMs": 16028,
+      "endMs": 16721
+    },
+    {
+      "text": "instead",
+      "startMs": 16748,
+      "endMs": 17264
+    },
+    {
+      "text": "of",
+      "startMs": 17278,
+      "endMs": 17373
+    },
+    {
+      "text": "guessing",
+      "startMs": 17387,
+      "endMs": 17781
+    },
+    {
+      "text": "at",
+      "startMs": 17795,
+      "endMs": 17877
+    },
+    {
+      "text": "the",
+      "startMs": 17890,
+      "endMs": 17985
+    },
+    {
+      "text": "whole",
+      "startMs": 17998,
+      "endMs": 18256
+    },
+    {
+      "text": "model",
+      "startMs": 18270,
+      "endMs": 18786
+    }
+  ]
+}

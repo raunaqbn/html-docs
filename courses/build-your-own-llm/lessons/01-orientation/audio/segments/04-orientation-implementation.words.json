@@ -1,0 +1,409 @@
+{
+  "words": [
+    {
+      "text": "Pick",
+      "startMs": 100,
+      "endMs": 358
+    },
+    {
+      "text": "a",
+      "startMs": 372,
+      "endMs": 454
+    },
+    {
+      "text": "compute",
+      "startMs": 467,
+      "endMs": 875
+    },
+    {
+      "text": "lane",
+      "startMs": 888,
+      "endMs": 1105
+    },
+    {
+      "text": "now",
+      "startMs": 1119,
+      "endMs": 1472
+    },
+    {
+      "text": "The",
+      "startMs": 1871,
+      "endMs": 2211
+    },
+    {
+      "text": "CPU",
+      "startMs": 2211,
+      "endMs": 2550
+    },
+    {
+      "text": "lane",
+      "startMs": 2550,
+      "endMs": 2890
+    },
+    {
+      "text": "trains",
+      "startMs": 2903,
+      "endMs": 3351
+    },
+    {
+      "text": "tiny",
+      "startMs": 3365,
+      "endMs": 3759
+    },
+    {
+      "text": "character",
+      "startMs": 3773,
+      "endMs": 4507
+    },
+    {
+      "text": "or",
+      "startMs": 4534,
+      "endMs": 4819
+    },
+    {
+      "text": "byte",
+      "startMs": 4833,
+      "endMs": 5064
+    },
+    {
+      "text": "models",
+      "startMs": 5077,
+      "endMs": 5661
+    },
+    {
+      "text": "The",
+      "startMs": 6055,
+      "endMs": 6245
+    },
+    {
+      "text": "single",
+      "startMs": 6259,
+      "endMs": 6755
+    },
+    {
+      "text": "GPU",
+      "startMs": 6755,
+      "endMs": 7251
+    },
+    {
+      "text": "lane",
+      "startMs": 7265,
+      "endMs": 7645
+    },
+    {
+      "text": "scales",
+      "startMs": 7713,
+      "endMs": 8202
+    },
+    {
+      "text": "the",
+      "startMs": 8216,
+      "endMs": 8338
+    },
+    {
+      "text": "same",
+      "startMs": 8352,
+      "endMs": 8800
+    },
+    {
+      "text": "code",
+      "startMs": 8814,
+      "endMs": 9235
+    },
+    {
+      "text": "to",
+      "startMs": 9248,
+      "endMs": 9411
+    },
+    {
+      "text": "a",
+      "startMs": 9425,
+      "endMs": 9520
+    },
+    {
+      "text": "compact",
+      "startMs": 9534,
+      "endMs": 10227
+    },
+    {
+      "text": "Transformer",
+      "startMs": 10240,
+      "endMs": 11123
+    },
+    {
+      "text": "The",
+      "startMs": 11517,
+      "endMs": 11680
+    },
+    {
+      "text": "cluster",
+      "startMs": 11694,
+      "endMs": 12170
+    },
+    {
+      "text": "lane",
+      "startMs": 12183,
+      "endMs": 12468
+    },
+    {
+      "text": "reproduces",
+      "startMs": 12482,
+      "endMs": 13311
+    },
+    {
+      "text": "G",
+      "startMs": 13365,
+      "endMs": 13664
+    },
+    {
+      "text": "P",
+      "startMs": 13678,
+      "endMs": 13923
+    },
+    {
+      "text": "T",
+      "startMs": 13936,
+      "endMs": 14153
+    },
+    {
+      "text": "two",
+      "startMs": 14167,
+      "endMs": 14534
+    },
+    {
+      "text": "style",
+      "startMs": 14534,
+      "endMs": 14901
+    },
+    {
+      "text": "throughput",
+      "startMs": 14914,
+      "endMs": 15349
+    },
+    {
+      "text": "work",
+      "startMs": 15362,
+      "endMs": 15783
+    },
+    {
+      "text": "The",
+      "startMs": 16178,
+      "endMs": 16355
+    },
+    {
+      "text": "concepts",
+      "startMs": 16368,
+      "endMs": 16939
+    },
+    {
+      "text": "are",
+      "startMs": 16952,
+      "endMs": 17088
+    },
+    {
+      "text": "shared",
+      "startMs": 17102,
+      "endMs": 17591
+    },
+    {
+      "text": "the",
+      "startMs": 17971,
+      "endMs": 18080
+    },
+    {
+      "text": "batch",
+      "startMs": 18093,
+      "endMs": 18487
+    },
+    {
+      "text": "size",
+      "startMs": 18501,
+      "endMs": 19031
+    },
+    {
+      "text": "model",
+      "startMs": 19167,
+      "endMs": 19561
+    },
+    {
+      "text": "width",
+      "startMs": 19574,
+      "endMs": 19941
+    },
+    {
+      "text": "dataset",
+      "startMs": 20254,
+      "endMs": 20920
+    },
+    {
+      "text": "and",
+      "startMs": 21001,
+      "endMs": 21246
+    },
+    {
+      "text": "runtime",
+      "startMs": 21341,
+      "endMs": 21871
+    },
+    {
+      "text": "are",
+      "startMs": 21884,
+      "endMs": 21993
+    },
+    {
+      "text": "not",
+      "startMs": 22007,
+      "endMs": 22455
+    },
+    {
+      "text": "Type",
+      "startMs": 22849,
+      "endMs": 23175
+    },
+    {
+      "text": "the",
+      "startMs": 23189,
+      "endMs": 23298
+    },
+    {
+      "text": "small",
+      "startMs": 23311,
+      "endMs": 23678
+    },
+    {
+      "text": "version",
+      "startMs": 23691,
+      "endMs": 24003
+    },
+    {
+      "text": "yourself",
+      "startMs": 24017,
+      "endMs": 24642
+    },
+    {
+      "text": "Print",
+      "startMs": 25036,
+      "endMs": 25430
+    },
+    {
+      "text": "every",
+      "startMs": 25553,
+      "endMs": 25825
+    },
+    {
+      "text": "important",
+      "startMs": 25838,
+      "endMs": 26341
+    },
+    {
+      "text": "tensor",
+      "startMs": 26354,
+      "endMs": 26721
+    },
+    {
+      "text": "shape",
+      "startMs": 26735,
+      "endMs": 27129
+    },
+    {
+      "text": "compare",
+      "startMs": 27550,
+      "endMs": 28012
+    },
+    {
+      "text": "one",
+      "startMs": 28026,
+      "endMs": 28284
+    },
+    {
+      "text": "result",
+      "startMs": 28297,
+      "endMs": 28718
+    },
+    {
+      "text": "with",
+      "startMs": 28732,
+      "endMs": 28881
+    },
+    {
+      "text": "a",
+      "startMs": 28895,
+      "endMs": 28963
+    },
+    {
+      "text": "simpler",
+      "startMs": 28977,
+      "endMs": 29480
+    },
+    {
+      "text": "reference",
+      "startMs": 29493,
+      "endMs": 30023
+    },
+    {
+      "text": "and",
+      "startMs": 30240,
+      "endMs": 30430
+    },
+    {
+      "text": "refuse",
+      "startMs": 30444,
+      "endMs": 31001
+    },
+    {
+      "text": "to",
+      "startMs": 31015,
+      "endMs": 31110
+    },
+    {
+      "text": "scale",
+      "startMs": 31123,
+      "endMs": 31544
+    },
+    {
+      "text": "a",
+      "startMs": 31558,
+      "endMs": 31612
+    },
+    {
+      "text": "model",
+      "startMs": 31626,
+      "endMs": 32088
+    },
+    {
+      "text": "that",
+      "startMs": 32102,
+      "endMs": 32279
+    },
+    {
+      "text": "cannot",
+      "startMs": 32292,
+      "endMs": 32768
+    },
+    {
+      "text": "pass",
+      "startMs": 32781,
+      "endMs": 33134
+    },
+    {
+      "text": "a",
+      "startMs": 33148,
+      "endMs": 33216
+    },
+    {
+      "text": "tiny",
+      "startMs": 33229,
+      "endMs": 33691
+    },
+    {
+      "text": "controlled",
+      "startMs": 33705,
+      "endMs": 34221
+    },
+    {
+      "text": "test",
+      "startMs": 34248,
+      "endMs": 34778
+    }
+  ]
+}

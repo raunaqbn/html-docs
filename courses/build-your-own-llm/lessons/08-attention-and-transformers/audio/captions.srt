@@ -1,0 +1,251 @@
+1
+00:00:00,350 --> 00:00:02,572
+This lesson is Build causal self
+
+2
+00:00:02,572 --> 00:00:04,453
+attention then a Transformer
+
+3
+00:00:04,852 --> 00:00:07,298
+Derive masked weighted aggregation
+
+4
+00:00:07,746 --> 00:00:08,996
+add multiple heads
+
+5
+00:00:09,390 --> 00:00:13,534
+residual pathways normalization and feed forward
+
+6
+00:00:13,547 --> 00:00:16,686
+computation Your finish line is concrete
+
+7
+00:00:17,039 --> 00:00:20,001
+Derive causal attention as content dependent
+
+8
+00:00:20,015 --> 00:00:21,224
+weighted aggregation
+
+9
+00:00:21,618 --> 00:00:23,208
+We will build toward that result
+
+10
+00:00:23,248 --> 00:00:25,395
+instead of memorizing a diagram
+
+11
+00:00:26,270 --> 00:00:27,819
+Keep one pipeline in view
+
+12
+00:00:28,254 --> 00:00:31,800
+token states then queries keys then
+
+13
+00:00:31,813 --> 00:00:35,346
+masked affinities then softmax weights then
+
+14
+00:00:35,360 --> 00:00:36,460
+weighted values
+
+15
+00:00:36,859 --> 00:00:38,829
+Each stage leaves an invariant you
+
+16
+00:00:38,842 --> 00:00:39,535
+can test
+
+17
+00:00:39,929 --> 00:00:41,206
+When the output is wrong
+
+18
+00:00:41,614 --> 00:00:44,372
+inspect the first broken invariant instead
+
+19
+00:00:44,386 --> 00:00:45,894
+of guessing at the whole model
+
+20
+00:00:46,766 --> 00:00:49,347
+Attention is a communication mechanism
+
+21
+00:00:49,746 --> 00:00:52,246
+Each token emits a query describing
+
+22
+00:00:52,259 --> 00:00:53,061
+what it seeks
+
+23
+00:00:53,428 --> 00:00:55,412
+a key describing what it offers
+
+24
+00:00:55,629 --> 00:00:57,898
+and a value carrying the information
+
+25
+00:00:57,912 --> 00:00:58,741
+to aggregate
+
+26
+00:00:59,134 --> 00:01:01,771
+Query key similarity creates data dependent
+
+27
+00:01:01,784 --> 00:01:03,836
+weights over allowed source positions
+
+28
+00:01:04,230 --> 00:01:06,961
+Causality is enforced before softmax
+
+29
+00:01:07,355 --> 00:01:10,113
+Future positions receive negative infinity in
+
+30
+00:01:10,126 --> 00:01:12,504
+the affinity matrix which turns into
+
+31
+00:01:12,518 --> 00:01:15,018
+zero probability after softmax
+
+32
+00:01:15,412 --> 00:01:18,157
+The mask constrains information flow it
+
+33
+00:01:18,170 --> 00:01:19,977
+is not a post processing filter
+
+34
+00:01:19,990 --> 00:01:20,697
+on the output
+
+35
+00:01:21,566 --> 00:01:23,957
+A Transformer block has two kinds
+
+36
+00:01:23,971 --> 00:01:24,583
+of work
+
+37
+00:01:24,981 --> 00:01:28,283
+Multi head attention communicates across positions
+
+38
+00:01:28,676 --> 00:01:31,665
+The feed forward network computes independently
+
+39
+00:01:31,679 --> 00:01:32,834
+at each position
+
+40
+00:01:33,228 --> 00:01:36,095
+Residual connections preserve an update path
+
+41
+00:01:36,190 --> 00:01:38,432
+and normalization manages scale
+
+42
+00:01:38,826 --> 00:01:42,712
+Stacking blocks alternates communication and computation
+
+43
+00:01:43,106 --> 00:01:44,899
+Type the small version yourself
+
+44
+00:01:45,293 --> 00:01:47,386
+Print every important tensor shape
+
+45
+00:01:47,807 --> 00:01:49,736
+compare one result with a simpler
+
+46
+00:01:49,750 --> 00:01:51,869
+reference and refuse to scale a
+
+47
+00:01:51,883 --> 00:01:53,948
+model that cannot pass a tiny
+
+48
+00:01:53,962 --> 00:01:55,035
+controlled test
+
+49
+00:01:55,910 --> 00:01:56,969
+Build in this order
+
+50
+00:01:57,368 --> 00:01:59,338
+First Implement the progression
+
+51
+00:01:59,814 --> 00:02:02,287
+uniform average then learned weights then
+
+52
+00:02:02,300 --> 00:02:03,781
+masked self attention
+
+53
+00:02:04,175 --> 00:02:06,539
+Next Assert that changing a future
+
+54
+00:02:06,553 --> 00:02:09,420
+token cannot change an earlier output
+
+55
+00:02:09,814 --> 00:02:12,531
+Then Combine heads in parallel and
+
+56
+00:02:12,667 --> 00:02:14,977
+verify the final channel dimension
+
+57
+00:02:15,371 --> 00:02:17,232
+Stop and debug if you see
+
+58
+00:02:17,246 --> 00:02:20,195
+Masking after softmax or Scaling by
+
+59
+00:02:20,208 --> 00:02:21,988
+the model width instead of head
+
+60
+00:02:22,001 --> 00:02:24,270
+width You pass this lesson when
+
+61
+00:02:24,284 --> 00:02:26,295
+you can derive causal attention as
+
+62
+00:02:26,308 --> 00:02:29,719
+content dependent weighted aggregation and explain
+
+63
+00:02:29,732 --> 00:02:30,520
+why it works
