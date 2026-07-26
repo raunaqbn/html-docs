@@ -15,6 +15,10 @@ import { useSlashTrigger } from '@/components/blocks/use-slash-trigger'
 import { useBlockKeymap } from '@/components/blocks/use-block-keymap'
 import type { BlockType, BlockTypeId } from '@/components/blocks/block-types'
 import { BLOCK_TYPES } from '@/components/blocks/block-types'
+import type {
+  TableCommand,
+  TableContext,
+} from '@html-docs/editor/runtime/table-operations'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Room } from '@/components/collaboration/room'
@@ -851,6 +855,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     anchorOffset?: number
     structuredRange?: { from: number; to: number }
     isHtmlBlock?: boolean
+    tableContext?: TableContext
+    onTableCommand?: (command: TableCommand, value?: string) => boolean
   } | null>(null)
   const [commentDialog, setCommentDialog] = useState<{
     x: number
@@ -1281,6 +1287,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     anchorOffset?: number
     structuredRange?: { from: number; to: number }
     isHtmlBlock?: boolean
+    tableContext?: TableContext
+    onTableCommand?: (command: TableCommand, value?: string) => boolean
   }) => {
     setContextMenu(e)
   }, [])
@@ -3112,7 +3120,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           ) {
             parent.remove()
           }
-          newHtml = parsed.documentElement.outerHTML
+          newHtml = parsed.documentElement.outerHTML.replaceAll(
+            `{{${regionKey}}}`,
+            '',
+          )
         }
       } catch (e) {
         console.warn('[document-viewer] optimistic delete shell rewrite failed:', e)
@@ -4445,6 +4456,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             })
             setContextMenu(null)
           } : undefined}
+          tableContext={contextMenu.tableContext}
+          onTableCommand={contextMenu.onTableCommand}
+          onDeleteTable={
+            contextMenu.tableContext && !readOnly
+              ? () => optimisticDelete(contextMenu.regionKey, false)
+              : undefined
+          }
         />
       )}
 

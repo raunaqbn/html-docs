@@ -61,11 +61,25 @@ export function DocumentTabsRail({
       const title = draftTitle.trim()
       setEditingId(null)
       if (!title) return
+      const previousTitle =
+        tabs.find((tab) => tab.id === tabId)?.title ?? 'Untitled'
+      // Update the rail immediately. The old path waited for the rename
+      // mutation and then paid for a second getDocumentTabs round-trip,
+      // making a tiny label edit feel conspicuously slow.
+      setTabs((current) =>
+        current.map((tab) => (tab.id === tabId ? { ...tab, title } : tab)),
+      )
       const renamed = await renameTab(tabId, title)
-      if (!renamed) toast.error('Could not rename the tab.')
-      await refresh()
+      if (!renamed) {
+        setTabs((current) =>
+          current.map((tab) =>
+            tab.id === tabId ? { ...tab, title: previousTitle } : tab,
+          ),
+        )
+        toast.error('Could not rename the tab.')
+      }
     },
-    [draftTitle, refresh],
+    [draftTitle, tabs],
   )
 
   const handleDelete = useCallback(

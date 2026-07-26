@@ -916,8 +916,12 @@ function applyDelete(
   }
 
   target.remove()
+  // Old table shells could have their {{region-key}} text foster-parented
+  // immediately outside the table. Remove any matching orphan alongside
+  // the region element so deleting a repaired legacy table stays clean.
+  const nextHtml = $.html().replaceAll(`{{${op.regionKey}}}`, '')
   return ok({
-    newHtml: $.html(),
+    newHtml: nextHtml,
     shellChanged: true,
     deleteRegionKeys: [op.regionKey],
   })
