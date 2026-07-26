@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>HTML Docs — Product Coherence Audit</title>
+  <style>
+    :root {
+      --paper: #f2f0e8;
+      --paper-2: #faf9f4;
+      --ink: #151a26;
+      --muted: #5e6470;
+      --line: #c9c8c0;
+      --blue: #2347a1;
+      --blue-deep: #142d6a;
+      --blue-wash: #e5ebfa;
+      --signal: #e4573d;
+      --signal-wash: #f8e6e0;
+      --good: #1c6c54;
+      --good-wash: #e0eee8;
+      --warn: #95600f;
+      --warn-wash: #f4ead2;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --body: "Avenir Next", "Segoe UI", Inter, system-ui, sans-serif;
+      --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 16px;
+      line-height: 1.58;
+    }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    a:hover { color: var(--blue-deep); }
+    code {
+      font-family: var(--mono);
+      font-size: .88em;
+      background: #e7e5dc;
+      padding: .08rem .3rem;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2 {
+      font-family: var(--display);
+      font-weight: 500;
+      letter-spacing: -.035em;
+    }
+    h1 {
+      max-width: 900px;
+      margin-bottom: 1.25rem;
+      font-size: clamp(3.15rem, 7.2vw, 7.4rem);
+      line-height: .88;
+    }
+    h2 {
+      margin-bottom: 1.25rem;
+      font-size: clamp(2.2rem, 4.2vw, 4.4rem);
+      line-height: .98;
+    }
+    h3 {
+      margin-bottom: .6rem;
+      font-size: 1rem;
+      line-height: 1.25;
+      letter-spacing: .015em;
+    }
+    p { margin-bottom: 1rem; }
+    .kicker, .eyebrow {
+      font-family: var(--mono);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .kicker { color: var(--blue); }
+    .eyebrow { color: var(--muted); }
+    .top-rule {
+      height: 10px;
+      background: var(--blue);
+      border-bottom: 2px solid var(--ink);
+    }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      gap: 2rem;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 1.1rem 3rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .masthead .brand {
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+    .masthead .meta {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .72rem;
+      text-align: right;
+    }
+    .hero {
+      max-width: 1480px;
+      min-height: 780px;
+      margin: 0 auto;
+      padding: 6.5rem 3rem 4rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, .5fr);
+      gap: 5rem;
+      align-items: end;
+    }
+    .hero-lede {
+      max-width: 820px;
+      margin: 0;
+      font-size: clamp(1.2rem, 2.1vw, 1.85rem);
+      line-height: 1.35;
+      letter-spacing: -.015em;
+    }
+    .verdict {
+      border-top: 5px solid var(--signal);
+      border-bottom: 1px solid var(--ink);
+      padding: 1.4rem 0 1.2rem;
+    }
+    .verdict strong {
+      display: block;
+      margin: .45rem 0 .75rem;
+      font-family: var(--display);
+      font-size: 2.1rem;
+      font-weight: 500;
+      line-height: 1.05;
+    }
+    .verdict p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+    .thesis-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      max-width: 1480px;
+      margin: 0 auto;
+      border-bottom: 1px solid var(--line);
+    }
+    .thesis-strip > div {
+      min-height: 155px;
+      padding: 1.5rem 3rem;
+      border-right: 1px solid var(--line);
+    }
+    .thesis-strip > div:last-child { border-right: 0; }
+    .thesis-strip strong {
+      display: block;
+      margin-top: .45rem;
+      font-family: var(--display);
+      font-size: 1.55rem;
+      font-weight: 500;
+      line-height: 1.15;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    .toc {
+      align-self: start;
+      position: sticky;
+      top: 0;
+      max-height: 100vh;
+      overflow: auto;
+      padding: 3rem 2rem 3rem 3rem;
+      border-right: 1px solid var(--line);
+    }
+    .toc ol {
+      margin: 1.25rem 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: item;
+    }
+    .toc li {
+      counter-increment: item;
+      margin-bottom: .8rem;
+      line-height: 1.25;
+    }
+    .toc a {
+      color: var(--muted);
+      font-size: .83rem;
+      text-decoration: none;
+    }
+    .toc a::before {
+      content: "0" counter(item) " ";
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: .67rem;
+    }
+    .toc a:hover { color: var(--ink); }
+    main { min-width: 0; }
+    section {
+      padding: 5.5rem clamp(2rem, 5.4vw, 6rem);
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 1rem;
+    }
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(280px, .55fr);
+      gap: 4rem;
+      align-items: end;
+      margin-bottom: 3rem;
+    }
+    .section-head p {
+      margin-bottom: .2rem;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+    .callout {
+      margin: 2.5rem 0;
+      padding: 2rem;
+      background: var(--blue);
+      color: #fff;
+      border-left: 12px solid var(--signal);
+    }
+    .callout .eyebrow { color: #bfcdf4; }
+    .callout blockquote {
+      max-width: 900px;
+      margin: .5rem 0 0;
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3.4vw, 3.2rem);
+      line-height: 1.08;
+    }
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .panel {
+      min-width: 0;
+      padding: 1.5rem;
+      background: var(--paper-2);
+    }
+    .panel p:last-child, .panel ul:last-child { margin-bottom: 0; }
+    .panel strong.metric {
+      display: block;
+      margin-bottom: .5rem;
+      font-family: var(--display);
+      font-size: 3rem;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--blue);
+    }
+    .scorecard {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--ink);
+      font-size: .91rem;
+    }
+    .scorecard th, .scorecard td {
+      padding: 1rem .75rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .scorecard th {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .68rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .score {
+      min-width: 72px;
+      font-family: var(--display);
+      font-size: 1.6rem;
+      line-height: 1;
+      color: var(--blue);
+    }
+    .tag {
+      display: inline-block;
+      padding: .16rem .42rem;
+      border: 1px solid currentColor;
+      font-family: var(--mono);
+      font-size: .64rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+    .tag.p0 { color: #a52c1e; background: var(--signal-wash); }
+    .tag.p1 { color: var(--warn); background: var(--warn-wash); }
+    .tag.p2 { color: var(--blue); background: var(--blue-wash); }
+    .product-map {
+      margin: 2.5rem 0;
+      padding: 2rem;
+      border: 2px solid var(--ink);
+      background: var(--paper-2);
+    }
+    .orbit {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 1rem;
+      align-items: stretch;
+    }
+    .orbit-col {
+      display: grid;
+      gap: .75rem;
+    }
+    .orbit-node {
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      font-size: .82rem;
+    }
+    .orbit-node strong {
+      display: block;
+      color: var(--blue-deep);
+    }
+    .orbit-core {
+      display: flex;
+      min-height: 260px;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: var(--blue);
+      color: #fff;
+      text-align: center;
+    }
+    .orbit-core strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 2rem;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .orbit-core small {
+      display: block;
+      margin-top: .7rem;
+      color: #c7d3f3;
+    }
+    .caption {
+      margin-top: .75rem;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+    .journey {
+      display: grid;
+      grid-template-columns: 170px repeat(4, 1fr);
+      margin: 2rem 0;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .journey > div {
+      min-height: 115px;
+      padding: 1rem;
+      background: var(--paper-2);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: .82rem;
+    }
+    .journey .axis {
+      background: var(--ink);
+      color: #fff;
+      font-weight: 700;
+    }
+    .journey .stage {
+      background: var(--blue-wash);
+      color: var(--blue-deep);
+      font-family: var(--mono);
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .finding-list {
+      border-top: 2px solid var(--ink);
+    }
+    .finding {
+      display: grid;
+      grid-template-columns: 80px minmax(180px, .55fr) minmax(0, 1fr);
+      gap: 1.2rem;
+      padding: 1.4rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .finding h3 { margin: .1rem 0; }
+    .finding p { margin: 0; color: var(--muted); }
+    .market-table td:first-child { font-weight: 800; }
+    .wedge {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 2.5rem;
+      border: 2px solid var(--ink);
+    }
+    .wedge > div {
+      min-height: 180px;
+      padding: 1.25rem;
+      background: var(--paper-2);
+      border-right: 1px solid var(--ink);
+    }
+    .wedge > div:last-child {
+      background: var(--blue);
+      color: #fff;
+      border-right: 0;
+    }
+    .wedge span {
+      display: block;
+      margin-bottom: 2.2rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .65rem;
+      text-transform: uppercase;
+    }
+    .wedge > div:last-child span { color: #c7d3f3; }
+    .wedge strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 1.5rem;
+      font-weight: 500;
+      line-height: 1.1;
+    }
+    .spine {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      margin: 2.5rem 0 1rem;
+      border-top: 7px solid var(--blue);
+      border-bottom: 2px solid var(--ink);
+    }
+    .spine > div {
+      min-height: 230px;
+      padding: 1.2rem 1rem;
+      background: var(--paper-2);
+      border-right: 1px solid var(--line);
+    }
+    .spine > div:last-child { border-right: 0; }
+    .spine .num {
+      display: block;
+      margin-bottom: 3rem;
+      font-family: var(--display);
+      font-size: 2rem;
+      color: var(--signal);
+    }
+    .spine strong { display: block; margin-bottom: .5rem; }
+    .spine p { margin: 0; color: var(--muted); font-size: .78rem; }
+    .object-model {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 1rem;
+      align-items: stretch;
+      margin: 2.5rem 0;
+    }
+    .object-stack {
+      display: grid;
+      gap: .65rem;
+    }
+    .object-stack div {
+      padding: .85rem 1rem;
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      font-size: .82rem;
+    }
+    .artifact {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      padding: 2rem;
+      background: var(--ink);
+      color: #fff;
+      text-align: center;
+    }
+    .artifact strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 2.8rem;
+      font-weight: 500;
+    }
+    .artifact small { color: #bbbfc8; }
+    .ia-tree {
+      margin: 2rem 0;
+      padding: 1.5rem;
+      background: #101a37;
+      color: #dbe4ff;
+      font-family: var(--mono);
+      font-size: .86rem;
+      line-height: 1.9;
+      overflow-x: auto;
+    }
+    .ia-tree b { color: #fff; }
+    .ia-tree em { color: #9eb3ec; font-style: normal; }
+    .decision-state {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem;
+      margin: 1.5rem 0;
+    }
+    .decision-state span {
+      padding: .5rem .75rem;
+      border: 1px solid var(--blue);
+      background: var(--blue-wash);
+      color: var(--blue-deep);
+      font-family: var(--mono);
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .decision-state i { align-self: center; color: var(--muted); font-style: normal; }
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 6px solid var(--signal);
+      border-bottom: 2px solid var(--ink);
+    }
+    .roadmap article {
+      min-height: 440px;
+      padding: 1.5rem 1.25rem;
+      background: var(--paper-2);
+      border-right: 1px solid var(--line);
+    }
+    .roadmap article:last-child { border-right: 0; }
+    .roadmap .time {
+      display: block;
+      margin-bottom: 2.8rem;
+      color: var(--signal);
+      font-family: var(--mono);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    ul.clean {
+      margin: .8rem 0 0;
+      padding-left: 1.1rem;
+    }
+    ul.clean li { margin-bottom: .5rem; }
+    .roadmap ul {
+      margin: 1rem 0 0;
+      padding-left: 1rem;
+      font-size: .82rem;
+    }
+    .roadmap li { margin-bottom: .65rem; }
+    .metric-board {
+      display: grid;
+      grid-template-columns: 1.35fr repeat(3, 1fr);
+      border: 2px solid var(--ink);
+    }
+    .metric-board > div {
+      min-height: 190px;
+      padding: 1.4rem;
+      background: var(--paper-2);
+      border-right: 1px solid var(--ink);
+    }
+    .metric-board > div:first-child {
+      background: var(--blue);
+      color: #fff;
+    }
+    .metric-board > div:last-child { border-right: 0; }
+    .metric-board strong {
+      display: block;
+      margin-top: 1.5rem;
+      font-family: var(--display);
+      font-size: 1.65rem;
+      font-weight: 500;
+      line-height: 1.1;
+    }
+    .metric-board small { color: var(--muted); }
+    .metric-board > div:first-child small { color: #c7d3f3; }
+    .decision-questions {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: decision;
+      border-top: 2px solid var(--ink);
+    }
+    .decision-questions li {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 1rem;
+      padding: 1.5rem 0;
+      border-bottom: 1px solid var(--line);
+      counter-increment: decision;
+    }
+    .decision-questions li::before {
+      content: "D0" counter(decision);
+      color: var(--signal);
+      font-family: var(--mono);
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    .sources {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0 2rem;
+      margin-top: 2rem;
+      border-top: 2px solid var(--ink);
+    }
+    .source {
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--line);
+      font-size: .8rem;
+    }
+    .source b {
+      display: inline-block;
+      min-width: 3rem;
+      color: var(--blue);
+      font-family: var(--mono);
+    }
+    .source p { margin: .3rem 0 0; color: var(--muted); }
+    .note {
+      padding: 1rem 1.2rem;
+      background: var(--warn-wash);
+      border-left: 5px solid var(--warn);
+      font-size: .83rem;
+    }
+    .footer {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 2.5rem 3rem 4rem;
+      color: var(--muted);
+      font-size: .75rem;
+    }
+    .footer strong { color: var(--ink); }
+    .ref {
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: .68rem;
+      font-weight: 700;
+      text-decoration: none;
+      vertical-align: super;
+    }
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { display: none; }
+      .grid-4, .roadmap { grid-template-columns: repeat(2, 1fr); }
+      .roadmap article:nth-child(2) { border-right: 0; }
+      .roadmap article:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .spine { grid-template-columns: repeat(3, 1fr); }
+      .spine > div:nth-child(3) { border-right: 0; }
+      .spine > div:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
+      .wedge { grid-template-columns: repeat(2, 1fr); }
+      .wedge > div:nth-child(2) { border-right: 0; }
+      .wedge > div:nth-child(-n+2) { border-bottom: 1px solid var(--ink); }
+    }
+    @media (max-width: 760px) {
+      .masthead { padding: 1rem 1.25rem; }
+      .masthead .meta { display: none; }
+      .hero { min-height: 0; padding: 4.5rem 1.25rem 3rem; }
+      .hero-grid, .section-head { grid-template-columns: 1fr; gap: 2.5rem; }
+      h1 { font-size: clamp(3.25rem, 17vw, 5rem); }
+      .thesis-strip { grid-template-columns: 1fr; }
+      .thesis-strip > div { padding: 1.25rem; border-right: 0; border-bottom: 1px solid var(--line); }
+      section { padding: 4rem 1.25rem; }
+      .grid-2, .grid-3, .grid-4, .roadmap, .metric-board, .sources { grid-template-columns: 1fr; }
+      .panel, .roadmap article, .metric-board > div { border-right: 0; border-bottom: 1px solid var(--line); }
+      .orbit { grid-template-columns: 1fr; }
+      .orbit-core { min-height: 190px; order: -1; }
+      .journey { grid-template-columns: 100px repeat(4, minmax(150px, 1fr)); overflow-x: auto; }
+      .finding { grid-template-columns: 70px 1fr; }
+      .finding p { grid-column: 2; }
+      .wedge, .spine, .object-model { grid-template-columns: 1fr; }
+      .wedge > div, .spine > div { min-height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .wedge span, .spine .num { margin-bottom: 1rem; }
+      .artifact { min-height: 220px; order: -1; }
+      .roadmap article { min-height: auto; }
+      .roadmap .time { margin-bottom: 1rem; }
+      .decision-questions li { grid-template-columns: 55px 1fr; }
+      .footer { padding: 2rem 1.25rem 3rem; }
+    }
+    @media print {
+      body { background: #fff; }
+      .top-rule { background: var(--blue) !important; print-color-adjust: exact; }
+      .toc { display: none; }
+      .layout { display: block; }
+      section { break-inside: avoid; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-rule"></div>
+  <header class="masthead">
+    <div class="brand">HTML DOCS / PRODUCT AUDIT</div>
+    <div class="meta">DECISION MEMO 01<br>25 JUL 2026 · SOURCE SNAPSHOT 192706B</div>
+  </header>
+
+  <div class="hero">
+    <p class="kicker">Executive verdict</p>
+    <div class="hero-grid">
+      <div>
+        <h1>Stop building formats. Build the decision loop.</h1>
+        <p class="hero-lede">
+          HTML Docs has the raw ingredients for a category-defining product: model-agnostic
+          publishing, rich HTML, semantic review anchors, comments, versions, agent workflows,
+          and durable links. Today those ingredients are presented as several adjacent products.
+          The opportunity is to unify them into the review and decision layer for AI-generated work.
+        </p>
+      </div>
+      <aside class="verdict">
+        <span class="eyebrow">Recommended position</span>
+        <strong>Turn agent output into a decision.</strong>
+        <p>
+          Agents publish rich artifacts. Teams verify sources, review changes, approve outcomes,
+          and retain a durable record of what was decided.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <div class="thesis-strip">
+    <div>
+      <span class="eyebrow">The asset</span>
+      <strong>A genuinely distinctive semantic HTML review engine.</strong>
+    </div>
+    <div>
+      <span class="eyebrow">The problem</span>
+      <strong>One codebase currently tells at least five product stories.</strong>
+    </div>
+    <div>
+      <span class="eyebrow">The move</span>
+      <strong>Make “Artifact” the object and “Decision” the outcome.</strong>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Audit contents">
+      <span class="eyebrow">Contents</span>
+      <ol>
+        <li><a href="#verdict">Strategic verdict</a></li>
+        <li><a href="#current-product">What exists today</a></li>
+        <li><a href="#journeys">Journey audit</a></li>
+        <li><a href="#trust">Trust &amp; quality</a></li>
+        <li><a href="#market">Market &amp; wedge</a></li>
+        <li><a href="#product-model">Proposed product</a></li>
+        <li><a href="#priorities">What to do next</a></li>
+        <li><a href="#packaging">Packaging</a></li>
+        <li><a href="#metrics">Metrics &amp; tests</a></li>
+        <li><a href="#decisions">Founder decisions</a></li>
+        <li><a href="#evidence">Evidence</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section id="verdict">
+        <div class="section-head">
+          <div>
+            <p class="kicker">01 / Strategic verdict</p>
+            <h2>High product potential. Low current coherence.</h2>
+          </div>
+          <p>
+            The scorecard is a product judgment based on repository evidence, working product
+            inspection, and the current competitive baseline—not a measured customer KPI.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="panel">
+            <strong class="metric">9/10</strong>
+            <h3>Underlying potential</h3>
+            <p>Rich HTML, semantic regions, model neutrality, collaboration, and durable links are a powerful combination.</p>
+          </article>
+          <article class="panel">
+            <strong class="metric">4/10</strong>
+            <h3>Product coherence</h3>
+            <p>Documents, sites, slides, video, courses, feed, chat, CLI, agent skill, and desktop compete for the same identity.</p>
+          </article>
+          <article class="panel">
+            <strong class="metric">3/10</strong>
+            <h3>Decision readiness</h3>
+            <p>Comments and versions exist, but approvals, decision state, provenance, and a closed agent revision loop do not.</p>
+          </article>
+        </div>
+
+        <div class="callout">
+          <span class="eyebrow">Product principle</span>
+          <blockquote>
+            Every artifact should make five things obvious: what changed, why, based on what,
+            who needs to decide, and what happens next.
+          </blockquote>
+        </div>
+
+        <table class="scorecard">
+          <thead>
+            <tr><th>Dimension</th><th>Score</th><th>What is true now</th><th>Implication</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Core technology</td><td class="score">8/10</td>
+              <td>Imported HTML becomes independently editable semantic regions rendered in an isolated Shadow DOM.<a class="ref" href="#r13">R13</a></td>
+              <td>This is the strongest foundation and should become visible product value.</td>
+            </tr>
+            <tr>
+              <td>Positioning</td><td class="score">4/10</td>
+              <td>The homepage sells AI artifact collaboration; Agents sells source-to-course production; Pricing sells CLI hosting.<a class="ref" href="#r02">R02</a><a class="ref" href="#r07">R07</a><a class="ref" href="#r09">R09</a></td>
+              <td>Buyers cannot tell which problem the company is organized to solve.</td>
+            </tr>
+            <tr>
+              <td>Information architecture</td><td class="score">3/10</td>
+              <td>Create, Convert, Slides, Artifacts, Chat, Sites, Courses, Videos, Workspaces, and Desktop are separate concepts.</td>
+              <td>Format taxonomy has replaced a job-based product model.</td>
+            </tr>
+            <tr>
+              <td>Human review</td><td class="score">6/10</td>
+              <td>Region comments, sharing, versions, presence, and export exist, but review intent and ownership are unstructured.<a class="ref" href="#r05">R05</a></td>
+              <td>The product is close to a strong review layer but does not yet complete decisions.</td>
+            </tr>
+            <tr>
+              <td>AI-native loop</td><td class="score">5/10</td>
+              <td>Agents can create; Docsmith can answer; the app does not yet turn review threads into controlled, previewable revisions.</td>
+              <td>The “agent → human → agent” loop is the most important missing capability.</td>
+            </tr>
+            <tr>
+              <td>Trust &amp; reliability</td><td class="score">3/10</td>
+              <td>Authorization and AI-cost gaps coexist with skipped type validation and a local public-view regression.<a class="ref" href="#r11">R11</a><a class="ref" href="#t01">T01</a></td>
+              <td>Team adoption must wait until the permission and release model is hardened.</td>
+            </tr>
+            <tr>
+              <td>Monetization fit</td><td class="score">3/10</td>
+              <td>Plans monetize hosted pages, storage, domains, and opaque AI credits rather than review and decision value.<a class="ref" href="#r07">R07</a></td>
+              <td>Packaging reinforces the wrong category.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="current-product">
+        <div class="section-head">
+          <div>
+            <p class="kicker">02 / What exists today</p>
+            <h2>A strong center surrounded by too many products.</h2>
+          </div>
+          <p>
+            The editor is the coherent center. Almost every new surface is individually plausible;
+            together they obscure what HTML Docs is uniquely for.
+          </p>
+        </div>
+
+        <div class="product-map" role="img" aria-label="Map of current HTML Docs product surfaces around the shared editor">
+          <div class="orbit">
+            <div class="orbit-col">
+              <div class="orbit-node"><strong>Creation</strong>Blank · Import · Generate · Convert</div>
+              <div class="orbit-node"><strong>Formats</strong>Docs · Slides · Sites · Videos · Courses</div>
+              <div class="orbit-node"><strong>Interfaces</strong>Web app · CLI · Agent skill · API · Desktop</div>
+            </div>
+            <div class="orbit-core">
+              <div>
+                <strong>Region-based HTML editor</strong>
+                <small>comments · versions · realtime · share · publish · export</small>
+              </div>
+            </div>
+            <div class="orbit-col">
+              <div class="orbit-node"><strong>Distribution</strong>Public link · Private link · Artifacts feed</div>
+              <div class="orbit-node"><strong>Organization</strong>Documents · Folders · Workspaces</div>
+              <div class="orbit-node"><strong>AI</strong>Docsmith · Chat · Refine · Source grounding</div>
+            </div>
+          </div>
+          <p class="caption">
+            Current state: the semantic editor is a defensible engine, but users are asked to
+            understand it through format and channel choices before they understand the core job.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <p class="eyebrow">What is already excellent</p>
+            <ul class="clean">
+              <li>Any-agent, standards-based HTML ingestion rather than a proprietary authoring format.</li>
+              <li>Semantic regions create stable anchors for comments, changes, assignment, and provenance.</li>
+              <li>A public artifact can remain interactive while supporting collaboration and export.</li>
+              <li>Supabase and Liveblocks backends show a credible path from simple sharing to presence-heavy collaboration.</li>
+              <li>The visual brand is editorial, memorable, and unusually confident for an early product.<a class="ref" href="#u01">U01</a></li>
+            </ul>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">What is diluting it</p>
+            <ul class="clean">
+              <li>“Create” is documentation rather than the canonical new-artifact action.<a class="ref" href="#u02">U02</a></li>
+              <li>Convert and Slides overlap; Sites, Video, and Courses are modeled as destinations rather than views.</li>
+              <li>The public Artifacts feed introduces moderation and taxonomy debt before the private workflow is mature.<a class="ref" href="#u04">U04</a></li>
+              <li>The agent story is powerful but visually and strategically detached from the homepage.</li>
+              <li>Pricing tells a hosting story that omits the differentiated collaboration engine.<a class="ref" href="#u05">U05</a></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="note" style="margin-top:2rem">
+          <strong>The key reframing:</strong> document, page, slide deck, video, and course are
+          representations. They should not be five top-level product objects. The top-level object
+          is an <em>artifact</em> with evidence, review state, versions, and one or more representations.
+        </div>
+      </section>
+
+      <section id="journeys">
+        <div class="section-head">
+          <div>
+            <p class="kicker">03 / Journey audit</p>
+            <h2>The handoff is the product.</h2>
+          </div>
+          <p>
+            Creation is rapidly becoming abundant. The scarce part is getting an AI-produced
+            artifact understood, trusted, changed, and accepted by another person.
+          </p>
+        </div>
+
+        <div class="journey" aria-label="Current product journey by persona">
+          <div class="axis">Persona</div>
+          <div class="stage">Create</div>
+          <div class="stage">Share</div>
+          <div class="stage">Review</div>
+          <div class="stage">Decide</div>
+
+          <div class="axis">Agent-powered maker</div>
+          <div>Strong CLI, skill, import, generation, and HTML flexibility.</div>
+          <div>Strong durable links and publish paths.</div>
+          <div>Can read comments manually; no first-class revision queue or diff approval.</div>
+          <div>No explicit acceptance event or machine-readable decision outcome.</div>
+
+          <div class="axis">Human reviewer</div>
+          <div>Often arrives after creation; no authoring setup needed.</div>
+          <div>Guest access is low friction.</div>
+          <div>Comments exist, but panel compression can damage the artifact being reviewed.</div>
+          <div>No approve, request changes, owner, due date, or decision record.</div>
+
+          <div class="axis">Team owner</div>
+          <div>Workspaces and collaborators exist.</div>
+          <div>Roles and links exist across multiple controls.</div>
+          <div>Permission behavior is not consistently reflected in the UI.</div>
+          <div>No audit-ready workflow, policy, retention, or team-level review analytics.</div>
+        </div>
+
+        <div class="finding-list">
+          <div class="finding">
+            <div><span class="tag p1">P1</span></div>
+            <h3>Creation has no single front door.</h3>
+            <p>New users encounter a long manual, a separate conversion tool, a separate slides tool, a CLI command, and sign-up gates. Replace these with one “New artifact” action: Agent, Import, or Blank.</p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p1">P1</span></div>
+            <h3>Review controls overpower the artifact.</h3>
+            <p>On desktop, outline and comments can remain open together and compress a responsive artifact into a narrow column. Use one contextual side panel, overlay it below a minimum canvas width, and offer a focused review layout.<a class="ref" href="#u06">U06</a></p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p1">P1</span></div>
+            <h3>Feedback is untyped and unowned.</h3>
+            <p>Turn a generic thread into one of Question, Change request, Decision, or Note. Add owner, status, and optional due date. This is the bridge from collaboration to completion.</p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p2">P2</span></div>
+            <h3>Guest mobile is usable but ambiguous.</h3>
+            <p>The full-screen comment drawer is better than desktop compression, but the title and guest banner truncate and icon-only actions lack hierarchy. Make Review the explicit guest mode.</p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p2">P2</span></div>
+            <h3>The public feed weakens trust.</h3>
+            <p>Duplicate tags, escaped entity leakage, mashed HTML summaries, test-style comments, and repetitive automated posts signal an uncurated network. Hide it until quality and moderation are deliberate.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="trust">
+        <div class="section-head">
+          <div>
+            <p class="kicker">04 / Trust &amp; quality</p>
+            <h2>Trust debt is now product debt.</h2>
+          </div>
+          <p>
+            A decision system must be more trustworthy than the content it helps evaluate.
+            The following issues should block a serious team rollout.
+          </p>
+        </div>
+
+        <div class="finding-list">
+          <div class="finding">
+            <div><span class="tag p0">P0</span></div>
+            <h3>Comment resolution lacks an explicit authorization check.</h3>
+            <p>
+              <code>toggleCommentResolved</code> reads and updates a comment through the admin client
+              using only a comment ID. It verifies neither identity nor document access. Its comment
+              assumes route-level gating, but server actions are independent entry points. Treat this
+              as exploitable until an authorization test proves otherwise.<a class="ref" href="#r11">R11</a>
+            </p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p0">P0</span></div>
+            <h3>Anonymous Docsmith answers create an AI-spend abuse path.</h3>
+            <p>
+              The server action intentionally leaves anonymous public viewers unmetered, says rate
+              limits are the backstop, but does not invoke a rate limiter in that action. It reads
+              comments and writes AI replies with admin privileges. Require artifact access,
+              per-IP/document limits, and an owner-configured policy.<a class="ref" href="#r12">R12</a>
+            </p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p0">P0</span></div>
+            <h3>Authorization is ad hoc around service-role access.</h3>
+            <p>
+              The repository documents RLS as disabled; 84 app/lib files reference
+              <code>createAdminClient</code>. Establish one access-policy layer, turn on RLS where
+              practical, and require authorization tests for every service-role mutation.<a class="ref" href="#r16">R16</a>
+            </p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p0">P0</span></div>
+            <h3>A green production build does not mean a valid application.</h3>
+            <p>
+              TypeScript reports 52 errors across 27 first-party files, but
+              <code>ignoreBuildErrors: true</code> lets the build succeed. First-party lint reports
+              93 errors and 37 warnings. Make typecheck, scoped lint, and route-level smoke tests
+              required release gates.<a class="ref" href="#t01">T01</a><a class="ref" href="#t02">T02</a><a class="ref" href="#r15">R15</a>
+            </p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p1">P1</span></div>
+            <h3>The current branch fails the public-document happy path locally.</h3>
+            <p>
+              The production demo rendered, while the same public document on the current local
+              branch produced toolbar chrome and an empty canvas without a console error. Add a
+              signed-out public-artifact smoke test before feature work continues.<a class="ref" href="#u06">U06</a>
+            </p>
+          </div>
+          <div class="finding">
+            <div><span class="tag p1">P1</span></div>
+            <h3>The UI advertises actions the viewer may not own.</h3>
+            <p>
+              Guest comment threads display answer, resolve, edit, and delete affordances without
+              a permission model in the component props. Permission-aware rendering should be
+              derived from one server-issued capability object.<a class="ref" href="#r06">R06</a><a class="ref" href="#u07">U07</a>
+            </p>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-top:2.5rem">
+          <article class="panel"><p class="eyebrow">Core tests</p><h3>Editor: 26/26 pass</h3><p>The semantic engine has a healthy focused test signal.<a class="ref" href="#t03">T03</a></p></article>
+          <article class="panel"><p class="eyebrow">Format tests</p><h3>Video: 17/17 pass</h3><p>The newer rendering pipeline also has focused coverage.<a class="ref" href="#t04">T04</a></p></article>
+          <article class="panel"><p class="eyebrow">App types</p><h3>52 errors</h3><p>Failures include auth, AI SDK, OG, PDF, editor, and document-viewer paths.<a class="ref" href="#t01">T01</a></p></article>
+          <article class="panel"><p class="eyebrow">Build</p><h3>Passes by skipping types</h3><p>Compilation is not an adequate release signal in current configuration.<a class="ref" href="#t05">T05</a></p></article>
+        </div>
+      </section>
+
+      <section id="market">
+        <div class="section-head">
+          <div>
+            <p class="kicker">05 / Market &amp; wedge</p>
+            <h2>Generation is not the moat.</h2>
+          </div>
+          <p>
+            Major creation platforms already publish interactive artifacts, create polished
+            multi-format content, search organizational context, and turn sources into media.
+            HTML Docs should not race them feature for feature.
+          </p>
+        </div>
+
+        <table class="scorecard market-table">
+          <thead>
+            <tr><th>Platform</th><th>What it already owns</th><th>Strategic consequence for HTML Docs</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Claude</td>
+              <td>Interactive artifacts, public and organization sharing, customization, embeds, and Claude Code publishing.<a class="ref" href="#m01">M01</a><a class="ref" href="#m02">M02</a></td>
+              <td>“Publish an agent artifact” is already table stakes inside a model ecosystem.</td>
+            </tr>
+            <tr>
+              <td>ChatGPT Canvas</td>
+              <td>Collaborative writing/coding, rendered HTML or React, sharing, and PDF/Markdown/Word export.<a class="ref" href="#m03">M03</a></td>
+              <td>Editing and export alone cannot carry the category.</td>
+            </tr>
+            <tr>
+              <td>Gamma</td>
+              <td>Generate, paste, and import across presentations, documents, and webpages; polished links, collaboration, analytics, and export.<a class="ref" href="#m06">M06</a><a class="ref" href="#m07">M07</a></td>
+              <td>Do not compete primarily on visual generation or a menu of formats.</td>
+            </tr>
+            <tr>
+              <td>Notion</td>
+              <td>Workspace-aware agents, connected search, reports with citations, comments, and version context.<a class="ref" href="#m04">M04</a><a class="ref" href="#m05">M05</a></td>
+              <td>Do not try to become the general-purpose knowledge base.</td>
+            </tr>
+            <tr>
+              <td>NotebookLM</td>
+              <td>Source-grounded reports, mind maps, and increasingly sophisticated video overviews.<a class="ref" href="#m08">M08</a><a class="ref" href="#m09">M09</a></td>
+              <td>Source-to-video and source-to-course are valuable representations, not a durable company wedge.</td>
+            </tr>
+            <tr>
+              <td>Google Opal</td>
+              <td>Natural-language creation and sharing of mini-app workflows.<a class="ref" href="#m10">M10</a></td>
+              <td>Mini-app generation is also becoming a platform primitive.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="wedge" aria-label="Competitive wedge">
+          <div><span>Model companies</span><strong>Own creation inside their model.</strong></div>
+          <div><span>Creation suites</span><strong>Own polish across formats.</strong></div>
+          <div><span>Knowledge suites</span><strong>Own context inside the workspace.</strong></div>
+          <div><span>HTML Docs</span><strong>Own the neutral handoff, review, and decision record.</strong></div>
+        </div>
+
+        <div class="callout">
+          <span class="eyebrow">Recommended category</span>
+          <blockquote>
+            HTML Docs is the review and decision layer for AI-generated work.
+          </blockquote>
+        </div>
+
+        <div class="grid-3">
+          <article class="panel">
+            <p class="eyebrow">First ICP</p>
+            <h3>Agent-heavy product and engineering teams</h3>
+            <p>Teams using Codex, Claude Code, or custom agents to create specs, plans, analyses, prototypes, and implementation artifacts that need cross-functional review.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Economic buyer</p>
+            <h3>Team lead accountable for review quality</h3>
+            <p>Engineering, product, design, operations, or research leaders who need faster decisions without losing provenance and control.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Non-goal</p>
+            <h3>Broad “make anything with AI” consumers</h3>
+            <p>That market rewards model distribution, template breadth, and generation quality—areas where the incumbents have structural advantages.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="product-model">
+        <div class="section-head">
+          <div>
+            <p class="kicker">06 / Proposed product</p>
+            <h2>One object. One loop. Many representations.</h2>
+          </div>
+          <p>
+            The unifying object is the Artifact. Its purpose is not merely to be viewed; it moves
+            from generated output to verified, reviewed, decided work.
+          </p>
+        </div>
+
+        <div class="spine" aria-label="Recommended artifact decision loop">
+          <div><span class="num">01</span><strong>Capture</strong><p>Agent publish, CLI, import, URL, or blank start.</p></div>
+          <div><span class="num">02</span><strong>Understand</strong><p>Summary, sources, provenance, changed-since-last-review.</p></div>
+          <div><span class="num">03</span><strong>Review</strong><p>Questions, change requests, notes, and assigned decisions.</p></div>
+          <div><span class="num">04</span><strong>Decide</strong><p>Approve, request changes, record rationale, or defer.</p></div>
+          <div><span class="num">05</span><strong>Iterate</strong><p>Agent proposes scoped patches; human previews and accepts diffs.</p></div>
+          <div><span class="num">06</span><strong>Retain</strong><p>Version, decision log, source snapshot, publish/export/archive.</p></div>
+        </div>
+        <p class="caption">The “Decision Spine” is the product’s signature workflow and should be visible in onboarding, UI state, API design, and pricing.</p>
+
+        <div class="object-model">
+          <div class="object-stack">
+            <div><strong>Content</strong><br>HTML shell · semantic regions · media</div>
+            <div><strong>Evidence</strong><br>Sources · citations · snapshot · freshness</div>
+            <div><strong>Provenance</strong><br>Author type · agent/task · model · prompt/recipe</div>
+          </div>
+          <div class="artifact">
+            <div>
+              <strong>Artifact</strong>
+              <small>The canonical, durable object</small>
+            </div>
+          </div>
+          <div class="object-stack">
+            <div><strong>Review</strong><br>Threads · requests · owners · status</div>
+            <div><strong>Decision</strong><br>Approver · outcome · rationale · timestamp</div>
+            <div><strong>Representations</strong><br>Document · live page · slides · video · course · export</div>
+          </div>
+        </div>
+
+        <p class="eyebrow">Lifecycle</p>
+        <div class="decision-state" aria-label="Artifact lifecycle">
+          <span>Draft</span><i>→</i>
+          <span>In review</span><i>→</i>
+          <span>Changes requested</span><i>↔</i>
+          <span>Approved / Decided</span><i>→</i>
+          <span>Published / Archived</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <p class="eyebrow">Canonical creation action</p>
+            <h3>New artifact</h3>
+            <ul class="clean">
+              <li><strong>With an agent:</strong> install/open skill, return a live artifact.</li>
+              <li><strong>Import:</strong> paste, upload, URL, or source repository.</li>
+              <li><strong>Blank:</strong> start with a small set of job-based templates.</li>
+            </ul>
+            <p>Convert becomes an import option. Slides becomes a representation. The Create route becomes an actual creation flow; documentation moves to Learn/Developers.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Review home</p>
+            <h3>Open to “what needs me”</h3>
+            <ul class="clean">
+              <li>Changed since your last review</li>
+              <li>Questions assigned to you</li>
+              <li>Decisions waiting for approval</li>
+              <li>Source freshness or citation warnings</li>
+              <li>Agent revisions ready to preview</li>
+            </ul>
+            <p>The dashboard should optimize for work moving to a decision, not a library accumulating pages.</p>
+          </article>
+        </div>
+
+        <div class="ia-tree" aria-label="Recommended information architecture">
+          <b>HTML Docs</b><br>
+          ├── <b>Inbox</b> <em>assigned reviews · approvals · mentions · source alerts</em><br>
+          ├── <b>Artifacts</b> <em>all · drafts · in review · approved · published</em><br>
+          │&nbsp;&nbsp;&nbsp; └── <b>Artifact</b> <em>content · evidence · review · activity · representations</em><br>
+          ├── <b>Workspaces</b> <em>members · templates · policies · integrations</em><br>
+          └── <b>New artifact</b> <em>agent · import · blank</em><br><br>
+          <b>Secondary</b><br>
+          ├── Learn / Templates<br>
+          ├── Developers / API / Agent skill<br>
+          └── Settings / Billing
+        </div>
+
+        <div class="grid-3">
+          <article class="panel">
+            <p class="eyebrow">Homepage promise</p>
+            <h3>Turn agent output into a decision.</h3>
+            <p>“Publish rich work from any agent. Let people verify, comment, request changes, and approve—without flattening it into a PDF.”</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Proof to show</p>
+            <h3>A real review loop, not a gallery.</h3>
+            <p>Demo an agent publishing a spec, a reviewer requesting three changes, the agent proposing a diff, and the reviewer approving the final artifact.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Durable moat</p>
+            <h3>Neutrality + semantic review + traceability.</h3>
+            <p>Any model can create; HTML Docs preserves the interoperable artifact, region-level feedback, evidence, changes, and decision history.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="priorities">
+        <div class="section-head">
+          <div>
+            <p class="kicker">07 / What to do next</p>
+            <h2>A hardening sprint, then the decision loop.</h2>
+          </div>
+          <p>
+            Do not add another top-level format during this period. The goal is to make the existing
+            engine trustworthy, legible, and complete for one high-value job.
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:2.5rem">
+          <article class="panel">
+            <p class="eyebrow">Stop / park</p>
+            <ul class="clean">
+              <li>Standalone Slides as a product surface</li>
+              <li>Uncurated public Artifacts feed</li>
+              <li>Separate generic Chat destination</li>
+              <li>Broad desktop feature expansion</li>
+              <li>New course/video surface area outside core representations</li>
+              <li>Duplicate agent marketing and creation paths</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Keep / consolidate</p>
+            <ul class="clean">
+              <li>HTML import and semantic region model</li>
+              <li>Public/private durable links</li>
+              <li>Comments, history, export, and presentation</li>
+              <li>CLI, API, and agent skill</li>
+              <li>Workspaces and roles</li>
+              <li>Video/course generation as artifact representations</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Double down</p>
+            <ul class="clean">
+              <li>Typed, assigned feedback</li>
+              <li>Provenance and source snapshots</li>
+              <li>Review state and decision records</li>
+              <li>Agent-generated patch proposals</li>
+              <li>Human preview/accept/reject of diffs</li>
+              <li>Model-agnostic integrations</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="roadmap">
+          <article>
+            <span class="time">Weeks 0–3 / Trust</span>
+            <h3>Make the core safe to sell.</h3>
+            <ul>
+              <li>Fix comment resolution and AI-action authorization.</li>
+              <li>Add durable rate limiting and owner AI policy.</li>
+              <li>Centralize capability checks; begin RLS rollout.</li>
+              <li>Make typecheck and scoped lint release gates.</li>
+              <li>Add public-view, guest-comment, share, and permission smoke tests.</li>
+              <li>Fix empty local public canvas and panel compression.</li>
+            </ul>
+          </article>
+          <article>
+            <span class="time">Weeks 3–6 / Coherence</span>
+            <h3>Present one product.</h3>
+            <ul>
+              <li>Ship unified Artifact library and one New artifact flow.</li>
+              <li>Collapse Convert into Import and Slides into Representations.</li>
+              <li>Hide or editorially curate the public feed.</li>
+              <li>Rewrite homepage, nav, demo, and pricing around review/decision.</li>
+              <li>Add provenance header and changed-since-last-review summary.</li>
+            </ul>
+          </article>
+          <article>
+            <span class="time">Weeks 6–10 / Decision</span>
+            <h3>Close the human workflow.</h3>
+            <ul>
+              <li>Add lifecycle state and approval/request-changes actions.</li>
+              <li>Add typed feedback, owners, and review status.</li>
+              <li>Create immutable decision log with rationale.</li>
+              <li>Launch Review inbox and artifact activity summary.</li>
+              <li>Add version comparison at semantic region level.</li>
+            </ul>
+          </article>
+          <article>
+            <span class="time">Weeks 10–14 / Agent loop</span>
+            <h3>Make feedback executable.</h3>
+            <ul>
+              <li>Expose unresolved change requests to the creating agent.</li>
+              <li>Generate scoped region patches with explanations.</li>
+              <li>Preview before/after diffs; accept or reject individually.</li>
+              <li>Auto-link applied patches to resolved threads.</li>
+              <li>Measure review-cycle time and revision acceptance.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="note" style="margin-top:2rem">
+          <strong>Sequencing constraint:</strong> do not market approvals, governance, or enterprise
+          trust until the service-role authorization model and release gates are demonstrably fixed.
+        </div>
+      </section>
+
+      <section id="packaging">
+        <div class="section-head">
+          <div>
+            <p class="kicker">08 / Packaging</p>
+            <h2>Charge for private coordination, control, and history.</h2>
+          </div>
+          <p>
+            “Pages, storage, and credits” sound like commodity hosting. Package around the value of
+            moving consequential work through review safely.
+          </p>
+        </div>
+
+        <div class="grid-4">
+          <article class="panel">
+            <p class="eyebrow">Free</p>
+            <h3>Publish and review</h3>
+            <p>Public/unlisted artifacts, guest comments, basic history, a small private allowance, HTML/PDF export.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Pro</p>
+            <h3>Own the workflow</h3>
+            <p>Private artifacts, full version history, agent revision loop, provenance, custom domain, advanced export.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Team</p>
+            <h3>Coordinate decisions</h3>
+            <p>Workspace roles, review inbox, approvals, templates, decision log, analytics, shared integrations.</p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Enterprise</p>
+            <h3>Govern the system</h3>
+            <p>SSO/SCIM, audit export, retention, source policy, model policy, data residency, admin controls and support.</p>
+          </article>
+        </div>
+
+        <div class="grid-2" style="margin-top:2rem">
+          <article class="panel">
+            <h3>Meter AI transparently</h3>
+            <p>Use bring-your-own-key or an explicit usage line item. Do not obscure core collaboration value behind generic “AI credits.” Review and approval should continue to work when AI usage is exhausted.</p>
+          </article>
+          <article class="panel">
+            <h3>Let representations inherit the artifact plan</h3>
+            <p>Video renders, course builds, analytics, and custom domains can be usage-based add-ons. They should not create separate buyer journeys or separate product identities.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="metrics">
+        <div class="section-head">
+          <div>
+            <p class="kicker">09 / Metrics &amp; tests</p>
+            <h2>Measure completed review, not created pages.</h2>
+          </div>
+          <p>
+            The product becomes valuable when work crosses a boundary between an agent and a human
+            or between two people—and reaches a recorded outcome.
+          </p>
+        </div>
+
+        <div class="metric-board">
+          <div>
+            <small>North-star metric</small>
+            <strong>Weekly decision artifacts with 2+ participants and a completed review outcome.</strong>
+          </div>
+          <div>
+            <small>Activation</small>
+            <strong>First artifact shared and meaningfully reviewed</strong>
+          </div>
+          <div>
+            <small>Core loop</small>
+            <strong>Feedback → accepted revision → approval</strong>
+          </div>
+          <div>
+            <small>Retention</small>
+            <strong>Teams completing another decision within 30 days</strong>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:2rem">
+          <article class="panel">
+            <p class="eyebrow">Funnel</p>
+            <ul class="clean">
+              <li>Time to first artifact</li>
+              <li>Artifact-to-share rate</li>
+              <li>Recipient open rate</li>
+              <li>Meaningful review rate</li>
+              <li>Decision completion rate</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Loop quality</p>
+            <ul class="clean">
+              <li>Review cycles per artifact</li>
+              <li>Agent patch acceptance rate</li>
+              <li>Time from request to revision</li>
+              <li>Time from first share to decision</li>
+              <li>Reopened decision rate</li>
+            </ul>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Trust</p>
+            <ul class="clean">
+              <li>Unauthorized-action attempts blocked</li>
+              <li>Source/citation warning rate</li>
+              <li>Public-render failure rate</li>
+              <li>Permission-related support contacts</li>
+              <li>AI spend per reviewed artifact</li>
+            </ul>
+          </article>
+        </div>
+
+        <table class="scorecard" style="margin-top:2.5rem">
+          <thead><tr><th>Experiment</th><th>Hypothesis</th><th>Pass signal</th></tr></thead>
+          <tbody>
+            <tr><td>Decision-loop prototype with 8 agent-heavy teams</td><td>Teams care more about review closure than more generation formats.</td><td>At least 5 teams complete two real review cycles in 14 days.</td></tr>
+            <tr><td>New-artifact unification</td><td>Agent / Import / Blank reduces creation ambiguity.</td><td>Median time to first live artifact under 3 minutes; fewer route reversals.</td></tr>
+            <tr><td>Typed feedback</td><td>Change request and Decision types increase follow-through.</td><td>25% more threads receive an owner and reach a resolved outcome.</td></tr>
+            <tr><td>Agent patch preview</td><td>Scoped diffs make AI iteration trustworthy.</td><td>Over 60% of proposed patches are accepted; fewer copy/paste revision loops.</td></tr>
+            <tr><td>Review-first guest UI</td><td>A focused mode improves artifact comprehension and feedback.</td><td>Higher meaningful comment/decision rate without lower completion or mobile usability.</td></tr>
+            <tr><td>Positioning smoke test</td><td>“Turn agent output into a decision” attracts the right ICP.</td><td>Higher qualified team-demo intent than “share and edit AI artifacts.”</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="decisions">
+        <div class="section-head">
+          <div>
+            <p class="kicker">10 / Founder decisions</p>
+            <h2>Five choices determine whether this becomes a product or a portfolio.</h2>
+          </div>
+          <p>
+            These are strategy decisions, not backlog questions. Avoid answering them implicitly
+            by continuing to ship adjacent surfaces.
+          </p>
+        </div>
+
+        <ol class="decision-questions">
+          <li><div><strong>Is the primary outcome a published page, a learning asset, or a completed decision?</strong><br>Recommendation: completed decision; publishing and learning become representations and use cases.</div></li>
+          <li><div><strong>Who is the first customer with acute pain?</strong><br>Recommendation: agent-heavy product/engineering teams producing cross-functional work—not general creators.</div></li>
+          <li><div><strong>Will HTML Docs be model-neutral by design?</strong><br>Recommendation: yes. Neutrality is a strategic moat against model-owned artifact surfaces.</div></li>
+          <li><div><strong>Can the company pause format expansion for one quarter?</strong><br>Recommendation: yes. Spend the quarter on trust, coherence, lifecycle, and the revision loop.</div></li>
+          <li><div><strong>What must be true before selling to teams?</strong><br>Recommendation: centralized authorization, required quality gates, permission-aware UI, audit-ready decisions, and measured public-render reliability.</div></li>
+        </ol>
+
+        <div class="callout">
+          <span class="eyebrow">The single roadmap filter</span>
+          <blockquote>
+            Does this help an AI-generated artifact become understood, trusted, changed, or decided?
+            If not, it is not core—yet.
+          </blockquote>
+        </div>
+      </section>
+
+      <section id="evidence">
+        <div class="section-head">
+          <div>
+            <p class="kicker">11 / Evidence &amp; method</p>
+            <h2>What this audit is grounded in.</h2>
+          </div>
+          <p>
+            The audit combined source inspection, route and UI review at desktop/mobile widths,
+            targeted validation commands, and current official competitive documentation.
+          </p>
+        </div>
+
+        <p>
+          Source snapshot: commit <code>192706b6fd802dfd6dac35599e8e6cee9a01d472</code>,
+          branch <code>codex/html-courses-video-studio</code>, captured 25 July 2026. The worktree
+          contained pre-existing changes; the audit did not modify product source. Exact working-tree
+          hashes and all observation records are in
+          <a href="2026-07-25-html-docs-product-audit.sources.json">the evidence manifest</a>.
+        </p>
+
+        <div class="sources">
+          <div class="source" id="r02"><b>R02</b> <code>components/landing-page.tsx</code><p>Homepage promise, source-to-understanding narrative, agent positioning.</p></div>
+          <div class="source" id="r05"><b>R05</b> <code>components/document-viewer.tsx</code><p>Main editor shell, tools, panels, share, publish, export.</p></div>
+          <div class="source" id="r06"><b>R06</b> <code>components/comments/comment-panel.tsx:150–326</code><p>Comment capabilities and guest-visible action controls.</p></div>
+          <div class="source" id="r07"><b>R07</b> <code>components/pricing/pricing-content.tsx</code><p>Current plan model and packaging.</p></div>
+          <div class="source" id="r09"><b>R09</b> <code>app/agents/page.tsx</code><p>Agent workflow, source grounding, media/course story.</p></div>
+          <div class="source" id="r11"><b>R11</b> <code>lib/actions/comments.ts:240–272</code><p>Admin-client comment resolution without explicit access check.</p></div>
+          <div class="source" id="r12"><b>R12</b> <code>lib/actions/comment-ai.ts:44–90</code><p>Anonymous Docsmith policy and credit gate.</p></div>
+          <div class="source" id="r13"><b>R13</b> <code>lib/html-parser.ts</code><p>Region-based HTML editing model.</p></div>
+          <div class="source" id="r15"><b>R15</b> <code>next.config.mjs:4,14</code><p>Skipped type errors and invalid configuration warning.</p></div>
+          <div class="source" id="r16"><b>R16</b> <code>AGENTS.md</code><p>Architecture, backend model, and RLS status.</p></div>
+          <div class="source" id="u01"><b>U01</b> Local homepage, desktop/mobile<p>Visual and narrative inspection, 25 July 2026.</p></div>
+          <div class="source" id="u02"><b>U02</b> Local Create route<p>Creation journey inspection, 25 July 2026.</p></div>
+          <div class="source" id="u04"><b>U04</b> Local Artifacts feed<p>Taxonomy, metadata, and content-quality inspection.</p></div>
+          <div class="source" id="u05"><b>U05</b> Agents and Pricing routes<p>Cross-surface positioning comparison.</p></div>
+          <div class="source" id="u06"><b>U06</b> Local/production public demo<p>Rendering and responsive review-panel inspection.</p></div>
+          <div class="source" id="u07"><b>U07</b> Production guest comments<p>Guest capability and content-quality inspection.</p></div>
+          <div class="source" id="t01"><b>T01</b> <code>pnpm exec tsc --noEmit</code><p>Failed: 52 TypeScript errors across 27 first-party files.</p></div>
+          <div class="source" id="t02"><b>T02</b> First-party scoped ESLint<p>Failed: 93 errors and 37 warnings across 56 files.</p></div>
+          <div class="source" id="t03"><b>T03</b> Editor tests<p>Passed: 26/26.</p></div>
+          <div class="source" id="t04"><b>T04</b> HTML-video tests<p>Passed: 17/17.</p></div>
+          <div class="source" id="t05"><b>T05</b> Production build<p>Compiled; type validation skipped; configuration and tracing warnings.</p></div>
+
+          <div class="source" id="m01"><b>M01</b> <a href="https://support.claude.com/en/articles/9547008-publish-and-share-artifacts">Anthropic: Publish and share artifacts</a><p>Official support documentation.</p></div>
+          <div class="source" id="m02"><b>M02</b> <a href="https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them">Anthropic: What are artifacts?</a><p>Official support documentation.</p></div>
+          <div class="source" id="m03"><b>M03</b> <a href="https://help.openai.com/en/articles/9930697-what-is-the-canvas-feature-in-chatgpt-and-how-do-i-use-it">OpenAI: Canvas in ChatGPT</a><p>Official help documentation.</p></div>
+          <div class="source" id="m04"><b>M04</b> <a href="https://www.notion.com/help/notion-agent">Notion Agent</a><p>Official product documentation.</p></div>
+          <div class="source" id="m05"><b>M05</b> <a href="https://www.notion.com/help/guides/find-answers-and-generate-reports-with-enterprise-search">Notion Enterprise Search</a><p>Official product guide.</p></div>
+          <div class="source" id="m06"><b>M06</b> <a href="https://help.gamma.app/en/articles/7838093-how-do-i-create-a-new-presentation-document-or-webpage-in-gamma">Gamma creation workflow</a><p>Official help documentation.</p></div>
+          <div class="source" id="m07"><b>M07</b> <a href="https://gamma.app/">Gamma product site</a><p>Official product overview.</p></div>
+          <div class="source" id="m08"><b>M08</b> <a href="https://blog.google/innovation-and-ai/models-and-research/google-labs/notebooklm-video-overviews-studio-upgrades/">NotebookLM Studio upgrades</a><p>Official Google product update.</p></div>
+          <div class="source" id="m09"><b>M09</b> <a href="https://blog.google/innovation-and-ai/products/notebooklm/generate-your-own-cinematic-video-overviews-in-notebooklm/">NotebookLM cinematic Video Overviews</a><p>Official Google product update.</p></div>
+          <div class="source" id="m10"><b>M10</b> <a href="https://developers.googleblog.com/en/introducing-opal/">Google: Introducing Opal</a><p>Official developer blog.</p></div>
+        </div>
+
+        <div class="note" style="margin-top:2rem">
+          <strong>Scope:</strong> This is a product and strategy audit, not a penetration test,
+          customer-research substitute, or production analytics analysis. Security findings are
+          code-path risks that require remediation and targeted integration tests. Pricing and
+          score recommendations should be validated with customer interviews and behavioral data.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <strong>HTML Docs Product Coherence Audit</strong><br>
+    Prepared from repository evidence, working-product inspection, and official market sources.
+    Private repository artifact · 25 July 2026.
+  </footer>
+</body>
+</html>
