@@ -195,6 +195,14 @@ function buildBlockHtml(
     return `<div data-editable-region="${regionKey}" data-html-block="true">{{${regionKey}}}</div>`
   }
 
+  // Raw text is invalid directly inside a table. Cheerio/browser parsers
+  // foster-parent a {{placeholder}} outside the table, which later flattens
+  // the restored thead/tbody into plain text. Table content is injected by
+  // reconstructRegionHtml using the data-editable-region key instead.
+  if (blockTypeId === 'table') {
+    return `<table data-editable-region="${regionKey}"${classAttr}></table>`
+  }
+
   // Everything else: ALWAYS use the {{placeholder}} for shell content;
   // initialContent (todo's checkbox+span, code's <code>) goes into the
   // region ROW at insert/convert time, never into the shell.
