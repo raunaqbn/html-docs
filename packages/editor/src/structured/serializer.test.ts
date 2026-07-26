@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import type { JSONContent } from '@tiptap/core'
+import {
+  compileStructuredDocument,
+  renderStructuredDocumentBody,
+  sanitizeStructuredHtml,
+  structuredDocumentToMarkdown,
+  structuredDocumentToPlainText,
+} from './serializer'
+import {
+  migrateStructuredContent,
+  validateStructuredContent,
+} from './schema'
+import { DEFAULT_STRUCTURED_THEME } from './types'
+
+const fixture: JSONContent = {
+  type: 'doc',
+  content: [
+    {
+      type: 'heading',
+      attrs: { id: 'heading-1', level: 1, textAlign: null },
+      content: [{ type: 'text', text: 'Structured docs' }],
+    },
+    {
+      type: 'paragraph',
+      attrs: { id: 'paragraph-1', textAlign: null },
+      content: [
+        { type: 'text', text: 'Safe ', marks: [{ type: 'bold' }] },
+        { type: 'text', text: 'and editable.' },
+      ],
+    },
+  ],
+}
+
+test('serializer output is deterministic and carries stable node IDs', () => {
+  const first = compileStructuredDocument(
+    fixture,
+    DEFAULT_STRUCTURED_THEME,
+    'Test',
+  )
+  const second = compileStructuredDocument(
+    fixture,
+    DEFAULT_STRUCTURED_THEME,
+    'Test',
+  )
+  assert.equal(first, second)
+  assert.match(first, /data-node-id="heading-1"/)
+  assert.match(first, /<strong>Safe <\/strong>/)
+  assert.equal(
+    structuredDocumentToPlainText(fixture),
+    'Structured docs\nSafe and editable.',
+  )
+  assert.match(structuredDocumentToMarkdown(fixture), /^# Structured docs/m)
+})
+
+test('HTML/SVG atoms remove scripts, event handlers and script URLs', () => {
+  const dirty =
+    '<svg onload="alert(1)"><a href="javascript:alert(2)">x</a><script>alert(3)</script><rect fill="red"/></svg>'
+  const clean = sanitizeStructuredHtml(dirty)
+  assert.doesNotMatch(clean, /script/i)
+  assert.doesNotMatch(clean, /onload/i)
+  assert.doesNotMatch(clean, /javascript:/i)
+  assert.match(clean, /<rect fill="red"\/>/)
+
+  const document: JSONContent = {
+    type: 'doc',
+    content: [
+      {
+        type: 'htmlBlock',
+        attrs: { id: 'html-1', source: dirty, mode: 'preview' },
+      },
+    ],
+  }
+  const rendered = renderStructuredDocumentBody(document)
+  assert.doesNotMatch(rendered, /alert/)
+  assert.match(rendered, /<iframe sandbox/)
+  assert.match(rendered, /srcdoc="&lt;svg/)
+})
+
+test('schema migration preserves unique IDs and repairs missing or duplicate IDs', () => {
+  const migrated = migrateStructuredContent({
+    type: 'doc',
+    content: [
+      { type: 'paragraph', attrs: { id: 'stable' } },
+      { type: 'paragraph', attrs: { id: 'stable' } },
+      { type: 'paragraph' },
+    ],
+  })
+  const ids = migrated.content!.map((node) => node.attrs!.id as string)
+  assert.equal(ids[0], 'stable')
+  assert.equal(new Set(ids).size, 3)
+  validateStructuredContent(migrated)
+})
+
+test('first-load content remains exactly one empty paragraph', () => {
+  const validated = validateStructuredContent({
+    type: 'doc',
+    content: [{ type: 'paragraph', attrs: { id: 'only-paragraph' } }],
+  })
+  assert.equal(validated.content?.length, 1)
+  assert.equal(validated.content?.[0].attrs?.id, 'only-paragraph')
+})
+
+for (const blockCount of [100, 1_000, 5_000]) {
+  test(`serializes ${blockCount.toLocaleString()} blocks`, () => {
+    const large: JSONContent = {
+      type: 'doc',
+      content: Array.from({ length: blockCount }, (_, index) => ({
+        type: 'paragraph',
+        attrs: { id: `block-${index}`, textAlign: null },
+        content: [{ type: 'text', text: `Block ${index}` }],
+      })),
+    }
+    const started = performance.now()
+    const html = renderStructuredDocumentBody(large)
+    assert.match(html, new RegExp(`data-node-id="block-${blockCount - 1}"`))
+    assert.ok(
+      performance.now() - started < 10_000,
+      `${blockCount} blocks should serialize within 10 seconds`,
+    )
+  })
+}

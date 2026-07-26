@@ -1,5 +1,4 @@
--- Marks a document as "blank" (Notion-style page created from scratch via
--- the + New blank page button) rather than imported HTML.
+-- Marks a document as created from a blank canvas rather than imported HTML.
 --
 -- Why we need the flag (and not just heuristics on html_content):
 -- 1. Renderer routing — blank docs default to ShadowDomViewer because that's
@@ -23,4 +22,4 @@ alter table documents
   add column if not exists is_blank boolean not null default false;
 
 comment on column documents.is_blank is
-  'True when the document was created blank via createBlankDocument (Notion-style). False (default) for imported HTML. Used by document-viewer to pick renderer + apply default styling.';
+  'True when the document was created blank via createBlankDocument. False (default) for imported HTML. editor_engine selects its blank-document renderer.';

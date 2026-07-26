@@ -1,3 +1,5 @@
+import type { StructuredDocumentProjection } from '../structured/types'
+
 export interface Document {
   id: string
   owner_id: string | null
@@ -13,12 +15,15 @@ export interface Document {
   // Supabase Storage path for the original PDF file (doc-images bucket).
   // Only set when type='pdf'.
   pdf_storage_path?: string | null
-  // True when the doc was created via createBlankDocument (Notion-style
-  // blank page). False/undefined for imported HTML. Used by the viewer
-  // to pick renderer (shadow-DOM vs iframe) and to apply Notion-style
-  // default prose styling. Optional in the type so old callers don't
-  // need to be updated; the DB column has a default of false.
+  // True when the doc was created via createBlankDocument. False/undefined
+  // for imported HTML. The editor_engine chooses between the regions and
+  // structured blank-document renderers. Optional in the type so old callers
+  // don't need to be updated; the DB column has a default of false.
   is_blank?: boolean
+  // Rendering/editing engine. Existing and imported documents use `regions`;
+  // newly-created blank documents may opt into the structured ProseMirror
+  // engine. Optional until scripts/sql/structured_documents.sql is deployed.
+  editor_engine?: 'regions' | 'structured'
   // Hosted-page publishing. Set when the user "Publish"-es the doc;
   // the doc is served at /site/<published_slug>. Both nullable in the
   // DB; published_at is the source-of-truth (null = unpublished).
@@ -126,6 +131,7 @@ export interface DocumentVersion {
 
 export interface DocumentWithRegions extends Document {
   regions: EditableRegion[]
+  structured_projection?: StructuredDocumentProjection | null
 }
 
 /**

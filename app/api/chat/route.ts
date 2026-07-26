@@ -35,6 +35,8 @@ import {
   getAccountKnowledge,
 } from '@/lib/actions/knowledge'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
+import { persistStructuredProposal } from '@/lib/structured-proposal-ops'
+import type { StructuredCommand } from '@html-docs/editor/structured/types'
 
 export const runtime = 'nodejs'
 // Allow longer streaming windows than the Vercel default — a multi-tool
@@ -52,6 +54,7 @@ type ChatRequestBody = {
   // user to point at things. Computed on the client (DOMParser only
   // exists in the browser).
   documentContext: string
+  editorEngine?: 'regions' | 'structured'
   // Optional: the user's current text selection in the editor.
   // When present, we tell the model to default its actions to this
   // region. Cleared on the client when the chip is dismissed.
@@ -78,6 +81,73 @@ function isOpenInferModel(model: string): boolean {
   return model.startsWith('@oi/')
 }
 
+const structuredCommandSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('replace_text'),
+    nodeId: z.string(),
+    text: z.string(),
+    from: z.number().int().nonnegative().optional(),
+    to: z.number().int().nonnegative().optional(),
+  }),
+  z.object({
+    type: z.literal('insert_nodes'),
+    anchorNodeId: z.string(),
+    position: z.enum(['before', 'after', 'inside_start', 'inside_end']),
+    nodes: z.array(z.record(z.string(), z.unknown())).min(1),
+  }),
+  z.object({
+    type: z.literal('delete_nodes'),
+    nodeIds: z.array(z.string()).min(1),
+  }),
+  z.object({
+    type: z.literal('move_node'),
+    nodeId: z.string(),
+    anchorNodeId: z.string(),
+    position: z.enum(['before', 'after']),
+  }),
+  z.object({
+    type: z.literal('set_node_type'),
+    nodeId: z.string(),
+    nodeType: z.string(),
+    attributes: z.record(z.string(), z.unknown()).optional(),
+  }),
+  z.object({
+    type: z.literal('set_marks'),
+    nodeId: z.string(),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    add: z
+      .array(
+        z.object({
+          type: z.string(),
+          attrs: z.record(z.string(), z.unknown()).optional(),
+        }),
+      )
+      .optional(),
+    remove: z.array(z.string()).optional(),
+  }),
+  z.object({
+    type: z.literal('set_node_attributes'),
+    nodeId: z.string(),
+    attributes: z.record(z.string(), z.unknown()),
+  }),
+  z.object({
+    type: z.literal('set_document_theme'),
+    theme: z
+      .object({
+        pageBackground: z.string().optional(),
+        contentBackground: z.string().optional(),
+        textColor: z.string().optional(),
+        mutedColor: z.string().optional(),
+        accentColor: z.string().optional(),
+        fontFamily: z.string().optional(),
+        headingFontFamily: z.string().optional(),
+        contentWidth: z.number().min(320).max(1600).optional(),
+      })
+      .strict(),
+  }),
+])
+
 export async function POST(req: Request) {
   let body: ChatRequestBody
   try {
@@ -86,7 +156,15 @@ export async function POST(req: Request) {
     return new Response('Invalid JSON body.', { status: 400 })
   }
 
-  const { messages, documentId, documentContext, selection, sources, activeRegionKey } = body
+  const {
+    messages,
+    documentId,
+    documentContext,
+    editorEngine = 'regions',
+    selection,
+    sources,
+    activeRegionKey,
+  } = body
   if (!documentId || !Array.isArray(messages) || !messages.length) {
     return new Response('Missing documentId or messages.', { status: 400 })
   }
@@ -174,34 +252,58 @@ export async function POST(req: Request) {
   }
 
   const selectionBlock = selection?.text?.trim()
-    ? [
-        '',
-        '═══ CURRENT SELECTION ═══',
-        `regionKey: ${selection.regionKey}`,
-        `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
-        '',
-        'BINDING RULE — when a selection is present:',
-        `• proposeEdits.regionKey MUST be "${selection.regionKey}" unless the user's message names a different block by its content.`,
-        `• insertBlocks.afterRegionKey MUST be "${selection.regionKey}" unless the user's message explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
-        '• The selection IS the anchor — do not pick any other regionKey from the document above unless overridden as described.',
-        '═════════════════════════',
-        '',
-      ].join('\n')
+    ? editorEngine === 'structured'
+      ? [
+          '',
+          '═══ CURRENT SELECTION ═══',
+          `nodeId: ${selection.regionKey}`,
+          `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+          '',
+          'BINDING RULE — when a selection is present:',
+          `• replace_text.nodeId MUST be "${selection.regionKey}" unless the user explicitly names a different block.`,
+          `• insert_nodes.anchorNodeId MUST be "${selection.regionKey}" unless the user explicitly names a different location.`,
+          '• The selection is the default target. Use semantic structured commands, never legacy region tools.',
+          '═════════════════════════',
+          '',
+        ].join('\n')
+      : [
+          '',
+          '═══ CURRENT SELECTION ═══',
+          `regionKey: ${selection.regionKey}`,
+          `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+          '',
+          'BINDING RULE — when a selection is present:',
+          `• proposeEdits.regionKey MUST be "${selection.regionKey}" unless the user's message names a different block by its content.`,
+          `• insertBlocks.afterRegionKey MUST be "${selection.regionKey}" unless the user's message explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
+          '• The selection IS the anchor — do not pick any other regionKey from the document above unless overridden as described.',
+          '═════════════════════════',
+          '',
+        ].join('\n')
     : ''
 
   // Cursor position fallback — when there's no text selection but we know
   // which region the user's caret is in, tell the model so it can default
   // insertBlocks placement to the cursor location.
   const cursorBlock = !selection?.text?.trim() && activeRegionKey
-    ? [
-        '',
-        '═══ CURSOR POSITION ═══',
-        `The user's cursor is currently in region: ${activeRegionKey}`,
-        `• insertBlocks.afterRegionKey should default to "${activeRegionKey}" unless the user explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
-        `• proposeEdits should also default to "${activeRegionKey}" when the user asks to edit "this block" or "here" without naming a specific block.`,
-        '═════════════════════════',
-        '',
-      ].join('\n')
+    ? editorEngine === 'structured'
+      ? [
+          '',
+          '═══ CURSOR POSITION ═══',
+          `The user's cursor is currently in node: ${activeRegionKey}`,
+          `• insert_nodes.anchorNodeId should default to "${activeRegionKey}" unless the user explicitly names another location.`,
+          `• Other structured commands should default to node "${activeRegionKey}" when the user says "this block" or "here".`,
+          '═════════════════════════',
+          '',
+        ].join('\n')
+      : [
+          '',
+          '═══ CURSOR POSITION ═══',
+          `The user's cursor is currently in region: ${activeRegionKey}`,
+          `• insertBlocks.afterRegionKey should default to "${activeRegionKey}" unless the user explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
+          `• proposeEdits should also default to "${activeRegionKey}" when the user asks to edit "this block" or "here" without naming a specific block.`,
+          '═════════════════════════',
+          '',
+        ].join('\n')
     : ''
 
   // ── Fetch persistent knowledge ──────────────────────────────────
@@ -228,7 +330,33 @@ export async function POST(req: Request) {
     knowledgeBlock = parts.join('\n')
   }
 
-  const systemPrompt = [
+  const systemPrompt =
+    editorEngine === 'structured'
+      ? [
+          `You are ${DOCSMITH_NAME} — a writing collaborator embedded in a live structured document editor.`,
+          '',
+          'Below is the document. Every block is prefixed `[tag node:ID]`; use those stable node IDs in semantic commands.',
+          '---',
+          documentContext || '(empty document)',
+          '---',
+          selectionBlock,
+          cursorBlock,
+          sourcesBlock,
+          knowledgeBlock,
+          'For questions, answer in chat. For requested document changes, call proposeStructuredCommands.',
+          'The proposal is previewed, revalidated, and shown to the human. It is never applied until they accept.',
+          'Use replace_text for prose rewrites; insert_nodes to add blocks; delete_nodes or move_node for structure; set_node_type/set_node_attributes/set_marks for formatting; set_document_theme for design changes.',
+          'Supported block types include paragraph, heading (levels 1-3), bulletList, orderedList, listItem, todo, blockquote, callout, codeBlock, horizontalRule, table, image, video, embed, and htmlBlock.',
+          'htmlBlock is sandboxed and scripts are unsupported. Do not propose executable scripts.',
+          'Preserve the structured model when beautifying: use content, component, attribute, mark, and theme commands. Never emit a whole replacement HTML page.',
+          'Use exact node IDs from the document. Never invent a target ID. Inserts may use a real node as their anchor.',
+          'For review, critique, or proofreading requests, call addComments. Put the stable node ID in regionKey and quote an exact text substring.',
+          'Give one concise explanation for the whole proposal.',
+          ...DESIGN_SYSTEM,
+          '',
+          'Reply in 1–3 sentences unless the user requests detail. Do not add a preamble or closing offer.',
+        ].join('\n')
+      : [
     `You are ${DOCSMITH_NAME} — a writing collaborator embedded in a live document editor.`,
     '',
     'Below is the document. Each editable block is prefixed `[tag region:KEY]`. The KEY is what you pass to proposeEdits.',
@@ -271,7 +399,7 @@ export async function POST(req: Request) {
     '- Avoid markdown headers and bullet lists unless the user explicitly asks for a structured comparison or plan.',
     '- For proposeEdits, keep `rationale` to one short sentence. Never paste the full new content into chat — that\'s what the card is for.',
     '- Ground every claim in the document. If the answer isn\'t there, say so plainly in one sentence.',
-  ].join('\n')
+        ].join('\n')
 
   const defaultModel = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
   const model = body.model?.trim() || defaultModel
@@ -311,8 +439,14 @@ export async function POST(req: Request) {
   // selection — exposes prompt-following bugs.
   const selectionKey = selection?.regionKey ?? null
   const onStepFinish = selectionKey
-    ? (step: { toolCalls?: Array<{ toolName: string; input: unknown }> }) => {
+    ? (step: {
+        toolCalls?: Array<
+          | { toolName: string; input: unknown }
+          | undefined
+        >
+      }) => {
         for (const tc of step.toolCalls ?? []) {
+          if (!tc) continue
           const input = tc.input as { regionKey?: string; afterRegionKey?: string }
           const usedKey = input?.afterRegionKey ?? input?.regionKey
           if (usedKey && usedKey !== selectionKey) {
@@ -338,6 +472,21 @@ export async function POST(req: Request) {
       // OpenAI — OpenInfer doesn't expose this server-side tool, so we
       // omit it there (the function tools below still work).
       ...(useOpenInfer ? {} : { webSearch: openai.tools.webSearch({}) }),
+      ...(editorEngine === 'structured'
+        ? {
+            proposeStructuredCommands: tool({
+              description:
+                'Propose semantic edits to the structured document. The human sees an accept/reject preview; accepted commands are revalidated and applied as one collaborative, undoable transaction. You never write directly.',
+              inputSchema: z.object({
+                commands: z.array(structuredCommandSchema).min(1).max(50),
+                explanation: z
+                  .string()
+                  .max(240)
+                  .describe('A concise explanation of the proposed result.'),
+              }),
+            }),
+          }
+        : {
       proposeEdits: tool({
         description:
           'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of one or more blocks. Identify the target regionKey(s) yourself by reading the keyed document in the system prompt.',
@@ -398,9 +547,12 @@ export async function POST(req: Request) {
             .optional(),
         }),
       }),
+          }),
       addComments: tool({
         description:
-          'Add review comments to specific parts of the document. Use when the user asks you to review, critique, give feedback, check, or proofread the document. Each comment highlights a specific text passage and adds a review note. Comments appear in the document\'s comments panel. Pick 3-8 specific passages and write constructive, actionable feedback for each.',
+          editorEngine === 'structured'
+            ? 'Add review comments to structured nodes. Use when the user asks you to review, critique, give feedback, check, or proofread. Put a real stable node ID in regionKey and quote an exact text passage from that node.'
+            : 'Add review comments to specific parts of the document. Use when the user asks you to review, critique, give feedback, check, or proofread the document. Each comment highlights a specific text passage and adds a review note. Comments appear in the document\'s comments panel. Pick 3-8 specific passages and write constructive, actionable feedback for each.',
         inputSchema: z.object({
           comments: z
             .array(
@@ -408,7 +560,9 @@ export async function POST(req: Request) {
                 regionKey: z
                   .string()
                   .describe(
-                    'The region_key of the block containing the text to comment on. Must match a key from the keyed document above.',
+                    editorEngine === 'structured'
+                      ? 'The stable node ID containing the text to comment on. Must match a node from the structured document above.'
+                      : 'The region_key of the block containing the text to comment on. Must match a key from the keyed document above.',
                   ),
                 selectedText: z
                   .string()
@@ -556,6 +710,51 @@ export async function POST(req: Request) {
         if (rows.length) {
           const { error } = await admin.from('ai_chat_messages').insert(rows)
           if (error) console.error('[chat] persist failed:', error)
+        }
+
+        if (editorEngine === 'structured') {
+          for (const message of fresh) {
+            if (message.role !== 'assistant' || !Array.isArray(message.parts)) {
+              continue
+            }
+            for (const rawPart of message.parts) {
+              const part = rawPart as {
+                type?: string
+                toolCallId?: string
+                input?: {
+                  commands?: StructuredCommand[]
+                  explanation?: string
+                }
+              }
+              if (
+                part.type !== 'tool-proposeStructuredCommands' ||
+                !part.toolCallId ||
+                !part.input?.commands?.length
+              ) {
+                continue
+              }
+              try {
+                await persistStructuredProposal({
+                  admin,
+                  documentId,
+                  toolCallId: part.toolCallId,
+                  commands: part.input.commands,
+                  explanation:
+                    part.input.explanation || 'Structured document update',
+                  model,
+                  promptReference: finalMessages
+                    .filter((candidate) => candidate.role === 'user')
+                    .at(-1)?.id,
+                  createdBy: userId,
+                })
+              } catch (error) {
+                console.error(
+                  '[chat] structured proposal persistence failed:',
+                  error,
+                )
+              }
+            }
+          }
         }
       } catch (e) {
         console.error('[chat] onFinish persistence threw:', e)

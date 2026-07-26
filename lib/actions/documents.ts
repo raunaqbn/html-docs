@@ -21,7 +21,10 @@ import {
   type MutationEffects,
 } from '@html-docs/editor/mutations'
 import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
-import type { CanvasStyle } from '@/lib/canvas-style'
+import {
+  blankDocumentEditorEngine,
+  type CanvasStyle,
+} from '@/lib/canvas-style'
 import type { Document, EditableRegion, DocumentWithRegions, GenerateAppendixFile, GenerateAiOptions, RefineQuestion, SharedDocument } from '@/lib/types'
 import {
   BEAUTIFY_TEMPLATES,
@@ -48,6 +51,13 @@ import {
 import { extractPdf, type ExtractedImage, type ExtractedPage } from '@/lib/pdf/extract'
 import { extractPptx } from '@/lib/pptx/extract'
 import { visionPdfPipeline } from '@/lib/pdf/pipeline'
+import {
+  canCreateStructuredBlankDocument,
+  createInitialStructuredProjection,
+  getStructuredProjection,
+  refreshStructuredProjection,
+} from '@/lib/structured-documents'
+import { structuredDocumentToMarkdown } from '@html-docs/editor/structured/serializer'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -1885,11 +1895,11 @@ export async function importDocument(
 }
 
 /**
- * Create a blank, Notion-style document.
+ * Create a blank document using the selected editing experience.
  *
- * Skips the import-pipeline (no precompile, no parseHtml) since the shell
- * we generate is already in canonical form. Inserts one empty <p> region
- * the user can immediately type into.
+ * Notion style deliberately stays on the original shell-and-regions engine.
+ * Docs style uses the structured Tiptap/Yjs engine when its creation flag is
+ * enabled, with the previous regions-based Docs canvas as a safe fallback.
  *
  * is_blank=true is the renderer-routing signal — DocumentViewer uses it
  * to default-route blank docs into ShadowDomViewer (where BlockControls
@@ -1913,12 +1923,62 @@ export async function createBlankDocument(
     throw new Error('Must be signed in to create a blank document')
   }
 
+  const editorEngine = blankDocumentEditorEngine(
+    canvasStyle,
+    canCreateStructuredBlankDocument(user.id),
+  )
+  const useStructuredEngine = editorEngine === 'structured'
+  const title = customTitle?.trim() || 'Untitled'
+
+  if (useStructuredEngine) {
+    const { data: document, error: docError } = await supabase
+      .from('documents')
+      .insert({
+        owner_id: user.id,
+        title,
+        html_content: '',
+        visibility: 'private',
+        is_blank: true,
+        editor_engine: 'structured',
+        source: 'blank',
+        ...(folderId ? { folder_id: folderId } : {}),
+        ...(workspaceId ? { workspace_id: workspaceId } : {}),
+      })
+      .select()
+      .single()
+
+    if (docError || !document) {
+      console.error('[structured] blank document insert error:', docError)
+      throw docError ?? new Error('Failed to create structured blank document')
+    }
+
+    const admin = createAdminClient()
+    try {
+      await createInitialStructuredProjection({
+        documentId: document.id,
+        title,
+        admin,
+        theme:
+          canvasStyle === 'gdoc'
+            ? { pageBackground: '#f8f9fa', contentWidth: 816 }
+            : undefined,
+      })
+    } catch (projectionError) {
+      await admin.from('documents').delete().eq('id', document.id)
+      console.error('[structured] initial projection error:', projectionError)
+      throw projectionError
+    }
+
+    console.log(`[structured] createBlankDocument → doc ${document.id}`)
+    return { ...document, editor_engine: 'structured' } as Document
+  }
+
   const regionKey = newRegionKey()
   // Wrap in <article data-blank-doc> so the viewer can detect blank-doc
   // shells visually (debug only — the authoritative signal is is_blank).
-  // The canvas flavor lives ONLY in this attribute (no DB column):
-  // data-canvas="gdoc" switches on the Google-Docs override layer in the
-  // combined blank-doc stylesheet; absence means Notion style.
+  // This is the legacy regions path. data-canvas="gdoc" is retained as the
+  // fallback when structured creation is disabled; normal Notion creation
+  // intentionally reaches this path without the attribute.
   // Single empty <p> region with the placeholder is what gets persisted;
   // when the user types, updateRegion() fills it in.
   const canvasAttr = canvasStyle === 'gdoc' ? ' data-canvas="gdoc"' : ''
@@ -1926,8 +1986,6 @@ export async function createBlankDocument(
     `<article data-blank-doc="true"${canvasAttr}>` +
     `<p data-editable-region="${regionKey}">{{${regionKey}}}</p>` +
     `</article>`
-
-  const title = customTitle?.trim() || 'Untitled'
 
   const { data: document, error: docError } = await supabase
     .from('documents')
@@ -1937,6 +1995,7 @@ export async function createBlankDocument(
       html_content: shellHtml,
       visibility: 'private',
       is_blank: true,
+      editor_engine: 'regions',
       source: 'blank',
       ...(folderId ? { folder_id: folderId } : {}),
       ...(workspaceId ? { workspace_id: workspaceId } : {}),
@@ -2724,6 +2783,7 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
   }
 
   if (
+    document.editor_engine !== 'structured' &&
     typeof document.html_content === 'string' &&
     TAILWIND_CDN_PROBE.test(document.html_content)
   ) {
@@ -2755,10 +2815,15 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
   // pattern works as-is once the sanitizer passes the CDN src through.
 
   let regions: EditableRegion[] = []
-  try {
-    regions = await fetchAllRegions<EditableRegion>(supabase, id, '*')
-  } catch (regionsError) {
-    console.error('[v0] Get regions error:', regionsError)
+  let structuredProjection = null
+  if (document.editor_engine === 'structured') {
+    structuredProjection = await getStructuredProjection(id)
+  } else {
+    try {
+      regions = await fetchAllRegions<EditableRegion>(supabase, id, '*')
+    } catch (regionsError) {
+      console.error('[v0] Get regions error:', regionsError)
+    }
   }
 
   console.log(
@@ -2770,6 +2835,7 @@ export async function getDocument(id: string): Promise<DocumentWithRegions | nul
   return {
     ...document,
     regions,
+    structured_projection: structuredProjection,
   } as DocumentWithRegions
 }
 
@@ -2802,12 +2868,21 @@ export async function getDocumentCached(id: string): Promise<DocumentWithRegions
       if (docError || !document) return null
 
       let regions: EditableRegion[] = []
-      try {
-        regions = await fetchAllRegions<EditableRegion>(admin, id, '*')
-      } catch (regionsError) {
-        console.error('[v0] getDocumentCached regions error:', regionsError)
+      let structuredProjection = null
+      if (document.editor_engine === 'structured') {
+        structuredProjection = await getStructuredProjection(id, admin)
+      } else {
+        try {
+          regions = await fetchAllRegions<EditableRegion>(admin, id, '*')
+        } catch (regionsError) {
+          console.error('[v0] getDocumentCached regions error:', regionsError)
+        }
       }
-      return { ...document, regions } as DocumentWithRegions
+      return {
+        ...document,
+        regions,
+        structured_projection: structuredProjection,
+      } as DocumentWithRegions
     },
     [`doc-by-id`, id],
     { revalidate: 60, tags: [docCacheTag(id)] },
@@ -3154,12 +3229,20 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
 
   const { data: document, error: docError } = await client
     .from('documents')
-    .select('html_content, type')
+    .select('html_content, type, editor_engine')
     .eq('id', documentId)
     .single()
 
   if (docError || !document) {
     return ''
+  }
+
+  if (document.editor_engine === 'structured') {
+    const projection = await refreshStructuredProjection(documentId, {
+      admin: client,
+      requireCurrent: true,
+    })
+    return projection?.compiled_html || ''
   }
 
   // For PDF documents, return the extracted text from the pdf-text region
@@ -3193,6 +3276,144 @@ export async function getRenderedHtml(documentId: string): Promise<string> {
 
   const fullHtml = reconstructHtml(document.html_content, regionMap)
   return injectMermaidCdnIfNeeded(wrapBlankDocStylesIfNeeded(fullHtml))
+}
+
+/**
+ * Deterministic Markdown export for structured documents. Region documents
+ * return null so existing callers can keep using the legacy DOM converter.
+ */
+export async function getRenderedStructuredMarkdown(
+  documentId: string,
+): Promise<string | null> {
+  const admin = createAdminClient()
+  const { data: document } = await admin
+    .from('documents')
+    .select('title, editor_engine')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (!document || document.editor_engine !== 'structured') return null
+
+  const projection = await refreshStructuredProjection(documentId, {
+    admin,
+    requireCurrent: true,
+  })
+  if (!projection) return null
+  const body = structuredDocumentToMarkdown(projection.content).trim()
+  const title = String(document.title || 'Untitled').trim() || 'Untitled'
+  if (/^#\s/.test(body)) return `${body}\n`
+  return body ? `# ${title}\n\n${body}\n` : `# ${title}\n`
+}
+
+/**
+ * Semantic, keyed context for Docsmith. Walking the structured tree avoids
+ * the duplicate parent/child text produced by querying every data-node-id in
+ * compiled HTML, while preserving hierarchy and every valid command target.
+ */
+export async function getStructuredDocumentForChat(
+  documentId: string,
+): Promise<string | null> {
+  const admin = createAdminClient()
+  const { data: document } = await admin
+    .from('documents')
+    .select('title, editor_engine')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (!document || document.editor_engine !== 'structured') return null
+
+  const projection = await refreshStructuredProjection(documentId, {
+    admin,
+    requireCurrent: true,
+  })
+  if (!projection) return null
+
+  const maxChars = 120_000
+  const maxNodeText = 1_200
+  const lines = [`TITLE: ${document.title || 'Untitled'}`, '']
+  let used = lines.join('\n').length
+  let truncated = false
+  const containerTypes = new Set([
+    'doc',
+    'bulletList',
+    'orderedList',
+    'listItem',
+    'blockquote',
+    'callout',
+    'table',
+    'tableRow',
+    'tableCell',
+    'tableHeader',
+  ])
+
+  const textOf = (
+    node: typeof projection.content,
+  ): string => {
+    if (node.type === 'text') return node.text || ''
+    return (node.content || []).map(textOf).join('')
+  }
+
+  const walk = (
+    node: typeof projection.content,
+    depth: number,
+  ) => {
+    if (truncated) return
+    if (node.type !== 'doc' && node.type !== 'text') {
+      const id =
+        typeof node.attrs?.id === 'string' ? node.attrs.id.trim() : ''
+      if (id) {
+        const attrs: string[] = []
+        if (node.type === 'heading' && node.attrs?.level) {
+          attrs.push(`level=${String(node.attrs.level)}`)
+        }
+        if (node.type === 'todo') {
+          attrs.push(`checked=${Boolean(node.attrs?.checked)}`)
+        }
+        if (node.type === 'callout' && node.attrs?.tone) {
+          attrs.push(`tone=${String(node.attrs.tone)}`)
+        }
+        for (const key of ['src', 'title'] as const) {
+          const value = node.attrs?.[key]
+          if (typeof value === 'string' && value.trim()) {
+            attrs.push(`${key}=${JSON.stringify(value.slice(0, 300))}`)
+          }
+        }
+        const typeLabel = attrs.length
+          ? `${node.type} ${attrs.join(' ')}`
+          : node.type || 'block'
+        const rawText = containerTypes.has(node.type || '')
+          ? ''
+          : textOf(node).replace(/\s+/g, ' ').trim()
+        const text =
+          rawText.length > maxNodeText
+            ? `${rawText.slice(0, maxNodeText)}…`
+            : rawText
+        const summary =
+          text ||
+          (node.content?.length
+            ? `children=${node.content.length}`
+            : '(atomic block)')
+        const line = `${'  '.repeat(Math.max(0, depth - 1))}[${typeLabel} node:${id}] ${summary}`
+        if (used + line.length + 1 > maxChars) {
+          truncated = true
+          return
+        }
+        lines.push(line)
+        used += line.length + 1
+      }
+    }
+    for (const child of node.content || []) {
+      walk(child, node.type === 'doc' ? depth : depth + 1)
+      if (truncated) break
+    }
+  }
+
+  walk(projection.content, 0)
+  if (truncated) {
+    lines.push(
+      '',
+      '…[document truncated; focus on a named section for narrower context]',
+    )
+  }
+  return lines.join('\n')
 }
 
 /**
@@ -3655,13 +3876,20 @@ export async function previewBeautify(
     const admin = createAdminClient()
     const { data: doc, error: docError } = await admin
       .from('documents')
-      .select('title, html_content, is_blank, owner_id')
+      .select('title, html_content, is_blank, owner_id, editor_engine')
       .eq('id', documentId)
       .single()
     if (docError || !doc) return { ok: false, error: 'Document not found.' }
 
     if (!(await canBeautifyDocument(admin, documentId, doc.owner_id, user))) {
       return { ok: false, error: 'No edit access.' }
+    }
+    if (doc.editor_engine === 'structured') {
+      return {
+        ok: false,
+        error:
+          'Structured documents are beautified through Docsmith semantic proposals, not whole-page HTML replacement.',
+      }
     }
 
     let regions: Array<Pick<EditableRegion, 'region_key' | 'content'>> = []
@@ -3739,6 +3967,13 @@ export async function beautifyDocument(
 
     if (!(await canBeautifyDocument(admin, documentId, document.owner_id, user))) {
       return { ok: false, error: 'You do not have edit access to this document.' }
+    }
+    if (document.editor_engine === 'structured') {
+      return {
+        ok: false,
+        error:
+          'Structured documents are beautified through Docsmith semantic proposals, not whole-page HTML replacement.',
+      }
     }
 
     // Credit gate only when this call runs the model. Applying a
@@ -4589,13 +4824,20 @@ export async function splitRegion(
   regionKey: string,
   headHtml: string,
   tailHtml: string,
+  indentLevel?: number,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const result = applyStructuralOp(html, { kind: 'split', regionKey, headHtml, tailHtml })
+    const result = applyStructuralOp(html, {
+      kind: 'split',
+      regionKey,
+      headHtml,
+      tailHtml,
+      indentLevel,
+    })
     if (!result.ok) return result
 
     await persistMutationEffects(admin, documentId, result)
@@ -4630,6 +4872,7 @@ export async function commitSplitRegion(
   newKey: string,
   headHtml: string,
   tailHtml: string,
+  indentLevel?: number,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -4644,6 +4887,7 @@ export async function commitSplitRegion(
       headHtml,
       tailHtml,
       newKey,
+      indentLevel,
     })
     if (!result.ok) return result
 

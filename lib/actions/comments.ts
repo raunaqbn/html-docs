@@ -99,6 +99,7 @@ export async function createComment(
   parentId?: string,
   selectedText?: string,
   anchorOffset?: number,
+  structuredRange?: { from: number; to: number },
 ): Promise<CreateCommentResult> {
   const supabase = await createClient()
   const {
@@ -130,6 +131,23 @@ export async function createComment(
   }
   if (typeof anchorOffset === 'number') {
     insertRow.anchor_offset = anchorOffset
+  }
+
+  const admin = createAdminClient()
+  const { data: document } = await admin
+    .from('documents')
+    .select('editor_engine')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (document?.editor_engine === 'structured') {
+    insertRow.structured_node_id = regionKey
+    insertRow.structured_anchor = {
+      nodeId: regionKey,
+      selectedText: selectedText || null,
+      from: structuredRange?.from,
+      to: structuredRange?.to,
+      detached: false,
+    }
   }
 
   let { data: newComment, error } = await supabase

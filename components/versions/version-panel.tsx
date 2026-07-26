@@ -347,7 +347,11 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
                 <div className="text-xs text-muted-foreground">
                   <span>By {version.created_by_name}</span>
                   <span className="mx-1.5">·</span>
-                  <span>{version.snapshot.regions.length} regions</span>
+                  <span>
+                    {version.snapshot.editor_engine === 'structured'
+                      ? `${version.snapshot.content.content?.length ?? 0} blocks`
+                      : `${version.snapshot.regions.length} regions`}
+                  </span>
                 </div>
               </div>
             ))

@@ -1,0 +1,301 @@
+{
+  "audit": {
+    "title": "HTML Docs Product Coherence Audit",
+    "captured_at": "2026-07-25T00:00:00-07:00",
+    "updated_at": "2026-07-25T00:00:00-07:00",
+    "repository": "/Users/raunaqnaidu/projects/html-docs",
+    "git_commit": "192706b6fd802dfd6dac35599e8e6cee9a01d472",
+    "git_branch": "codex/html-courses-video-studio",
+    "note": "The source snapshot was inspected in a dirty worktree. Existing user changes were preserved. Each cited first-party file is pinned by its working-tree SHA-256 below."
+  },
+  "first_party_sources": [
+    {
+      "id": "R01",
+      "path": "package.json",
+      "sha256": "eb05f5b5fc45eb75497bee44ebfe3761229306e5b6d694de992bce507e486043",
+      "use": "Workspace scripts, packages, and product surface inventory"
+    },
+    {
+      "id": "R02",
+      "path": "components/landing-page.tsx",
+      "sha256": "42dedd82da84e78e5c4d509767bb847c0198702e578e68a932bd8d45dee2efca",
+      "locators": ["365", "636", "708"],
+      "use": "Homepage positioning, source-to-understanding narrative, agent story"
+    },
+    {
+      "id": "R03",
+      "path": "components/create/create-content.tsx",
+      "sha256": "80f1a4562c0ee531865e129c2eb1f2841764ea91669b68f48b5ce37a85a60f82",
+      "locator": "524",
+      "use": "Create route information architecture and agent-first documentation"
+    },
+    {
+      "id": "R04",
+      "path": "components/convert/convert-page.tsx",
+      "sha256": "516267dc289eb8b13105d9cbfc82f929048c90e0239d07e01b57bf6c081aa2c0",
+      "use": "Import, transformation, template, and output model"
+    },
+    {
+      "id": "R05",
+      "path": "components/document-viewer.tsx",
+      "sha256": "743778b3fd2755f129942ac1a3bcc15756e01333972fd6baaaab36433b900c9d",
+      "use": "Editor command surface, panels, sharing, publishing, export, and presentation"
+    },
+    {
+      "id": "R06",
+      "path": "components/comments/comment-panel.tsx",
+      "sha256": "ee9a6a05365d7329c8a995b057d1317c63be534d05065628e51922076c32ce59",
+      "locators": ["150-205", "276-326", "731"],
+      "use": "Guest-visible comment, resolution, edit/delete, and Docsmith controls"
+    },
+    {
+      "id": "R07",
+      "path": "components/pricing/pricing-content.tsx",
+      "sha256": "19a932db6154597638b812f27261868019a2f485ce3c29bb053fb5645ffe5b70",
+      "use": "Current packaging around pages, storage, domains, analytics, and AI credits"
+    },
+    {
+      "id": "R08",
+      "path": "app/artifacts/page.tsx",
+      "sha256": "3223213a3bec7413568f145371883f146457ec69a5daefbd755d670d52971f84",
+      "locator": "271",
+      "use": "Public artifact feed, taxonomy, and publishing flow"
+    },
+    {
+      "id": "R09",
+      "path": "app/agents/page.tsx",
+      "sha256": "1817ba693e6a0fed074536e22c6b9bf77f20574837809c32602468e494293933",
+      "locator": "17",
+      "use": "Agent workflow, source grounding, video/course, and installation positioning"
+    },
+    {
+      "id": "R10",
+      "path": "app/slides/page.tsx",
+      "sha256": "be5693e3782c92699d455e5bbff0ae6aac4e1ba13d82078b48a6d1b9738bb72a",
+      "use": "Standalone slides surface and overlap with conversion"
+    },
+    {
+      "id": "R11",
+      "path": "lib/actions/comments.ts",
+      "sha256": "652ea6170e1dddc644a4aa8c4bcec999b93e71ef49ca3493711ad48686372e43",
+      "locator": "240-272",
+      "use": "Comment resolution authorization path"
+    },
+    {
+      "id": "R12",
+      "path": "lib/actions/comment-ai.ts",
+      "sha256": "e64d0468d0a1e476d35007553d11b77b1d95e0d2febd6c8cf660a930c2d35d01",
+      "locator": "44-90",
+      "use": "Anonymous Docsmith policy, credit gating, and admin writes"
+    },
+    {
+      "id": "R13",
+      "path": "lib/html-parser.ts",
+      "sha256": "aaca72399c90464a0f588d3ef0f88bc9dfb1d4039dc63fcc9d40c40f74d1c90e",
+      "use": "Region-based parsing and shell construction"
+    },
+    {
+      "id": "R14",
+      "path": "packages/editor/src/parser/html-parser.ts",
+      "sha256": "939114b36d4fd1adf24e8efad943bc2144d2dc29eb5a860354f4297647cb01c4",
+      "use": "Shared editor parser, trusted script policy, and region semantics"
+    },
+    {
+      "id": "R15",
+      "path": "next.config.mjs",
+      "sha256": "b77b76e0fe9df6f393679e633eeec6536b657b74b97a9b2387f260111316f0f8",
+      "locators": ["4", "14"],
+      "use": "Build error suppression and invalid Next.js configuration"
+    },
+    {
+      "id": "R16",
+      "path": "AGENTS.md",
+      "sha256": "916f90610702b63a84972cfbc8a30d647d15041037428a8d0e9e4ad1ad800ba9",
+      "use": "Repository architecture, collaboration backend, pagination, and current RLS posture"
+    }
+  ],
+  "runtime_observations": [
+    {
+      "id": "U01",
+      "surface": "http://127.0.0.1:3001/",
+      "viewport": "desktop and 390x844",
+      "observation": "Strong editorial hero and coherent visual system; navigation exposes only Create, Convert, and Sign in while the page introduces documents, videos, courses, agent skill, publishing, pricing, and desktop."
+    },
+    {
+      "id": "U02",
+      "surface": "http://127.0.0.1:3001/create",
+      "observation": "The Create route is a long product manual, beginning with an agent workflow. The actual human creation paths appear much later and require sign-up."
+    },
+    {
+      "id": "U03",
+      "surface": "http://127.0.0.1:3001/convert and /slides",
+      "observation": "Both surfaces accept source material and generate HTML/document-like outputs, creating overlapping entry points and mental models."
+    },
+    {
+      "id": "U04",
+      "surface": "http://127.0.0.1:3001/artifacts",
+      "observation": "The public feed contains duplicated tag variants, unescaped entity text in a headline, weak content extraction, and mixed editorial quality."
+    },
+    {
+      "id": "U05",
+      "surface": "http://127.0.0.1:3001/agents and /pricing",
+      "observation": "The agent page presents a source-to-document/video/course workflow, while pricing presents a command-line HTML hosting product. The promises and packaging do not match."
+    },
+    {
+      "id": "U06",
+      "surface": "Local public document and production public demo",
+      "observation": "The current local development branch rendered an empty document canvas for the public demo while production rendered the artifact. In production, simultaneous outline and comments panels compressed the document enough to break responsive artifact layout."
+    },
+    {
+      "id": "U07",
+      "surface": "Production public demo comments",
+      "observation": "A guest can see controls for Docsmith answers, resolve/unresolve, edit, and delete. The panel contains low-signal test/anonymous content and repetitive AI replies."
+    }
+  ],
+  "validation_evidence": [
+    {
+      "id": "T01",
+      "command": "pnpm exec tsc --noEmit",
+      "result": "failed",
+      "detail": "52 TypeScript errors across 27 first-party files."
+    },
+    {
+      "id": "T02",
+      "command": "pnpm lint",
+      "result": "failed",
+      "detail": "Lint traverses generated and ignored worktrees. A first-party scoped run reported 93 errors and 37 warnings across 56 files."
+    },
+    {
+      "id": "T03",
+      "command": "pnpm --filter @html-docs/editor test",
+      "result": "passed",
+      "detail": "26 of 26 tests passed."
+    },
+    {
+      "id": "T04",
+      "command": "pnpm --filter @html-docs/html-video test",
+      "result": "passed",
+      "detail": "17 of 17 tests passed."
+    },
+    {
+      "id": "T05",
+      "command": "pnpm build",
+      "result": "passed_with_validation_skipped",
+      "detail": "Production compilation succeeded, but next.config.mjs skips TypeScript build errors. The build warned about an invalid serverActions key and broad NFT tracing from PDF generation."
+    }
+  ],
+  "external_sources": [
+    {
+      "id": "M01",
+      "publisher": "Anthropic",
+      "title": "Publish and share artifacts",
+      "url": "https://support.claude.com/en/articles/9547008-publish-and-share-artifacts",
+      "retrieved": "2026-07-25",
+      "use": "Public links, organization sharing, embeds, customization, and artifact distribution"
+    },
+    {
+      "id": "M02",
+      "publisher": "Anthropic",
+      "title": "What are artifacts and how do I use them?",
+      "url": "https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them",
+      "retrieved": "2026-07-25",
+      "use": "Interactive artifact creation and Claude Code publishing"
+    },
+    {
+      "id": "M03",
+      "publisher": "OpenAI",
+      "title": "What is the canvas feature in ChatGPT and how do I use it?",
+      "url": "https://help.openai.com/en/articles/9930697-what-is-the-canvas-feature-in-chatgpt-and-how-do-i-use-it",
+      "retrieved": "2026-07-25",
+      "use": "Collaborative authoring, sharing, rendering, and export baseline"
+    },
+    {
+      "id": "M04",
+      "publisher": "Notion",
+      "title": "Notion Agent",
+      "url": "https://www.notion.com/help/notion-agent",
+      "retrieved": "2026-07-25",
+      "use": "Workspace-aware agent actions, search, comments, and version context"
+    },
+    {
+      "id": "M05",
+      "publisher": "Notion",
+      "title": "Find answers and generate reports with Enterprise Search",
+      "url": "https://www.notion.com/help/guides/find-answers-and-generate-reports-with-enterprise-search",
+      "retrieved": "2026-07-25",
+      "use": "Connected-source synthesis and citation expectations"
+    },
+    {
+      "id": "M06",
+      "publisher": "Gamma",
+      "title": "Create a new presentation, document, or webpage",
+      "url": "https://help.gamma.app/en/articles/7838093-how-do-i-create-a-new-presentation-document-or-webpage-in-gamma",
+      "retrieved": "2026-07-25",
+      "use": "Unified generate, paste, and import creation model"
+    },
+    {
+      "id": "M07",
+      "publisher": "Gamma",
+      "title": "Gamma",
+      "url": "https://gamma.app/",
+      "retrieved": "2026-07-25",
+      "use": "Polished multi-format creation, collaboration, analytics, and export"
+    },
+    {
+      "id": "M08",
+      "publisher": "Google",
+      "title": "NotebookLM Video Overviews and Studio upgrades",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/notebooklm-video-overviews-studio-upgrades/",
+      "retrieved": "2026-07-25",
+      "use": "Source-grounded learning outputs and format generation"
+    },
+    {
+      "id": "M09",
+      "publisher": "Google",
+      "title": "Generate cinematic Video Overviews in NotebookLM",
+      "url": "https://blog.google/innovation-and-ai/products/notebooklm/generate-your-own-cinematic-video-overviews-in-notebooklm/",
+      "retrieved": "2026-07-25",
+      "use": "Commoditization of source-to-video workflows"
+    },
+    {
+      "id": "M10",
+      "publisher": "Google Developers Blog",
+      "title": "Introducing Opal",
+      "url": "https://developers.googleblog.com/en/introducing-opal/",
+      "retrieved": "2026-07-25",
+      "use": "Natural-language mini-app creation and sharing"
+    },
+    {
+      "id": "M11",
+      "publisher": "Paper",
+      "title": "Paper Roadmap",
+      "url": "https://paper.design/roadmap",
+      "retrieved": "2026-07-25",
+      "use": "Code-component, Tailwind, token, MCP, live-data, AI-canvas, sharing, and professional design-tool direction"
+    },
+    {
+      "id": "M12",
+      "publisher": "Paper",
+      "title": "Paper — design, share, ship",
+      "url": "https://paper.design/",
+      "retrieved": "2026-07-25",
+      "use": "Connected-canvas positioning, agent/repository integration, and HTML/CSS production loop"
+    },
+    {
+      "id": "M13",
+      "publisher": "Paper",
+      "title": "Paper MCP Server",
+      "url": "https://paper.design/docs/mcp",
+      "retrieved": "2026-07-25",
+      "use": "Agent read/write access, DOM-native operations, live data, and design-to-code workflows"
+    },
+    {
+      "id": "M14",
+      "publisher": "Paper",
+      "title": "A real space to design in the age of agents",
+      "url": "https://paper.design/blog/a-real-space-to-design-in-the-age-of-agents",
+      "retrieved": "2026-07-25",
+      "use": "Paper's thesis about spatial reasoning, human judgment, web standards, and bidirectional code/design collaboration"
+    }
+  ]
+}

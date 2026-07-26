@@ -428,6 +428,65 @@ test('indent: li indents up to the cap, then no-ops; out removes the attr at 0',
   assert.ok(out.newHtml.includes('data-indent="2"'))
 })
 
+test('split: indented list items inherit their indent level', () => {
+  const html =
+    '<html><body><ul><li data-editable-region="region-cccc3333" data-indent="2">{{region-cccc3333}}</li></ul></body></html>'
+  const r = expectOk(
+    applyStructuralOp(html, {
+      kind: 'split',
+      regionKey: 'region-cccc3333',
+      headHtml: 'parent',
+      tailHtml: 'child',
+      newKey: 'region-dddd4444',
+    }),
+  )
+  assert.match(
+    r.newHtml,
+    /data-editable-region="region-dddd4444" data-indent="2"/,
+  )
+})
+
+test('split: live indent overrides a stale shell during an immediate Enter', () => {
+  const html =
+    '<html><body><ul><li data-editable-region="region-cccc3333">{{region-cccc3333}}</li></ul></body></html>'
+  const r = expectOk(
+    applyStructuralOp(html, {
+      kind: 'split',
+      regionKey: 'region-cccc3333',
+      headHtml: 'parent',
+      tailHtml: 'child',
+      newKey: 'region-dddd4444',
+      indentLevel: 2,
+    }),
+  )
+  assert.match(
+    r.newHtml,
+    /data-editable-region="region-cccc3333" data-indent="2"/,
+  )
+  assert.match(
+    r.newHtml,
+    /data-editable-region="region-dddd4444" data-indent="2"/,
+  )
+})
+
+test('split: indented todo items inherit their indent level', () => {
+  const html =
+    '<html><body><div class="todo" data-editable-region="region-cccc3333" data-indent="3">{{region-cccc3333}}</div></body></html>'
+  const r = expectOk(
+    applyStructuralOp(html, {
+      kind: 'split',
+      regionKey: 'region-cccc3333',
+      headHtml: '<input type="checkbox"><span>parent</span>',
+      tailHtml: 'child',
+      newKey: 'region-dddd4444',
+    }),
+  )
+  assert.match(
+    r.newHtml,
+    /data-editable-region="region-dddd4444" class="todo" data-indent="3"/,
+  )
+})
+
 test('indent: non-indentable tag no-ops with ok', () => {
   const r = expectOk(applyStructuralOp(SHELL, { kind: 'indent', regionKey: 'region-bbbb2222', direction: 'in' }))
   assert.equal(r.shellChanged, false)

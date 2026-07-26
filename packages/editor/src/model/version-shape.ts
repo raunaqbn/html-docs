@@ -1,3 +1,6 @@
+import type { JSONContent } from '@tiptap/core'
+import type { StructuredDocumentTheme } from '../structured/types'
+
 /**
  * Version shape + snapshot helpers shared between the session-gated
  * version actions (lib/actions/versions.ts) and the API-path version ops
@@ -15,17 +18,37 @@ export const REGIONS_INSERT_BATCH = 500
  */
 export const MAX_AUTO_VERSIONS = 30
 
+export type RegionsVersionSnapshot = {
+  editor_engine?: 'regions'
+  title: string
+  html_content: string
+  regions: Array<{ region_key: string; content: string }>
+}
+
+export type StructuredVersionSnapshot = {
+  editor_engine: 'structured'
+  title: string
+  // Retained in both variants so older desktop/read-only consumers can
+  // display a compiled fallback without understanding ProseMirror.
+  html_content: string
+  regions: []
+  schema_version: number
+  content: JSONContent
+  theme: StructuredDocumentTheme
+}
+
+export type VersionSnapshot =
+  | RegionsVersionSnapshot
+  | StructuredVersionSnapshot
+
 export interface DocumentVersion {
   id: string
   document_id: string
   version_number: number
+  editor_engine?: 'regions' | 'structured'
   /** User-given name. Null = auto-captured (UI shows a timestamp label). */
   name: string | null
-  snapshot: {
-    title: string
-    html_content: string
-    regions: Array<{ region_key: string; content: string }>
-  }
+  snapshot: VersionSnapshot
   created_by: string | null
   created_by_name: string
   created_at: string
@@ -35,8 +58,6 @@ export interface DocumentVersion {
   agent_name: string | null
 }
 
-export type VersionSnapshot = DocumentVersion['snapshot']
-
 /** Minimal Supabase-client shape these helpers need. */
 export type SupabaseLike = { from: (table: string) => any }
 
@@ -45,6 +66,17 @@ export type SupabaseLike = { from: (table: string) => any }
  * skip an auto-capture that wouldn't record any actual change.
  */
 export function snapshotsEqual(a: VersionSnapshot, b: VersionSnapshot): boolean {
+  if (a.editor_engine === 'structured' || b.editor_engine === 'structured') {
+    if (a.editor_engine !== 'structured' || b.editor_engine !== 'structured') {
+      return false
+    }
+    return (
+      a.title === b.title &&
+      a.schema_version === b.schema_version &&
+      JSON.stringify(a.content) === JSON.stringify(b.content) &&
+      JSON.stringify(a.theme) === JSON.stringify(b.theme)
+    )
+  }
   if (a.title !== b.title || a.html_content !== b.html_content) return false
   if (a.regions.length !== b.regions.length) return false
   const norm = (regions: VersionSnapshot['regions']) =>

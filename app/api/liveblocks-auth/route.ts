@@ -1,6 +1,9 @@
 import { Liveblocks } from "@liveblocks/node"
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { isAdmin } from "@/lib/auth/admin"
+import { resolveDocumentRealtimeAccess } from "@/lib/access/document-access"
 
 // Stable color palette. Each user always gets the same color (derived from
 // their id) so the presence avatar doesn't flicker between sessions.
@@ -44,9 +47,20 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // Resolve the actual signed-in user from the Supabase auth cookie. If
-  // they're not signed in, fall back to a per-session anonymous identity
-  // (the app supports anonymous viewers and commenters).
+  const input = (await request.json().catch(() => null)) as {
+    room?: unknown
+    token?: unknown
+  } | null
+  const room = typeof input?.room === 'string' ? input.room : ''
+  const match = /^document-([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(
+    room,
+  )
+  if (!match) {
+    return NextResponse.json({ error: 'Invalid Liveblocks room.' }, { status: 400 })
+  }
+  const documentId = match[1]
+
+  // Resolve the signed-in user from the Supabase auth cookie.
   const supabase = await createClient()
   const {
     data: { user },
@@ -54,6 +68,7 @@ export async function POST(request: NextRequest) {
 
   let userId: string
   let userInfo: { name: string; email: string; color: string }
+  let anonymousSessionId: string | null = null
 
   if (user) {
     const meta = user.user_metadata as Record<string, unknown> | undefined
@@ -70,8 +85,14 @@ export async function POST(request: NextRequest) {
       color: colorFor(user.id),
     }
   } else {
-    // Anonymous viewer — fresh per request. Color stable to the random id.
-    const anonId = `anon-${Math.random().toString(36).substring(2, 9)}`
+    // Keep anonymous presence stable across token refreshes without treating
+    // the guest as an authenticated editor.
+    const existing = request.cookies.get('html-docs-liveblocks-guest')?.value
+    const anonId =
+      existing && /^anon-[a-z0-9-]{6,80}$/i.test(existing)
+        ? existing
+        : `anon-${crypto.randomUUID()}`
+    anonymousSessionId = existing ? null : anonId
     userId = anonId
     userInfo = {
       name: `Guest ${anonId.slice(-4)}`,
@@ -80,16 +101,54 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Get the room from the request body
-  const { room } = await request.json()
+  let credential =
+    typeof input?.token === 'string' && input.token.trim()
+      ? input.token.trim()
+      : null
+  if (!credential) {
+    const referer = request.headers.get('referer')
+    try {
+      if (referer) {
+        const url = new URL(referer)
+        credential = url.searchParams.get('token')
+        const shortLink = /^\/s\/([^/]+)$/.exec(url.pathname)
+        if (!credential && shortLink) credential = shortLink[1]
+      }
+    } catch {
+      // A malformed/missing referrer simply provides no link credential.
+    }
+  }
 
-  // Create a session for the user
+  const access = await resolveDocumentRealtimeAccess(
+    createAdminClient(),
+    documentId,
+    {
+      userId: user?.id,
+      email: user?.email,
+      isSystemAdmin: isAdmin(user),
+      shareCredential: credential,
+    },
+  )
+  if (!access.exists) {
+    return NextResponse.json({ error: 'Document not found.' }, { status: 404 })
+  }
+  if (!access.canView) {
+    return NextResponse.json({ error: 'Room access denied.' }, { status: 403 })
+  }
+
   const session = liveblocks.prepareSession(userId, { userInfo })
+  session.allow(room, access.canEdit ? session.FULL_ACCESS : session.READ_ACCESS)
 
-  // Give the user access to the room
-  session.allow(room, session.FULL_ACCESS)
-
-  // Authorize the user and return the result
   const { status, body } = await session.authorize()
-  return new NextResponse(body, { status })
+  const response = new NextResponse(body, { status })
+  if (anonymousSessionId) {
+    response.cookies.set('html-docs-liveblocks-guest', anonymousSessionId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 24 * 30,
+      path: '/',
+    })
+  }
+  return response
 }

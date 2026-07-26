@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '../components/structured/structured-document-editor.css';
 
 /* Shared editing engine lives in the workspace package — Tailwind must
    scan its sources for utility classes used by viewer/blocks components. */

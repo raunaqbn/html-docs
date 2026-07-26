@@ -5,6 +5,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 import { bustDocumentCache } from '@/lib/actions/documents'
 import { revalidatePath } from 'next/cache'
+import {
+  refreshStructuredProjection,
+  restoreStructuredContent,
+} from '@/lib/structured-documents'
 
 // Version shape + snapshot helpers live in a plain module so the
 // API-path version ops can share them without importing this
@@ -33,7 +37,7 @@ async function getVersionAccess(documentId: string) {
   const admin = createAdminClient()
   const { data: document, error } = await admin
     .from('documents')
-    .select('id, owner_id, title, html_content')
+    .select('id, owner_id, title, html_content, editor_engine')
     .eq('id', documentId)
     .single()
 
@@ -83,6 +87,7 @@ export async function getDocumentVersions(documentId: string): Promise<DocumentV
       version_number,
       name,
       snapshot,
+      editor_engine,
       created_by,
       created_at,
       author_type,
@@ -102,6 +107,7 @@ export async function getDocumentVersions(documentId: string): Promise<DocumentV
     version_number: number
     name: string | null
     snapshot: DocumentVersion['snapshot']
+    editor_engine: 'regions' | 'structured' | null
     created_by: string | null
     created_at: string
     author_type: 'human' | 'agent' | null
@@ -160,21 +166,44 @@ export async function createVersion(
   }
   const { admin, user, document } = access
 
-  let regions: Array<{ region_key: string; content: string }> = []
-  try {
-    regions = await fetchAllVersionRegions(admin, documentId)
-  } catch (error) {
-    console.error('[v0] Get regions for version error:', error)
-    return null
-  }
-
-  const snapshot: VersionSnapshot = {
-    title: document.title,
-    html_content: document.html_content,
-    regions: regions.map((r) => ({
-      region_key: r.region_key,
-      content: r.content,
-    })),
+  let snapshot: VersionSnapshot
+  if (document.editor_engine === 'structured') {
+    try {
+      const projection = await refreshStructuredProjection(documentId, {
+        admin,
+        requireCurrent: true,
+      })
+      if (!projection) return null
+      snapshot = {
+        editor_engine: 'structured',
+        title: document.title,
+        html_content: projection.compiled_html,
+        regions: [],
+        schema_version: projection.schema_version,
+        content: projection.content,
+        theme: projection.theme,
+      }
+    } catch (error) {
+      console.error('[structured] version projection refresh failed:', error)
+      return null
+    }
+  } else {
+    let regions: Array<{ region_key: string; content: string }> = []
+    try {
+      regions = await fetchAllVersionRegions(admin, documentId)
+    } catch (error) {
+      console.error('[v0] Get regions for version error:', error)
+      return null
+    }
+    snapshot = {
+      editor_engine: 'regions',
+      title: document.title,
+      html_content: document.html_content,
+      regions: regions.map((r) => ({
+        region_key: r.region_key,
+        content: r.content,
+      })),
+    }
   }
   const trimmedName = name?.trim() || null
 
@@ -248,6 +277,7 @@ export async function createVersion(
       version_number: nextVersion,
       name: trimmedName,
       snapshot,
+      editor_engine: document.editor_engine === 'structured' ? 'structured' : 'regions',
       created_by: user?.id || null,
     })
     .select()
@@ -319,7 +349,7 @@ export async function restoreVersion(documentId: string, versionId: string): Pro
   // Get the version snapshot
   const { data: version, error: versionError } = await admin
     .from('document_versions')
-    .select('snapshot')
+    .select('snapshot, editor_engine')
     .eq('id', versionId)
     .eq('document_id', documentId)
     .single()
@@ -330,6 +360,31 @@ export async function restoreVersion(documentId: string, versionId: string): Pro
   }
   
   const snapshot = version.snapshot as DocumentVersion['snapshot']
+
+  if (
+    version.editor_engine === 'structured' ||
+    snapshot.editor_engine === 'structured'
+  ) {
+    if (snapshot.editor_engine !== 'structured') {
+      console.error('[structured] version discriminator and snapshot disagree')
+      return false
+    }
+    try {
+      await restoreStructuredContent({
+        documentId,
+        content: snapshot.content,
+        theme: snapshot.theme,
+        title: snapshot.title,
+        admin,
+      })
+      revalidatePath(`/documents/${documentId}`)
+      await bustDocumentCache(documentId)
+      return true
+    } catch (error) {
+      console.error('[structured] restore version failed:', error)
+      return false
+    }
+  }
   
   // Update the document
   const { error: updateError } = await admin

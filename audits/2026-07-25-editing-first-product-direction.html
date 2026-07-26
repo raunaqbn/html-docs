@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Editing First — A Product Direction for HTML Docs</title>
+  <style>
+    :root {
+      --ink: #201a23;
+      --muted: #6d6470;
+      --plum: #3c183f;
+      --plum-2: #5b2860;
+      --paper: #f5f0e6;
+      --paper-2: #ebe3d5;
+      --white: #fffdf8;
+      --acid: #c9f64b;
+      --acid-dark: #496100;
+      --coral: #f06f55;
+      --blue: #78a7ff;
+      --line: rgba(32, 26, 35, 0.18);
+      --soft-line: rgba(32, 26, 35, 0.10);
+      --serif: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      --sans: "Avenir Next", Avenir, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --page: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(32, 26, 35, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(32, 26, 35, 0.024) 1px, transparent 1px),
+        var(--paper);
+      background-size: 28px 28px;
+      font-family: var(--serif);
+      font-size: 18px;
+      line-height: 1.62;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-color: var(--plum-2);
+      text-underline-offset: 0.18em;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover { color: var(--plum-2); }
+
+    code, .mono {
+      font-family: var(--mono);
+      font-size: 0.83em;
+      overflow-wrap: anywhere;
+    }
+
+    .masthead {
+      min-height: 92vh;
+      color: var(--white);
+      background:
+        radial-gradient(circle at 82% 18%, rgba(201, 246, 75, 0.13), transparent 28%),
+        var(--plum);
+      padding: 24px 24px 72px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .masthead::after {
+      content: "";
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      right: -255px;
+      bottom: -230px;
+      border: 1px solid rgba(255, 253, 248, 0.24);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 54px rgba(255, 253, 248, 0.035),
+        0 0 0 108px rgba(255, 253, 248, 0.025);
+    }
+
+    .topbar {
+      max-width: var(--page);
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      font-family: var(--sans);
+      font-size: 12px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: rgba(255, 253, 248, 0.72);
+    }
+
+    .wordmark {
+      color: var(--white);
+      font-weight: 700;
+    }
+
+    .hero {
+      max-width: var(--page);
+      margin: 12vh auto 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 30px;
+      font: 700 12px/1.2 var(--sans);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--acid);
+    }
+
+    .kicker::before {
+      content: "";
+      width: 38px;
+      height: 2px;
+      background: currentColor;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--sans);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+
+    h1 {
+      max-width: 920px;
+      margin: 0;
+      font-size: clamp(58px, 9vw, 126px);
+      font-weight: 650;
+    }
+
+    h1 em {
+      color: var(--acid);
+      font-family: var(--serif);
+      font-weight: 400;
+    }
+
+    .dek {
+      max-width: 760px;
+      margin: 34px 0 0;
+      color: rgba(255, 253, 248, 0.82);
+      font-size: clamp(22px, 3vw, 31px);
+      line-height: 1.35;
+    }
+
+    .hero-note {
+      width: min(100%, 580px);
+      margin: 66px 0 0 auto;
+      padding: 24px 0 0 34px;
+      border-top: 1px solid rgba(255, 253, 248, 0.24);
+      position: relative;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+      color: rgba(255, 253, 248, 0.73);
+    }
+
+    .hero-note::before {
+      content: "↳";
+      position: absolute;
+      left: 0;
+      top: 17px;
+      color: var(--acid);
+      font-size: 24px;
+    }
+
+    .layout {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, var(--page));
+      justify-content: center;
+      gap: 64px;
+    }
+
+    .toc {
+      align-self: start;
+      position: sticky;
+      top: 24px;
+      padding: 88px 0 40px;
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .toc-title {
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+
+    .toc a {
+      display: block;
+      padding: 7px 0;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    .toc a:hover {
+      color: var(--plum);
+      border-bottom-color: var(--plum);
+    }
+
+    main {
+      min-width: 0;
+      background: rgba(255, 253, 248, 0.68);
+      border-left: 1px solid var(--soft-line);
+      border-right: 1px solid var(--soft-line);
+    }
+
+    section {
+      padding: 100px clamp(28px, 6vw, 78px);
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 20px;
+    }
+
+    section:last-child { border-bottom: 0; }
+
+    .section-no {
+      margin-bottom: 18px;
+      color: var(--plum-2);
+      font: 700 12px/1 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      max-width: 880px;
+      margin: 0 0 26px;
+      color: var(--plum);
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 650;
+    }
+
+    h3 {
+      margin: 46px 0 16px;
+      color: var(--plum);
+      font-size: clamp(25px, 3vw, 35px);
+      font-weight: 650;
+    }
+
+    h4 {
+      margin: 0 0 10px;
+      color: var(--plum);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      max-width: 850px;
+      margin: 0 0 42px;
+      color: #3d3540;
+      font-size: clamp(23px, 3vw, 30px);
+      line-height: 1.42;
+    }
+
+    p { max-width: 790px; }
+
+    .decision {
+      margin: 42px 0;
+      padding: 35px 38px;
+      background: var(--acid);
+      color: #233000;
+      border-radius: 2px;
+      position: relative;
+    }
+
+    .decision::before {
+      content: "Recommendation";
+      display: block;
+      margin-bottom: 12px;
+      font: 800 11px/1 var(--sans);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .decision strong {
+      display: block;
+      max-width: 850px;
+      font: 650 clamp(25px, 3vw, 38px)/1.2 var(--sans);
+      letter-spacing: -0.03em;
+    }
+
+    .source {
+      color: var(--plum-2);
+      font: 650 10px/1 var(--mono);
+      letter-spacing: 0.03em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .source:hover { text-decoration: underline; }
+
+    .score {
+      margin: 46px 0 14px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1fr;
+      border-top: 3px solid var(--plum);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .score > div {
+      padding: 22px 20px 26px;
+      border-right: 1px solid var(--line);
+    }
+
+    .score > div:last-child { border-right: 0; }
+
+    .score-label {
+      color: var(--muted);
+      font: 700 11px/1.2 var(--sans);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      margin: 10px 0 8px;
+      color: var(--plum);
+      font: 650 clamp(26px, 3vw, 40px)/1 var(--sans);
+      letter-spacing: -0.04em;
+    }
+
+    .score p {
+      margin: 0;
+      color: var(--muted);
+      font: 14px/1.5 var(--sans);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 54px;
+      margin: 42px 0;
+    }
+
+    .split > div { min-width: 0; }
+
+    .rule-list {
+      list-style: none;
+      margin: 30px 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .rule-list li {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      gap: 16px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .rule-list .num {
+      color: var(--plum-2);
+      font: 700 12px/1.4 var(--mono);
+    }
+
+    .rule-list strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--plum);
+      font: 700 18px/1.3 var(--sans);
+    }
+
+    .rule-list span:last-child {
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .evidence-strip {
+      margin: 48px calc(-1 * clamp(28px, 6vw, 78px));
+      padding: 36px clamp(28px, 6vw, 78px);
+      color: var(--white);
+      background: var(--plum);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 22px;
+    }
+
+    .evidence-strip strong {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--acid);
+      font: 700 15px/1.25 var(--sans);
+    }
+
+    .evidence-strip span {
+      display: block;
+      color: rgba(255, 253, 248, 0.7);
+      font: 13px/1.45 var(--sans);
+    }
+
+    .pipeline {
+      margin: 48px 0;
+      padding: 34px 34px 30px;
+      color: var(--white);
+      background: #221924;
+      overflow: hidden;
+    }
+
+    .pipeline-title {
+      margin-bottom: 26px;
+      color: rgba(255, 253, 248, 0.58);
+      font: 700 11px/1 var(--sans);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .flow-node {
+      min-height: 92px;
+      padding: 17px;
+      border: 1px solid rgba(255, 253, 248, 0.2);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .flow-node strong {
+      display: block;
+      color: var(--acid);
+      font: 700 15px/1.3 var(--sans);
+    }
+
+    .flow-node span {
+      display: block;
+      margin-top: 6px;
+      color: rgba(255, 253, 248, 0.65);
+      font: 12px/1.4 var(--sans);
+    }
+
+    .flow-arrow {
+      color: var(--acid);
+      font: 24px/1 var(--mono);
+    }
+
+    .warn {
+      margin: 22px 0 40px;
+      padding-left: 22px;
+      border-left: 4px solid var(--coral);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 15px;
+    }
+
+    .diagram {
+      margin: 50px 0 20px;
+      border: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    .diagram svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .diagram figcaption {
+      padding: 16px 20px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      font: 12px/1.45 var(--sans);
+    }
+
+    .canvas-demo {
+      margin: 52px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 270px;
+      min-height: 520px;
+      border: 1px solid var(--line);
+      background: #ddd5c8;
+      font-family: var(--sans);
+    }
+
+    .doc-surface {
+      margin: 34px 28px;
+      padding: 54px clamp(28px, 6vw, 66px);
+      background: var(--white);
+      box-shadow: 0 20px 60px rgba(32, 26, 35, 0.12);
+    }
+
+    .doc-tools {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 44px;
+    }
+
+    .doc-tools span {
+      width: 27px;
+      height: 24px;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font: 11px/1 var(--sans);
+    }
+
+    .fake-title {
+      margin-bottom: 18px;
+      color: var(--plum);
+      font: 700 clamp(30px, 4vw, 48px)/1.04 var(--sans);
+      letter-spacing: -0.04em;
+    }
+
+    .fake-copy {
+      max-width: 520px;
+      color: #524953;
+      font: 16px/1.6 var(--serif);
+    }
+
+    .fake-callout {
+      margin: 30px 0;
+      padding: 18px 20px;
+      background: #eefbc9;
+      border-left: 3px solid var(--acid-dark);
+      color: #344300;
+      font-size: 14px;
+    }
+
+    .selection {
+      margin: 28px -12px 0;
+      padding: 11px 12px;
+      outline: 2px solid var(--plum-2);
+      position: relative;
+    }
+
+    .selection::before {
+      content: "⋮⋮";
+      position: absolute;
+      left: -30px;
+      top: 10px;
+      color: var(--plum-2);
+      letter-spacing: -3px;
+    }
+
+    .agent-panel {
+      padding: 26px 22px;
+      color: var(--white);
+      background: var(--plum);
+    }
+
+    .agent-panel .eyebrow {
+      color: var(--acid);
+      font: 700 10px/1 var(--sans);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .agent-panel h4 {
+      margin-top: 12px;
+      color: var(--white);
+      font-size: 22px;
+    }
+
+    .agent-panel p {
+      color: rgba(255, 253, 248, 0.7);
+      font: 13px/1.5 var(--sans);
+    }
+
+    .diff-row {
+      margin-top: 22px;
+      padding: 13px 0;
+      border-top: 1px solid rgba(255, 253, 248, 0.18);
+      font: 12px/1.45 var(--mono);
+    }
+
+    .diff-minus { color: #ff9b89; }
+    .diff-plus { color: var(--acid); }
+
+    .agent-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 24px;
+    }
+
+    .agent-actions span {
+      padding: 8px 10px;
+      color: var(--plum);
+      background: var(--acid);
+      font: 700 11px/1 var(--sans);
+    }
+
+    .agent-actions span:last-child {
+      color: var(--white);
+      background: transparent;
+      border: 1px solid rgba(255, 253, 248, 0.35);
+    }
+
+    .model-table {
+      width: 100%;
+      margin: 42px 0;
+      border-collapse: collapse;
+      font-family: var(--sans);
+      font-size: 14px;
+    }
+
+    .model-table th,
+    .model-table td {
+      padding: 15px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .model-table th {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .model-table td:first-child {
+      width: 25%;
+      color: var(--plum);
+      font-weight: 700;
+    }
+
+    .model-table code {
+      color: var(--plum-2);
+      font-weight: 650;
+    }
+
+    .contract {
+      margin: 40px 0;
+      padding: 30px;
+      color: #dcd4df;
+      background: #171119;
+      border-left: 6px solid var(--acid);
+      overflow-x: auto;
+      font: 13px/1.65 var(--mono);
+    }
+
+    .contract .key { color: #b8cfff; }
+    .contract .string { color: #dcff7b; }
+    .contract .comment { color: #8c818f; }
+
+    .capability-ladder {
+      margin: 44px 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .capability-ladder > div {
+      min-height: 210px;
+      padding: 24px 20px;
+      background: var(--white);
+    }
+
+    .capability-ladder .level {
+      color: var(--plum-2);
+      font: 700 11px/1 var(--mono);
+      letter-spacing: 0.08em;
+    }
+
+    .capability-ladder strong {
+      display: block;
+      margin: 14px 0 10px;
+      color: var(--plum);
+      font: 700 18px/1.25 var(--sans);
+    }
+
+    .capability-ladder p {
+      margin: 0;
+      color: var(--muted);
+      font: 13px/1.5 var(--sans);
+    }
+
+    .phase {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 24px;
+      padding: 30px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .phase:last-of-type { border-bottom: 1px solid var(--line); }
+
+    .phase-time {
+      color: var(--plum-2);
+      font: 700 12px/1.4 var(--mono);
+    }
+
+    .phase h4 { font-size: 22px; }
+
+    .phase p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 15px;
+    }
+
+    .metric-grid {
+      margin: 42px 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px 42px;
+    }
+
+    .metric {
+      padding-top: 18px;
+      border-top: 3px solid var(--plum);
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--plum);
+      font: 700 20px/1.25 var(--sans);
+    }
+
+    .metric .target {
+      margin: 8px 0;
+      color: var(--plum-2);
+      font: 650 25px/1.2 var(--sans);
+    }
+
+    .metric p {
+      margin: 0;
+      color: var(--muted);
+      font: 13px/1.5 var(--sans);
+    }
+
+    .risk-table {
+      margin: 40px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .risk {
+      display: grid;
+      grid-template-columns: 1fr 1.45fr;
+      gap: 26px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .risk strong {
+      color: var(--plum);
+      font: 700 17px/1.35 var(--sans);
+    }
+
+    .risk span {
+      color: var(--muted);
+      font: 14px/1.55 var(--sans);
+    }
+
+    .verdict {
+      margin: 52px 0 0;
+      padding: 40px;
+      color: var(--white);
+      background: var(--plum);
+    }
+
+    .verdict .label {
+      color: var(--acid);
+      font: 700 11px/1 var(--sans);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .verdict p {
+      max-width: 900px;
+      margin: 18px 0 0;
+      font-size: clamp(25px, 3vw, 38px);
+      line-height: 1.35;
+    }
+
+    .footnotes {
+      padding: 70px clamp(28px, 6vw, 78px) 90px;
+      color: var(--muted);
+      background: var(--paper-2);
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+
+    .footnotes h2 {
+      color: var(--plum);
+      font-size: 31px;
+    }
+
+    .footnotes ol {
+      max-width: 850px;
+      padding-left: 20px;
+    }
+
+    .footnotes li { margin: 10px 0; }
+
+    .footer {
+      color: rgba(255, 253, 248, 0.76);
+      background: #171119;
+      padding: 34px 24px;
+      font: 12px/1.5 var(--sans);
+    }
+
+    .footer-inner {
+      max-width: var(--page);
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      gap: 30px;
+    }
+
+    .footer a { color: var(--acid); }
+
+    @media (max-width: 1040px) {
+      .layout {
+        display: block;
+        max-width: var(--page);
+        padding: 0;
+      }
+
+      .toc { display: none; }
+      main { border-left: 0; border-right: 0; }
+      .evidence-strip { grid-template-columns: repeat(2, 1fr); }
+      .capability-ladder { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      body { font-size: 17px; }
+      .masthead { min-height: auto; padding: 20px 20px 62px; }
+      .topbar span:last-child { display: none; }
+      .hero { margin-top: 13vh; }
+      h1 { font-size: clamp(50px, 16vw, 78px); }
+      .dek { font-size: 22px; }
+      .hero-note { margin-top: 48px; }
+      section { padding: 72px 22px; }
+      .split { grid-template-columns: 1fr; gap: 8px; }
+      .score { grid-template-columns: 1fr; }
+      .score > div {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .score > div:last-child { border-bottom: 0; }
+      .evidence-strip {
+        margin-left: -22px;
+        margin-right: -22px;
+        padding-left: 22px;
+        padding-right: 22px;
+        grid-template-columns: 1fr;
+      }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); text-align: center; }
+      .canvas-demo { display: block; }
+      .doc-surface { margin: 18px; }
+      .agent-panel { min-height: 320px; }
+      .capability-ladder { grid-template-columns: 1fr; }
+      .model-table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      .phase { grid-template-columns: 1fr; gap: 8px; }
+      .metric-grid { grid-template-columns: 1fr; }
+      .risk { grid-template-columns: 1fr; gap: 8px; }
+      .footer-inner { display: block; }
+      .footer-inner span { display: block; margin-top: 8px; }
+    }
+
+    @media print {
+      body { background: white; font-size: 11pt; }
+      .masthead { min-height: 0; padding: 36pt; }
+      .hero { margin-top: 50pt; }
+      .layout { display: block; padding: 0; }
+      .toc { display: none; }
+      main { border: 0; }
+      section { padding: 42pt 36pt; break-inside: avoid; }
+      .canvas-demo, .diagram, .pipeline, .decision, .verdict { break-inside: avoid; }
+      a { text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="topbar">
+      <span class="wordmark">HTML Docs / Product Direction</span>
+      <span>Independent audit · 25 July 2026</span>
+    </div>
+    <div class="hero">
+      <div class="kicker">Editing first</div>
+      <h1>The page should be the <em>result</em>, not the editor.</h1>
+      <p class="dek">A direction for making HTML Docs feel as dependable as a normal document editor—then giving it the design range of the web and a human-controlled Codex assistant.</p>
+      <div class="hero-note">This is not a recommendation to make a browser-based design tool. It is a recommendation to build a document editor whose structured model can compile into unusually beautiful, interactive HTML.</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Table of contents">
+      <div class="toc-title">Inside</div>
+      <a href="#verdict">01 / Verdict</a>
+      <a href="#paper">02 / What Paper teaches</a>
+      <a href="#today">03 / Current system</a>
+      <a href="#experience">04 / Target experience</a>
+      <a href="#model">05 / Shared model</a>
+      <a href="#agent">06 / Agent contract</a>
+      <a href="#architecture">07 / Architecture</a>
+      <a href="#wedge">08 / First wedge</a>
+      <a href="#roadmap">09 / Roadmap</a>
+      <a href="#measures">10 / Measures</a>
+      <a href="#risks">11 / Risks</a>
+      <a href="#next">12 / Decisions</a>
+    </nav>
+
+    <main>
+      <section id="verdict">
+        <div class="section-no">01 / Executive verdict</div>
+        <h2>Invert the product.</h2>
+        <p class="lead">HTML Docs is currently excellent at preserving an HTML artifact and increasingly capable at editing around it. The next version should instead make editing the canonical activity and treat HTML as one compiled output.</p>
+
+        <div class="decision">
+          <strong>Build new “structured documents” on a canonical DocumentGraph. Human actions and agent actions must go through the same transaction engine. Keep today’s arbitrary-HTML workflow as a legacy-compatible mode and import path.</strong>
+        </div>
+
+        <div class="score" aria-label="Current and target assessment">
+          <div>
+            <div class="score-label">Current advantage</div>
+            <div class="score-value">HTML fidelity</div>
+            <p>Imported pages retain their own styles, layout, scripts, and web-native richness.</p>
+          </div>
+          <div>
+            <div class="score-label">Current constraint</div>
+            <div class="score-value">Editing truth</div>
+            <p>The shell, region strings, live DOM, database, history, and agent edits must be reconciled.</p>
+          </div>
+          <div>
+            <div class="score-label">Target advantage</div>
+            <div class="score-value">One model</div>
+            <p>A dependable editor, controllable agents, and rich output all operate on the same structure.</p>
+          </div>
+        </div>
+
+        <p>The wager is that users do not need to choose between “Google Docs familiarity” and “the expressive range of HTML.” They need a stable document model, a visible design system, and rich blocks that expose direct manipulation rather than raw implementation details.</p>
+      </section>
+
+      <section id="paper">
+        <div class="section-no">02 / What to borrow from Paper</div>
+        <h2>Paper’s lesson is shared language.</h2>
+        <p class="lead">Paper is useful inspiration because its human canvas and its agents speak the same web-native language. The transferable idea is not an infinite canvas; it is eliminating the translation layer between what a person edits and what an agent changes.</p>
+
+        <div class="evidence-strip">
+          <div>
+            <strong>Web-native substrate</strong>
+            <span>Paper positions its canvas as real HTML and CSS, reducing translation between design and implementation. <a class="source" href="https://paper.design/compare/figma">PAPER-03</a></span>
+          </div>
+          <div>
+            <strong>Direct manipulation</strong>
+            <span>Keyboard creation, hierarchy navigation, flex controls, alignment, and deep selection remain first-class. <a class="source" href="https://paper.design/docs/support">PAPER-09</a></span>
+          </div>
+          <div>
+            <strong>Shared tokens</strong>
+            <span>Named CSS-variable tokens let agent and human work through reusable design decisions instead of isolated values. <a class="source" href="https://paper.design/docs/tokens">PAPER-05</a></span>
+          </div>
+          <div>
+            <strong>Agent as participant</strong>
+            <span>MCP is core enough to appear in product limits, and Paper documents Codex connectivity directly. <a class="source" href="https://paper.design/pricing">PAPER-02</a> <a class="source" href="https://paper.design/docs/mcp">PAPER-04</a></span>
+          </div>
+        </div>
+
+        <ul class="rule-list">
+          <li>
+            <span class="num">01</span>
+            <span><strong>Direct manipulation and AI are complements.</strong>The canvas lets a person explore and judge; the agent removes repetition and carries changes across variants. Paper explicitly describes these as two sides of the same workflow. <a class="source" href="https://paper.design/blog/a-real-space-to-design-in-the-age-of-agents">PAPER-08</a></span>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <span><strong>The design system is an editable product surface.</strong>Tokens and reusable styles make “beautiful” reproducible. They also constrain the agent enough to preserve intent. <a class="source" href="https://paper.design/docs/tokens">PAPER-05</a></span>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <span><strong>Agent context should come from selection.</strong>Paper’s build log describes teammate and agent presence and selection-aware context. HTML Docs should apply the same principle to document sections and blocks. <a class="source" href="https://paper.design/build-log">PAPER-06</a></span>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <span><strong>The human remains the editor.</strong>Paper’s own framing is that the agent saves clicks while the person retains style and intention. That is the correct control model for HTML Docs. <a class="source" href="https://paper.design/blog/seed">PAPER-07</a></span>
+          </li>
+        </ul>
+
+        <div class="warn"><strong>Do not copy:</strong> an infinite design canvas, a property panel for every CSS declaration, or a workflow that requires design-tool literacy. HTML Docs’ primary object is a linear, readable document. Power should appear progressively when the selected block needs it.</div>
+      </section>
+
+      <section id="today">
+        <div class="section-no">03 / Audit of the current system</div>
+        <h2>The product already contains half the answer.</h2>
+        <p class="lead">The repository has block insertion, movement, conversion, slash commands, a Google Docs-like toolbar, structural undo, collaborative region syncing, and agent proposal cards. The problem is not a lack of features. It is that those features operate across multiple competing representations.</p>
+
+        <div class="pipeline">
+          <div class="pipeline-title">Current editing path</div>
+          <div class="flow">
+            <div class="flow-node">
+              <strong>Arbitrary HTML</strong>
+              <span>Imported source, styles, scripts, interactive patterns</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node">
+              <strong>Shell + region strings</strong>
+              <span>Cheerio replaces leaf blocks with region placeholders</span>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-node">
+              <strong>Editable Shadow DOM</strong>
+              <span>Reconstruction, guards, focus recovery, patching, persistence</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div>
+            <h3>What is strong</h3>
+            <ul>
+              <li>The Shadow DOM renderer preserves imported-page fidelity and isolates styles. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/packages/editor/src/viewer/shadow-dom-viewer.tsx">LOCAL-01</a></li>
+              <li>The mutation engine already expresses useful block commands: insert, move, split, merge, convert, indent, and delete. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/packages/editor/src/mutations/engine.ts">LOCAL-03</a></li>
+              <li>Docsmith proposals are explicitly accepted or rejected; user control is already a product value. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/components/chat/chat-panel.tsx">LOCAL-05</a></li>
+              <li>The desktop app already includes a Codex adapter and streams externally authored file changes into the editor. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/apps/desktop/src/main/agents/codex-adapter.ts">LOCAL-07</a> <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/apps/desktop/src/renderer/src/editor/editor-screen.tsx">LOCAL-09</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>What creates drag</h3>
+            <ul>
+              <li>A character edit lives in native contenteditable history, while a structural edit lives in a separate snapshot history.</li>
+              <li>Shell edits can rebuild the Shadow DOM, so caret and selection must be captured and restored.</li>
+              <li>Remote patches need active-region, recent-edit, selection, and IME guards to avoid overwriting local intent.</li>
+              <li>Formatting and focus depend on DOM selection timing and legacy browser commands; the existing editor-options investigation documents recurring failure modes. <span class="source">LOCAL-11</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <p><strong>Root cause:</strong> imported HTML is both the thing being preserved and the substrate being edited. This makes every direct-editing affordance a negotiation with arbitrary DOM, CSS, and script behavior. The current implementation handles that complexity thoughtfully; the volume of defensive logic is itself evidence that the abstraction boundary is wrong for an editing-first product.</p>
+      </section>
+
+      <section id="experience">
+        <div class="section-no">04 / Target experience</div>
+        <h2>Familiar in ten seconds. Powerful on demand.</h2>
+        <p class="lead">A blank document should require no explanation: click, type, select, format, paste, undo, comment, and share. The superpower appears only when the user asks for structure, design, data, or an agent.</p>
+
+        <div class="canvas-demo" aria-label="Conceptual editor mockup">
+          <div class="doc-surface">
+            <div class="doc-tools" aria-hidden="true">
+              <span>↶</span><span>↷</span><span>B</span><span><em>I</em></span><span>≡</span>
+            </div>
+            <div class="fake-title">A brief for the next release</div>
+            <div class="fake-copy">The writing surface stays quiet. Structure, style, and responsive behavior are encoded in the document—not exposed as a wall of controls.</div>
+            <div class="fake-callout"><strong>Design token:</strong> Insight / Lime · Radius / Compact · Spacing / 4</div>
+            <div class="selection">
+              <strong>42% faster onboarding</strong><br>
+              A typed metric block: editable as content, styled as a component, exportable as semantic HTML.
+            </div>
+          </div>
+          <aside class="agent-panel">
+            <div class="eyebrow">Codex · selection</div>
+            <h4>Make this claim more precise</h4>
+            <p>Scope is limited to the selected metric block. The agent proposes a content transaction and a source-note insertion.</p>
+            <div class="diff-row">
+              <div class="diff-minus">− 42% faster onboarding</div>
+              <div class="diff-plus">+ 42% less time to first publish</div>
+              <div class="diff-plus">+ Source note · Q2 cohort</div>
+            </div>
+            <div class="agent-actions"><span>Accept</span><span>Revise</span></div>
+          </aside>
+        </div>
+
+        <div class="capability-ladder">
+          <div>
+            <div class="level">LEVEL 01</div>
+            <strong>Write</strong>
+            <p>Paragraphs, headings, lists, links, comments, tables, images, keyboard shortcuts, paste, and unified undo.</p>
+          </div>
+          <div>
+            <div class="level">LEVEL 02</div>
+            <strong>Structure</strong>
+            <p>Slash menu, block handles, outline, drag/reorder, columns, callouts, cards, sections, and reusable patterns.</p>
+          </div>
+          <div>
+            <div class="level">LEVEL 03</div>
+            <strong>Design</strong>
+            <p>Document themes, tokens, style presets, responsive preview, and a contextual inspector for selected rich blocks.</p>
+          </div>
+          <div>
+            <div class="level">LEVEL 04</div>
+            <strong>Delegate</strong>
+            <p>Selection-aware Codex actions, inspectable diffs, scoped acceptance, agent history, and reusable document skills.</p>
+          </div>
+        </div>
+
+        <h3>Rich HTML without raw-HTML anxiety</h3>
+        <p>D3 and other web libraries belong behind typed blocks, not inside the text flow. A chart block should store a dataset, visualization specification, theme references, and accessibility text. D3 may render it, while the editor exposes a data table and contextual controls. The same principle applies to diagrams, tab groups, metric grids, embeds, and interactive explainers.</p>
+      </section>
+
+      <section id="model">
+        <div class="section-no">05 / Canonical model</div>
+        <h2>Separate content, design, rendering, and action.</h2>
+        <p class="lead">The structured document should be small enough to reason about and rich enough to compile. It should never require an agent—or a toolbar button—to patch arbitrary DOM as its primary operation.</p>
+
+        <figure class="diagram">
+          <svg viewBox="0 0 1040 570" role="img" aria-labelledby="diagram-title diagram-desc">
+            <title id="diagram-title">Shared transaction architecture</title>
+            <desc id="diagram-desc">Human editor and Codex send commands to a transaction engine operating on a document graph and design system, which render to editor, collaboration, and published outputs.</desc>
+            <rect width="1040" height="570" fill="#fffdf8"/>
+            <g font-family="Avenir Next, Segoe UI, sans-serif">
+              <rect x="54" y="72" width="218" height="92" rx="4" fill="#3c183f"/>
+              <text x="163" y="108" fill="#c9f64b" font-size="12" text-anchor="middle" letter-spacing="1.4">HUMAN</text>
+              <text x="163" y="136" fill="#fffdf8" font-size="21" font-weight="700" text-anchor="middle">Direct editor</text>
+
+              <rect x="54" y="404" width="218" height="92" rx="4" fill="#3c183f"/>
+              <text x="163" y="440" fill="#c9f64b" font-size="12" text-anchor="middle" letter-spacing="1.4">AGENT</text>
+              <text x="163" y="468" fill="#fffdf8" font-size="21" font-weight="700" text-anchor="middle">Codex tools</text>
+
+              <path d="M272 118 H394" fill="none" stroke="#5b2860" stroke-width="3"/>
+              <path d="M272 450 H332 Q394 450 394 388 V320" fill="none" stroke="#5b2860" stroke-width="3"/>
+              <polygon points="394,112 408,118 394,124" fill="#5b2860"/>
+              <polygon points="388,320 394,306 400,320" fill="#5b2860"/>
+
+              <rect x="408" y="78" width="260" height="226" rx="4" fill="#c9f64b"/>
+              <text x="538" y="120" fill="#233000" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.3">ONE WRITE PATH</text>
+              <text x="538" y="155" fill="#233000" font-size="25" font-weight="700" text-anchor="middle">Transaction engine</text>
+              <line x1="446" y1="179" x2="630" y2="179" stroke="#496100" stroke-opacity=".35"/>
+              <text x="456" y="210" fill="#344300" font-size="14">• validate intent + scope</text>
+              <text x="456" y="238" fill="#344300" font-size="14">• apply schema commands</text>
+              <text x="456" y="266" fill="#344300" font-size="14">• record author + inverse</text>
+
+              <rect x="408" y="334" width="260" height="162" rx="4" fill="#ebe3d5" stroke="#201a23" stroke-opacity=".18"/>
+              <text x="538" y="374" fill="#5b2860" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.3">CANONICAL STATE</text>
+              <text x="538" y="410" fill="#3c183f" font-size="23" font-weight="700" text-anchor="middle">DocumentGraph</text>
+              <text x="538" y="441" fill="#6d6470" font-size="14" text-anchor="middle">nodes · marks · stable IDs</text>
+              <text x="538" y="468" fill="#6d6470" font-size="14" text-anchor="middle">tokens · component recipes</text>
+
+              <path d="M538 304 V334" fill="none" stroke="#5b2860" stroke-width="3"/>
+              <polygon points="532,327 538,341 544,327" fill="#5b2860"/>
+              <path d="M668 190 H748" fill="none" stroke="#5b2860" stroke-width="3"/>
+              <path d="M668 414 H716 Q748 414 748 382 V190" fill="none" stroke="#5b2860" stroke-width="3"/>
+              <polygon points="741,184 755,190 741,196" fill="#5b2860"/>
+
+              <text x="804" y="77" fill="#5b2860" font-size="12" font-weight="700" letter-spacing="1.3">PROJECTIONS</text>
+              <rect x="756" y="94" width="226" height="92" rx="4" fill="#fffdf8" stroke="#201a23" stroke-opacity=".25"/>
+              <text x="869" y="132" fill="#3c183f" font-size="19" font-weight="700" text-anchor="middle">Editor renderer</text>
+              <text x="869" y="157" fill="#6d6470" font-size="13" text-anchor="middle">selection · caret · node views</text>
+
+              <rect x="756" y="218" width="226" height="92" rx="4" fill="#fffdf8" stroke="#201a23" stroke-opacity=".25"/>
+              <text x="869" y="256" fill="#3c183f" font-size="19" font-weight="700" text-anchor="middle">Collaboration</text>
+              <text x="869" y="281" fill="#6d6470" font-size="13" text-anchor="middle">presence · CRDT · versions</text>
+
+              <rect x="756" y="342" width="226" height="92" rx="4" fill="#fffdf8" stroke="#201a23" stroke-opacity=".25"/>
+              <text x="869" y="380" fill="#3c183f" font-size="19" font-weight="700" text-anchor="middle">Published HTML</text>
+              <text x="869" y="405" fill="#6d6470" font-size="13" text-anchor="middle">semantic · responsive · rich</text>
+
+              <rect x="756" y="466" width="226" height="58" rx="4" fill="#3c183f"/>
+              <text x="869" y="502" fill="#c9f64b" font-size="16" font-weight="700" text-anchor="middle">PDF · slides · video</text>
+            </g>
+          </svg>
+          <figcaption>The editor and agent share commands, not DOM ownership. HTML becomes a renderer target, while the transaction log supplies undo, attribution, collaboration, and review.</figcaption>
+        </figure>
+
+        <table class="model-table">
+          <thead>
+            <tr><th>Layer</th><th>Owns</th><th>Does not own</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>DocumentGraph</td><td>Stable node IDs, block hierarchy, text, marks, semantic attributes, references</td><td>Browser DOM, transient selection UI, generated CSS</td></tr>
+            <tr><td>DesignSystem</td><td>Color, typography, spacing, radius, breakpoints, component recipes, theme variants</td><td>One-off inline styling hidden from the user</td></tr>
+            <tr><td>Transaction engine</td><td>Validated commands, preconditions, inverse operations, attribution, version boundaries</td><td>Special “AI edit” code paths</td></tr>
+            <tr><td>Renderers</td><td>Editing DOM, published HTML/CSS/JS, responsive previews, export formats</td><td>Canonical document state</td></tr>
+            <tr><td>Rich-block plugins</td><td>Typed props, editor node view, output renderer, migrations, accessibility contract</td><td>Unbounded access to the editor runtime</td></tr>
+          </tbody>
+        </table>
+
+        <p>A <code>rawHtml</code> block remains essential as an isolated escape hatch for advanced imports and bespoke elements. It should have source/preview modes, explicit security boundaries, and limited interaction with surrounding rich text. It is a feature—not the foundation.</p>
+      </section>
+
+      <section id="agent">
+        <div class="section-no">06 / Human–agent contract</div>
+        <h2>Codex should propose transactions, not rewrite pages.</h2>
+        <p class="lead">The user controls scope and judgment. The agent receives structured context, uses the document’s design system by default, and returns small, attributable operations that can be previewed and reversed.</p>
+
+        <div class="contract" aria-label="Illustrative agent transaction">
+          {<br>
+          &nbsp;&nbsp;<span class="key">"baseVersion"</span>: <span class="string">"doc_v184"</span>,<br>
+          &nbsp;&nbsp;<span class="key">"scope"</span>: { <span class="key">"sectionId"</span>: <span class="string">"sec_launch"</span> },<br>
+          &nbsp;&nbsp;<span class="key">"operations"</span>: [<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;{ <span class="key">"type"</span>: <span class="string">"replaceText"</span>, <span class="key">"nodeId"</span>: <span class="string">"p_42"</span>, <span class="key">"from"</span>: 18, <span class="key">"to"</span>: 41, <span class="key">"text"</span>: <span class="string">"time to first publish"</span> },<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;{ <span class="key">"type"</span>: <span class="string">"insertNode"</span>, <span class="key">"after"</span>: <span class="string">"p_42"</span>, <span class="key">"node"</span>: { <span class="key">"type"</span>: <span class="string">"sourceNote"</span> } }<br>
+          &nbsp;&nbsp;],<br>
+          &nbsp;&nbsp;<span class="key">"explanation"</span>: <span class="string">"Narrows the metric and attaches its cohort source."</span><br>
+          } <span class="comment">// illustrative API, not a committed schema</span>
+        </div>
+
+        <ul class="rule-list">
+          <li>
+            <span class="num">01</span>
+            <span><strong>Scope is explicit.</strong>Default to the selection, current block, or current section. Expanding to the whole document requires a visible user choice.</span>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <span><strong>Diffs render on the document.</strong>Text changes appear inline; block and design changes show before/after previews. Raw HTML is not the primary review surface.</span>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <span><strong>Acceptance is granular.</strong>Accept one operation, one block, one section, or all. Reject and “revise this” stay beside the proposal.</span>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <span><strong>Everything is reversible and attributable.</strong>Agent operations participate in the same undo and version history as human edits, with author, prompt, and rationale metadata.</span>
+          </li>
+          <li>
+            <span class="num">05</span>
+            <span><strong>Skills target the model.</strong>A “launch brief” skill produces structured nodes and design tokens. It does not emit an opaque page that the editor must reverse-engineer.</span>
+          </li>
+        </ul>
+
+        <p>Docsmith’s existing accept/reject cards are the right control primitive, while the desktop Codex adapter is the right transport primitive. The missing layer is a common transaction protocol between them. Today, web proposals replace region HTML or insert blocks, while desktop agents can edit the backing HTML file. Both should converge on model commands. <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/lib/actions/chat.ts">LOCAL-06</a> <a class="source" href="https://github.com/raunaqbn/html-docs/blob/757f2a85998fe25987a48307f68165801b560d87/apps/desktop/src/main/agents/agent-manager.ts">LOCAL-08</a></p>
+      </section>
+
+      <section id="architecture">
+        <div class="section-no">07 / Architecture recommendation</div>
+        <h2>Time-box the editor engine; commit to the transaction boundary.</h2>
+        <p class="lead">The strategic decision is the structured, transactional model—not a library logo. Run a two-week spike comparing ProseMirror and Lexical against HTML Docs’ hardest requirements, with a provisional lean toward ProseMirror.</p>
+
+        <div class="split">
+          <div>
+            <h3>Why ProseMirror leads</h3>
+            <p>Its official model centers on schemas, immutable editor state, transactions, selection state, transforms, history, collaboration, and custom node views. Those primitives map directly to HTML Docs’ need for one write path and typed rich blocks. <a class="source" href="https://prosemirror.net/docs/guide/">ARCH-01</a></p>
+          </div>
+          <div>
+            <h3>Why Lexical stays in the spike</h3>
+            <p>Lexical also offers immutable state, command-driven updates, React integration, history, and Yjs collaboration support. Its ergonomics and performance may be attractive, so it should be tested rather than dismissed. <a class="source" href="https://github.com/facebook/lexical">ARCH-03</a></p>
+          </div>
+        </div>
+
+        <h3>Spike acceptance tests</h3>
+        <ul>
+          <li>IME composition, multi-block selection, paste from Google Docs/Word/web, tables, mobile selection, and screen-reader semantics.</li>
+          <li>Unified undo across text, structure, token, and agent transactions.</li>
+          <li>Custom node views for chart, columns, callout, image, raw HTML, and interactive embeds.</li>
+          <li>Concurrent edits and offline recovery with a Yjs-backed prototype; Yjs provides shared CRDT types, provider separation, awareness, and editor bindings. <a class="source" href="https://docs.yjs.dev/">ARCH-02</a></li>
+          <li>Deterministic standalone HTML export and round-trip stability for the structured schema.</li>
+        </ul>
+
+        <div class="warn"><strong>Backend note:</strong> Supabase can remain the system of record for identity, document metadata, snapshots, permissions, comments, and exports. Do not make per-region database rows the real-time editing protocol for structured documents. Evaluate a CRDT update stream plus periodic snapshots, with transport chosen after load and offline tests.</div>
+
+        <h3>Compatibility strategy</h3>
+        <p>Add an explicit document mode: <code>legacy_html</code> or <code>structured</code>. Existing public documents remain on the current renderer. New documents default to structured. Import conversion produces a preview and confidence report; unsupported structures become typed raw blocks rather than silently degrading. No dual-write bridge should become permanent.</p>
+      </section>
+
+      <section id="wedge">
+        <div class="section-no">08 / First product wedge</div>
+        <h2>Prove the inversion with new documents.</h2>
+        <p class="lead">Do not begin by migrating every page HTML Docs has ever imported. Begin with a coherent authoring loop that demonstrates writing quality, design richness, and agent control in one surface.</p>
+
+        <div class="decision">
+          <strong>Wedge: create a new structured document, write and format it normally, insert one beautiful data-rich block, ask Codex to improve a selected section, review the diff, and publish a standalone responsive HTML page.</strong>
+        </div>
+
+        <table class="model-table">
+          <thead><tr><th>Include</th><th>Concrete boundary</th><th>Defer</th></tr></thead>
+          <tbody>
+            <tr><td>Core writing</td><td>Paragraph, H1–H3, lists, todo, quote, code, divider, link, comment, table, image</td><td>Arbitrary nested DOM conversion</td></tr>
+            <tr><td>Rich blocks</td><td>Callout, columns, metric grid, chart, diagram, embed</td><td>General-purpose page builder</td></tr>
+            <tr><td>Design</td><td>Document theme, semantic tokens, presets, responsive preview</td><td>Every CSS property</td></tr>
+            <tr><td>Agent</td><td>Selection/section scope, transaction diff, accept/reject/revise, undo</td><td>Silent autonomous full-doc rewrite</td></tr>
+            <tr><td>Output</td><td>Deterministic, semantic, responsive standalone HTML</td><td>Lossless import/export of every third-party script</td></tr>
+          </tbody>
+        </table>
+
+        <p>This wedge uses assets HTML Docs already has: the block command vocabulary, familiar toolbar work, Docsmith review model, export/presentation capability, shared editor package, and desktop agent transports. The investment goes into unifying them, not recreating them.</p>
+      </section>
+
+      <section id="roadmap">
+        <div class="section-no">09 / Phased roadmap</div>
+        <h2>Build the foundation in visible slices.</h2>
+
+        <div class="phase">
+          <div class="phase-time">0 · 1–2 weeks</div>
+          <div>
+            <h4>Measure and spike</h4>
+            <p>Instrument current text-loss, caret-jump, undo, paste, and collaboration failures. Compare ProseMirror and Lexical using the acceptance matrix. Draft DocumentGraph, transaction, and plugin contracts.</p>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-time">1 · 4–6 weeks</div>
+          <div>
+            <h4>Structured writing alpha</h4>
+            <p>New-document mode, core blocks, reliable paste, one history, comments, basic collaboration, themes/tokens, and deterministic HTML export. Keep it behind a workspace flag.</p>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-time">2 · 4–6 weeks</div>
+          <div>
+            <h4>Shared agent protocol</h4>
+            <p>Define MCP/desktop tools around transactions. Connect Docsmith and Claude/Codex adapters. Ship selection scope, on-canvas diffs, partial acceptance, attribution, and undo.</p>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-time">3 · 6–8 weeks</div>
+          <div>
+            <h4>Rich-document system</h4>
+            <p>Columns, metric grids, chart, diagram, responsive inspector, component recipes, workspace design systems, and skills that emit model-native structures.</p>
+          </div>
+        </div>
+        <div class="phase">
+          <div class="phase-time">4 · after proof</div>
+          <div>
+            <h4>Import and migration</h4>
+            <p>Conversion audit, side-by-side preview, raw-block fallback, opt-in legacy migration, and lifecycle policy for the old editor. Preserve existing published URLs throughout.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="measures">
+        <div class="section-no">10 / Success measures</div>
+        <h2>Judge the editor before judging the magic.</h2>
+        <p class="lead">The targets below are proposed product gates, not measured current performance. Baselines should be captured during Phase 0.</p>
+
+        <div class="metric-grid">
+          <div class="metric">
+            <strong>Editing integrity</strong>
+            <div class="target">Zero known text-loss paths</div>
+            <p>Automated matrix covers typing, IME, paste, format, undo, remote edits, and reconnect. Track lost-character and caret-jump telemetry separately.</p>
+          </div>
+          <div class="metric">
+            <strong>Interaction latency</strong>
+            <div class="target">&lt;16 ms p50 · &lt;50 ms p95</div>
+            <p>Measure local keypress-to-paint for representative 100-, 1,000-, and 5,000-block documents.</p>
+          </div>
+          <div class="metric">
+            <strong>Familiarity</strong>
+            <div class="target">≥90% core-task completion</div>
+            <p>First-time users create, format, comment, and publish without AI assistance or facilitator instruction.</p>
+          </div>
+          <div class="metric">
+            <strong>Agent control</strong>
+            <div class="target">100% inspectable + reversible</div>
+            <p>Every agent mutation names its scope, exposes a review state, records attribution, and supplies an inverse operation.</p>
+          </div>
+          <div class="metric">
+            <strong>Design reuse</strong>
+            <div class="target">≥70% token adherence</div>
+            <p>Rich-block styling uses named document/workspace tokens rather than unique values. Track overrides as visible exceptions.</p>
+          </div>
+          <div class="metric">
+            <strong>Output confidence</strong>
+            <div class="target">Deterministic snapshot parity</div>
+            <p>Published HTML matches approved responsive snapshots and meets accessibility checks for all first-party blocks.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="risks">
+        <div class="section-no">11 / Risks and guardrails</div>
+        <h2>The danger is building three products at once.</h2>
+
+        <div class="risk-table">
+          <div class="risk"><strong>Scope expands into a design tool.</strong><span>Keep the primary canvas linear and document-first. Add contextual controls only for selected rich blocks; no infinite canvas in the first product.</span></div>
+          <div class="risk"><strong>Imports lose visual fidelity.</strong><span>Keep legacy rendering, preview conversions side by side, report unsupported structures, and isolate them in raw blocks instead of pretending conversion is lossless.</span></div>
+          <div class="risk"><strong>Rich blocks become a security hole.</strong><span>Require typed props, sandbox untrusted embeds, control script execution, version plugin schemas, and define accessibility/export contracts.</span></div>
+          <div class="risk"><strong>Collaboration migration causes split truth.</strong><span>Use explicit document modes and a single authoritative store per mode. Avoid permanent dual writes between region rows and the new model.</span></div>
+          <div class="risk"><strong>Agents bypass the design system.</strong><span>Expose only model transactions and named tokens to ordinary tools. Make raw-code operations a separately permissioned, visibly exceptional mode.</span></div>
+          <div class="risk"><strong>Desktop and web diverge.</strong><span>Keep schema, commands, renderer contracts, and agent tool definitions in shared packages; surfaces may differ, document semantics may not.</span></div>
+        </div>
+      </section>
+
+      <section id="next">
+        <div class="section-no">12 / Decisions to make now</div>
+        <h2>Approve the boundary, then prove it.</h2>
+
+        <ul class="rule-list">
+          <li>
+            <span class="num">D1</span>
+            <span><strong>Approve a second document mode.</strong>New structured documents can evolve without destabilizing legacy HTML documents.</span>
+          </li>
+          <li>
+            <span class="num">D2</span>
+            <span><strong>Approve one transaction path for humans and agents.</strong>This is the non-negotiable architectural seam.</span>
+          </li>
+          <li>
+            <span class="num">D3</span>
+            <span><strong>Fund the two-week editor-engine spike.</strong>Use the same hard acceptance matrix for ProseMirror and Lexical; choose on evidence.</span>
+          </li>
+          <li>
+            <span class="num">D4</span>
+            <span><strong>Choose the wedge narrative.</strong>“Write normally → add a rich block → delegate a selected change → publish beautiful HTML.”</span>
+          </li>
+          <li>
+            <span class="num">D5</span>
+            <span><strong>Protect existing documents.</strong>No forced migration until structured mode proves editing integrity, export fidelity, and collaborative reliability.</span>
+          </li>
+        </ul>
+
+        <div class="verdict">
+          <div class="label">North star</div>
+          <p>HTML Docs should feel like the document editor people already know—until they ask it to become something ordinary document editors cannot make.</p>
+        </div>
+      </section>
+
+      <aside class="footnotes" aria-label="Evidence and methodology">
+        <h2>Evidence &amp; method</h2>
+        <p>This audit combines repository inspection, a read-only walkthrough of a production document, and official primary sources from Paper, ProseMirror, Yjs, and Lexical. Observations describe the inspected commit; proposals are recommendations, not claims about shipped behavior.</p>
+        <ol>
+          <li>Repository commit: <code>757f2a85998fe25987a48307f68165801b560d87</code>, inspected 25 July 2026.</li>
+          <li>Current HTML Docs evidence: parser, viewer, mutation engine, document viewer, Docsmith, desktop agent adapters, and prior editor investigation are linked inline.</li>
+          <li>Paper evidence: <a href="https://paper.design/">product positioning</a>, <a href="https://paper.design/pricing">pricing</a>, <a href="https://paper.design/docs/mcp">MCP</a>, <a href="https://paper.design/docs/tokens">tokens</a>, <a href="https://paper.design/docs/support">support</a>, <a href="https://paper.design/build-log">build log</a>, and official essays.</li>
+          <li>Architecture evidence: <a href="https://prosemirror.net/docs/guide/">ProseMirror Guide</a>, <a href="https://docs.yjs.dev/">Yjs Documentation</a>, and <a href="https://github.com/facebook/lexical">Lexical</a>.</li>
+          <li>Full source ledger with hashes and locators: <a href="https://github.com/raunaqbn/html-docs/blob/8b507c19026c18fde2858ed24136ae09c2327aab/audits/2026-07-25-editing-first-product-direction.sources.json">source manifest</a>.</li>
+        </ol>
+      </aside>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <strong>HTML Docs · Editing First</strong>
+      <span>Product and architecture direction · 25 July 2026</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -5,7 +5,7 @@
   "description": "Shared HTML-Docs editing engine: parser, shadow-DOM viewer, blocks, structural mutations. Consumed as TypeScript source (web: transpilePackages, desktop: Vite).",
   "type": "module",
   "scripts": {
-    "test": "node --import tsx --test src/mutations/engine.test.ts",
+    "test": "node --import tsx --test src/mutations/engine.test.ts src/structured/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "exports": {
@@ -31,13 +31,28 @@
     "./blocks/slash-command-menu": "./src/blocks/slash-command-menu.tsx",
     "./blocks/use-block-keymap": "./src/blocks/use-block-keymap.ts",
     "./blocks/use-slash-trigger": "./src/blocks/use-slash-trigger.ts",
-    "./mutations": "./src/mutations/engine.ts"
+    "./mutations": "./src/mutations/engine.ts",
+    "./structured/types": "./src/structured/types.ts",
+    "./structured/schema": "./src/structured/schema.ts",
+    "./structured/serializer": "./src/structured/serializer.ts",
+    "./structured/commands": "./src/structured/commands.ts"
   },
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19"
   },
   "dependencies": {
+    "@tiptap/core": "3.29.0",
+    "@tiptap/extension-highlight": "3.29.0",
+    "@tiptap/extension-image": "3.29.0",
+    "@tiptap/extension-link": "3.29.0",
+    "@tiptap/extension-placeholder": "3.29.0",
+    "@tiptap/extension-table": "3.29.0",
+    "@tiptap/extension-text-align": "3.29.0",
+    "@tiptap/extension-text-style": "3.29.0",
+    "@tiptap/extension-underline": "3.29.0",
+    "@tiptap/extension-unique-id": "3.29.0",
+    "@tiptap/starter-kit": "3.29.0",
     "cheerio": "^1.2.0",
     "framer-motion": "^12.38.0",
     "lucide-react": "^0.564.0"

@@ -334,6 +334,11 @@ function CommentCard({
         {comment.selected_text && !isEditing && (
           <div className="mt-3 -mx-1">
             <div className="bg-citron-wash px-3 py-2 rounded border-l-4 border-citron-mark">
+              {comment.structured_anchor?.detached && (
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+                  Detached from deleted text
+                </p>
+              )}
               <p className="text-sm italic text-foreground/80 line-clamp-3">
                 &ldquo;{comment.selected_text}&rdquo;
               </p>
