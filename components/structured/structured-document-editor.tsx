@@ -451,6 +451,10 @@ export const StructuredDocumentEditor = forwardRef<
   })
   const lastConnectionStatusRef = useRef(structuredSync.status)
   const effectiveEditable = structuredSync.editable
+  const effectiveEditableRef = useRef(effectiveEditable)
+  useEffect(() => {
+    effectiveEditableRef.current = effectiveEditable
+  }, [effectiveEditable])
 
   const extensions = useMemo(
     () => [
@@ -489,7 +493,7 @@ export const StructuredDocumentEditor = forwardRef<
         },
         handleKeyDown(view, event) {
           if (
-            effectiveEditable &&
+            effectiveEditableRef.current &&
             event.key === '/' &&
             view.state.selection.empty &&
             view.state.selection.$from.parent.textContent.length === 0
@@ -542,9 +546,24 @@ export const StructuredDocumentEditor = forwardRef<
       },
       onBlur: () => setSlashOpen(false),
     },
-    [extensions, effectiveEditable, updateSelection],
+    [extensions, updateSelection],
   )
   const ready = structuredSync.ready
+
+  useEffect(() => {
+    if (
+      !editor ||
+      editor.isDestroyed ||
+      editor.isEditable === effectiveEditable
+    ) {
+      return
+    }
+    // Permission discovery must not replace the collaboration editor. A
+    // replacement briefly leaves two ProseMirror views attached to the same
+    // Y.Doc and can make the old view resolve a selection against the new
+    // document. Toggle the existing view instead.
+    editor.setEditable(effectiveEditable)
+  }, [editor, effectiveEditable])
 
   useEffect(() => {
     if (!editor || !ready || !effectiveEditable || !annotationsReady) return
