@@ -56,6 +56,7 @@ type CursorPosition = {
 type VoiceModeProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  startRequest?: number
   documentId: string
   documentTitle: string
   editorEngine: 'regions' | 'structured'
@@ -118,6 +119,7 @@ const STATUS_COPY: Record<DocsmithVoiceStatus, string> = {
 export function DocsmithVoiceMode({
   open,
   onOpenChange,
+  startRequest = 0,
   documentId,
   documentTitle,
   editorEngine,
@@ -148,6 +150,7 @@ export function DocsmithVoiceMode({
   const [cursorPortalTarget, setCursorPortalTarget] =
     useState<HTMLDivElement | null>(null)
   const sessionRef = useRef<DocsmithRealtimeSession | null>(null)
+  const handledStartRequestRef = useRef(startRequest)
   const transcriptEndRef = useRef<HTMLDivElement | null>(null)
   const currentSelectionRef = useRef(currentSelection)
   const activeRegionRef = useRef(activeRegionKey)
@@ -596,6 +599,24 @@ export function DocsmithVoiceMode({
     setAudioLevel(0)
     setStatus('idle')
   }, [])
+
+  useEffect(() => {
+    if (
+      !open ||
+      !isAuthenticated ||
+      startRequest <= 0 ||
+      handledStartRequestRef.current === startRequest
+    ) {
+      return
+    }
+    handledStartRequestRef.current = startRequest
+    const frame = requestAnimationFrame(() => {
+      if (!sessionRef.current) {
+        void start()
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [isAuthenticated, open, start, startRequest])
 
   const toggleMute = useCallback(() => {
     const next = !muted

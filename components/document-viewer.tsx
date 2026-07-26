@@ -732,7 +732,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [voiceModeOpen, setVoiceModeOpen] = useState(false)
+  const [voiceStartRequest, setVoiceStartRequest] = useState(0)
   const isMobile = useIsMobile()
+
+  const openDocsmithVoice = (startImmediately = false) => {
+    if (!isShared && !notionPageLocked) setIsEditing(true)
+    setActivePanel('none')
+    setVoiceModeOpen(true)
+    if (startImmediately) {
+      setVoiceStartRequest((request) => request + 1)
+    }
+  }
 
   // Left navigation pane (tabs + outline). Open by default on desktop,
   // collapsed on mobile (it overlays there). Persisted to localStorage.
@@ -5532,18 +5542,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               title="Docsmith — AI writing assistant"
               data-tour="toolbar-chat"
             >
-              <DocsmithPaperclipMark className="h-5 w-4.5" />
+              <DocsmithPaperclipMark className="h-7 w-6 -my-1" />
               <span className="hidden md:inline text-xs font-medium pr-0.5">Docsmith</span>
             </button>
 
             <button
-              onClick={() => {
-                // Voice edits use the same editor transactions as human edits,
-                // so owners enter edit mode before the Realtime session starts.
-                if (!isShared && !notionPageLocked) setIsEditing(true)
-                setVoiceModeOpen(true)
-              }}
-              className={`p-2 rounded-full transition-colors ${
+              onClick={() => openDocsmithVoice(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 transition-colors ${
                 voiceModeOpen
                   ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
                   : 'hover:bg-secondary text-muted-foreground'
@@ -5552,6 +5557,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               aria-label="Open Docsmith voice mode"
             >
               <Mic className="size-4" />
+              <span className="hidden xl:inline text-xs font-medium">
+                Brainstorm
+              </span>
             </button>
 
             {/* Meeting transcription — DEPRECATED, hidden from UI.
@@ -6116,6 +6124,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         <DocsmithVoiceMode
           open={voiceModeOpen}
           onOpenChange={setVoiceModeOpen}
+          startRequest={voiceStartRequest}
           documentId={document.id}
           documentTitle={document.title}
           editorEngine={isStructured ? 'structured' : 'regions'}
@@ -6212,6 +6221,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 fetchCommentData()
                 setActivePanel('comments')
               }}
+              onStartVoice={() => openDocsmithVoice(true)}
+              voiceOpen={voiceModeOpen}
             />
             </PanelErrorBoundary>
           </aside>

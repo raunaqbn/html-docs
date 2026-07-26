@@ -38,6 +38,7 @@ import {
   ChevronDown,
   Brain,
   MoreVertical,
+  Mic,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -63,6 +64,7 @@ import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
+import { DocsmithCharacter } from '@/components/docsmith/docsmith-character'
 import { createComment } from '@/lib/actions/comments'
 import {
   prepareStructuredProposalAcceptance,
@@ -141,6 +143,9 @@ interface ChatPanelProps {
    *  selection). Passed to the API so Docsmith knows where the cursor
    *  sits and can default insertBlocks placement accordingly. */
   activeRegionKey?: string | null
+  /** Opens Docsmith's Realtime voice mode and begins a voice session. */
+  onStartVoice: () => void
+  voiceOpen?: boolean
   onStructuredProposalAccept?: (proposal: {
     commands: StructuredCommand[]
     targetChecks: StructuredTargetCheck[]
@@ -163,6 +168,8 @@ export function ChatPanel({
   onBlocksInserted,
   onCommentsAdded,
   activeRegionKey,
+  onStartVoice,
+  voiceOpen = false,
   onStructuredProposalAccept,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
@@ -602,19 +609,36 @@ export function ChatPanel({
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent shrink-0">
-            <Sparkles className="size-3.5" />
-          </div>
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border shrink-0">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <DocsmithCharacter
+            status={voiceOpen ? 'listening' : 'idle'}
+            audioLevel={0}
+            className="h-14 w-14 -my-2 -ml-1 shrink-0"
+            title="Clippy, your Docsmith voice collaborator"
+          />
           <div>
             <h2 className="font-serif text-lg leading-tight">Docsmith</h2>
             <p className="text-xs text-muted-foreground leading-tight">
-              AI writing collaborator
+              Clippy · voice + writing partner
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onStartVoice}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold shadow-sm transition-colors',
+              voiceOpen
+                ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-950 dark:text-blue-300'
+                : 'bg-blue-600 text-white hover:bg-blue-700',
+            )}
+            title="Brainstorm out loud with Clippy"
+          >
+            <Mic className="size-3.5" />
+            {voiceOpen ? 'Voice open' : 'Brainstorm'}
+          </button>
           <DropdownMenu open={settingsDropdownOpen} onOpenChange={setSettingsDropdownOpen}>
             <DropdownMenuTrigger asChild>
               <Button
@@ -685,7 +709,7 @@ export function ChatPanel({
               <Loader2 className="size-5 animate-spin text-muted-foreground mx-auto" />
             </div>
           ) : messages.length === 0 ? (
-            <EmptyState />
+            <EmptyState onStartVoice={onStartVoice} />
           ) : (
             (messages as AnyMessage[]).map((m, idx) => {
               // If this is an assistant message, check if the preceding
@@ -994,15 +1018,35 @@ export function ChatPanel({
   )
 }
 
-function EmptyState() {
+function EmptyState({ onStartVoice }: { onStartVoice: () => void }) {
   return (
-    <div className="text-center py-10">
-      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
-        <Sparkles className="size-5" />
+    <div className="mx-auto flex max-w-sm flex-col items-center px-3 py-6 text-center">
+      <div className="relative">
+        <div className="absolute inset-x-6 bottom-5 h-10 rounded-full bg-blue-400/15 blur-2xl" />
+        <DocsmithCharacter
+          status="idle"
+          audioLevel={0}
+          className="relative h-40 w-40"
+          title="Clippy is ready to brainstorm"
+        />
       </div>
-      <p className="text-sm font-medium">Hi, I&rsquo;m Docsmith.</p>
-      <p className="text-xs text-muted-foreground mt-1 max-w-[80%] sm:max-w-[220px] mx-auto">
-        Ask about the document, request a rewrite, or have me draft a new section. I&rsquo;ll show edits as cards before applying anything.
+      <p className="-mt-2 font-serif text-xl font-semibold">
+        Brainstorm out loud with Clippy
+      </p>
+      <p className="mt-1.5 max-w-[290px] text-xs leading-relaxed text-muted-foreground">
+        Talk naturally while you work. I can listen, answer aloud, point to
+        passages with my own cursor, and make the changes you ask for.
+      </p>
+      <button
+        type="button"
+        onClick={onStartVoice}
+        className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-blue-600 px-6 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700"
+      >
+        <Mic className="size-4" />
+        Start voice brainstorm
+      </button>
+      <p className="mt-3 text-[10px] text-muted-foreground">
+        Or type below when you want a quiet conversation.
       </p>
     </div>
   )
