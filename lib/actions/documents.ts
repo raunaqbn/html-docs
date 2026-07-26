@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
 import { parseHtml, extractTitle, reconstructHtml } from '@/lib/html-parser'
+import { shouldPreserveFullLinkedHtml } from '@/lib/link-import-policy'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isSpaCandidate, snapshotSpaHtml } from '@/lib/spa-snapshot'
 // Mermaid diagrams render client-side via the allowlisted CDN script.
@@ -1763,9 +1764,14 @@ export async function importFromLink(
     }
 
     const { html, title } = await fetchWebPageHtml(url)
-    // Strip site chrome (menus, search, language links, footers, nav /
-    // sidebars) so a wiki/article import yields just the main content.
-    const cleaned = extractReadableArticleHtml(html, customTitle?.trim() || title)
+    // HTML-Docs /site pages are self-contained authored artifacts, not
+    // articles wrapped in third-party site chrome. Preserve their CSS, SVGs,
+    // hero, and navigation; parseHtml still applies the URL-import sanitizer
+    // below, including removal of inline scripts. Other sites retain readable
+    // article extraction for wiki/news-style imports.
+    const cleaned = shouldPreserveFullLinkedHtml(url)
+      ? html
+      : extractReadableArticleHtml(html, customTitle?.trim() || title)
     const document = await importDocument(cleaned, customTitle?.trim() || title, 'url', folderId, workspaceId)
     return { ok: true, document: document as Document, detectedType }
   } catch (error) {
