@@ -60,6 +60,7 @@ import {
   duplicateRegion,
   getDocument,
   getRenderedHtml,
+  getRenderedStructuredMarkdown,
   insertBlockAfter,
   insertEmptyRegion,
   moveRegionToSibling,
@@ -129,6 +130,12 @@ import {
   SupabaseCursorLayer,
   SupabasePresenceAvatars,
 } from '@/components/collaboration/supabase-cursors'
+import {
+  StructuredDocumentEditor,
+  StructuredProjectionFallback,
+  type StructuredAnnotation,
+  type StructuredDocumentEditorHandle,
+} from '@/components/structured/structured-document-editor'
 // Liveblocks broadcast/listener hooks were used for cross-session comment
 // and region sync, both of which were causing tab-process crashes via
 // self-echo. Re-import when adding back collaborative features.
@@ -340,6 +347,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const searchParams = useSearchParams()
   const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+  const isStructured = document.editor_engine === 'structured'
 
   // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
   // OR ?tip=<name> (slash | comments | collab | publish). The tip
@@ -457,6 +465,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const presentIframeRef = useRef<HTMLIFrameElement>(null)
   const titleRef = useRef<EditableTitleHandle>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
+  const structuredEditorRef = useRef<StructuredDocumentEditorHandle>(null)
   const blankAutofocusDoneRef = useRef(false)
   // Auto-versioning: true once the doc has been edited since the last
   // captured version, cleared after a successful capture. The timer holds
@@ -645,6 +654,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }[]>([])
   // Standalone (author-attributed) highlights, independent of comment threads.
   const [highlights, setHighlights] = useState<Highlight[]>([])
+  const [commentsLoaded, setCommentsLoaded] = useState(false)
+  const [highlightsLoaded, setHighlightsLoaded] = useState(false)
   // Bumped on any comment data change (local mutation or remote Realtime
   // event). CommentPanel uses this as a useEffect dep to re-fetch its own
   // local comments cache. Cheaper than lifting all comment state up.
@@ -721,6 +732,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     selectedText: string
     anchorOffset?: number
+    structuredRange?: { from: number; to: number }
     isHtmlBlock?: boolean
   } | null>(null)
   const [commentDialog, setCommentDialog] = useState<{
@@ -729,6 +741,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     selectedText: string
     anchorOffset?: number
+    structuredRange?: { from: number; to: number }
   } | null>(null)
   const [refineDialog, setRefineDialog] = useState<{
     x: number
@@ -843,6 +856,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const fetchCommentData = useCallback(async () => {
     const comments = await getDocumentComments(document.id)
     setAllComments(comments)
+    setCommentsLoaded(true)
 
     // First load only: if the doc already has open (unresolved) comment
     // threads, surface the comments panel so the reader sees them without
@@ -913,6 +927,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const fetchHighlights = useCallback(async () => {
     const rows = await getHighlights(document.id)
     setHighlights(rows)
+    setHighlightsLoaded(true)
   }, [document.id])
 
   useEffect(() => {
@@ -1144,6 +1159,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     selectedText: string
     anchorOffset?: number
+    structuredRange?: { from: number; to: number }
     isHtmlBlock?: boolean
   }) => {
     setContextMenu(e)
@@ -1152,8 +1168,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // Highlight the current selection — attributed to the signed-in user so
   // teammates can see who marked the passage.
   const handleCreateHighlight = useCallback(
-    async (regionKey: string, selectedText: string, anchorOffset?: number) => {
-      const res = await createHighlight(document.id, regionKey, selectedText, anchorOffset)
+    async (
+      regionKey: string,
+      selectedText: string,
+      anchorOffset?: number,
+      structuredRange?: { from: number; to: number },
+    ) => {
+      const res = await createHighlight(
+        document.id,
+        regionKey,
+        selectedText,
+        anchorOffset,
+        structuredRange,
+      )
       if (!res.ok) {
         toast.error(`Couldn't highlight: ${res.error}`)
         return
@@ -1186,6 +1213,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       undefined,
       commentDialog.selectedText,
       commentDialog.anchorOffset,
+      commentDialog.structuredRange,
     )
 
     if (!result.ok) {
@@ -1216,6 +1244,63 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     setActivePanel('comments')
     refreshCommentsEverywhere()
   }, [commentDialog, document.id, refreshCommentsEverywhere])
+
+  const structuredAnnotations = useMemo<StructuredAnnotation[]>(() => {
+    if (!isStructured) return []
+    const commentAnnotations = allComments
+      .filter(
+        (comment) =>
+          !comment.parent_id &&
+          !comment.resolved &&
+          Boolean(comment.selected_text),
+      )
+      .map((comment) => ({
+        id: comment.id,
+        nodeId: comment.structured_node_id || comment.region_key,
+        selectedText: comment.selected_text!,
+        kind: 'comment' as const,
+      }))
+    const standaloneAnnotations = highlights.map((highlight) => ({
+      id: highlight.id,
+      nodeId: highlight.structured_node_id || highlight.region_key,
+      selectedText: highlight.selected_text,
+      kind: 'highlight' as const,
+    }))
+    return [...commentAnnotations, ...standaloneAnnotations]
+  }, [allComments, highlights, isStructured])
+
+  const handleStructuredAnnotationStatus = useCallback(
+    (detachedById: Record<string, boolean>) => {
+      setAllComments((comments) => {
+        let changed = false
+        const update = (comment: Comment): Comment => {
+          const replies = comment.replies?.map(update)
+          const detached = detachedById[comment.id]
+          const previous = comment.structured_anchor?.detached
+          if (typeof detached === 'boolean' && detached !== previous) {
+            changed = true
+            return {
+              ...comment,
+              structured_anchor: {
+                ...(comment.structured_anchor || {}),
+                nodeId: comment.structured_node_id || comment.region_key,
+                selectedText: comment.selected_text,
+                detached,
+              },
+              replies,
+            }
+          }
+          if (replies && replies !== comment.replies) {
+            return { ...comment, replies }
+          }
+          return comment
+        }
+        const next = comments.map(update)
+        return changed ? next : comments
+      })
+    },
+    [],
+  )
 
   // Capture a version snapshot for the current editing session. No-ops
   // unless there are edits pending since the last capture. Failures are
@@ -1408,6 +1493,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }
 
   const handleExportMarkdown = async () => {
+    if (isStructured) {
+      const markdown = await getRenderedStructuredMarkdown(document.id)
+      if (!markdown) {
+        toast.error('Could not export this document as Markdown.')
+        return
+      }
+      downloadTextFile(
+        markdown,
+        `${safeExportName(document.title)}.md`,
+        'text/markdown;charset=utf-8',
+      )
+      return
+    }
     const html = await getRenderedHtml(document.id)
     if (!html) {
       toast.error('Could not export this document as Markdown.')
@@ -3124,7 +3222,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // because the roster is filtered by userId and the pre-auth anon id never
   // matches the resolved user id. See selfIdentity's anon fallback above.
   const presenceEnabled =
-    COLLAB_BACKEND === 'supabase' && document.type !== 'pdf' && !authLoading
+    COLLAB_BACKEND === 'supabase' &&
+    document.type !== 'pdf' &&
+    !isStructured &&
+    !authLoading
   const {
     online: presenceOnline,
     cursorsRef: presenceCursorsRef,
@@ -3336,7 +3437,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // Slash-command trigger. Opens a popover when the user types "/" at
   // the start of (or in an empty) editable region in the shadow root.
   // Disabled in shared/read-only mode and when in reviewing mode.
-  const slashEnabled = !readOnly
+  const slashEnabled = !isStructured && !readOnly
   const { slashState, closeMenu: closeSlashMenu, handleSelect: handleSlashSelect } =
     useSlashTrigger({
       shadowRoot,
@@ -3962,10 +4063,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">
-      {collaborative && <CollaborativeCursors containerRef={containerRef} />}
+      {collaborative && !isStructured && (
+        <CollaborativeCursors containerRef={containerRef} />
+      )}
 
       {/* Feature tour for new users (OOBE) */}
-      {!isShared && <FeatureTour shadowRoot={shadowRoot} />}
+      {!isShared && !isStructured && <FeatureTour shadowRoot={shadowRoot} />}
 
       {contextMenu && (
         <ContextMenu
@@ -3980,6 +4083,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               regionKey: contextMenu.regionKey,
               selectedText: contextMenu.selectedText,
               anchorOffset: contextMenu.anchorOffset,
+              structuredRange: contextMenu.structuredRange,
             })
             setContextMenu(null)
           }}
@@ -3988,10 +4092,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               contextMenu.regionKey,
               contextMenu.selectedText,
               contextMenu.anchorOffset,
+              contextMenu.structuredRange,
             )
             setContextMenu(null)
           }}
-          onRefine={isEditing && !contextMenu.isHtmlBlock ? () => {
+          onRefine={isEditing && !isStructured && !contextMenu.isHtmlBlock ? () => {
             setRefineDialog({
               x: contextMenu.x,
               y: contextMenu.y,
@@ -4004,7 +4109,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         />
       )}
 
-      {blockMenu && (
+      {!isStructured && blockMenu && (
         <BlockMenu
           anchorRect={blockMenu.anchorRect}
           onClose={() => setBlockMenu(null)}
@@ -4047,7 +4152,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         />
       )}
 
-      {slashState && (
+      {!isStructured && slashState && (
         <SlashCommandMenu
           caretRect={slashState.caretRect}
           query={slashState.query}
@@ -4295,13 +4400,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </DialogContent>
       </Dialog>
 
-      <BeautifyDocumentDialog
-        open={showBeautifyDialog}
-        onOpenChange={setShowBeautifyDialog}
-        onTransform={handleBeautifyDocument}
-        isTransforming={isBeautifying}
-        documentId={document.id}
-      />
+      {!isStructured && (
+        <BeautifyDocumentDialog
+          open={showBeautifyDialog}
+          onOpenChange={setShowBeautifyDialog}
+          onTransform={handleBeautifyDocument}
+          isTransforming={isBeautifying}
+          documentId={document.id}
+        />
+      )}
 
       {/* Unsaved changes warning for anonymous users */}
       <AlertDialog open={showUnsavedWarning} onOpenChange={setShowUnsavedWarning}>
@@ -4749,7 +4856,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                       onClick={() => {
                         setMobileToolsOpen(false)
                         setTimeout(() => {
-                          if (user) setShowBeautifyDialog(true)
+                          if (isStructured) {
+                            setActivePanel('chat')
+                            toast.info(
+                              'Ask Docsmith to beautify this document. Its proposal stays structured and undoable.',
+                            )
+                          } else if (user) setShowBeautifyDialog(true)
                           else setShowSignInPrompt(true)
                         }, 150)
                       }}
@@ -4999,7 +5111,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <DropdownMenuItem
                     onClick={() => {
                       if (isBeautifying) return
-                      if (user) setShowBeautifyDialog(true)
+                      if (isStructured) {
+                        setActivePanel('chat')
+                        toast.info(
+                          'Ask Docsmith to beautify this document. Its proposal stays structured and undoable.',
+                        )
+                      } else if (user) setShowBeautifyDialog(true)
                       else setShowSignInPrompt(true)
                     }}
                     disabled={isBeautifying}
@@ -5117,7 +5234,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         </div>
 
         {/* Toolbar - scrollable on mobile, hidden in view mode */}
-        {isEditing && !isShared && (
+        {isEditing && !isShared && !isStructured && (
           <DocumentToolbar
             onZoomChange={setContentZoom}
             onGenerateVideo={() => setShowHtmlVideoDialog(true)}
@@ -5232,6 +5349,57 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               }}
               activeHighlightCommentId={activeCommentId}
             />
+          ) : isStructured ? (
+            document.structured_projection ? (
+              <StructuredDocumentEditor
+                ref={structuredEditorRef}
+                documentId={document.id}
+                title={document.title}
+                projection={document.structured_projection}
+                editable={!readOnly}
+                annotations={structuredAnnotations}
+                annotationsReady={commentsLoaded && highlightsLoaded}
+                onSelectionChange={(selection) => {
+                  if (!selection.nodeId && !selection.text) {
+                    setCurrentSelection(null)
+                    return
+                  }
+                  const nodeId = selection.nodeId || 'structured-document'
+                  setActiveRegion(nodeId)
+                  setCurrentSelection({
+                    regionKey: nodeId,
+                    regionKeys: [nodeId],
+                    text: selection.text,
+                  })
+                }}
+                onContextMenu={(selection) => {
+                  if (!selection.nodeId) return
+                  handleContextMenu({
+                    x: selection.x,
+                    y: selection.y,
+                    regionKey: selection.nodeId,
+                    selectedText: selection.text,
+                    structuredRange: {
+                      from: selection.from,
+                      to: selection.to,
+                    },
+                  })
+                }}
+                onAnnotationClick={(annotationId, kind) => {
+                  if (kind === 'comment') {
+                    setActiveCommentId(annotationId)
+                    setActivePanel('comments')
+                    return
+                  }
+                  if (!readOnly) void handleRemoveHighlight(annotationId)
+                }}
+                onAnnotationStatusChange={handleStructuredAnnotationStatus}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center p-8 text-sm text-muted-foreground">
+                This structured document does not have a recoverable projection.
+              </div>
+            )
           ) : (
           <div
             className="w-full min-w-0 p-2 sm:p-6"
@@ -5394,9 +5562,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             <ChatPanel
               documentId={document.id}
               documentTitle={document.title}
+              editorEngine={isStructured ? 'structured' : 'regions'}
               currentSelection={currentSelection}
               activeRegionKey={activeRegion}
               onClose={() => setActivePanel('none')}
+              onStructuredProposalAccept={
+                isStructured
+                  ? async (proposal) => {
+                      const editor = structuredEditorRef.current
+                      if (!editor) {
+                        return {
+                          applied: false,
+                          appliedCommandIndexes: [],
+                          conflicts: [{ message: 'The editor is not ready.' }],
+                          theme: document.structured_projection!.theme,
+                        }
+                      }
+                      return editor.applyProposal(proposal)
+                    }
+                  : undefined
+              }
               onEditApplied={applyDiscreteRegionEdit}
               onBlocksInserted={({ newHtml, newRegions }) => {
                 // Apply the new shell + regions optimistically so the
@@ -5515,6 +5700,51 @@ function CollaborativeCursors({ containerRef }: { containerRef: React.RefObject<
 }
 
 export function DocumentViewer({ document, isShared = false }: DocumentViewerProps) {
+  if (document.editor_engine === 'structured') {
+    const projection = document.structured_projection
+    if (!projection) {
+      return (
+        <DocumentViewerContent
+          document={document}
+          isShared={isShared}
+          collaborative={false}
+        />
+      )
+    }
+
+    const editorEnabled =
+      process.env.NEXT_PUBLIC_STRUCTURED_EDITOR_ENABLED !== 'false'
+    if (!editorEnabled) {
+      return (
+        <StructuredProjectionFallback
+          projection={projection}
+          title={document.title}
+          message="Live editing is paused. Showing the latest durable copy."
+        />
+      )
+    }
+
+    return (
+      <Room
+        roomId={`document-${document.id}`}
+        initialRegions={{}}
+        fallback={
+          <StructuredProjectionFallback
+            projection={projection}
+            title={document.title}
+            message="Reconnecting to Liveblocks. Showing the latest durable copy."
+          />
+        }
+      >
+        <DocumentViewerContent
+          document={document}
+          isShared={isShared}
+          collaborative={false}
+        />
+      </Room>
+    )
+  }
+
   // Supabase backend: no Liveblocks Room. Region sync runs over Supabase
   // Realtime (see useSupabaseRegions, selected by COLLAB_BACKEND). The
   // Liveblocks-only presence UI (live cursors / avatars) is disabled by

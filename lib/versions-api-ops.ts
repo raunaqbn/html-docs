@@ -21,6 +21,10 @@ import {
 } from '@/lib/version-shape'
 import { bustDocumentCache } from '@/lib/actions/documents'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
+import {
+  refreshStructuredProjection,
+  restoreStructuredContent,
+} from '@/lib/structured-documents'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -60,6 +64,7 @@ export async function listVersionsAdmin(
     version_number: number
     name: string | null
     snapshot: VersionSnapshot
+    editor_engine?: 'regions' | 'structured' | null
     created_by: string | null
     created_at: string
     author_type: 'human' | 'agent' | null
@@ -93,6 +98,8 @@ export async function listVersionsAdmin(
     version_number: v.version_number,
     name: v.name,
     snapshot: v.snapshot,
+    editor_engine:
+      v.editor_engine === 'structured' ? 'structured' : 'regions',
     created_by: v.created_by,
     created_at: v.created_at,
     author_type: v.author_type === 'agent' ? 'agent' : 'human',
@@ -113,13 +120,36 @@ async function buildSnapshot(
 ): Promise<VersionSnapshot | null> {
   const { data: document } = await admin
     .from('documents')
-    .select('title, html_content')
+    .select('title, html_content, editor_engine')
     .eq('id', documentId)
     .maybeSingle()
   if (!document) return null
 
+  if (document.editor_engine === 'structured') {
+    try {
+      const projection = await refreshStructuredProjection(documentId, {
+        admin,
+        requireCurrent: true,
+      })
+      if (!projection) return null
+      return {
+        editor_engine: 'structured',
+        title: document.title,
+        html_content: projection.compiled_html,
+        regions: [],
+        schema_version: projection.schema_version,
+        content: projection.content,
+        theme: projection.theme,
+      }
+    } catch (error) {
+      console.error('[versions-api-ops] structured projection error:', error)
+      return null
+    }
+  }
+
   const regions = await fetchAllVersionRegions(admin, documentId)
   return {
+    editor_engine: 'regions',
     title: document.title,
     html_content: document.html_content,
     regions: regions.map((r) => ({ region_key: r.region_key, content: r.content })),
@@ -195,6 +225,7 @@ export async function createVersionAdmin(
     version_number: number
     name: string | null
     snapshot: VersionSnapshot
+    editor_engine?: 'regions' | 'structured' | null
     created_by: string | null
     created_at: string
     author_type: 'human' | 'agent' | null
@@ -207,13 +238,15 @@ export async function createVersionAdmin(
       version_number: nextVersion,
       name: trimmedName,
       snapshot,
+      editor_engine:
+        snapshot.editor_engine === 'structured' ? 'structured' : 'regions',
       // A user actor (device session) records the version as the account's
       // own; an agent actor keeps the distinct agent identity.
       created_by: isUserActor ? (opts.author.userId ?? null) : null,
       author_type: isUserActor ? 'human' : 'agent',
       agent_name: isUserActor ? null : agentName,
     },
-    ['name', 'author_type', 'agent_name'],
+    ['name', 'author_type', 'agent_name', 'editor_engine'],
   )
   if (droppedColumns.length > 0) {
     console.warn(
@@ -250,13 +283,34 @@ export async function restoreVersionAdmin(
 
   const { data: version } = await admin
     .from('document_versions')
-    .select('snapshot')
+    .select('snapshot, editor_engine')
     .eq('id', versionId)
     .eq('document_id', documentId)
     .maybeSingle()
   if (!version) return false
 
   const snapshot = version.snapshot as VersionSnapshot
+
+  if (
+    version.editor_engine === 'structured' ||
+    snapshot.editor_engine === 'structured'
+  ) {
+    if (snapshot.editor_engine !== 'structured') return false
+    try {
+      await restoreStructuredContent({
+        documentId,
+        content: snapshot.content,
+        theme: snapshot.theme,
+        title: snapshot.title,
+        admin,
+      })
+      await bustDocumentCache(documentId)
+      return true
+    } catch (error) {
+      console.error('[versions-api-ops] structured restore error:', error)
+      return false
+    }
+  }
 
   const { error: updateError } = await admin
     .from('documents')

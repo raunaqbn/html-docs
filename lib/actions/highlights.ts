@@ -18,6 +18,8 @@ export interface Highlight {
   user_id: string | null
   user_name: string | null
   created_at: string
+  structured_node_id?: string | null
+  structured_anchor?: Record<string, unknown> | null
 }
 
 function displayNameFor(user: {
@@ -40,6 +42,7 @@ export async function createHighlight(
   regionKey: string,
   selectedText: string,
   anchorOffset?: number,
+  structuredRange?: { from: number; to: number },
 ): Promise<{ ok: true; highlight: Highlight } | { ok: false; error: string }> {
   if (!selectedText.trim()) return { ok: false, error: 'Nothing selected.' }
   const supabase = await createClient()
@@ -56,6 +59,21 @@ export async function createHighlight(
     user_name: displayNameFor(user),
   }
   if (typeof anchorOffset === 'number') insert.anchor_offset = anchorOffset
+  const { data: document } = await admin
+    .from('documents')
+    .select('editor_engine')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (document?.editor_engine === 'structured') {
+    insert.structured_node_id = regionKey
+    insert.structured_anchor = {
+      nodeId: regionKey,
+      selectedText,
+      from: structuredRange?.from,
+      to: structuredRange?.to,
+      detached: false,
+    }
+  }
 
   const { data, error } = await admin
     .from('highlights')

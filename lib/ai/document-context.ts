@@ -15,7 +15,10 @@
  *     so the model can call proposeEdits with the right key without
  *     us having to ask the user to click anything.
  */
-import { getRenderedHtml } from '@/lib/actions/documents'
+import {
+  getRenderedHtml,
+  getRenderedStructuredMarkdown,
+} from '@/lib/actions/documents'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 
 const MAX_MARKDOWN_CHARS = 120_000
@@ -26,6 +29,13 @@ export async function getDocumentMarkdown(
   documentId: string,
   title: string,
 ): Promise<string> {
+  const structuredMarkdown = await getRenderedStructuredMarkdown(documentId)
+  if (structuredMarkdown) {
+    return structuredMarkdown.length <= MAX_MARKDOWN_CHARS
+      ? structuredMarkdown
+      : `${structuredMarkdown.slice(0, MAX_MARKDOWN_CHARS)}\n\n…[truncated]`
+  }
+
   const html = await getRenderedHtml(documentId)
   if (!html) return ''
 
@@ -92,7 +102,11 @@ export async function getDocumentForChat(
     return `TITLE: ${title}\n\n(could not parse document)`
   }
 
-  const blocks = Array.from(doc.querySelectorAll<HTMLElement>('[data-editable-region]'))
+  const blocks = Array.from(
+    doc.querySelectorAll<HTMLElement>(
+      '[data-editable-region], [data-node-id]',
+    ),
+  )
   if (!blocks.length) {
     // Doc rendered but no editable regions — fall back to the
     // markdown form so the model at least sees prose.
@@ -104,7 +118,9 @@ export async function getDocumentForChat(
   let truncated = false
 
   for (const el of blocks) {
-    const key = el.getAttribute('data-editable-region') || ''
+    const regionKey = el.getAttribute('data-editable-region')
+    const nodeId = el.getAttribute('data-node-id')
+    const key = regionKey || nodeId || ''
     if (!key) continue
     const tag = el.tagName.toLowerCase()
     const text = collapseWhitespace(el.textContent || '')
@@ -112,7 +128,9 @@ export async function getDocumentForChat(
       text.length > MAX_BLOCK_TEXT_CHARS
         ? text.slice(0, MAX_BLOCK_TEXT_CHARS) + '…'
         : text
-    const line = `[${tag} region:${key}] ${trimmed}`
+    const line = regionKey
+      ? `[${tag} region:${key}] ${trimmed}`
+      : `[${tag} node:${key}] ${trimmed}`
     if (used + line.length + 1 > MAX_CHAT_CONTEXT_CHARS) {
       truncated = true
       break

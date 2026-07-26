@@ -1,0 +1,287 @@
+import {
+  Node as TiptapNode,
+  Mark as TiptapMark,
+  getSchema,
+  mergeAttributes,
+  type Extensions,
+  type JSONContent,
+} from '@tiptap/core'
+import Highlight from '@tiptap/extension-highlight'
+import Image from '@tiptap/extension-image'
+import Placeholder from '@tiptap/extension-placeholder'
+import { TableKit } from '@tiptap/extension-table'
+import TextAlign from '@tiptap/extension-text-align'
+import { TextStyleKit } from '@tiptap/extension-text-style'
+import UniqueID from '@tiptap/extension-unique-id'
+import StarterKit from '@tiptap/starter-kit'
+import { STRUCTURED_SCHEMA_VERSION } from './types'
+
+const atomAttributes = {
+  id: {
+    default: null,
+    parseHTML: (element: HTMLElement) => element.getAttribute('data-node-id'),
+    renderHTML: (attributes: Record<string, unknown>) =>
+      attributes.id ? { 'data-node-id': String(attributes.id) } : {},
+  },
+}
+
+export const Callout = TiptapNode.create({
+  name: 'callout',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+  addAttributes() {
+    return {
+      ...atomAttributes,
+      tone: {
+        default: 'info',
+        parseHTML: (element) => element.getAttribute('data-tone') || 'info',
+        renderHTML: (attributes) => ({ 'data-tone': attributes.tone }),
+      },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'aside[data-structured-callout]' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'aside',
+      mergeAttributes(HTMLAttributes, { 'data-structured-callout': '' }),
+      0,
+    ]
+  },
+})
+
+export const Todo = TiptapNode.create({
+  name: 'todo',
+  group: 'block',
+  content: 'inline*',
+  defining: true,
+  addAttributes() {
+    return {
+      ...atomAttributes,
+      checked: {
+        default: false,
+        parseHTML: (element) => element.getAttribute('data-checked') === 'true',
+        renderHTML: (attributes) => ({
+          'data-checked': attributes.checked ? 'true' : 'false',
+        }),
+      },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-structured-todo]' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, { 'data-structured-todo': '' }),
+      0,
+    ]
+  },
+})
+
+export const Video = TiptapNode.create({
+  name: 'video',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      ...atomAttributes,
+      src: { default: '' },
+      title: { default: null },
+      poster: { default: null },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'video[data-structured-video]' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'video',
+      mergeAttributes(HTMLAttributes, {
+        'data-structured-video': '',
+        controls: 'true',
+        contenteditable: 'false',
+      }),
+    ]
+  },
+})
+
+export const Embed = TiptapNode.create({
+  name: 'embed',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      ...atomAttributes,
+      src: { default: '' },
+      title: { default: null },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-structured-embed]' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, {
+        'data-structured-embed': '',
+        contenteditable: 'false',
+      }),
+    ]
+  },
+})
+
+export const HtmlSvgBlock = TiptapNode.create({
+  name: 'htmlBlock',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      ...atomAttributes,
+      source: { default: '' },
+      mode: { default: 'preview' },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'div[data-structured-html]' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, {
+        'data-structured-html': '',
+        contenteditable: 'false',
+      }),
+      ['pre', {}, String(HTMLAttributes.source || '')],
+    ]
+  },
+})
+
+/**
+ * UI-only range anchor for Supabase comments/highlights. The serializer
+ * intentionally ignores this mark, so annotations never leak into exports.
+ */
+export const StructuredAnchor = TiptapMark.create({
+  name: 'structuredAnchor',
+  inclusive: false,
+  addAttributes() {
+    return {
+      anchorId: { default: null },
+      kind: { default: 'comment' },
+      detached: { default: false },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'span[data-structured-anchor]' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'span',
+      mergeAttributes(HTMLAttributes, {
+        'data-structured-anchor': HTMLAttributes.anchorId || '',
+        'data-anchor-kind': HTMLAttributes.kind || 'comment',
+      }),
+      0,
+    ]
+  },
+})
+
+export function createStructuredExtensions(options?: {
+  placeholder?: string
+  updateNodeIds?: boolean
+  htmlBlockExtension?: typeof HtmlSvgBlock
+  todoExtension?: typeof Todo
+}): Extensions {
+  return [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3] },
+      undoRedo: false,
+      link: {
+        openOnClick: false,
+        autolink: true,
+        defaultProtocol: 'https',
+      },
+    }),
+    Highlight.configure({ multicolor: true }),
+    Placeholder.configure({
+      placeholder: options?.placeholder || "Type '/' for commands…",
+    }),
+    TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    TextStyleKit,
+    TableKit.configure({
+      table: { resizable: true, allowTableNodeSelection: true },
+    }),
+    Image.configure({ allowBase64: true }),
+    Callout,
+    options?.todoExtension || Todo,
+    Video,
+    Embed,
+    StructuredAnchor,
+    options?.htmlBlockExtension || HtmlSvgBlock,
+    UniqueID.configure({
+      types: 'all',
+      attributeName: 'id',
+      updateDocument: options?.updateNodeIds ?? true,
+    }),
+  ]
+}
+
+export const structuredSchema = getSchema(
+  createStructuredExtensions({ updateNodeIds: false }),
+)
+
+function generateNodeId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID()
+  }
+  return `node-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
+function migrateNode(node: JSONContent, seen: Set<string>): JSONContent {
+  const next: JSONContent = {
+    ...node,
+    attrs: node.attrs ? { ...node.attrs } : undefined,
+    marks: node.marks?.map((mark) => ({
+      ...mark,
+      attrs: mark.attrs ? { ...mark.attrs } : undefined,
+    })),
+    content: node.content?.map((child) => migrateNode(child, seen)),
+  }
+
+  if (next.type === 'html') next.type = 'htmlBlock'
+
+  if (next.type && next.type !== 'doc' && next.type !== 'text') {
+    const candidate =
+      typeof next.attrs?.id === 'string' && next.attrs.id.trim()
+        ? next.attrs.id
+        : generateNodeId()
+    const id = seen.has(candidate) ? generateNodeId() : candidate
+    seen.add(id)
+    next.attrs = { ...(next.attrs || {}), id }
+  }
+
+  return next
+}
+
+export function migrateStructuredContent(
+  content: JSONContent,
+  fromVersion = STRUCTURED_SCHEMA_VERSION,
+): JSONContent {
+  if (fromVersion > STRUCTURED_SCHEMA_VERSION) {
+    throw new Error(
+      `Structured document schema ${fromVersion} is newer than supported schema ${STRUCTURED_SCHEMA_VERSION}`,
+    )
+  }
+  return migrateNode(content, new Set())
+}
+
+export function validateStructuredContent(content: JSONContent): JSONContent {
+  const migrated = migrateStructuredContent(content)
+  structuredSchema.nodeFromJSON(migrated)
+  return migrated
+}

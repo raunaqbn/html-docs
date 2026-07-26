@@ -33,6 +33,12 @@ const nextConfig = {
     'puppeteer-core',
     '@sparticuz/chromium',
     'ffmpeg-static',
+    // Keep the server-side Yjs bridge on one Node resolution path. Bundling
+    // it separately from Liveblocks' client Yjs copy triggers Yjs duplicate-
+    // constructor warnings and can break instanceof checks.
+    '@liveblocks/node-prosemirror',
+    'yjs',
+    'y-prosemirror',
   ],
 }
 

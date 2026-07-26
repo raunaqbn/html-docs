@@ -6,6 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 import { canPublishNewPage } from '@/lib/billing-ops'
 import { bustDocumentCache } from '@/lib/actions/documents'
+import { refreshStructuredProjection } from '@/lib/structured-documents'
+import { recordStructuredEditorEvent } from '@/lib/structured-events'
 
 /**
  * Hosted-page publishing.
@@ -200,7 +202,7 @@ export async function publishDocument(
   const admin = createAdminClient()
   const { data: doc, error: loadError } = await admin
     .from('documents')
-    .select('id, owner_id, published_slug')
+    .select('id, owner_id, published_slug, editor_engine')
     .eq('id', documentId)
     .single()
   if (loadError || !doc) {
@@ -219,6 +221,33 @@ export async function publishDocument(
         ok: false,
         error: `You've published ${gate.used} of ${gate.limit} pages on your plan. Upgrade to publish more.`,
         code: 'limit_reached',
+      }
+    }
+  }
+
+  if (doc.editor_engine === 'structured') {
+    try {
+      const projection = await refreshStructuredProjection(documentId, {
+        admin,
+        requireCurrent: true,
+      })
+      await recordStructuredEditorEvent(admin, {
+        documentId,
+        userId: user.id,
+        type: 'publish_freshness',
+        detail: {
+          projectedAt: projection?.projected_at,
+          lagMs: projection
+            ? Math.max(0, Date.now() - Date.parse(projection.projected_at))
+            : null,
+        },
+      })
+    } catch (error) {
+      console.error('[publish] structured projection refresh failed:', error)
+      return {
+        ok: false,
+        error:
+          'The live document could not be synchronized. Reconnect before publishing.',
       }
     }
   }

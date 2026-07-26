@@ -64,6 +64,16 @@ import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
 import { createComment } from '@/lib/actions/comments'
+import {
+  prepareStructuredProposalAcceptance,
+  rejectStructuredProposal,
+  resolveStructuredProposal,
+} from '@/lib/actions/structured-transactions'
+import type {
+  StructuredCommand,
+  StructuredDocumentTheme,
+  StructuredTargetCheck,
+} from '@html-docs/editor/structured/types'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -87,6 +97,11 @@ type AddCommentsInput = {
   }>
 }
 
+type StructuredProposalInput = {
+  commands: StructuredCommand[]
+  explanation: string
+}
+
 type ToolPart = {
   type: string
   toolCallId?: string
@@ -104,6 +119,7 @@ type AnyMessage = {
 interface ChatPanelProps {
   documentId: string
   documentTitle: string
+  editorEngine?: 'regions' | 'structured'
   /** The user's current text selection in the editor, fed up from
    *  ShadowDomViewer / IframeDocViewer. When non-null, the chat panel
    *  surfaces a dismissible chip and the model is told to default its
@@ -125,17 +141,29 @@ interface ChatPanelProps {
    *  selection). Passed to the API so Docsmith knows where the cursor
    *  sits and can default insertBlocks placement accordingly. */
   activeRegionKey?: string | null
+  onStructuredProposalAccept?: (proposal: {
+    commands: StructuredCommand[]
+    targetChecks: StructuredTargetCheck[]
+    acceptedCommandIndexes?: number[]
+  }) => Promise<{
+    applied: boolean
+    appliedCommandIndexes: number[]
+    conflicts: unknown[]
+    theme: StructuredDocumentTheme
+  }>
 }
 
 export function ChatPanel({
   documentId,
   documentTitle,
+  editorEngine = 'regions',
   currentSelection,
   onClose,
   onEditApplied,
   onBlocksInserted,
   onCommentsAdded,
   activeRegionKey,
+  onStructuredProposalAccept,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -388,6 +416,7 @@ export function ChatPanel({
           body: {
             documentId,
             documentContext,
+            editorEngine,
             selection: selectionForSend,
             activeRegionKey: activeRegionKey ?? undefined,
             sources: sourcesForSend,
@@ -487,9 +516,64 @@ export function ChatPanel({
         return next
       })
       // Persist so the card stays "Dismissed" after a page reload.
-      void recordEditResolution(documentId, toolCallId, 'rejected')
+      if (editorEngine === 'structured') {
+        void rejectStructuredProposal(documentId, toolCallId)
+      } else {
+        void recordEditResolution(documentId, toolCallId, 'rejected')
+      }
     },
-    [documentId],
+    [documentId, editorEngine],
+  )
+
+  const handleAcceptStructured = useCallback(
+    async (toolCallId: string, acceptedCommandIndexes?: number[]) => {
+      if (!onStructuredProposalAccept) {
+        toast.error('The structured editor is not ready.')
+        return
+      }
+      const prepared = await prepareStructuredProposalAcceptance(
+        documentId,
+        toolCallId,
+      )
+      if (!prepared.ok) {
+        toast.error(prepared.error)
+        return
+      }
+
+      const result = await onStructuredProposalAccept({
+        commands: prepared.proposal.commands,
+        targetChecks: prepared.proposal.targetChecks,
+        acceptedCommandIndexes,
+      })
+      const intendedCount =
+        acceptedCommandIndexes?.length ?? prepared.proposal.commands.length
+      const allApplied =
+        intendedCount === prepared.proposal.commands.length &&
+        result.appliedCommandIndexes.length === intendedCount
+      const status = !result.applied
+        ? 'conflicted'
+        : allApplied
+          ? 'accepted'
+          : 'partially_accepted'
+      await resolveStructuredProposal(documentId, prepared.proposal.id, {
+        status,
+        appliedCommandIndexes: result.appliedCommandIndexes,
+        conflicts: result.conflicts,
+        theme: result.theme,
+      })
+
+      if (result.applied) {
+        setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
+        toast.success(
+          allApplied
+            ? 'AI proposal applied as one undoable change.'
+            : 'Applied the safe subset; conflicting commands were skipped.',
+        )
+      } else {
+        toast.error('The document changed, so this proposal was not applied.')
+      }
+    },
+    [documentId, onStructuredProposalAccept],
   )
 
   return (
@@ -594,6 +678,7 @@ export function ChatPanel({
                   rejectedToolIds={rejectedToolIds}
                   onAccept={handleAccept}
                   onAcceptInsert={handleAcceptInsert}
+                  onAcceptStructured={handleAcceptStructured}
                   onReject={handleReject}
                   sourcesUsed={msgSources}
                   documentId={documentId}
@@ -859,6 +944,7 @@ export function ChatPanel({
                     body: {
                       documentId,
                       documentContext,
+                      editorEngine,
                       selection: activeSelection,
                       activeRegionKey: activeRegionKey ?? undefined,
                       model: selectedModel,
@@ -905,6 +991,7 @@ function MessageView({
   rejectedToolIds,
   onAccept,
   onAcceptInsert,
+  onAcceptStructured,
   onReject,
   sourcesUsed,
   documentId,
@@ -915,6 +1002,10 @@ function MessageView({
   rejectedToolIds: Set<string>
   onAccept: (toolCallId: string, edits: ProposeEditsInput['edits']) => void
   onAcceptInsert: (toolCallId: string, input: InsertBlocksInput) => void
+  onAcceptStructured: (
+    toolCallId: string,
+    acceptedCommandIndexes?: number[],
+  ) => void
   onReject: (toolCallId: string) => void
   sourcesUsed?: AttachedSource[]
   documentId: string
@@ -1019,6 +1110,24 @@ function MessageView({
                 accepted={acceptedToolIds.has(toolCallId)}
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAcceptInsert(toolCallId, input)}
+                onReject={() => onReject(toolCallId)}
+              />
+            )
+          }
+          if (part.type === 'tool-proposeStructuredCommands') {
+            const tp = part as ToolPart
+            const input = tp.input as StructuredProposalInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.commands?.length) return null
+            return (
+              <StructuredProposalCard
+                key={i}
+                input={input}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={(indexes) =>
+                  onAcceptStructured(toolCallId, indexes)
+                }
                 onReject={() => onReject(toolCallId)}
               />
             )
@@ -1229,6 +1338,115 @@ function InsertBlocksCard({
       ) : (
         <p className="text-[11px] font-medium text-muted-foreground">
           {accepted ? 'Added' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function StructuredProposalCard({
+  input,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  input: StructuredProposalInput
+  accepted: boolean
+  rejected: boolean
+  onAccept: (acceptedCommandIndexes: number[]) => void
+  onReject: () => void
+}) {
+  const settled = accepted || rejected
+  const [selectedIndexes, setSelectedIndexes] = useState<Set<number>>(
+    () => new Set(input.commands.map((_, index) => index)),
+  )
+  return (
+    <div
+      className={cn(
+        'rounded-lg border p-3 space-y-2 shadow-sm',
+        accepted
+          ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
+          : rejected
+            ? 'border-border bg-muted/40 opacity-70'
+            : 'border-accent/30 bg-accent-soft/40',
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-medium text-accent-deep">
+        <Sparkles className="size-3" />
+        {input.commands.length === 1
+          ? 'Structured edit'
+          : `${input.commands.length} structured edits`}
+      </div>
+      <p className="text-xs text-muted-foreground">{input.explanation}</p>
+      <div className="max-h-44 space-y-1.5 overflow-y-auto">
+        {input.commands.map((command, index) => (
+          <label
+            key={index}
+            className="flex cursor-pointer items-start gap-2 rounded border border-border bg-background/70 px-2 py-1.5"
+          >
+            {!settled && (
+              <input
+                type="checkbox"
+                className="mt-0.5 size-3.5 accent-emerald-600"
+                checked={selectedIndexes.has(index)}
+                onChange={(event) => {
+                  setSelectedIndexes((previous) => {
+                    const next = new Set(previous)
+                    if (event.target.checked) next.add(index)
+                    else next.delete(index)
+                    return next
+                  })
+                }}
+                aria-label={`Include ${command.type} command`}
+              />
+            )}
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] font-medium">
+                {command.type}
+              </div>
+              {'nodeId' in command && (
+                <div className="truncate font-mono text-[10px] text-muted-foreground">
+                  node:{String(command.nodeId)}
+                </div>
+              )}
+              {'anchorNodeId' in command && (
+                <div className="truncate font-mono text-[10px] text-muted-foreground">
+                  anchor:{String(command.anchorNodeId)}
+                </div>
+              )}
+            </div>
+          </label>
+        ))}
+      </div>
+      {!settled ? (
+        <div className="flex items-center gap-2 pt-1">
+          <Button
+            size="sm"
+            disabled={selectedIndexes.size === 0}
+            onClick={() =>
+              onAccept([...selectedIndexes].sort((a, b) => a - b))
+            }
+            className="h-7 gap-1 bg-emerald-600 px-3 text-white hover:bg-emerald-700"
+          >
+            <Check className="size-3" />
+            {selectedIndexes.size === input.commands.length
+              ? 'Accept'
+              : `Accept ${selectedIndexes.size} selected`}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onReject}
+            className="h-7 gap-1 px-3"
+          >
+            <XCircle className="size-3" />
+            Reject
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {accepted ? 'Applied as one undoable change' : 'Dismissed'}
         </p>
       )}
     </div>

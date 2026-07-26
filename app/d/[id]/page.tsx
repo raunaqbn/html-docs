@@ -221,7 +221,9 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
     isOwner ||
     isAdminViewer ||
     isCollaboratorEditor ||
-    (document.share_can_edit === true && document.visibility !== 'private')
+    (document.share_can_edit === true &&
+      document.visibility !== 'private' &&
+      (document.editor_engine !== 'structured' || Boolean(user) || Boolean(token)))
 
   // Saving the doc to a viewer's "Shared with me" is handled in the
   // editor via the exit prompt — see DocumentViewer.

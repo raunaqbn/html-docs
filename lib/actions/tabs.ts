@@ -5,6 +5,10 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
+import {
+  createInitialStructuredProjection,
+  getStructuredProjection,
+} from '@/lib/structured-documents'
 
 /**
  * Multi-tab documents (ported from meta_docs).
@@ -179,7 +183,7 @@ export async function createTab(
   // has data-blank-doc, so its new tabs correctly fall back to Notion.
   const { data: src } = await admin
     .from('documents')
-    .select('html_content')
+    .select('html_content, editor_engine')
     .eq('id', documentId)
     .single()
   const inheritGdoc =
@@ -187,6 +191,7 @@ export async function createTab(
       src?.html_content ?? '',
     )
 
+  const isStructured = src?.editor_engine === 'structured'
   const regionKey = newRegionKey()
   const shellHtml =
     `<article data-blank-doc="true"${inheritGdoc ? ' data-canvas="gdoc"' : ''}>` +
@@ -202,6 +207,7 @@ export async function createTab(
       html_content: shellHtml,
       visibility: 'private',
       is_blank: true,
+      editor_engine: isStructured ? 'structured' : 'regions',
       parent_document_id: rootId,
       tab_position: position,
     })
@@ -211,6 +217,25 @@ export async function createTab(
   if (docError || !created) {
     console.error('[tabs] createTab insert error:', docError)
     return null
+  }
+
+  if (isStructured) {
+    try {
+      const parentProjection = await getStructuredProjection(documentId, admin)
+      await createInitialStructuredProjection({
+        documentId: created.id,
+        title: title?.trim() || `Tab ${position + 1}`,
+        admin,
+        theme: parentProjection?.theme,
+      })
+    } catch (projectionError) {
+      await admin.from('documents').delete().eq('id', created.id)
+      console.error('[tabs] create structured projection error:', projectionError)
+      return null
+    }
+
+    revalidatePath(`/documents/${documentId}`)
+    return { id: created.id }
   }
 
   const { error: regionError } = await admin.from('editable_regions').insert({

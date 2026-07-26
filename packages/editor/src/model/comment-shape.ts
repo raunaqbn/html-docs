@@ -33,6 +33,14 @@ export interface Comment {
    * places. Null for comments created before the column existed.
    */
   anchor_offset?: number | null
+  structured_node_id?: string | null
+  structured_anchor?: {
+    nodeId?: string
+    selectedText?: string | null
+    from?: number
+    to?: number
+    detached?: boolean
+  } | null
   /** 'human' (a person) or 'agent' (an AI agent acting via the API). */
   author_type: 'human' | 'agent'
   /** The agent's display name when author_type === 'agent'. */
@@ -50,6 +58,14 @@ export type DbCommentRow = {
   content: string
   selected_text: string | null
   anchor_offset: number | null
+  structured_node_id?: string | null
+  structured_anchor?: {
+    nodeId?: string
+    selectedText?: string | null
+    from?: number
+    to?: number
+    detached?: boolean
+  } | null
   resolved: boolean | null
   author_type: string | null
   agent_name: string | null
@@ -85,6 +101,8 @@ export function rowToComment(
     updated_at: row.updated_at,
     selected_text: row.selected_text,
     anchor_offset: row.anchor_offset,
+    structured_node_id: row.structured_node_id ?? null,
+    structured_anchor: row.structured_anchor ?? null,
     author_type: authorType,
     agent_name: row.agent_name,
     replies: [],
