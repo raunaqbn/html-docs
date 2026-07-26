@@ -10,6 +10,7 @@ import {
 
 const CLIENT_EVENTS = new Set<StructuredEditorEventType>([
   'editor_ready',
+  'client_failure',
   'sync_failure',
   'undo_failure',
   'lost_input',

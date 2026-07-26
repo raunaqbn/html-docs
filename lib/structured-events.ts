@@ -4,6 +4,7 @@ type AdminClient = ReturnType<typeof createAdminClient>
 
 export type StructuredEditorEventType =
   | 'editor_ready'
+  | 'client_failure'
   | 'sync_failure'
   | 'projection_failure'
   | 'projection_lag'

@@ -348,6 +348,67 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
   const isStructured = document.editor_engine === 'structured'
+  const reportedStructuredClientFailures = useRef(new Set<string>())
+
+  useEffect(() => {
+    if (!isStructured) return
+
+    const report = (
+      kind: 'error' | 'unhandledrejection',
+      message: string,
+      stack?: string,
+      source?: string,
+      line?: number,
+      column?: number,
+    ) => {
+      const signature = `${kind}:${message}:${stack || ''}`
+      if (reportedStructuredClientFailures.current.has(signature)) return
+      reportedStructuredClientFailures.current.add(signature)
+      void fetch('/api/structured-editor-events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          documentId: document.id,
+          type: 'client_failure',
+          detail: {
+            kind,
+            message: message.slice(0, 1_000),
+            stack: stack?.slice(0, 4_000),
+            source,
+            line,
+            column,
+          },
+        }),
+        keepalive: true,
+      }).catch(() => {})
+    }
+
+    const handleError = (event: ErrorEvent) => {
+      report(
+        'error',
+        event.message || 'Unknown structured editor error',
+        event.error instanceof Error ? event.error.stack : undefined,
+        event.filename || undefined,
+        event.lineno || undefined,
+        event.colno || undefined,
+      )
+    }
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event.reason
+      report(
+        'unhandledrejection',
+        reason instanceof Error ? reason.message : String(reason),
+        reason instanceof Error ? reason.stack : undefined,
+      )
+    }
+
+    window.addEventListener('error', handleError)
+    window.addEventListener('unhandledrejection', handleUnhandledRejection)
+    return () => {
+      window.removeEventListener('error', handleError)
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection)
+    }
+  }, [document.id, isStructured])
 
   // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
   // OR ?tip=<name> (slash | comments | collab | publish). The tip
