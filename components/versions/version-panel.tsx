@@ -29,11 +29,17 @@ import {
 
 interface VersionPanelProps {
   documentId: string
+  refreshKey?: number
   onClose: () => void
   onRestore?: () => void
 }
 
-export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelProps) {
+export function VersionPanel({
+  documentId,
+  refreshKey = 0,
+  onClose,
+  onRestore,
+}: VersionPanelProps) {
   const [versions, setVersions] = useState<DocumentVersion[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
@@ -52,8 +58,8 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
   }, [documentId])
 
   useEffect(() => {
-    fetchVersions()
-  }, [fetchVersions])
+    void fetchVersions()
+  }, [fetchVersions, refreshKey])
 
   // Save a version — unnamed when called from "Save Current Version",
   // named when the inline name input is submitted.
@@ -127,6 +133,9 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
       </div>
 
       <div className="space-y-2 border-b p-4">
+        <p className="pb-1 text-xs leading-relaxed text-muted-foreground">
+          Docsmith saves a restorable recovery point before every AI edit.
+        </p>
         <Button
           onClick={() => handleCreateVersion()}
           disabled={isCreating}
@@ -241,7 +250,7 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
                             {version.name}
                             {index === 0 && (
                               <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                (Latest)
+                                (Newest saved)
                               </span>
                             )}
                           </p>
@@ -250,7 +259,7 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
                             Version {version.version_number}
                             {index === 0 && (
                               <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                (Latest)
+                                (Newest saved)
                               </span>
                             )}
                           </p>
@@ -261,7 +270,7 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
                           })}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                      <div className="flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -273,72 +282,70 @@ export function VersionPanel({ documentId, onClose, onRestore }: VersionPanelPro
                         >
                           <Pencil className="size-4" />
                         </Button>
-                        {index !== 0 && (
-                          <>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon-sm" title="Restore version">
-                                  <RotateCcw className="size-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Restore Version?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    This will restore the document to{' '}
-                                    {version.name
-                                      ? `"${version.name}"`
-                                      : `Version ${version.version_number}`}
-                                    . A new version will be created with the current
-                                    state before restoring.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    disabled={isRestoring}
-                                    onClick={() => handleRestore(version.id)}
-                                  >
-                                    {isRestoring ? 'Restoring...' : 'Restore'}
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon-sm" title="Restore version">
+                              <RotateCcw className="size-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Restore Version?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will restore the document to{' '}
+                                {version.name
+                                  ? `"${version.name}"`
+                                  : `Version ${version.version_number}`}
+                                . A recovery copy of the current state will be
+                                saved first.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                disabled={isRestoring}
+                                onClick={() => handleRestore(version.id)}
+                              >
+                                {isRestoring ? 'Restoring...' : 'Restore'}
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
 
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  className="text-destructive"
-                                  title="Delete version"
+                        {index !== 0 && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-destructive"
+                                title="Delete version"
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Version?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to delete{' '}
+                                  {version.name
+                                    ? `"${version.name}"`
+                                    : `Version ${version.version_number}`}
+                                  ? This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDelete(version.id)}
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 >
-                                  <Trash2 className="size-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Delete Version?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Are you sure you want to delete{' '}
-                                    {version.name
-                                      ? `"${version.name}"`
-                                      : `Version ${version.version_number}`}
-                                    ? This action cannot be undone.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDelete(version.id)}
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  >
-                                    Delete
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </>
+                                  Delete
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         )}
                       </div>
                     </>

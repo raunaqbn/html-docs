@@ -395,6 +395,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [document, setDocument] = useState(initialDocument)
   const [documentRefreshKey, setDocumentRefreshKey] = useState(0)
   const documentRefreshRequestRef = useRef(0)
+  const [versionHistoryRefreshKey, setVersionHistoryRefreshKey] = useState(0)
   const isStructured = document.editor_engine === 'structured'
   const notionPageSettings = useMemo(
     () => readNotionPageSettings(document.html_content),
@@ -1510,10 +1511,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }
     if (!dirtySinceVersionRef.current) return
     dirtySinceVersionRef.current = false
-    void createVersion(document.id).catch((e) =>
-      console.error('[document-viewer] auto-version capture failed:', e),
-    )
+    void createVersion(document.id)
+      .then((version) => {
+        if (version) {
+          setVersionHistoryRefreshKey((key) => key + 1)
+        }
+      })
+      .catch((e) =>
+        console.error('[document-viewer] auto-version capture failed:', e),
+      )
   }, [document.id])
+
+  const scheduleAutoVersion = useCallback(() => {
+    dirtySinceVersionRef.current = true
+    if (autoVersionTimerRef.current) {
+      clearTimeout(autoVersionTimerRef.current)
+    }
+    autoVersionTimerRef.current = setTimeout(
+      captureAutoVersion,
+      AUTO_VERSION_IDLE_MS,
+    )
+  }, [captureAutoVersion])
 
   const handleRegionChange = useCallback((regionKey: string, newContent: string, forceEditing = false) => {
     // Disable editing for shared/read-only documents
@@ -1523,9 +1541,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     setHasEdited(true)
     // Mark the doc dirty for auto-versioning and (re)start the idle timer
     // so a version is snapshotted once editing pauses.
-    dirtySinceVersionRef.current = true
-    if (autoVersionTimerRef.current) clearTimeout(autoVersionTimerRef.current)
-    autoVersionTimerRef.current = setTimeout(captureAutoVersion, AUTO_VERSION_IDLE_MS)
+    scheduleAutoVersion()
     setDocument((prev) => ({
       ...prev,
       regions: prev.regions.map((r) =>
@@ -1535,7 +1551,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     // Broadcast the change to other collaborators
     broadcastChange(regionKey, newContent)
-  }, [isShared, isEditing, broadcastChange, captureAutoVersion])
+  }, [isShared, isEditing, broadcastChange, scheduleAutoVersion])
 
   const handleDraftRecovery = useCallback(
     ({ recovered, conflicted }: { recovered: number; conflicted: number }) => {
@@ -1622,6 +1638,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const applyDocsmithRegionEdit = useCallback((regionKey: string, newContent: string) => {
     applyDiscreteRegionEdit(regionKey, newContent)
+    setVersionHistoryRefreshKey((key) => key + 1)
     // Bypass the viewer's ordinary caret-protection once for this accepted
     // agent edit. The parent and Realtime voice session stay mounted.
     setDocumentRefreshKey((key) => key + 1)
@@ -1661,6 +1678,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         }
       })
       setDocumentRefreshKey((key) => key + 1)
+      scheduleAutoVersion()
+      setVersionHistoryRefreshKey((key) => key + 1)
       return refreshDocumentAfterEdit({
         html: newHtml,
         regions: Object.fromEntries(
@@ -1668,7 +1687,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         ),
       })
     },
-    [pushUndo, refreshDocumentAfterEdit],
+    [pushUndo, refreshDocumentAfterEdit, scheduleAutoVersion],
   )
 
   const applyStructuredDocsmithProposal = useCallback(
@@ -1687,10 +1706,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         }
       }
       const result = await editor.applyProposal(proposal)
-      if (result.applied) void refreshDocumentAfterEdit()
+      if (result.applied) {
+        scheduleAutoVersion()
+        setVersionHistoryRefreshKey((key) => key + 1)
+        await refreshDocumentAfterEdit()
+      }
       return result
     },
-    [document.structured_projection, refreshDocumentAfterEdit],
+    [
+      document.structured_projection,
+      refreshDocumentAfterEdit,
+      scheduleAutoVersion,
+    ],
   )
 
   // updateRegion no longer touches documents.updated_at or the RSC
@@ -6249,6 +6276,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             />
             <VersionPanel
               documentId={document.id}
+              refreshKey={versionHistoryRefreshKey}
               onClose={() => setActivePanel('none')}
               onRestore={handleVersionRestore}
             />

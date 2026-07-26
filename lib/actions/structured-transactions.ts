@@ -12,6 +12,7 @@ import type {
 } from '@html-docs/editor/structured/types'
 import { recordStructuredEditorEvent } from '@/lib/structured-events'
 import { persistStructuredProposal } from '@/lib/structured-proposal-ops'
+import { createVersionAdmin } from '@/lib/versions-api-ops'
 
 async function getAccess(documentId: string) {
   const supabase = await createClient()
@@ -108,6 +109,23 @@ export async function prepareStructuredProposalAcceptance(
   }
   if (data.status !== 'pending' && data.status !== 'conflicted') {
     return { ok: false, error: 'This proposal has already been resolved.' }
+  }
+
+  const recoveryVersion = await createVersionAdmin(
+    access.admin,
+    documentId,
+    {
+      name: 'Recovery point before Docsmith structured edit',
+      author: { name: 'Docsmith' },
+      forceNew: true,
+    },
+  )
+  if (!recoveryVersion) {
+    return {
+      ok: false,
+      error:
+        'Could not create a recovery point, so Docsmith made no changes.',
+    }
   }
 
   return {

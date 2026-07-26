@@ -158,14 +158,24 @@ async function buildSnapshot(
 
 /**
  * Capture a version of the document's current state, attributed to an
- * agent. Skips a duplicate auto-capture when nothing changed since the
- * latest version (matching `createVersion` in versions.ts); naming an
- * unchanged document renames the latest version in place.
+ * agent. By default, skips a duplicate auto-capture when nothing changed
+ * since the latest version (matching `createVersion` in versions.ts);
+ * naming an unchanged document renames the latest version in place.
+ * `forceNew` is reserved for recovery checkpoints that must remain distinct.
  */
 export async function createVersionAdmin(
   admin: AdminClient,
   documentId: string,
-  opts: { name?: string; author: ApiVersionAuthor },
+  opts: {
+    name?: string
+    author: ApiVersionAuthor
+    /**
+     * Always insert a distinct snapshot, even when the latest version has
+     * identical content. Destructive agent workflows use this so a named,
+     * attributable recovery point is guaranteed before every mutation.
+     */
+    forceNew?: boolean
+  },
 ): Promise<DocumentVersion | null> {
   const snapshot = await buildSnapshot(admin, documentId)
   if (!snapshot) return null
@@ -200,7 +210,7 @@ export async function createVersionAdmin(
       }
     | undefined
 
-  if (latest && snapshotsEqual(latest.snapshot, snapshot)) {
+  if (!opts.forceNew && latest && snapshotsEqual(latest.snapshot, snapshot)) {
     if (trimmedName && trimmedName !== latest.name) {
       const { data: renamed } = await admin
         .from('document_versions')

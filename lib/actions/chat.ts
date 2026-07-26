@@ -6,6 +6,7 @@ import { isAdmin } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { createVersionAdmin } from '@/lib/versions-api-ops'
 import { revalidatePath } from 'next/cache'
 import { sanitizeHtmlBlockContent } from '@html-docs/editor/mutations'
 
@@ -32,6 +33,22 @@ const ALLOWED_INSERT_TAGS = new Set([
 
 function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
+}
+
+async function createDocsmithRecoveryPoint(
+  admin: ReturnType<typeof createAdminClient>,
+  documentId: string,
+  action: 'rewrite' | 'insert',
+) {
+  const label =
+    action === 'rewrite'
+      ? 'Recovery point before Docsmith rewrite'
+      : 'Recovery point before Docsmith insertion'
+  return createVersionAdmin(admin, documentId, {
+    name: label,
+    author: { name: 'Docsmith' },
+    forceNew: true,
+  })
 }
 
 /**
@@ -271,22 +288,42 @@ export async function applyChatEdit(
           : 'The proposed HTML could not be sanitized.',
     }
   }
+  if (safeContent === existing.content) {
+    return { ok: true, content: safeContent }
+  }
 
-  let updateQuery = admin
+  // A Docsmith mutation is never allowed to proceed without a durable,
+  // named snapshot of the complete current document. This is deliberately
+  // server-side and awaited: a tab crash, refresh, or failed client callback
+  // cannot erase the recovery point.
+  const recoveryVersion = await createDocsmithRecoveryPoint(
+    admin,
+    documentId,
+    'rewrite',
+  )
+  if (!recoveryVersion) {
+    return {
+      ok: false,
+      error:
+        'Could not create a recovery point, so Docsmith made no changes.',
+    }
+  }
+
+  const updateQuery = admin
     .from('editable_regions')
     .update({ content: safeContent, updated_at: new Date().toISOString() })
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
-  if (expectedContent !== undefined) {
-    updateQuery = updateQuery.eq('content', expectedContent)
-  }
+    // Always compare-and-swap against what was snapshotted, including
+    // accepted chat cards that did not provide expectedContent.
+    .eq('content', existing.content)
   const { data: updatedRows, error: updateErr } =
     await updateQuery.select('region_key')
   if (updateErr) {
     console.error('[chat] applyChatEdit update failed:', updateErr)
     return { ok: false, error: 'Could not save edit.' }
   }
-  if (expectedContent !== undefined && !updatedRows?.length) {
+  if (!updatedRows?.length) {
     return {
       ok: false,
       error: 'That block changed while Docsmith was editing it. Please try again.',
@@ -404,6 +441,19 @@ export async function insertChatBlocks(
   anchor.after(fragment)
 
   const newHtml = $.html()
+  const recoveryVersion = await createDocsmithRecoveryPoint(
+    admin,
+    documentId,
+    'insert',
+  )
+  if (!recoveryVersion) {
+    return {
+      ok: false,
+      error:
+        'Could not create a recovery point, so Docsmith made no changes.',
+    }
+  }
+
   const { data: updatedDocuments, error: shellErr } = await admin
     .from('documents')
     .update({ html_content: newHtml, updated_at: new Date().toISOString() })
@@ -427,6 +477,24 @@ export async function insertChatBlocks(
       .insert(rows)
     if (rowsErr) {
       console.error('[chat] insertChatBlocks rows insert failed:', rowsErr)
+      // The shell write succeeded but its new rows did not. Roll the shell
+      // back only if nobody changed it after us; the recovery version remains
+      // available even if that compare-and-swap rollback cannot run.
+      const { data: rolledBack, error: rollbackError } = await admin
+        .from('documents')
+        .update({
+          html_content: doc.html_content,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', documentId)
+        .eq('html_content', newHtml)
+        .select('id')
+      if (rollbackError || !rolledBack?.length) {
+        console.error(
+          '[chat] insertChatBlocks shell rollback failed:',
+          rollbackError,
+        )
+      }
       return { ok: false, error: 'Could not save block content.' }
     }
   }

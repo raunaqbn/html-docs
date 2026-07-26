@@ -480,7 +480,7 @@ export function ChatPanel({
           continue
         }
         appliedAny = true
-        onEditApplied?.(edit.regionKey, edit.newHtml)
+        onEditApplied?.(edit.regionKey, result.content)
       }
       if (appliedAny) {
         setAcceptedToolIds((prev) => {
