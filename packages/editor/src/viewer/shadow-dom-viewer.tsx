@@ -6,6 +6,12 @@ import { BLANK_DOC_STYLESHEET } from '../blocks/blank-doc-styles'
 import { linkifyElement, isUrl, anchorHtml } from '../runtime/linkify'
 import { IMAGE_RESIZE_CSS, setupImageResize } from '../runtime/image-resize'
 import { reconstructRegionHtml } from '../runtime/region-html'
+import {
+  applyTableCommand,
+  getTableContext,
+  type TableCommand,
+  type TableContext,
+} from '../runtime/table-operations'
 
 interface CommentHighlight {
   regionKey: string
@@ -46,6 +52,8 @@ interface ShadowDomViewerProps {
     regionKey: string
     selectedText: string
     isHtmlBlock?: boolean
+    tableContext?: TableContext
+    onTableCommand?: (command: TableCommand, value?: string) => boolean
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
   /** Fired (debounced) whenever the user's text selection changes
@@ -180,6 +188,10 @@ export function ShadowDomViewer({
   // Cleanup handle for the iframe bridge so we tear it down on unmount /
   // when html changes.
   const tailwindBridgeCleanupRef = useRef<(() => void) | null>(null)
+  const tableCellWirersRef = useRef(
+    new WeakMap<HTMLElement, (cell: HTMLElement) => void>(),
+  )
+  const wiredTableCellsRef = useRef(new WeakSet<HTMLElement>())
   
   // Use refs for callbacks so they can be updated without rebuilding Shadow DOM
   const onRegionFocusRef = useRef(onRegionFocus)
@@ -1155,11 +1167,15 @@ export function ShadowDomViewer({
       // structure). Instead, make each <th>/<td> cell individually editable
       // and capture input events on them to persist the full table innerHTML
       // as the region content.
+      let wireTableCell: ((cell: HTMLElement) => void) | null = null
       if (element.tagName === 'TABLE') {
         element.contentEditable = 'false'
         if (!readOnly) {
-          element.querySelectorAll('th, td').forEach((cell) => {
-            ;(cell as HTMLElement).contentEditable = 'true'
+          const wireCell = (cell: HTMLElement) => {
+            if (wiredTableCellsRef.current.has(cell)) return
+            wiredTableCellsRef.current.add(cell)
+            cell.contentEditable = 'true'
+            cell.setAttribute('role', 'cell')
             cell.addEventListener('focus', () => {
               onRegionFocusRef.current?.(regionKey)
             })
@@ -1186,7 +1202,12 @@ export function ShadowDomViewer({
                 if (next) (next as HTMLElement).focus()
               }
             })
-          })
+          }
+          wireTableCell = wireCell
+          tableCellWirersRef.current.set(element, wireCell)
+          element
+            .querySelectorAll<HTMLElement>('th, td')
+            .forEach((cell) => wireCell(cell))
         }
       }
       
@@ -1427,6 +1448,36 @@ export function ShadowDomViewer({
         const selectedText = isHtmlBlock
           ? ''
           : liveText || currentSelectionRef.current || ''
+        const targetCell =
+          e.target instanceof Element
+            ? e.target.closest<HTMLTableCellElement>('th, td')
+            : null
+        const table =
+          targetCell?.closest<HTMLTableElement>(
+            'table[data-editable-region]',
+          ) ?? null
+        let tableContext: TableContext | undefined
+        if (table && targetCell) {
+          const selectedCells: HTMLTableCellElement[] = []
+          if (liveSelection && liveSelection.rangeCount > 0) {
+            const range = liveSelection.getRangeAt(0)
+            table.querySelectorAll<HTMLTableCellElement>('th, td').forEach(
+              (cell) => {
+                try {
+                  if (range.intersectsNode(cell)) selectedCells.push(cell)
+                } catch {
+                  // Ignore a stale range from a replaced shadow tree.
+                }
+              },
+            )
+          }
+          tableContext =
+            getTableContext(
+              table,
+              targetCell,
+              selectedCells.length > 1 ? selectedCells : [targetCell],
+            ) ?? undefined
+        }
 
         onContextMenuRef.current({
           x: e.clientX,
@@ -1434,6 +1485,24 @@ export function ShadowDomViewer({
           regionKey,
           selectedText,
           isHtmlBlock,
+          tableContext,
+          onTableCommand:
+            table && tableContext
+              ? (command, value) => {
+                  const changed = applyTableCommand(
+                    table,
+                    tableContext,
+                    command,
+                    value,
+                  )
+                  if (!changed) return false
+                  table
+                    .querySelectorAll<HTMLElement>('th, td')
+                    .forEach((cell) => wireTableCell?.(cell))
+                  void saveRegion(regionKey, table.innerHTML)
+                  return true
+                }
+              : undefined,
         })
       })
     }
@@ -2300,8 +2369,10 @@ export function ShadowDomViewer({
       // The new cells from the remote content aren't contentEditable yet.
       if (element.tagName === 'TABLE' && !readOnly) {
         element.contentEditable = 'false'
+        const wireCell = tableCellWirersRef.current.get(element)
         element.querySelectorAll('th, td').forEach((cell) => {
-          ;(cell as HTMLElement).contentEditable = 'true'
+          if (wireCell) wireCell(cell as HTMLElement)
+          else (cell as HTMLElement).contentEditable = 'true'
         })
       }
     })

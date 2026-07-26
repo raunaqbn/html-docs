@@ -523,6 +523,17 @@ test('delete: removes element + queues row delete', () => {
   assert.deepEqual(r.deleteRegionKeys, ['region-bbbb2222'])
 })
 
+test('delete: removes a foster-parented legacy table placeholder', () => {
+  const r = expectOk(
+    applyStructuralOp(
+      '<body>{{region-table1}}<table data-editable-region="region-table1"></table></body>',
+      { kind: 'delete', regionKey: 'region-table1' },
+    ),
+  )
+  assert.doesNotMatch(r.newHtml, /region-table1/)
+  assert.deepEqual(r.deleteRegionKeys, ['region-table1'])
+})
+
 test('delete: key missing from shell still deletes the row (shell drift)', () => {
   const r = expectOk(applyStructuralOp(SHELL, { kind: 'delete', regionKey: 'region-gone9999' }))
   assert.equal(r.shellChanged, false)
