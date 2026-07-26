@@ -422,7 +422,7 @@ function CommentCard({
                 onChange={setReplyContent}
                 onSubmit={handleReply}
                 rows={1}
-                placeholder="Reply…  @mention, **bold**, *italic*, - lists, `code`"
+                placeholder="Reply…"
                 className="w-full resize-none text-sm border border-border rounded-2xl px-4 py-2 pr-10 min-h-[2.5rem] max-h-40 focus:outline-none focus:ring-2 focus:ring-citron-signal focus:border-accent"
               />
               {replyContent.trim() && (
