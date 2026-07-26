@@ -436,6 +436,14 @@ export const StructuredDocumentEditor = forwardRef<
   const [annotationRevision, setAnnotationRevision] = useState(0)
   const readinessRecorded = useRef(false)
   const annotationStatusRef = useRef('')
+  const onSelectionChangeRef = useRef(onSelectionChange)
+  const onContextMenuRef = useRef(onContextMenu)
+  const onAnnotationClickRef = useRef(onAnnotationClick)
+  useEffect(() => {
+    onSelectionChangeRef.current = onSelectionChange
+    onContextMenuRef.current = onContextMenu
+    onAnnotationClickRef.current = onAnnotationClick
+  }, [onAnnotationClick, onContextMenu, onSelectionChange])
   const structuredSync = useSupabaseStructuredDocument({
     documentId,
     projection,
@@ -458,19 +466,16 @@ export const StructuredDocumentEditor = forwardRef<
     [structuredSync.ydoc],
   )
 
-  const updateSelection = useCallback(
-    (editor: Editor) => {
-      setState(toolbarState(editor))
-      const { from, to } = editor.state.selection
-      onSelectionChange?.({
-        nodeId: selectedBlockId(editor),
-        text: editor.state.doc.textBetween(from, to, ' '),
-        from,
-        to,
-      })
-    },
-    [onSelectionChange],
-  )
+  const updateSelection = useCallback((editor: Editor) => {
+    setState(toolbarState(editor))
+    const { from, to } = editor.state.selection
+    onSelectionChangeRef.current?.({
+      nodeId: selectedBlockId(editor),
+      text: editor.state.doc.textBetween(from, to, ' '),
+      from,
+      to,
+    })
+  }, [])
 
   const editor = useEditor(
     {
@@ -498,9 +503,10 @@ export const StructuredDocumentEditor = forwardRef<
         handleDOMEvents: {
           contextmenu(view, event) {
             const { from, to } = view.state.selection
-            if (from === to || !onContextMenu) return false
+            const handleContextMenu = onContextMenuRef.current
+            if (from === to || !handleContextMenu) return false
             event.preventDefault()
-            onContextMenu({
+            handleContextMenu({
               nodeId: selectedBlockId(view),
               text: view.state.doc.textBetween(from, to, ' '),
               from,
@@ -516,8 +522,9 @@ export const StructuredDocumentEditor = forwardRef<
                 ? event.target.closest<HTMLElement>('[data-structured-anchor]')
                 : null
             const annotationId = element?.dataset.structuredAnchor
-            if (!annotationId || !onAnnotationClick) return false
-            onAnnotationClick(
+            const handleAnnotationClick = onAnnotationClickRef.current
+            if (!annotationId || !handleAnnotationClick) return false
+            handleAnnotationClick(
               annotationId,
               element.dataset.anchorKind === 'highlight'
                 ? 'highlight'
@@ -535,13 +542,7 @@ export const StructuredDocumentEditor = forwardRef<
       },
       onBlur: () => setSlashOpen(false),
     },
-    [
-      extensions,
-      effectiveEditable,
-      onAnnotationClick,
-      onContextMenu,
-      updateSelection,
-    ],
+    [extensions, effectiveEditable, updateSelection],
   )
   const ready = structuredSync.ready
 
