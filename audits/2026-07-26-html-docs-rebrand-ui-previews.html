@@ -738,6 +738,51 @@
       border-radius: 5px; background: rgba(255,255,255,.62); font-size: 10px; line-height: 1.45;
     }
     .decision-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+    .review-brief {
+      display: grid; grid-template-columns: minmax(240px,1.2fr) repeat(3,minmax(130px,.55fr));
+      gap: 0; border-bottom: 1px solid var(--line); background: var(--white);
+    }
+    .review-brief > div { min-height: 73px; padding: 14px 18px; border-right: 1px solid var(--line); }
+    .review-brief > div:last-child { border-right: 0; }
+    .review-brief b {
+      display: block; margin-bottom: 6px; color: var(--muted); font-family: var(--mono);
+      font-size: 8px; letter-spacing: .08em; text-transform: uppercase;
+    }
+    .review-brief strong { display: block; font-family: var(--editorial); font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .review-brief span { color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .review-blueprint { padding: 64px max(24px,calc((100vw - 1240px)/2)); color: #efefe7; background: var(--ink); }
+    .blueprint-head { display: grid; grid-template-columns: .72fr 1.28fr; gap: 60px; align-items: end; margin-bottom: 35px; }
+    .blueprint-head h2 { margin: 13px 0 0; font-family: var(--editorial); font-size: 38px; font-weight: 500; letter-spacing: -.035em; line-height: 1.02; }
+    .blueprint-head p { max-width: 690px; margin: 0; color: #aaa99f; font-family: var(--editorial); font-size: 16px; line-height: 1.55; }
+    .review-flow { display: grid; grid-template-columns: repeat(5,1fr); border-block: 1px solid rgba(255,255,255,.18); }
+    .review-flow-step { position: relative; min-height: 171px; padding: 22px 24px 24px; border-right: 1px solid rgba(255,255,255,.16); }
+    .review-flow-step:last-child { border-right: 0; }
+    .review-flow-step::after {
+      position: absolute; z-index: 2; top: 31px; right: -8px; display: grid; width: 16px; height: 16px;
+      place-items: center; border-radius: 50%; color: var(--ink); background: var(--citron); content: "›"; font-size: 16px;
+    }
+    .review-flow-step:last-child::after { display: none; }
+    .review-flow-step b { color: var(--citron); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; }
+    .review-flow-step strong { display: block; margin: 30px 0 8px; font-family: var(--editorial); font-size: 19px; font-weight: 500; }
+    .review-flow-step p { margin: 0; color: #aaa99f; font-size: 10px; line-height: 1.52; }
+    .review-detail-grid { display: grid; grid-template-columns: 1.15fr .85fr .85fr; gap: 1px; margin-top: 38px; background: rgba(255,255,255,.16); }
+    .blueprint-card { min-height: 260px; padding: 25px; background: #1d1d1a; }
+    .blueprint-card .eyebrow { color: #9c9b92; }
+    .blueprint-card h3 { margin: 20px 0 15px; font-family: var(--editorial); font-size: 23px; font-weight: 500; }
+    .blueprint-card > p { margin: 0 0 18px; color: #aaa99f; font-size: 10px; line-height: 1.55; }
+    .review-role { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); }
+    .review-role b { color: var(--citron); font-family: var(--mono); font-size: 8px; text-transform: uppercase; }
+    .review-role span { color: #c5c4ba; font-size: 10px; line-height: 1.45; }
+    .feedback-schema { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); }
+    .feedback-schema strong { display: block; margin-bottom: 4px; font-size: 10px; }
+    .feedback-schema span { color: #9e9d93; font-size: 9px; line-height: 1.45; }
+    .version-rule { display: grid; grid-template-columns: 22px 1fr; gap: 9px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); }
+    .version-rule i {
+      display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%;
+      color: var(--ink); background: var(--citron); font-family: var(--mono); font-size: 8px; font-style: normal;
+    }
+    .version-rule strong { display: block; margin-bottom: 3px; font-size: 10px; }
+    .version-rule span { color: #9e9d93; font-size: 9px; line-height: 1.4; }
 
     .integration-layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; }
     .integration-list, .contract-panel { border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
@@ -786,6 +831,51 @@
     .principle b { color: var(--orange); font-family: var(--mono); font-size: 9px; }
     .principle strong { display: block; margin: 21px 0 7px; font-family: var(--editorial); font-size: 18px; }
     .principle p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .agent-definition {
+      display: grid; grid-template-columns: .72fr 1.28fr; overflow: hidden;
+      margin-bottom: 24px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--white);
+    }
+    .agent-definition-copy { padding: 28px; color: var(--paper); background: var(--ink); }
+    .agent-definition-copy .eyebrow { color: #aaa99f; }
+    .agent-definition-copy h3 { margin: 18px 0 12px; font-family: var(--editorial); font-size: 31px; font-weight: 500; line-height: 1.04; }
+    .agent-definition-copy p { margin: 0 0 20px; color: #aaa99f; font-size: 11px; line-height: 1.6; }
+    .definition-formula {
+      padding: 13px; border: 1px solid rgba(255,255,255,.17); color: var(--citron);
+      background: rgba(255,255,255,.04); font-family: var(--mono); font-size: 9px; line-height: 1.6;
+    }
+    .agent-loop { display: grid; grid-template-columns: repeat(5,1fr); align-items: stretch; padding: 24px; background: var(--paper-warm); }
+    .agent-loop-step { position: relative; padding: 18px 13px; border-left: 1px solid rgba(21,21,19,.16); }
+    .agent-loop-step:first-child { border-left: 0; }
+    .agent-loop-step::after { position: absolute; top: 23px; right: -6px; z-index: 1; color: var(--orange); content: "→"; font-family: var(--mono); font-size: 13px; }
+    .agent-loop-step:last-child::after { content: "↻"; }
+    .agent-loop-step b { display: block; margin-bottom: 25px; color: var(--orange); font-family: var(--mono); font-size: 9px; }
+    .agent-loop-step strong { display: block; margin-bottom: 7px; font-family: var(--editorial); font-size: 16px; line-height: 1.15; }
+    .agent-loop-step p { margin: 0; color: #746f5e; font-size: 9px; line-height: 1.45; }
+    .agent-anatomy {
+      display: grid; grid-template-columns: repeat(4,1fr); margin: -1px 0 24px;
+      border: 1px solid var(--line); background: var(--white);
+    }
+    .anatomy-part { min-height: 142px; padding: 18px; border-right: 1px solid var(--line); }
+    .anatomy-part:last-child { border-right: 0; }
+    .anatomy-part b { color: var(--orange); font-family: var(--mono); font-size: 8px; text-transform: uppercase; }
+    .anatomy-part strong { display: block; margin: 20px 0 6px; font-family: var(--editorial); font-size: 17px; }
+    .anatomy-part p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .agent-boundaries { display: grid; grid-template-columns: 1fr 1fr; margin-top: 22px; border: 1px solid var(--line); background: var(--white); }
+    .boundary-column { padding: 23px; }
+    .boundary-column + .boundary-column { border-left: 1px solid var(--line); }
+    .boundary-column h3 { margin: 0 0 15px; font-family: var(--editorial); font-size: 21px; }
+    .boundary-row { display: grid; grid-template-columns: 18px 1fr; gap: 9px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 10px; line-height: 1.45; }
+    .boundary-row i { display: grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; color: #fff; background: var(--green); font-size: 8px; font-style: normal; }
+    .boundary-column.cannot .boundary-row i { background: var(--red); }
+    .event-trace { margin-top: 22px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #242421; color: #e7e7e0; }
+    .event-trace-head { display: flex; align-items: center; justify-content: space-between; min-height: 51px; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,.12); }
+    .event-trace-head strong { font-family: var(--editorial); font-size: 18px; font-weight: 500; }
+    .event-trace-head span { color: #9d9c93; font-family: var(--mono); font-size: 8px; }
+    .event-row { display: grid; grid-template-columns: 100px 150px 1fr; gap: 16px; padding: 11px 20px; border-bottom: 1px solid rgba(255,255,255,.09); font-family: var(--mono); font-size: 9px; line-height: 1.5; }
+    .event-row:last-child { border-bottom: 0; }
+    .event-row time { color: #929188; }
+    .event-row b { color: var(--citron); font-weight: 500; }
+    .event-row span { color: #c1c0b7; }
 
     .toast {
       position: fixed; z-index: 100; right: 24px; bottom: 24px;
@@ -816,6 +906,14 @@
       .review-header { grid-template-columns: 1fr auto; }
       .review-header .decision-spine { display: none; }
       .review-body { grid-template-columns: 1fr 320px; }
+      .review-brief { grid-template-columns: 1.2fr repeat(3,.6fr); }
+      .blueprint-head { grid-template-columns: 1fr; gap: 15px; }
+      .review-detail-grid { grid-template-columns: 1fr 1fr; }
+      .blueprint-card:first-child { grid-column: 1 / -1; }
+      .agent-definition { grid-template-columns: 1fr; }
+      .agent-anatomy { grid-template-columns: 1fr 1fr; }
+      .anatomy-part:nth-child(2) { border-right: 0; }
+      .anatomy-part:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
       .product-principles { grid-template-columns: 1fr 1fr; }
       .principle:nth-child(2) { border-right: 0; }
       .principle:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
@@ -854,10 +952,28 @@
       .review-header { grid-template-columns: 1fr; gap: 8px; padding: 12px 15px; }
       .review-header-actions { justify-content: stretch; }
       .review-header-actions .btn { flex: 1; }
+      .review-brief { grid-template-columns: 1fr 1fr; }
+      .review-brief > div:nth-child(2) { border-right: 0; }
+      .review-brief > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
       .review-body { grid-template-columns: 1fr; }
       .review-canvas { padding: 15px 8px; }
       .review-doc { min-height: 800px; padding: 50px 30px; }
       .decision-panel { border-top: 1px solid var(--line); border-left: 0; }
+      .review-blueprint { padding: 45px 18px; }
+      .review-flow { grid-template-columns: 1fr; }
+      .review-flow-step { min-height: 130px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.15); }
+      .review-flow-step::after { top: auto; right: 17px; bottom: -9px; transform: rotate(90deg); }
+      .review-detail-grid { grid-template-columns: 1fr; }
+      .blueprint-card:first-child { grid-column: auto; }
+      .agent-loop { grid-template-columns: 1fr; padding: 15px; }
+      .agent-loop-step { border-bottom: 1px solid rgba(21,21,19,.16); border-left: 0; }
+      .agent-loop-step::after { top: auto; right: 14px; bottom: -8px; transform: rotate(90deg); }
+      .agent-anatomy { grid-template-columns: 1fr; }
+      .anatomy-part, .anatomy-part:nth-child(2) { border-right: 0; border-bottom: 1px solid var(--line); }
+      .agent-boundaries { grid-template-columns: 1fr; }
+      .boundary-column + .boundary-column { border-top: 1px solid var(--line); border-left: 0; }
+      .event-row { grid-template-columns: 72px 1fr; }
+      .event-row span { grid-column: 1 / -1; }
       .integration-row { grid-template-columns: 42px 1fr auto; }
       .integration-scope { display: none; }
       .product-principles { grid-template-columns: 1fr; }
@@ -1232,6 +1348,12 @@
             <button class="btn small citron" data-toast="Share link copied">Share review</button>
           </div>
         </header>
+        <div class="review-brief" aria-label="Review assignment">
+          <div><b>Decision requested</b><strong>Approve capability model and phase-one instrumentation</strong></div>
+          <div><b>Accountable owner</b><strong>Maya Chen</strong><span>Security lead</span></div>
+          <div><b>Required reviewers</b><strong>2 of 2 complete</strong><span>Product · Platform</span></div>
+          <div><b>Due</b><strong>Today · 5:00 PM</strong><span>3h 18m remaining</span></div>
+        </div>
         <div class="review-body">
           <div class="review-canvas">
             <article class="review-doc">
@@ -1295,6 +1417,54 @@
             </section>
           </aside>
         </div>
+
+        <section class="review-blueprint" aria-label="Detailed review lifecycle">
+          <div class="blueprint-head">
+            <div>
+              <div class="eyebrow" style="color:#9d9c93">How review actually works</div>
+              <h2>Review is a controlled state machine—not a comment sidebar.</h2>
+            </div>
+            <p>A review begins with a named decision, named accountable people, and a frozen comparison point. Conversation can be messy; the product state cannot. Every request is typed, every revision is previewed, and completion has explicit gates.</p>
+          </div>
+
+          <div class="review-flow" aria-label="Five-stage review workflow">
+            <div class="review-flow-step"><b>01 / INTAKE</b><strong>Define the ask</strong><p>Owner, approvers, due date, decision statement, and review criteria are required before notifications go out.</p></div>
+            <div class="review-flow-step"><b>02 / ORIENT</b><strong>Understand the delta</strong><p>Reviewers see a summary, provenance, source freshness, and exactly what changed since their last visit.</p></div>
+            <div class="review-flow-step"><b>03 / RESPOND</b><strong>Give typed feedback</strong><p>Question, change request, note, and decision are distinct objects with scope, owner, and resolution state.</p></div>
+            <div class="review-flow-step"><b>04 / REVISE</b><strong>Preview proposals</strong><p>A person or connected agent proposes small semantic patches. Reviewers accept, reject, or request another revision.</p></div>
+            <div class="review-flow-step"><b>05 / CLOSE</b><strong>Record the outcome</strong><p>Required approvals, unresolved blockers, rationale, final version, and return-to-agent receipt form the decision record.</p></div>
+          </div>
+
+          <div class="review-detail-grid">
+            <article class="blueprint-card">
+              <div class="eyebrow">Who does what</div>
+              <h3>Roles replace ambiguous “shared with.”</h3>
+              <p>A reviewer can participate without being an approver. One accountable owner is responsible for getting the work to a decision.</p>
+              <div class="review-role"><b>Owner</b><span>Defines the decision, chooses required reviewers, resolves scope, and closes the review.</span></div>
+              <div class="review-role"><b>Approver</b><span>Must explicitly approve or request changes before the artifact can reach the decided state.</span></div>
+              <div class="review-role"><b>Reviewer</b><span>Can ask questions, leave notes, and create change requests; approval is optional.</span></div>
+              <div class="review-role"><b>Agent</b><span>Can read assigned feedback and submit proposals, but cannot resolve its own request or approve.</span></div>
+            </article>
+
+            <article class="blueprint-card">
+              <div class="eyebrow">Feedback anatomy</div>
+              <h3>Comments gain workflow meaning.</h3>
+              <div class="feedback-schema"><strong>Question</strong><span>Needs an answer, not a content change. Closes when the asker accepts the response.</span></div>
+              <div class="feedback-schema"><strong>Change request</strong><span>Blocks approval. Names a target region, owner, expected outcome, and optional due date.</span></div>
+              <div class="feedback-schema"><strong>Note</strong><span>Non-blocking context preserved with the version; no resolution required.</span></div>
+              <div class="feedback-schema"><strong>Decision</strong><span>Records an outcome and rationale. Only eligible decision-makers can create the final one.</span></div>
+            </article>
+
+            <article class="blueprint-card">
+              <div class="eyebrow">Version rules</div>
+              <h3>No moving target.</h3>
+              <div class="version-rule"><i>1</i><div><strong>Review baseline is frozen</strong><span>Each reviewer compares against the version they were asked to review.</span></div></div>
+              <div class="version-rule"><i>2</i><div><strong>Material changes reopen gates</strong><span>Accepted revisions notify affected approvers and mark their approval stale.</span></div></div>
+              <div class="version-rule"><i>3</i><div><strong>Evidence has freshness state</strong><span>Repository or source changes show as alerts rather than silently changing claims.</span></div></div>
+              <div class="version-rule"><i>4</i><div><strong>Closure is immutable</strong><span>The decided version and rationale remain addressable even when a new review begins.</span></div></div>
+            </article>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -1317,6 +1487,30 @@
             <div class="page-head">
               <div><div class="eyebrow">Bidirectional by design</div><h2>Agents participate in the review loop</h2><p>Create artifacts, read feedback, propose scoped revisions, and receive decisions through one contract.</p></div>
             </div>
+
+            <section class="agent-definition" aria-label="Connected agent definition">
+              <div class="agent-definition-copy">
+                <div class="eyebrow">Definition</div>
+                <h3>A connected agent is a participant with identity and a return address.</h3>
+                <p>It is not an embedded chatbot. It is Codex, Claude, Cursor, or a custom workflow authenticated as a named integration, linked to the task that produced an artifact, and allowed to perform a small set of review-aware operations.</p>
+                <div class="definition-formula">CONNECTED AGENT = identity + scoped tools + task link + event return path</div>
+              </div>
+              <div class="agent-loop" aria-label="Connected agent loop">
+                <div class="agent-loop-step"><b>01</b><strong>Create</strong><p>Publishes an artifact with source and task provenance.</p></div>
+                <div class="agent-loop-step"><b>02</b><strong>Listen</strong><p>Receives assigned questions and change requests.</p></div>
+                <div class="agent-loop-step"><b>03</b><strong>Propose</strong><p>Returns scoped, inspectable document operations.</p></div>
+                <div class="agent-loop-step"><b>04</b><strong>Wait</strong><p>A human accepts, rejects, or asks for revision.</p></div>
+                <div class="agent-loop-step"><b>05</b><strong>Resume</strong><p>The outcome and accepted patch return to the original task.</p></div>
+              </div>
+            </section>
+
+            <div class="agent-anatomy" aria-label="Connected agent components">
+              <div class="anatomy-part"><b>Identity</b><strong>Who acted?</strong><p>Integration name, provider, workspace, installation owner, and agent task are recorded on every mutation.</p></div>
+              <div class="anatomy-part"><b>Capabilities</b><strong>What can it do?</strong><p>Explicit scopes such as create artifacts, read assigned feedback, or submit proposals—never a shared human session.</p></div>
+              <div class="anatomy-part"><b>Context link</b><strong>What work is this?</strong><p>Artifact regions link back to repository files, source revisions, prompts, recipes, and the originating agent run.</p></div>
+              <div class="anatomy-part"><b>Return channel</b><strong>How does it continue?</strong><p>MCP polling, webhooks, CLI watch, or task callbacks deliver feedback and the final decision upstream.</p></div>
+            </div>
+
             <div class="integration-layout">
               <section class="integration-list">
                 <div class="section-cap"><strong>Connected agents</strong><span>3 integrations</span></div>
@@ -1378,6 +1572,33 @@
               <div class="principle"><b>03 / HUMAN</b><strong>Judgment stays visible.</strong><p>Approval and publication are deliberate product states, not generic comments.</p></div>
               <div class="principle"><b>04 / DURABLE</b><strong>The decision is the record.</strong><p>Artifact, evidence, review history, and rationale remain one addressable object.</p></div>
             </div>
+
+            <div class="agent-boundaries">
+              <section class="boundary-column">
+                <h3>What a connected agent can do</h3>
+                <div class="boundary-row"><i>✓</i><span>Create or update artifacts within granted workspace and artifact scopes.</span></div>
+                <div class="boundary-row"><i>✓</i><span>Read feedback explicitly assigned to the integration or originating task.</span></div>
+                <div class="boundary-row"><i>✓</i><span>Submit revisions as semantic proposals with a preview and inverse operation.</span></div>
+                <div class="boundary-row"><i>✓</i><span>Receive accepted changes, decisions, and rationale through its configured return channel.</span></div>
+              </section>
+              <section class="boundary-column cannot">
+                <h3>What it cannot do by default</h3>
+                <div class="boundary-row"><i>×</i><span>Impersonate a reviewer, inherit a human’s broad session, or read an entire workspace.</span></div>
+                <div class="boundary-row"><i>×</i><span>Silently rewrite a version currently under review or resolve its own change request.</span></div>
+                <div class="boundary-row"><i>×</i><span>Approve, publish externally, change access, or widen its own capabilities.</span></div>
+                <div class="boundary-row"><i>×</i><span>Continue after revocation; tokens and event delivery stop immediately.</span></div>
+              </section>
+            </div>
+
+            <section class="event-trace" aria-label="Example connected agent event trace">
+              <div class="event-trace-head"><strong>One review loop, as an event trace</strong><span>artifact hdoc_8c1d · task codex_7fd2</span></div>
+              <div class="event-row"><time>10:02:11</time><b>artifact.created</b><span>Codex publishes version 1 from repository revision e5b39f9.</span></div>
+              <div class="event-row"><time>10:14:38</time><b>feedback.assigned</b><span>Maya creates a blocking change request on region “Recommendation.”</span></div>
+              <div class="event-row"><time>10:14:39</time><b>task.resumed</b><span>HTML Docs returns the typed request and scoped region context to task codex_7fd2.</span></div>
+              <div class="event-row"><time>10:18:04</time><b>proposal.created</b><span>Codex submits two document operations; neither changes live content yet.</span></div>
+              <div class="event-row"><time>10:22:19</time><b>proposal.accepted</b><span>Raunaq accepts both operations. Version 2 becomes the new review candidate.</span></div>
+              <div class="event-row"><time>10:31:52</time><b>decision.completed</b><span>Maya approves with rationale; outcome and accepted operations return to Codex.</span></div>
+            </section>
           </div>
         </div>
       </div>
