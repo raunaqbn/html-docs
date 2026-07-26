@@ -117,6 +117,24 @@ comment on column public.document_comments.structured_anchor is
 comment on column public.document_comments.structured_node_id is
   'Stable structured block ID containing the comment anchor. Null for region documents.';
 
+-- Highlights were introduced by a separate optional migration. Structured
+-- documents use them as first-class range annotations, so install the base
+-- table here when that migration has not already run.
+create table if not exists public.highlights (
+  id uuid primary key default gen_random_uuid(),
+  document_id uuid not null references public.documents(id) on delete cascade,
+  region_key text not null,
+  selected_text text not null,
+  anchor_offset integer,
+  color text not null default 'yellow',
+  user_id uuid,
+  user_name text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists highlights_doc_idx
+  on public.highlights (document_id);
+
 alter table public.highlights
   add column if not exists structured_anchor jsonb;
 

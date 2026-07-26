@@ -6,7 +6,9 @@ engine unless they are explicitly migrated in a future workflow.
 
 ## Deploy
 
-1. Apply `scripts/sql/structured_documents.sql` to the Supabase project.
+1. Apply `scripts/sql/structured_documents.sql` to the Supabase project. It
+   also installs the optional highlights table when that feature's standalone
+   migration has not already run.
 2. Configure:
    - `LIVEBLOCKS_SECRET_KEY`
    - `LIVEBLOCKS_WEBHOOK_SECRET`
