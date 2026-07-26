@@ -311,12 +311,21 @@
   border-radius: 7px;
   background: transparent;
   padding: 8px 9px;
+  color: inherit;
+  cursor: pointer;
   text-align: left;
   font-size: 13px;
 }
 
-.structured-slash-menu button:hover {
-  background: var(--accent);
+.structured-slash-menu button:hover,
+.structured-slash-menu button[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--popover-foreground);
+}
+
+.structured-slash-menu button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .structured-slash-menu svg {

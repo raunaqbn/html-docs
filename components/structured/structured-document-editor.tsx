@@ -412,6 +412,24 @@ function runInsertCommand(editor: Editor, command: string) {
   }
 }
 
+function removeSlashAndRunInsertCommand(editor: Editor, command: string) {
+  const { from } = editor.state.selection
+  const slashPosition = from - 1
+
+  if (
+    slashPosition >= 0 &&
+    editor.state.doc.textBetween(slashPosition, from) === '/'
+  ) {
+    editor
+      .chain()
+      .focus()
+      .deleteRange({ from: slashPosition, to: from })
+      .run()
+  }
+
+  runInsertCommand(editor, command)
+}
+
 export const StructuredDocumentEditor = forwardRef<
   StructuredDocumentEditorHandle,
   StructuredDocumentEditorProps
@@ -432,10 +450,14 @@ export const StructuredDocumentEditor = forwardRef<
 ) {
   const [state, setState] = useState(INITIAL_TOOLBAR_STATE)
   const [slashOpen, setSlashOpen] = useState(false)
+  const [activeSlashIndex, setActiveSlashIndex] = useState(0)
   const [documentTheme, setDocumentTheme] = useState(projection.theme)
   const [annotationRevision, setAnnotationRevision] = useState(0)
   const readinessRecorded = useRef(false)
   const annotationStatusRef = useRef('')
+  const slashOpenRef = useRef(false)
+  const activeSlashIndexRef = useRef(0)
+  const structuredEditorRef = useRef<Editor | null>(null)
   const onSelectionChangeRef = useRef(onSelectionChange)
   const onContextMenuRef = useRef(onContextMenu)
   const onAnnotationClickRef = useRef(onAnnotationClick)
@@ -455,6 +477,31 @@ export const StructuredDocumentEditor = forwardRef<
   useEffect(() => {
     effectiveEditableRef.current = effectiveEditable
   }, [effectiveEditable])
+
+  const openSlashMenu = useCallback(() => {
+    slashOpenRef.current = true
+    activeSlashIndexRef.current = 0
+    setActiveSlashIndex(0)
+    setSlashOpen(true)
+  }, [])
+
+  const closeSlashMenu = useCallback(() => {
+    slashOpenRef.current = false
+    setSlashOpen(false)
+  }, [])
+
+  const moveSlashSelection = useCallback((delta: number) => {
+    const nextIndex =
+      (activeSlashIndexRef.current + delta + SLASH_COMMANDS.length) %
+      SLASH_COMMANDS.length
+    activeSlashIndexRef.current = nextIndex
+    setActiveSlashIndex(nextIndex)
+  }, [])
+
+  const setSlashSelection = useCallback((index: number) => {
+    activeSlashIndexRef.current = index
+    setActiveSlashIndex(index)
+  }, [])
 
   const extensions = useMemo(
     () => [
@@ -492,15 +539,48 @@ export const StructuredDocumentEditor = forwardRef<
           'aria-label': title || 'Structured document',
         },
         handleKeyDown(view, event) {
+          if (slashOpenRef.current) {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault()
+              event.stopPropagation()
+              moveSlashSelection(1)
+              return true
+            }
+            if (event.key === 'ArrowUp') {
+              event.preventDefault()
+              event.stopPropagation()
+              moveSlashSelection(-1)
+              return true
+            }
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              event.stopPropagation()
+              const activeEditor = structuredEditorRef.current
+              if (!activeEditor) return true
+              removeSlashAndRunInsertCommand(
+                activeEditor,
+                SLASH_COMMANDS[activeSlashIndexRef.current].command,
+              )
+              closeSlashMenu()
+              return true
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              closeSlashMenu()
+              return true
+            }
+          }
+
           if (
             effectiveEditableRef.current &&
             event.key === '/' &&
             view.state.selection.empty &&
             view.state.selection.$from.parent.textContent.length === 0
           ) {
-            window.setTimeout(() => setSlashOpen(true), 0)
+            window.setTimeout(openSlashMenu, 0)
           } else if (event.key === 'Escape') {
-            setSlashOpen(false)
+            closeSlashMenu()
           }
           return false
         },
@@ -544,11 +624,26 @@ export const StructuredDocumentEditor = forwardRef<
         setState(toolbarState(editor))
         setAnnotationRevision((revision) => revision + 1)
       },
-      onBlur: () => setSlashOpen(false),
+      onBlur: closeSlashMenu,
     },
-    [extensions, updateSelection],
+    [
+      closeSlashMenu,
+      extensions,
+      moveSlashSelection,
+      openSlashMenu,
+      updateSelection,
+    ],
   )
   const ready = structuredSync.ready
+
+  useEffect(() => {
+    structuredEditorRef.current = editor
+    return () => {
+      if (structuredEditorRef.current === editor) {
+        structuredEditorRef.current = null
+      }
+    }
+  }, [editor])
 
   useEffect(() => {
     if (
@@ -974,26 +1069,27 @@ export const StructuredDocumentEditor = forwardRef<
           )}
           <EditorContent editor={editor} />
           {slashOpen && effectiveEditable && (
-            <div className="structured-slash-menu" role="menu">
-              {SLASH_COMMANDS.map((item) => {
+            <div
+              className="structured-slash-menu"
+              role="menu"
+              aria-label="Block commands"
+              aria-activedescendant={`structured-slash-command-${SLASH_COMMANDS[activeSlashIndex].command}`}
+            >
+              {SLASH_COMMANDS.map((item, index) => {
                 const Icon = item.icon
                 return (
                   <button
                     key={item.command}
+                    id={`structured-slash-command-${item.command}`}
                     type="button"
                     role="menuitem"
+                    data-active={index === activeSlashIndex}
+                    tabIndex={-1}
+                    onMouseEnter={() => setSlashSelection(index)}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => {
-                      const { from } = editor.state.selection
-                      if (from > 0) {
-                        editor
-                          .chain()
-                          .focus()
-                          .deleteRange({ from: from - 1, to: from })
-                          .run()
-                      }
-                      runInsertCommand(editor, item.command)
-                      setSlashOpen(false)
+                      removeSlashAndRunInsertCommand(editor, item.command)
+                      closeSlashMenu()
                     }}
                   >
                     <Icon />
