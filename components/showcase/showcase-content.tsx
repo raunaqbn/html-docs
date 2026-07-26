@@ -55,6 +55,36 @@ const FEATURED = [
   },
 ] as const
 
+const COURSES = [
+  {
+    eyebrow: 'ROBOT LEARNING · 12 LESSONS',
+    title: 'Robot Learning, Gently',
+    summary:
+      'Move from the observation–policy–action loop through imitation learning, reinforcement learning, action representations, world models, and VLAs—then put the theory to work in a measured ANIMA-Kiwi build.',
+    detail: 'ETH Zürich theory × practical Kiwi capstone',
+    href: '/courses/42078fdc-ed98-474a-907b-5322346dbf61',
+    color: '#d8ff45',
+  },
+  {
+    eyebrow: 'LANGUAGE MODELS · 11 LESSONS',
+    title: 'Build an LLM from First Principles',
+    summary:
+      'Build the stack instead of treating it as a black box: scalar autodiff, language modeling, embeddings, training diagnostics, causal attention, byte-pair tokenization, a decoder-only Transformer, and honest evaluation.',
+    detail: 'Python · intermediate · build-first',
+    href: '/courses/dda6b2c1-b6e5-4d35-b79b-9a6531b2260b',
+    color: '#8fc9ff',
+  },
+  {
+    eyebrow: 'COMPANY BUILDING · 7 LESSONS',
+    title: 'The Inference Company Founder’s Field Course',
+    summary:
+      'Choose a defensible wedge, run evidence-seeking customer discovery, build and benchmark a production-shaped serving MVP, model the economics, operate it under load, and earn the right to pursue custom silicon.',
+    detail: 'Advanced · technical founders and infrastructure leaders',
+    href: '/courses/300c8242-3c75-4d2d-a406-9f0b93c8bd6d',
+    color: '#ffb4a2',
+  },
+] as const
+
 const ARTIFACTS = [
   [FileText, 'Lesson page', 'Responsive HTML, detailed prose, diagrams, citations'],
   [Play, 'Live composition', 'Deterministic HTML scenes with audio-master seeking'],
@@ -159,6 +189,54 @@ export function ShowcaseContent() {
           </div>
         </section>
       ))}
+
+      <section className="border-b bg-[#11130f] text-white">
+        <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-20">
+          <div className="grid gap-6 md:grid-cols-[.8fr_1.2fr] md:items-end">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.18em] text-[#d8ff45]">
+                Complete learning courses
+              </p>
+              <h2 className="mt-4 font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+                Learn by building the real thing.
+              </h2>
+            </div>
+            <p className="max-w-2xl leading-7 text-white/60 md:justify-self-end">
+              Each course combines source-grounded lessons, narrated explanations,
+              practice, feedback, and a concrete finish line—not a playlist of
+              disconnected content.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+            {COURSES.map((course) => (
+              <a
+                key={course.href}
+                href={course.href}
+                className="group flex min-h-[340px] flex-col rounded-2xl border border-white/12 bg-white/[.045] p-6 transition hover:-translate-y-1 hover:border-white/25 hover:bg-white/[.075]"
+              >
+                <span
+                  className="text-xs font-bold uppercase tracking-[.16em]"
+                  style={{ color: course.color }}
+                >
+                  {course.eyebrow}
+                </span>
+                <h3 className="mt-5 font-serif text-3xl font-semibold leading-[1.05] tracking-tight">
+                  {course.title}
+                </h3>
+                <p className="mt-5 text-sm leading-6 text-white/60">{course.summary}</p>
+                <div className="mt-auto pt-8">
+                  <p className="text-xs font-semibold text-white/40">{course.detail}</p>
+                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-white">
+                    Open the course
+                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="border-b">
         <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 md:py-20">
