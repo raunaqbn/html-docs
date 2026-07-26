@@ -25,6 +25,7 @@
     "./viewer/use-block-drag": "./src/viewer/use-block-drag.ts",
     "./blocks/blank-doc-styles": "./src/blocks/blank-doc-styles.ts",
     "./blocks/block-menu": "./src/blocks/block-menu.tsx",
+    "./blocks/html-block-dialog": "./src/blocks/html-block-dialog.tsx",
     "./blocks/block-type-picker": "./src/blocks/block-type-picker.tsx",
     "./blocks/block-types": "./src/blocks/block-types.ts",
     "./blocks/slash-command-menu": "./src/blocks/slash-command-menu.tsx",

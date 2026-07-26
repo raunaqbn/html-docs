@@ -8,7 +8,12 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyStructuralOp, findPreviousRegionKey, stripCommentHighlights } from './engine'
+import {
+  applyStructuralOp,
+  findPreviousRegionKey,
+  sanitizeHtmlBlockContent,
+  stripCommentHighlights,
+} from './engine'
 
 const SHELL = [
   '<html><head><title>T</title></head><body>',
@@ -186,6 +191,100 @@ test('commitSlashInsertAfter: strips comment highlights and updates the anchor r
   )
   assert.equal(r.updateRegions['region-bbbb2222'], 'hello world')
   assert.ok(r.newRegionKey)
+})
+
+test('insertBlockAfter: HTML / SVG is atomic, sanitized, and followed by a focus paragraph', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'insertBlockAfter',
+      afterRegionKey: 'region-bbbb2222',
+      blockTypeId: 'html',
+      blockContent:
+        '<svg viewBox="0 0 40 20" onclick="bad()">' +
+        '<script>alert(1)</script><path d="M0 10 H40" stroke="currentColor" />' +
+        '</svg>',
+    }),
+  )
+  assert.ok(r.mediaRegionKey)
+  assert.notEqual(r.newRegionKey, r.mediaRegionKey)
+  assert.ok(
+    r.newHtml.includes(
+      `<div data-editable-region="${r.mediaRegionKey}" data-html-block="true">`,
+    ),
+  )
+  assert.ok(r.newHtml.includes(`<p data-editable-region="${r.newRegionKey}">`))
+  assert.match(r.mediaRegionContent ?? '', /<svg[^>]*viewBox="0 0 40 20"/)
+  assert.doesNotMatch(r.mediaRegionContent ?? '', /script|onclick/i)
+  assert.equal(r.insertRegions[r.mediaRegionKey!], r.mediaRegionContent)
+})
+
+test('convertType: HTML / SVG preserves sanitized content on the converted region', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'convertType',
+      regionKey: 'region-bbbb2222',
+      blockTypeId: 'html',
+      sourceContent: '',
+      blockContent:
+        '<div data-editable-region="region-evil" onmouseover="bad()"><strong>Safe</strong></div>',
+    }),
+  )
+  assert.ok(r.newHtml.includes('data-html-block="true"'))
+  assert.equal(r.mediaRegionKey, 'region-bbbb2222')
+  assert.equal(r.mediaRegionContent, '<div><strong>Safe</strong></div>')
+  assert.equal(r.updateRegions['region-bbbb2222'], '<div><strong>Safe</strong></div>')
+})
+
+test('updateHtmlBlock: only updates marked HTML regions and rejects nested editor attributes', () => {
+  const htmlShell =
+    '<body><div data-editable-region="region-html111" data-html-block="true">{{region-html111}}</div></body>'
+  const r = expectOk(
+    applyStructuralOp(htmlShell, {
+      kind: 'updateHtmlBlock',
+      regionKey: 'region-html111',
+      blockContent:
+        '<svg contenteditable="true"><a href="javascript:alert(1)">Link</a></svg>',
+    }),
+  )
+  assert.equal(r.shellChanged, false)
+  assert.equal(
+    r.updateRegions['region-html111'],
+    '<svg><a>Link</a></svg>',
+  )
+
+  const rejected = applyStructuralOp(SHELL, {
+    kind: 'updateHtmlBlock',
+    regionKey: 'region-bbbb2222',
+    blockContent: '<div>nope</div>',
+  })
+  assert.ok(!rejected.ok && /not an HTML block/.test(rejected.error))
+})
+
+test('convertType: an atomic HTML block cannot be converted into a text wrapper', () => {
+  const htmlShell =
+    '<body><div data-editable-region="region-html111" data-html-block="true">{{region-html111}}</div></body>'
+  const r = applyStructuralOp(htmlShell, {
+    kind: 'convertType',
+    regionKey: 'region-html111',
+    blockTypeId: 'text',
+    sourceContent: '<svg viewBox="0 0 20 20"></svg>',
+  })
+  assert.ok(!r.ok && /HTML source editor/.test(r.error))
+})
+
+test('sanitizeHtmlBlockContent keeps inline styles and SVG defs but rejects executable-only input', () => {
+  const safe = sanitizeHtmlBlockContent(
+    '<style>.node{fill:#f97316}</style>' +
+    '<svg viewBox="0 0 20 20"><defs><linearGradient id="g"></linearGradient></defs>' +
+    '<circle class="node" style="stroke:#7c2d12" cx="10" cy="10" r="8"/></svg>',
+  )
+  assert.match(safe, /<style>/)
+  assert.match(safe, /linearGradient/)
+  assert.match(safe, /style="stroke:#7c2d12"/)
+  assert.throws(
+    () => sanitizeHtmlBlockContent('<script>alert(1)</script>'),
+    /no supported content/,
+  )
 })
 
 test('convertType: li → paragraph lifts out of the list and splits trailing items', () => {

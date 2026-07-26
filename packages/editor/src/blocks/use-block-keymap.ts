@@ -352,6 +352,7 @@ export function isNavigable(el: HTMLElement): boolean {
   const tag = el.tagName
   if (tag === 'HR') return false
   if (tag === 'IFRAME') return false
+  if (el.getAttribute('data-html-block') === 'true') return false
   return true
 }
 

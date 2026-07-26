@@ -6,6 +6,7 @@ import { useBlockKeymap } from '@html-docs/editor/blocks/use-block-keymap'
 import { useSlashTrigger } from '@html-docs/editor/blocks/use-slash-trigger'
 import { SlashCommandMenu } from '@html-docs/editor/blocks/slash-command-menu'
 import { BlockMenu } from '@html-docs/editor/blocks/block-menu'
+import { HtmlBlockDialog } from '@html-docs/editor/blocks/html-block-dialog'
 import type { BlockType } from '@html-docs/editor/blocks/block-types'
 import type { DbCommentRow } from '@html-docs/editor/model/comment-shape'
 import { History, MessageSquare } from 'lucide-react'
@@ -19,8 +20,19 @@ export function EditorScreen({ docId }: { docId: string }) {
   const [shadowRootState, setShadowRootState] = useState<ShadowRoot | null>(null)
   const [blockMenu, setBlockMenu] = useState<{
     regionKey: string
+    isHtmlBlock: boolean
     anchorRect: { top: number; left: number; width: number; height: number }
   } | null>(null)
+  const [htmlBlockDialog, setHtmlBlockDialog] = useState<
+    | {
+        mode: 'insert'
+        regionKey: string
+        regionInnerHtml: string
+        regionIsBlank: boolean
+      }
+    | { mode: 'edit'; regionKey: string; initialHtml: string }
+    | null
+  >(null)
   const [showVersions, setShowVersions] = useState(false)
   const [showComments, setShowComments] = useState(false)
   const [commentRows, setCommentRows] = useState<DbCommentRow[]>([])
@@ -99,6 +111,15 @@ export function EditorScreen({ docId }: { docId: string }) {
     shadowRoot: shadowRootState,
     enabled: !!doc,
     onInsert: (regionKey, type: BlockType, ctx) => {
+      if (type.id === 'html') {
+        setHtmlBlockDialog({
+          mode: 'insert',
+          regionKey,
+          regionInnerHtml: ctx.regionInnerHtml,
+          regionIsBlank: ctx.regionIsBlank,
+        })
+        return
+      }
       void (async () => {
         if (ctx.regionIsBlank) {
           await ctl.saveRegion(regionKey, '')
@@ -132,6 +153,57 @@ export function EditorScreen({ docId }: { docId: string }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [ctl])
+
+  const openHtmlBlockEditor = useCallback(
+    (regionKey: string) => {
+      if (!doc) return
+      setBlockMenu(null)
+      setHtmlBlockDialog({
+        mode: 'edit',
+        regionKey,
+        initialHtml: doc.regions[regionKey] ?? '',
+      })
+    },
+    [doc],
+  )
+
+  const submitHtmlBlock = useCallback(
+    async (blockContent: string) => {
+      if (!doc || !htmlBlockDialog) {
+        throw new Error('Document is not ready.')
+      }
+
+      let focusKey: string | null
+      if (htmlBlockDialog.mode === 'edit') {
+        focusKey = await ctl.applyOp({
+          kind: 'updateHtmlBlock',
+          regionKey: htmlBlockDialog.regionKey,
+          blockContent,
+        })
+      } else if (htmlBlockDialog.regionIsBlank) {
+        await ctl.saveRegion(htmlBlockDialog.regionKey, '')
+        focusKey = await ctl.applyOp({
+          kind: 'convertType',
+          regionKey: htmlBlockDialog.regionKey,
+          blockTypeId: 'html',
+          sourceContent: '',
+          blockContent,
+        })
+      } else {
+        focusKey = await ctl.applyOp({
+          kind: 'commitSlashInsertAfter',
+          regionKey: htmlBlockDialog.regionKey,
+          currentContent: htmlBlockDialog.regionInnerHtml,
+          blockTypeId: 'html',
+          blockContent,
+        })
+      }
+
+      if (!focusKey) throw new Error('Could not save the HTML block.')
+      setHtmlBlockDialog(null)
+    },
+    [ctl, doc, htmlBlockDialog],
+  )
 
   if (error) {
     return <div className="p-8 text-sm text-red-600">Failed to open document: {error}</div>
@@ -215,6 +287,7 @@ export function EditorScreen({ docId }: { docId: string }) {
             }}
             onStructuralUndo={() => ctl.undo()}
             onStructuralRedo={() => ctl.redo()}
+            onHtmlBlockEdit={openHtmlBlockEditor}
           />
 
           <BlockControls
@@ -232,8 +305,13 @@ export function EditorScreen({ docId }: { docId: string }) {
             onMenuOpen={(regionKey) => {
               const bounds = hover.hoveredBounds
               if (!bounds) return
+              const regionElement = shadowRootState?.querySelector(
+                `[data-editable-region="${CSS.escape(regionKey)}"]`,
+              ) as HTMLElement | null
               setBlockMenu({
                 regionKey,
+                isHtmlBlock:
+                  regionElement?.getAttribute('data-html-block') === 'true',
                 anchorRect: {
                   top: bounds.top,
                   left: bounds.left + bounds.width,
@@ -248,6 +326,7 @@ export function EditorScreen({ docId }: { docId: string }) {
             <BlockMenu
               anchorRect={blockMenu.anchorRect}
               onClose={() => setBlockMenu(null)}
+              canTurnInto={!blockMenu.isHtmlBlock}
               onTurnInto={(type) => {
                 const regionKey = blockMenu.regionKey
                 setBlockMenu(null)
@@ -287,6 +366,11 @@ export function EditorScreen({ docId }: { docId: string }) {
                 setBlockMenu(null)
                 void ctl.applyOp({ kind: 'insertEmpty', afterRegionKey: regionKey })
               }}
+              onEditHtml={
+                blockMenu.isHtmlBlock
+                  ? () => openHtmlBlockEditor(blockMenu.regionKey)
+                  : undefined
+              }
             />
           )}
 
@@ -296,6 +380,19 @@ export function EditorScreen({ docId }: { docId: string }) {
               query={slashState.query}
               onSelect={handleSelect}
               onClose={closeMenu}
+            />
+          )}
+
+          {htmlBlockDialog && (
+            <HtmlBlockDialog
+              mode={htmlBlockDialog.mode}
+              initialHtml={
+                htmlBlockDialog.mode === 'edit'
+                  ? htmlBlockDialog.initialHtml
+                  : ''
+              }
+              onCancel={() => setHtmlBlockDialog(null)}
+              onSubmit={submitHtmlBlock}
             />
           )}
 

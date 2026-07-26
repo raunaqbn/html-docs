@@ -44,6 +44,7 @@ import { VersionPanel } from '@/components/versions/version-panel'
 import { AppendixPanel } from '@/components/appendix/appendix-panel'
 import { DocumentToolbar } from '@/components/document-toolbar'
 import { HtmlVideoDialog } from '@/components/html-video-dialog'
+import { HtmlBlockDialog } from '@/components/html-block-dialog'
 import { LeftPane } from '@/components/left-pane'
 import { ViewStats } from '@/components/view-stats'
 import { FeedbackButton } from '@/components/feedback-button'
@@ -69,6 +70,7 @@ import {
   splitRegion,
   touchDocumentTimestamp,
   updateDocumentTitle,
+  updateHtmlBlock,
   updateRegion,
   upgradeRegionToDivWrapper,
 } from '@/lib/actions/documents'
@@ -299,6 +301,19 @@ interface UndoEntry {
   regions: Array<{ region_key: string; content: string }>
   focusRegionKey?: string
 }
+
+type HtmlBlockDialogState =
+  | {
+      mode: 'insert'
+      regionKey: string
+      regionInnerHtml: string
+      regionIsBlank: boolean
+    }
+  | {
+      mode: 'edit'
+      regionKey: string
+      initialHtml: string
+    }
 
 // Nearest sibling element carrying [data-editable-region] in the given
 // direction, within the same parent. Mirrors the cheerio prevAll/nextAll
@@ -617,8 +632,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // here; the menu handles its own internal "main" vs "turn-into" view.
   const [blockMenu, setBlockMenu] = useState<{
     regionKey: string
+    isHtmlBlock: boolean
     anchorRect: { top: number; left: number; width: number; height: number }
   } | null>(null)
+  const [htmlBlockDialog, setHtmlBlockDialog] =
+    useState<HtmlBlockDialogState | null>(null)
   const [regionsWithComments, setRegionsWithComments] = useState<Set<string>>(new Set())
   const [commentHighlights, setCommentHighlights] = useState<{
     regionKey: string
@@ -703,6 +721,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     selectedText: string
     anchorOffset?: number
+    isHtmlBlock?: boolean
   } | null>(null)
   const [commentDialog, setCommentDialog] = useState<{
     x: number
@@ -1125,6 +1144,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     selectedText: string
     anchorOffset?: number
+    isHtmlBlock?: boolean
   }) => {
     setContextMenu(e)
   }, [])
@@ -2085,8 +2105,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
       // The 32px width covers the +/⋮ pair; menu opens to the right
       // edge of the ⋮ button (which is the rightmost of the two).
+      const regionElement = shadowRootRef.current?.querySelector(
+        `[data-editable-region="${CSS.escape(regionKey)}"]`,
+      ) as HTMLElement | null
       setBlockMenu({
         regionKey,
+        isHtmlBlock: regionElement?.getAttribute('data-html-block') === 'true',
         anchorRect: {
           top: bounds.top + bounds.height / 2 - 12,
           left: bounds.left + bounds.width + 8,
@@ -2096,6 +2120,101 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })
     },
     [hoveredBounds],
+  )
+
+  const openHtmlBlockEditor = useCallback(
+    (regionKey: string) => {
+      setBlockMenu(null)
+      setHtmlBlockDialog({
+        mode: 'edit',
+        regionKey,
+        initialHtml: regionsMap[regionKey] ?? '',
+      })
+    },
+    [regionsMap],
+  )
+
+  const handleHtmlBlockSubmit = useCallback(
+    async (blockContent: string) => {
+      const pending = htmlBlockDialog
+      if (!pending) return
+
+      if (pending.mode === 'edit') {
+        const result = await updateHtmlBlock(
+          document.id,
+          pending.regionKey,
+          blockContent,
+        )
+        if (!result.ok) throw new Error(result.error)
+        applyDiscreteRegionEdit(
+          pending.regionKey,
+          result.newRegionContent ?? blockContent,
+        )
+        setHtmlBlockDialog(null)
+        return
+      }
+
+      let result: RegionMutationResult
+      if (pending.regionIsBlank) {
+        // Match every other insert-only slash block: replace the blank
+        // paragraph with the atomic block, then focus a fresh paragraph
+        // below it.
+        await updateRegion(document.id, pending.regionKey, '', { flush: true })
+        result = await convertRegionType(
+          document.id,
+          pending.regionKey,
+          'html',
+          undefined,
+          blockContent,
+        )
+      } else {
+        result = await commitSlashInsertAfter(
+          document.id,
+          pending.regionKey,
+          pending.regionInnerHtml,
+          'html',
+          undefined,
+          blockContent,
+        )
+      }
+
+      if (!result.ok) throw new Error(result.error)
+      const htmlRegionKey = result.mediaRegionKey
+      if (!htmlRegionKey) {
+        throw new Error('The HTML block was saved without a region key.')
+      }
+
+      const focusKey = result.newRegionKey ?? htmlRegionKey
+      const newRegions: Array<{ region_key: string; content: string }> = []
+      if (!pending.regionIsBlank) {
+        newRegions.push({
+          region_key: pending.regionKey,
+          content: pending.regionInnerHtml,
+        })
+      }
+      newRegions.push({
+        region_key: htmlRegionKey,
+        content: result.mediaRegionContent ?? blockContent,
+      })
+      if (result.newRegionKey && result.newRegionKey !== htmlRegionKey) {
+        newRegions.push({
+          region_key: result.newRegionKey,
+          content: result.newRegionContent ?? '',
+        })
+      }
+
+      reloadDoc(focusKey, {
+        newHtml: result.newHtml,
+        newRegions,
+      })
+      setHtmlBlockDialog(null)
+    },
+    [
+      applyDiscreteRegionEdit,
+      document.id,
+      htmlBlockDialog,
+      reloadDoc,
+    ],
   )
 
   // Background image upload: takes the data-URL <img> we wrote
@@ -3050,6 +3169,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       type: BlockType,
       ctx: { regionInnerHtml: string; regionIsBlank: boolean },
     ) => {
+      if (type.id === 'html') {
+        setHtmlBlockDialog({
+          mode: 'insert',
+          regionKey,
+          regionInnerHtml: ctx.regionInnerHtml,
+          regionIsBlank: ctx.regionIsBlank,
+        })
+        return
+      }
+
       // Image: open the OS file picker, generate a data URL for the
       // optimistic render, then upload to Supabase Storage in the
       // background and swap the src to the public URL.
@@ -3862,7 +3991,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             )
             setContextMenu(null)
           }}
-          onRefine={isEditing ? () => {
+          onRefine={isEditing && !contextMenu.isHtmlBlock ? () => {
             setRefineDialog({
               x: contextMenu.x,
               y: contextMenu.y,
@@ -3884,6 +4013,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           onDelete={handleDeleteBlock}
           onMoveUp={handleMoveBlockUp}
           onMoveDown={handleMoveBlockDown}
+          canTurnInto={!blockMenu.isHtmlBlock}
           onAddBlockBelow={() => {
             handleAddBlockBelow(blockMenu.regionKey)
             setBlockMenu(null)
@@ -3898,7 +4028,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               selectedText: '',
             })
           }}
-          onRefine={() => {
+          onRefine={blockMenu.isHtmlBlock ? undefined : () => {
             const key = blockMenu.regionKey
             setBlockMenu(null)
             setRefineDialog({
@@ -3909,6 +4039,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               selectedText: '',
             })
           }}
+          onEditHtml={
+            blockMenu.isHtmlBlock
+              ? () => openHtmlBlockEditor(blockMenu.regionKey)
+              : undefined
+          }
         />
       )}
 
@@ -3918,6 +4053,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           query={slashState.query}
           onSelect={handleSlashSelect}
           onClose={closeSlashMenu}
+        />
+      )}
+
+      {htmlBlockDialog && (
+        <HtmlBlockDialog
+          mode={htmlBlockDialog.mode}
+          initialHtml={
+            htmlBlockDialog.mode === 'edit'
+              ? htmlBlockDialog.initialHtml
+              : ''
+          }
+          onCancel={() => setHtmlBlockDialog(null)}
+          onSubmit={handleHtmlBlockSubmit}
         />
       )}
 
@@ -5149,6 +5297,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onInputActivity={readOnly ? undefined : handleInputActivity}
               willFocusExternally={() => pendingFocusRef.current != null}
               onBeforeImageStructuralChange={readOnly ? undefined : pushUndo}
+              onHtmlBlockEdit={readOnly ? undefined : openHtmlBlockEditor}
             />
 
             {/* Block controls — only in editing mode */}

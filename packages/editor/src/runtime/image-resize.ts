@@ -125,6 +125,10 @@ export function setupImageResize(
   function getRegion(el: HTMLElement): { key: string; el: HTMLElement } | null {
     const region = el.closest('[data-editable-region]') as HTMLElement | null
     if (!region) return null
+    // Atomic HTML/SVG blocks are edited through their source dialog.
+    // Resizing a nested image here would persist browser-normalized markup
+    // and break that atomic source-editing contract.
+    if (region.getAttribute('data-html-block') === 'true') return null
     const key = region.getAttribute('data-editable-region')
     if (!key) return null
     return { key, el: region }
