@@ -44,6 +44,7 @@ interface ShadowDomViewerProps {
     y: number
     regionKey: string
     selectedText: string
+    isHtmlBlock?: boolean
   }) => void
   onCommentHighlightClick?: (commentId: string) => void
   /** Fired (debounced) whenever the user's text selection changes
@@ -110,6 +111,8 @@ interface ShadowDomViewerProps {
    *  only records entries around reloadDoc) — this is the parent's one
    *  hook to record an undo entry for those two operations. */
   onBeforeImageStructuralChange?: () => void
+  /** Opens the source editor for an atomic HTML / SVG block. */
+  onHtmlBlockEdit?: (regionKey: string) => void
 }
 
 export function ShadowDomViewer({
@@ -140,6 +143,7 @@ export function ShadowDomViewer({
   onInputActivity,
   willFocusExternally,
   onBeforeImageStructuralChange,
+  onHtmlBlockEdit,
 }: ShadowDomViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const shadowRootRef = useRef<ShadowRoot | null>(null)
@@ -190,6 +194,7 @@ export function ShadowDomViewer({
   const onInputActivityRef = useRef(onInputActivity)
   const willFocusExternallyRef = useRef(willFocusExternally)
   const onBeforeImageStructuralChangeRef = useRef(onBeforeImageStructuralChange)
+  const onHtmlBlockEditRef = useRef(onHtmlBlockEdit)
 
   // True while an IME / dead-key composition is in flight. We must NOT
   // persist partial composition text, NOR patch any region's innerHTML
@@ -212,7 +217,8 @@ export function ShadowDomViewer({
     onInputActivityRef.current = onInputActivity
     willFocusExternallyRef.current = willFocusExternally
     onBeforeImageStructuralChangeRef.current = onBeforeImageStructuralChange
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange])
+    onHtmlBlockEditRef.current = onHtmlBlockEdit
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange, onHtmlBlockEdit])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
@@ -501,6 +507,17 @@ export function ShadowDomViewer({
           caret-color: hsl(20 20% 9%);
         }
 
+        /* Atomic HTML/SVG regions keep their internal DOM intact. They are
+           selected and moved as blocks; source edits happen in the dedicated
+           dialog rather than through contenteditable. */
+        [data-editable-region][data-html-block="true"] {
+          cursor: default;
+          caret-color: transparent;
+        }
+        [data-editable-region][data-html-block="true"]:hover {
+          background-color: hsl(217 91% 60% / 0.035);
+        }
+
         /* Comment highlight marks */
         mark.comment-highlight {
           background-color: #fef9c3;
@@ -594,6 +611,12 @@ export function ShadowDomViewer({
         [data-editable-region][contenteditable="false"]:hover {
           outline-color: transparent;
           background-color: transparent;
+        }
+        [data-editable-region][data-html-block="true"][contenteditable="false"] {
+          cursor: default;
+        }
+        [data-editable-region][data-html-block="true"][contenteditable="false"]:hover {
+          background-color: hsl(217 91% 60% / 0.035);
         }
         
         /* No placeholder for empty regions: a "Click to edit..." hint
@@ -1098,9 +1121,34 @@ export function ShadowDomViewer({
     const wireRegion = (element: HTMLElement) => {
       const regionKey = element.getAttribute('data-editable-region')
       if (!regionKey) return
+      const isHtmlBlock = element.getAttribute('data-html-block') === 'true'
 
       // Make contenteditable
-      element.contentEditable = readOnly ? 'false' : 'true'
+      element.contentEditable = readOnly || isHtmlBlock ? 'false' : 'true'
+      if (isHtmlBlock && !readOnly) {
+        element.tabIndex = 0
+        element.setAttribute(
+          'aria-label',
+          'Custom HTML block. Double-click to edit its source.',
+        )
+        element.addEventListener('dblclick', (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          onHtmlBlockEditRef.current?.(regionKey)
+        })
+        // In edit mode the custom DOM is a visual preview, not an active
+        // mini-application. Capture clicks before nested links/buttons can
+        // navigate or mutate state; view mode remains fully interactive.
+        element.addEventListener(
+          'click',
+          (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            element.focus()
+          },
+          true,
+        )
+      }
 
       // Table regions: the <table> itself should NOT be contenteditable
       // (that would let the user type outside cells and mangle the table
@@ -1151,6 +1199,7 @@ export function ShadowDomViewer({
       // Markdown / plain text comes in Phase 2; until then the default
       // contenteditable paste handles those (with all its warts).
       element.addEventListener('paste', (e: ClipboardEvent) => {
+        if (isHtmlBlock) return
         const dt = e.clipboardData
         if (!dt) return
         const imageFile = Array.from(dt.items)
@@ -1164,6 +1213,7 @@ export function ShadowDomViewer({
 
       // Handle blur - save on blur
       element.addEventListener('blur', () => {
+        if (isHtmlBlock) return
         // Turn any bare URLs (typed, pasted, or imported as plain text)
         // into real links before snapshotting the content. Blur is a
         // safe moment — the caret is leaving the region anyway.
@@ -1184,10 +1234,12 @@ export function ShadowDomViewer({
       // NOT schedule a save — persisting/patching mid-composition cancels
       // the composition and corrupts accented / CJK / autocomplete text.
       element.addEventListener('compositionstart', () => {
+        if (isHtmlBlock) return
         isComposingRef.current = true
         recentlyEditedRef.current[regionKey] = Date.now()
       })
       element.addEventListener('compositionend', () => {
+        if (isHtmlBlock) return
         isComposingRef.current = false
         recentlyEditedRef.current[regionKey] = Date.now()
         // Persist the finished composed text now that it's committed.
@@ -1197,6 +1249,7 @@ export function ShadowDomViewer({
 
       // Handle input - schedule debounced save
       element.addEventListener('input', (evt: Event) => {
+        if (isHtmlBlock) return
         // Defer all save work to compositionend while an IME is active —
         // the intermediate insertCompositionText events carry partial
         // text and saving them mangles the composition.
@@ -1223,6 +1276,21 @@ export function ShadowDomViewer({
       
       // Handle keyboard shortcuts
       element.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (isHtmlBlock) {
+          const isUndoRedo =
+            (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z'
+          if (isUndoRedo) return
+          e.stopPropagation()
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            onHtmlBlockEditRef.current?.(regionKey)
+          } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab') {
+            e.preventDefault()
+          } else if (e.key === 'Escape') {
+            element.blur()
+          }
+          return
+        }
         const mod = e.metaKey || e.ctrlKey
 
         // ── Inline formatting (Google Docs / Notion standard) ──────
@@ -1356,13 +1424,16 @@ export function ShadowDomViewer({
           (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
           window.getSelection()
         const liveText = liveSelection?.toString() || ''
-        const selectedText = liveText || currentSelectionRef.current || ''
+        const selectedText = isHtmlBlock
+          ? ''
+          : liveText || currentSelectionRef.current || ''
 
         onContextMenuRef.current({
           x: e.clientX,
           y: e.clientY,
           regionKey,
           selectedText,
+          isHtmlBlock,
         })
       })
     }

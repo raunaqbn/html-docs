@@ -11,6 +11,7 @@ import {
   Replace,
   Trash2,
   Wand2,
+  Code2,
 } from 'lucide-react'
 import { BlockTypePicker } from './block-type-picker'
 import type { BlockType } from './block-types'
@@ -27,6 +28,10 @@ interface BlockMenuProps {
   onAddBlockBelow?: () => void
   onComment?: () => void
   onRefine?: () => void
+  /** Present only for atomic HTML / SVG regions. */
+  onEditHtml?: () => void
+  /** Atomic blocks cannot be safely rewrapped as text/headings. */
+  canTurnInto?: boolean
   /** Disable Move ↑ when the block is already at the top. */
   canMoveUp?: boolean
   canMoveDown?: boolean
@@ -54,6 +59,8 @@ export function BlockMenu({
   onAddBlockBelow,
   onComment,
   onRefine,
+  onEditHtml,
+  canTurnInto = true,
   canMoveUp = true,
   canMoveDown = true,
 }: BlockMenuProps) {
@@ -120,13 +127,18 @@ export function BlockMenu({
           {onRefine && (
             <MenuItem icon={Wand2} label="Refine with AI" onClick={onRefine} />
           )}
+          {onEditHtml && (
+            <MenuItem icon={Code2} label="Edit HTML / SVG" onClick={onEditHtml} />
+          )}
           <Divider />
-          <MenuItem
-            icon={Replace}
-            label="Turn into"
-            chevron
-            onClick={() => setView('turn-into')}
-          />
+          {canTurnInto && (
+            <MenuItem
+              icon={Replace}
+              label="Turn into"
+              chevron
+              onClick={() => setView('turn-into')}
+            />
+          )}
           <MenuItem icon={CopyIcon} label="Duplicate" shortcut="⌘D" onClick={onDuplicate} />
           <MenuItem
             icon={ArrowUp}

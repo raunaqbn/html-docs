@@ -11,7 +11,7 @@
  *
  * Notion-comparable scope per the plan:
  *   text, h1, h2, h3, bullet, numbered, quote, divider, callout, todo,
- *   code, image, embed.
+ *   code, image, embed, table, raw HTML / SVG.
  *
  * `tag` is what the editable element becomes. `wrap` is an optional
  * parent that the server action wraps around it (e.g. <ul> for bullet
@@ -34,6 +34,7 @@ export type BlockTypeId =
   | 'video'
   | 'embed'
   | 'table'
+  | 'html'
 
 export interface BlockType {
   id: BlockTypeId
@@ -218,6 +219,16 @@ export const BLOCK_TYPES: BlockType[] = [
     initialContent:
       '<thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead>' +
       '<tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody>',
+  },
+  {
+    id: 'html',
+    label: 'HTML / SVG',
+    description: 'Add a custom visual or layout from HTML.',
+    icon: '<>',
+    tag: 'div',
+    keywords: ['html', 'svg', 'custom', 'markup', 'visual', 'diagram', 'embed', 'code'],
+    insertOnly: true,
+    noConvert: true,
   },
 ]
 

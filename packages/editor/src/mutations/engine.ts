@@ -43,6 +43,93 @@ function appendInlineStyle(el: cheerio.Cheerio<any>, decl: string) {
   el.attr('style', next)
 }
 
+const MAX_HTML_BLOCK_CHARS = 250_000
+const HTML_BLOCK_FORBIDDEN_ELEMENTS = [
+  'script',
+  'iframe',
+  'object',
+  'embed',
+  'base',
+  'meta',
+  'link',
+  'form',
+]
+const HTML_BLOCK_URL_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'xlink:href',
+  'action',
+  'formaction',
+  'poster',
+])
+
+/**
+ * Preserve expressive, self-contained markup (including SVG and inline
+ * styles) while removing the pieces that can execute code or interfere with
+ * the editor's own region model.
+ *
+ * This runs inside the shared mutation engine, so web server actions and the
+ * desktop vault apply identical rules. HTML blocks are deliberately broader
+ * than clipboard content: nested layout, SVG defs/paths, classes, ids, data
+ * attributes, and inline CSS all survive.
+ */
+export function sanitizeHtmlBlockContent(input: string): string {
+  const trimmed = input.trim()
+  if (!trimmed) throw new Error('HTML block cannot be empty')
+  if (trimmed.length > MAX_HTML_BLOCK_CHARS) {
+    throw new Error('HTML block is too large (maximum 250,000 characters)')
+  }
+
+  const $ = cheerio.load(trimmed, undefined, false)
+  $(HTML_BLOCK_FORBIDDEN_ELEMENTS.join(',')).remove()
+
+  $('*').each((_, node) => {
+    const el = $(node)
+    const attrs = el.attr() ?? {}
+    for (const [rawName, rawValue] of Object.entries(attrs)) {
+      const name = rawName.toLowerCase()
+      const value = String(rawValue ?? '').trim()
+
+      // Event handlers execute in the host page, not inside a security
+      // boundary. Editor-owned attributes could create nested regions or
+      // turn descendants back into contenteditable islands.
+      if (
+        name.startsWith('on') ||
+        name === 'srcdoc' ||
+        name === 'contenteditable' ||
+        name === 'data-editable-region' ||
+        name === 'data-html-block'
+      ) {
+        el.removeAttr(rawName)
+        continue
+      }
+
+      if (
+        HTML_BLOCK_URL_ATTRIBUTES.has(name) &&
+        (/^javascript\s*:/i.test(value) || /^data\s*:\s*text\/html/i.test(value))
+      ) {
+        el.removeAttr(rawName)
+        continue
+      }
+
+      // Old IE's CSS expression() is obsolete but cheap to reject, and a
+      // javascript: token has no legitimate use in inline presentation CSS.
+      if (
+        name === 'style' &&
+        (/\bexpression\s*\(/i.test(value) || /javascript\s*:/i.test(value))
+      ) {
+        el.removeAttr(rawName)
+      }
+    }
+  })
+
+  const sanitized = ($.root().html() ?? '').trim()
+  if (!sanitized) {
+    throw new Error('HTML block has no supported content after sanitization')
+  }
+  return sanitized
+}
+
 /**
  * Remove `<mark class="comment-highlight">…</mark>` wrappers, preserving
  * inner content. Comment highlights are a UI-only annotation painted by
@@ -102,6 +189,12 @@ function buildBlockHtml(
     return `<iframe data-editable-region="${regionKey}" src="${src}" loading="lazy" allowfullscreen></iframe>`
   }
 
+  // Custom markup is atomic at the editor level. The region row owns all
+  // nested HTML/SVG; the shell carries only a stable wrapper + placeholder.
+  if (blockTypeId === 'html') {
+    return `<div data-editable-region="${regionKey}" data-html-block="true">{{${regionKey}}}</div>`
+  }
+
   // Everything else: ALWAYS use the {{placeholder}} for shell content;
   // initialContent (todo's checkbox+span, code's <code>) goes into the
   // region ROW at insert/convert time, never into the shell.
@@ -120,7 +213,13 @@ export type StructuralOp =
       tagName?: 'p' | 'h1' | 'h2' | 'h3' | 'blockquote'
       clientKey?: string
     }
-  | { kind: 'insertBlockAfter'; afterRegionKey: string; blockTypeId: BlockTypeId; mediaUrl?: string }
+  | {
+      kind: 'insertBlockAfter'
+      afterRegionKey: string
+      blockTypeId: BlockTypeId
+      mediaUrl?: string
+      blockContent?: string
+    }
   | {
       kind: 'commitSlashInsertAfter'
       regionKey: string
@@ -129,9 +228,18 @@ export type StructuralOp =
       currentContent: string
       blockTypeId: BlockTypeId
       mediaUrl?: string
+      blockContent?: string
     }
+  | { kind: 'updateHtmlBlock'; regionKey: string; blockContent: string }
   | { kind: 'upgradeToDivWrapper'; regionKey: string }
-  | { kind: 'convertType'; regionKey: string; blockTypeId: BlockTypeId; mediaUrl?: string; sourceContent: string }
+  | {
+      kind: 'convertType'
+      regionKey: string
+      blockTypeId: BlockTypeId
+      mediaUrl?: string
+      blockContent?: string
+      sourceContent: string
+    }
   | { kind: 'move'; regionKey: string; direction: 'up' | 'down' }
   | { kind: 'moveToSibling'; regionKey: string; targetRegionKey: string; position: 'before' | 'after' }
   | {
@@ -174,6 +282,9 @@ export interface MutationEffects {
   /** For insertOnly types: the inserted figure/iframe/hr region, distinct
    *  from the trailing-paragraph focus target. */
   mediaRegionKey?: string
+  /** Sanitized row content for an insert-only block (image/video/HTML),
+   *  distinct from newRegionContent, which belongs to the focus target. */
+  mediaRegionContent?: string
   /** mergePrevious only. */
   mergedIntoKey?: string
   caretOffset?: number
@@ -210,9 +321,17 @@ export function applyStructuralOp(shellHtml: string, op: StructuralOp): Mutation
       case 'insertEmpty':
         return applyInsertEmpty(shellHtml, op)
       case 'insertBlockAfter':
-        return applyInsertBlock(shellHtml, op.afterRegionKey, op.blockTypeId, op.mediaUrl)
+        return applyInsertBlock(
+          shellHtml,
+          op.afterRegionKey,
+          op.blockTypeId,
+          op.mediaUrl,
+          op.blockContent,
+        )
       case 'commitSlashInsertAfter':
         return applyCommitSlashInsert(shellHtml, op)
+      case 'updateHtmlBlock':
+        return applyUpdateHtmlBlock(shellHtml, op)
       case 'upgradeToDivWrapper':
         return applyUpgradeToDiv(shellHtml, op)
       case 'convertType':
@@ -300,6 +419,7 @@ function applyInsertBlock(
   afterRegionKey: string,
   blockTypeId: BlockTypeId,
   mediaUrl?: string,
+  blockContent?: string,
   preUpdateRegions?: Record<string, string>,
 ): MutationResult {
   const $ = cheerio.load(shellHtml, { xml: false })
@@ -339,6 +459,8 @@ function applyInsertBlock(
     initialRegionContent =
       `<video src="${escapeHtml(mediaUrl ?? '')}" controls playsinline preload="metadata" ` +
       `contenteditable="false" style="display:block;width:100%;height:auto;border-radius:12px;background:#111"></video>`
+  } else if (blockTypeId === 'html') {
+    initialRegionContent = sanitizeHtmlBlockContent(blockContent ?? '')
   } else if (blockType.initialContent && blockTypeId !== 'embed') {
     initialRegionContent = blockType.initialContent
   }
@@ -371,6 +493,7 @@ function applyInsertBlock(
     newRegionKey: focusKey,
     newRegionContent: focusContent,
     mediaRegionKey: blockType.insertOnly ? newKey : undefined,
+    mediaRegionContent: blockType.insertOnly ? initialRegionContent : undefined,
   })
 }
 
@@ -380,8 +503,36 @@ function applyCommitSlashInsert(
 ): MutationResult {
   // Persist the current region's pre-slash content alongside the insert.
   const cleanCurrent = stripCommentHighlights(op.currentContent)
-  return applyInsertBlock(shellHtml, op.regionKey, op.blockTypeId, op.mediaUrl, {
-    [op.regionKey]: cleanCurrent,
+  return applyInsertBlock(
+    shellHtml,
+    op.regionKey,
+    op.blockTypeId,
+    op.mediaUrl,
+    op.blockContent,
+    { [op.regionKey]: cleanCurrent },
+  )
+}
+
+function applyUpdateHtmlBlock(
+  shellHtml: string,
+  op: Extract<StructuralOp, { kind: 'updateHtmlBlock' }>,
+): MutationResult {
+  const $ = cheerio.load(shellHtml, { xml: false })
+  const target = $(`[data-editable-region="${op.regionKey}"]`).first()
+  if (target.length === 0) {
+    return { ok: false, error: 'Region not found' }
+  }
+  if (target.attr('data-html-block') !== 'true') {
+    return { ok: false, error: 'Region is not an HTML block' }
+  }
+
+  const content = sanitizeHtmlBlockContent(op.blockContent)
+  return ok({
+    newHtml: shellHtml,
+    shellChanged: false,
+    updateRegions: { [op.regionKey]: content },
+    newRegionKey: op.regionKey,
+    newRegionContent: content,
   })
 }
 
@@ -419,6 +570,15 @@ function applyConvertType(
   const target = $(`[data-editable-region="${op.regionKey}"]`).first()
   if (target.length === 0) {
     return { ok: false, error: 'Region not found' }
+  }
+  if (
+    target.attr('data-html-block') === 'true' &&
+    op.blockTypeId !== 'html'
+  ) {
+    return {
+      ok: false,
+      error: 'HTML blocks must be edited through the HTML source editor',
+    }
   }
 
   const blockType = BLOCK_TYPES.find((b) => b.id === op.blockTypeId)
@@ -493,6 +653,9 @@ function applyConvertType(
   if (op.blockTypeId === 'image') {
     resultContent = `<img src="${escapeHtml(op.mediaUrl ?? '')}" alt="" />`
     updateRegions[op.regionKey] = resultContent
+  } else if (op.blockTypeId === 'html') {
+    resultContent = sanitizeHtmlBlockContent(op.blockContent ?? '')
+    updateRegions[op.regionKey] = resultContent
   } else if (blockType.insertOnly && blockType.initialContent) {
     // insertOnly WITH initialContent (table): write the initial structure.
     resultContent = blockType.initialContent
@@ -518,6 +681,7 @@ function applyConvertType(
     newRegionKey: focusKey,
     newRegionContent: blockType.insertOnly ? '' : resultContent,
     mediaRegionKey: blockType.insertOnly ? op.regionKey : undefined,
+    mediaRegionContent: blockType.insertOnly ? resultContent : undefined,
   })
 }
 

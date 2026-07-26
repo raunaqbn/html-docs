@@ -4012,6 +4012,10 @@ export type RegionMutationResult =
       // Used by the client to target follow-up work like an image upload
       // that needs to swap the figure's <img src>.
       mediaRegionKey?: string
+      // Sanitized content belonging to mediaRegionKey. HTML / SVG blocks
+      // need this because newRegionContent belongs to the trailing focus
+      // paragraph for insert-only blocks.
+      mediaRegionContent?: string
     }
   | { ok: false; error: string }
 
@@ -4231,6 +4235,7 @@ export async function insertBlockAfter(
   afterRegionKey: string,
   blockTypeId: BlockTypeId,
   mediaUrl?: string,
+  blockContent?: string,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -4242,6 +4247,7 @@ export async function insertBlockAfter(
       afterRegionKey,
       blockTypeId,
       mediaUrl,
+      blockContent,
     })
     if (!result.ok) return result
 
@@ -4255,6 +4261,7 @@ export async function insertBlockAfter(
       // For insertOnly types the media key is the inserted block (figure /
       // iframe / hr); newRegionKey is the trailing focus paragraph.
       mediaRegionKey: result.mediaRegionKey,
+      mediaRegionContent: result.mediaRegionContent,
     }
   } catch (error) {
     console.error('[v0] insertBlockAfter error:', error)
@@ -4281,6 +4288,7 @@ export async function commitSlashInsertAfter(
   currentContent: string,
   blockTypeId: BlockTypeId,
   mediaUrl?: string,
+  blockContent?: string,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -4296,6 +4304,7 @@ export async function commitSlashInsertAfter(
       currentContent,
       blockTypeId,
       mediaUrl,
+      blockContent,
     })
     if (!result.ok) return result
 
@@ -4307,6 +4316,7 @@ export async function commitSlashInsertAfter(
       newRegionKey: result.newRegionKey,
       newRegionContent: result.newRegionContent,
       mediaRegionKey: result.mediaRegionKey,
+      mediaRegionContent: result.mediaRegionContent,
     }
   } catch (error) {
     console.error('[v0] commitSlashInsertAfter error:', error)
@@ -4414,6 +4424,7 @@ export async function convertRegionType(
   regionKey: string,
   blockTypeId: BlockTypeId,
   mediaUrl?: string,
+  blockContent?: string,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -4435,6 +4446,7 @@ export async function convertRegionType(
       regionKey,
       blockTypeId,
       mediaUrl,
+      blockContent,
       sourceContent,
     })
     if (!result.ok) return result
@@ -4450,10 +4462,48 @@ export async function convertRegionType(
       newRegionKey: result.newRegionKey,
       newRegionContent: result.newRegionContent,
       mediaRegionKey: result.mediaRegionKey,
+      mediaRegionContent: result.mediaRegionContent,
     }
   } catch (error) {
     console.error('[v0] convertRegionType error:', error)
     return { ok: false, error: (error as Error).message ?? 'Convert failed' }
+  }
+}
+
+/**
+ * Replace the source of an existing atomic HTML / SVG block. The shared
+ * mutation engine verifies the shell marker and sanitizes the markup before
+ * the row update, so this cannot be used to bypass regular text editing or
+ * create nested editable regions.
+ */
+export async function updateHtmlBlock(
+  documentId: string,
+  regionKey: string,
+  blockContent: string,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const result = applyStructuralOp(html, {
+      kind: 'updateHtmlBlock',
+      regionKey,
+      blockContent,
+    })
+    if (!result.ok) return result
+
+    await persistMutationEffects(admin, documentId, result)
+    await bustDocumentCache(documentId)
+    return {
+      ok: true,
+      newHtml: result.newHtml,
+      newRegionKey: result.newRegionKey,
+      newRegionContent: result.newRegionContent,
+    }
+  } catch (error) {
+    console.error('[v0] updateHtmlBlock error:', error)
+    return { ok: false, error: (error as Error).message ?? 'HTML block update failed' }
   }
 }
 
