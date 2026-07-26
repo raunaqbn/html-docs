@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import type { CursorMap, OnlinePeer } from "@/hooks/use-supabase-presence"
+import { DocsmithPaperclipMark } from "@/components/docsmith/docsmith-character"
 
 function CursorSvg({ color }: { color: string }) {
   return (
@@ -138,6 +139,7 @@ export function SupabaseCursorLayer({
 function PeerAvatar({ peer }: { peer: OnlinePeer }) {
   const [imgFailed, setImgFailed] = useState(false)
   const showImage = !!peer.avatarUrl && !imgFailed
+  const isDocsmith = peer.userId.startsWith("docsmith:")
 
   return (
     <div
@@ -145,7 +147,11 @@ function PeerAvatar({ peer }: { peer: OnlinePeer }) {
       className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-medium text-white ring-2 ring-background"
       style={{ backgroundColor: peer.color }}
     >
-      {showImage ? (
+      {isDocsmith ? (
+        <span className="grid h-full w-full place-items-center bg-white">
+          <DocsmithPaperclipMark className="h-6 w-5" />
+        </span>
+      ) : showImage ? (
         <img
           src={peer.avatarUrl!}
           alt={peer.name}
