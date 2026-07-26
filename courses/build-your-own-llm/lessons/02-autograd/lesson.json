@@ -1,0 +1,107 @@
+{
+  "id": "autograd",
+  "slug": "autograd",
+  "title": "Build backpropagation from scalar values",
+  "summary": "Make a tiny reverse-mode autodiff engine so gradients stop feeling like hidden framework magic.",
+  "objectives": [
+    "Represent a computation as a directed acyclic graph.",
+    "Apply the chain rule backward while accumulating gradients.",
+    "Train a two-layer MLP using only the engine you wrote."
+  ],
+  "prerequisites": [
+    "orientation"
+  ],
+  "evidenceIds": [
+    "ev_a7f5d7e6af731c1c980b",
+    "ev_f49dba4cb48bf7ec527f",
+    "ev_0a9c8a2be1259dd831c9"
+  ],
+  "sourceDependencies": [
+    "micrograd.md",
+    "pytorch-autograd.html",
+    "karpathy-zero-to-hero.xml"
+  ],
+  "page": "lessons/02-autograd/page.html",
+  "videoProject": "lessons/02-autograd/video.project.json",
+  "compositionId": "9eba6444-18f1-4f45-a5cb-f96d253198f6",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "autograd-accumulate",
+      "prompt": "A value feeds two branches that later rejoin. What must its backward rule do?",
+      "choices": [
+        "Add both incoming gradient contributions",
+        "Keep only the larger contribution",
+        "Run the forward pass twice and average"
+      ],
+      "answer": 0,
+      "explanation": "The multivariable chain rule sums contributions from every downstream path.",
+      "evidenceIds": [
+        "ev_a7f5d7e6af731c1c980b",
+        "ev_f49dba4cb48bf7ec527f",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "autograd-mastery",
+      "kind": "application",
+      "expectedReasoning": "The multivariable chain rule sums contributions from every downstream path.",
+      "feedback": {
+        "correct": "Correct. The multivariable chain rule sums contributions from every downstream path.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "autograd-order",
+      "prompt": "Why traverse nodes in reverse topological order?",
+      "choices": [
+        "Every node receives downstream contributions before propagating upstream",
+        "It sorts parameters by magnitude",
+        "It makes nonlinearities differentiable"
+      ],
+      "answer": 0,
+      "explanation": "Dependency order, not magnitude or operation type, makes reverse accumulation correct.",
+      "evidenceIds": [
+        "ev_a7f5d7e6af731c1c980b",
+        "ev_f49dba4cb48bf7ec527f",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "autograd-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "Dependency order, not magnitude or operation type, makes reverse accumulation correct.",
+      "feedback": {
+        "correct": "Correct. Dependency order, not magnitude or operation type, makes reverse accumulation correct.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "autograd-mastery",
+      "objective": "Represent a computation as a directed acyclic graph.",
+      "successCriteria": [
+        "Complete the autograd build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "orientation-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the forward values → local derivatives → reverse topological order → gradient accumulation → parameter update mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/02-autograd.md",
+  "status": "authored"
+}

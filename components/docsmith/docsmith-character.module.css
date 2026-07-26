@@ -1,0 +1,287 @@
+.stage {
+  --docsmith-blue: #2876d2;
+  --docsmith-ink: #1f2937;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.character {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 14px 15px rgb(34 56 79 / 18%));
+  transform-origin: 50% 88%;
+}
+
+.idle .character,
+.muted .character {
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+.connecting .character,
+.reconnecting .character {
+  animation: connectWiggle 700ms ease-in-out infinite alternate;
+}
+
+.listening .character {
+  animation: listenLean 850ms ease-in-out infinite alternate;
+}
+
+.thinking .character,
+.working .character {
+  animation: thinkBob 1.25s ease-in-out infinite;
+}
+
+.speaking .character {
+  animation: talkBounce 390ms ease-in-out infinite;
+}
+
+.interrupted .character {
+  animation: surprised 280ms ease-out;
+}
+
+.halo {
+  position: absolute;
+  inset: 10%;
+  z-index: -1;
+  border-radius: 999px;
+  border: 2px solid rgb(40 118 210 / 22%);
+  opacity: 0;
+}
+
+.speaking .haloOne,
+.listening .haloOne {
+  animation: halo 1.35s ease-out infinite;
+}
+
+.speaking .haloTwo {
+  animation: halo 1.35s 675ms ease-out infinite;
+}
+
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5.4s infinite;
+}
+
+.thinking .pupil,
+.working .pupil {
+  transform: translate(2px, -2px);
+}
+
+.listening .pupil {
+  transform: translate(-1px, 1px);
+}
+
+.brow {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+
+.thinking .browLeft,
+.working .browLeft {
+  transform: rotate(12deg) translateY(-1px);
+}
+
+.thinking .browRight,
+.working .browRight {
+  transform: rotate(-7deg) translateY(1px);
+}
+
+.speaking .brow {
+  animation: browTalk 780ms ease-in-out infinite alternate;
+}
+
+.hand {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.speaking .handRight {
+  animation: wave 620ms ease-in-out infinite alternate;
+}
+
+.working .handLeft {
+  animation: point 660ms ease-in-out infinite alternate;
+}
+
+.mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 55ms linear,
+    opacity 55ms linear;
+}
+
+.sparkle {
+  animation: sparkle 2.1s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sparkleTwo {
+  animation-delay: 900ms;
+}
+
+.thinking .sparkle,
+.working .sparkle {
+  animation-duration: 900ms;
+}
+
+.shadow {
+  animation: shadowBreathe 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.012);
+  }
+}
+
+@keyframes connectWiggle {
+  from {
+    transform: translateX(-3px) rotate(-2deg);
+  }
+  to {
+    transform: translateX(3px) rotate(2deg);
+  }
+}
+
+@keyframes listenLean {
+  from {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  to {
+    transform: translateY(-4px) rotate(2deg);
+  }
+}
+
+@keyframes thinkBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  35% {
+    transform: translateY(-4px) rotate(-1.5deg);
+  }
+  70% {
+    transform: translateY(-2px) rotate(1.5deg);
+  }
+}
+
+@keyframes talkBounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.5deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1deg);
+  }
+}
+
+@keyframes surprised {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08) translateY(-5px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes halo {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+@keyframes blink {
+  0%,
+  45%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  46%,
+  47% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes browTalk {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: rotate(-8deg) translateY(1px);
+  }
+  to {
+    transform: rotate(15deg) translateY(-3px);
+  }
+}
+
+@keyframes point {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-5px);
+  }
+}
+
+@keyframes sparkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.65) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(30deg);
+  }
+}
+
+@keyframes shadowBreathe {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scaleX(0.88);
+    opacity: 0.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character,
+  .halo,
+  .eye,
+  .brow,
+  .hand,
+  .sparkle,
+  .shadow {
+    animation: none !important;
+  }
+}

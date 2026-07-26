@@ -1,0 +1,114 @@
+{
+  "id": "evaluation",
+  "slug": "evaluation-and-chat",
+  "title": "Evaluate honestly; add chat behavior deliberately",
+  "summary": "Separate validation loss, benchmark behavior, sampling choices, and post-training so the final system’s claims stay precise.",
+  "objectives": [
+    "Choose metrics that match base-model and assistant-stage claims.",
+    "Explain how temperature and top-k change sampling without changing weights.",
+    "Design a small supervised fine-tuning extension without calling it pretraining."
+  ],
+  "prerequisites": [
+    "gpt2"
+  ],
+  "evidenceIds": [
+    "ev_c98e949f4e94d9c2ab7a",
+    "ev_5072864ec026b5b95c7a",
+    "ev_1219445d15f2f3af28de",
+    "ev_df8932cbfdd1abcd5390",
+    "ev_b757f4f5d01b6a65a508"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "nanogpt.md",
+    "nanochat.md",
+    "stanford-cs336.html"
+  ],
+  "page": "lessons/11-evaluation-and-chat/page.html",
+  "videoProject": "lessons/11-evaluation-and-chat/video.project.json",
+  "compositionId": "a5e5098c-b4c4-4904-9979-083f059f643e",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "evaluation-temperature",
+      "prompt": "What does lowering temperature do at inference?",
+      "choices": [
+        "Sharpens the distribution over existing logits",
+        "Retrains the model on easier examples",
+        "Adds new vocabulary tokens"
+      ],
+      "answer": 0,
+      "explanation": "Temperature changes sampling probabilities but leaves parameters unchanged.",
+      "evidenceIds": [
+        "ev_c98e949f4e94d9c2ab7a",
+        "ev_5072864ec026b5b95c7a",
+        "ev_1219445d15f2f3af28de",
+        "ev_df8932cbfdd1abcd5390",
+        "ev_b757f4f5d01b6a65a508"
+      ],
+      "objectiveId": "evaluation-mastery",
+      "kind": "application",
+      "expectedReasoning": "Temperature changes sampling probabilities but leaves parameters unchanged.",
+      "feedback": {
+        "correct": "Correct. Temperature changes sampling probabilities but leaves parameters unchanged.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "evaluation-chat",
+      "prompt": "What most directly distinguishes SFT from pretraining?",
+      "choices": [
+        "The continuation dataset and intended behavior change",
+        "Backpropagation is no longer used",
+        "The tokenizer must always be replaced"
+      ],
+      "answer": 0,
+      "explanation": "SFT usually continues gradient-based next-token training on a differently structured dataset.",
+      "evidenceIds": [
+        "ev_c98e949f4e94d9c2ab7a",
+        "ev_5072864ec026b5b95c7a",
+        "ev_1219445d15f2f3af28de",
+        "ev_df8932cbfdd1abcd5390",
+        "ev_b757f4f5d01b6a65a508"
+      ],
+      "objectiveId": "evaluation-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "SFT usually continues gradient-based next-token training on a differently structured dataset.",
+      "feedback": {
+        "correct": "Correct. SFT usually continues gradient-based next-token training on a differently structured dataset.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "evaluation-mastery",
+      "objective": "Choose metrics that match base-model and assistant-stage claims.",
+      "successCriteria": [
+        "Complete the evaluation and chat build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "gpt2-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the validation loss → task evaluation → sampling policy → SFT data → chat interface mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/11-evaluation-and-chat.md",
+  "status": "authored"
+}

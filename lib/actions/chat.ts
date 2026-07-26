@@ -2,9 +2,12 @@
 
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
+import { isAdmin } from '@/lib/auth/admin'
+import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { sanitizeHtmlBlockContent } from '@html-docs/editor/mutations'
 
 // Tags Docsmith is allowed to insert as new blocks. Anything outside
 // this list collapses to <p> — keeps the model from injecting <script>
@@ -209,7 +212,8 @@ export async function applyChatEdit(
   documentId: string,
   regionKey: string,
   newContent: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  expectedContent?: string,
+): Promise<{ ok: true; content: string } | { ok: false; error: string }> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -217,12 +221,23 @@ export async function applyChatEdit(
   if (!user) return { ok: false, error: 'Not signed in.' }
 
   const admin = createAdminClient()
+  const access = await resolveDocumentRealtimeAccess(admin, documentId, {
+    userId: user.id,
+    email: user.email,
+    isSystemAdmin: isAdmin(user),
+  })
+  if (!access.exists) {
+    return { ok: false, error: 'Document not found.' }
+  }
+  if (!access.canEdit) {
+    return { ok: false, error: 'You do not have permission to edit this document.' }
+  }
   // Confirm the region exists on this doc before writing — defends
   // against a malformed tool call that names a region from another
   // document.
   const { data: existing, error: lookupErr } = await admin
     .from('editable_regions')
-    .select('region_key')
+    .select('region_key, content')
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
     .maybeSingle()
@@ -233,15 +248,49 @@ export async function applyChatEdit(
   if (!existing) {
     return { ok: false, error: 'Region not found in this document.' }
   }
+  if (
+    expectedContent !== undefined &&
+    existing.content !== expectedContent
+  ) {
+    return {
+      ok: false,
+      error: 'That block changed while Docsmith was reading it. Please try again.',
+    }
+  }
+  let safeContent = ''
+  try {
+    safeContent = newContent.trim()
+      ? sanitizeHtmlBlockContent(newContent)
+      : ''
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'The proposed HTML could not be sanitized.',
+    }
+  }
 
-  const { error: updateErr } = await admin
+  let updateQuery = admin
     .from('editable_regions')
-    .update({ content: newContent, updated_at: new Date().toISOString() })
+    .update({ content: safeContent, updated_at: new Date().toISOString() })
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
+  if (expectedContent !== undefined) {
+    updateQuery = updateQuery.eq('content', expectedContent)
+  }
+  const { data: updatedRows, error: updateErr } =
+    await updateQuery.select('region_key')
   if (updateErr) {
     console.error('[chat] applyChatEdit update failed:', updateErr)
     return { ok: false, error: 'Could not save edit.' }
+  }
+  if (expectedContent !== undefined && !updatedRows?.length) {
+    return {
+      ok: false,
+      error: 'That block changed while Docsmith was editing it. Please try again.',
+    }
   }
 
   // Also bump the doc's updated_at so dashboards / sort orders move,
@@ -253,7 +302,7 @@ export async function applyChatEdit(
 
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
-  return { ok: true }
+  return { ok: true, content: safeContent }
 }
 
 /**
@@ -281,8 +330,36 @@ export async function insertChatBlocks(
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Not signed in.' }
   if (!blocks?.length) return { ok: false, error: 'No blocks provided.' }
+  let safeBlocks: Array<{ tag: string; html: string }>
+  try {
+    safeBlocks = blocks.map((block) => ({
+      tag: block.tag,
+      html: block.html.trim()
+        ? sanitizeHtmlBlockContent(block.html)
+        : '',
+    }))
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'The proposed HTML could not be sanitized.',
+    }
+  }
 
   const admin = createAdminClient()
+  const access = await resolveDocumentRealtimeAccess(admin, documentId, {
+    userId: user.id,
+    email: user.email,
+    isSystemAdmin: isAdmin(user),
+  })
+  if (!access.exists) {
+    return { ok: false, error: 'Document not found.' }
+  }
+  if (!access.canEdit) {
+    return { ok: false, error: 'You do not have permission to edit this document.' }
+  }
   const { data: doc, error: docErr } = await admin
     .from('documents')
     .select('html_content')
@@ -302,7 +379,7 @@ export async function insertChatBlocks(
   // directly after the anchor (preserving the array order in the DOM).
   const insertedKeys: string[] = []
   const rows: Array<{ document_id: string; region_key: string; content: string }> = []
-  for (const block of blocks) {
+  for (const block of safeBlocks) {
     const tag = ALLOWED_INSERT_TAGS.has(block.tag.toLowerCase())
       ? block.tag.toLowerCase()
       : 'p'
@@ -315,8 +392,8 @@ export async function insertChatBlocks(
   // in original order).
   const fragment = insertedKeys
     .map((k, i) => {
-      const tag = ALLOWED_INSERT_TAGS.has(blocks[i].tag.toLowerCase())
-        ? blocks[i].tag.toLowerCase()
+      const tag = ALLOWED_INSERT_TAGS.has(safeBlocks[i].tag.toLowerCase())
+        ? safeBlocks[i].tag.toLowerCase()
         : 'p'
       // hr is void — no content placeholder, and we don't want a
       // region row for it either.
@@ -327,13 +404,21 @@ export async function insertChatBlocks(
   anchor.after(fragment)
 
   const newHtml = $.html()
-  const { error: shellErr } = await admin
+  const { data: updatedDocuments, error: shellErr } = await admin
     .from('documents')
     .update({ html_content: newHtml, updated_at: new Date().toISOString() })
     .eq('id', documentId)
+    .eq('html_content', doc.html_content)
+    .select('id')
   if (shellErr) {
     console.error('[chat] insertChatBlocks shell update failed:', shellErr)
     return { ok: false, error: 'Could not save document shell.' }
+  }
+  if (!updatedDocuments?.length) {
+    return {
+      ok: false,
+      error: 'The document structure changed while inserting. Please try again.',
+    }
   }
 
   if (rows.length) {

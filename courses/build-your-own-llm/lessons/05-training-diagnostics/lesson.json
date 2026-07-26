@@ -1,0 +1,110 @@
+{
+  "id": "training",
+  "slug": "training-diagnostics",
+  "title": "Train deep networks without superstition",
+  "summary": "Use initialization, activation statistics, gradient statistics, and update ratios to debug the learning process.",
+  "objectives": [
+    "Predict the loss of uniform initial predictions.",
+    "Diagnose saturated activations and poorly scaled gradients.",
+    "Explain what BatchNorm changes during training and inference."
+  ],
+  "prerequisites": [
+    "mlp"
+  ],
+  "evidenceIds": [
+    "ev_9181ce75364185d9042b",
+    "ev_d83e255fd3ecc25328f9",
+    "ev_26ad5c841af2beb2941a",
+    "ev_56a488f3acdc4fd47dc8"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "training-recipe.html",
+    "papers.xml"
+  ],
+  "page": "lessons/05-training-diagnostics/page.html",
+  "videoProject": "lessons/05-training-diagnostics/video.project.json",
+  "compositionId": "252738bf-1ea2-446a-91e4-cecf16460568",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "training-uniform",
+      "prompt": "For V equally likely classes, what initial cross-entropy should you expect?",
+      "choices": [
+        "log(V)",
+        "1 / V",
+        "V²"
+      ],
+      "answer": 0,
+      "explanation": "Cross-entropy of the correct class under probability 1/V is -log(1/V)=log(V).",
+      "evidenceIds": [
+        "ev_9181ce75364185d9042b",
+        "ev_d83e255fd3ecc25328f9",
+        "ev_26ad5c841af2beb2941a",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "objectiveId": "training-mastery",
+      "kind": "recall",
+      "expectedReasoning": "Cross-entropy of the correct class under probability 1/V is -log(1/V)=log(V).",
+      "feedback": {
+        "correct": "Correct. Cross-entropy of the correct class under probability 1/V is -log(1/V)=log(V).",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "training-zero-init",
+      "prompt": "Why do equal zero weights damage a multilayer network?",
+      "choices": [
+        "Units in the same layer receive symmetric gradients and fail to diversify",
+        "Zero is outside floating-point range",
+        "Cross-entropy cannot differentiate zero logits"
+      ],
+      "answer": 0,
+      "explanation": "Symmetric units remain equivalent under identical updates.",
+      "evidenceIds": [
+        "ev_9181ce75364185d9042b",
+        "ev_d83e255fd3ecc25328f9",
+        "ev_26ad5c841af2beb2941a",
+        "ev_56a488f3acdc4fd47dc8"
+      ],
+      "objectiveId": "training-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "Symmetric units remain equivalent under identical updates.",
+      "feedback": {
+        "correct": "Correct. Symmetric units remain equivalent under identical updates.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "training-mastery",
+      "objective": "Predict the loss of uniform initial predictions.",
+      "successCriteria": [
+        "Complete the training diagnostics build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "mlp-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the initial logits → activation distribution → gradient distribution → update:data ratio → validation curve mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/05-training-diagnostics.md",
+  "status": "authored"
+}

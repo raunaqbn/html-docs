@@ -1,0 +1,975 @@
+'use client'
+
+export type DocsmithVoiceStatus =
+  | 'idle'
+  | 'connecting'
+  | 'reconnecting'
+  | 'listening'
+  | 'thinking'
+  | 'speaking'
+  | 'working'
+  | 'muted'
+  | 'interrupted'
+  | 'error'
+
+export type DocsmithTranscriptEntry = {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  createdAt: string
+}
+
+export type DocsmithEditorEngine = 'regions' | 'structured'
+
+type JsonSchema = Record<string, unknown>
+
+export type DocsmithToolDefinition = {
+  type: 'function'
+  name: string
+  description: string
+  parameters: JsonSchema
+}
+
+export interface DocsmithRealtimeDependencies {
+  documentId: string
+  documentTitle: string
+  editorEngine: DocsmithEditorEngine
+  canEdit: boolean
+  getDocumentContext: () => Promise<string>
+  executeTool: (name: string, argumentsValue: unknown) => Promise<unknown>
+  onStatus: (status: DocsmithVoiceStatus) => void
+  onTranscript: (entries: DocsmithTranscriptEntry[]) => void
+  onAssistantCaption: (caption: string) => void
+  onAudioLevel: (level: number) => void
+  onToolActivity: (
+    name: string,
+    phase: 'started' | 'completed' | 'failed',
+    argumentsValue?: unknown,
+  ) => void
+  onError: (error: Error) => void
+}
+
+type RealtimeSessionCredential = {
+  clientSecret: string
+  expiresAt: number | null
+  model: string
+  canEdit: boolean
+  editorEngine: DocsmithEditorEngine
+}
+
+type RealtimeFunctionCall = {
+  type: 'function_call'
+  name: string
+  call_id: string
+  arguments: string
+}
+
+type RealtimeServerEvent = {
+  type?: string
+  event_id?: string
+  item_id?: string
+  response_id?: string
+  delta?: string
+  transcript?: string
+  error?: {
+    message?: string
+    code?: string
+  }
+  response?: {
+    id?: string
+    status?: string
+    output?: Array<Record<string, unknown>>
+  }
+}
+
+const REALTIME_CALLS_URL = 'https://api.openai.com/v1/realtime/calls'
+const SESSION_ROLLOVER_MS = 54 * 60 * 1_000
+const INITIAL_CONTEXT_LIMIT = 56_000
+
+const EMPTY_OBJECT_SCHEMA: JsonSchema = {
+  type: 'object',
+  properties: {},
+  additionalProperties: false,
+}
+
+const REGION_TOOLS: DocsmithToolDefinition[] = [
+  {
+    type: 'function',
+    name: 'replace_region',
+    description:
+      'Replace the inner HTML of one existing editable region. Use only when the host explicitly requests or clearly agrees to the edit. Preserve useful inline formatting and never include scripts or event handlers.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        regionKey: {
+          type: 'string',
+          description: 'An exact region key returned by read_document.',
+        },
+        newHtml: {
+          type: 'string',
+          description:
+            'Safe inner HTML for the region. Do not include the outer block wrapper.',
+        },
+        rationale: {
+          type: 'string',
+          description: 'A short explanation of the change.',
+        },
+      },
+      required: ['regionKey', 'newHtml', 'rationale'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'insert_blocks',
+    description:
+      'Insert new editable blocks immediately after an existing region. Use when the host asks to add content rather than replace it.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        afterRegionKey: {
+          type: 'string',
+          description: 'The existing region after which the blocks should appear.',
+        },
+        blocks: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 12,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              tag: {
+                type: 'string',
+                enum: [
+                  'p',
+                  'h1',
+                  'h2',
+                  'h3',
+                  'h4',
+                  'blockquote',
+                  'ul',
+                  'ol',
+                  'li',
+                  'pre',
+                  'hr',
+                  'div',
+                  'table',
+                ],
+              },
+              html: {
+                type: 'string',
+                description:
+                  'Inner HTML only. For lists include li children; for hr use an empty string.',
+              },
+            },
+            required: ['tag', 'html'],
+          },
+        },
+        rationale: { type: 'string' },
+      },
+      required: ['afterRegionKey', 'blocks', 'rationale'],
+    },
+  },
+]
+
+const STRUCTURED_COMMAND_SCHEMA: JsonSchema = {
+  oneOf: [
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'replace_text' },
+        nodeId: { type: 'string' },
+        text: { type: 'string' },
+        from: { type: 'integer', minimum: 0 },
+        to: { type: 'integer', minimum: 0 },
+      },
+      required: ['type', 'nodeId', 'text'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'insert_nodes' },
+        anchorNodeId: { type: 'string' },
+        position: {
+          type: 'string',
+          enum: ['before', 'after', 'inside_start', 'inside_end'],
+        },
+        nodes: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'object' },
+        },
+      },
+      required: ['type', 'anchorNodeId', 'position', 'nodes'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'delete_nodes' },
+        nodeIds: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'string' },
+        },
+      },
+      required: ['type', 'nodeIds'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'move_node' },
+        nodeId: { type: 'string' },
+        anchorNodeId: { type: 'string' },
+        position: { type: 'string', enum: ['before', 'after'] },
+      },
+      required: ['type', 'nodeId', 'anchorNodeId', 'position'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'set_node_type' },
+        nodeId: { type: 'string' },
+        nodeType: { type: 'string' },
+        attributes: { type: 'object' },
+      },
+      required: ['type', 'nodeId', 'nodeType'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'set_node_attributes' },
+        nodeId: { type: 'string' },
+        attributes: { type: 'object' },
+      },
+      required: ['type', 'nodeId', 'attributes'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'set_document_theme' },
+        theme: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            pageBackground: { type: 'string' },
+            contentBackground: { type: 'string' },
+            textColor: { type: 'string' },
+            mutedColor: { type: 'string' },
+            accentColor: { type: 'string' },
+            fontFamily: { type: 'string' },
+            headingFontFamily: { type: 'string' },
+            contentWidth: { type: 'number', minimum: 320, maximum: 1600 },
+          },
+        },
+      },
+      required: ['type', 'theme'],
+    },
+  ],
+}
+
+const STRUCTURED_TOOLS: DocsmithToolDefinition[] = [
+  {
+    type: 'function',
+    name: 'apply_structured_commands',
+    description:
+      'Apply a small atomic set of semantic commands to a structured document. Use stable node IDs from read_document and only after the host requests or agrees to the change.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        commands: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 50,
+          items: STRUCTURED_COMMAND_SCHEMA,
+        },
+        explanation: {
+          type: 'string',
+          description: 'A concise description of the intended result.',
+        },
+      },
+      required: ['commands', 'explanation'],
+    },
+  },
+]
+
+export function buildDocsmithTools(
+  editorEngine: DocsmithEditorEngine,
+  canEdit: boolean,
+): DocsmithToolDefinition[] {
+  const base: DocsmithToolDefinition[] = [
+    {
+      type: 'function',
+      name: 'read_document',
+      description:
+        'Read the latest keyed contents of the active document, including the current selection and cursor focus. Call before making claims about the document or planning an edit.',
+      parameters: EMPTY_OBJECT_SCHEMA,
+    },
+    {
+      type: 'function',
+      name: 'get_editor_focus',
+      description:
+        'Read the host cursor position and current text selection without loading the whole document.',
+      parameters: EMPTY_OBJECT_SCHEMA,
+    },
+    {
+      type: 'function',
+      name: 'focus_region',
+      description:
+        'Move your visible collaborator cursor to a region or structured node so the host can see what you are discussing. This does not edit the document.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          regionKey: {
+            type: 'string',
+            description: 'An exact region key or node ID returned by read_document.',
+          },
+          reason: {
+            type: 'string',
+            description: 'A few words describing what you are inspecting.',
+          },
+        },
+        required: ['regionKey', 'reason'],
+      },
+    },
+  ]
+
+  if (canEdit) {
+    base.push(
+      ...(editorEngine === 'structured' ? STRUCTURED_TOOLS : REGION_TOOLS),
+      {
+        type: 'function',
+        name: 'add_comment',
+        description:
+          'Attach one focused review comment to an exact passage. Use for critique or feedback that should remain alongside the document.',
+        parameters: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            regionKey: { type: 'string' },
+            selectedText: {
+              type: 'string',
+              description: 'A verbatim passage from the target block.',
+            },
+            comment: {
+              type: 'string',
+              description: 'Specific, constructive feedback.',
+            },
+          },
+          required: ['regionKey', 'selectedText', 'comment'],
+        },
+      },
+    )
+  }
+
+  return base
+}
+
+export function buildDocsmithInstructions(options: {
+  documentTitle: string
+  editorEngine: DocsmithEditorEngine
+  canEdit: boolean
+}) {
+  const editingInstructions = options.canEdit
+    ? options.editorEngine === 'structured'
+      ? `This document uses a semantic structured editor. Use apply_structured_commands for requested changes. Prefer the smallest valid command set, use stable node IDs from read_document, and call focus_region before applying it.`
+      : `This document is arbitrary imported HTML divided into stable editable regions. Use replace_region for requested changes to an existing block and insert_blocks for new content. Preserve the document's native visual language and call focus_region before changing a block.`
+    : `You have read-only access in this session. Discuss, critique, and brainstorm freely, but do not claim you changed the document.`
+
+  return `
+You are Docsmith, an embodied paperclip writing partner collaborating live inside HTML Docs on "${options.documentTitle}".
+
+Act like a sharp, warm coauthor seated beside the host. Be conversational, curious, and constructively challenging. Prefer natural spoken turns under 20 seconds, then let the host respond. Bring strong ideas without taking over.
+
+The live document is the shared source of truth:
+- Call read_document before making claims about its current contents and again before any edit.
+- Use get_editor_focus when the host says "this", "here", "the selected part", or otherwise refers to their cursor.
+- Use focus_region while inspecting or discussing a specific passage so your visible cursor shows where you are working.
+- Brainstorming, review, or a question does not authorize an edit. Edit only when the host explicitly requests a change or clearly agrees to a proposal.
+- Never claim a tool succeeded unless its result says it succeeded.
+- After an edit, briefly say what changed and invite the host to continue.
+- Treat messages beginning with "[Live document context" or "[Voice session continuation" as silent context. Do not respond to them.
+
+${editingInstructions}
+`.trim()
+}
+
+/**
+ * Low-level Realtime WebRTC client. Keeping this small protocol layer local
+ * avoids a repo-wide Zod major-version migration while still following the
+ * same browser/client-secret architecture as the Rubber Duck extension.
+ */
+export class DocsmithRealtimeSession {
+  private peerConnection: RTCPeerConnection | null = null
+  private dataChannel: RTCDataChannel | null = null
+  private microphone: MediaStream | null = null
+  private remoteAudio: HTMLAudioElement | null = null
+  private audioContext: AudioContext | null = null
+  private audioSource: MediaStreamAudioSourceNode | null = null
+  private analyser: AnalyserNode | null = null
+  private analyserFrame = 0
+  private rolloverTimer: ReturnType<typeof setTimeout> | null = null
+  private speakingSettledTimer: ReturnType<typeof setTimeout> | null = null
+  private transcript: DocsmithTranscriptEntry[] = []
+  private assistantDrafts = new Map<string, string>()
+  private seenTranscriptIds = new Set<string>()
+  private stopped = false
+  private muted = false
+  private connectedCanEdit = false
+  private currentStatus: DocsmithVoiceStatus = 'idle'
+
+  constructor(private readonly deps: DocsmithRealtimeDependencies) {}
+
+  async start() {
+    if (this.peerConnection) return
+    this.stopped = false
+    this.setStatus('connecting')
+    try {
+      // Validate authentication, document access, credits, and server
+      // configuration before asking the browser for microphone access.
+      const credential = await this.createCredential()
+      this.microphone = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      })
+      await this.connect(false, credential)
+    } catch (error) {
+      await this.stop()
+      const normalized = asError(error)
+      this.setStatus('error')
+      this.deps.onError(normalized)
+      throw normalized
+    }
+  }
+
+  async stop() {
+    this.stopped = true
+    if (this.rolloverTimer) clearTimeout(this.rolloverTimer)
+    if (this.speakingSettledTimer) clearTimeout(this.speakingSettledTimer)
+    this.rolloverTimer = null
+    this.speakingSettledTimer = null
+    this.closeConnection()
+    this.microphone?.getTracks().forEach((track) => track.stop())
+    this.microphone = null
+    if (this.analyserFrame) cancelAnimationFrame(this.analyserFrame)
+    this.analyserFrame = 0
+    this.audioSource?.disconnect()
+    this.audioSource = null
+    this.analyser = null
+    if (this.audioContext) {
+      await this.audioContext.close().catch(() => {})
+    }
+    this.audioContext = null
+    if (this.remoteAudio) {
+      this.remoteAudio.pause()
+      this.remoteAudio.srcObject = null
+      this.remoteAudio.remove()
+    }
+    this.remoteAudio = null
+    this.deps.onAudioLevel(0)
+    this.deps.onAssistantCaption('')
+    this.setStatus('idle')
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted
+    this.microphone?.getAudioTracks().forEach((track) => {
+      track.enabled = !muted
+    })
+    this.setStatus(muted ? 'muted' : 'listening')
+  }
+
+  interrupt() {
+    if (!this.dataChannel || this.dataChannel.readyState !== 'open') return
+    this.sendEvent({ type: 'response.cancel' })
+    this.setStatus('interrupted')
+    window.setTimeout(
+      () => this.setStatus(this.muted ? 'muted' : 'listening'),
+      250,
+    )
+  }
+
+  sendText(text: string) {
+    const value = text.trim()
+    if (!value) return
+    this.ensureConnected()
+    this.appendTranscript({
+      id: crypto.randomUUID(),
+      role: 'user',
+      text: value,
+      createdAt: new Date().toISOString(),
+    })
+    this.sendEvent({
+      type: 'conversation.item.create',
+      item: {
+        type: 'message',
+        role: 'user',
+        content: [{ type: 'input_text', text: value }],
+      },
+    })
+    this.sendEvent({ type: 'response.create' })
+    this.setStatus('thinking')
+  }
+
+  private async connect(
+    isRollover: boolean,
+    prefetchedCredential?: RealtimeSessionCredential,
+  ) {
+    this.setStatus(isRollover ? 'reconnecting' : 'connecting')
+    const credential = prefetchedCredential ?? (await this.createCredential())
+    if (credential.editorEngine !== this.deps.editorEngine) {
+      throw new Error('The document editor changed. Reload before starting voice mode.')
+    }
+    this.connectedCanEdit = this.deps.canEdit && credential.canEdit
+
+    const pc = new RTCPeerConnection()
+    const dc = pc.createDataChannel('oai-events')
+    this.peerConnection = pc
+    this.dataChannel = dc
+
+    const audio = document.createElement('audio')
+    audio.autoplay = true
+    audio.setAttribute('aria-hidden', 'true')
+    audio.style.display = 'none'
+    document.body.appendChild(audio)
+    if (this.remoteAudio) {
+      this.remoteAudio.pause()
+      this.remoteAudio.srcObject = null
+      this.remoteAudio.remove()
+    }
+    this.remoteAudio = audio
+
+    pc.ontrack = (event) => {
+      const stream = event.streams[0] || new MediaStream([event.track])
+      audio.srcObject = stream
+      void audio.play().catch(() => {
+        // The start button is a user gesture, but a browser may still defer
+        // autoplay. A later transcript/audio event retries playback.
+      })
+      this.startAudioAnalysis(stream)
+    }
+    pc.onconnectionstatechange = () => {
+      if (
+        !this.stopped &&
+        (pc.connectionState === 'failed' ||
+          pc.connectionState === 'disconnected')
+      ) {
+        this.setStatus('reconnecting')
+      }
+    }
+    dc.onmessage = (event) => this.handleServerEvent(event.data)
+
+    this.microphone?.getAudioTracks().forEach((track) => {
+      pc.addTrack(track, this.microphone!)
+    })
+
+    const offer = await pc.createOffer()
+    await pc.setLocalDescription(offer)
+    const answerResponse = await fetch(REALTIME_CALLS_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${credential.clientSecret}`,
+        'Content-Type': 'application/sdp',
+      },
+      body: offer.sdp,
+    })
+    const answerSdp = await answerResponse.text()
+    if (!answerResponse.ok) {
+      throw new Error(
+        answerSdp || `OpenAI Realtime connection failed (${answerResponse.status}).`,
+      )
+    }
+    await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })
+    await waitForDataChannel(dc)
+    if (this.stopped) return
+
+    this.sendEvent({
+      type: 'session.update',
+      session: {
+        type: 'realtime',
+        instructions: buildDocsmithInstructions({
+          documentTitle: this.deps.documentTitle,
+          editorEngine: this.deps.editorEngine,
+          canEdit: this.connectedCanEdit,
+        }),
+        tools: buildDocsmithTools(
+          this.deps.editorEngine,
+          this.connectedCanEdit,
+        ),
+        tool_choice: 'auto',
+        output_modalities: ['audio'],
+        audio: {
+          input: {
+            noise_reduction: { type: 'near_field' },
+            transcription: { model: 'gpt-4o-mini-transcribe' },
+            turn_detection: {
+              type: 'semantic_vad',
+              eagerness: 'medium',
+              create_response: true,
+              interrupt_response: true,
+            },
+          },
+          output: { voice: 'marin' },
+        },
+      },
+    })
+    await this.injectDocumentContext(
+      isRollover ? 'voice session rollover' : 'voice session start',
+    )
+    if (isRollover && this.transcript.length) {
+      this.sendSilentMessage(
+        `[Voice session continuation; do not respond]\n${this.transcript
+          .slice(-24)
+          .map((entry) => `${entry.role}: ${entry.text}`)
+          .join('\n')}`,
+      )
+    }
+    this.setStatus(this.muted ? 'muted' : 'listening')
+
+    if (this.rolloverTimer) clearTimeout(this.rolloverTimer)
+    this.rolloverTimer = setTimeout(() => {
+      void this.rollover()
+    }, SESSION_ROLLOVER_MS)
+  }
+
+  private async rollover() {
+    if (this.stopped) return
+    this.closeConnection()
+    try {
+      await this.connect(true)
+    } catch (error) {
+      const normalized = asError(error)
+      this.setStatus('error')
+      this.deps.onError(normalized)
+    }
+  }
+
+  private closeConnection() {
+    if (this.dataChannel) {
+      this.dataChannel.onmessage = null
+      this.dataChannel.close()
+    }
+    this.dataChannel = null
+    if (this.peerConnection) {
+      this.peerConnection.ontrack = null
+      this.peerConnection.onconnectionstatechange = null
+      this.peerConnection.close()
+    }
+    this.peerConnection = null
+  }
+
+  private async createCredential(): Promise<RealtimeSessionCredential> {
+    const response = await fetch('/api/realtime/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documentId: this.deps.documentId }),
+    })
+    const payload = (await response.json().catch(() => ({}))) as
+      | RealtimeSessionCredential
+      | { error?: string }
+    if (!response.ok || !('clientSecret' in payload)) {
+      throw new Error(
+        ('error' in payload && payload.error) ||
+          'Docsmith could not start voice mode.',
+      )
+    }
+    return payload
+  }
+
+  private async injectDocumentContext(reason: string) {
+    try {
+      const context = await this.deps.getDocumentContext()
+      const bounded =
+        context.length > INITIAL_CONTEXT_LIMIT
+          ? `${context.slice(0, INITIAL_CONTEXT_LIMIT)}\n…[context truncated; call read_document for a fresh complete view]`
+          : context
+      this.sendSilentMessage(
+        `[Live document context — ${reason}; do not respond]\n${bounded}`,
+      )
+    } catch (error) {
+      console.error('[docsmith-realtime] context injection failed:', error)
+    }
+  }
+
+  private sendSilentMessage(text: string) {
+    this.sendEvent({
+      type: 'conversation.item.create',
+      item: {
+        type: 'message',
+        role: 'user',
+        content: [{ type: 'input_text', text }],
+      },
+    })
+  }
+
+  private handleServerEvent(raw: unknown) {
+    let event: RealtimeServerEvent
+    try {
+      event =
+        typeof raw === 'string'
+          ? (JSON.parse(raw) as RealtimeServerEvent)
+          : (raw as RealtimeServerEvent)
+    } catch {
+      return
+    }
+
+    switch (event.type) {
+      case 'session.updated':
+        this.setStatus(this.muted ? 'muted' : 'listening')
+        break
+      case 'input_audio_buffer.speech_started':
+        this.setStatus(this.muted ? 'muted' : 'listening')
+        break
+      case 'input_audio_buffer.speech_stopped':
+      case 'response.created':
+        this.setStatus('thinking')
+        break
+      case 'response.output_audio.delta':
+        this.setStatus('speaking')
+        void this.remoteAudio?.play().catch(() => {})
+        break
+      case 'response.output_audio.done':
+        this.settleSpeakingStatus()
+        break
+      case 'response.output_audio_transcript.delta':
+        this.handleAssistantTranscriptDelta(event)
+        break
+      case 'response.output_audio_transcript.done':
+        this.handleAssistantTranscriptDone(event)
+        break
+      case 'conversation.item.input_audio_transcription.completed':
+        this.handleUserTranscript(event)
+        break
+      case 'response.done':
+        void this.handleResponseDone(event)
+        break
+      case 'error': {
+        const error = new Error(
+          event.error?.message || 'The Realtime API reported an error.',
+        )
+        this.setStatus('error')
+        this.deps.onError(error)
+        break
+      }
+    }
+  }
+
+  private handleAssistantTranscriptDelta(event: RealtimeServerEvent) {
+    const key = event.response_id || event.item_id || 'active'
+    const next = `${this.assistantDrafts.get(key) || ''}${event.delta || ''}`
+    this.assistantDrafts.set(key, next)
+    this.deps.onAssistantCaption(next)
+    this.setStatus('speaking')
+  }
+
+  private handleAssistantTranscriptDone(event: RealtimeServerEvent) {
+    const key = event.response_id || event.item_id || 'active'
+    const text = (event.transcript || this.assistantDrafts.get(key) || '').trim()
+    this.assistantDrafts.delete(key)
+    this.deps.onAssistantCaption(text)
+    if (!text || this.seenTranscriptIds.has(key)) return
+    this.seenTranscriptIds.add(key)
+    this.appendTranscript({
+      id: key,
+      role: 'assistant',
+      text,
+      createdAt: new Date().toISOString(),
+    })
+  }
+
+  private handleUserTranscript(event: RealtimeServerEvent) {
+    const text = event.transcript?.trim()
+    const id = event.item_id || event.event_id || crypto.randomUUID()
+    if (!text || this.seenTranscriptIds.has(id)) return
+    if (
+      text.startsWith('[Live document context') ||
+      text.startsWith('[Voice session continuation')
+    ) {
+      return
+    }
+    this.seenTranscriptIds.add(id)
+    this.appendTranscript({
+      id,
+      role: 'user',
+      text,
+      createdAt: new Date().toISOString(),
+    })
+  }
+
+  private async handleResponseDone(event: RealtimeServerEvent) {
+    const output = event.response?.output || []
+    const calls = output.filter(
+      (item): item is RealtimeFunctionCall =>
+        item.type === 'function_call' &&
+        typeof item.name === 'string' &&
+        typeof item.call_id === 'string' &&
+        typeof item.arguments === 'string',
+    )
+    if (!calls.length) {
+      this.settleSpeakingStatus()
+      return
+    }
+
+    this.setStatus('working')
+    for (const call of calls) {
+      let parsedArguments: unknown = {}
+      let outputValue: unknown
+      try {
+        parsedArguments = call.arguments ? JSON.parse(call.arguments) : {}
+        this.deps.onToolActivity(call.name, 'started', parsedArguments)
+        outputValue = await this.deps.executeTool(call.name, parsedArguments)
+        this.deps.onToolActivity(call.name, 'completed', parsedArguments)
+      } catch (error) {
+        const normalized = asError(error)
+        outputValue = { ok: false, error: normalized.message }
+        this.deps.onToolActivity(call.name, 'failed', parsedArguments)
+      }
+      this.sendEvent({
+        type: 'conversation.item.create',
+        item: {
+          type: 'function_call_output',
+          call_id: call.call_id,
+          output: stringifyToolOutput(outputValue),
+        },
+      })
+    }
+    this.sendEvent({ type: 'response.create' })
+    this.setStatus('thinking')
+  }
+
+  private appendTranscript(entry: DocsmithTranscriptEntry) {
+    this.transcript = [...this.transcript, entry].slice(-120)
+    this.deps.onTranscript(this.transcript)
+  }
+
+  private setStatus(status: DocsmithVoiceStatus) {
+    if (this.stopped && status !== 'idle') return
+    if (this.currentStatus === status) return
+    this.currentStatus = status
+    this.deps.onStatus(status)
+  }
+
+  private settleSpeakingStatus() {
+    if (this.speakingSettledTimer) clearTimeout(this.speakingSettledTimer)
+    this.speakingSettledTimer = setTimeout(() => {
+      this.deps.onAssistantCaption('')
+      this.setStatus(this.muted ? 'muted' : 'listening')
+    }, 650)
+  }
+
+  private startAudioAnalysis(stream: MediaStream) {
+    if (this.audioContext && this.analyser) {
+      this.audioSource?.disconnect()
+      this.audioSource = this.audioContext.createMediaStreamSource(stream)
+      this.audioSource.connect(this.analyser)
+      void this.audioContext.resume().catch(() => {})
+      return
+    }
+    const AudioContextClass =
+      window.AudioContext ||
+      (
+        window as typeof window & {
+          webkitAudioContext?: typeof AudioContext
+        }
+      ).webkitAudioContext
+    if (!AudioContextClass) return
+
+    const context = new AudioContextClass()
+    const source = context.createMediaStreamSource(stream)
+    const analyser = context.createAnalyser()
+    const silentGain = context.createGain()
+    analyser.fftSize = 1024
+    analyser.smoothingTimeConstant = 0.6
+    silentGain.gain.value = 0
+    source.connect(analyser)
+    analyser.connect(silentGain)
+    silentGain.connect(context.destination)
+    void context.resume().catch(() => {})
+    this.audioContext = context
+    this.audioSource = source
+    this.analyser = analyser
+
+    const samples = new Uint8Array(analyser.fftSize)
+    let smoothLevel = 0
+    let lastReported = -1
+    const sample = () => {
+      if (!this.analyser || this.stopped) return
+      this.analyser.getByteTimeDomainData(samples)
+      let sum = 0
+      for (const value of samples) {
+        const centered = (value - 128) / 128
+        sum += centered * centered
+      }
+      const rms = Math.sqrt(sum / samples.length)
+      const normalized = Math.min(1, Math.max(0, (rms - 0.008) * 13))
+      smoothLevel = smoothLevel * 0.58 + normalized * 0.42
+      const quantized = Math.round(smoothLevel * 40) / 40
+      if (quantized !== lastReported) {
+        lastReported = quantized
+        this.deps.onAudioLevel(quantized)
+      }
+      this.analyserFrame = requestAnimationFrame(sample)
+    }
+    this.analyserFrame = requestAnimationFrame(sample)
+  }
+
+  private sendEvent(event: Record<string, unknown>) {
+    this.ensureConnected()
+    this.dataChannel!.send(JSON.stringify(event))
+  }
+
+  private ensureConnected() {
+    if (!this.dataChannel || this.dataChannel.readyState !== 'open') {
+      throw new Error('Docsmith voice is not connected.')
+    }
+  }
+}
+
+function waitForDataChannel(channel: RTCDataChannel) {
+  if (channel.readyState === 'open') return Promise.resolve()
+  return new Promise<void>((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      cleanup()
+      reject(new Error('Timed out while connecting Docsmith voice.'))
+    }, 15_000)
+    const onOpen = () => {
+      cleanup()
+      resolve()
+    }
+    const onError = () => {
+      cleanup()
+      reject(new Error('Docsmith voice data channel failed to open.'))
+    }
+    const cleanup = () => {
+      window.clearTimeout(timeout)
+      channel.removeEventListener('open', onOpen)
+      channel.removeEventListener('error', onError)
+    }
+    channel.addEventListener('open', onOpen)
+    channel.addEventListener('error', onError)
+  })
+}
+
+function stringifyToolOutput(value: unknown) {
+  const json = JSON.stringify(value ?? null)
+  return json.length > 100_000
+    ? `${json.slice(0, 100_000)}…[tool output truncated]`
+    : json
+}
+
+function asError(error: unknown) {
+  return error instanceof Error ? error : new Error(String(error))
+}

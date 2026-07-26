@@ -1,0 +1,1277 @@
+{
+  "kind": "html-course-project",
+  "version": 1,
+  "id": "build-an-llm-from-first-principles",
+  "title": "Build an LLM from First Principles",
+  "description": "A build-first, source-grounded course from scalar autodiff through a decoder-only Transformer, tokenizer, training system, and evaluation path.",
+  "audience": "Python programmers who know basic algebra and want to build—not merely use—a small language model before attempting GPT-2-scale systems work.",
+  "depth": "intermediate",
+  "learningOutcomes": [
+    "Implement and verify reverse-mode automatic differentiation.",
+    "Train and evaluate probabilistic character language models.",
+    "Trace tensor shapes through embeddings, MLPs, and hierarchical context models.",
+    "Diagnose initialization, activation, gradient, and update failures.",
+    "Derive and implement causal multi-head self-attention.",
+    "Train and test a byte-pair tokenizer.",
+    "Assemble a decoder-only Transformer and overfit one batch.",
+    "Run a budgeted, restartable training experiment.",
+    "Evaluate checkpoints and separate base-model, sampling, and post-training claims."
+  ],
+  "visibility": "private",
+  "voiceProfile": "precise-engineer",
+  "designPath": "design.md",
+  "source": {
+    "manifestPath": "source/manifest.json",
+    "evidencePath": "source/evidence.jsonl",
+    "fingerprintsPath": "source/fingerprints.json"
+  },
+  "learning": {
+    "learnerPath": "learning/LEARNER.md",
+    "glossaryPath": "learning/GLOSSARY.md",
+    "resourcesPath": "learning/RESOURCES.md",
+    "recordsDirectory": "learning/records",
+    "masteryModel": "evidence-state"
+  },
+  "production": {
+    "specificationPath": "COURSE-SPEC.md",
+    "slicesDirectory": "production",
+    "strategy": "vertical-slices"
+  },
+  "website": {
+    "slug": "build-an-llm-from-first-principles"
+  },
+  "modules": [
+    {
+      "id": "contract",
+      "title": "The build contract",
+      "summary": "Define the artifact and choose a realistic compute lane.",
+      "lessons": [
+        {
+          "id": "orientation",
+          "slug": "orientation",
+          "title": "Define the machine before you build it",
+          "summary": "Turn “build an LLM” into a ladder of testable artifacts: scalar autograd, a character model, a Transformer, then a budgeted training run.",
+          "objectives": [
+            "Distinguish a toy language model, a pretrained base model, and a chat assistant.",
+            "Choose a capstone tier that matches available compute.",
+            "Explain the course’s recurring training loop in one minute."
+          ],
+          "prerequisites": [],
+          "evidenceIds": [
+            "ev_0a9c8a2be1259dd831c9",
+            "ev_595344e0b1cb01a5f986",
+            "ev_1219445d15f2f3af28de"
+          ],
+          "sourceDependencies": [
+            "nn-zero-to-hero.md",
+            "build-nanogpt.md",
+            "nanochat.md"
+          ],
+          "page": "lessons/01-orientation/page.html",
+          "videoProject": "lessons/01-orientation/video.project.json",
+          "compositionId": "15bbc4d2-f3d8-4798-a47e-2535d086417b",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "orientation-model-kind",
+              "prompt": "Which artifact is produced directly by ordinary next-token pretraining?",
+              "choices": [
+                "A base model that continues token sequences",
+                "A reliably helpful chat assistant",
+                "A tokenizer with learned Transformer weights"
+              ],
+              "answer": 0,
+              "explanation": "Pretraining optimizes next-token prediction; assistant behavior requires later data and training stages.",
+              "evidenceIds": [
+                "ev_0a9c8a2be1259dd831c9",
+                "ev_595344e0b1cb01a5f986",
+                "ev_1219445d15f2f3af28de"
+              ],
+              "objectiveId": "orientation-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "Pretraining optimizes next-token prediction; assistant behavior requires later data and training stages.",
+              "feedback": {
+                "correct": "Correct. Pretraining optimizes next-token prediction; assistant behavior requires later data and training stages.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "orientation-finish-line",
+              "prompt": "What is the strongest first-course finish line?",
+              "choices": [
+                "A model whose tensor shapes, loss, updates, and samples you can explain",
+                "The largest model your cloud credit can start",
+                "A repository containing a copied GPT implementation"
+              ],
+              "answer": 0,
+              "explanation": "Observable reasoning and a working small system demonstrate more than scale or copied code.",
+              "evidenceIds": [
+                "ev_0a9c8a2be1259dd831c9",
+                "ev_595344e0b1cb01a5f986",
+                "ev_1219445d15f2f3af28de"
+              ],
+              "objectiveId": "orientation-mastery",
+              "kind": "transfer",
+              "expectedReasoning": "Observable reasoning and a working small system demonstrate more than scale or copied code.",
+              "feedback": {
+                "correct": "Correct. Observable reasoning and a working small system demonstrate more than scale or copied code.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "demonstrated"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "orientation-mastery",
+              "objective": "Distinguish a toy language model, a pretrained base model, and a chat assistant.",
+              "successCriteria": [
+                "Complete the orientation build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the text becomes tokens → a network predicts the next token → loss becomes gradients → an optimizer changes weights → evaluation decides what survives mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/01-orientation.md",
+          "status": "authored"
+        }
+      ]
+    },
+    {
+      "id": "mechanics",
+      "title": "Learning mechanics",
+      "summary": "Build gradients and the smallest complete language model.",
+      "lessons": [
+        {
+          "id": "autograd",
+          "slug": "autograd",
+          "title": "Build backpropagation from scalar values",
+          "summary": "Make a tiny reverse-mode autodiff engine so gradients stop feeling like hidden framework magic.",
+          "objectives": [
+            "Represent a computation as a directed acyclic graph.",
+            "Apply the chain rule backward while accumulating gradients.",
+            "Train a two-layer MLP using only the engine you wrote."
+          ],
+          "prerequisites": [
+            "orientation"
+          ],
+          "evidenceIds": [
+            "ev_a7f5d7e6af731c1c980b",
+            "ev_f49dba4cb48bf7ec527f",
+            "ev_0a9c8a2be1259dd831c9"
+          ],
+          "sourceDependencies": [
+            "micrograd.md",
+            "pytorch-autograd.html",
+            "karpathy-zero-to-hero.xml"
+          ],
+          "page": "lessons/02-autograd/page.html",
+          "videoProject": "lessons/02-autograd/video.project.json",
+          "compositionId": "9eba6444-18f1-4f45-a5cb-f96d253198f6",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "autograd-accumulate",
+              "prompt": "A value feeds two branches that later rejoin. What must its backward rule do?",
+              "choices": [
+                "Add both incoming gradient contributions",
+                "Keep only the larger contribution",
+                "Run the forward pass twice and average"
+              ],
+              "answer": 0,
+              "explanation": "The multivariable chain rule sums contributions from every downstream path.",
+              "evidenceIds": [
+                "ev_a7f5d7e6af731c1c980b",
+                "ev_f49dba4cb48bf7ec527f",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "autograd-mastery",
+              "kind": "application",
+              "expectedReasoning": "The multivariable chain rule sums contributions from every downstream path.",
+              "feedback": {
+                "correct": "Correct. The multivariable chain rule sums contributions from every downstream path.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "autograd-order",
+              "prompt": "Why traverse nodes in reverse topological order?",
+              "choices": [
+                "Every node receives downstream contributions before propagating upstream",
+                "It sorts parameters by magnitude",
+                "It makes nonlinearities differentiable"
+              ],
+              "answer": 0,
+              "explanation": "Dependency order, not magnitude or operation type, makes reverse accumulation correct.",
+              "evidenceIds": [
+                "ev_a7f5d7e6af731c1c980b",
+                "ev_f49dba4cb48bf7ec527f",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "autograd-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "Dependency order, not magnitude or operation type, makes reverse accumulation correct.",
+              "feedback": {
+                "correct": "Correct. Dependency order, not magnitude or operation type, makes reverse accumulation correct.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "autograd-mastery",
+              "objective": "Represent a computation as a directed acyclic graph.",
+              "successCriteria": [
+                "Complete the autograd build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "orientation-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the forward values → local derivatives → reverse topological order → gradient accumulation → parameter update mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/02-autograd.md",
+          "status": "authored"
+        },
+        {
+          "id": "bigrams",
+          "slug": "bigrams-and-tensors",
+          "title": "Turn text into a probabilistic machine",
+          "summary": "Build the smallest complete language model twice—first with counts, then with a one-layer neural network.",
+          "objectives": [
+            "Construct training pairs for next-token prediction.",
+            "Compute normalized probabilities and negative log likelihood.",
+            "Show the equivalence between row lookup and one-hot matrix multiplication."
+          ],
+          "prerequisites": [
+            "autograd"
+          ],
+          "evidenceIds": [
+            "ev_89f06e52f0461152c8d3",
+            "ev_b8f2e6e185150559a880",
+            "ev_0a9c8a2be1259dd831c9"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "pytorch-tensors.html",
+            "nn-zero-to-hero.md"
+          ],
+          "page": "lessons/03-bigrams-and-tensors/page.html",
+          "videoProject": "lessons/03-bigrams-and-tensors/video.project.json",
+          "compositionId": "47cf7cbd-49a4-4114-a398-f35e98cfa332",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "bigram-axis",
+              "prompt": "For a [vocab, vocab] count table, which normalization yields P(next | current)?",
+              "choices": [
+                "Normalize each row across next-token columns",
+                "Normalize each column across current-token rows",
+                "Normalize all cells with one scalar"
+              ],
+              "answer": 0,
+              "explanation": "Each current-token row must form its own categorical distribution.",
+              "evidenceIds": [
+                "ev_89f06e52f0461152c8d3",
+                "ev_b8f2e6e185150559a880",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "bigrams-mastery",
+              "kind": "application",
+              "expectedReasoning": "Each current-token row must form its own categorical distribution.",
+              "feedback": {
+                "correct": "Correct. Each current-token row must form its own categorical distribution.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "bigram-onehot",
+              "prompt": "Why can W[x] replace one_hot(x) @ W?",
+              "choices": [
+                "The one-hot vector selects exactly one row of W",
+                "Both operations average all rows",
+                "Indexing automatically applies softmax"
+              ],
+              "answer": 0,
+              "explanation": "One-hot multiplication is a row-selection operation; softmax remains a separate step.",
+              "evidenceIds": [
+                "ev_89f06e52f0461152c8d3",
+                "ev_b8f2e6e185150559a880",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "bigrams-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "One-hot multiplication is a row-selection operation; softmax remains a separate step.",
+              "feedback": {
+                "correct": "Correct. One-hot multiplication is a row-selection operation; softmax remains a separate step.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "bigrams-mastery",
+              "objective": "Construct training pairs for next-token prediction.",
+              "successCriteria": [
+                "Complete the bigrams and tensors build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "autograd-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the token pairs → count or score matrix → softmax probabilities → negative log likelihood → categorical sampling mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/03-bigrams-and-tensors.md",
+          "status": "authored"
+        }
+      ]
+    },
+    {
+      "id": "representations",
+      "title": "Representations",
+      "summary": "Learn embeddings, stabilize training, and debug vectorized gradients.",
+      "lessons": [
+        {
+          "id": "mlp",
+          "slug": "embeddings-and-mlp",
+          "title": "Learn representations with an MLP",
+          "summary": "Replace literal token identities with embeddings, concatenate context, and learn nonlinear features without corrupting evaluation.",
+          "objectives": [
+            "Explain an embedding lookup as learned row selection.",
+            "Trace [batch, context] token ids through embedding, hidden, and output layers.",
+            "Use train, validation, and test splits for different decisions."
+          ],
+          "prerequisites": [
+            "bigrams"
+          ],
+          "evidenceIds": [
+            "ev_89f06e52f0461152c8d3",
+            "ev_0a9c8a2be1259dd831c9",
+            "ev_56a488f3acdc4fd47dc8"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "nn-zero-to-hero.md",
+            "papers.xml"
+          ],
+          "page": "lessons/04-embeddings-and-mlp/page.html",
+          "videoProject": "lessons/04-embeddings-and-mlp/video.project.json",
+          "compositionId": "0f296d88-030d-4316-9c6f-3050e922efa3",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "mlp-split",
+              "prompt": "Which split should choose embedding width?",
+              "choices": [
+                "Validation",
+                "Test",
+                "A mixture of train and test"
+              ],
+              "answer": 0,
+              "explanation": "Validation supports repeated model-selection decisions; test is reserved for final estimation.",
+              "evidenceIds": [
+                "ev_89f06e52f0461152c8d3",
+                "ev_0a9c8a2be1259dd831c9",
+                "ev_56a488f3acdc4fd47dc8"
+              ],
+              "objectiveId": "mlp-mastery",
+              "kind": "application",
+              "expectedReasoning": "Validation supports repeated model-selection decisions; test is reserved for final estimation.",
+              "feedback": {
+                "correct": "Correct. Validation supports repeated model-selection decisions; test is reserved for final estimation.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "mlp-shape",
+              "prompt": "With B examples, 3 context tokens, and C-dimensional embeddings, what reaches W1?",
+              "choices": [
+                "A [B, 3C] matrix",
+                "A [3, BC] matrix",
+                "A [B, vocab] matrix"
+              ],
+              "answer": 0,
+              "explanation": "The three context embeddings are concatenated per example.",
+              "evidenceIds": [
+                "ev_89f06e52f0461152c8d3",
+                "ev_0a9c8a2be1259dd831c9",
+                "ev_56a488f3acdc4fd47dc8"
+              ],
+              "objectiveId": "mlp-mastery",
+              "kind": "application",
+              "expectedReasoning": "The three context embeddings are concatenated per example.",
+              "feedback": {
+                "correct": "Correct. The three context embeddings are concatenated per example.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "mlp-mastery",
+              "objective": "Explain an embedding lookup as learned row selection.",
+              "successCriteria": [
+                "Complete the embeddings and mlp build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "bigrams-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the token ids → embedding vectors → flattened context → tanh hidden state → vocabulary logits mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/04-embeddings-and-mlp.md",
+          "status": "authored"
+        },
+        {
+          "id": "training",
+          "slug": "training-diagnostics",
+          "title": "Train deep networks without superstition",
+          "summary": "Use initialization, activation statistics, gradient statistics, and update ratios to debug the learning process.",
+          "objectives": [
+            "Predict the loss of uniform initial predictions.",
+            "Diagnose saturated activations and poorly scaled gradients.",
+            "Explain what BatchNorm changes during training and inference."
+          ],
+          "prerequisites": [
+            "mlp"
+          ],
+          "evidenceIds": [
+            "ev_9181ce75364185d9042b",
+            "ev_d83e255fd3ecc25328f9",
+            "ev_26ad5c841af2beb2941a",
+            "ev_56a488f3acdc4fd47dc8"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "training-recipe.html",
+            "papers.xml"
+          ],
+          "page": "lessons/05-training-diagnostics/page.html",
+          "videoProject": "lessons/05-training-diagnostics/video.project.json",
+          "compositionId": "252738bf-1ea2-446a-91e4-cecf16460568",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "training-uniform",
+              "prompt": "For V equally likely classes, what initial cross-entropy should you expect?",
+              "choices": [
+                "log(V)",
+                "1 / V",
+                "V²"
+              ],
+              "answer": 0,
+              "explanation": "Cross-entropy of the correct class under probability 1/V is -log(1/V)=log(V).",
+              "evidenceIds": [
+                "ev_9181ce75364185d9042b",
+                "ev_d83e255fd3ecc25328f9",
+                "ev_26ad5c841af2beb2941a",
+                "ev_56a488f3acdc4fd47dc8"
+              ],
+              "objectiveId": "training-mastery",
+              "kind": "recall",
+              "expectedReasoning": "Cross-entropy of the correct class under probability 1/V is -log(1/V)=log(V).",
+              "feedback": {
+                "correct": "Correct. Cross-entropy of the correct class under probability 1/V is -log(1/V)=log(V).",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "training-zero-init",
+              "prompt": "Why do equal zero weights damage a multilayer network?",
+              "choices": [
+                "Units in the same layer receive symmetric gradients and fail to diversify",
+                "Zero is outside floating-point range",
+                "Cross-entropy cannot differentiate zero logits"
+              ],
+              "answer": 0,
+              "explanation": "Symmetric units remain equivalent under identical updates.",
+              "evidenceIds": [
+                "ev_9181ce75364185d9042b",
+                "ev_d83e255fd3ecc25328f9",
+                "ev_26ad5c841af2beb2941a",
+                "ev_56a488f3acdc4fd47dc8"
+              ],
+              "objectiveId": "training-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "Symmetric units remain equivalent under identical updates.",
+              "feedback": {
+                "correct": "Correct. Symmetric units remain equivalent under identical updates.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "training-mastery",
+              "objective": "Predict the loss of uniform initial predictions.",
+              "successCriteria": [
+                "Complete the training diagnostics build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "mlp-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the initial logits → activation distribution → gradient distribution → update:data ratio → validation curve mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/05-training-diagnostics.md",
+          "status": "authored"
+        },
+        {
+          "id": "vector-backprop",
+          "slug": "vectorized-backprop",
+          "title": "Become a tensor backpropagation debugger",
+          "summary": "Derive gradients through cross-entropy, linear layers, tanh, BatchNorm, and embeddings—then compare with autograd.",
+          "objectives": [
+            "Derive a vector-Jacobian product without materializing the full Jacobian.",
+            "Reduce broadcasted gradients back to the source shape.",
+            "Validate a manual backward pass against autograd numerically."
+          ],
+          "prerequisites": [
+            "training"
+          ],
+          "evidenceIds": [
+            "ev_3ff28e0410ad38fc83b2",
+            "ev_0a9c8a2be1259dd831c9",
+            "ev_f49dba4cb48bf7ec527f"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "nn-zero-to-hero.md",
+            "pytorch-autograd.html"
+          ],
+          "page": "lessons/06-vectorized-backprop/page.html",
+          "videoProject": "lessons/06-vectorized-backprop/video.project.json",
+          "compositionId": "b8134f19-e656-457c-8fda-0479a03ff8b6",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "vector-broadcast",
+              "prompt": "A bias [C] is added to activations [B,C]. What shape operation appears in db?",
+              "choices": [
+                "Sum dout across B",
+                "Sum dout across C",
+                "Transpose dout without summing"
+              ],
+              "answer": 0,
+              "explanation": "The forward broadcast copied bias across the batch; backward accumulates those copies.",
+              "evidenceIds": [
+                "ev_3ff28e0410ad38fc83b2",
+                "ev_0a9c8a2be1259dd831c9",
+                "ev_f49dba4cb48bf7ec527f"
+              ],
+              "objectiveId": "vector-backprop-mastery",
+              "kind": "application",
+              "expectedReasoning": "The forward broadcast copied bias across the batch; backward accumulates those copies.",
+              "feedback": {
+                "correct": "Correct. The forward broadcast copied bias across the batch; backward accumulates those copies.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "vector-jacobian",
+              "prompt": "Why avoid constructing a full Jacobian?",
+              "choices": [
+                "Backprop only needs its product with the upstream vector",
+                "Jacobians are defined only for scalars",
+                "Autograd forbids matrices"
+              ],
+              "answer": 0,
+              "explanation": "Vector-Jacobian products preserve the needed derivative while avoiding huge intermediate matrices.",
+              "evidenceIds": [
+                "ev_3ff28e0410ad38fc83b2",
+                "ev_0a9c8a2be1259dd831c9",
+                "ev_f49dba4cb48bf7ec527f"
+              ],
+              "objectiveId": "vector-backprop-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "Vector-Jacobian products preserve the needed derivative while avoiding huge intermediate matrices.",
+              "feedback": {
+                "correct": "Correct. Vector-Jacobian products preserve the needed derivative while avoiding huge intermediate matrices.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "vector-backprop-mastery",
+              "objective": "Derive a vector-Jacobian product without materializing the full Jacobian.",
+              "successCriteria": [
+                "Complete the vectorized backprop build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "training-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the loss seed → softmax + NLL → linear transpose → elementwise derivative → scatter-add to embeddings mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/06-vectorized-backprop.md",
+          "status": "authored"
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "title": "Context",
+      "summary": "Grow the receptive field before switching communication mechanisms.",
+      "lessons": [
+        {
+          "id": "context",
+          "slug": "hierarchical-context",
+          "title": "Grow the model’s receptive field",
+          "summary": "Use hierarchical grouping to deepen the network, manage tensor shapes, and see why architecture changes how context can interact.",
+          "objectives": [
+            "Compute receptive field growth across hierarchical layers.",
+            "Implement a flatten-consecutive operation with explicit shapes.",
+            "Distinguish a conceptual hierarchy from an efficient dilated convolution implementation."
+          ],
+          "prerequisites": [
+            "vector-backprop"
+          ],
+          "evidenceIds": [
+            "ev_3ff28e0410ad38fc83b2",
+            "ev_c3df373399abb1146242",
+            "ev_0a9c8a2be1259dd831c9"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "papers.xml",
+            "nn-zero-to-hero.md"
+          ],
+          "page": "lessons/07-hierarchical-context/page.html",
+          "videoProject": "lessons/07-hierarchical-context/video.project.json",
+          "compositionId": "6941089f-49c6-48b1-aec6-3e856b0566e3",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "context-receptive",
+              "prompt": "Two levels each combine pairs of adjacent positions. How many original positions can one top feature cover?",
+              "choices": [
+                "Four",
+                "Two",
+                "Eight"
+              ],
+              "answer": 0,
+              "explanation": "The receptive field multiplies by two at each of the two levels.",
+              "evidenceIds": [
+                "ev_3ff28e0410ad38fc83b2",
+                "ev_c3df373399abb1146242",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "context-mastery",
+              "kind": "application",
+              "expectedReasoning": "The receptive field multiplies by two at each of the two levels.",
+              "feedback": {
+                "correct": "Correct. The receptive field multiplies by two at each of the two levels.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "context-reshape",
+              "prompt": "What must remain invariant when reshaping [B,T,C] to [B,T/n,Cn]?",
+              "choices": [
+                "The semantic grouping of consecutive time positions",
+                "The numeric value of T",
+                "The number of axes"
+              ],
+              "answer": 0,
+              "explanation": "A reshape is correct only when its element order matches the intended context grouping.",
+              "evidenceIds": [
+                "ev_3ff28e0410ad38fc83b2",
+                "ev_c3df373399abb1146242",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "context-mastery",
+              "kind": "transfer",
+              "expectedReasoning": "A reshape is correct only when its element order matches the intended context grouping.",
+              "feedback": {
+                "correct": "Correct. A reshape is correct only when its element order matches the intended context grouping.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "demonstrated"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "context-mastery",
+              "objective": "Compute receptive field growth across hierarchical layers.",
+              "successCriteria": [
+                "Complete the hierarchical context build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "vector-backprop-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the token window → pairwise grouping → local features → deeper grouping → wide-context prediction mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/07-hierarchical-context.md",
+          "status": "authored"
+        }
+      ]
+    },
+    {
+      "id": "transformer",
+      "title": "The Transformer",
+      "summary": "Build attention and the tokenizer that feeds it.",
+      "lessons": [
+        {
+          "id": "attention",
+          "slug": "attention-and-transformers",
+          "title": "Build causal self-attention, then a Transformer",
+          "summary": "Derive masked weighted aggregation, add multiple heads, residual pathways, normalization, and feed-forward computation.",
+          "objectives": [
+            "Derive causal attention as content-dependent weighted aggregation.",
+            "Explain Q, K, and V using both shapes and communication roles.",
+            "Assemble attention, feed-forward, residual, and normalization sublayers into a decoder block."
+          ],
+          "prerequisites": [
+            "context"
+          ],
+          "evidenceIds": [
+            "ev_4ca062937d79808b191f",
+            "ev_5deb0a7894ae160c9384",
+            "ev_0a9c8a2be1259dd831c9"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "papers.xml",
+            "nn-zero-to-hero.md"
+          ],
+          "page": "lessons/08-attention-and-transformers/page.html",
+          "videoProject": "lessons/08-attention-and-transformers/video.project.json",
+          "compositionId": "2e45d843-b218-45ac-af1b-39d3a350d38c",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "attention-mask",
+              "prompt": "Where should the causal mask be applied?",
+              "choices": [
+                "To attention logits before softmax",
+                "To values after aggregation",
+                "To the loss after backpropagation"
+              ],
+              "answer": 0,
+              "explanation": "Masking logits makes disallowed positions receive zero probability in the normalized distribution.",
+              "evidenceIds": [
+                "ev_4ca062937d79808b191f",
+                "ev_5deb0a7894ae160c9384",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "attention-mastery",
+              "kind": "application",
+              "expectedReasoning": "Masking logits makes disallowed positions receive zero probability in the normalized distribution.",
+              "feedback": {
+                "correct": "Correct. Masking logits makes disallowed positions receive zero probability in the normalized distribution.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "attention-roles",
+              "prompt": "What changes from one destination token to another in self-attention?",
+              "choices": [
+                "Its query and therefore its weighting over source keys",
+                "The shared causal rule",
+                "The vocabulary size"
+              ],
+              "answer": 0,
+              "explanation": "Each destination query creates a content-dependent distribution over allowed keys.",
+              "evidenceIds": [
+                "ev_4ca062937d79808b191f",
+                "ev_5deb0a7894ae160c9384",
+                "ev_0a9c8a2be1259dd831c9"
+              ],
+              "objectiveId": "attention-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "Each destination query creates a content-dependent distribution over allowed keys.",
+              "feedback": {
+                "correct": "Correct. Each destination query creates a content-dependent distribution over allowed keys.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "attention-mastery",
+              "objective": "Derive causal attention as content-dependent weighted aggregation.",
+              "successCriteria": [
+                "Complete the attention and transformers build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "context-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the token states → queries + keys → masked affinities → softmax weights → weighted values mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/08-attention-and-transformers.md",
+          "status": "authored"
+        },
+        {
+          "id": "tokenizer",
+          "slug": "tokenizer",
+          "title": "Build the tokenizer as a separate learned system",
+          "summary": "Start from UTF-8 bytes, train byte-pair merges, and make encode/decode behavior explicit and testable.",
+          "objectives": [
+            "Explain the boundary between tokenizer training and model training.",
+            "Implement deterministic BPE training, encoding, and decoding.",
+            "Test Unicode, special-token, and round-trip behavior."
+          ],
+          "prerequisites": [
+            "attention"
+          ],
+          "evidenceIds": [
+            "ev_69a066b80a6c5222b0aa",
+            "ev_0ff37a2e8aefe128f33b",
+            "ev_cbff00a40ec78f6b9469"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "minbpe.md"
+          ],
+          "page": "lessons/09-tokenizer/page.html",
+          "videoProject": "lessons/09-tokenizer/video.project.json",
+          "compositionId": "61d212db-e219-4fcd-ac39-479834e0a024",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "tokenizer-stage",
+              "prompt": "Which parameters are learned by BPE training?",
+              "choices": [
+                "A ranked table of token-pair merges",
+                "Transformer attention weights",
+                "The optimizer momentum buffers"
+              ],
+              "answer": 0,
+              "explanation": "BPE learns merge rules in a separate preprocessing model.",
+              "evidenceIds": [
+                "ev_69a066b80a6c5222b0aa",
+                "ev_0ff37a2e8aefe128f33b",
+                "ev_cbff00a40ec78f6b9469"
+              ],
+              "objectiveId": "tokenizer-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "BPE learns merge rules in a separate preprocessing model.",
+              "feedback": {
+                "correct": "Correct. BPE learns merge rules in a separate preprocessing model.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "tokenizer-encode",
+              "prompt": "After training, how should encode choose the next merge?",
+              "choices": [
+                "Apply the eligible pair with the best learned rank",
+                "Recount the global training corpus",
+                "Choose the longest Unicode character"
+              ],
+              "answer": 0,
+              "explanation": "Encoding replays the fixed ranked merge table on the input sequence.",
+              "evidenceIds": [
+                "ev_69a066b80a6c5222b0aa",
+                "ev_0ff37a2e8aefe128f33b",
+                "ev_cbff00a40ec78f6b9469"
+              ],
+              "objectiveId": "tokenizer-mastery",
+              "kind": "application",
+              "expectedReasoning": "Encoding replays the fixed ranked merge table on the input sequence.",
+              "feedback": {
+                "correct": "Correct. Encoding replays the fixed ranked merge table on the input sequence.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "tokenizer-mastery",
+              "objective": "Explain the boundary between tokenizer training and model training.",
+              "successCriteria": [
+                "Complete the tokenizer build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "attention-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the Unicode text → UTF-8 bytes → pair counts → ranked merges → token ids mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/09-tokenizer.md",
+          "status": "authored"
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "title": "Training systems",
+      "summary": "Scale, evaluate, and extend a base model honestly.",
+      "lessons": [
+        {
+          "id": "gpt2",
+          "slug": "gpt2-reproduction",
+          "title": "Scale the same loop into a GPT-2 reproduction",
+          "summary": "Implement the GPT-2 module, verify compatibility, make training fast, and run a measured, restartable experiment.",
+          "objectives": [
+            "Implement a GPT-2-compatible module and load reference weights.",
+            "Separate correctness optimizations from throughput optimizations.",
+            "Design a restartable training run with validation, checkpoints, and a fixed budget."
+          ],
+          "prerequisites": [
+            "tokenizer"
+          ],
+          "evidenceIds": [
+            "ev_cbff00a40ec78f6b9469",
+            "ev_595344e0b1cb01a5f986",
+            "ev_a14e7412d07bf1f6c6c3",
+            "ev_9d01799d5671855fd480"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "build-nanogpt.md",
+            "nanogpt.md"
+          ],
+          "page": "lessons/10-gpt2-reproduction/page.html",
+          "videoProject": "lessons/10-gpt2-reproduction/video.project.json",
+          "compositionId": "e5737400-8d04-4ed6-80f5-48edbff73f69",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "gpt2-first-test",
+              "prompt": "What should happen before a long pretraining run?",
+              "choices": [
+                "Overfit one batch and validate reference-compatible outputs",
+                "Enable every available optimization",
+                "Increase parameter count until GPU memory is full"
+              ],
+              "answer": 0,
+              "explanation": "Small deterministic checks catch architecture and pipeline bugs before they become expensive.",
+              "evidenceIds": [
+                "ev_cbff00a40ec78f6b9469",
+                "ev_595344e0b1cb01a5f986",
+                "ev_a14e7412d07bf1f6c6c3",
+                "ev_9d01799d5671855fd480"
+              ],
+              "objectiveId": "gpt2-mastery",
+              "kind": "transfer",
+              "expectedReasoning": "Small deterministic checks catch architecture and pipeline bugs before they become expensive.",
+              "feedback": {
+                "correct": "Correct. Small deterministic checks catch architecture and pipeline bugs before they become expensive.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "demonstrated"
+            },
+            {
+              "id": "gpt2-accum",
+              "prompt": "Why divide each micro-batch loss by grad_accum_steps?",
+              "choices": [
+                "So accumulated gradients match the intended effective-batch average",
+                "To reduce vocabulary size",
+                "To disable gradient clipping"
+              ],
+              "answer": 0,
+              "explanation": "Without scaling, the summed gradient magnitude grows with the number of micro-batches.",
+              "evidenceIds": [
+                "ev_cbff00a40ec78f6b9469",
+                "ev_595344e0b1cb01a5f986",
+                "ev_a14e7412d07bf1f6c6c3",
+                "ev_9d01799d5671855fd480"
+              ],
+              "objectiveId": "gpt2-mastery",
+              "kind": "application",
+              "expectedReasoning": "Without scaling, the summed gradient magnitude grows with the number of micro-batches.",
+              "feedback": {
+                "correct": "Correct. Without scaling, the summed gradient magnitude grows with the number of micro-batches.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "gpt2-mastery",
+              "objective": "Implement a GPT-2-compatible module and load reference weights.",
+              "successCriteria": [
+                "Complete the gpt2 reproduction build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "tokenizer-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the data shards → B×T batches → forward + loss → backward + accumulate → validate + checkpoint mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/10-gpt2-reproduction.md",
+          "status": "authored"
+        },
+        {
+          "id": "evaluation",
+          "slug": "evaluation-and-chat",
+          "title": "Evaluate honestly; add chat behavior deliberately",
+          "summary": "Separate validation loss, benchmark behavior, sampling choices, and post-training so the final system’s claims stay precise.",
+          "objectives": [
+            "Choose metrics that match base-model and assistant-stage claims.",
+            "Explain how temperature and top-k change sampling without changing weights.",
+            "Design a small supervised fine-tuning extension without calling it pretraining."
+          ],
+          "prerequisites": [
+            "gpt2"
+          ],
+          "evidenceIds": [
+            "ev_c98e949f4e94d9c2ab7a",
+            "ev_5072864ec026b5b95c7a",
+            "ev_1219445d15f2f3af28de",
+            "ev_df8932cbfdd1abcd5390",
+            "ev_b757f4f5d01b6a65a508"
+          ],
+          "sourceDependencies": [
+            "karpathy-zero-to-hero.xml",
+            "nanogpt.md",
+            "nanochat.md",
+            "stanford-cs336.html"
+          ],
+          "page": "lessons/11-evaluation-and-chat/page.html",
+          "videoProject": "lessons/11-evaluation-and-chat/video.project.json",
+          "compositionId": "a5e5098c-b4c4-4904-9979-083f059f643e",
+          "durationTargetMinutes": 7,
+          "checks": [
+            {
+              "id": "evaluation-temperature",
+              "prompt": "What does lowering temperature do at inference?",
+              "choices": [
+                "Sharpens the distribution over existing logits",
+                "Retrains the model on easier examples",
+                "Adds new vocabulary tokens"
+              ],
+              "answer": 0,
+              "explanation": "Temperature changes sampling probabilities but leaves parameters unchanged.",
+              "evidenceIds": [
+                "ev_c98e949f4e94d9c2ab7a",
+                "ev_5072864ec026b5b95c7a",
+                "ev_1219445d15f2f3af28de",
+                "ev_df8932cbfdd1abcd5390",
+                "ev_b757f4f5d01b6a65a508"
+              ],
+              "objectiveId": "evaluation-mastery",
+              "kind": "application",
+              "expectedReasoning": "Temperature changes sampling probabilities but leaves parameters unchanged.",
+              "feedback": {
+                "correct": "Correct. Temperature changes sampling probabilities but leaves parameters unchanged.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            },
+            {
+              "id": "evaluation-chat",
+              "prompt": "What most directly distinguishes SFT from pretraining?",
+              "choices": [
+                "The continuation dataset and intended behavior change",
+                "Backpropagation is no longer used",
+                "The tokenizer must always be replaced"
+              ],
+              "answer": 0,
+              "explanation": "SFT usually continues gradient-based next-token training on a differently structured dataset.",
+              "evidenceIds": [
+                "ev_c98e949f4e94d9c2ab7a",
+                "ev_5072864ec026b5b95c7a",
+                "ev_1219445d15f2f3af28de",
+                "ev_df8932cbfdd1abcd5390",
+                "ev_b757f4f5d01b6a65a508"
+              ],
+              "objectiveId": "evaluation-mastery",
+              "kind": "discrimination",
+              "expectedReasoning": "SFT usually continues gradient-based next-token training on a differently structured dataset.",
+              "feedback": {
+                "correct": "Correct. SFT usually continues gradient-based next-token training on a differently structured dataset.",
+                "misconceptions": {
+                  "0": "Supported by the lesson mechanism.",
+                  "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+                  "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+                }
+              },
+              "masteryTransition": "practiced"
+            }
+          ],
+          "mastery": [
+            {
+              "id": "evaluation-mastery",
+              "objective": "Choose metrics that match base-model and assistant-stage claims.",
+              "successCriteria": [
+                "Complete the evaluation and chat build gate and explain the result without source prompts."
+              ],
+              "prerequisiteObjectiveIds": [
+                "gpt2-mastery"
+              ],
+              "initialState": "unseen"
+            }
+          ],
+          "practice": {
+            "retrieval": "Predict the validation loss → task evaluation → sampling policy → SFT data → chat interface mechanism before watching.",
+            "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+            "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+            "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "productionSlice": "production/11-evaluation-and-chat.md",
+          "status": "authored"
+        }
+      ]
+    }
+  ],
+  "generation": {
+    "createdAt": "2026-07-26T20:21:40.853Z",
+    "sourceFingerprint": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d",
+    "privatePreviewOnly": true
+  }
+}

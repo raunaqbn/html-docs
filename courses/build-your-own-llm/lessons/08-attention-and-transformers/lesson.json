@@ -1,0 +1,107 @@
+{
+  "id": "attention",
+  "slug": "attention-and-transformers",
+  "title": "Build causal self-attention, then a Transformer",
+  "summary": "Derive masked weighted aggregation, add multiple heads, residual pathways, normalization, and feed-forward computation.",
+  "objectives": [
+    "Derive causal attention as content-dependent weighted aggregation.",
+    "Explain Q, K, and V using both shapes and communication roles.",
+    "Assemble attention, feed-forward, residual, and normalization sublayers into a decoder block."
+  ],
+  "prerequisites": [
+    "context"
+  ],
+  "evidenceIds": [
+    "ev_4ca062937d79808b191f",
+    "ev_5deb0a7894ae160c9384",
+    "ev_0a9c8a2be1259dd831c9"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "papers.xml",
+    "nn-zero-to-hero.md"
+  ],
+  "page": "lessons/08-attention-and-transformers/page.html",
+  "videoProject": "lessons/08-attention-and-transformers/video.project.json",
+  "compositionId": "2e45d843-b218-45ac-af1b-39d3a350d38c",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "attention-mask",
+      "prompt": "Where should the causal mask be applied?",
+      "choices": [
+        "To attention logits before softmax",
+        "To values after aggregation",
+        "To the loss after backpropagation"
+      ],
+      "answer": 0,
+      "explanation": "Masking logits makes disallowed positions receive zero probability in the normalized distribution.",
+      "evidenceIds": [
+        "ev_4ca062937d79808b191f",
+        "ev_5deb0a7894ae160c9384",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "attention-mastery",
+      "kind": "application",
+      "expectedReasoning": "Masking logits makes disallowed positions receive zero probability in the normalized distribution.",
+      "feedback": {
+        "correct": "Correct. Masking logits makes disallowed positions receive zero probability in the normalized distribution.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "attention-roles",
+      "prompt": "What changes from one destination token to another in self-attention?",
+      "choices": [
+        "Its query and therefore its weighting over source keys",
+        "The shared causal rule",
+        "The vocabulary size"
+      ],
+      "answer": 0,
+      "explanation": "Each destination query creates a content-dependent distribution over allowed keys.",
+      "evidenceIds": [
+        "ev_4ca062937d79808b191f",
+        "ev_5deb0a7894ae160c9384",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "attention-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "Each destination query creates a content-dependent distribution over allowed keys.",
+      "feedback": {
+        "correct": "Correct. Each destination query creates a content-dependent distribution over allowed keys.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "attention-mastery",
+      "objective": "Derive causal attention as content-dependent weighted aggregation.",
+      "successCriteria": [
+        "Complete the attention and transformers build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "context-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the token states → queries + keys → masked affinities → softmax weights → weighted values mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/08-attention-and-transformers.md",
+  "status": "authored"
+}

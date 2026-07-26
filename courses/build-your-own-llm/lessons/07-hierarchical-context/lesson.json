@@ -1,0 +1,107 @@
+{
+  "id": "context",
+  "slug": "hierarchical-context",
+  "title": "Grow the model’s receptive field",
+  "summary": "Use hierarchical grouping to deepen the network, manage tensor shapes, and see why architecture changes how context can interact.",
+  "objectives": [
+    "Compute receptive field growth across hierarchical layers.",
+    "Implement a flatten-consecutive operation with explicit shapes.",
+    "Distinguish a conceptual hierarchy from an efficient dilated convolution implementation."
+  ],
+  "prerequisites": [
+    "vector-backprop"
+  ],
+  "evidenceIds": [
+    "ev_3ff28e0410ad38fc83b2",
+    "ev_c3df373399abb1146242",
+    "ev_0a9c8a2be1259dd831c9"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "papers.xml",
+    "nn-zero-to-hero.md"
+  ],
+  "page": "lessons/07-hierarchical-context/page.html",
+  "videoProject": "lessons/07-hierarchical-context/video.project.json",
+  "compositionId": "6941089f-49c6-48b1-aec6-3e856b0566e3",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "context-receptive",
+      "prompt": "Two levels each combine pairs of adjacent positions. How many original positions can one top feature cover?",
+      "choices": [
+        "Four",
+        "Two",
+        "Eight"
+      ],
+      "answer": 0,
+      "explanation": "The receptive field multiplies by two at each of the two levels.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_c3df373399abb1146242",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "context-mastery",
+      "kind": "application",
+      "expectedReasoning": "The receptive field multiplies by two at each of the two levels.",
+      "feedback": {
+        "correct": "Correct. The receptive field multiplies by two at each of the two levels.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "context-reshape",
+      "prompt": "What must remain invariant when reshaping [B,T,C] to [B,T/n,Cn]?",
+      "choices": [
+        "The semantic grouping of consecutive time positions",
+        "The numeric value of T",
+        "The number of axes"
+      ],
+      "answer": 0,
+      "explanation": "A reshape is correct only when its element order matches the intended context grouping.",
+      "evidenceIds": [
+        "ev_3ff28e0410ad38fc83b2",
+        "ev_c3df373399abb1146242",
+        "ev_0a9c8a2be1259dd831c9"
+      ],
+      "objectiveId": "context-mastery",
+      "kind": "transfer",
+      "expectedReasoning": "A reshape is correct only when its element order matches the intended context grouping.",
+      "feedback": {
+        "correct": "Correct. A reshape is correct only when its element order matches the intended context grouping.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "demonstrated"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "context-mastery",
+      "objective": "Compute receptive field growth across hierarchical layers.",
+      "successCriteria": [
+        "Complete the hierarchical context build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "vector-backprop-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the token window → pairwise grouping → local features → deeper grouping → wide-context prediction mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/07-hierarchical-context.md",
+  "status": "authored"
+}

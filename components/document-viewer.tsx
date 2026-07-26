@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole, Mic } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,8 @@ import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
 import { ChatPanel } from '@/components/chat/chat-panel'
+import { DocsmithVoiceMode } from '@/components/docsmith/docsmith-voice-mode'
+import { DocsmithPaperclipMark } from '@/components/docsmith/docsmith-character'
 import { SidePanelResizer } from '@/components/side-panel-resizer'
 import { LoadingFallback } from '@/components/collaboration/room'
 import { createComment, getDocumentComments, type Comment } from '@/lib/actions/comments'
@@ -157,6 +159,11 @@ import {
 // import { useBroadcastEvent, useEventListener } from '@/liveblocks.config'
 import type { DocumentWithRegions } from '@/lib/types'
 import type { RegionSaveStatus } from '@html-docs/editor/runtime/region-save-queue'
+import type {
+  StructuredCommand,
+  StructuredTargetCheck,
+} from '@html-docs/editor/structured/types'
+import { DEFAULT_STRUCTURED_THEME } from '@html-docs/editor/structured/types'
 import {
   Popover,
   PopoverContent,
@@ -724,6 +731,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const readOnly = isShared || isReviewing || !isEditing || notionPageLocked
 
   const [activePanel, setActivePanel] = useState<PanelType>('none')
+  const [voiceModeOpen, setVoiceModeOpen] = useState(false)
   const isMobile = useIsMobile()
 
   // Left navigation pane (tabs + outline). Open by default on desktop,
@@ -1495,9 +1503,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     )
   }, [document.id])
 
-  const handleRegionChange = useCallback((regionKey: string, newContent: string) => {
+  const handleRegionChange = useCallback((regionKey: string, newContent: string, forceEditing = false) => {
     // Disable editing for shared/read-only documents
-    if (isShared || !isEditing) return
+    if (isShared || (!isEditing && !forceEditing)) return
+    if (forceEditing && !isEditing) setIsEditing(true)
 
     setHasEdited(true)
     // Mark the doc dirty for auto-versioning and (re)start the idle timer
@@ -1543,8 +1552,62 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // 30-entry cap almost instantly.
   const applyDiscreteRegionEdit = useCallback((regionKey: string, newContent: string) => {
     pushUndo()
-    handleRegionChange(regionKey, newContent)
+    handleRegionChange(regionKey, newContent, true)
   }, [pushUndo, handleRegionChange])
+
+  const applyInsertedBlocks = useCallback(
+    ({
+      newHtml,
+      newRegions,
+    }: {
+      newHtml: string
+      newRegions: Array<{ region_key: string; content: string }>
+    }) => {
+      // Apply the new shell + regions optimistically so the document updates
+      // instantly for both typed chat and the Realtime voice collaborator.
+      pushUndo()
+      setDocument((prev) => {
+        const newKeys = new Set(newRegions.map((region) => region.region_key))
+        const kept = prev.regions.filter(
+          (region) => !newKeys.has(region.region_key),
+        )
+        const inserted = newRegions.map((region) => ({
+          id: `optimistic-${region.region_key}`,
+          document_id: prev.id,
+          region_key: region.region_key,
+          content: region.content,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }))
+        return {
+          ...prev,
+          html_content: newHtml,
+          regions: [...kept, ...inserted],
+        }
+      })
+    },
+    [pushUndo],
+  )
+
+  const applyStructuredDocsmithProposal = useCallback(
+    async (proposal: {
+      commands: StructuredCommand[]
+      targetChecks: StructuredTargetCheck[]
+      acceptedCommandIndexes?: number[]
+    }) => {
+      const editor = structuredEditorRef.current
+      if (!editor || !document.structured_projection) {
+        return {
+          applied: false,
+          appliedCommandIndexes: [],
+          conflicts: [{ message: 'The editor is not ready.' }],
+          theme: document.structured_projection?.theme ?? DEFAULT_STRUCTURED_THEME,
+        }
+      }
+      return editor.applyProposal(proposal)
+    },
+    [document.structured_projection],
+  )
 
   // updateRegion no longer touches documents.updated_at or the RSC
   // cache on every keystroke (P1.4). Catch up periodically + on
@@ -5469,8 +5532,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               title="Docsmith — AI writing assistant"
               data-tour="toolbar-chat"
             >
-              <Sparkles className="size-4" />
+              <DocsmithPaperclipMark className="h-5 w-4.5" />
               <span className="hidden md:inline text-xs font-medium pr-0.5">Docsmith</span>
+            </button>
+
+            <button
+              onClick={() => {
+                // Voice edits use the same editor transactions as human edits,
+                // so owners enter edit mode before the Realtime session starts.
+                if (!isShared && !notionPageLocked) setIsEditing(true)
+                setVoiceModeOpen(true)
+              }}
+              className={`p-2 rounded-full transition-colors ${
+                voiceModeOpen
+                  ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                  : 'hover:bg-secondary text-muted-foreground'
+              }`}
+              title="Talk to Docsmith"
+              aria-label="Open Docsmith voice mode"
+            >
+              <Mic className="size-4" />
             </button>
 
             {/* Meeting transcription — DEPRECATED, hidden from UI.
@@ -6032,6 +6113,31 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           )}
         </div>
 
+        <DocsmithVoiceMode
+          open={voiceModeOpen}
+          onOpenChange={setVoiceModeOpen}
+          documentId={document.id}
+          documentTitle={document.title}
+          editorEngine={isStructured ? 'structured' : 'regions'}
+          isAuthenticated={Boolean(user)}
+          canEdit={Boolean(user) && !readOnly}
+          currentSelection={currentSelection}
+          activeRegionKey={activeRegion}
+          shadowRoot={shadowRoot}
+          scrollRef={scrollContainerRef}
+          getRegionContent={(regionKey) => regionsMap[regionKey]}
+          onRegionPatched={applyDiscreteRegionEdit}
+          onBlocksInserted={applyInsertedBlocks}
+          onCommentsAdded={() => {
+            void fetchCommentData()
+          }}
+          onStructuredProposalAccept={
+            isStructured ? applyStructuredDocsmithProposal : undefined
+          }
+          presenceEnabled={presenceEnabled}
+          presenceSelfId={presenceSelfId}
+        />
+
         {/* Side panels - full screen on mobile */}
         {activePanel === 'comments' && (
           <aside
@@ -6097,44 +6203,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               activeRegionKey={activeRegion}
               onClose={() => setActivePanel('none')}
               onStructuredProposalAccept={
-                isStructured
-                  ? async (proposal) => {
-                      const editor = structuredEditorRef.current
-                      if (!editor) {
-                        return {
-                          applied: false,
-                          appliedCommandIndexes: [],
-                          conflicts: [{ message: 'The editor is not ready.' }],
-                          theme: document.structured_projection!.theme,
-                        }
-                      }
-                      return editor.applyProposal(proposal)
-                    }
-                  : undefined
+                isStructured ? applyStructuredDocsmithProposal : undefined
               }
               onEditApplied={applyDiscreteRegionEdit}
-              onBlocksInserted={({ newHtml, newRegions }) => {
-                // Apply the new shell + regions optimistically so the
-                // document updates instantly without a refetch round-trip.
-                pushUndo()
-                setDocument((prev) => {
-                  const newKeys = new Set(newRegions.map(r => r.region_key))
-                  const kept = prev.regions.filter(r => !newKeys.has(r.region_key))
-                  const inserted = newRegions.map(r => ({
-                    id: `optimistic-${r.region_key}`,
-                    document_id: prev.id,
-                    region_key: r.region_key,
-                    content: r.content,
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                  }))
-                  return {
-                    ...prev,
-                    html_content: newHtml,
-                    regions: [...kept, ...inserted],
-                  }
-                })
-              }}
+              onBlocksInserted={applyInsertedBlocks}
               onCommentsAdded={() => {
                 // Refresh comments and open the comments panel
                 fetchCommentData()

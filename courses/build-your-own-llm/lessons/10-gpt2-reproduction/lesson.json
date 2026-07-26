@@ -1,0 +1,110 @@
+{
+  "id": "gpt2",
+  "slug": "gpt2-reproduction",
+  "title": "Scale the same loop into a GPT-2 reproduction",
+  "summary": "Implement the GPT-2 module, verify compatibility, make training fast, and run a measured, restartable experiment.",
+  "objectives": [
+    "Implement a GPT-2-compatible module and load reference weights.",
+    "Separate correctness optimizations from throughput optimizations.",
+    "Design a restartable training run with validation, checkpoints, and a fixed budget."
+  ],
+  "prerequisites": [
+    "tokenizer"
+  ],
+  "evidenceIds": [
+    "ev_cbff00a40ec78f6b9469",
+    "ev_595344e0b1cb01a5f986",
+    "ev_a14e7412d07bf1f6c6c3",
+    "ev_9d01799d5671855fd480"
+  ],
+  "sourceDependencies": [
+    "karpathy-zero-to-hero.xml",
+    "build-nanogpt.md",
+    "nanogpt.md"
+  ],
+  "page": "lessons/10-gpt2-reproduction/page.html",
+  "videoProject": "lessons/10-gpt2-reproduction/video.project.json",
+  "compositionId": "e5737400-8d04-4ed6-80f5-48edbff73f69",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "gpt2-first-test",
+      "prompt": "What should happen before a long pretraining run?",
+      "choices": [
+        "Overfit one batch and validate reference-compatible outputs",
+        "Enable every available optimization",
+        "Increase parameter count until GPU memory is full"
+      ],
+      "answer": 0,
+      "explanation": "Small deterministic checks catch architecture and pipeline bugs before they become expensive.",
+      "evidenceIds": [
+        "ev_cbff00a40ec78f6b9469",
+        "ev_595344e0b1cb01a5f986",
+        "ev_a14e7412d07bf1f6c6c3",
+        "ev_9d01799d5671855fd480"
+      ],
+      "objectiveId": "gpt2-mastery",
+      "kind": "transfer",
+      "expectedReasoning": "Small deterministic checks catch architecture and pipeline bugs before they become expensive.",
+      "feedback": {
+        "correct": "Correct. Small deterministic checks catch architecture and pipeline bugs before they become expensive.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "demonstrated"
+    },
+    {
+      "id": "gpt2-accum",
+      "prompt": "Why divide each micro-batch loss by grad_accum_steps?",
+      "choices": [
+        "So accumulated gradients match the intended effective-batch average",
+        "To reduce vocabulary size",
+        "To disable gradient clipping"
+      ],
+      "answer": 0,
+      "explanation": "Without scaling, the summed gradient magnitude grows with the number of micro-batches.",
+      "evidenceIds": [
+        "ev_cbff00a40ec78f6b9469",
+        "ev_595344e0b1cb01a5f986",
+        "ev_a14e7412d07bf1f6c6c3",
+        "ev_9d01799d5671855fd480"
+      ],
+      "objectiveId": "gpt2-mastery",
+      "kind": "application",
+      "expectedReasoning": "Without scaling, the summed gradient magnitude grows with the number of micro-batches.",
+      "feedback": {
+        "correct": "Correct. Without scaling, the summed gradient magnitude grows with the number of micro-batches.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "gpt2-mastery",
+      "objective": "Implement a GPT-2-compatible module and load reference weights.",
+      "successCriteria": [
+        "Complete the gpt2 reproduction build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [
+        "tokenizer-mastery"
+      ],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the data shards → B×T batches → forward + loss → backward + accumulate → validate + checkpoint mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/10-gpt2-reproduction.md",
+  "status": "authored"
+}

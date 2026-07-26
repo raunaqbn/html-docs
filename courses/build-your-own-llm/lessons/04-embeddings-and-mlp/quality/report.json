@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "score": 100,
+  "minimumScore": 78,
+  "metrics": [
+    {
+      "id": "narration-sync",
+      "score": 30,
+      "maxScore": 30,
+      "message": "Silent video: narration synchronization is not applicable."
+    },
+    {
+      "id": "caption-sync",
+      "score": 10,
+      "maxScore": 10,
+      "message": "Silent video: captions are not applicable."
+    },
+    {
+      "id": "layout-diversity",
+      "score": 15,
+      "maxScore": 15,
+      "message": "3 distinct framing patterns across 3 scenes."
+    },
+    {
+      "id": "visual-explanation",
+      "score": 20,
+      "maxScore": 20,
+      "message": "3/3 scenes contain a diagram, media, or substantial authored visual structure."
+    },
+    {
+      "id": "sequential-choreography",
+      "score": 10,
+      "maxScore": 10,
+      "message": "scene-script density indicates whether content develops across each shot."
+    },
+    {
+      "id": "visible-development",
+      "score": 10,
+      "maxScore": 10,
+      "message": "3/3 scenes visibly change across their sampled narration cues."
+    },
+    {
+      "id": "seek-determinism",
+      "score": 5,
+      "maxScore": 5,
+      "message": "Repeated same-time browser captures are pixel-identical."
+    }
+  ],
+  "findings": [],
+  "scenes": [
+    {
+      "id": "mlp-scene-1",
+      "label": "Orient the mechanism",
+      "layout": "full-width",
+      "cueCount": 0,
+      "domNodes": 11,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 633,
+      "visualChange": 0.02278
+    },
+    {
+      "id": "mlp-scene-2",
+      "label": "Trace the mechanism",
+      "layout": "diagram",
+      "cueCount": 0,
+      "domNodes": 27,
+      "svgCount": 1,
+      "svgPrimitiveCount": 10,
+      "mediaCount": 0,
+      "scriptBytes": 534,
+      "visualChange": 0.01937
+    },
+    {
+      "id": "mlp-scene-3",
+      "label": "Pass the build gate",
+      "layout": "split",
+      "cueCount": 0,
+      "domNodes": 12,
+      "svgCount": 0,
+      "svgPrimitiveCount": 0,
+      "mediaCount": 0,
+      "scriptBytes": 581,
+      "visualChange": 0.02709
+    }
+  ],
+  "sampledTimesMs": [
+    720,
+    3120,
+    5160,
+    6720,
+    9120,
+    11160,
+    12720,
+    15120,
+    17160
+  ]
+}

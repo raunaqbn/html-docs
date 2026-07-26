@@ -1,0 +1,103 @@
+{
+  "id": "orientation",
+  "slug": "orientation",
+  "title": "Define the machine before you build it",
+  "summary": "Turn “build an LLM” into a ladder of testable artifacts: scalar autograd, a character model, a Transformer, then a budgeted training run.",
+  "objectives": [
+    "Distinguish a toy language model, a pretrained base model, and a chat assistant.",
+    "Choose a capstone tier that matches available compute.",
+    "Explain the course’s recurring training loop in one minute."
+  ],
+  "prerequisites": [],
+  "evidenceIds": [
+    "ev_0a9c8a2be1259dd831c9",
+    "ev_595344e0b1cb01a5f986",
+    "ev_1219445d15f2f3af28de"
+  ],
+  "sourceDependencies": [
+    "nn-zero-to-hero.md",
+    "build-nanogpt.md",
+    "nanochat.md"
+  ],
+  "page": "lessons/01-orientation/page.html",
+  "videoProject": "lessons/01-orientation/video.project.json",
+  "compositionId": "15bbc4d2-f3d8-4798-a47e-2535d086417b",
+  "durationTargetMinutes": 7,
+  "checks": [
+    {
+      "id": "orientation-model-kind",
+      "prompt": "Which artifact is produced directly by ordinary next-token pretraining?",
+      "choices": [
+        "A base model that continues token sequences",
+        "A reliably helpful chat assistant",
+        "A tokenizer with learned Transformer weights"
+      ],
+      "answer": 0,
+      "explanation": "Pretraining optimizes next-token prediction; assistant behavior requires later data and training stages.",
+      "evidenceIds": [
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_595344e0b1cb01a5f986",
+        "ev_1219445d15f2f3af28de"
+      ],
+      "objectiveId": "orientation-mastery",
+      "kind": "discrimination",
+      "expectedReasoning": "Pretraining optimizes next-token prediction; assistant behavior requires later data and training stages.",
+      "feedback": {
+        "correct": "Correct. Pretraining optimizes next-token prediction; assistant behavior requires later data and training stages.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "practiced"
+    },
+    {
+      "id": "orientation-finish-line",
+      "prompt": "What is the strongest first-course finish line?",
+      "choices": [
+        "A model whose tensor shapes, loss, updates, and samples you can explain",
+        "The largest model your cloud credit can start",
+        "A repository containing a copied GPT implementation"
+      ],
+      "answer": 0,
+      "explanation": "Observable reasoning and a working small system demonstrate more than scale or copied code.",
+      "evidenceIds": [
+        "ev_0a9c8a2be1259dd831c9",
+        "ev_595344e0b1cb01a5f986",
+        "ev_1219445d15f2f3af28de"
+      ],
+      "objectiveId": "orientation-mastery",
+      "kind": "transfer",
+      "expectedReasoning": "Observable reasoning and a working small system demonstrate more than scale or copied code.",
+      "feedback": {
+        "correct": "Correct. Observable reasoning and a working small system demonstrate more than scale or copied code.",
+        "misconceptions": {
+          "0": "Supported by the lesson mechanism.",
+          "1": "This choice changes or skips a causal step in the evidence-backed mechanism.",
+          "2": "This choice changes or skips a causal step in the evidence-backed mechanism."
+        }
+      },
+      "masteryTransition": "demonstrated"
+    }
+  ],
+  "mastery": [
+    {
+      "id": "orientation-mastery",
+      "objective": "Distinguish a toy language model, a pretrained base model, and a chat assistant.",
+      "successCriteria": [
+        "Complete the orientation build gate and explain the result without source prompts."
+      ],
+      "prerequisiteObjectiveIds": [],
+      "initialState": "unseen"
+    }
+  ],
+  "practice": {
+    "retrieval": "Predict the text becomes tokens → a network predicts the next token → loss becomes gradients → an optimizer changes weights → evaluation decides what survives mechanism before watching.",
+    "guided": "Rebuild the lesson artifact with shape and invariant checks.",
+    "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
+    "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+  },
+  "productionSlice": "production/01-orientation.md",
+  "status": "authored"
+}
