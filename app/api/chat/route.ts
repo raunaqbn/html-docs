@@ -252,34 +252,58 @@ export async function POST(req: Request) {
   }
 
   const selectionBlock = selection?.text?.trim()
-    ? [
-        '',
-        '═══ CURRENT SELECTION ═══',
-        `regionKey: ${selection.regionKey}`,
-        `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
-        '',
-        'BINDING RULE — when a selection is present:',
-        `• proposeEdits.regionKey MUST be "${selection.regionKey}" unless the user's message names a different block by its content.`,
-        `• insertBlocks.afterRegionKey MUST be "${selection.regionKey}" unless the user's message explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
-        '• The selection IS the anchor — do not pick any other regionKey from the document above unless overridden as described.',
-        '═════════════════════════',
-        '',
-      ].join('\n')
+    ? editorEngine === 'structured'
+      ? [
+          '',
+          '═══ CURRENT SELECTION ═══',
+          `nodeId: ${selection.regionKey}`,
+          `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+          '',
+          'BINDING RULE — when a selection is present:',
+          `• replace_text.nodeId MUST be "${selection.regionKey}" unless the user explicitly names a different block.`,
+          `• insert_nodes.anchorNodeId MUST be "${selection.regionKey}" unless the user explicitly names a different location.`,
+          '• The selection is the default target. Use semantic structured commands, never legacy region tools.',
+          '═════════════════════════',
+          '',
+        ].join('\n')
+      : [
+          '',
+          '═══ CURRENT SELECTION ═══',
+          `regionKey: ${selection.regionKey}`,
+          `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+          '',
+          'BINDING RULE — when a selection is present:',
+          `• proposeEdits.regionKey MUST be "${selection.regionKey}" unless the user's message names a different block by its content.`,
+          `• insertBlocks.afterRegionKey MUST be "${selection.regionKey}" unless the user's message explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
+          '• The selection IS the anchor — do not pick any other regionKey from the document above unless overridden as described.',
+          '═════════════════════════',
+          '',
+        ].join('\n')
     : ''
 
   // Cursor position fallback — when there's no text selection but we know
   // which region the user's caret is in, tell the model so it can default
   // insertBlocks placement to the cursor location.
   const cursorBlock = !selection?.text?.trim() && activeRegionKey
-    ? [
-        '',
-        '═══ CURSOR POSITION ═══',
-        `The user's cursor is currently in region: ${activeRegionKey}`,
-        `• insertBlocks.afterRegionKey should default to "${activeRegionKey}" unless the user explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
-        `• proposeEdits should also default to "${activeRegionKey}" when the user asks to edit "this block" or "here" without naming a specific block.`,
-        '═════════════════════════',
-        '',
-      ].join('\n')
+    ? editorEngine === 'structured'
+      ? [
+          '',
+          '═══ CURSOR POSITION ═══',
+          `The user's cursor is currently in node: ${activeRegionKey}`,
+          `• insert_nodes.anchorNodeId should default to "${activeRegionKey}" unless the user explicitly names another location.`,
+          `• Other structured commands should default to node "${activeRegionKey}" when the user says "this block" or "here".`,
+          '═════════════════════════',
+          '',
+        ].join('\n')
+      : [
+          '',
+          '═══ CURSOR POSITION ═══',
+          `The user's cursor is currently in region: ${activeRegionKey}`,
+          `• insertBlocks.afterRegionKey should default to "${activeRegionKey}" unless the user explicitly says where to put it (e.g. "at the end", "at the top", "after the introduction").`,
+          `• proposeEdits should also default to "${activeRegionKey}" when the user asks to edit "this block" or "here" without naming a specific block.`,
+          '═════════════════════════',
+          '',
+        ].join('\n')
     : ''
 
   // ── Fetch persistent knowledge ──────────────────────────────────
@@ -326,6 +350,7 @@ export async function POST(req: Request) {
           'htmlBlock is sandboxed and scripts are unsupported. Do not propose executable scripts.',
           'Preserve the structured model when beautifying: use content, component, attribute, mark, and theme commands. Never emit a whole replacement HTML page.',
           'Use exact node IDs from the document. Never invent a target ID. Inserts may use a real node as their anchor.',
+          'For review, critique, or proofreading requests, call addComments. Put the stable node ID in regionKey and quote an exact text substring.',
           'Give one concise explanation for the whole proposal.',
           ...DESIGN_SYSTEM,
           '',
@@ -525,7 +550,9 @@ export async function POST(req: Request) {
           }),
       addComments: tool({
         description:
-          'Add review comments to specific parts of the document. Use when the user asks you to review, critique, give feedback, check, or proofread the document. Each comment highlights a specific text passage and adds a review note. Comments appear in the document\'s comments panel. Pick 3-8 specific passages and write constructive, actionable feedback for each.',
+          editorEngine === 'structured'
+            ? 'Add review comments to structured nodes. Use when the user asks you to review, critique, give feedback, check, or proofread. Put a real stable node ID in regionKey and quote an exact text passage from that node.'
+            : 'Add review comments to specific parts of the document. Use when the user asks you to review, critique, give feedback, check, or proofread the document. Each comment highlights a specific text passage and adds a review note. Comments appear in the document\'s comments panel. Pick 3-8 specific passages and write constructive, actionable feedback for each.',
         inputSchema: z.object({
           comments: z
             .array(
@@ -533,7 +560,9 @@ export async function POST(req: Request) {
                 regionKey: z
                   .string()
                   .describe(
-                    'The region_key of the block containing the text to comment on. Must match a key from the keyed document above.',
+                    editorEngine === 'structured'
+                      ? 'The stable node ID containing the text to comment on. Must match a node from the structured document above.'
+                      : 'The region_key of the block containing the text to comment on. Must match a key from the keyed document above.',
                   ),
                 selectedText: z
                   .string()

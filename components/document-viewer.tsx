@@ -3274,8 +3274,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   }, [user, gravatarUrl])
 
   // Presence runs only on the Supabase backend (Liveblocks has its own
-  // presence) and only for the HTML editor — the PDF viewer is a separate
-  // surface with its own coordinate space.
+  // presence) and only for document editors — the PDF viewer is a separate
+  // surface with its own coordinate space. Structured documents use the same
+  // Supabase presence channel as region documents; their Yjs content sync is
+  // separate from this ephemeral roster/cursor layer.
   // Wait for auth to settle before joining presence. Otherwise, during the
   // async session hydration window (auth-context starts user=null,
   // loading=true), an authenticated owner announces a throwaway "Guest
@@ -3285,7 +3287,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const presenceEnabled =
     COLLAB_BACKEND === 'supabase' &&
     document.type !== 'pdf' &&
-    !isStructured &&
     !authLoading
   const {
     online: presenceOnline,
@@ -5766,6 +5767,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
     if (!projection) {
       return (
         <DocumentViewerContent
+          key={document.id}
           document={document}
           isShared={isShared}
           collaborative={false}
@@ -5787,6 +5789,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
 
     return (
       <DocumentViewerContent
+        key={document.id}
         document={document}
         isShared={isShared}
         collaborative={false}
@@ -5802,6 +5805,7 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
   if (COLLAB_BACKEND === 'supabase') {
     return (
       <DocumentViewerContent
+        key={document.id}
         document={document}
         isShared={isShared}
         collaborative={false}
@@ -5829,7 +5833,12 @@ export function DocumentViewer({ document, isShared = false }: DocumentViewerPro
       initialRegions={initialRegions}
       fallback={<LoadingFallback title={document.title} />}
     >
-      <DocumentViewerContent document={document} isShared={isShared} collaborative={showCollabUI} />
+      <DocumentViewerContent
+        key={document.id}
+        document={document}
+        isShared={isShared}
+        collaborative={showCollabUI}
+      />
     </Room>
   )
 }

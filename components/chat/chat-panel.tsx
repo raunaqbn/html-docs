@@ -301,10 +301,14 @@ export function ChatPanel({
   }, [documentId])
   const getContext = useCallback(async () => {
     if (!contextPromiseRef.current) {
-      contextPromiseRef.current = getDocumentForChat(documentId, documentTitle)
+      contextPromiseRef.current = getDocumentForChat(
+        documentId,
+        documentTitle,
+        editorEngine,
+      )
     }
     return contextPromiseRef.current
-  }, [documentId, documentTitle])
+  }, [documentId, documentTitle, editorEngine])
 
   // The transport passes documentId/documentMarkdown on every send.
   // We can't pre-compute markdown here (need to await per-send so the
@@ -431,7 +435,21 @@ export function ChatPanel({
       console.error('[chat-panel] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, getContext, sendMessage, documentId, activeSelection, attachedSources, pendingImages, pendingFiles])
+  }, [
+    activeRegionKey,
+    activeSelection,
+    attachedSources,
+    documentId,
+    editorEngine,
+    getContext,
+    input,
+    isStreaming,
+    messages.length,
+    pendingFiles,
+    pendingImages,
+    selectedModel,
+    sendMessage,
+  ])
 
   const handleClear = useCallback(async () => {
     const result = await clearChatMessages(documentId)
@@ -509,7 +527,7 @@ export function ChatPanel({
   )
 
   const handleReject = useCallback(
-    (toolCallId: string) => {
+    (toolCallId: string, structuredInput?: StructuredProposalInput) => {
       setRejectedToolIds((prev) => {
         const next = new Set(prev)
         next.add(toolCallId)
@@ -517,7 +535,7 @@ export function ChatPanel({
       })
       // Persist so the card stays "Dismissed" after a page reload.
       if (editorEngine === 'structured') {
-        void rejectStructuredProposal(documentId, toolCallId)
+        void rejectStructuredProposal(documentId, toolCallId, structuredInput)
       } else {
         void recordEditResolution(documentId, toolCallId, 'rejected')
       }
@@ -526,7 +544,11 @@ export function ChatPanel({
   )
 
   const handleAcceptStructured = useCallback(
-    async (toolCallId: string, acceptedCommandIndexes?: number[]) => {
+    async (
+      toolCallId: string,
+      input: StructuredProposalInput,
+      acceptedCommandIndexes?: number[],
+    ) => {
       if (!onStructuredProposalAccept) {
         toast.error('The structured editor is not ready.')
         return
@@ -534,6 +556,7 @@ export function ChatPanel({
       const prepared = await prepareStructuredProposalAcceptance(
         documentId,
         toolCallId,
+        input,
       )
       if (!prepared.ok) {
         toast.error(prepared.error)
@@ -1004,9 +1027,10 @@ function MessageView({
   onAcceptInsert: (toolCallId: string, input: InsertBlocksInput) => void
   onAcceptStructured: (
     toolCallId: string,
+    input: StructuredProposalInput,
     acceptedCommandIndexes?: number[],
   ) => void
-  onReject: (toolCallId: string) => void
+  onReject: (toolCallId: string, structuredInput?: StructuredProposalInput) => void
   sourcesUsed?: AttachedSource[]
   documentId: string
   onApplyComments?: (toolCallId: string) => void
@@ -1126,9 +1150,9 @@ function MessageView({
                 accepted={acceptedToolIds.has(toolCallId)}
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={(indexes) =>
-                  onAcceptStructured(toolCallId, indexes)
+                  onAcceptStructured(toolCallId, input, indexes)
                 }
-                onReject={() => onReject(toolCallId)}
+                onReject={() => onReject(toolCallId, input)}
               />
             )
           }
@@ -1476,14 +1500,18 @@ function AddCommentsCard({
     let successCount = 0
     for (const c of input.comments) {
       try {
-        await createComment(
+        const result = await createComment(
           documentId,
           c.regionKey,
           c.comment,
           undefined, // no parentId
           c.selectedText,
         )
-        successCount++
+        if (result.ok) {
+          successCount++
+        } else {
+          console.error('[addComments] failed to create comment:', result.error)
+        }
       } catch (e) {
         console.error('[addComments] failed to create comment:', e)
       }

@@ -3305,6 +3305,118 @@ export async function getRenderedStructuredMarkdown(
 }
 
 /**
+ * Semantic, keyed context for Docsmith. Walking the structured tree avoids
+ * the duplicate parent/child text produced by querying every data-node-id in
+ * compiled HTML, while preserving hierarchy and every valid command target.
+ */
+export async function getStructuredDocumentForChat(
+  documentId: string,
+): Promise<string | null> {
+  const admin = createAdminClient()
+  const { data: document } = await admin
+    .from('documents')
+    .select('title, editor_engine')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (!document || document.editor_engine !== 'structured') return null
+
+  const projection = await refreshStructuredProjection(documentId, {
+    admin,
+    requireCurrent: true,
+  })
+  if (!projection) return null
+
+  const maxChars = 120_000
+  const maxNodeText = 1_200
+  const lines = [`TITLE: ${document.title || 'Untitled'}`, '']
+  let used = lines.join('\n').length
+  let truncated = false
+  const containerTypes = new Set([
+    'doc',
+    'bulletList',
+    'orderedList',
+    'listItem',
+    'blockquote',
+    'callout',
+    'table',
+    'tableRow',
+    'tableCell',
+    'tableHeader',
+  ])
+
+  const textOf = (
+    node: typeof projection.content,
+  ): string => {
+    if (node.type === 'text') return node.text || ''
+    return (node.content || []).map(textOf).join('')
+  }
+
+  const walk = (
+    node: typeof projection.content,
+    depth: number,
+  ) => {
+    if (truncated) return
+    if (node.type !== 'doc' && node.type !== 'text') {
+      const id =
+        typeof node.attrs?.id === 'string' ? node.attrs.id.trim() : ''
+      if (id) {
+        const attrs: string[] = []
+        if (node.type === 'heading' && node.attrs?.level) {
+          attrs.push(`level=${String(node.attrs.level)}`)
+        }
+        if (node.type === 'todo') {
+          attrs.push(`checked=${Boolean(node.attrs?.checked)}`)
+        }
+        if (node.type === 'callout' && node.attrs?.tone) {
+          attrs.push(`tone=${String(node.attrs.tone)}`)
+        }
+        for (const key of ['src', 'title'] as const) {
+          const value = node.attrs?.[key]
+          if (typeof value === 'string' && value.trim()) {
+            attrs.push(`${key}=${JSON.stringify(value.slice(0, 300))}`)
+          }
+        }
+        const typeLabel = attrs.length
+          ? `${node.type} ${attrs.join(' ')}`
+          : node.type || 'block'
+        const rawText = containerTypes.has(node.type || '')
+          ? ''
+          : textOf(node).replace(/\s+/g, ' ').trim()
+        const text =
+          rawText.length > maxNodeText
+            ? `${rawText.slice(0, maxNodeText)}…`
+            : rawText
+        const summary =
+          text ||
+          (node.content?.length
+            ? `children=${node.content.length}`
+            : '(atomic block)')
+        const line = `${'  '.repeat(Math.max(0, depth - 1))}[${typeLabel} node:${id}] ${summary}`
+        if (used + line.length + 1 > maxChars) {
+          truncated = true
+          return
+        }
+        lines.push(line)
+        used += line.length + 1
+      }
+    }
+    for (const child of node.content || []) {
+      walk(child, node.type === 'doc' ? depth : depth + 1)
+      if (truncated) break
+    }
+  }
+
+  walk(projection.content, 0)
+  if (truncated) {
+    lines.push(
+      '',
+      '…[document truncated; focus on a named section for narrower context]',
+    )
+  }
+  return lines.join('\n')
+}
+
+/**
  * Blank docs ship without any CSS in their html_content — the prose
  * stylesheet only lives inside ShadowDomViewer / IframeDocViewer and
  * never gets baked into the stored HTML. Anything that renders the doc

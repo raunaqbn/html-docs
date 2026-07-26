@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
+import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import {
   createInitialStructuredProjection,
   getStructuredProjection,
@@ -48,23 +49,23 @@ async function getEditAccess(documentId: string) {
   const admin = createAdminClient()
   const { data: doc } = await admin
     .from('documents')
-    .select('id, owner_id, parent_document_id, title, visibility')
+    .select('id, owner_id, parent_document_id, title, visibility, editor_engine')
     .eq('id', documentId)
     .single()
   if (!doc) return { ok: false as const, error: 'Document not found.' }
 
-  if (isAdmin(user) || doc.owner_id === user.id) {
-    return { ok: true as const, admin, user, doc }
+  const realtimeAccess = await resolveDocumentRealtimeAccess(
+    admin,
+    documentId,
+    {
+      userId: user.id,
+      email: user.email,
+      isSystemAdmin: isAdmin(user),
+    },
+  )
+  if (!realtimeAccess.canEdit) {
+    return { ok: false as const, error: 'No edit access.' }
   }
-
-  const { data: collab } = await admin
-    .from('document_collaborators')
-    .select('id')
-    .eq('document_id', documentId)
-    .in('role', ['editor', 'admin'])
-    .eq('user_id', user.id)
-    .maybeSingle()
-  if (!collab) return { ok: false as const, error: 'No edit access.' }
 
   return { ok: true as const, admin, user, doc }
 }
@@ -105,19 +106,12 @@ export async function getDocumentTabs(documentId: string): Promise<DocumentTab[]
     .single()
   if (!root) return []
 
-  // Access: owner / admin / non-private / collaborator on the root.
-  const isOwner = !!user && root.owner_id === user.id
-  let canView = isOwner || isAdmin(user) || root.visibility !== 'private'
-  if (!canView && user) {
-    const { data: collab } = await admin
-      .from('document_collaborators')
-      .select('id')
-      .eq('document_id', rootId)
-      .eq('user_id', user.id)
-      .maybeSingle()
-    canView = !!collab
-  }
-  if (!canView) return []
+  const access = await resolveDocumentRealtimeAccess(admin, rootId, {
+    userId: user?.id,
+    email: user?.email,
+    isSystemAdmin: isAdmin(user),
+  })
+  if (!access.canView) return []
 
   const { data: children } = await admin
     .from('documents')
@@ -174,7 +168,7 @@ export async function createTab(
     console.error('[tabs] createTab access error:', access.error)
     return null
   }
-  const { admin, user, doc } = access
+  const { admin, doc } = access
   const rootId = rootIdOf(doc)
   const position = await nextTabPosition(admin, rootId)
 
@@ -183,7 +177,7 @@ export async function createTab(
   // has data-blank-doc, so its new tabs correctly fall back to Notion.
   const { data: src } = await admin
     .from('documents')
-    .select('html_content, editor_engine')
+    .select('html_content')
     .eq('id', documentId)
     .single()
   const inheritGdoc =
@@ -191,7 +185,18 @@ export async function createTab(
       src?.html_content ?? '',
     )
 
-  const isStructured = src?.editor_engine === 'structured'
+  const isStructured = doc.editor_engine === 'structured'
+  const { data: root } = await admin
+    .from('documents')
+    .select(
+      'owner_id, visibility, share_can_edit, folder_id, workspace_id',
+    )
+    .eq('id', rootId)
+    .single()
+  if (!root) {
+    console.error('[tabs] createTab root document not found')
+    return null
+  }
   const regionKey = newRegionKey()
   const shellHtml =
     `<article data-blank-doc="true"${inheritGdoc ? ' data-canvas="gdoc"' : ''}>` +
@@ -201,11 +206,14 @@ export async function createTab(
   const { data: created, error: docError } = await admin
     .from('documents')
     .insert({
-      owner_id: user.id,
+      owner_id: root.owner_id,
       title: title?.trim() || `Tab ${position + 1}`,
       tab_title: title?.trim() || `Tab ${position + 1}`,
-      html_content: shellHtml,
-      visibility: 'private',
+      html_content: isStructured ? '' : shellHtml,
+      visibility: root.visibility,
+      share_can_edit: root.share_can_edit,
+      folder_id: root.folder_id,
+      workspace_id: root.workspace_id,
       is_blank: true,
       editor_engine: isStructured ? 'structured' : 'regions',
       parent_document_id: rootId,

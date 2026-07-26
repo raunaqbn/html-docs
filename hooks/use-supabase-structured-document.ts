@@ -10,7 +10,10 @@ import { yjsUpdateChangesDocument } from '@/lib/yjs-update-novelty'
 
 const REMOTE_UPDATE_ORIGIN = Symbol('supabase-structured-remote')
 const SAVE_DEBOUNCE_MS = 180
-const RECONNECT_POLL_MS = 5_000
+// Owners/collaborators normally receive the committed DB-trigger broadcast.
+// Link guests deliberately use the authorized HTTP catch-up path, so keep its
+// fallback tight enough that shared editing still feels live.
+const RECONNECT_POLL_MS = 2_000
 
 export type StructuredSyncStatus =
   | 'connecting'

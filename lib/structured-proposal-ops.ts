@@ -89,9 +89,12 @@ export async function persistStructuredProposal(options: {
     targetChecks,
   )
 
+  // Insert once instead of upserting. A proposal can be accepted/rejected
+  // while the stream's onFinish callback is still running; an upsert from
+  // that callback would otherwise reset the resolved row back to pending.
   const { data, error } = await options.admin
     .from('structured_transaction_proposals')
-    .upsert(
+    .insert(
       {
         document_id: options.documentId,
         tool_call_id: options.toolCallId,
@@ -108,10 +111,19 @@ export async function persistStructuredProposal(options: {
         },
         status: preview.conflicts.length ? 'conflicted' : 'pending',
       },
-      { onConflict: 'document_id,tool_call_id' },
     )
     .select('*')
     .single()
+  if (error?.code === '23505') {
+    const { data: existing, error: existingError } = await options.admin
+      .from('structured_transaction_proposals')
+      .select('*')
+      .eq('document_id', options.documentId)
+      .eq('tool_call_id', options.toolCallId)
+      .single()
+    if (existingError) throw existingError
+    return existing
+  }
   if (error) throw error
   return data
 }

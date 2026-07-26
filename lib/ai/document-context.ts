@@ -17,6 +17,7 @@
  */
 import {
   getRenderedHtml,
+  getStructuredDocumentForChat,
   getRenderedStructuredMarkdown,
 } from '@/lib/actions/documents'
 import { htmlToMarkdown } from '@/lib/export/markdown'
@@ -80,7 +81,13 @@ export async function getDocumentMarkdown(
 export async function getDocumentForChat(
   documentId: string,
   title: string,
+  editorEngine: 'regions' | 'structured' = 'regions',
 ): Promise<string> {
+  if (editorEngine === 'structured') {
+    const structuredContext = await getStructuredDocumentForChat(documentId)
+    if (structuredContext) return structuredContext
+  }
+
   const html = await getRenderedHtml(documentId)
   if (!html) return `TITLE: ${title}\n\n(empty document)`
 

@@ -6,6 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
+import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
+import { isAdmin } from '@/lib/auth/admin'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -110,7 +112,23 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
         workspaceGrantsAccess = wa.canView
       }
     }
+    // A tab inherits the root document's sharing boundary. This also repairs
+    // older tab rows that were created before owner/visibility inheritance.
+    let tabRootGrantsAccess = false
     if (!collab && !folderGrantsAccess && !workspaceGrantsAccess) {
+      const inherited = await resolveDocumentRealtimeAccess(adminClient, id, {
+        userId: user.id,
+        email: user.email,
+        isSystemAdmin: isAdmin(user),
+      })
+      tabRootGrantsAccess = inherited.canView
+    }
+    if (
+      !collab &&
+      !folderGrantsAccess &&
+      !workspaceGrantsAccess &&
+      !tabRootGrantsAccess
+    ) {
       // Show Request Access page instead of 404
       let ownerName: string | null = null
       if (document.owner_id) {

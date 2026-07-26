@@ -11,6 +11,7 @@ import type {
   TransactionProposalStatus,
 } from '@html-docs/editor/structured/types'
 import { recordStructuredEditorEvent } from '@/lib/structured-events'
+import { persistStructuredProposal } from '@/lib/structured-proposal-ops'
 
 async function getAccess(documentId: string) {
   const supabase = await createClient()
@@ -50,16 +51,58 @@ export type PreparedStructuredProposal =
 export async function prepareStructuredProposalAcceptance(
   documentId: string,
   toolCallId: string,
+  fallback?: {
+    commands: StructuredCommand[]
+    explanation: string
+  },
 ): Promise<PreparedStructuredProposal> {
   const access = await getAccess(documentId)
   if (!access.ok) return access
 
-  const { data, error } = await access.admin
+  let { data, error } = await access.admin
     .from('structured_transaction_proposals')
     .select('id, commands, target_checks, explanation, status')
     .eq('document_id', documentId)
     .eq('tool_call_id', toolCallId)
     .maybeSingle()
+  // The tool card can become interactive a fraction of a second before the
+  // stream's onFinish callback persists it. Materialize the same proposal
+  // here so a fast human click never fails with "proposal not found."
+  if (
+    !error &&
+    !data &&
+    fallback?.commands.length &&
+    fallback.commands.length <= 50
+  ) {
+    try {
+      await persistStructuredProposal({
+        admin: access.admin,
+        documentId,
+        toolCallId,
+        commands: fallback.commands,
+        explanation:
+          fallback.explanation.trim().slice(0, 240) ||
+          'Structured document update',
+        createdBy: access.user.id,
+      })
+      const proposalResult = await access.admin
+        .from('structured_transaction_proposals')
+        .select('id, commands, target_checks, explanation, status')
+        .eq('document_id', documentId)
+        .eq('tool_call_id', toolCallId)
+        .maybeSingle()
+      data = proposalResult.data
+      error = proposalResult.error
+    } catch (proposalError) {
+      return {
+        ok: false,
+        error:
+          proposalError instanceof Error
+            ? proposalError.message
+            : 'This proposal could not be prepared.',
+      }
+    }
+  }
   if (error || !data) {
     return { ok: false, error: 'This proposal could not be found.' }
   }
@@ -131,9 +174,37 @@ export async function resolveStructuredProposal(
 export async function rejectStructuredProposal(
   documentId: string,
   toolCallId: string,
+  fallback?: {
+    commands: StructuredCommand[]
+    explanation: string
+  },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const access = await getAccess(documentId)
   if (!access.ok) return access
+  if (fallback?.commands.length && fallback.commands.length <= 50) {
+    const { data: existing } = await access.admin
+      .from('structured_transaction_proposals')
+      .select('id')
+      .eq('document_id', documentId)
+      .eq('tool_call_id', toolCallId)
+      .maybeSingle()
+    if (!existing) {
+      try {
+        await persistStructuredProposal({
+          admin: access.admin,
+          documentId,
+          toolCallId,
+          commands: fallback.commands,
+          explanation:
+            fallback.explanation.trim().slice(0, 240) ||
+            'Structured document update',
+          createdBy: access.user.id,
+        })
+      } catch {
+        // A simultaneous stream onFinish may have inserted it first.
+      }
+    }
+  }
   const { error } = await access.admin
     .from('structured_transaction_proposals')
     .update({ status: 'rejected', resolved_at: new Date().toISOString() })

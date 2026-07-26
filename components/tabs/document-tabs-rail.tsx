@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Files, Plus, Pencil, Trash2, Check, X } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   getDocumentTabs,
   createTab,
@@ -45,7 +46,11 @@ export function DocumentTabsRail({
     setBusy(true)
     try {
       const created = await createTab(documentId)
-      if (created) router.push(`/documents/${created.id}`)
+      if (created) {
+        router.push(`/documents/${created.id}`)
+      } else {
+        toast.error('Could not create the tab.')
+      }
     } finally {
       setBusy(false)
     }
@@ -56,7 +61,8 @@ export function DocumentTabsRail({
       const title = draftTitle.trim()
       setEditingId(null)
       if (!title) return
-      await renameTab(tabId, title)
+      const renamed = await renameTab(tabId, title)
+      if (!renamed) toast.error('Could not rename the tab.')
       await refresh()
     },
     [draftTitle, refresh],
@@ -73,6 +79,8 @@ export function DocumentTabsRail({
         // If we deleted the tab we're viewing, go to the root.
         if (tab.id === documentId) router.push(`/documents/${result.rootId}`)
         else await refresh()
+      } else {
+        toast.error('Could not delete the tab.')
       }
     },
     [documentId, router, refresh],
