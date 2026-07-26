@@ -53,8 +53,12 @@ function renderAttributes(
 
 function nodeAttributes(node: JSONContent): Record<string, unknown> {
   const attrs: Record<string, unknown> = {}
+  const styles: string[] = []
   if (node.attrs?.id) attrs['data-node-id'] = node.attrs.id
-  if (node.attrs?.textAlign) attrs.style = `text-align:${node.attrs.textAlign}`
+  if (node.attrs?.textAlign) styles.push(`text-align:${node.attrs.textAlign}`)
+  const indent = Math.min(400, Math.max(0, Number(node.attrs?.indent) || 0))
+  if (indent > 0) styles.push(`margin-left:${indent}px`)
+  if (styles.length > 0) attrs.style = styles.join(';')
   return attrs
 }
 

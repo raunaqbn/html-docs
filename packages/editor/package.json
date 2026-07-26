@@ -35,7 +35,8 @@
     "./structured/types": "./src/structured/types.ts",
     "./structured/schema": "./src/structured/schema.ts",
     "./structured/serializer": "./src/structured/serializer.ts",
-    "./structured/commands": "./src/structured/commands.ts"
+    "./structured/commands": "./src/structured/commands.ts",
+    "./structured/find": "./src/structured/find.ts"
   },
   "peerDependencies": {
     "react": "^19",

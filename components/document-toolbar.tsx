@@ -12,11 +12,13 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
   List,
   ListOrdered,
   IndentIncrease,
   IndentDecrease,
   RemoveFormatting,
+  ChevronsUpDown,
   ChevronDown,
   Check,
   MoreHorizontal,
@@ -168,6 +170,7 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, 
   const [activeBlockLabel, setActiveBlockLabel] = useState<string>('Normal text')
   const [activeTextColor, setActiveTextColor] = useState<string>(DEFAULT_TEXT_COLOR)
   const [activeHighlightColor, setActiveHighlightColor] = useState<string>(DEFAULT_HIGHLIGHT_COLOR)
+  const [activeLineHeight, setActiveLineHeight] = useState<string>('normal')
   const savedSelectionRef = useRef<SavedEditorSelection | null>(null)
   const [moreDrawerOpen, setMoreDrawerOpen] = useState(false)
 
@@ -472,6 +475,14 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, 
     const el = savedSelectionRef.current?.regionElement
     const m = el ? parseInt(el.style.marginLeft || '0', 10) : 0
     return Number.isFinite(m) ? m : 0
+  }
+
+  const applyLineHeight = (value: string) => {
+    const persistedValue = value === 'normal' ? null : value
+    if (!applyBlockStyle({ 'line-height': persistedValue })) {
+      applyInlineStyle({ 'line-height': value })
+    }
+    setActiveLineHeight(value)
   }
 
   // Font size: apply as an inline style on the selection (persists in
@@ -807,6 +818,40 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, 
           <ToolbarButton onClick={() => { if (!applyBlockStyle({ 'text-align': 'right' })) handleFormat('justifyRight') }} title="Align right">
             <AlignRight className="size-4" />
           </ToolbarButton>
+          <ToolbarButton onClick={() => { if (!applyBlockStyle({ 'text-align': 'justify' })) handleFormat('justifyFull') }} title="Justify">
+            <AlignJustify className="size-4" />
+          </ToolbarButton>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                title="Line spacing"
+                className="p-1.5 rounded transition-colors flex items-center justify-center gap-1 hover:bg-secondary text-muted-foreground hover:text-foreground"
+              >
+                <ChevronsUpDown className="size-4" />
+                <ChevronDown className="size-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              onCloseAutoFocus={(event) => event.preventDefault()}
+            >
+              {[
+                ['normal', 'Document default'],
+                ['1', 'Single'],
+                ['1.15', 'Comfortable'],
+                ['1.5', 'Spacious'],
+                ['2', 'Double'],
+              ].map(([value, label]) => (
+                <ToolbarMenuItem
+                  key={value}
+                  selected={activeLineHeight === value}
+                  onSelect={() => applyLineHeight(value)}
+                >
+                  {label}
+                </ToolbarMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ToolbarButton onClick={() => { const n = Math.max(0, currentIndentPx() - 40); if (!applyBlockStyle({ 'margin-left': n > 0 ? `${n}px` : null })) handleFormat('outdent') }} title="Decrease indent">
             <IndentDecrease className="size-4" />
           </ToolbarButton>
@@ -852,6 +897,28 @@ export function DocumentToolbar({ onUndo, onRedo, onZoomChange, onSetBlockType, 
                 <DrawerToolButton icon={<AlignLeft className="size-5" />} label="Left" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': null })) handleFormat('justifyLeft') })} />
                 <DrawerToolButton icon={<AlignCenter className="size-5" />} label="Center" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': 'center' })) handleFormat('justifyCenter') })} />
                 <DrawerToolButton icon={<AlignRight className="size-5" />} label="Right" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': 'right' })) handleFormat('justifyRight') })} />
+                <DrawerToolButton icon={<AlignJustify className="size-5" />} label="Justify" onClick={() => withDrawerFocus(() => { if (!applyBlockStyle({ 'text-align': 'justify' })) handleFormat('justifyFull') })} />
+              </div>
+            </section>
+
+            {/* ── Line spacing ─────────────────────────────────── */}
+            <section>
+              <h4 className="text-[11px] uppercase tracking-wide text-muted-foreground mb-2">Line spacing</h4>
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  ['1', 'Single'],
+                  ['1.15', 'Comfort'],
+                  ['1.5', 'Spacious'],
+                  ['2', 'Double'],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    className={`rounded-lg px-2 py-2 text-xs transition-colors ${activeLineHeight === value ? 'bg-accent-soft text-foreground' : 'hover:bg-secondary text-muted-foreground hover:text-foreground'}`}
+                    onClick={() => withDrawerFocus(() => applyLineHeight(value))}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </section>
 
