@@ -102,6 +102,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 07",
+      "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/kCc8FmEb1nY?rel=0&modestbranding=1",
+      "note": "Work through the matrix-multiply progression before copying the final Head class."
+    },
+    "preflight": "Before pressing play, predict how “token states” eventually produces “weighted values.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Attention is a communication mechanism",
+        "body": "Each token emits a query describing what it seeks, a key describing what it offers, and a value carrying the information to aggregate. Query-key similarity creates data-dependent weights over allowed source positions."
+      },
+      {
+        "title": "Causality is enforced before softmax",
+        "body": "Future positions receive negative infinity in the affinity matrix, which turns into zero probability after softmax. The mask constrains information flow; it is not a post-processing filter on the output."
+      },
+      {
+        "title": "A Transformer block has two kinds of work",
+        "body": "Multi-head attention communicates across positions. The feed-forward network computes independently at each position. Residual connections preserve an update path, and normalization manages scale. Stacking blocks alternates communication and computation."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "attention-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “token states” to “weighted values.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "attention-mechanism-1",
+            "label": "token states",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "attention-mechanism-2",
+            "label": "queries + keys",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "attention-mechanism-3",
+            "label": "masked affinities",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "attention-mechanism-4",
+            "label": "softmax weights",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "attention-mechanism-5",
+            "label": "weighted values",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "attention-mechanism-1",
+            "to": "attention-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-mechanism-2",
+            "to": "attention-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-mechanism-3",
+            "to": "attention-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-mechanism-4",
+            "to": "attention-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "attention-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "attention-observable-1",
+            "label": "token state",
+            "detail": "Make token state visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "attention-observable-2",
+            "label": "query × keys",
+            "detail": "Make query × keys visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "attention-observable-3",
+            "label": "causal mask",
+            "detail": "Make causal mask visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "attention-observable-4",
+            "label": "softmax",
+            "detail": "Make softmax visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "attention-observable-5",
+            "label": "value mixture",
+            "detail": "Make value mixture visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "attention-observable-1",
+            "to": "attention-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-observable-2",
+            "to": "attention-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-observable-3",
+            "to": "attention-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-observable-4",
+            "to": "attention-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "attention-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "attention-debug-build",
+            "label": "Build small",
+            "detail": "Implement the progression: uniform average → learned weights → masked self-attention."
+          },
+          {
+            "id": "attention-debug-predict",
+            "label": "Predict",
+            "detail": "Derive causal attention as content-dependent weighted aggregation."
+          },
+          {
+            "id": "attention-debug-compare",
+            "label": "Compare",
+            "detail": "Assert that changing a future token cannot change an earlier output."
+          },
+          {
+            "id": "attention-debug-inspect",
+            "label": "Inspect",
+            "detail": "Masking after softmax"
+          }
+        ],
+        "edges": [
+          {
+            "from": "attention-debug-build",
+            "to": "attention-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-debug-predict",
+            "to": "attention-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-debug-compare",
+            "to": "attention-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "attention-debug-inspect",
+            "to": "attention-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "q, k, v = x @ Wq, x @ Wk, x @ Wv       # [B,T,H]\nwei = q @ k.transpose(-2, -1) * H**-0.5   # [B,T,T]\nwei = wei.masked_fill(causal_mask == 0, float('-inf'))\nwei = F.softmax(wei, dim=-1)\nout = wei @ v                              # [B,T,H]"
+    },
+    "buildSteps": [
+      "Implement the progression: uniform average → learned weights → masked self-attention.",
+      "Assert that changing a future token cannot change an earlier output.",
+      "Combine heads in parallel and verify the final channel dimension.",
+      "Train on a tiny corpus and compare bigram, single-head, and multi-block validation loss."
+    ],
+    "failureModes": [
+      "Masking after softmax",
+      "Scaling by the model width instead of head width",
+      "Allowing tokens to communicate across the batch dimension"
+    ],
+    "citations": [
+      {
+        "label": "Karpathy · Let’s build GPT",
+        "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY"
+      },
+      {
+        "label": "Vaswani et al. · Attention Is All You Need",
+        "url": "https://arxiv.org/abs/1706.03762"
+      }
+    ]
+  },
   "productionSlice": "production/08-attention-and-transformers.md",
   "status": "authored"
 }

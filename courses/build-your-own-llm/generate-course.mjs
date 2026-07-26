@@ -494,7 +494,6 @@ const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&
 const inline = (value) => esc(value).replace(/`([^`]+)`/g, '<code>$1</code>')
 const slugLabel = (value) => value.replaceAll('-', ' ')
 const youtubeByLesson = {
-  orientation: 'bZQun8Y4L2A',
   autograd: 'VMj-3S1tku0',
   bigrams: 'PaCmpygFfXo',
   mlp: 'TCH_1BHY58I',
@@ -505,6 +504,12 @@ const youtubeByLesson = {
   tokenizer: 'zduSFxRajkE',
   gpt2: 'l8pRSuU81PU',
   evaluation: 'bZQun8Y4L2A',
+}
+
+function youtubeEmbedForLesson(lesson) {
+  return lesson.id === 'orientation'
+    ? 'https://www.youtube-nocookie.com/embed/videoseries?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ'
+    : `https://www.youtube-nocookie.com/embed/${youtubeByLesson[lesson.id]}?rel=0&modestbranding=1`
 }
 
 function baseCss() {
@@ -551,12 +556,12 @@ function lessonContent(lesson, index) {
   const bugHtml = lesson.debug.map((item) => `<div class="bug">${inline(item)}</div>`).join('')
   const quizHtml = lesson.checks.map(([id, prompt, choices, answer, explanation], qIndex) => `<div class="question" data-answer="${answer}" data-explanation="${esc(explanation)}"><h3>${qIndex + 1}. ${esc(prompt)}</h3><div class="choices">${choices.map((choice, cIndex) => `<button class="choice" type="button" data-choice="${cIndex}">${esc(choice)}</button>`).join('')}</div><p class="feedback" aria-live="polite"></p></div>`).join('')
   const citationHtml = lesson.citations.map(([label, url]) => `<li><a href="${url}" target="_blank" rel="noreferrer">${esc(label)}</a></li>`).join('')
-  const youtubeId = youtubeByLesson[lesson.id]
+  const youtubeEmbedUrl = youtubeEmbedForLesson(lesson)
   return `<article class="lesson-panel${index === 0 ? ' is-active' : ''}" id="panel-${lesson.id}" role="tabpanel" aria-labelledby="tab-${lesson.id}" data-lesson="${lesson.id}" tabindex="0">
     <div class="lesson-hero"><div class="panel-intro"><div><p class="kicker">${number} / ${String(lessons.length).padStart(2, '0')} · ${esc(lesson.module)}</p><h1>${esc(lesson.title)}</h1><p class="lede">${esc(lesson.summary)}</p><div class="meta"><span>workshop · ${esc(lesson.duration)}</span><span>evidence · ${lesson.evidenceIds.length} records</span><span>gate · build + explain</span></div></div><div class="panel-number" aria-hidden="true">${number}</div></div></div>
     <section class="lesson-section"><div class="section-head"><h2>Watch, then build</h2><p>The Karpathy workshop is embedded beside a shorter narrated build-along. Use the workshop for the full derivation; use the build-along to understand the mechanism, implementation order, and failure checks before you type.</p></div>
       <div class="media-pair">
-        <div class="media-card"><div class="media-label">Karpathy · source workshop <span>${esc(lesson.watch[0])}</span></div><div class="media-frame source-frame"><iframe title="${esc(lesson.watch[0])}" src="https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p>${esc(lesson.watch[2])} <a href="${lesson.watch[1]}" target="_blank" rel="noreferrer">Open on YouTube ↗</a></p></div>
+        <div class="media-card"><div class="media-label">Karpathy · source workshop <span>${esc(lesson.watch[0])}</span></div><div class="media-frame source-frame"><iframe title="${esc(lesson.watch[0])}" src="${youtubeEmbedUrl}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p>${esc(lesson.watch[2])} <a href="${lesson.watch[1]}" target="_blank" rel="noreferrer">Open on YouTube ↗</a></p></div>
         <div class="media-card"><div class="media-label">Narrated mechanism <span>soft female voice · captions on</span></div><div class="media-frame">${videoEmbedFor(lesson)}</div><p>Pause after each scene and reproduce the visible invariant in your own repository.</p></div>
       </div>
     </section>
@@ -762,6 +767,34 @@ function lessonRecord(lesson, index) {
   const previous = lessons[index - 1]
   const objectiveId = `${lesson.id}-mastery`
   const publishedVideo = publishedVideos[lesson.id]
+  const mechanismNodes = lesson.model.map((label, nodeIndex) => ({
+    id: `${lesson.id}-mechanism-${nodeIndex + 1}`,
+    label,
+    detail: nodeIndex === 0
+      ? 'Start with an input whose meaning and shape you can state explicitly.'
+      : nodeIndex === lesson.model.length - 1
+        ? 'This is the observable result you test before increasing scale.'
+        : 'Inspect this stage’s input, output, and invariant before moving to the next transformation.',
+  }))
+  const observableNodes = lesson.visual.map((label, nodeIndex) => ({
+    id: `${lesson.id}-observable-${nodeIndex + 1}`,
+    label,
+    detail: `Make ${label} visible in a printout, plot, assertion, or controlled comparison.`,
+  }))
+  const debugNodes = [
+    { id: `${lesson.id}-debug-build`, label: 'Build small', detail: lesson.lab[0] },
+    { id: `${lesson.id}-debug-predict`, label: 'Predict', detail: lesson.objectives[0] },
+    { id: `${lesson.id}-debug-compare`, label: 'Compare', detail: lesson.lab[1] },
+    { id: `${lesson.id}-debug-inspect`, label: 'Inspect', detail: lesson.debug[0] },
+  ]
+  const connect = (nodes, cycle = false) => [
+    ...nodes.slice(0, -1).map((node, nodeIndex) => ({
+      from: node.id,
+      to: nodes[nodeIndex + 1].id,
+      label: 'feeds',
+    })),
+    ...(cycle ? [{ from: nodes.at(-1).id, to: nodes[0].id, label: 'revise' }] : []),
+  ]
   return {
     id: lesson.id,
     slug: lesson.slug,
@@ -803,6 +836,47 @@ function lessonRecord(lesson, index) {
       guided: `Rebuild the lesson artifact with shape and invariant checks.`,
       transfer: `Change the corpus or one architecture choice and explain the observed difference.`,
       feedback: `Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism.`,
+    },
+    reference: {
+      workshop: {
+        title: lesson.watch[0],
+        url: lesson.watch[1],
+        embedUrl: youtubeEmbedForLesson(lesson),
+        note: lesson.watch[2],
+      },
+      preflight: `Before pressing play, predict how “${lesson.model[0]}” eventually produces “${lesson.model.at(-1)}.” Keep the prediction visible and revise it only after your build produces evidence.`,
+      explanations: lesson.explain.map(([title, body]) => ({ title, body })),
+      diagrams: [
+        {
+          id: `${lesson.id}-mechanism-flow`,
+          title: 'Mechanism, end to end',
+          caption: `Trace the causal path from “${lesson.model[0]}” to “${lesson.model.at(-1)}.” Every arrow names a transformation that should preserve a testable invariant.`,
+          nodes: mechanismNodes,
+          edges: connect(mechanismNodes),
+        },
+        {
+          id: `${lesson.id}-observable-flow`,
+          title: 'What becomes observable',
+          caption: 'A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.',
+          nodes: observableNodes,
+          edges: connect(observableNodes),
+        },
+        {
+          id: `${lesson.id}-debug-loop`,
+          title: 'The build–test–explain loop',
+          caption: 'Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.',
+          nodes: debugNodes,
+          edges: connect(debugNodes, true),
+        },
+      ],
+      code: {
+        language: 'python',
+        title: 'Implementation compass',
+        source: lesson.code,
+      },
+      buildSteps: lesson.lab,
+      failureModes: lesson.debug,
+      citations: lesson.citations.map(([label, url]) => ({ label, url })),
     },
     productionSlice: `production/${String(index + 1).padStart(2, '0')}-${lesson.slug}.md`,
     status: 'authored',

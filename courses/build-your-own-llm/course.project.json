@@ -147,6 +147,218 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Course overview",
+              "url": "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/videoseries?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+              "note": "Skim the ten-video sequence; do not start the GPT-2 capstone yet."
+            },
+            "preflight": "Before pressing play, predict how “text becomes tokens” eventually produces “evaluation decides what survives.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "The finish line is behavior, not parameter count",
+                "body": "A useful first build is small enough to inspect. You should be able to overfit one batch, trace tensor shapes, sample text, and explain why the loss moves. GPT-2-scale reproduction is a later systems exercise, not proof that the fundamentals are understood."
+              },
+              {
+                "title": "Three different things are often called “an LLM”",
+                "body": "A base model predicts continuations from pretraining data. Supervised fine-tuning changes the dataset and behavior. Preference or reinforcement stages further shape responses. This course builds the base-model mechanism first and labels assistant training as a separate extension."
+              },
+              {
+                "title": "Pick a compute lane now",
+                "body": "The CPU lane trains tiny character or byte models. The single-GPU lane scales the same code to a compact Transformer. The cluster lane reproduces GPT-2-style throughput work. The concepts are shared; the batch size, model width, dataset, and runtime are not."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "orientation-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “text becomes tokens” to “evaluation decides what survives.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "orientation-mechanism-1",
+                    "label": "text becomes tokens",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "orientation-mechanism-2",
+                    "label": "a network predicts the next token",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "orientation-mechanism-3",
+                    "label": "loss becomes gradients",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "orientation-mechanism-4",
+                    "label": "an optimizer changes weights",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "orientation-mechanism-5",
+                    "label": "evaluation decides what survives",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "orientation-mechanism-1",
+                    "to": "orientation-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-mechanism-2",
+                    "to": "orientation-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-mechanism-3",
+                    "to": "orientation-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-mechanism-4",
+                    "to": "orientation-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "orientation-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "orientation-observable-1",
+                    "label": "data",
+                    "detail": "Make data visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "orientation-observable-2",
+                    "label": "tokens",
+                    "detail": "Make tokens visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "orientation-observable-3",
+                    "label": "model",
+                    "detail": "Make model visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "orientation-observable-4",
+                    "label": "loss",
+                    "detail": "Make loss visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "orientation-observable-5",
+                    "label": "update",
+                    "detail": "Make update visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "orientation-observable-1",
+                    "to": "orientation-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-observable-2",
+                    "to": "orientation-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-observable-3",
+                    "to": "orientation-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-observable-4",
+                    "to": "orientation-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "orientation-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "orientation-debug-build",
+                    "label": "Build small",
+                    "detail": "Create a repository with data.py, model.py, train.py, sample.py, and tests/."
+                  },
+                  {
+                    "id": "orientation-debug-predict",
+                    "label": "Predict",
+                    "detail": "Distinguish a toy language model, a pretrained base model, and a chat assistant."
+                  },
+                  {
+                    "id": "orientation-debug-compare",
+                    "label": "Compare",
+                    "detail": "Write down your lane: CPU, single GPU, or cluster."
+                  },
+                  {
+                    "id": "orientation-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Starting with GPT-2 optimization before a tiny model can overfit one batch"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "orientation-debug-build",
+                    "to": "orientation-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-debug-predict",
+                    "to": "orientation-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-debug-compare",
+                    "to": "orientation-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "orientation-debug-inspect",
+                    "to": "orientation-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "# One invariant survives every scale\nlogits = model(x)                 # [batch, time, vocab]\nloss = cross_entropy(logits, y)  # one scalar\nloss.backward()                  # gradients for parameters\noptimizer.step()                 # a slightly better model"
+            },
+            "buildSteps": [
+              "Create a repository with data.py, model.py, train.py, sample.py, and tests/.",
+              "Write down your lane: CPU, single GPU, or cluster.",
+              "Set one observable finish line: “generate 200 tokens after training and explain every tensor shape.”",
+              "Record a hard budget for time and cloud spend before any long run."
+            ],
+            "failureModes": [
+              "Starting with GPT-2 optimization before a tiny model can overfit one batch",
+              "Calling a pretrained checkpoint “from scratch”",
+              "Treating chat behavior as an automatic property of next-token pretraining"
+            ],
+            "citations": [
+              {
+                "label": "Karpathy · Neural Networks: Zero to Hero",
+                "url": "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ"
+              },
+              {
+                "label": "build-nanogpt commit-by-commit source",
+                "url": "https://github.com/karpathy/build-nanogpt"
+              },
+              {
+                "label": "nanochat end-to-end system",
+                "url": "https://github.com/karpathy/nanochat"
+              }
+            ]
+          },
           "productionSlice": "production/01-orientation.md",
           "status": "authored"
         }
@@ -261,6 +473,214 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 01",
+              "url": "https://www.youtube.com/watch?v=VMj-3S1tku0",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/VMj-3S1tku0?rel=0&modestbranding=1",
+              "note": "Code along through the Value object and the MLP; pause for the exercises."
+            },
+            "preflight": "Before pressing play, predict how “forward values” eventually produces “parameter update.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "A gradient answers a local counterfactual",
+                "body": "For a scalar output, each parameter gradient measures the first-order change in that output for a tiny change in the parameter. Backpropagation reuses local derivatives so the same question can be answered for every upstream value efficiently."
+              },
+              {
+                "title": "The graph is the memory of the forward pass",
+                "body": "Each Value stores its data, parents, operation, gradient, and a local backward rule. A topological ordering guarantees that a node receives downstream gradient contributions before it sends its own contribution to its parents."
+              },
+              {
+                "title": "Accumulation is not optional",
+                "body": "When one value influences the output along multiple paths, those path contributions add. Assignment silently loses paths; += is the essential behavior. PyTorch follows the same accumulation idea, which is why training loops clear gradients between steps."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "autograd-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “forward values” to “parameter update.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "autograd-mechanism-1",
+                    "label": "forward values",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "autograd-mechanism-2",
+                    "label": "local derivatives",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "autograd-mechanism-3",
+                    "label": "reverse topological order",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "autograd-mechanism-4",
+                    "label": "gradient accumulation",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "autograd-mechanism-5",
+                    "label": "parameter update",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "autograd-mechanism-1",
+                    "to": "autograd-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-mechanism-2",
+                    "to": "autograd-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-mechanism-3",
+                    "to": "autograd-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-mechanism-4",
+                    "to": "autograd-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "autograd-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "autograd-observable-1",
+                    "label": "expression",
+                    "detail": "Make expression visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "autograd-observable-2",
+                    "label": "graph",
+                    "detail": "Make graph visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "autograd-observable-3",
+                    "label": "local rule",
+                    "detail": "Make local rule visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "autograd-observable-4",
+                    "label": "chain rule",
+                    "detail": "Make chain rule visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "autograd-observable-5",
+                    "label": "update",
+                    "detail": "Make update visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "autograd-observable-1",
+                    "to": "autograd-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-observable-2",
+                    "to": "autograd-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-observable-3",
+                    "to": "autograd-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-observable-4",
+                    "to": "autograd-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "autograd-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "autograd-debug-build",
+                    "label": "Build small",
+                    "detail": "Implement +, *, tanh, exp, pow, and a backward() topological traversal."
+                  },
+                  {
+                    "id": "autograd-debug-predict",
+                    "label": "Predict",
+                    "detail": "Represent a computation as a directed acyclic graph."
+                  },
+                  {
+                    "id": "autograd-debug-compare",
+                    "label": "Compare",
+                    "detail": "Check each derivative against a finite-difference estimate."
+                  },
+                  {
+                    "id": "autograd-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Overwriting gradients instead of accumulating"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "autograd-debug-build",
+                    "to": "autograd-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-debug-predict",
+                    "to": "autograd-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-debug-compare",
+                    "to": "autograd-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "autograd-debug-inspect",
+                    "to": "autograd-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "class Value:\n    def __init__(self, data, children=()):\n        self.data, self.grad = data, 0.0\n        self._prev = set(children)\n        self._backward = lambda: None\n\n# for out = a * b\nout._backward = lambda: (\n    setattr(a, \"grad\", a.grad + b.data * out.grad),\n    setattr(b, \"grad\", b.grad + a.data * out.grad),\n)"
+            },
+            "buildSteps": [
+              "Implement +, *, tanh, exp, pow, and a backward() topological traversal.",
+              "Check each derivative against a finite-difference estimate.",
+              "Add Neuron, Layer, and MLP modules with a parameters() method.",
+              "Train a tiny binary classifier and plot loss every step."
+            ],
+            "failureModes": [
+              "Overwriting gradients instead of accumulating",
+              "Updating parameters before every gradient is complete",
+              "Forgetting to zero gradients between optimization steps"
+            ],
+            "citations": [
+              {
+                "label": "micrograd source",
+                "url": "https://github.com/karpathy/micrograd"
+              },
+              {
+                "label": "PyTorch · Automatic differentiation",
+                "url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html"
+              }
+            ]
+          },
           "productionSlice": "production/02-autograd.md",
           "status": "authored"
         },
@@ -367,6 +787,214 @@
             "guided": "Rebuild the lesson artifact with shape and invariant checks.",
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 02",
+              "url": "https://www.youtube.com/watch?v=PaCmpygFfXo",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/PaCmpygFfXo?rel=0&modestbranding=1",
+              "note": "Focus on batching, broadcasting, NLL, and sampling."
+            },
+            "preflight": "Before pressing play, predict how “token pairs” eventually produces “categorical sampling.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Language modeling is conditional prediction",
+                "body": "Given a context, the model returns a distribution over the next token. A bigram uses one previous character; the same train/evaluate/sample loop survives when the context and network become much larger."
+              },
+              {
+                "title": "Counts and a linear neural model meet at the same interface",
+                "body": "The count model normalizes observed transition counts. The neural version indexes a row of weights, interprets it as logits, applies softmax, and optimizes negative log likelihood. Their parameterization differs; their probabilistic contract is the same."
+              },
+              {
+                "title": "Tensor shape is part of the program",
+                "body": "Batch, time, and vocabulary axes carry meaning. Broadcasting is useful only when the aligned dimensions mean what you think they mean. Write shapes beside every intermediate until you can predict them."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "bigrams-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “token pairs” to “categorical sampling.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "bigrams-mechanism-1",
+                    "label": "token pairs",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "bigrams-mechanism-2",
+                    "label": "count or score matrix",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "bigrams-mechanism-3",
+                    "label": "softmax probabilities",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "bigrams-mechanism-4",
+                    "label": "negative log likelihood",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "bigrams-mechanism-5",
+                    "label": "categorical sampling",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "bigrams-mechanism-1",
+                    "to": "bigrams-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-mechanism-2",
+                    "to": "bigrams-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-mechanism-3",
+                    "to": "bigrams-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-mechanism-4",
+                    "to": "bigrams-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "bigrams-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "bigrams-observable-1",
+                    "label": "characters",
+                    "detail": "Make characters visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "bigrams-observable-2",
+                    "label": "pairs",
+                    "detail": "Make pairs visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "bigrams-observable-3",
+                    "label": "matrix row",
+                    "detail": "Make matrix row visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "bigrams-observable-4",
+                    "label": "probabilities",
+                    "detail": "Make probabilities visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "bigrams-observable-5",
+                    "label": "sample",
+                    "detail": "Make sample visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "bigrams-observable-1",
+                    "to": "bigrams-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-observable-2",
+                    "to": "bigrams-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-observable-3",
+                    "to": "bigrams-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-observable-4",
+                    "to": "bigrams-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "bigrams-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "bigrams-debug-build",
+                    "label": "Build small",
+                    "detail": "Train count-based bigram and trigram models on the same split."
+                  },
+                  {
+                    "id": "bigrams-debug-predict",
+                    "label": "Predict",
+                    "detail": "Construct training pairs for next-token prediction."
+                  },
+                  {
+                    "id": "bigrams-debug-compare",
+                    "label": "Compare",
+                    "detail": "Implement row normalization once with loops and once with broadcasting."
+                  },
+                  {
+                    "id": "bigrams-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Normalizing the entire matrix instead of each context row"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "bigrams-debug-build",
+                    "to": "bigrams-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-debug-predict",
+                    "to": "bigrams-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-debug-compare",
+                    "to": "bigrams-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "bigrams-debug-inspect",
+                    "to": "bigrams-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "# xs: current token ids, ys: next token ids\nlogits = W[xs]                    # [N, vocab]\nloss = F.cross_entropy(logits, ys)\n\nfor _ in range(100):\n    loss.backward()\n    W.data += -0.1 * W.grad\n    W.grad = None"
+            },
+            "buildSteps": [
+              "Train count-based bigram and trigram models on the same split.",
+              "Implement row normalization once with loops and once with broadcasting.",
+              "Replace explicit one-hot vectors with direct weight indexing.",
+              "Report train, validation, and test NLL without tuning on the test split."
+            ],
+            "failureModes": [
+              "Normalizing the entire matrix instead of each context row",
+              "Taking log of exact zero probabilities without smoothing",
+              "Using the test set to choose smoothing strength"
+            ],
+            "citations": [
+              {
+                "label": "Zero to Hero notebooks and exercises",
+                "url": "https://github.com/karpathy/nn-zero-to-hero"
+              },
+              {
+                "label": "PyTorch · Tensors",
+                "url": "https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html"
+              }
+            ]
           },
           "productionSlice": "production/03-bigrams-and-tensors.md",
           "status": "authored"
@@ -482,6 +1110,214 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 03",
+              "url": "https://www.youtube.com/watch?v=TCH_1BHY58I",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/TCH_1BHY58I?rel=0&modestbranding=1",
+              "note": "Rebuild the Bengio-style model and run the hyperparameter exercises."
+            },
+            "preflight": "Before pressing play, predict how “token ids” eventually produces “vocabulary logits.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Embeddings make similarity learnable",
+                "body": "A token id has no geometry. An embedding table maps each id to a vector whose coordinates are changed by gradient descent. Tokens useful in similar contexts can acquire nearby representations."
+              },
+              {
+                "title": "Context is a tensor transformation",
+                "body": "For context length three and embedding width C, lookup produces [B, 3, C], flattening produces [B, 3C], and the output layer returns [B, vocab]. Losing track of one axis usually produces a model that runs but means something else."
+              },
+              {
+                "title": "Evaluation is a decision protocol",
+                "body": "Train data fits parameters. Validation data chooses hyperparameters and architecture. Test data estimates the final selected system once. Repeatedly consulting test loss turns it into another validation set."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "mlp-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “token ids” to “vocabulary logits.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "mlp-mechanism-1",
+                    "label": "token ids",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "mlp-mechanism-2",
+                    "label": "embedding vectors",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "mlp-mechanism-3",
+                    "label": "flattened context",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "mlp-mechanism-4",
+                    "label": "tanh hidden state",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "mlp-mechanism-5",
+                    "label": "vocabulary logits",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "mlp-mechanism-1",
+                    "to": "mlp-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-mechanism-2",
+                    "to": "mlp-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-mechanism-3",
+                    "to": "mlp-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-mechanism-4",
+                    "to": "mlp-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "mlp-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "mlp-observable-1",
+                    "label": "ids",
+                    "detail": "Make ids visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "mlp-observable-2",
+                    "label": "embedding table",
+                    "detail": "Make embedding table visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "mlp-observable-3",
+                    "label": "context vector",
+                    "detail": "Make context vector visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "mlp-observable-4",
+                    "label": "hidden layer",
+                    "detail": "Make hidden layer visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "mlp-observable-5",
+                    "label": "logits",
+                    "detail": "Make logits visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "mlp-observable-1",
+                    "to": "mlp-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-observable-2",
+                    "to": "mlp-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-observable-3",
+                    "to": "mlp-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-observable-4",
+                    "to": "mlp-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "mlp-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "mlp-debug-build",
+                    "label": "Build small",
+                    "detail": "Compute every tensor shape on paper before running the notebook."
+                  },
+                  {
+                    "id": "mlp-debug-predict",
+                    "label": "Predict",
+                    "detail": "Explain an embedding lookup as learned row selection."
+                  },
+                  {
+                    "id": "mlp-debug-compare",
+                    "label": "Compare",
+                    "detail": "Overfit one mini-batch, then restore the real data loader."
+                  },
+                  {
+                    "id": "mlp-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "A starting loss far above -log(1 / vocab)"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "mlp-debug-build",
+                    "to": "mlp-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-debug-predict",
+                    "to": "mlp-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-debug-compare",
+                    "to": "mlp-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "mlp-debug-inspect",
+                    "to": "mlp-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "emb = C[X]                       # [B, context, emb]\nh = torch.tanh(emb.view(B, -1) @ W1 + b1)\nlogits = h @ W2 + b2\nloss = F.cross_entropy(logits, Y)"
+            },
+            "buildSteps": [
+              "Compute every tensor shape on paper before running the notebook.",
+              "Overfit one mini-batch, then restore the real data loader.",
+              "Sweep embedding width, hidden width, and learning rate using validation loss.",
+              "Visualize two embedding dimensions and describe one pattern cautiously."
+            ],
+            "failureModes": [
+              "A starting loss far above -log(1 / vocab)",
+              "A training loss that improves while validation degrades",
+              "A reshape that silently mixes batch and context axes"
+            ],
+            "citations": [
+              {
+                "label": "Zero to Hero notebooks and exercises",
+                "url": "https://github.com/karpathy/nn-zero-to-hero"
+              },
+              {
+                "label": "Bengio et al. · A Neural Probabilistic Language Model",
+                "url": "https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf"
+              }
+            ]
+          },
           "productionSlice": "production/04-embeddings-and-mlp.md",
           "status": "authored"
         },
@@ -592,6 +1428,218 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 04",
+              "url": "https://www.youtube.com/watch?v=P6sfmUTpUmc",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/P6sfmUTpUmc?rel=0&modestbranding=1",
+              "note": "Stop at each diagnostic plot and predict the failure before the fix."
+            },
+            "preflight": "Before pressing play, predict how “initial logits” eventually produces “validation curve.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Start with losses you can predict",
+                "body": "Uniform predictions over V classes imply a cross-entropy near log(V). A much larger first loss suggests overconfident random logits. Fixing initialization makes the first optimization steps informative instead of spending them merely shrinking logits."
+              },
+              {
+                "title": "Inspect distributions, not only the scalar loss",
+                "body": "A falling loss can hide dead units, saturated tanh outputs, exploding gradients, or layers that barely update. Plot activations, gradients, parameter-to-gradient scale, and update-to-parameter ratios by layer."
+              },
+              {
+                "title": "Normalization is a tool, not absolution",
+                "body": "BatchNorm stabilizes layer statistics using batch-dependent normalization during training and running statistics at inference. It helps optimization but introduces distinct train/eval behavior; later Transformer blocks commonly rely on LayerNorm-style normalization instead."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "training-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “initial logits” to “validation curve.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "training-mechanism-1",
+                    "label": "initial logits",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "training-mechanism-2",
+                    "label": "activation distribution",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "training-mechanism-3",
+                    "label": "gradient distribution",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "training-mechanism-4",
+                    "label": "update:data ratio",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "training-mechanism-5",
+                    "label": "validation curve",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "training-mechanism-1",
+                    "to": "training-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-mechanism-2",
+                    "to": "training-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-mechanism-3",
+                    "to": "training-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-mechanism-4",
+                    "to": "training-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "training-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "training-observable-1",
+                    "label": "expected loss",
+                    "detail": "Make expected loss visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "training-observable-2",
+                    "label": "activations",
+                    "detail": "Make activations visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "training-observable-3",
+                    "label": "gradients",
+                    "detail": "Make gradients visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "training-observable-4",
+                    "label": "update ratio",
+                    "detail": "Make update ratio visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "training-observable-5",
+                    "label": "validation",
+                    "detail": "Make validation visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "training-observable-1",
+                    "to": "training-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-observable-2",
+                    "to": "training-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-observable-3",
+                    "to": "training-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-observable-4",
+                    "to": "training-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "training-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "training-debug-build",
+                    "label": "Build small",
+                    "detail": "Intentionally initialize all weights to zero; inspect which symmetry prevents full learning."
+                  },
+                  {
+                    "id": "training-debug-predict",
+                    "label": "Predict",
+                    "detail": "Predict the loss of uniform initial predictions."
+                  },
+                  {
+                    "id": "training-debug-compare",
+                    "label": "Compare",
+                    "detail": "Create activation and gradient histograms for every layer."
+                  },
+                  {
+                    "id": "training-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Loss is improving, so assuming every layer is healthy"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "training-debug-build",
+                    "to": "training-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-debug-predict",
+                    "to": "training-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-debug-compare",
+                    "to": "training-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "training-debug-inspect",
+                    "to": "training-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "# A few health checks\nprint('expected init loss', -math.log(1 / vocab_size))\nfor name, p in model.named_parameters():\n    if p.grad is not None:\n        print(name, p.std().item(), p.grad.std().item(),\n              (lr * p.grad.std() / p.std()).log10().item())"
+            },
+            "buildSteps": [
+              "Intentionally initialize all weights to zero; inspect which symmetry prevents full learning.",
+              "Create activation and gradient histograms for every layer.",
+              "Compare naive, Kaiming-scaled, and normalized training starts.",
+              "Fold a trained BatchNorm transform into the preceding linear layer and verify inference output."
+            ],
+            "failureModes": [
+              "Loss is improving, so assuming every layer is healthy",
+              "Mixing training-mode and evaluation-mode BatchNorm behavior",
+              "Changing multiple suspected causes before measuring any one of them"
+            ],
+            "citations": [
+              {
+                "label": "He et al. · Delving Deep into Rectifiers",
+                "url": "https://arxiv.org/abs/1502.01852"
+              },
+              {
+                "label": "Ioffe & Szegedy · Batch Normalization",
+                "url": "https://arxiv.org/abs/1502.03167"
+              },
+              {
+                "label": "Karpathy · A Recipe for Training Neural Networks",
+                "url": "https://karpathy.github.io/2019/04/25/recipe/"
+              }
+            ]
+          },
           "productionSlice": "production/05-training-diagnostics.md",
           "status": "authored"
         },
@@ -698,6 +1746,214 @@
             "guided": "Rebuild the lesson artifact with shape and invariant checks.",
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 05",
+              "url": "https://www.youtube.com/watch?v=q8SA3rM6ckI",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/q8SA3rM6ckI?rel=0&modestbranding=1",
+              "note": "This is an exercise session: derive first, unpause only when blocked."
+            },
+            "preflight": "Before pressing play, predict how “loss seed” eventually produces “scatter-add to embeddings.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Backprop computes products, not giant Jacobians",
+                "body": "For each operation, the upstream gradient is multiplied by the operation’s local Jacobian. Efficient code uses algebra and tensor operations to form that product directly instead of constructing the Jacobian matrix."
+              },
+              {
+                "title": "Broadcasting has a backward rule",
+                "body": "If a value was broadcast across a dimension during the forward pass, its gradient must sum across that dimension on the way back. Shape reconstruction is part of the derivative."
+              },
+              {
+                "title": "Gradient checking turns derivation into engineering",
+                "body": "Compare each manual gradient to the autograd result using a strict tolerance. A mismatch should name the operation and shape. This isolates bugs far better than staring at final loss."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "vector-backprop-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “loss seed” to “scatter-add to embeddings.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "vector-backprop-mechanism-1",
+                    "label": "loss seed",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "vector-backprop-mechanism-2",
+                    "label": "softmax + NLL",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "vector-backprop-mechanism-3",
+                    "label": "linear transpose",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "vector-backprop-mechanism-4",
+                    "label": "elementwise derivative",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "vector-backprop-mechanism-5",
+                    "label": "scatter-add to embeddings",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "vector-backprop-mechanism-1",
+                    "to": "vector-backprop-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-mechanism-2",
+                    "to": "vector-backprop-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-mechanism-3",
+                    "to": "vector-backprop-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-mechanism-4",
+                    "to": "vector-backprop-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "vector-backprop-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "vector-backprop-observable-1",
+                    "label": "upstream grad",
+                    "detail": "Make upstream grad visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "vector-backprop-observable-2",
+                    "label": "local rule",
+                    "detail": "Make local rule visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "vector-backprop-observable-3",
+                    "label": "shape reduction",
+                    "detail": "Make shape reduction visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "vector-backprop-observable-4",
+                    "label": "parameter grad",
+                    "detail": "Make parameter grad visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "vector-backprop-observable-5",
+                    "label": "comparison",
+                    "detail": "Make comparison visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "vector-backprop-observable-1",
+                    "to": "vector-backprop-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-observable-2",
+                    "to": "vector-backprop-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-observable-3",
+                    "to": "vector-backprop-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-observable-4",
+                    "to": "vector-backprop-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "vector-backprop-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "vector-backprop-debug-build",
+                    "label": "Build small",
+                    "detail": "Derive and implement each local backward rule in a separate notebook cell."
+                  },
+                  {
+                    "id": "vector-backprop-debug-predict",
+                    "label": "Predict",
+                    "detail": "Derive a vector-Jacobian product without materializing the full Jacobian."
+                  },
+                  {
+                    "id": "vector-backprop-debug-compare",
+                    "label": "Compare",
+                    "detail": "Write a cmp(name, manual, autograd) helper reporting max absolute difference."
+                  },
+                  {
+                    "id": "vector-backprop-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Returning a gradient with the broadcasted output shape"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "vector-backprop-debug-build",
+                    "to": "vector-backprop-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-debug-predict",
+                    "to": "vector-backprop-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-debug-compare",
+                    "to": "vector-backprop-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "vector-backprop-debug-inspect",
+                    "to": "vector-backprop-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "# Linear layer: out = x @ W + b\ndout = ...\ndx = dout @ W.T\ndW = x.T @ dout\ndb = dout.sum(0)          # undo bias broadcasting\n\n# Verify\nassert torch.allclose(dW, W.grad, atol=1e-7)"
+            },
+            "buildSteps": [
+              "Derive and implement each local backward rule in a separate notebook cell.",
+              "Write a cmp(name, manual, autograd) helper reporting max absolute difference.",
+              "Finish with a fused cross-entropy gradient and compare it to the expanded path.",
+              "Explain why embedding lookup uses scatter-add in the backward direction."
+            ],
+            "failureModes": [
+              "Returning a gradient with the broadcasted output shape",
+              "Forgetting transposes in matrix products",
+              "Checking only that a gradient exists rather than that it matches"
+            ],
+            "citations": [
+              {
+                "label": "Zero to Hero notebooks and exercises",
+                "url": "https://github.com/karpathy/nn-zero-to-hero"
+              },
+              {
+                "label": "PyTorch · Automatic differentiation",
+                "url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html"
+              }
+            ]
           },
           "productionSlice": "production/06-vectorized-backprop.md",
           "status": "authored"
@@ -813,6 +2069,214 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 06",
+              "url": "https://www.youtube.com/watch?v=t3YJ5hKiMQ0",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/t3YJ5hKiMQ0?rel=0&modestbranding=1",
+              "note": "Track the context and channel dimensions through every layer."
+            },
+            "preflight": "Before pressing play, predict how “token window” eventually produces “wide-context prediction.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Depth can aggregate context progressively",
+                "body": "Instead of flattening the entire context at once, group adjacent positions, transform them, then group again. Each level summarizes a larger receptive field while preserving a structured path for local interactions."
+              },
+              {
+                "title": "Shape discipline becomes architecture discipline",
+                "body": "A [B,T,C] tensor can become [B,T/n,Cn] when n consecutive positions are flattened. The operation is simple; consistently preserving batch, time, and channel meanings across layers is the real work."
+              },
+              {
+                "title": "The WaveNet connection is conceptual",
+                "body": "The lecture’s tree-like hierarchy resembles the receptive-field growth of causal dilated convolution. The paper’s convolutional implementation is more efficient and includes additional architectural details; do not claim the educational model is a full reproduction."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "context-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “token window” to “wide-context prediction.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "context-mechanism-1",
+                    "label": "token window",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "context-mechanism-2",
+                    "label": "pairwise grouping",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "context-mechanism-3",
+                    "label": "local features",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "context-mechanism-4",
+                    "label": "deeper grouping",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "context-mechanism-5",
+                    "label": "wide-context prediction",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "context-mechanism-1",
+                    "to": "context-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-mechanism-2",
+                    "to": "context-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-mechanism-3",
+                    "to": "context-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-mechanism-4",
+                    "to": "context-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "context-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "context-observable-1",
+                    "label": "8 tokens",
+                    "detail": "Make 8 tokens visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "context-observable-2",
+                    "label": "4 pairs",
+                    "detail": "Make 4 pairs visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "context-observable-3",
+                    "label": "2 groups",
+                    "detail": "Make 2 groups visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "context-observable-4",
+                    "label": "1 context",
+                    "detail": "Make 1 context visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "context-observable-5",
+                    "label": "prediction",
+                    "detail": "Make prediction visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "context-observable-1",
+                    "to": "context-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-observable-2",
+                    "to": "context-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-observable-3",
+                    "to": "context-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-observable-4",
+                    "to": "context-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "context-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "context-debug-build",
+                    "label": "Build small",
+                    "detail": "Draw the receptive field of one output after each grouping layer."
+                  },
+                  {
+                    "id": "context-debug-predict",
+                    "label": "Predict",
+                    "detail": "Compute receptive field growth across hierarchical layers."
+                  },
+                  {
+                    "id": "context-debug-compare",
+                    "label": "Compare",
+                    "detail": "Print shapes after every module in the network."
+                  },
+                  {
+                    "id": "context-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Treating a reshape as harmless when it changes which positions are adjacent"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "context-debug-build",
+                    "to": "context-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-debug-predict",
+                    "to": "context-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-debug-compare",
+                    "to": "context-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "context-debug-inspect",
+                    "to": "context-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "class FlattenConsecutive:\n    def __init__(self, n): self.n = n\n    def __call__(self, x):\n        B, T, C = x.shape\n        x = x.view(B, T // self.n, C * self.n)\n        return x.squeeze(1) if x.shape[1] == 1 else x"
+            },
+            "buildSteps": [
+              "Draw the receptive field of one output after each grouping layer.",
+              "Print shapes after every module in the network.",
+              "Compare parameter count and validation loss against the flat-context MLP.",
+              "Read the WaveNet abstract and name two differences from your educational model."
+            ],
+            "failureModes": [
+              "Treating a reshape as harmless when it changes which positions are adjacent",
+              "Claiming architectural equivalence from a shared receptive-field idea",
+              "Removing shape prints before the model is stable"
+            ],
+            "citations": [
+              {
+                "label": "Zero to Hero notebooks and exercises",
+                "url": "https://github.com/karpathy/nn-zero-to-hero"
+              },
+              {
+                "label": "van den Oord et al. · WaveNet",
+                "url": "https://arxiv.org/abs/1609.03499"
+              }
+            ]
+          },
           "productionSlice": "production/07-hierarchical-context.md",
           "status": "authored"
         }
@@ -927,6 +2391,214 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 07",
+              "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/kCc8FmEb1nY?rel=0&modestbranding=1",
+              "note": "Work through the matrix-multiply progression before copying the final Head class."
+            },
+            "preflight": "Before pressing play, predict how “token states” eventually produces “weighted values.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Attention is a communication mechanism",
+                "body": "Each token emits a query describing what it seeks, a key describing what it offers, and a value carrying the information to aggregate. Query-key similarity creates data-dependent weights over allowed source positions."
+              },
+              {
+                "title": "Causality is enforced before softmax",
+                "body": "Future positions receive negative infinity in the affinity matrix, which turns into zero probability after softmax. The mask constrains information flow; it is not a post-processing filter on the output."
+              },
+              {
+                "title": "A Transformer block has two kinds of work",
+                "body": "Multi-head attention communicates across positions. The feed-forward network computes independently at each position. Residual connections preserve an update path, and normalization manages scale. Stacking blocks alternates communication and computation."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "attention-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “token states” to “weighted values.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "attention-mechanism-1",
+                    "label": "token states",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "attention-mechanism-2",
+                    "label": "queries + keys",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "attention-mechanism-3",
+                    "label": "masked affinities",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "attention-mechanism-4",
+                    "label": "softmax weights",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "attention-mechanism-5",
+                    "label": "weighted values",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "attention-mechanism-1",
+                    "to": "attention-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-mechanism-2",
+                    "to": "attention-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-mechanism-3",
+                    "to": "attention-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-mechanism-4",
+                    "to": "attention-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "attention-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "attention-observable-1",
+                    "label": "token state",
+                    "detail": "Make token state visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "attention-observable-2",
+                    "label": "query × keys",
+                    "detail": "Make query × keys visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "attention-observable-3",
+                    "label": "causal mask",
+                    "detail": "Make causal mask visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "attention-observable-4",
+                    "label": "softmax",
+                    "detail": "Make softmax visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "attention-observable-5",
+                    "label": "value mixture",
+                    "detail": "Make value mixture visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "attention-observable-1",
+                    "to": "attention-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-observable-2",
+                    "to": "attention-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-observable-3",
+                    "to": "attention-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-observable-4",
+                    "to": "attention-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "attention-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "attention-debug-build",
+                    "label": "Build small",
+                    "detail": "Implement the progression: uniform average → learned weights → masked self-attention."
+                  },
+                  {
+                    "id": "attention-debug-predict",
+                    "label": "Predict",
+                    "detail": "Derive causal attention as content-dependent weighted aggregation."
+                  },
+                  {
+                    "id": "attention-debug-compare",
+                    "label": "Compare",
+                    "detail": "Assert that changing a future token cannot change an earlier output."
+                  },
+                  {
+                    "id": "attention-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Masking after softmax"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "attention-debug-build",
+                    "to": "attention-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-debug-predict",
+                    "to": "attention-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-debug-compare",
+                    "to": "attention-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "attention-debug-inspect",
+                    "to": "attention-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "q, k, v = x @ Wq, x @ Wk, x @ Wv       # [B,T,H]\nwei = q @ k.transpose(-2, -1) * H**-0.5   # [B,T,T]\nwei = wei.masked_fill(causal_mask == 0, float('-inf'))\nwei = F.softmax(wei, dim=-1)\nout = wei @ v                              # [B,T,H]"
+            },
+            "buildSteps": [
+              "Implement the progression: uniform average → learned weights → masked self-attention.",
+              "Assert that changing a future token cannot change an earlier output.",
+              "Combine heads in parallel and verify the final channel dimension.",
+              "Train on a tiny corpus and compare bigram, single-head, and multi-block validation loss."
+            ],
+            "failureModes": [
+              "Masking after softmax",
+              "Scaling by the model width instead of head width",
+              "Allowing tokens to communicate across the batch dimension"
+            ],
+            "citations": [
+              {
+                "label": "Karpathy · Let’s build GPT",
+                "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY"
+              },
+              {
+                "label": "Vaswani et al. · Attention Is All You Need",
+                "url": "https://arxiv.org/abs/1706.03762"
+              }
+            ]
+          },
           "productionSlice": "production/08-attention-and-transformers.md",
           "status": "authored"
         },
@@ -1032,6 +2704,214 @@
             "guided": "Rebuild the lesson artifact with shape and invariant checks.",
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
+          },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 09",
+              "url": "https://www.youtube.com/watch?v=zduSFxRajkE",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/zduSFxRajkE?rel=0&modestbranding=1",
+              "note": "Implement each exercise before consulting minBPE."
+            },
+            "preflight": "Before pressing play, predict how “Unicode text” eventually produces “token ids.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Tokenization is not a neural layer",
+                "body": "The tokenizer has its own corpus, training algorithm, vocabulary, and serialization. The Transformer consumes integer ids; it does not learn the byte-pair merge table through backpropagation."
+              },
+              {
+                "title": "BPE repeatedly compresses frequent adjacent pairs",
+                "body": "Begin with byte ids. Count adjacent pairs, merge the most frequent pair into a new id, and repeat until the target vocabulary size. Encoding must replay learned merges by rank, not retrain them on each input."
+              },
+              {
+                "title": "Round-trip correctness is the first invariant",
+                "body": "For ordinary text, decode(encode(text)) should reproduce the input bytes. Special tokens require an explicit policy because interpreting a literal string as a control token can change behavior."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "tokenizer-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “Unicode text” to “token ids.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "tokenizer-mechanism-1",
+                    "label": "Unicode text",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "tokenizer-mechanism-2",
+                    "label": "UTF-8 bytes",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "tokenizer-mechanism-3",
+                    "label": "pair counts",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "tokenizer-mechanism-4",
+                    "label": "ranked merges",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "tokenizer-mechanism-5",
+                    "label": "token ids",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "tokenizer-mechanism-1",
+                    "to": "tokenizer-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-mechanism-2",
+                    "to": "tokenizer-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-mechanism-3",
+                    "to": "tokenizer-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-mechanism-4",
+                    "to": "tokenizer-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "tokenizer-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "tokenizer-observable-1",
+                    "label": "text",
+                    "detail": "Make text visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "tokenizer-observable-2",
+                    "label": "UTF-8 bytes",
+                    "detail": "Make UTF-8 bytes visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "tokenizer-observable-3",
+                    "label": "pair counts",
+                    "detail": "Make pair counts visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "tokenizer-observable-4",
+                    "label": "ranked merges",
+                    "detail": "Make ranked merges visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "tokenizer-observable-5",
+                    "label": "ids",
+                    "detail": "Make ids visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "tokenizer-observable-1",
+                    "to": "tokenizer-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-observable-2",
+                    "to": "tokenizer-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-observable-3",
+                    "to": "tokenizer-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-observable-4",
+                    "to": "tokenizer-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "tokenizer-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "tokenizer-debug-build",
+                    "label": "Build small",
+                    "detail": "Implement get_stats and merge without reading the solution."
+                  },
+                  {
+                    "id": "tokenizer-debug-predict",
+                    "label": "Predict",
+                    "detail": "Explain the boundary between tokenizer training and model training."
+                  },
+                  {
+                    "id": "tokenizer-debug-compare",
+                    "label": "Compare",
+                    "detail": "Train a 512-token vocabulary on a small multilingual corpus."
+                  },
+                  {
+                    "id": "tokenizer-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Counting overlapping pairs inconsistently between training and encoding"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "tokenizer-debug-build",
+                    "to": "tokenizer-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-debug-predict",
+                    "to": "tokenizer-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-debug-compare",
+                    "to": "tokenizer-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "tokenizer-debug-inspect",
+                    "to": "tokenizer-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "ids = list(text.encode(\"utf-8\"))\nfor new_id in range(256, vocab_size):\n    pair = max(get_stats(ids), key=get_stats(ids).get)\n    ids = merge(ids, pair, new_id)\n    merges[pair] = new_id\n\nassert decode(encode(text)) == text"
+            },
+            "buildSteps": [
+              "Implement get_stats and merge without reading the solution.",
+              "Train a 512-token vocabulary on a small multilingual corpus.",
+              "Measure compression ratio and inspect the first twenty learned merges.",
+              "Add round-trip tests for emoji, combining marks, whitespace, and control-like text."
+            ],
+            "failureModes": [
+              "Counting overlapping pairs inconsistently between training and encoding",
+              "Applying merges in arbitrary dictionary order instead of learned rank",
+              "Letting special-token strings pass without an explicit allowed/disallowed policy"
+            ],
+            "citations": [
+              {
+                "label": "Karpathy · Let’s build the GPT Tokenizer",
+                "url": "https://www.youtube.com/watch?v=zduSFxRajkE"
+              },
+              {
+                "label": "minBPE source and exercises",
+                "url": "https://github.com/karpathy/minbpe"
+              }
+            ]
           },
           "productionSlice": "production/09-tokenizer.md",
           "status": "authored"
@@ -1150,6 +3030,219 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 10",
+              "url": "https://www.youtube.com/watch?v=l8pRSuU81PU",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/l8pRSuU81PU?rel=0&modestbranding=1",
+              "note": "Use the commit history as a lab manual; stop after each verified stage."
+            },
+            "preflight": "Before pressing play, predict how “data shards” eventually produces “validate + checkpoint.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "Compatibility is a powerful correctness test",
+                "body": "Match the reference configuration and parameter layout, load a released checkpoint, and compare logits. This isolates architecture mistakes before expensive training begins."
+              },
+              {
+                "title": "Make it correct, then make it fast",
+                "body": "Overfit one batch first. Add mixed precision, compilation, fused attention, vocabulary-friendly dimensions, gradient accumulation, and distributed execution one at a time while checking that loss behavior remains plausible."
+              },
+              {
+                "title": "A training run is an experiment with recovery",
+                "body": "Pin the code, data fingerprint, tokenizer, configuration, random seed, hardware, and library versions. Save optimizer and scheduler state with the model so interruption does not silently change the run."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "gpt2-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “data shards” to “validate + checkpoint.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "gpt2-mechanism-1",
+                    "label": "data shards",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "gpt2-mechanism-2",
+                    "label": "B×T batches",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "gpt2-mechanism-3",
+                    "label": "forward + loss",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "gpt2-mechanism-4",
+                    "label": "backward + accumulate",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "gpt2-mechanism-5",
+                    "label": "validate + checkpoint",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "gpt2-mechanism-1",
+                    "to": "gpt2-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-mechanism-2",
+                    "to": "gpt2-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-mechanism-3",
+                    "to": "gpt2-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-mechanism-4",
+                    "to": "gpt2-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "gpt2-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "gpt2-observable-1",
+                    "label": "shards",
+                    "detail": "Make shards visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "gpt2-observable-2",
+                    "label": "micro-batches",
+                    "detail": "Make micro-batches visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "gpt2-observable-3",
+                    "label": "gradients",
+                    "detail": "Make gradients visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "gpt2-observable-4",
+                    "label": "optimizer",
+                    "detail": "Make optimizer visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "gpt2-observable-5",
+                    "label": "checkpoint",
+                    "detail": "Make checkpoint visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "gpt2-observable-1",
+                    "to": "gpt2-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-observable-2",
+                    "to": "gpt2-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-observable-3",
+                    "to": "gpt2-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-observable-4",
+                    "to": "gpt2-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "gpt2-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "gpt2-debug-build",
+                    "label": "Build small",
+                    "detail": "Walk the build-nanogpt commits in order and record one invariant per commit."
+                  },
+                  {
+                    "id": "gpt2-debug-predict",
+                    "label": "Predict",
+                    "detail": "Implement a GPT-2-compatible module and load reference weights."
+                  },
+                  {
+                    "id": "gpt2-debug-compare",
+                    "label": "Compare",
+                    "detail": "Load GPT-2 weights and compare a small slice of logits."
+                  },
+                  {
+                    "id": "gpt2-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Changing model code and performance code in the same step"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "gpt2-debug-build",
+                    "to": "gpt2-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-debug-predict",
+                    "to": "gpt2-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-debug-compare",
+                    "to": "gpt2-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "gpt2-debug-inspect",
+                    "to": "gpt2-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "for step in range(max_steps):\n    optimizer.zero_grad(set_to_none=True)\n    for micro in range(grad_accum_steps):\n        with torch.autocast(device_type=device_type, dtype=torch.bfloat16):\n            _, loss = model(x, y)\n            loss = loss / grad_accum_steps\n        loss.backward()\n    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)\n    optimizer.step(); scheduler.step()"
+            },
+            "buildSteps": [
+              "Walk the build-nanogpt commits in order and record one invariant per commit.",
+              "Load GPT-2 weights and compare a small slice of logits.",
+              "Overfit one batch before enabling any performance feature.",
+              "Benchmark each optimization and reject changes that alter correctness checks.",
+              "Run a budgeted tiny reproduction before considering 124M parameters."
+            ],
+            "failureModes": [
+              "Changing model code and performance code in the same step",
+              "Comparing losses across different tokenizers or data distributions as if equivalent",
+              "Saving only model weights and losing optimizer/scheduler state"
+            ],
+            "citations": [
+              {
+                "label": "Karpathy · Let’s reproduce GPT-2 (124M)",
+                "url": "https://www.youtube.com/watch?v=l8pRSuU81PU"
+              },
+              {
+                "label": "build-nanogpt commit-by-commit source",
+                "url": "https://github.com/karpathy/build-nanogpt"
+              },
+              {
+                "label": "nanoGPT",
+                "url": "https://github.com/karpathy/nanoGPT"
+              }
+            ]
+          },
           "productionSlice": "production/10-gpt2-reproduction.md",
           "status": "authored"
         },
@@ -1264,6 +3357,223 @@
             "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
             "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
           },
+          "reference": {
+            "workshop": {
+              "title": "Zero to Hero 08",
+              "url": "https://www.youtube.com/watch?v=bZQun8Y4L2A",
+              "embedUrl": "https://www.youtube-nocookie.com/embed/bZQun8Y4L2A?rel=0&modestbranding=1",
+              "note": "Use this after the base-model capstone to map pretraining to assistant stages."
+            },
+            "preflight": "Before pressing play, predict how “validation loss” eventually produces “chat interface.” Keep the prediction visible and revise it only after your build produces evidence.",
+            "explanations": [
+              {
+                "title": "One metric cannot certify the whole system",
+                "body": "Validation loss measures the model on held-out data from a defined distribution. Task evaluations probe selected capabilities. Human review catches qualitative failure modes. Report the dataset, tokenizer, prompt format, decoding settings, and uncertainty around every result."
+              },
+              {
+                "title": "Sampling is a policy over fixed logits",
+                "body": "Temperature rescales logits before softmax; top-k truncates candidates. They change diversity and error rate at inference, but they do not improve the trained weights. Keep decoding settings fixed when comparing checkpoints."
+              },
+              {
+                "title": "Chat is a later data curriculum",
+                "body": "A pretrained model continues documents. Supervised fine-tuning trains on instruction/response or conversation-formatted sequences. Preference-based stages can further shape behavior. The nanochat path is an optional full-stack continuation after the base model is understood."
+              }
+            ],
+            "diagrams": [
+              {
+                "id": "evaluation-mechanism-flow",
+                "title": "Mechanism, end to end",
+                "caption": "Trace the causal path from “validation loss” to “chat interface.” Every arrow names a transformation that should preserve a testable invariant.",
+                "nodes": [
+                  {
+                    "id": "evaluation-mechanism-1",
+                    "label": "validation loss",
+                    "detail": "Start with an input whose meaning and shape you can state explicitly."
+                  },
+                  {
+                    "id": "evaluation-mechanism-2",
+                    "label": "task evaluation",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "evaluation-mechanism-3",
+                    "label": "sampling policy",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "evaluation-mechanism-4",
+                    "label": "SFT data",
+                    "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+                  },
+                  {
+                    "id": "evaluation-mechanism-5",
+                    "label": "chat interface",
+                    "detail": "This is the observable result you test before increasing scale."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "evaluation-mechanism-1",
+                    "to": "evaluation-mechanism-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-mechanism-2",
+                    "to": "evaluation-mechanism-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-mechanism-3",
+                    "to": "evaluation-mechanism-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-mechanism-4",
+                    "to": "evaluation-mechanism-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "evaluation-observable-flow",
+                "title": "What becomes observable",
+                "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+                "nodes": [
+                  {
+                    "id": "evaluation-observable-1",
+                    "label": "checkpoint",
+                    "detail": "Make checkpoint visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "evaluation-observable-2",
+                    "label": "validation",
+                    "detail": "Make validation visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "evaluation-observable-3",
+                    "label": "sampling",
+                    "detail": "Make sampling visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "evaluation-observable-4",
+                    "label": "SFT",
+                    "detail": "Make SFT visible in a printout, plot, assertion, or controlled comparison."
+                  },
+                  {
+                    "id": "evaluation-observable-5",
+                    "label": "chat",
+                    "detail": "Make chat visible in a printout, plot, assertion, or controlled comparison."
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "evaluation-observable-1",
+                    "to": "evaluation-observable-2",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-observable-2",
+                    "to": "evaluation-observable-3",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-observable-3",
+                    "to": "evaluation-observable-4",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-observable-4",
+                    "to": "evaluation-observable-5",
+                    "label": "feeds"
+                  }
+                ]
+              },
+              {
+                "id": "evaluation-debug-loop",
+                "title": "The build–test–explain loop",
+                "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+                "nodes": [
+                  {
+                    "id": "evaluation-debug-build",
+                    "label": "Build small",
+                    "detail": "Freeze a validation split and decoding configuration before comparing checkpoints."
+                  },
+                  {
+                    "id": "evaluation-debug-predict",
+                    "label": "Predict",
+                    "detail": "Choose metrics that match base-model and assistant-stage claims."
+                  },
+                  {
+                    "id": "evaluation-debug-compare",
+                    "label": "Compare",
+                    "detail": "Create a one-page model card with data, budget, metrics, known limits, and sample settings."
+                  },
+                  {
+                    "id": "evaluation-debug-inspect",
+                    "label": "Inspect",
+                    "detail": "Cherry-picking the best sample from many without disclosure"
+                  }
+                ],
+                "edges": [
+                  {
+                    "from": "evaluation-debug-build",
+                    "to": "evaluation-debug-predict",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-debug-predict",
+                    "to": "evaluation-debug-compare",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-debug-compare",
+                    "to": "evaluation-debug-inspect",
+                    "label": "feeds"
+                  },
+                  {
+                    "from": "evaluation-debug-inspect",
+                    "to": "evaluation-debug-build",
+                    "label": "revise"
+                  }
+                ]
+              }
+            ],
+            "code": {
+              "language": "python",
+              "title": "Implementation compass",
+              "source": "@torch.no_grad()\ndef generate(model, idx, max_new, temperature=0.8, top_k=40):\n    for _ in range(max_new):\n        logits, _ = model(idx[:, -model.block_size:])\n        logits = logits[:, -1, :] / temperature\n        v, _ = torch.topk(logits, min(top_k, logits.size(-1)))\n        logits[logits < v[:, [-1]]] = -float(\"inf\")\n        idx = torch.cat((idx, torch.multinomial(logits.softmax(-1), 1)), 1)\n    return idx"
+            },
+            "buildSteps": [
+              "Freeze a validation split and decoding configuration before comparing checkpoints.",
+              "Create a one-page model card with data, budget, metrics, known limits, and sample settings.",
+              "Run a temperature × top-k grid and annotate diversity versus coherence.",
+              "Optional: format a tiny instruction dataset and continue training with a lower learning rate.",
+              "Stretch: use nanochat or CS336 only after every prior build gate passes."
+            ],
+            "failureModes": [
+              "Cherry-picking the best sample from many without disclosure",
+              "Reporting benchmark scores without the exact evaluation harness",
+              "Calling supervised fine-tuning “training from scratch”"
+            ],
+            "citations": [
+              {
+                "label": "Karpathy · State of GPT",
+                "url": "https://www.youtube.com/watch?v=bZQun8Y4L2A"
+              },
+              {
+                "label": "nanoGPT",
+                "url": "https://github.com/karpathy/nanoGPT"
+              },
+              {
+                "label": "nanochat end-to-end system",
+                "url": "https://github.com/karpathy/nanochat"
+              },
+              {
+                "label": "Stanford CS336 · Language Modeling from Scratch",
+                "url": "https://stanford-cs336.github.io/spring2025/"
+              }
+            ]
+          },
           "productionSlice": "production/11-evaluation-and-chat.md",
           "status": "authored"
         }
@@ -1271,7 +3581,7 @@
     }
   ],
   "generation": {
-    "createdAt": "2026-07-26T21:57:30.535Z",
+    "createdAt": "2026-07-26T22:39:30.844Z",
     "sourceFingerprint": "4f2f545b752bd1bb6c756cc3bb8ca615ca9328f430db51403fc4a43812cdcd9d",
     "privatePreviewOnly": true
   }

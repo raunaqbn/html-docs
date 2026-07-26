@@ -102,6 +102,214 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Zero to Hero 05",
+      "url": "https://www.youtube.com/watch?v=q8SA3rM6ckI",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/q8SA3rM6ckI?rel=0&modestbranding=1",
+      "note": "This is an exercise session: derive first, unpause only when blocked."
+    },
+    "preflight": "Before pressing play, predict how “loss seed” eventually produces “scatter-add to embeddings.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "Backprop computes products, not giant Jacobians",
+        "body": "For each operation, the upstream gradient is multiplied by the operation’s local Jacobian. Efficient code uses algebra and tensor operations to form that product directly instead of constructing the Jacobian matrix."
+      },
+      {
+        "title": "Broadcasting has a backward rule",
+        "body": "If a value was broadcast across a dimension during the forward pass, its gradient must sum across that dimension on the way back. Shape reconstruction is part of the derivative."
+      },
+      {
+        "title": "Gradient checking turns derivation into engineering",
+        "body": "Compare each manual gradient to the autograd result using a strict tolerance. A mismatch should name the operation and shape. This isolates bugs far better than staring at final loss."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "vector-backprop-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “loss seed” to “scatter-add to embeddings.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "vector-backprop-mechanism-1",
+            "label": "loss seed",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "vector-backprop-mechanism-2",
+            "label": "softmax + NLL",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "vector-backprop-mechanism-3",
+            "label": "linear transpose",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "vector-backprop-mechanism-4",
+            "label": "elementwise derivative",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "vector-backprop-mechanism-5",
+            "label": "scatter-add to embeddings",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "vector-backprop-mechanism-1",
+            "to": "vector-backprop-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-mechanism-2",
+            "to": "vector-backprop-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-mechanism-3",
+            "to": "vector-backprop-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-mechanism-4",
+            "to": "vector-backprop-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "vector-backprop-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "vector-backprop-observable-1",
+            "label": "upstream grad",
+            "detail": "Make upstream grad visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "vector-backprop-observable-2",
+            "label": "local rule",
+            "detail": "Make local rule visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "vector-backprop-observable-3",
+            "label": "shape reduction",
+            "detail": "Make shape reduction visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "vector-backprop-observable-4",
+            "label": "parameter grad",
+            "detail": "Make parameter grad visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "vector-backprop-observable-5",
+            "label": "comparison",
+            "detail": "Make comparison visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "vector-backprop-observable-1",
+            "to": "vector-backprop-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-observable-2",
+            "to": "vector-backprop-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-observable-3",
+            "to": "vector-backprop-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-observable-4",
+            "to": "vector-backprop-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "vector-backprop-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "vector-backprop-debug-build",
+            "label": "Build small",
+            "detail": "Derive and implement each local backward rule in a separate notebook cell."
+          },
+          {
+            "id": "vector-backprop-debug-predict",
+            "label": "Predict",
+            "detail": "Derive a vector-Jacobian product without materializing the full Jacobian."
+          },
+          {
+            "id": "vector-backprop-debug-compare",
+            "label": "Compare",
+            "detail": "Write a cmp(name, manual, autograd) helper reporting max absolute difference."
+          },
+          {
+            "id": "vector-backprop-debug-inspect",
+            "label": "Inspect",
+            "detail": "Returning a gradient with the broadcasted output shape"
+          }
+        ],
+        "edges": [
+          {
+            "from": "vector-backprop-debug-build",
+            "to": "vector-backprop-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-debug-predict",
+            "to": "vector-backprop-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-debug-compare",
+            "to": "vector-backprop-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "vector-backprop-debug-inspect",
+            "to": "vector-backprop-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "# Linear layer: out = x @ W + b\ndout = ...\ndx = dout @ W.T\ndW = x.T @ dout\ndb = dout.sum(0)          # undo bias broadcasting\n\n# Verify\nassert torch.allclose(dW, W.grad, atol=1e-7)"
+    },
+    "buildSteps": [
+      "Derive and implement each local backward rule in a separate notebook cell.",
+      "Write a cmp(name, manual, autograd) helper reporting max absolute difference.",
+      "Finish with a fused cross-entropy gradient and compare it to the expanded path.",
+      "Explain why embedding lookup uses scatter-add in the backward direction."
+    ],
+    "failureModes": [
+      "Returning a gradient with the broadcasted output shape",
+      "Forgetting transposes in matrix products",
+      "Checking only that a gradient exists rather than that it matches"
+    ],
+    "citations": [
+      {
+        "label": "Zero to Hero notebooks and exercises",
+        "url": "https://github.com/karpathy/nn-zero-to-hero"
+      },
+      {
+        "label": "PyTorch · Automatic differentiation",
+        "url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html"
+      }
+    ]
+  },
   "productionSlice": "production/06-vectorized-backprop.md",
   "status": "authored"
 }

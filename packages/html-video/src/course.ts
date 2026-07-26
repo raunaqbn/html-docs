@@ -60,6 +60,48 @@ export const masteryObjectiveSchema = z.object({
   initialState: z.enum(['unseen', 'introduced', 'practiced', 'demonstrated', 'needs-review']).default('unseen'),
 })
 
+export const courseReferenceDiagramSchema = z.object({
+  id: safeId,
+  title: z.string().min(1),
+  caption: z.string().min(1),
+  nodes: z.array(z.object({
+    id: safeId,
+    label: z.string().min(1).max(80),
+    detail: z.string().min(1).max(240).optional(),
+  })).min(2).max(7),
+  edges: z.array(z.object({
+    from: safeId,
+    to: safeId,
+    label: z.string().min(1).max(60).optional(),
+  })).min(1).max(10),
+})
+
+export const courseLessonReferenceSchema = z.object({
+  workshop: z.object({
+    title: z.string().min(1),
+    url: z.string().url(),
+    embedUrl: z.string().url(),
+    note: z.string().min(1),
+  }).optional(),
+  preflight: z.string().min(1),
+  explanations: z.array(z.object({
+    title: z.string().min(1),
+    body: z.string().min(1),
+  })).min(2).max(6),
+  diagrams: z.array(courseReferenceDiagramSchema).min(2).max(4),
+  code: z.object({
+    language: z.string().min(1).max(32),
+    title: z.string().min(1),
+    source: z.string().min(1),
+  }),
+  buildSteps: z.array(z.string().min(1)).min(2).max(8),
+  failureModes: z.array(z.string().min(1)).min(1).max(6),
+  citations: z.array(z.object({
+    label: z.string().min(1),
+    url: z.string().url(),
+  })).min(1),
+})
+
 export const courseLessonSchema = z.object({
   id: safeId,
   slug: z.string().min(1).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -82,6 +124,7 @@ export const courseLessonSchema = z.object({
     transfer: z.string().min(1),
     feedback: z.string().min(1),
   }).optional(),
+  reference: courseLessonReferenceSchema.optional(),
   productionSlice: z.string().min(1).optional(),
   status: z.enum(['planned', 'authored', 'built', 'stale', 'conflicted']).default('planned'),
 })

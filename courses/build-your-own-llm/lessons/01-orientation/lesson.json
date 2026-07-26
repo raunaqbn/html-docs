@@ -98,6 +98,218 @@
     "transfer": "Change the corpus or one architecture choice and explain the observed difference.",
     "feedback": "Compare the learner’s explanation, build output, and failure diagnosis with the cited mechanism."
   },
+  "reference": {
+    "workshop": {
+      "title": "Course overview",
+      "url": "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+      "embedUrl": "https://www.youtube-nocookie.com/embed/videoseries?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+      "note": "Skim the ten-video sequence; do not start the GPT-2 capstone yet."
+    },
+    "preflight": "Before pressing play, predict how “text becomes tokens” eventually produces “evaluation decides what survives.” Keep the prediction visible and revise it only after your build produces evidence.",
+    "explanations": [
+      {
+        "title": "The finish line is behavior, not parameter count",
+        "body": "A useful first build is small enough to inspect. You should be able to overfit one batch, trace tensor shapes, sample text, and explain why the loss moves. GPT-2-scale reproduction is a later systems exercise, not proof that the fundamentals are understood."
+      },
+      {
+        "title": "Three different things are often called “an LLM”",
+        "body": "A base model predicts continuations from pretraining data. Supervised fine-tuning changes the dataset and behavior. Preference or reinforcement stages further shape responses. This course builds the base-model mechanism first and labels assistant training as a separate extension."
+      },
+      {
+        "title": "Pick a compute lane now",
+        "body": "The CPU lane trains tiny character or byte models. The single-GPU lane scales the same code to a compact Transformer. The cluster lane reproduces GPT-2-style throughput work. The concepts are shared; the batch size, model width, dataset, and runtime are not."
+      }
+    ],
+    "diagrams": [
+      {
+        "id": "orientation-mechanism-flow",
+        "title": "Mechanism, end to end",
+        "caption": "Trace the causal path from “text becomes tokens” to “evaluation decides what survives.” Every arrow names a transformation that should preserve a testable invariant.",
+        "nodes": [
+          {
+            "id": "orientation-mechanism-1",
+            "label": "text becomes tokens",
+            "detail": "Start with an input whose meaning and shape you can state explicitly."
+          },
+          {
+            "id": "orientation-mechanism-2",
+            "label": "a network predicts the next token",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "orientation-mechanism-3",
+            "label": "loss becomes gradients",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "orientation-mechanism-4",
+            "label": "an optimizer changes weights",
+            "detail": "Inspect this stage’s input, output, and invariant before moving to the next transformation."
+          },
+          {
+            "id": "orientation-mechanism-5",
+            "label": "evaluation decides what survives",
+            "detail": "This is the observable result you test before increasing scale."
+          }
+        ],
+        "edges": [
+          {
+            "from": "orientation-mechanism-1",
+            "to": "orientation-mechanism-2",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-mechanism-2",
+            "to": "orientation-mechanism-3",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-mechanism-3",
+            "to": "orientation-mechanism-4",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-mechanism-4",
+            "to": "orientation-mechanism-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "orientation-observable-flow",
+        "title": "What becomes observable",
+        "caption": "A model is debuggable when each conceptual stage leaves a signal you can inspect instead of hiding behind the final loss.",
+        "nodes": [
+          {
+            "id": "orientation-observable-1",
+            "label": "data",
+            "detail": "Make data visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "orientation-observable-2",
+            "label": "tokens",
+            "detail": "Make tokens visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "orientation-observable-3",
+            "label": "model",
+            "detail": "Make model visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "orientation-observable-4",
+            "label": "loss",
+            "detail": "Make loss visible in a printout, plot, assertion, or controlled comparison."
+          },
+          {
+            "id": "orientation-observable-5",
+            "label": "update",
+            "detail": "Make update visible in a printout, plot, assertion, or controlled comparison."
+          }
+        ],
+        "edges": [
+          {
+            "from": "orientation-observable-1",
+            "to": "orientation-observable-2",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-observable-2",
+            "to": "orientation-observable-3",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-observable-3",
+            "to": "orientation-observable-4",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-observable-4",
+            "to": "orientation-observable-5",
+            "label": "feeds"
+          }
+        ]
+      },
+      {
+        "id": "orientation-debug-loop",
+        "title": "The build–test–explain loop",
+        "caption": "Work at the smallest scale, compare against a trusted reference, and return to the first broken invariant.",
+        "nodes": [
+          {
+            "id": "orientation-debug-build",
+            "label": "Build small",
+            "detail": "Create a repository with data.py, model.py, train.py, sample.py, and tests/."
+          },
+          {
+            "id": "orientation-debug-predict",
+            "label": "Predict",
+            "detail": "Distinguish a toy language model, a pretrained base model, and a chat assistant."
+          },
+          {
+            "id": "orientation-debug-compare",
+            "label": "Compare",
+            "detail": "Write down your lane: CPU, single GPU, or cluster."
+          },
+          {
+            "id": "orientation-debug-inspect",
+            "label": "Inspect",
+            "detail": "Starting with GPT-2 optimization before a tiny model can overfit one batch"
+          }
+        ],
+        "edges": [
+          {
+            "from": "orientation-debug-build",
+            "to": "orientation-debug-predict",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-debug-predict",
+            "to": "orientation-debug-compare",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-debug-compare",
+            "to": "orientation-debug-inspect",
+            "label": "feeds"
+          },
+          {
+            "from": "orientation-debug-inspect",
+            "to": "orientation-debug-build",
+            "label": "revise"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "language": "python",
+      "title": "Implementation compass",
+      "source": "# One invariant survives every scale\nlogits = model(x)                 # [batch, time, vocab]\nloss = cross_entropy(logits, y)  # one scalar\nloss.backward()                  # gradients for parameters\noptimizer.step()                 # a slightly better model"
+    },
+    "buildSteps": [
+      "Create a repository with data.py, model.py, train.py, sample.py, and tests/.",
+      "Write down your lane: CPU, single GPU, or cluster.",
+      "Set one observable finish line: “generate 200 tokens after training and explain every tensor shape.”",
+      "Record a hard budget for time and cloud spend before any long run."
+    ],
+    "failureModes": [
+      "Starting with GPT-2 optimization before a tiny model can overfit one batch",
+      "Calling a pretrained checkpoint “from scratch”",
+      "Treating chat behavior as an automatic property of next-token pretraining"
+    ],
+    "citations": [
+      {
+        "label": "Karpathy · Neural Networks: Zero to Hero",
+        "url": "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ"
+      },
+      {
+        "label": "build-nanogpt commit-by-commit source",
+        "url": "https://github.com/karpathy/build-nanogpt"
+      },
+      {
+        "label": "nanochat end-to-end system",
+        "url": "https://github.com/karpathy/nanochat"
+      }
+    ]
+  },
   "productionSlice": "production/01-orientation.md",
   "status": "authored"
 }
