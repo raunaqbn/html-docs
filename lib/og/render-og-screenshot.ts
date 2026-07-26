@@ -16,6 +16,9 @@ import { launchBrowser } from '@/lib/chromium'
 
 const OG_WIDTH = 1200
 const OG_HEIGHT = 630
+const DEVICE_SCALE_FACTOR = 2
+const VIEWPORT_WIDTH = OG_WIDTH / DEVICE_SCALE_FACTOR
+const VIEWPORT_HEIGHT = OG_HEIGHT / DEVICE_SCALE_FACTOR
 
 /**
  * Render a document's HTML to a 1200×630 OG screenshot.
@@ -34,9 +37,9 @@ export async function renderOgScreenshot(html: string): Promise<Buffer> {
     // Use 2x device scale for crisp text on retina displays, rendering
     // at 600×315 CSS pixels → 1200×630 image pixels.
     await page.setViewport({
-      width: 600,
-      height: 315,
-      deviceScaleFactor: 2,
+      width: VIEWPORT_WIDTH,
+      height: VIEWPORT_HEIGHT,
+      deviceScaleFactor: DEVICE_SCALE_FACTOR,
     })
 
     // Wrap the document HTML with OG-specific overrides:
@@ -59,7 +62,11 @@ export async function renderOgScreenshot(html: string): Promise<Buffer> {
 
     const screenshot = await page.screenshot({
       type: 'png',
-      clip: { x: 0, y: 0, width: OG_WIDTH, height: OG_HEIGHT },
+      // Screenshot dimensions are expressed in CSS pixels before the device
+      // scale is applied. Capturing a 1200×630 clip here would therefore
+      // produce a 2400×1260 PNG with the document stranded in its top-left
+      // quarter. The viewport itself already rasterizes to exactly 1200×630.
+      captureBeyondViewport: false,
     })
 
     return Buffer.from(screenshot)
