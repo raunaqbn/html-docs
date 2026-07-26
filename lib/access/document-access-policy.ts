@@ -41,10 +41,19 @@ export function resolveDirectDocumentAccess(
 
   const canView =
     collaboratorCanView || publicLink || unlistedLink || tokenMatches
+  // Ownerless API-created docs historically treat their per-document token
+  // as the edit capability. Realtime/Yjs authorization must mirror the v1
+  // agent API and page editor or those documents become read-only only on the
+  // collaboration transport.
+  const ownerlessTokenEdit = document.ownerId === null && tokenMatches
   const tokenScopedGuestEdit =
-    !viewer.userId && tokenMatches && document.shareCanEdit === true
+    !viewer.userId &&
+    tokenMatches &&
+    (document.shareCanEdit === true || ownerlessTokenEdit)
   const authenticatedLinkEdit =
-    Boolean(viewer.userId) && canView && document.shareCanEdit === true
+    Boolean(viewer.userId) &&
+    canView &&
+    (document.shareCanEdit === true || ownerlessTokenEdit)
 
   return {
     canView,

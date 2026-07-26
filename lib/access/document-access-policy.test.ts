@@ -78,3 +78,17 @@ test('share_can_edit false keeps exact-token access read-only', () => {
     { canView: true, canEdit: false, tokenMatches: true },
   )
 })
+
+test('ownerless agent docs keep their token-based editing capability', () => {
+  assert.deepEqual(
+    resolveDirectDocumentAccess(
+      {
+        ...privateDocument,
+        ownerId: null,
+        visibility: 'unlisted',
+      },
+      { shareCredential: 'secret-token' },
+    ),
+    { canView: true, canEdit: true, tokenMatches: true },
+  )
+})

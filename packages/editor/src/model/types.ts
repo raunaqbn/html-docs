@@ -24,6 +24,16 @@ export interface Document {
   // newly-created blank documents may opt into the structured ProseMirror
   // engine. Optional until scripts/sql/structured_documents.sql is deployed.
   editor_engine?: 'regions' | 'structured'
+  // Additive collaboration protocol for region documents. `yjs` changes how
+  // eligible region text synchronizes; it does not replace html_content,
+  // the Shadow DOM/iframe renderer, region keys, or comment anchors.
+  region_sync_engine?: 'legacy' | 'yjs'
+  // Exact source artifact captured when HTML is imported or agent-published.
+  // The rendered/editable shell remains in html_content.
+  source_html_sha256?: string | null
+  source_artifact_html?: string | null
+  // Monotonic precondition for safe whole-document agent replacement.
+  content_revision?: number
   // Hosted-page publishing. Set when the user "Publish"-es the doc;
   // the doc is served at /site/<published_slug>. Both nullable in the
   // DB; published_at is the source-of-truth (null = unpublished).

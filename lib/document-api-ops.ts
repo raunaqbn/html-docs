@@ -19,6 +19,11 @@ import { preRenderMermaidForHtml } from '@/lib/mermaid-prerender'
 import { bustDocumentCache } from '@/lib/actions/documents'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 import { generateShareCode } from '@/lib/share-url'
+import {
+  hashSourceHtml,
+  initializeRegionYjsDocument,
+  persistRegionContentThroughYjs,
+} from '@/lib/region-yjs'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -171,21 +176,59 @@ export async function snapshotDocumentVersion(
  * Reruns the Tailwind precompile + region parser on `rawHtml`, overwrites the
  * shell, then deletes and re-inserts every `editable_regions` row.
  *
- * NOTE: a full replace re-derives every `region_key`, so any comments anchored
- * to the old keys become orphaned — the same trade-off as `redetectRegions`.
- * That is acceptable for API-created docs (the API caller owns the content).
+ * Existing `data-editable-region` and `data-hd-block-id` values are retained,
+ * so agent round-trips can preserve comment anchors. Callers should use the
+ * conditional revision contract to avoid overwriting a human review edit.
  */
+export class DocumentRevisionConflictError extends Error {
+  constructor(
+    public readonly expectedRevision: number,
+    public readonly currentRevision?: number,
+  ) {
+    super('Document changed since it was read. Fetch the latest revision and retry.')
+    this.name = 'DocumentRevisionConflictError'
+  }
+}
+
+export interface ReplaceDocumentContentOptions {
+  expectedRevision?: number
+}
+
+export interface ReplaceDocumentContentResult {
+  revision: number | null
+  regionSyncEngine: 'legacy' | 'yjs'
+}
+
+function isMissingDatabaseCapability(
+  error: { code?: string; message?: string } | null,
+  capability: string,
+): boolean {
+  if (!error) return false
+  return (
+    error.code === 'PGRST202' ||
+    error.code === 'PGRST204' ||
+    new RegExp(capability, 'i').test(error.message || '') &&
+      /schema cache|could not find|does not exist|column/i.test(
+        error.message || '',
+      )
+  )
+}
+
 export async function replaceDocumentContent(
   admin: AdminClient,
   documentId: string,
   rawHtml: string,
   title?: string,
-): Promise<void> {
+  options: ReplaceDocumentContentOptions = {},
+): Promise<ReplaceDocumentContentResult> {
   const mermaidRendered = await preRenderMermaidForHtml(rawHtml)
   const preparedHtml = await precompileTailwindForHtml(mermaidRendered)
   // Trust existing content's inline scripts — the doc already lives in our DB
   // and the API caller is token-authorized (same posture as redetectRegions).
-  let { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+  let { shellHtml, regions } = parseHtml(preparedHtml, {
+    allowInlineScripts: true,
+    recollectExistingRegions: true,
+  })
 
   // If the replacement HTML is a script-generated SPA, snapshot it so the new
   // content is editable and preserve the original in source_html. If it's
@@ -196,61 +239,164 @@ export async function replaceDocumentContent(
     const snapshot = await snapshotSpaHtml(preparedHtml)
     if (snapshot) {
       sourceHtml = preparedHtml
-      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      const reParsed = parseHtml(snapshot, {
+        allowInlineScripts: false,
+        recollectExistingRegions: true,
+      })
       shellHtml = reParsed.shellHtml
       regions = reParsed.regions
     }
   }
 
-  const update: {
-    html_content: string
-    updated_at: string
-    title?: string
-    source_html?: string | null
-  } = {
-    html_content: shellHtml,
-    updated_at: new Date().toISOString(),
-    source_html: sourceHtml,
-  }
-  if (typeof title === 'string' && title.trim()) {
-    update.title = title.trim()
-  }
-
-  let { error: updateError } = await admin
+  const { data: current, error: currentError } = await admin
     .from('documents')
-    .update(update)
+    .select('content_revision')
     .eq('id', documentId)
-  // Degrade gracefully if the source_html migration hasn't been applied yet:
-  // retry without the column rather than failing the whole update.
-  if (updateError && /source_html|PGRST204/i.test(String((updateError as { message?: string })?.message || ''))) {
-    console.warn(
-      '[document-api-ops] documents.source_html missing — updating without it. ' +
-        'Run scripts/sql/documents_source_html.sql.',
+    .maybeSingle()
+
+  const revisionUnavailable = isMissingDatabaseCapability(
+    currentError,
+    'content_revision',
+  )
+  if (currentError && !revisionUnavailable) throw currentError
+  if (!revisionUnavailable && !current) {
+    throw new Error('Document not found.')
+  }
+
+  const currentRevision = Number(current?.content_revision)
+  const expectedRevision =
+    options.expectedRevision ??
+    (Number.isSafeInteger(currentRevision) ? currentRevision : undefined)
+
+  if (options.expectedRevision !== undefined && revisionUnavailable) {
+    throw new Error(
+      'Conditional document replacement requires the region Yjs collaboration migration.',
     )
-    delete update.source_html
-    ;({ error: updateError } = await admin
+  }
+
+  let usedAtomicReplace = false
+  let revision: number | null = null
+  if (expectedRevision !== undefined) {
+    const { data: replacedRevision, error: replaceError } = await admin.rpc(
+      'replace_region_document',
+      {
+        p_document_id: documentId,
+        p_expected_revision: expectedRevision,
+        p_new_html: shellHtml,
+        p_regions: regions,
+        p_title: typeof title === 'string' ? title.trim() || null : null,
+        p_source_artifact_html: rawHtml,
+        p_source_html_sha256: hashSourceHtml(rawHtml),
+        p_spa_source_html: sourceHtml,
+      },
+    )
+    if (!replaceError) {
+      if (replacedRevision === null) {
+        const { data: latest } = await admin
+          .from('documents')
+          .select('content_revision')
+          .eq('id', documentId)
+          .maybeSingle()
+        throw new DocumentRevisionConflictError(
+          expectedRevision,
+          Number(latest?.content_revision) || undefined,
+        )
+      }
+      usedAtomicReplace = true
+      revision = Number(replacedRevision)
+    } else if (
+      !isMissingDatabaseCapability(replaceError, 'replace_region_document')
+    ) {
+      throw replaceError
+    } else if (options.expectedRevision !== undefined) {
+      throw new Error(
+        'Conditional document replacement is unavailable until the region Yjs collaboration migration is applied.',
+      )
+    }
+  }
+
+  // Rollout fallback for environments where the additive migration has not
+  // landed yet. Existing editing remains available, but conditional writes
+  // above fail closed rather than pretending to be concurrency-safe.
+  if (!usedAtomicReplace) {
+    const update: Record<string, unknown> = {
+      html_content: shellHtml,
+      updated_at: new Date().toISOString(),
+      source_html: sourceHtml,
+      source_artifact_html: rawHtml,
+      source_html_sha256: hashSourceHtml(rawHtml),
+      region_sync_engine: 'legacy',
+    }
+    if (typeof title === 'string' && title.trim()) update.title = title.trim()
+
+    const optionalColumns = [
+      'source_artifact_html',
+      'source_html_sha256',
+      'region_sync_engine',
+      'source_html',
+    ]
+    for (let attempt = 0; ; attempt += 1) {
+      const { error } = await admin
+        .from('documents')
+        .update(update)
+        .eq('id', documentId)
+      if (!error) break
+      const message = error.message || ''
+      const missing = optionalColumns.find(
+        (column) =>
+          column in update &&
+          new RegExp(`\\b${column}\\b`, 'i').test(message),
+      )
+      if (!missing || attempt >= optionalColumns.length) throw error
+      delete update[missing]
+    }
+
+    const { error: deleteError } = await admin
+      .from('editable_regions')
+      .delete()
+      .eq('document_id', documentId)
+    if (deleteError) throw deleteError
+
+    const regionInserts = Object.entries(regions).map(
+      ([regionKey, content]) => ({
+        document_id: documentId,
+        region_key: regionKey,
+        content,
+      }),
+    )
+    if (regionInserts.length > 0) {
+      await insertRegionsBatched(admin, regionInserts)
+    }
+  }
+
+  let regionSyncEngine: 'legacy' | 'yjs' = 'legacy'
+  if (!sourceHtml) {
+    try {
+      const generation = await initializeRegionYjsDocument({
+        admin,
+        documentId,
+        regions,
+      })
+      if (generation) regionSyncEngine = 'yjs'
+    } catch (error) {
+      console.error(
+        '[region-yjs] replacement initialization failed; keeping legacy sync:',
+        error,
+      )
+    }
+  }
+
+  if (!revisionUnavailable) {
+    const { data: latest } = await admin
       .from('documents')
-      .update(update)
-      .eq('id', documentId))
+      .select('content_revision')
+      .eq('id', documentId)
+      .maybeSingle()
+    const value = Number(latest?.content_revision)
+    revision = Number.isSafeInteger(value) ? value : null
   }
-  if (updateError) throw updateError
-
-  const { error: deleteError } = await admin
-    .from('editable_regions')
-    .delete()
-    .eq('document_id', documentId)
-  if (deleteError) throw deleteError
-
-  const regionInserts = Object.entries(regions).map(([regionKey, content]) => ({
-    document_id: documentId,
-    region_key: regionKey,
-    content,
-  }))
-  if (regionInserts.length > 0) {
-    await insertRegionsBatched(admin, regionInserts)
-  }
-
   await bustDocumentCache(documentId)
+  return { revision, regionSyncEngine }
 }
 
 export type UpdateRegionResult =
@@ -259,10 +405,9 @@ export type UpdateRegionResult =
 
 /**
  * Replace the content of a SINGLE editable region, addressed by its
- * `region_key`. Unlike `replaceDocumentContent` (a full re-parse that
- * re-derives every key and orphans comments), this leaves the shell HTML
- * and every other region — and their anchored comments — untouched. It is
- * the precise, anchor-preserving edit path for API callers.
+ * `region_key`. This leaves the shell HTML and every other region — and their
+ * anchored comments — untouched. It is the precise, anchor-preserving edit
+ * path for API callers.
  *
  * Returns `{ ok: false, reason: 'not_found' }` if no region with that key
  * exists on the doc — the caller should surface a 404 rather than letting
@@ -284,15 +429,24 @@ export async function updateRegionContentAdmin(
   if (lookupError) throw lookupError
   if (!existing) return { ok: false, reason: 'not_found' }
 
-  const { error: updateError } = await admin
-    .from('editable_regions')
-    .update({
-      content: stripCommentHighlights(content),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('document_id', documentId)
-    .eq('region_key', regionKey)
-  if (updateError) throw updateError
+  const cleanContent = stripCommentHighlights(content)
+  const yjsPersistence = await persistRegionContentThroughYjs({
+    admin,
+    documentId,
+    regionKey,
+    content: cleanContent,
+  })
+  if (yjsPersistence === 'legacy') {
+    const { error: updateError } = await admin
+      .from('editable_regions')
+      .update({
+        content: cleanContent,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+    if (updateError) throw updateError
+  }
 
   await admin
     .from('documents')
@@ -312,6 +466,8 @@ export interface CreateDocumentFromApiResult {
   shareCode: string
   ownerId: string | null
   visibility: string
+  contentRevision: number | null
+  regionSyncEngine: 'legacy' | 'yjs'
 }
 
 /**
@@ -345,7 +501,10 @@ export async function createDocumentFromApi(
   // include JS for dashboards, interactive sites, charts, etc. The legacy path
   // stripped scripts because importDocument() defaults to no source — that was
   // a bug for the API use case.
-  let { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+  let { shellHtml, regions } = parseHtml(preparedHtml, {
+    allowInlineScripts: true,
+    recollectExistingRegions: true,
+  })
 
   // The API is the highest-volume source of script-generated docs (agents
   // building dashboards / interactive sites). When one renders to ~zero
@@ -356,7 +515,10 @@ export async function createDocumentFromApi(
     const snapshot = await snapshotSpaHtml(preparedHtml)
     if (snapshot) {
       sourceHtml = preparedHtml
-      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      const reParsed = parseHtml(snapshot, {
+        allowInlineScripts: false,
+        recollectExistingRegions: true,
+      })
       shellHtml = reParsed.shellHtml
       regions = reParsed.regions
     }
@@ -366,9 +528,21 @@ export async function createDocumentFromApi(
   const shareToken = randomUUID().slice(0, 8)
   const shareCode = generateShareCode()
 
-  const { data: document, error: docError } = await admin
-    .from('documents')
-    .insert({
+  const {
+    data: document,
+    error: docError,
+    droppedColumns,
+  } = await insertRowWithFallback<{
+    id: string
+    owner_id: string | null
+    title: string
+    visibility: string
+    share_token: string
+    share_code: string
+  }>(
+    admin,
+    'documents',
+    {
       owner_id: userId,
       title: title || 'Untitled Document',
       html_content: shellHtml,
@@ -377,16 +551,23 @@ export async function createDocumentFromApi(
       source: 'api',
       share_token: shareToken,
       share_code: shareCode,
-      // Only reference the column when a snapshot occurred, so non-SPA docs
-      // never depend on the (possibly lagging) migration.
-      ...(sourceHtml ? { source_html: sourceHtml } : {}),
-    })
-    .select('id, owner_id, title, visibility, share_token, share_code')
-    .single()
+      source_html: sourceHtml,
+      source_artifact_html: rawHtml,
+      source_html_sha256: hashSourceHtml(rawHtml),
+    },
+    ['source_html', 'source_artifact_html', 'source_html_sha256'],
+    'id, owner_id, title, visibility, share_token, share_code',
+  )
 
   if (docError || !document) {
     console.error('[document-api-ops] createDocumentFromApi insert error:', docError)
     throw docError ?? new Error('Failed to create document.')
+  }
+  if (droppedColumns.length > 0) {
+    console.warn(
+      `[document-api-ops] documents is missing column(s): ${droppedColumns.join(', ')} — ` +
+        'agent publishing remains on the legacy preservation path until migrations are applied.',
+    )
   }
 
   // Insert editable regions
@@ -396,8 +577,40 @@ export async function createDocumentFromApi(
     content,
   }))
   if (regionInserts.length > 0) {
-    await insertRegionsBatched(admin, regionInserts)
+    try {
+      await insertRegionsBatched(admin, regionInserts)
+    } catch (error) {
+      await admin.from('documents').delete().eq('id', document.id)
+      throw error
+    }
   }
+
+  let regionSyncEngine: 'legacy' | 'yjs' = 'legacy'
+  if (!sourceHtml) {
+    try {
+      const generation = await initializeRegionYjsDocument({
+        admin,
+        documentId: document.id,
+        regions,
+      })
+      if (generation) regionSyncEngine = 'yjs'
+    } catch (error) {
+      console.error(
+        '[region-yjs] agent document initialization failed; keeping legacy sync:',
+        error,
+      )
+    }
+  }
+
+  const { data: revisionRow } = await admin
+    .from('documents')
+    .select('content_revision')
+    .eq('id', document.id)
+    .maybeSingle()
+  const revisionValue = Number(revisionRow?.content_revision)
+  const contentRevision = Number.isSafeInteger(revisionValue)
+    ? revisionValue
+    : null
 
   console.log(
     `[document-api-ops] createDocumentFromApi → doc ${document.id}, ` +
@@ -412,5 +625,7 @@ export async function createDocumentFromApi(
     shareCode: document.share_code,
     ownerId: document.owner_id,
     visibility: document.visibility,
+    contentRevision,
+    regionSyncEngine,
   }
 }

@@ -20,6 +20,7 @@ import {
   updateRegionContentAdmin,
 } from '@/lib/document-api-ops'
 import { bustDocumentCache } from '@/lib/actions/documents'
+import { reconcileRegionYjsOrDowngrade } from '@/lib/region-yjs'
 import {
   describeDocumentBlocks,
   inferBlockType,
@@ -72,7 +73,17 @@ export async function applyBlockMutationAdmin(
   const result = applyStructuralOp(document.html_content, op)
   if (!result.ok) return result
 
-  await persistBlockMutationEffects(admin, documentId, result)
+  await persistBlockMutationEffects(
+    admin,
+    documentId,
+    document.html_content,
+    result,
+  )
+  await reconcileRegionYjsOrDowngrade(
+    admin,
+    documentId,
+    'agent block mutation',
+  )
   await bustDocumentCache(documentId)
   return result
 }
@@ -80,9 +91,40 @@ export async function applyBlockMutationAdmin(
 async function persistBlockMutationEffects(
   admin: AdminClient,
   documentId: string,
+  expectedHtml: string,
   effects: MutationEffects,
 ): Promise<void> {
   const now = new Date().toISOString()
+
+  const { data: applied, error: rpcError } = await admin.rpc(
+    'apply_region_mutation',
+    {
+      p_document_id: documentId,
+      p_expected_html: expectedHtml,
+      p_new_html: effects.newHtml,
+      p_update_regions: effects.updateRegions,
+      p_insert_regions: effects.insertRegions,
+      p_delete_region_keys: effects.deleteRegionKeys,
+    },
+  )
+  if (!rpcError) {
+    if (applied !== true) {
+      throw new Error(
+        'Document changed in another session. Fetch the latest blocks and retry.',
+      )
+    }
+    return
+  }
+  const rpcUnavailable =
+    rpcError.code === 'PGRST202' ||
+    /apply_region_mutation/i.test(rpcError.message || '') &&
+      /schema cache|could not find|does not exist/i.test(
+        rpcError.message || '',
+      )
+  if (!rpcUnavailable) throw rpcError
+  console.warn(
+    '[block-api-ops] atomic mutation RPC unavailable; using compatibility writes',
+  )
 
   for (const [regionKey, content] of Object.entries(effects.updateRegions)) {
     const { error } = await admin

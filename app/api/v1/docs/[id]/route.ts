@@ -4,6 +4,7 @@ import {
   replaceDocumentContent,
   snapshotDocumentVersion,
   fetchAllRegionsAdmin,
+  DocumentRevisionConflictError,
 } from '@/lib/document-api-ops'
 import { guardDocRequest, jsonError } from '../../_helpers'
 import { apiActor } from '../../_auth'
@@ -22,11 +23,24 @@ import { getShareBaseUrl } from '@/lib/share-url'
  * header / `?token=`). For a human-owned doc, a token write additionally
  * requires the owner to have enabled link editing.
  *
- * A `PUT` re-derives every region key, so comments anchored to the old
- * content are orphaned — prefer `PATCH /api/v1/docs/:id/regions/:key` for
- * targeted edits. The pre-update state is always snapshotted to version
- * history, so a `PUT` is restorable.
+ * Stable `data-editable-region` / `data-hd-block-id` values preserve comment
+ * anchors across a whole replace. Prefer targeted region/block PATCH calls
+ * and send the GET response's ETag in If-Match for conflict-safe replacement.
  */
+
+function etagForRevision(revision: number): string {
+  return `"${revision}"`
+}
+
+function parseIfMatch(value: string | null): number | null | 'invalid' {
+  if (value === null) return null
+  const match = value.trim().match(/^(?:W\/)?["']?(\d+)["']?$/i)
+  if (!match) return 'invalid'
+  const revision = Number(match[1])
+  return Number.isSafeInteger(revision) && revision > 0
+    ? revision
+    : 'invalid'
+}
 
 export async function GET(
   req: NextRequest,
@@ -40,22 +54,33 @@ export async function GET(
 
     const { data: full } = await admin
       .from('documents')
-      .select('html_content, updated_at')
+      .select(
+        'html_content, updated_at, content_revision, region_sync_engine',
+      )
       .eq('id', id)
       .maybeSingle()
     if (!full) return jsonError(404, 'Document not found.')
 
     const regions = await fetchAllRegionsAdmin(admin, id)
 
-    return NextResponse.json({
-      id,
-      title: document.title,
-      visibility: document.visibility,
-      share_can_edit: Boolean(document.share_can_edit),
-      html_content: full.html_content,
-      regions,
-      updated_at: full.updated_at,
-    })
+    const revision = Number(full.content_revision)
+    return NextResponse.json(
+      {
+        id,
+        title: document.title,
+        visibility: document.visibility,
+        share_can_edit: Boolean(document.share_can_edit),
+        html_content: full.html_content,
+        regions,
+        updated_at: full.updated_at,
+        revision: Number.isSafeInteger(revision) ? revision : null,
+        region_sync_engine:
+          full.region_sync_engine === 'yjs' ? 'yjs' : 'legacy',
+      },
+      Number.isSafeInteger(revision)
+        ? { headers: { ETag: etagForRevision(revision) } }
+        : undefined,
+    )
   } catch (error) {
     console.error('[v1/docs/:id] read failed:', error)
     return jsonError(500, 'Failed to read document.')
@@ -72,6 +97,22 @@ export async function PUT(
     if ('error' in guard) return guard.error
     const { admin, document } = guard.ctx
 
+    const ifMatch = parseIfMatch(req.headers.get('if-match'))
+    if (ifMatch === 'invalid') {
+      return jsonError(400, 'If-Match must contain the numeric ETag from GET.')
+    }
+    const { data: revisionRow, error: revisionError } = await admin
+      .from('documents')
+      .select('content_revision')
+      .eq('id', id)
+      .maybeSingle()
+    if (revisionError) throw revisionError
+    const currentRevision = Number(revisionRow?.content_revision)
+    if (!Number.isSafeInteger(currentRevision)) {
+      throw new Error('Document revision is unavailable.')
+    }
+    const expectedRevision = ifMatch ?? currentRevision
+
     const payload = await parseDocPayload(req)
     if (!payload.ok) return jsonError(payload.status, payload.error)
 
@@ -80,7 +121,13 @@ export async function PUT(
     // inside the helper and does not block the update.
     await snapshotDocumentVersion(admin, id, apiActor(guard.ctx))
 
-    await replaceDocumentContent(admin, id, payload.html, payload.title)
+    const replaced = await replaceDocumentContent(
+      admin,
+      id,
+      payload.html,
+      payload.title,
+      { expectedRevision },
+    )
 
     // Apply artifact metadata if provided via headers or JSON body
     const { artifactMeta } = payload
@@ -104,19 +151,47 @@ export async function PUT(
     let siteUrl: string | undefined
     if (pubInfo?.published_slug && pubInfo?.published_at) {
       revalidatePath(`/site/${pubInfo.published_slug}`)
-      const base = getShareBaseUrl(req)
+      const base = getShareBaseUrl()
       siteUrl = `${base}/site/${pubInfo.published_slug}`
     }
 
     const url = buildDocUrl(req, id, document.share_code, document.share_token)
-    const body: Record<string, unknown> = { id, url }
+    const body: Record<string, unknown> = {
+      id,
+      url,
+      revision: replaced.revision,
+      region_sync_engine: replaced.regionSyncEngine,
+    }
     if (siteUrl) {
       body.siteUrl = siteUrl
       body.slug = pubInfo!.published_slug
     }
-    return NextResponse.json(body, { status: 200 })
+    return NextResponse.json(body, {
+      status: 200,
+      headers:
+        replaced.revision !== null
+          ? { ETag: etagForRevision(replaced.revision) }
+          : undefined,
+    })
   } catch (error) {
     console.error('[v1/docs/:id] update failed:', error)
+    if (error instanceof DocumentRevisionConflictError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: 'revision_conflict',
+          expected_revision: error.expectedRevision,
+          current_revision: error.currentRevision ?? null,
+        },
+        {
+          status: 412,
+          headers:
+            error.currentRevision !== undefined
+              ? { ETag: etagForRevision(error.currentRevision) }
+              : undefined,
+        },
+      )
+    }
     const message = error instanceof Error ? error.message : 'Failed to update document.'
     return jsonError(500, message)
   }

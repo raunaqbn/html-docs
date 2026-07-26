@@ -10,6 +10,7 @@ export interface DocumentRealtimeAccess {
   canView: boolean
   canEdit: boolean
   editorEngine: 'regions' | 'structured' | null
+  regionSyncEngine: 'legacy' | 'yjs' | null
 }
 
 /**
@@ -31,13 +32,19 @@ export async function resolveDocumentRealtimeAccess(
   const { data: document } = await admin
     .from('documents')
     .select(
-      'id, owner_id, parent_document_id, visibility, share_token, share_code, share_can_edit, folder_id, workspace_id, editor_engine',
+      'id, owner_id, parent_document_id, visibility, share_token, share_code, share_can_edit, folder_id, workspace_id, editor_engine, region_sync_engine',
     )
     .eq('id', documentId)
     .maybeSingle()
 
   if (!document) {
-    return { exists: false, canView: false, canEdit: false, editorEngine: null }
+    return {
+      exists: false,
+      canView: false,
+      canEdit: false,
+      editorEngine: null,
+      regionSyncEngine: null,
+    }
   }
 
   const rootId = document.parent_document_id || document.id
@@ -47,7 +54,7 @@ export async function resolveDocumentRealtimeAccess(
       : await admin
           .from('documents')
           .select(
-            'id, owner_id, parent_document_id, visibility, share_token, share_code, share_can_edit, folder_id, workspace_id, editor_engine',
+            'id, owner_id, parent_document_id, visibility, share_token, share_code, share_can_edit, folder_id, workspace_id, editor_engine, region_sync_engine',
           )
           .eq('id', rootId)
           .maybeSingle()
@@ -157,5 +164,7 @@ export async function resolveDocumentRealtimeAccess(
     canEdit,
     editorEngine:
       document.editor_engine === 'structured' ? 'structured' : 'regions',
+    regionSyncEngine:
+      document.region_sync_engine === 'yjs' ? 'yjs' : 'legacy',
   }
 }

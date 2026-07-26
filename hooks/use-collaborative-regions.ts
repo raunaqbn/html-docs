@@ -3,6 +3,7 @@
 import { COLLAB_BACKEND } from "@/lib/collab-backend"
 import { useLiveblocksRegions } from "@/hooks/use-liveblocks-regions"
 import { useSupabaseRegions } from "@/hooks/use-supabase-regions"
+import { useRegionYjsRegions } from "@/hooks/use-region-yjs-regions"
 
 export interface UseCollaborativeRegionsProps {
   documentId: string
@@ -10,6 +11,8 @@ export interface UseCollaborativeRegionsProps {
   shellHtml: string
   onRemoteChange: (regionKey: string, content: string) => void
   onRemoteStructureChange: () => void
+  regionSyncEngine?: "legacy" | "yjs"
+  saveRegion: (regionKey: string, content: string) => Promise<void>
 }
 
 /**
@@ -24,5 +27,34 @@ export interface UseCollaborativeRegionsProps {
  * 'liveblocks', in which case DocumentViewer mounts the Room. In Supabase
  * mode the Liveblocks hook is never called, so no Room is needed.
  */
+function useSupabaseOrYjsRegions(props: UseCollaborativeRegionsProps) {
+  // Keep the row-WAL subscription active in Yjs mode: it carries structural
+  // changes and rich/custom regions that deliberately remain on legacy
+  // persistence. Eligible plain regions additionally receive CRDT updates.
+  const supabase = useSupabaseRegions(props)
+  const yjs = useRegionYjsRegions({
+    enabled: props.regionSyncEngine === "yjs",
+    documentId: props.documentId,
+    regions: props.regions,
+    onRemoteChange: props.onRemoteChange,
+    legacySaveRegion: props.saveRegion,
+  })
+
+  return {
+    broadcastChange: (regionKey: string, content: string) => {
+      supabase.broadcastChange(regionKey, content)
+      yjs.broadcastChange(regionKey, content)
+    },
+    saveRegion: yjs.saveRegion,
+  }
+}
+
+function useLiveblocksWithLegacySave(props: UseCollaborativeRegionsProps) {
+  const liveblocks = useLiveblocksRegions(props)
+  return { ...liveblocks, saveRegion: props.saveRegion }
+}
+
 export const useCollaborativeRegions =
-  COLLAB_BACKEND === "liveblocks" ? useLiveblocksRegions : useSupabaseRegions
+  COLLAB_BACKEND === "liveblocks"
+    ? useLiveblocksWithLegacySave
+    : useSupabaseOrYjsRegions
