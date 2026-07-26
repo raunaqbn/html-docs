@@ -26,7 +26,6 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { DesktopDownloadSection } from '@/components/desktop-download-section'
 import { LandingPricing } from '@/components/pricing/landing-pricing'
 import { ImportDialog } from '@/components/import-dialog'
 import { AppNav } from '@/components/app-nav'
@@ -807,8 +806,6 @@ export function LandingPage() {
       {/* Pricing preview — compact tier summary linking to /pricing. */}
       <LandingPricing />
 
-      {/* Desktop app downloads — closing CTA. */}
-      <DesktopDownloadSection />
       <SiteFooter />
     </main>
   )
