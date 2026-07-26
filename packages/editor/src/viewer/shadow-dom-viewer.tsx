@@ -746,6 +746,21 @@ export function ShadowDomViewer({
           background-color: hsl(217 91% 60% / 0.06);
           border-radius: 4px;
         }
+
+        /* A table is already delineated by its cell grid. Treating the whole
+           table as an active text block adds a second, ambiguous boundary
+           whenever a cell receives focus. Keep table editing visually quiet;
+           text selection remains visible for intentional multi-cell actions. */
+        table[data-editable-region]:focus,
+        table[data-editable-region]:focus-within,
+        table[data-editable-region].active {
+          outline-color: transparent;
+          background-color: transparent;
+        }
+        table[data-editable-region] th:focus,
+        table[data-editable-region] td:focus {
+          outline: none;
+        }
         
         /* Saving indicator */
         [data-editable-region].saving {
