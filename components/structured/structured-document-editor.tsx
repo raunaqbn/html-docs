@@ -389,7 +389,23 @@ const SLASH_COMMANDS = [
   { label: 'Callout', icon: Quote, command: 'callout' },
   { label: 'Code block', icon: Code2, command: 'codeBlock' },
   { label: 'Divider', icon: Minus, command: 'divider' },
+  { label: 'Table', icon: Table2, command: 'table' },
 ] as const
+
+/**
+ * Tables are block nodes, so inserting one directly from a list nests it in
+ * the current list item. Lift the item first so the table becomes a sibling
+ * block, matching the behavior of Notion's table command.
+ */
+export function insertStructuredTable(editor: Editor): boolean {
+  const chain = editor.chain().focus()
+  if (editor.isActive('listItem')) {
+    chain.liftListItem('listItem')
+  }
+  return chain
+    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+    .run()
+}
 
 function runInsertCommand(editor: Editor, command: string) {
   const chain = editor.chain().focus()
@@ -399,6 +415,7 @@ function runInsertCommand(editor: Editor, command: string) {
   else if (command === 'blockquote') chain.toggleBlockquote().run()
   else if (command === 'codeBlock') chain.toggleCodeBlock().run()
   else if (command === 'divider') chain.setHorizontalRule().run()
+  else if (command === 'table') insertStructuredTable(editor)
   else if (command === 'todo') {
     chain.insertContent({ type: 'todo', attrs: { checked: false } }).run()
   } else if (command === 'callout') {
@@ -1012,13 +1029,7 @@ export const StructuredDocumentEditor = forwardRef<
           </ToolbarButton>
           <ToolbarButton
             label="Table"
-            onClick={() =>
-              editor
-                .chain()
-                .focus()
-                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                .run()
-            }
+            onClick={() => insertStructuredTable(editor)}
           >
             <Table2 />
           </ToolbarButton>
