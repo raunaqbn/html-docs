@@ -832,8 +832,10 @@ export function ShadowDomViewer({
           -moz-tab-size: 2;
         }
 
-        /* Keep the code surface while editing — the generic blue focus/active
-           tint (higher specificity) would otherwise wash the code block out. */
+        /* Keep the code surface while hovering/editing — the generic region
+           tint (higher specificity) would otherwise replace the light code
+           background and expose a dark page behind black text. */
+        pre[data-editable-region]:hover,
         pre[data-editable-region]:focus,
         pre[data-editable-region].active {
           background: hsl(30 12% 95%);
