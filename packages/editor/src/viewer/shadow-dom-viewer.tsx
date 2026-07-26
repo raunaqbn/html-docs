@@ -1003,9 +1003,10 @@ export function ShadowDomViewer({
   // CURRENT shadow-tree render. React StrictMode and edit/view toggles rebuild
   // this tree without reloading the page. Reusing the previous render's
   // already-fired queue leaves every new DOMContentLoaded initializer inert.
-  var state=document.__shadowShimState__||(document.__shadowShimState__={pending:[],fired:false});
+  var state=document.__shadowShimState__||(document.__shadowShimState__={pending:[],fired:false,executing:false});
   state.pending=[];
   state.fired=false;
+  state.executing=false;
   // Resolve the shadow root AT CALL TIME, never capture it. The shim runs
   // once per document (prototype patches must not stack), but the viewer
   // mounts several times — StrictMode's throwaway mount, remounts, client
@@ -1024,7 +1025,17 @@ export function ShadowDomViewer({
   dp.querySelectorAll=function(s){try{var sr=srf();var r=sr&&sr.querySelectorAll(s);return (r&&r.length)?r:_qsa.call(this,s);}catch(e){return _qsa.call(this,s);}};
   // Collect DOMContentLoaded/load callbacks — fire them only after external
   // scripts have loaded (see __fireShadowDCL__ below).
-  dp.addEventListener=function(type,fn,opts){if(type==='DOMContentLoaded'){if(typeof fn==='function')document.__shadowShimState__.pending.push(fn);return;}_dael.call(this,type,fn,opts);};
+  dp.addEventListener=function(type,fn,opts){
+    var current=document.__shadowShimState__;
+    if(type==='DOMContentLoaded'){if(typeof fn==='function')current.pending.push(fn);return;}
+    // Events that leave a shadow tree are retargeted to its host. Imported
+    // scripts commonly delegate clicks from document, then call
+    // event.target.closest(...); attach those listeners to the active root
+    // while that script is initializing so the real internal target survives.
+    var sr=srf();
+    if(current&&current.executing&&sr){sr.addEventListener(type,fn,opts);return;}
+    _dael.call(this,type,fn,opts);
+  };
   wp.addEventListener=function(type,fn,opts){if(type==='load'||type==='DOMContentLoaded'){if(typeof fn==='function')document.__shadowShimState__.pending.push(fn);return;}_wael.call(this,type,fn,opts);};
   // Called by host once every external CDN script has loaded.
   // Order matters: fire the deferred callbacks BEFORE restoring native
@@ -1038,7 +1049,11 @@ export function ShadowDomViewer({
     var current=document.__shadowShimState__;
     if(!current||current.fired)return;current.fired=true;
     var cbs=current.pending.slice();current.pending=[];
-    cbs.forEach(function(fn){try{fn();}catch(e){console.error('[html-docs shim]',e);}});
+    cbs.forEach(function(fn){
+      current.executing=true;
+      try{fn();}catch(e){console.error('[html-docs shim]',e);}
+      finally{current.executing=false;}
+    });
   };
 })()</script>` + shadowContent
     }
@@ -1080,7 +1095,7 @@ export function ShadowDomViewer({
         // function scope. Explicit window globals and external libraries stay
         // available, while module/data scripts retain their native semantics.
         newScript.textContent = isClassicInlineScript
-          ? `(function(){\n${oldScript.textContent}\n}).call(window);`
+          ? `(function(){\nvar __hdocsState=document.__shadowShimState__;if(__hdocsState)__hdocsState.executing=true;\ntry{\n${oldScript.textContent}\n}finally{if(__hdocsState)__hdocsState.executing=false;}\n}).call(window);`
           : oldScript.textContent
       }
 
