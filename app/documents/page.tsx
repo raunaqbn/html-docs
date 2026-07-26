@@ -21,6 +21,8 @@ import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
 import { FolderBrowser } from '@/components/folders/folder-browser'
 import { AppNav } from '@/components/app-nav'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { CoursesList, VideosList } from '@/components/dashboard/creation-lists'
 
 export const metadata = {
   title: 'My Documents',
@@ -31,7 +33,9 @@ interface PageProps {
   searchParams: Promise<{ tab?: string; folder?: string }>
 }
 
-type Tab = 'all' | 'shared' | 'published'
+type Tab = 'all' | 'shared' | 'published' | 'courses' | 'videos'
+
+const emptyCounts = { all: 0, shared: 0, published: 0, courses: 0, videos: 0 }
 
 /**
  * Drive-style dashboard.
@@ -70,7 +74,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
         <AppNav active="documents" />
         <div className="flex flex-1 min-h-0">
           <Suspense fallback={null}>
-            <DashboardSidebar counts={{ all: 0, shared: 0, published: 0 }} />
+            <DashboardSidebar counts={emptyCounts} />
           </Suspense>
           <div className="flex-1 overflow-y-auto">
             <HeroSection folderId={folderId} />
@@ -90,15 +94,17 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
   }
 
   // ── Root ───────────────────────────────────────────────────────
-  const tab: Tab = params.tab === 'shared' || params.tab === 'published' ? params.tab : 'all'
+  const tab: Tab = ['shared', 'published', 'courses', 'videos'].includes(params.tab ?? '')
+    ? params.tab as Tab
+    : 'all'
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
       <AppNav active="documents" />
 
       <div className="flex flex-1 min-h-0">
-        <Suspense fallback={<DashboardSidebar counts={{ all: 0, shared: 0, published: 0 }} />}>
-          <SidebarWithCounts />
+        <Suspense fallback={<DashboardSidebar counts={emptyCounts} />}>
+          <SidebarWithCounts userId={user.id} />
         </Suspense>
 
         <div className="flex-1 overflow-y-auto">
@@ -113,22 +119,34 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
 
 /** Sidebar badge counts — cheap head-only queries, own Suspense boundary
  *  so a slow count never blocks the tab content next to it. */
-async function SidebarWithCounts() {
-  const [all, sharedDocuments, sharedFolders, published] = await Promise.all([
+async function SidebarWithCounts({ userId }: { userId: string }) {
+  const admin = createAdminClient()
+  const [all, sharedDocuments, sharedFolders, published, courses, videos] = await Promise.all([
     getRootDocumentsCount(),
     getSharedWithMeDocuments(),
     getSharedWithMeFolders(),
     getPublishedDocumentsCount(),
+    admin.from('courses').select('id', { count: 'exact', head: true }).eq('owner_id', userId).neq('status', 'archived'),
+    admin.from('video_compositions').select('id', { count: 'exact', head: true }).eq('owner_id', userId).neq('status', 'archived'),
   ])
   return (
     <DashboardSidebar
-      counts={{ all, shared: sharedDocuments.length + sharedFolders.length, published }}
+      counts={{
+        all,
+        shared: sharedDocuments.length + sharedFolders.length,
+        published,
+        courses: courses.count ?? 0,
+        videos: videos.count ?? 0,
+      }}
     />
   )
 }
 
 /** Active tab's content — fetches only the data that tab displays. */
 async function TabBody({ tab }: { tab: Tab }) {
+  const user = await getCachedUser()
+  if (!user) redirect('/')
+
   if (tab === 'shared') {
     const [sharedDocuments, sharedFolders] = await Promise.all([
       getSharedWithMeDocuments(),
@@ -179,6 +197,26 @@ async function TabBody({ tab }: { tab: Tab }) {
         <PublishedSitesList sites={publishedDocuments} />
       </section>
     )
+  }
+
+  if (tab === 'courses') {
+    const { data } = await createAdminClient()
+      .from('courses')
+      .select('id, title, description, status, visibility, updated_at')
+      .eq('owner_id', user.id)
+      .neq('status', 'archived')
+      .order('updated_at', { ascending: false })
+    return <section className="mx-auto max-w-6xl px-6 py-8 sm:px-8"><CoursesList courses={data ?? []} /></section>
+  }
+
+  if (tab === 'videos') {
+    const { data } = await createAdminClient()
+      .from('video_compositions')
+      .select('id, share_code, title, status, duration_ms, width, height, updated_at')
+      .eq('owner_id', user.id)
+      .neq('status', 'archived')
+      .order('updated_at', { ascending: false })
+    return <section className="mx-auto max-w-6xl px-6 py-8 sm:px-8"><VideosList videos={data ?? []} /></section>
   }
 
   const root = await getRootItems()
