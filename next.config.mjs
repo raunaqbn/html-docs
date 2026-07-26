@@ -5,7 +5,14 @@ const nextConfig = {
   },
   // The shared editing engine ships as TypeScript source from the
   // workspace package; Next must transpile it like app code.
-  transpilePackages: ['@html-docs/editor', '@html-docs/html-video'],
+  transpilePackages: [
+    '@html-docs/editor',
+    '@html-docs/html-video',
+    // The structured schema is built by Tiptap while this bridge converts it
+    // to Yjs. Keep both sides in the same server bundle so ProseMirror's
+    // instanceof checks see one prosemirror-model module instance.
+    'y-prosemirror',
+  ],
   images: {
     unoptimized: true,
   },
@@ -33,10 +40,10 @@ const nextConfig = {
     'puppeteer-core',
     '@sparticuz/chromium',
     'ffmpeg-static',
-    // Keep the Supabase-backed Yjs bridge on one Node resolution path so the
-    // server and editor share compatible CRDT constructors.
+    // Y.Doc instances cross the Supabase-backed bridge boundary, so keep Yjs
+    // on one Node resolution path. Do not externalize y-prosemirror: doing so
+    // gives it a second prosemirror-model instance beside bundled Tiptap.
     'yjs',
-    'y-prosemirror',
   ],
 }
 
