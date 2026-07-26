@@ -5,7 +5,7 @@
   "description": "Shared HTML-Docs editing engine: parser, shadow-DOM viewer, blocks, structural mutations. Consumed as TypeScript source (web: transpilePackages, desktop: Vite).",
   "type": "module",
   "scripts": {
-    "test": "node --import tsx --test src/mutations/engine.test.ts src/structured/*.test.ts",
+    "test": "node --import tsx --test src/mutations/engine.test.ts src/runtime/*.test.ts src/structured/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "exports": {

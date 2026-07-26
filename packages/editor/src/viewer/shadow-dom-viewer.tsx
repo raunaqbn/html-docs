@@ -5,6 +5,7 @@ import { initializeInteractivePatterns, type PatternCleanup } from '../runtime/i
 import { BLANK_DOC_STYLESHEET } from '../blocks/blank-doc-styles'
 import { linkifyElement, isUrl, anchorHtml } from '../runtime/linkify'
 import { IMAGE_RESIZE_CSS, setupImageResize } from '../runtime/image-resize'
+import { reconstructRegionHtml } from '../runtime/region-html'
 
 interface CommentHighlight {
   regionKey: string
@@ -232,19 +233,18 @@ export function ShadowDomViewer({
   // version was both slow and dropped placeholders that didn't have a
   // matching key (leaving raw {{region-xxx}} text in the output).
   const getFullHtml = useCallback(() => {
-    return html.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
-      if (key in pendingEditsRef.current) return pendingEditsRef.current[key]
-      if (key in regions) return regions[key]
-      // Defensive: an orphan placeholder (key in shell but no row in
-      // local regions) used to render as literal "{{region-xxx}}"
-      // text, which the user sees as garbage. Render as empty
-      // instead and ask the parent to refetch so the row is pulled
-      // in from DB.
-      // eslint-disable-next-line no-console
-      console.warn('[shadow-dom-viewer] orphan placeholder', key)
-      onOrphanPlaceholder?.(key)
-      return ''
-    })
+    return reconstructRegionHtml(
+      html,
+      regions,
+      pendingEditsRef.current,
+      (key) => {
+        // Defensive: an orphan placeholder (key in shell but no row in
+        // local regions) used to render as literal "{{region-xxx}}" text.
+        // Render it empty and ask the parent to reconcile from the DB.
+        console.warn('[shadow-dom-viewer] orphan placeholder', key)
+        onOrphanPlaceholder?.(key)
+      },
+    )
   }, [html, regions, onOrphanPlaceholder])
 
   // Debounced save function

@@ -179,6 +179,29 @@ test('insertBlockAfter: video is an atomic insertOnly media block', () => {
   assert.notEqual(r.newRegionKey, r.mediaRegionKey)
 })
 
+test('insertBlockAfter: table keeps its placeholder out of invalid table markup', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'insertBlockAfter',
+      afterRegionKey: 'region-eeee5555',
+      blockTypeId: 'table',
+    }),
+  )
+  assert.ok(r.mediaRegionKey)
+  assert.match(
+    r.newHtml,
+    new RegExp(
+      `<table data-editable-region="${r.mediaRegionKey}"></table>`,
+    ),
+  )
+  assert.ok(
+    !r.newHtml.includes(`{{${r.mediaRegionKey}}}`),
+    'table region content is restored through its data attribute, not an invalid text placeholder',
+  )
+  assert.match(r.insertRegions[r.mediaRegionKey!], /<thead>/)
+  assert.match(r.insertRegions[r.mediaRegionKey!], /<tbody>/)
+})
+
 test('commitSlashInsertAfter: strips comment highlights and updates the anchor row', () => {
   const dirty = 'hello <mark class="comment-highlight" data-x="1">world</mark>'
   const r = expectOk(

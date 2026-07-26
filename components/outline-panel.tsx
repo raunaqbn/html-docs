@@ -161,39 +161,57 @@ export function OutlinePanel({ shadowRoot, contentSignature }: OutlinePanelProps
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <ListTree className="size-3.5" />
-        Outline
+      <div className="flex shrink-0 items-center justify-between px-3 pb-1 pt-2">
+        <span className="text-[11px] font-medium text-muted-foreground">
+          {headings.length === 0
+            ? 'No headings'
+            : headings.length === 1
+              ? '1 heading'
+              : `${headings.length} headings`}
+        </span>
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
         {headings.length === 0 ? (
-          <p className="px-3 py-4 text-xs text-muted-foreground">
-            No headings yet. Add H1–H3 headings to build an outline.
-          </p>
+          <div className="mx-1 mt-2 rounded-xl border border-dashed border-sidebar-border bg-sidebar-accent/50 px-4 py-5 text-center">
+            <span className="mx-auto mb-2 grid size-8 place-items-center rounded-lg bg-card text-muted-foreground shadow-sm">
+              <ListTree className="size-4" />
+            </span>
+            <p className="text-xs font-medium text-foreground">Build your outline</p>
+            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              Format text as Heading 1–3 and it will appear here.
+            </p>
+          </div>
         ) : (
-          <ul className="py-1.5">
+          <ul className="space-y-0.5">
             {headings.map((heading) => (
-              <li key={heading.id} className="flex items-center">
+              <li
+                key={heading.id}
+                className={`group flex min-h-8 items-center rounded-lg transition-colors ${
+                  activeId === heading.id
+                    ? 'bg-accent-soft text-foreground'
+                    : 'hover:bg-sidebar-accent'
+                }`}
+              >
                 <button
                   onClick={() => toggleCollapse(heading.index)}
                   aria-label={
                     collapsed.has(heading.index) ? 'Expand section' : 'Collapse section'
                   }
                   aria-expanded={!collapsed.has(heading.index)}
-                  className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                  style={{ marginLeft: 8 + (heading.level - 1) * 14 }}
+                  className="ml-1 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+                  style={{ marginLeft: 4 + (heading.level - 1) * 12 }}
                 >
                   {collapsed.has(heading.index) ? (
-                    <ChevronRight className="size-3.5" />
+                    <ChevronRight className="size-3" />
                   ) : (
-                    <ChevronDown className="size-3.5" />
+                    <ChevronDown className="size-3" />
                   )}
                 </button>
                 <button
                   onClick={() => scrollTo(heading)}
                   title={heading.text}
-                  className={`min-w-0 flex-1 truncate py-1 pr-3 pl-1 text-left text-sm transition-colors hover:bg-secondary ${
-                    activeId === heading.id ? 'font-medium text-accent' : 'text-foreground'
+                  className={`min-w-0 flex-1 truncate py-1.5 pr-2 pl-0.5 text-left text-sm ${
+                    activeId === heading.id ? 'font-medium' : 'text-sidebar-foreground'
                   }`}
                 >
                   {heading.text}
