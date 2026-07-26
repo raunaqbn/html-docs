@@ -2,6 +2,7 @@
   "audit": {
     "title": "HTML Docs Product Coherence Audit",
     "captured_at": "2026-07-25T00:00:00-07:00",
+    "updated_at": "2026-07-25T00:00:00-07:00",
     "repository": "/Users/raunaqnaidu/projects/html-docs",
     "git_commit": "192706b6fd802dfd6dac35599e8e6cee9a01d472",
     "git_branch": "codex/html-courses-video-studio",
@@ -263,6 +264,38 @@
       "url": "https://developers.googleblog.com/en/introducing-opal/",
       "retrieved": "2026-07-25",
       "use": "Natural-language mini-app creation and sharing"
+    },
+    {
+      "id": "M11",
+      "publisher": "Paper",
+      "title": "Paper Roadmap",
+      "url": "https://paper.design/roadmap",
+      "retrieved": "2026-07-25",
+      "use": "Code-component, Tailwind, token, MCP, live-data, AI-canvas, sharing, and professional design-tool direction"
+    },
+    {
+      "id": "M12",
+      "publisher": "Paper",
+      "title": "Paper — design, share, ship",
+      "url": "https://paper.design/",
+      "retrieved": "2026-07-25",
+      "use": "Connected-canvas positioning, agent/repository integration, and HTML/CSS production loop"
+    },
+    {
+      "id": "M13",
+      "publisher": "Paper",
+      "title": "Paper MCP Server",
+      "url": "https://paper.design/docs/mcp",
+      "retrieved": "2026-07-25",
+      "use": "Agent read/write access, DOM-native operations, live data, and design-to-code workflows"
+    },
+    {
+      "id": "M14",
+      "publisher": "Paper",
+      "title": "A real space to design in the age of agents",
+      "url": "https://paper.design/blog/a-real-space-to-design-in-the-age-of-agents",
+      "retrieved": "2026-07-25",
+      "use": "Paper's thesis about spatial reasoning, human judgment, web standards, and bidirectional code/design collaboration"
     }
   ]
 }

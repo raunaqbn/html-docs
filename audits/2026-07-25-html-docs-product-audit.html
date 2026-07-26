@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>HTML Docs — Product Coherence Audit</title>
+  <title>HTML Docs — Product Coherence &amp; Category Audit</title>
   <style>
     :root {
       --paper: #f2f0e8;
@@ -631,6 +631,123 @@
       text-decoration: none;
       vertical-align: super;
     }
+    .category-verdict {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      margin: 2rem 0 2.5rem;
+      border: 2px solid var(--ink);
+    }
+    .category-verdict .grade {
+      display: flex;
+      min-height: 220px;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: var(--blue);
+      color: #fff;
+      text-align: center;
+    }
+    .category-verdict .grade strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 4.3rem;
+      font-weight: 500;
+      line-height: .9;
+    }
+    .category-verdict .grade small {
+      color: #c7d3f3;
+      font-family: var(--mono);
+      font-size: .66rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .category-verdict .copy {
+      display: flex;
+      align-items: center;
+      padding: 2rem;
+      background: var(--paper-2);
+    }
+    .category-verdict .copy strong {
+      display: block;
+      margin-bottom: .65rem;
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3vw, 2.7rem);
+      font-weight: 500;
+      line-height: 1.05;
+    }
+    .category-verdict .copy p { margin: 0; color: var(--muted); }
+    .category-bridge {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr);
+      align-items: stretch;
+      margin: 2.5rem 0;
+      border-top: 7px solid var(--blue);
+      border-bottom: 2px solid var(--ink);
+    }
+    .bridge-side {
+      min-height: 300px;
+      padding: 1.6rem;
+      background: var(--paper-2);
+    }
+    .bridge-side h3 {
+      margin: 2.5rem 0 .75rem;
+      font-family: var(--display);
+      font-size: 2rem;
+      font-weight: 500;
+      letter-spacing: -.02em;
+    }
+    .bridge-side p { margin: 0; color: var(--muted); }
+    .bridge-axis {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .7rem;
+      padding: 1rem;
+      background: var(--ink);
+      color: #fff;
+      text-align: center;
+    }
+    .bridge-axis b {
+      font-family: var(--display);
+      font-size: 3rem;
+      font-weight: 500;
+      color: var(--signal);
+    }
+    .bridge-axis span {
+      font-family: var(--mono);
+      font-size: .63rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .category-loop {
+      display: grid;
+      grid-template-columns: 1fr 75px 1fr 75px 1fr;
+      align-items: center;
+      margin: 2rem 0;
+      padding: 1.5rem;
+      background: #101a37;
+      color: #fff;
+    }
+    .category-loop .loop-node {
+      min-height: 130px;
+      padding: 1rem;
+      border: 1px solid #5f719f;
+    }
+    .category-loop .loop-node strong {
+      display: block;
+      margin-bottom: .6rem;
+      font-family: var(--display);
+      font-size: 1.4rem;
+      font-weight: 500;
+    }
+    .category-loop .loop-node small { color: #b7c5eb; }
+    .category-loop .loop-arrow {
+      color: var(--signal);
+      font-family: var(--display);
+      font-size: 2.3rem;
+      text-align: center;
+    }
     @media (max-width: 1080px) {
       .layout { grid-template-columns: 1fr; }
       .toc { display: none; }
@@ -643,6 +760,7 @@
       .wedge { grid-template-columns: repeat(2, 1fr); }
       .wedge > div:nth-child(2) { border-right: 0; }
       .wedge > div:nth-child(-n+2) { border-bottom: 1px solid var(--ink); }
+      .category-loop { grid-template-columns: 1fr 55px 1fr 55px 1fr; }
     }
     @media (max-width: 760px) {
       .masthead { padding: 1rem 1.25rem; }
@@ -663,6 +781,14 @@
       .wedge, .spine, .object-model { grid-template-columns: 1fr; }
       .wedge > div, .spine > div { min-height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
       .wedge span, .spine .num { margin-bottom: 1rem; }
+      .category-verdict, .category-bridge, .category-loop { grid-template-columns: 1fr; }
+      .category-verdict .grade { min-height: 165px; }
+      .bridge-side { min-height: auto; }
+      .bridge-axis { min-height: 125px; }
+      .category-loop .loop-node { min-height: auto; }
+      .category-loop .loop-arrow { transform: rotate(90deg); }
+      .scorecard { display: block; overflow-x: auto; }
+      .scorecard th, .scorecard td { min-width: 150px; }
       .artifact { min-height: 220px; order: -1; }
       .roadmap article { min-height: auto; }
       .roadmap .time { margin-bottom: 1rem; }
@@ -682,7 +808,7 @@
 <body>
   <div class="top-rule"></div>
   <header class="masthead">
-    <div class="brand">HTML DOCS / PRODUCT AUDIT</div>
+    <div class="brand">HTML DOCS / PRODUCT &amp; CATEGORY AUDIT</div>
     <div class="meta">DECISION MEMO 01<br>25 JUL 2026 · SOURCE SNAPSHOT 192706B</div>
   </header>
 
@@ -695,7 +821,8 @@
           HTML Docs has the raw ingredients for a category-defining product: model-agnostic
           publishing, rich HTML, semantic review anchors, comments, versions, agent workflows,
           and durable links. Today those ingredients are presented as several adjacent products.
-          The opportunity is to unify them into the review and decision layer for AI-generated work.
+          The opportunity is to unify them into the review and decision layer for AI-generated work—
+          an adjacent but distinct category from agent-native design canvases such as Paper.
         </p>
       </div>
       <aside class="verdict">
@@ -733,6 +860,7 @@
         <li><a href="#journeys">Journey audit</a></li>
         <li><a href="#trust">Trust &amp; quality</a></li>
         <li><a href="#market">Market &amp; wedge</a></li>
+        <li><a href="#paper-fit">Paper category fit</a></li>
         <li><a href="#product-model">Proposed product</a></li>
         <li><a href="#priorities">What to do next</a></li>
         <li><a href="#packaging">Packaging</a></li>
@@ -1123,10 +1251,210 @@
         </div>
       </section>
 
+      <section id="paper-fit">
+        <div class="section-head">
+          <div>
+            <p class="kicker">06 / Paper category fit</p>
+            <h2>Same emerging family. Different professional job.</h2>
+          </div>
+          <p>
+            Paper is a useful category analogue because it treats a web-native object as a shared
+            surface for humans, agents, code, and data. HTML Docs can adopt that product pattern
+            without becoming a visual design tool.
+          </p>
+        </div>
+
+        <div class="category-verdict">
+          <div class="grade">
+            <div>
+              <strong>6/10</strong>
+              <small>Current category fit</small>
+            </div>
+          </div>
+          <div class="copy">
+            <div>
+              <strong>Yes to the umbrella category. No to the exact category.</strong>
+              <p>
+                HTML Docs already fits the family of agent-native, web-standard professional work
+                surfaces. It does not yet fit Paper’s exact category: a production-oriented visual
+                design canvas with a bidirectional code loop. A focused HTML Docs could reach an
+                estimated 8/10 fit in the adjacent review-and-decision branch.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p>
+          Paper describes itself as a connected canvas for teams shipping with agents. Its core
+          promise is that agents, repositories, data, and designers work on an HTML/CSS surface,
+          reducing translation between visual design and production code.<a class="ref" href="#m12">M12</a>
+          Its MCP can read and write design files through DOM-native operations, while its roadmap
+          deepens code components, Tailwind, tokens, live data, sharing, and professional canvas
+          capabilities.<a class="ref" href="#m13">M13</a><a class="ref" href="#m11">M11</a>
+        </p>
+
+        <div class="category-bridge" aria-label="Paper and HTML Docs category relationship">
+          <article class="bridge-side">
+            <span class="eyebrow">Paper</span>
+            <h3>Design ↔ code</h3>
+            <p>
+              A spatial canvas where designers and agents manipulate the same production-adjacent
+              material. The scarce human contribution is taste, visual reasoning, and art direction.
+            </p>
+          </article>
+          <div class="bridge-axis">
+            <span>Same family</span>
+            <b>≠</b>
+            <span>Different job</span>
+          </div>
+          <article class="bridge-side">
+            <span class="eyebrow">HTML Docs</span>
+            <h3>Agent work ↔ decision</h3>
+            <p>
+              A review surface where agents and people manipulate the same live artifact. The scarce
+              human contribution is interpretation, verification, feedback, and approval.
+            </p>
+          </article>
+        </div>
+
+        <table class="scorecard">
+          <thead>
+            <tr><th>Category requirement</th><th>Fit</th><th>HTML Docs today</th><th>Required move</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Web-native artifact</td><td class="score">9/10</td>
+              <td>Real HTML/CSS, interactive behavior, isolated rendering, and semantic regions.</td>
+              <td>Position the artifact as the actual shared object—not an export or flattened preview.</td>
+            </tr>
+            <tr>
+              <td>Agent interoperability</td><td class="score">7/10</td>
+              <td>CLI, API, agent skill, generation, import, and region updates already exist.</td>
+              <td>Expose review state, comments, decisions, and semantic patches as a complete read/write agent contract.</td>
+            </tr>
+            <tr>
+              <td>Human work surface</td><td class="score">6/10</td>
+              <td>Editing, comments, versions, sharing, presentation, and export are present.</td>
+              <td>Make focused review and approval the primary human mode rather than a collection of editor panels.</td>
+            </tr>
+            <tr>
+              <td>Bidirectional source of truth</td><td class="score">3/10</td>
+              <td>An artifact can be created by an agent, but changes do not reliably flow back to the originating task or repository.</td>
+              <td>Link artifact regions to agent tasks and source files; return accepted patches and decisions upstream.</td>
+            </tr>
+            <tr>
+              <td>Professional collaboration</td><td class="score">4/10</td>
+              <td>Roles and workspaces exist, but permissions, release quality, lifecycle, and auditability are not team-ready.</td>
+              <td>Complete the trust sprint, capability model, review lifecycle, and decision log before enterprise positioning.</td>
+            </tr>
+            <tr>
+              <td>Clear professional ICP</td><td class="score">3/10</td>
+              <td>The product currently spans developers, creators, publishers, learners, and teams.</td>
+              <td>Start with agent-heavy product and engineering teams whose artifacts require cross-functional decisions.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <span class="eyebrow">The strategic analogy</span>
+          <blockquote>
+            Paper gives agents a canvas where humans make the visual call. HTML Docs should give
+            agents a review surface where humans make the consequential call.
+          </blockquote>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <p class="eyebrow">Borrow from Paper</p>
+            <ul class="clean">
+              <li><strong>One thesis:</strong> every capability should reinforce one continuous loop.</li>
+              <li><strong>The real material:</strong> work on HTML rather than a screenshot, transcript, or PDF.</li>
+              <li><strong>Bidirectional agents:</strong> agents both read and write the professional surface.</li>
+              <li><strong>Human control:</strong> AI handles repetitive work while people retain judgment.</li>
+              <li><strong>Pro-tool depth:</strong> reliability and workflow completeness over feature breadth.</li>
+            </ul>
+            <p>
+              Paper’s own thesis emphasizes spatial reasoning as the human advantage and agents as
+              leverage rather than autonomous taste.<a class="ref" href="#m14">M14</a>
+            </p>
+          </article>
+          <article class="panel">
+            <p class="eyebrow">Do not copy</p>
+            <ul class="clean">
+              <li>Infinite canvas and freeform spatial editing</li>
+              <li>Vector, pen, shader, filter, and particle systems</li>
+              <li>A full Tailwind/React design-system environment</li>
+              <li>Component slots and production UI composition</li>
+              <li>Designer-first positioning or direct Figma competition</li>
+            </ul>
+            <p>
+              These features are coherent for Paper because it is building a professional design
+              tool.<a class="ref" href="#m11">M11</a> For HTML Docs they would create a massive
+              divergent roadmap and weaken the evidence-and-decision wedge.
+            </p>
+          </article>
+        </div>
+
+        <p class="eyebrow" style="margin-top:2.5rem">The corresponding HTML Docs loop</p>
+        <div class="category-loop" aria-label="Agent source to artifact to decision loop">
+          <div class="loop-node">
+            <strong>Agent / source</strong>
+            <small>Task, repository, research, data, or another model.</small>
+          </div>
+          <div class="loop-arrow">→</div>
+          <div class="loop-node">
+            <strong>Live artifact</strong>
+            <small>Interactive HTML, evidence, provenance, comments, and semantic diffs.</small>
+          </div>
+          <div class="loop-arrow">→</div>
+          <div class="loop-node">
+            <strong>Human decision</strong>
+            <small>Verify, request changes, accept patches, approve, and retain rationale.</small>
+          </div>
+        </div>
+        <p class="caption">
+          The loop must also run backward: accepted decisions and patches return to the creating
+          agent or source system. Without that return path, HTML Docs remains a publishing endpoint
+          rather than a professional agent-native work surface.
+        </p>
+
+        <table class="scorecard" style="margin-top:2.5rem">
+          <thead><tr><th>Paper roadmap pattern</th><th>HTML Docs equivalent</th><th>Product outcome</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>From Paper to production</td>
+              <td><strong>From agent output to decision:</strong> semantic diffs, evidence snapshots, artifact lifecycle, approvals, decision log.</td>
+              <td>Close the human review workflow.</td>
+            </tr>
+            <tr>
+              <td>Open, connected design tool</td>
+              <td><strong>Open, connected review layer:</strong> MCP access to comments and decisions, repository links, agent-task links, source connectors.</td>
+              <td>Make review state interoperable rather than trapped in the app.</td>
+            </tr>
+            <tr>
+              <td>Mindful LLM layer on the canvas</td>
+              <td><strong>Mindful AI layer in review:</strong> turn change requests into explained patches with preview, accept, and reject controls.</td>
+              <td>Make feedback executable without surrendering human control.</td>
+            </tr>
+            <tr>
+              <td>Everything expected from a pro tool</td>
+              <td><strong>Professional decision tooling:</strong> capability-aware permissions, workspaces, review inbox, search, audit history, retention, and SSO.</td>
+              <td>Earn the trust required for consequential team work.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="note" style="margin-top:2rem">
+          <strong>Category conclusion:</strong> HTML Docs should position inside the same emerging
+          family as Paper—agent-native professional surfaces built on web standards—while owning a
+          distinct subcategory: the neutral review and decision surface for AI-generated work.
+        </div>
+      </section>
+
       <section id="product-model">
         <div class="section-head">
           <div>
-            <p class="kicker">06 / Proposed product</p>
+            <p class="kicker">07 / Proposed product</p>
             <h2>One object. One loop. Many representations.</h2>
           </div>
           <p>
@@ -1233,7 +1561,7 @@
       <section id="priorities">
         <div class="section-head">
           <div>
-            <p class="kicker">07 / What to do next</p>
+            <p class="kicker">08 / What to do next</p>
             <h2>A hardening sprint, then the decision loop.</h2>
           </div>
           <p>
@@ -1335,7 +1663,7 @@
       <section id="packaging">
         <div class="section-head">
           <div>
-            <p class="kicker">08 / Packaging</p>
+            <p class="kicker">09 / Packaging</p>
             <h2>Charge for private coordination, control, and history.</h2>
           </div>
           <p>
@@ -1382,7 +1710,7 @@
       <section id="metrics">
         <div class="section-head">
           <div>
-            <p class="kicker">09 / Metrics &amp; tests</p>
+            <p class="kicker">10 / Metrics &amp; tests</p>
             <h2>Measure completed review, not created pages.</h2>
           </div>
           <p>
@@ -1459,7 +1787,7 @@
       <section id="decisions">
         <div class="section-head">
           <div>
-            <p class="kicker">10 / Founder decisions</p>
+            <p class="kicker">11 / Founder decisions</p>
             <h2>Five choices determine whether this becomes a product or a portfolio.</h2>
           </div>
           <p>
@@ -1488,7 +1816,7 @@
       <section id="evidence">
         <div class="section-head">
           <div>
-            <p class="kicker">11 / Evidence &amp; method</p>
+            <p class="kicker">12 / Evidence &amp; method</p>
             <h2>What this audit is grounded in.</h2>
           </div>
           <p>
@@ -1538,6 +1866,10 @@
           <div class="source" id="m08"><b>M08</b> <a href="https://blog.google/innovation-and-ai/models-and-research/google-labs/notebooklm-video-overviews-studio-upgrades/">NotebookLM Studio upgrades</a><p>Official Google product update.</p></div>
           <div class="source" id="m09"><b>M09</b> <a href="https://blog.google/innovation-and-ai/products/notebooklm/generate-your-own-cinematic-video-overviews-in-notebooklm/">NotebookLM cinematic Video Overviews</a><p>Official Google product update.</p></div>
           <div class="source" id="m10"><b>M10</b> <a href="https://developers.googleblog.com/en/introducing-opal/">Google: Introducing Opal</a><p>Official developer blog.</p></div>
+          <div class="source" id="m11"><b>M11</b> <a href="https://paper.design/roadmap">Paper Roadmap</a><p>Official roadmap for code integration, connectivity, AI assistance, sharing, and professional canvas capabilities.</p></div>
+          <div class="source" id="m12"><b>M12</b> <a href="https://paper.design/">Paper product site</a><p>Official connected-canvas and design-to-code positioning.</p></div>
+          <div class="source" id="m13"><b>M13</b> <a href="https://paper.design/docs/mcp">Paper MCP Server</a><p>Official documentation for agent read/write access to design files.</p></div>
+          <div class="source" id="m14"><b>M14</b> <a href="https://paper.design/blog/a-real-space-to-design-in-the-age-of-agents">Paper: A real space to design in the age of agents</a><p>Official product thesis on spatial reasoning, web standards, human judgment, and agents.</p></div>
         </div>
 
         <div class="note" style="margin-top:2rem">
@@ -1551,7 +1883,7 @@
   </div>
 
   <footer class="footer">
-    <strong>HTML Docs Product Coherence Audit</strong><br>
+    <strong>HTML Docs Product Coherence &amp; Category Audit</strong><br>
     Prepared from repository evidence, working-product inspection, and official market sources.
     Private repository artifact · 25 July 2026.
   </footer>
