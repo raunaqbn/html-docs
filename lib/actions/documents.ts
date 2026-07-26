@@ -58,6 +58,13 @@ import {
   refreshStructuredProjection,
 } from '@/lib/structured-documents'
 import { structuredDocumentToMarkdown } from '@html-docs/editor/structured/serializer'
+import {
+  hashSourceHtml,
+  initializeRegionYjsDocument,
+  persistRegionContentThroughYjs,
+  reconcileRegionYjsOrDowngrade,
+} from '@/lib/region-yjs'
+import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -1828,6 +1835,9 @@ export async function importDocument(
       // comes from arbitrary third-party sites so we keep inline scripts
       // stripped there.
       allowInlineScripts: source === 'upload' || source === 'paste' || source === 'google-slides',
+      // Preserve IDs emitted by agents/desktop round-trips so reimports do
+      // not orphan region-key comments.
+      recollectExistingRegions: true,
     })
 
     // Script-generated docs (SPAs) yield ~zero regions because their content
@@ -1838,16 +1848,24 @@ export async function importDocument(
       const snapshot = await snapshotSpaHtml(preparedHtml)
       if (snapshot) {
         sourceHtml = preparedHtml
-        const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+        const reParsed = parseHtml(snapshot, {
+          allowInlineScripts: false,
+          recollectExistingRegions: true,
+        })
         shellHtml = reParsed.shellHtml
         regions = reParsed.regions
       }
     }
 
     // Create the document (with or without owner)
-    const { data: document, error: docError } = await supabase
-      .from('documents')
-      .insert({
+    const {
+      data: document,
+      error: docError,
+      droppedColumns,
+    } = await insertRowWithFallback<Document>(
+      supabase,
+      'documents',
+      {
         owner_id: user?.id || null,
         title,
         html_content: shellHtml,
@@ -1856,16 +1874,23 @@ export async function importDocument(
         // Only reference the column when a snapshot occurred, so docs without
         // scripts never depend on the (possibly lagging) migration.
         ...(sourceHtml ? { source_html: sourceHtml } : {}),
+        source_artifact_html: importHtml,
+        source_html_sha256: hashSourceHtml(importHtml),
         source: source || 'unknown',
         ...(folderId ? { folder_id: folderId } : {}),
         ...(workspaceId ? { workspace_id: workspaceId } : {}),
-      })
-      .select()
-      .single()
+      },
+      ['source_html', 'source_artifact_html', 'source_html_sha256'],
+    )
     
-    if (docError) {
+    if (docError || !document) {
       console.error('[v0] Document insert error:', docError)
-      throw docError
+      throw docError ?? new Error('Failed to create imported document.')
+    }
+    if (droppedColumns.length > 0) {
+      console.warn(
+        `[v0] documents is missing preservation column(s): ${droppedColumns.join(', ')}`,
+      )
     }
     
     // Create editable regions
@@ -1880,6 +1905,35 @@ export async function importDocument(
         await insertRegionsBatched(supabase, regionInserts)
       } catch (regionsError) {
         console.error('[v0] Regions insert error:', regionsError)
+        // A shell whose placeholders have no rows is not a usable document.
+        // Roll back the just-created parent instead of returning a partially
+        // imported artifact that cannot be edited or reviewed.
+        await createAdminClient()
+          .from('documents')
+          .delete()
+          .eq('id', document.id)
+        throw regionsError
+      }
+    }
+
+    let regionYjsEnabled = false
+    // Runtime-generated SPAs remain entirely on legacy sync: editing their
+    // rendered snapshot cannot safely rewrite application source. Static
+    // imported HTML receives additive Yjs backing for eligible text regions.
+    if (!sourceHtml) {
+      try {
+        regionYjsEnabled = Boolean(
+          await initializeRegionYjsDocument({
+            admin: createAdminClient(),
+            documentId: document.id,
+            regions,
+          }),
+        )
+      } catch (error) {
+        console.error(
+          '[region-yjs] import initialization failed; keeping legacy sync:',
+          error,
+        )
       }
     }
 
@@ -1887,7 +1941,10 @@ export async function importDocument(
       `[v0] importDocument → doc ${document.id}, ${regionInserts.length} regions, html ${shellHtml.length} bytes`,
     )
 
-    return document
+    return {
+      ...document,
+      region_sync_engine: regionYjsEnabled ? 'yjs' : 'legacy',
+    }
   } catch (error) {
     console.error('[v0] Import document error:', error)
     throw error
@@ -2466,7 +2523,10 @@ export async function generateDocumentWithAi(
   const preparedHtml = await precompileTailwindForHtml(generatedHtml)
   // The injected scroll-spy script is the only inline script we ship in
   // generated docs; allowInlineScripts preserves it through the parser.
-  let { shellHtml, regions } = parseHtml(preparedHtml, { allowInlineScripts: true })
+  let { shellHtml, regions } = parseHtml(preparedHtml, {
+    allowInlineScripts: true,
+    recollectExistingRegions: true,
+  })
 
   // The generator emits static HTML, so this rarely fires — but if a
   // generation ever produces a script-driven SPA, snapshot it so its content
@@ -2476,31 +2536,46 @@ export async function generateDocumentWithAi(
     const snapshot = await snapshotSpaHtml(preparedHtml)
     if (snapshot) {
       sourceHtml = preparedHtml
-      const reParsed = parseHtml(snapshot, { allowInlineScripts: false })
+      const reParsed = parseHtml(snapshot, {
+        allowInlineScripts: false,
+        recollectExistingRegions: true,
+      })
       shellHtml = reParsed.shellHtml
       regions = reParsed.regions
     }
   }
 
-  const { data: document, error: docError } = await supabase
-    .from('documents')
-    .insert({
+  const {
+    data: document,
+    error: docError,
+    droppedColumns,
+  } = await insertRowWithFallback<Document>(
+    supabase,
+    'documents',
+    {
       owner_id: user.id,
       title,
       html_content: shellHtml,
       visibility: 'private',
       is_blank: false,
       ...(sourceHtml ? { source_html: sourceHtml } : {}),
+      source_artifact_html: generatedHtml,
+      source_html_sha256: hashSourceHtml(generatedHtml),
       source: 'ai-generate',
       ...(folderId ? { folder_id: folderId } : {}),
       ...(workspaceId ? { workspace_id: workspaceId } : {}),
-    })
-    .select()
-    .single()
+    },
+    ['source_html', 'source_artifact_html', 'source_html_sha256'],
+  )
 
   if (docError || !document) {
     console.error('[v0] generateDocumentWithAi insert error:', docError)
     throw docError ?? new Error('Failed to create generated document')
+  }
+  if (droppedColumns.length > 0) {
+    console.warn(
+      `[v0] documents is missing preservation column(s): ${droppedColumns.join(', ')}`,
+    )
   }
 
   const regionInserts = Object.entries(regions).map(([regionKey, content]) => ({
@@ -2514,6 +2589,29 @@ export async function generateDocumentWithAi(
       await insertRegionsBatched(supabase, regionInserts)
     } catch (regionsError) {
       console.error('[v0] generateDocumentWithAi region insert error:', regionsError)
+      await createAdminClient()
+        .from('documents')
+        .delete()
+        .eq('id', document.id)
+      throw regionsError
+    }
+  }
+
+  let regionYjsEnabled = false
+  if (!sourceHtml) {
+    try {
+      regionYjsEnabled = Boolean(
+        await initializeRegionYjsDocument({
+          admin: createAdminClient(),
+          documentId: document.id,
+          regions,
+        }),
+      )
+    } catch (error) {
+      console.error(
+        '[region-yjs] generated-document initialization failed; keeping legacy sync:',
+        error,
+      )
     }
   }
 
@@ -2528,7 +2626,10 @@ export async function generateDocumentWithAi(
   console.log(
     `[v0] generateDocumentWithAi → doc ${document.id}, ${regionInserts.length} regions`,
   )
-  return document as Document
+  return {
+    ...document,
+    region_sync_engine: regionYjsEnabled ? 'yjs' : 'legacy',
+  } as Document
 }
 
 /**
@@ -2971,19 +3072,28 @@ export async function updateRegion(
   // annotations from the editor and shouldn't end up in the saved HTML.
   const cleanContent = stripCommentHighlights(content)
 
-  const { data: updated, error } = await admin
-    .from('editable_regions')
-    .update({ content: cleanContent, updated_at: new Date().toISOString() })
-    .eq('document_id', documentId)
-    .eq('region_key', regionKey)
-    .select('region_key')
+  const yjsPersistence = await persistRegionContentThroughYjs({
+    admin,
+    documentId,
+    regionKey,
+    content: cleanContent,
+  })
 
-  if (error) {
-    console.error('[v0] Update region error:', error)
-    throw error
-  }
-  if (!updated || updated.length !== 1) {
-    throw new Error('Region no longer exists. Refresh the document and retry.')
+  if (yjsPersistence === 'legacy') {
+    const { data: updated, error } = await admin
+      .from('editable_regions')
+      .update({ content: cleanContent, updated_at: new Date().toISOString() })
+      .eq('document_id', documentId)
+      .eq('region_key', regionKey)
+      .select('region_key')
+
+    if (error) {
+      console.error('[v0] Update region error:', error)
+      throw error
+    }
+    if (!updated || updated.length !== 1) {
+      throw new Error('Region no longer exists. Refresh the document and retry.')
+    }
   }
 
   if (opts.flush) {
@@ -4367,6 +4477,11 @@ async function persistMutationEffects(
         'Document changed in another session. Refresh and retry this block action.',
       )
     }
+    await reconcileRegionYjsOrDowngrade(
+      admin,
+      documentId,
+      'structural mutation',
+    )
     return
   }
 
@@ -4412,6 +4527,11 @@ async function persistMutationEffects(
       .in('region_key', effects.deleteRegionKeys)
     if (error) throw error
   }
+  await reconcileRegionYjsOrDowngrade(
+    admin,
+    documentId,
+    'legacy structural mutation',
+  )
 }
 
 /**
@@ -5376,6 +5496,11 @@ export async function restoreDocumentSnapshot(
             'Document changed in another session. Refresh before undoing this block action.',
         }
       }
+      await reconcileRegionYjsOrDowngrade(
+        admin,
+        documentId,
+        'snapshot restore',
+      )
       await bustDocumentCache(documentId)
       return { ok: true }
     }
@@ -5426,6 +5551,11 @@ export async function restoreDocumentSnapshot(
       if (upsertError) throw upsertError
     }
 
+    await reconcileRegionYjsOrDowngrade(
+      admin,
+      documentId,
+      'legacy snapshot restore',
+    )
     await bustDocumentCache(documentId)
     return { ok: true }
   } catch (error) {

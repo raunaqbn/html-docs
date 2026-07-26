@@ -3,6 +3,25 @@ import * as cheerio from 'cheerio'
 // Works in browsers, Node 19+, and Electron (main + renderer) without
 // pulling in the Node 'crypto' module, which a renderer bundle can't load.
 const randomUUID = () => globalThis.crypto.randomUUID()
+const REGION_KEY_PATTERN = /^region-[a-z0-9][a-z0-9_-]{0,99}$/i
+
+function stableHash(value: string): string {
+  // 64-bit FNV-1a keeps stable agent IDs compact without the meaningful
+  // collision risk of a 32-bit hash on multi-thousand-block documents.
+  let hash = 0xcbf29ce484222325n
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= BigInt(value.charCodeAt(index))
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n)
+  }
+  return hash.toString(36)
+}
+
+function keyFromStableBlockId(value: string | undefined): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  if (REGION_KEY_PATTERN.test(trimmed)) return trimmed
+  return `region-${stableHash(trimmed)}`
+}
 
 // Cheerio uses domhandler under the hood. We define a minimal Element type
 // that captures the fields we read from cheerio elements.
@@ -212,8 +231,24 @@ export function parseHtml(
 ): ParsedDocument {
   const cleanHtml = sanitizeHtml(rawHtml, options?.allowInlineScripts ?? false)
   const regions: Record<string, string> = {}
+  const usedRegionKeys = new Set<string>()
 
   const $ = cheerio.load(cleanHtml, { xml: false })
+
+  const allocateRegionKey = ($el: cheerio.Cheerio<any>): string => {
+    const preferred =
+      keyFromStableBlockId($el.attr('data-editable-region')) ||
+      keyFromStableBlockId($el.attr('data-hd-block-id')) ||
+      `region-${randomUUID().slice(0, 8)}`
+    let key = preferred
+    let suffix = 2
+    while (usedRegionKeys.has(key)) {
+      key = `${preferred.slice(0, 94)}-${suffix}`
+      suffix += 1
+    }
+    usedRegionKeys.add(key)
+    return key
+  }
 
   const skipParentsSelector = Array.from(SKIP_PARENTS).join(',')
 
@@ -227,8 +262,8 @@ export function parseHtml(
   if (options?.recollectExistingRegions) {
     $('[data-editable-region]').each((_, el) => {
       const $el = $(el)
-      const key = $el.attr('data-editable-region')
-      if (!key) return
+      const key = allocateRegionKey($el)
+      $el.attr('data-editable-region', key)
       const innerHtml = $el.html() ?? ''
       // Already in shell form ({{key}} placeholder) — nothing to collect.
       if (innerHtml.trim() === `{{${key}}}`) {
@@ -261,7 +296,7 @@ export function parseHtml(
     const innerHtml = $el.html() ?? ''
     if (!innerHtml.trim()) return
 
-    const regionKey = `region-${randomUUID().slice(0, 8)}`
+    const regionKey = allocateRegionKey($el)
     regions[regionKey] = innerHtml
     $el.attr('data-editable-region', regionKey)
     $el.html(`{{${regionKey}}}`)
@@ -332,7 +367,7 @@ export function parseHtml(
       if (!text) continue
     }
 
-    const regionKey = `region-${randomUUID().slice(0, 8)}`
+    const regionKey = allocateRegionKey($el)
     regions[regionKey] = innerHtml.trim()
     $el.attr('data-editable-region', regionKey)
     $el.html(`{{${regionKey}}}`)
@@ -360,7 +395,7 @@ export function reconstructHtml(
   shellHtml: string,
   regions: Record<string, string>,
 ): string {
-  return shellHtml.replace(/\{\{(region-[a-z0-9]+)\}\}/gi, (match, key) => {
+  return shellHtml.replace(/\{\{(region-[a-z0-9][a-z0-9_-]*)\}\}/gi, (match, key) => {
     return key in regions ? regions[key] : match
   })
 }

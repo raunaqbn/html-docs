@@ -31,13 +31,22 @@ Publish HTML or Markdown to a live URL at `/site/<slug>`.
   "url": "https://www.html-docs.com/site/<slug>",
   "slug": "<slug>",
   "editUrl": "https://www.html-docs.com/s/<code>?present=1",
-  "token": "<token>"
+  "token": "<token>",
+  "revision": 42,
+  "region_sync_engine": "yjs"
 }
 ```
 
+The response also carries `ETag: "42"`. Static HTML documents use the
+compatibility-safe Yjs region transport when available. Script-rendered apps,
+rich HTML regions, tables, embeds, and custom visuals remain on the canonical
+HTML-region persistence path automatically.
+
 ### GET /api/v1/docs/:id — Read a document
 
-Returns title, html_content (with region placeholders), and regions array.
+Returns title, html_content (with region placeholders), regions array,
+`revision`, and `region_sync_engine`. The numeric revision is also returned as
+an `ETag` response header.
 
 ### POST /api/v1/docs/:id/videos — Generate and embed video
 
@@ -64,6 +73,28 @@ URLs, composition/render IDs, inserted region key, and validation report.
 ### PUT /api/v1/docs/:id — Replace content
 
 Full content replacement. Prior state is snapshotted to version history.
+
+Send the ETag from the latest GET as `If-Match`; a concurrent human or agent
+edit returns `412 revision_conflict` instead of being overwritten:
+
+```bash
+curl -X PUT https://www.html-docs.com/api/v1/docs/<id> \
+  -H 'Authorization: Bearer hdk_…' \
+  -H 'Content-Type: text/html' \
+  -H 'If-Match: "42"' \
+  --data-binary @page.html
+```
+
+Give important authored blocks stable IDs so comments stay attached through
+whole-document updates:
+
+```html
+<h2 data-hd-block-id="overview">Overview</h2>
+<p data-hd-block-id="overview-summary">...</p>
+```
+
+`data-editable-region="region-…"` values returned by GET are also preserved.
+Prefer region/block PATCH endpoints when changing only part of a reviewed doc.
 
 ### GET /api/v1/docs/:id/blocks — List ordered blocks
 
@@ -173,4 +204,4 @@ Body: `{ "url": "https://...", "event_types": ["comment.created"], "document_id"
 { "error": "Description of what went wrong." }
 ```
 
-Status codes: 200/201/204 (success), 400, 401, 403, 404, 413, 429, 500.
+Status codes: 200/201/204 (success), 400, 401, 403, 404, 412, 413, 429, 500.

@@ -23,8 +23,13 @@ export async function resolveChromium(): Promise<{
   args: string[]
   headless: boolean | 'shell'
 }> {
-  try {
-    // Production (Vercel): use @sparticuz/chromium
+  const isServerless =
+    Boolean(process.env.VERCEL) ||
+    Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+    Boolean(process.env.AWS_EXECUTION_ENV)
+
+  if (isServerless) {
+    // Production (Vercel/Lambda): use the packaged Linux binary.
     const chromium = await import('@sparticuz/chromium')
     return {
       executablePath: await chromium.default.executablePath(),
@@ -33,33 +38,34 @@ export async function resolveChromium(): Promise<{
       args: chromium.default.args,
       headless: chromium.default.headless,
     }
-  } catch {
-    // Local dev: use system Chrome
-    const paths = [
-      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-      '/usr/local/bin/google-chrome',
-      '/usr/bin/google-chrome',
-      '/usr/bin/chromium-browser',
-      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    ]
-    const { existsSync } = await import('fs')
-    const found = paths.find((p) => existsSync(p))
-    if (!found) {
-      throw new Error(
-        'No Chrome/Chromium binary found. Install Google Chrome or @sparticuz/chromium.',
-      )
-    }
-    return {
-      executablePath: found,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-        '--single-process',
-      ],
-      headless: true,
-    }
+  }
+
+  // Local dev: never attempt to execute @sparticuz's Linux binary on macOS
+  // or Windows (that produces spawn ENOEXEC before the fallback can run).
+  const paths = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/local/bin/google-chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium-browser',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  ]
+  const { existsSync } = await import('fs')
+  const found = paths.find((path) => existsSync(path))
+  if (!found) {
+    throw new Error(
+      'No Chrome/Chromium binary found. Install Google Chrome or run in the configured serverless environment.',
+    )
+  }
+  return {
+    executablePath: found,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--single-process',
+    ],
+    headless: true,
   }
 }
 

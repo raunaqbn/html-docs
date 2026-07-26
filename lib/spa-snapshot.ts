@@ -37,12 +37,13 @@ import { launchBrowser } from '@/lib/chromium'
 const SPA_REGION_THRESHOLD = 3
 
 /**
- * Minimum inline-script length (chars) to count as "substantial". Framework
- * bundles and hand-written DOM builders are large; shims, scroll-spy, and
- * tiny inline handlers are not. Tuned to skip our injected scroll-spy while
- * catching real apps.
+ * Minimum inline-script length (chars) to count as "substantial". Compact
+ * agent-authored DOM builders are often only a few hundred characters, so a
+ * 500-character threshold left otherwise empty runtime documents with no
+ * edit/comment regions. The low-region guard below keeps ordinary enhancement
+ * scripts out of this path.
  */
-const SUBSTANTIAL_SCRIPT_CHARS = 500
+const SUBSTANTIAL_SCRIPT_CHARS = 80
 
 /**
  * Whether a parsed document looks like a script-generated SPA whose content
@@ -95,11 +96,18 @@ export async function snapshotSpaHtml(rawHtml: string): Promise<string | null> {
     // render their full-width layout.
     await page.setViewport({ width: 1280, height: 900 })
 
-    // networkidle0 lets SPAs that fetch data/fonts settle before capture.
+    // Waiting for networkidle0 inside setContent can hang for the full 30s
+    // even on a self-contained page (Chrome keeps internal requests alive).
+    // Load the DOM deterministically, then give network activity a short,
+    // non-fatal settling window. Runtime content already rendered by inline
+    // scripts is never discarded just because a font/API stays open.
     await page.setContent(rawHtml, {
-      waitUntil: 'networkidle0',
-      timeout: 30_000,
+      waitUntil: 'domcontentloaded',
+      timeout: 15_000,
     })
+    await page
+      .waitForNetworkIdle({ idleTime: 400, timeout: 5_000 })
+      .catch(() => {})
 
     // Wait a beat for async rendering (framework hydration, effects) to
     // settle — same grace period the PDF path uses.

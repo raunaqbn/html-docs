@@ -98,6 +98,11 @@ Read [references/api.md](references/api.md) when editing regions, commenting,
 versioning, or using document APIs. Read [references/pdf.md](references/pdf.md)
 for PDF import or export.
 
+For documents that will be reviewed or updated later, give each meaningful
+HTML block a stable `data-hd-block-id`. Use targeted block/region PATCH calls
+for local changes. Before a whole-document PUT, GET the document and send its
+ETag in `If-Match`; never overwrite a newer human review revision blindly.
+
 ## Video workflow
 
 Read both:

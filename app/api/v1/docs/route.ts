@@ -222,13 +222,21 @@ export async function POST(req: NextRequest) {
         url: editUrl,
         editUrl,
         token: doc.shareToken,
+        revision: doc.contentRevision,
+        region_sync_engine: doc.regionSyncEngine,
         publish_error: 'Failed to auto-publish. The document was created but not hosted. Try updating with a different slug.',
       }
       if (userId) {
         response.owned = true
         response.visibility = doc.visibility
       }
-      return NextResponse.json(response, { status: 201 })
+      return NextResponse.json(response, {
+        status: 201,
+        headers:
+          doc.contentRevision !== null
+            ? { ETag: `"${doc.contentRevision}"` }
+            : undefined,
+      })
     }
 
     // Build response URLs
@@ -242,6 +250,8 @@ export async function POST(req: NextRequest) {
       slug,
       editUrl,
       token: doc.shareToken,
+      revision: doc.contentRevision,
+      region_sync_engine: doc.regionSyncEngine,
     }
 
     if (artifactMeta.shareToArtifacts) {
@@ -255,7 +265,13 @@ export async function POST(req: NextRequest) {
       response.visibility = doc.visibility
     }
 
-    return NextResponse.json(response, { status: 201 })
+    return NextResponse.json(response, {
+      status: 201,
+      headers:
+        doc.contentRevision !== null
+          ? { ETag: `"${doc.contentRevision}"` }
+          : undefined,
+    })
   } catch (error) {
     console.error('[v1/docs] create failed:', error)
     const message =

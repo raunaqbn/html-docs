@@ -1277,13 +1277,27 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }
   }, [document.id])
 
-  // Use collaborative sync for real-time editing
-  const { broadcastChange } = useCollaborativeRegions({
+  const saveLegacyRegion = useCallback(
+    async (regionKey: string, content: string) => {
+      await updateRegion(document.id, regionKey, content)
+    },
+    [document.id],
+  )
+
+  // Use collaborative sync for real-time editing. Imported/agent HTML keeps
+  // the same renderer, shell, region keys, and comment anchors; eligible
+  // plain-text regions may additionally use the additive Yjs transport.
+  const {
+    broadcastChange,
+    saveRegion: saveCollaborativeRegion,
+  } = useCollaborativeRegions({
     documentId: document.id,
     regions: regionsMap,
     shellHtml: document.html_content,
     onRemoteChange: handleRemoteChange,
     onRemoteStructureChange: handleRemoteStructureChange,
+    regionSyncEngine: document.region_sync_engine,
+    saveRegion: saveLegacyRegion,
   })
 
   const handleRegionFocus = useCallback((regionKey: string | null) => {
@@ -5942,9 +5956,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               documentId={document.id}
               html={document.html_content}
               regions={regionsMap}
-              saveRegion={async (regionKey, content) => {
-                await updateRegion(document.id, regionKey, content)
-              }}
+              saveRegion={saveCollaborativeRegion}
               onRegionChange={readOnly ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
