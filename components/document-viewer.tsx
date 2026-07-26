@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo, Component, type ReactNode, type ErrorInfo } from 'react'
 import { toast } from 'sonner'
-import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole, Mic } from 'lucide-react'
+import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut, User, Presentation, Eye, Monitor, Smartphone, X as XIcon, Wand2, Loader2, Pencil, Trash2, Globe, RefreshCw, PanelLeftOpen, Settings, MessageCircleQuestion, CheckCircle2, AlertTriangle, CloudOff, LockKeyhole } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -393,6 +393,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const searchParams = useSearchParams()
   const { user, loading: authLoading, signOut } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+  const [documentRefreshKey, setDocumentRefreshKey] = useState(0)
+  const documentRefreshRequestRef = useRef(0)
   const isStructured = document.editor_engine === 'structured'
   const notionPageSettings = useMemo(
     () => readNotionPageSettings(document.html_content),
@@ -1551,6 +1553,59 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     [],
   )
 
+  const refreshDocumentAfterEdit = useCallback(async (expected?: {
+    html?: string
+    regions?: Record<string, string>
+  }): Promise<boolean> => {
+    const requestId = ++documentRefreshRequestRef.current
+    try {
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(document.id)}/refresh`,
+        {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        },
+      )
+      const payload = (await response.json().catch(() => ({}))) as {
+        document?: DocumentWithRegions
+        error?: string
+      }
+      if (!response.ok || !payload.document) {
+        throw new Error(payload.error || 'The document could not be refreshed.')
+      }
+      // A later edit owns the visible snapshot. Ignoring an older response
+      // prevents two quick Docsmith edits from painting out of order.
+      if (requestId !== documentRefreshRequestRef.current) return true
+      setDocument(payload.document)
+      const expectedEntries = Object.entries(expected?.regions ?? {})
+      const snapshotMatchesOptimistic =
+        Boolean(expected) &&
+        (expected?.html === undefined ||
+          payload.document.html_content === expected.html) &&
+        expectedEntries.every(([regionKey, content]) => {
+          return payload.document?.regions.some(
+            (region) =>
+              region.region_key === regionKey && region.content === content,
+          )
+        })
+      // The optimistic rebuild already painted matching content. Rebuild a
+      // second time only when the server normalized it differently.
+      if (!snapshotMatchesOptimistic) {
+        setDocumentRefreshKey((key) => key + 1)
+      }
+      return true
+    } catch (error) {
+      if (requestId !== documentRefreshRequestRef.current) return false
+      console.error('[document-viewer] Docsmith refresh failed:', error)
+      toast.warning(
+        'The edit was saved, but the document preview could not refresh.',
+      )
+      return false
+    }
+  }, [document.id])
+
   // Same content-replace as handleRegionChange, but for discrete,
   // non-typed region edits (Docsmith inline edit, Refine apply, the
   // Cmd+Enter todo toggle) instead of character-by-character typing.
@@ -1564,6 +1619,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     pushUndo()
     handleRegionChange(regionKey, newContent, true)
   }, [pushUndo, handleRegionChange])
+
+  const applyDocsmithRegionEdit = useCallback((regionKey: string, newContent: string) => {
+    applyDiscreteRegionEdit(regionKey, newContent)
+    // Bypass the viewer's ordinary caret-protection once for this accepted
+    // agent edit. The parent and Realtime voice session stay mounted.
+    setDocumentRefreshKey((key) => key + 1)
+    void refreshDocumentAfterEdit({
+      regions: { [regionKey]: newContent },
+    })
+  }, [applyDiscreteRegionEdit, refreshDocumentAfterEdit])
 
   const applyInsertedBlocks = useCallback(
     ({
@@ -1595,8 +1660,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           regions: [...kept, ...inserted],
         }
       })
+      setDocumentRefreshKey((key) => key + 1)
+      void refreshDocumentAfterEdit({
+        html: newHtml,
+        regions: Object.fromEntries(
+          newRegions.map((region) => [region.region_key, region.content]),
+        ),
+      })
     },
-    [pushUndo],
+    [pushUndo, refreshDocumentAfterEdit],
   )
 
   const applyStructuredDocsmithProposal = useCallback(
@@ -1614,9 +1686,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           theme: document.structured_projection?.theme ?? DEFAULT_STRUCTURED_THEME,
         }
       }
-      return editor.applyProposal(proposal)
+      const result = await editor.applyProposal(proposal)
+      if (result.applied) void refreshDocumentAfterEdit()
+      return result
     },
-    [document.structured_projection],
+    [document.structured_projection, refreshDocumentAfterEdit],
   )
 
   // updateRegion no longer touches documents.updated_at or the RSC
@@ -5546,22 +5620,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               <span className="hidden md:inline text-xs font-medium pr-0.5">Docsmith</span>
             </button>
 
-            <button
-              onClick={() => openDocsmithVoice(true)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 transition-colors ${
-                voiceModeOpen
-                  ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
-                  : 'hover:bg-secondary text-muted-foreground'
-              }`}
-              title="Talk to Docsmith"
-              aria-label="Open Docsmith voice mode"
-            >
-              <Mic className="size-4" />
-              <span className="hidden xl:inline text-xs font-medium">
-                Brainstorm
-              </span>
-            </button>
-
             {/* Meeting transcription — DEPRECATED, hidden from UI.
                 To re-enable: uncomment this block and the imports above. */}
 
@@ -6045,6 +6103,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               documentId={document.id}
               html={document.html_content}
               regions={regionsMap}
+              refreshKey={documentRefreshKey}
               saveRegion={saveCollaborativeRegion}
               onRegionChange={readOnly ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
@@ -6135,7 +6194,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           shadowRoot={shadowRoot}
           scrollRef={scrollContainerRef}
           getRegionContent={(regionKey) => regionsMap[regionKey]}
-          onRegionPatched={applyDiscreteRegionEdit}
+          onRegionPatched={applyDocsmithRegionEdit}
           onBlocksInserted={applyInsertedBlocks}
           onCommentsAdded={() => {
             void fetchCommentData()
@@ -6214,7 +6273,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onStructuredProposalAccept={
                 isStructured ? applyStructuredDocsmithProposal : undefined
               }
-              onEditApplied={applyDiscreteRegionEdit}
+              onEditApplied={applyDocsmithRegionEdit}
               onBlocksInserted={applyInsertedBlocks}
               onCommentsAdded={() => {
                 // Refresh comments and open the comments panel

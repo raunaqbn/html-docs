@@ -128,13 +128,10 @@ interface ChatPanelProps {
    *  edits / answers to this region. Null means no active selection. */
   currentSelection?: { regionKey: string; text: string } | null
   onClose: () => void
-  /** Patches the parent's local region map after an Accept so the
-   *  rendered document updates instantly, without a refetch. */
+  /** Patches the parent's local region map after an Accept. The parent may
+   *  also reconcile a fresh server snapshot without remounting the page. */
   onEditApplied?: (regionKey: string, newHtml: string) => void
-  /** Triggers a full document refetch after an insertBlocks accept.
-   *  Insert mutates the shell HTML (new {{region-key}} placeholders),
-   *  not just region content, so we can't optimistically patch like
-   *  edits — easiest correct path is to reload the doc once. */
+  /** Applies inserted shell HTML and regions after an insertBlocks accept. */
   onBlocksInserted?: (result: { newHtml: string; newRegions: Array<{ region_key: string; content: string }> }) => void
   /** Called after addComments tool creates review comments. The parent
    *  should refetch comments and open the comments panel. */

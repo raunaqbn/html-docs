@@ -43,6 +43,10 @@ interface ShadowDomViewerProps {
   documentId: string
   html: string
   regions: Record<string, string>
+  /** Forces a deliberate content rebuild without remounting the parent.
+   *  Use after a server-authoritative agent edit that must replace the
+   *  currently focused region immediately. */
+  refreshKey?: number
   /** Persists a region's content. Called (debounced) as the user types.
    *  Web passes the updateRegion server action bound to the doc id;
    *  desktop passes an IPC call into the vault. The viewer itself is
@@ -155,6 +159,7 @@ export function ShadowDomViewer({
   documentId,
   html,
   regions,
+  refreshKey = 0,
   saveRegion: persistRegion,
   onRegionChange,
   activeRegion,
@@ -2294,9 +2299,10 @@ export function ShadowDomViewer({
       shadowRoot.removeEventListener('keydown', handleUndoRedo as EventListener)
     }
 
-  // Only rebuild Shadow DOM when html changes (not on every regions update)
+  // Rebuild on shell changes or an explicit authoritative refresh, but not
+  // on ordinary region updates (those are patched surgically below).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html, documentId, readOnly, isBlank])
+  }, [html, documentId, readOnly, isBlank, refreshKey])
 
   // ───────────────────────────────────────────────────────────────────────
   // Tailwind CDN runtime fallback (hidden iframe bridge).
