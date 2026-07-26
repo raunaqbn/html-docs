@@ -4824,13 +4824,20 @@ export async function splitRegion(
   regionKey: string,
   headHtml: string,
   tailHtml: string,
+  indentLevel?: number,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
     if (!loaded.ok) return loaded
     const { admin, html } = loaded
 
-    const result = applyStructuralOp(html, { kind: 'split', regionKey, headHtml, tailHtml })
+    const result = applyStructuralOp(html, {
+      kind: 'split',
+      regionKey,
+      headHtml,
+      tailHtml,
+      indentLevel,
+    })
     if (!result.ok) return result
 
     await persistMutationEffects(admin, documentId, result)
@@ -4865,6 +4872,7 @@ export async function commitSplitRegion(
   newKey: string,
   headHtml: string,
   tailHtml: string,
+  indentLevel?: number,
 ): Promise<RegionMutationResult> {
   try {
     const loaded = await loadShellAsOwner(documentId)
@@ -4879,6 +4887,7 @@ export async function commitSplitRegion(
       headHtml,
       tailHtml,
       newKey,
+      indentLevel,
     })
     if (!result.ok) return result
 

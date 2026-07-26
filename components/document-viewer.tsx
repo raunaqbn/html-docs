@@ -2080,7 +2080,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         : el
     range.selectNodeContents(editable)
     // collapse(true) → caret at START (split tail); collapse(false) → END.
-    range.collapse(pending.caret !== 'start')
+    // Keep this mapping explicit: reversing it makes Backspace from an empty
+    // block jump to the beginning of the previous block, and makes a
+    // mid-sentence Enter land after (rather than before) the split tail.
+    range.collapse(pending.caret === 'start')
     const sel =
       (root as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
       window.getSelection()
@@ -3577,6 +3580,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       const currentHtml = document.html_content
       let newHtml: string | null = null
       let tailContent = parts.tailHtml
+      // Tab changes data-indent on the live element immediately and persists
+      // it after a debounce. Read that live value so pressing Enter before
+      // the debounce fires still continues at (and atomically saves) the
+      // correct level.
+      const liveSource = shadowRootRef.current?.querySelector(
+        `[data-editable-region="${CSS.escape(regionKey)}"]`,
+      ) as HTMLElement | null
+      const liveIndent = Math.max(
+        0,
+        Math.min(
+          3,
+          parseInt(liveSource?.getAttribute('data-indent') ?? '0', 10) || 0,
+        ),
+      )
       try {
         const parser = new window.DOMParser()
         const parsed = parser.parseFromString(currentHtml, 'text/html')
@@ -3613,6 +3630,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             newEl.setAttribute('data-editable-region', newKey)
             newEl.innerHTML = `{{${newKey}}}`
           }
+          // A continued list/todo item stays at the same visual nesting
+          // level. Previously Tab updated data-indent on the current block,
+          // but Enter created a sibling without it, snapping the new item
+          // back to the base level.
+          if (tag === 'li' || isTodo) {
+            if (liveIndent > 0) {
+              target.setAttribute('data-indent', String(liveIndent))
+              newEl.setAttribute('data-indent', String(liveIndent))
+            } else {
+              target.removeAttribute('data-indent')
+              newEl.removeAttribute('data-indent')
+            }
+          }
           target.after(newEl)
           newHtml = parsed.documentElement.outerHTML
         }
@@ -3640,7 +3670,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
         // Background persist via commitSplitRegion (uses our newKey).
         // On failure: toast + refetch to repair.
-        commitSplitRegion(document.id, regionKey, newKey, parts.headHtml, parts.tailHtml)
+        commitSplitRegion(
+          document.id,
+          regionKey,
+          newKey,
+          parts.headHtml,
+          parts.tailHtml,
+          liveIndent,
+        )
           .then((result) => {
             if (!result.ok) {
               console.error('[document-viewer] commitSplitRegion failed:', result.error)
@@ -3670,6 +3707,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         regionKey,
         parts.headHtml,
         parts.tailHtml,
+        liveIndent,
       )
       perf.mark('enter', 'split-call-end')
       if (!result.ok) {
@@ -4031,43 +4069,43 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Cmd+Shift+0 — convert to plain text
       if (e.shiftKey && (e.key === '0' || e.code === 'Digit0')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'text')
+        handleSetBlockType(activeRegion, 'text')
         return
       }
       // Cmd+Shift+1 — convert to heading 1
       if (e.shiftKey && (e.key === '1' || e.code === 'Digit1')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'h1')
+        handleSetBlockType(activeRegion, 'h1')
         return
       }
       // Cmd+Shift+2 — convert to heading 2
       if (e.shiftKey && (e.key === '2' || e.code === 'Digit2')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'h2')
+        handleSetBlockType(activeRegion, 'h2')
         return
       }
       // Cmd+Shift+3 — convert to heading 3
       if (e.shiftKey && (e.key === '3' || e.code === 'Digit3')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'h3')
+        handleSetBlockType(activeRegion, 'h3')
         return
       }
       // Cmd+Shift+7 — numbered list (Google Docs)
       if (e.shiftKey && (e.key === '7' || e.code === 'Digit7')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'numbered')
+        handleSetBlockType(activeRegion, 'numbered')
         return
       }
       // Cmd+Shift+8 — bulleted list (Google Docs)
       if (e.shiftKey && (e.key === '8' || e.code === 'Digit8')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'bullet')
+        handleSetBlockType(activeRegion, 'bullet')
         return
       }
       // Cmd+Shift+9 — checklist / todo (Google Docs)
       if (e.shiftKey && (e.key === '9' || e.code === 'Digit9')) {
         e.preventDefault()
-        void convertAndReload(activeRegion, 'todo')
+        handleSetBlockType(activeRegion, 'todo')
         return
       }
 
@@ -4098,30 +4136,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
     shadowRoot.addEventListener('keydown', handler)
     return () => shadowRoot.removeEventListener('keydown', handler)
-  }, [shadowRoot, readOnly, document.id, activeRegion, reloadDoc, moveByDirection, applyDiscreteRegionEdit])
-
-  // Helper: convert a region type and apply optimistically
-  const convertAndReload = useCallback(
-    async (regionKey: string, blockTypeId: string) => {
-      const result = await convertRegionType(document.id, regionKey, blockTypeId as any)
-      if (!result.ok) {
-        toast.error(`Couldn't convert: ${result.error}`)
-        return
-      }
-      const focusKey = result.newRegionKey ?? regionKey
-      const newRegions: Array<{ region_key: string; content: string }> = [
-        { region_key: regionKey, content: result.newRegionContent ?? '' },
-      ]
-      if (result.newRegionKey && result.newRegionKey !== regionKey) {
-        newRegions.push({
-          region_key: result.newRegionKey,
-          content: result.newRegionContent ?? '',
-        })
-      }
-      reloadDoc(focusKey, { newHtml: result.newHtml, newRegions })
-    },
-    [document.id, reloadDoc],
-  )
+  }, [
+    shadowRoot,
+    readOnly,
+    document.id,
+    activeRegion,
+    reloadDoc,
+    moveByDirection,
+    applyDiscreteRegionEdit,
+    handleSetBlockType,
+  ])
 
   return (
     <div ref={containerRef} className="flex h-screen flex-col bg-background overflow-hidden">

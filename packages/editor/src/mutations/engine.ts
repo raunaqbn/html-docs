@@ -250,6 +250,10 @@ export type StructuralOp =
       /** Optimistic-Enter: client-generated key so local state matches the
        *  persisted row. Omitted → engine generates one. */
       newKey?: string
+      /** Current live visual indent. Tab applies this optimistically before
+       *  its debounced shell write, so an immediate Enter must carry it into
+       *  the atomic split instead of reading a stale shell value. */
+      indentLevel?: number
     }
   | {
       kind: 'mergePrevious'
@@ -753,6 +757,15 @@ function applySplit(
   const originalTag = target.prop('tagName')?.toLowerCase() ?? 'p'
   const targetClasses = (target.attr('class') ?? '').split(/\s+/).filter(Boolean)
   const isTodo = originalTag === 'div' && targetClasses.includes('todo')
+  const suppliedIndent =
+    typeof op.indentLevel === 'number'
+      ? Math.max(0, Math.min(MAX_INDENT, Math.trunc(op.indentLevel)))
+      : undefined
+  if (suppliedIndent !== undefined) {
+    if (suppliedIndent === 0) target.removeAttr('data-indent')
+    else target.attr('data-indent', String(suppliedIndent))
+  }
+  const inheritedIndent = target.attr('data-indent')
   // Notion-style: Enter from a heading/blockquote creates a paragraph
   // below; list items and todos continue their own kind.
   let newTag = originalTag
@@ -763,9 +776,11 @@ function applySplit(
   const newKey = op.newKey ?? newRegionKey()
   let tailContent = op.tailHtml
   if (originalTag === 'li') {
-    target.after(`<li data-editable-region="${newKey}">{{${newKey}}}</li>`)
+    const indentAttr = inheritedIndent ? ` data-indent="${inheritedIndent}"` : ''
+    target.after(`<li data-editable-region="${newKey}"${indentAttr}>{{${newKey}}}</li>`)
   } else if (isTodo) {
-    target.after(`<div data-editable-region="${newKey}" class="todo">{{${newKey}}}</div>`)
+    const indentAttr = inheritedIndent ? ` data-indent="${inheritedIndent}"` : ''
+    target.after(`<div data-editable-region="${newKey}" class="todo"${indentAttr}>{{${newKey}}}</div>`)
     // Fresh checkbox + span so the new todo is immediately editable as a
     // todo; the user's after-caret text nests in its own span.
     const todoBlock = BLOCK_TYPES.find((b) => b.id === 'todo')
