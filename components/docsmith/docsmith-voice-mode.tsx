@@ -28,7 +28,6 @@ import {
   resolveStructuredProposal,
 } from '@/lib/actions/structured-transactions'
 import { getDocumentForChat } from '@/lib/ai/document-context'
-import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import {
   DocsmithRealtimeSession,
@@ -51,7 +50,22 @@ type CursorPosition = {
   y: number
   activity: string
   pulse: number
+  phase: CursorPhase
+  target: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
 }
+
+type CursorPhase =
+  | 'navigating'
+  | 'reading'
+  | 'editing'
+  | 'syncing'
+  | 'complete'
+  | 'error'
 
 type VoiceModeProps = {
   open: boolean
@@ -67,11 +81,14 @@ type VoiceModeProps = {
   shadowRoot: ShadowRoot | null
   scrollRef: RefObject<HTMLDivElement | null>
   getRegionContent?: (regionKey: string) => string | undefined
-  onRegionPatched?: (regionKey: string, newHtml: string) => void
+  onRegionPatched?: (
+    regionKey: string,
+    newHtml: string,
+  ) => boolean | void | Promise<boolean | void>
   onBlocksInserted?: (result: {
     newHtml: string
     newRegions: Array<{ region_key: string; content: string }>
-  }) => void
+  }) => boolean | void | Promise<boolean | void>
   onCommentsAdded?: () => void
   onStructuredProposalAccept?: (proposal: {
     commands: StructuredCommand[]
@@ -85,6 +102,15 @@ type VoiceModeProps = {
   }>
   presenceEnabled: boolean
   presenceSelfId: string
+  broadcastAgentCursor?: (
+    agentId: string,
+    cursor: {
+      x: number
+      y: number
+      activity: string
+      phase: CursorPhase
+    } | null,
+  ) => void
 }
 
 const INSERT_TAGS = new Set([
@@ -136,6 +162,7 @@ export function DocsmithVoiceMode({
   onStructuredProposalAccept,
   presenceEnabled,
   presenceSelfId,
+  broadcastAgentCursor,
 }: VoiceModeProps) {
   const [status, setStatus] = useState<DocsmithVoiceStatus>('idle')
   const [running, setRunning] = useState(false)
@@ -175,9 +202,6 @@ export function DocsmithVoiceMode({
     () => `docsmith:${presenceSelfId}`,
     [presenceSelfId],
   )
-  const agentChannelRef = useRef<ReturnType<
-    ReturnType<typeof createClient>['channel']
-  > | null>(null)
 
   // Voice transcripts are useful working memory even when the dock is
   // collapsed. Keep a bounded device-local copy; raw audio is never stored.
@@ -213,49 +237,32 @@ export function DocsmithVoiceMode({
     }
   }, [assistantCaption, showTranscript, transcript])
 
-  // Join the same Supabase presence topic as human collaborators under a
-  // separate identity. Other viewers see Docsmith in the avatar stack and
-  // receive its cursor broadcasts exactly like another participant.
   useEffect(() => {
-    if (!running || !presenceEnabled) return
-    const supabase = createClient()
-    const channel = supabase.channel(`presence:doc:${documentId}`, {
-      config: {
-        presence: { key: agentId },
-        broadcast: { self: false },
-      },
-    })
-    agentChannelRef.current = channel
-    channel.subscribe((channelStatus: string) => {
-      if (channelStatus !== 'SUBSCRIBED') return
-      void channel.track({
-        userId: agentId,
-        name: 'Docsmith',
-        color: '#2876d2',
-        avatarUrl: null,
-        isAgent: true,
-        online_at: new Date().toISOString(),
-      })
-    })
-    return () => {
-      agentChannelRef.current = null
-      void channel.untrack()
-      void supabase.removeChannel(channel)
-    }
-  }, [agentId, documentId, presenceEnabled, running])
+    if (!presenceEnabled || !broadcastAgentCursor) return
+    broadcastAgentCursor(
+      agentId,
+      agentCursor
+        ? {
+            x: agentCursor.x,
+            y: agentCursor.y,
+            activity: agentCursor.activity,
+            phase: agentCursor.phase,
+          }
+        : null,
+    )
+  }, [
+    agentCursor,
+    agentId,
+    broadcastAgentCursor,
+    presenceEnabled,
+  ])
 
-  useEffect(() => {
-    if (!agentCursor || !presenceEnabled) return
-    void agentChannelRef.current?.send({
-      type: 'broadcast',
-      event: 'cursor',
-      payload: {
-        userId: agentId,
-        x: agentCursor.x,
-        y: agentCursor.y,
-      },
-    })
-  }, [agentCursor, agentId, presenceEnabled])
+  useEffect(
+    () => () => {
+      broadcastAgentCursor?.(agentId, null)
+    },
+    [agentId, broadcastAgentCursor],
+  )
 
   useEffect(
     () => () => {
@@ -309,6 +316,7 @@ export function DocsmithVoiceMode({
       regionKey: string,
       activity: string,
       scrollIntoView = true,
+      phase: CursorPhase = 'navigating',
     ): Promise<boolean> => {
       let element = findTargetElement(regionKey)
       const scroll = scrollRef.current
@@ -325,24 +333,39 @@ export function DocsmithVoiceMode({
       }
       const target = element.getBoundingClientRect()
       const container = scroll.getBoundingClientRect()
+      const targetBox = {
+        x: target.left - container.left + scroll.scrollLeft,
+        y: target.top - container.top + scroll.scrollTop,
+        width: Math.max(target.width, 1),
+        height: Math.max(target.height, 1),
+      }
       const next = {
-        x:
-          target.left -
-          container.left +
-          scroll.scrollLeft +
-          Math.min(Math.max(target.width * 0.72, 28), target.width - 8),
-        y:
-          target.top -
-          container.top +
-          scroll.scrollTop +
-          Math.min(Math.max(target.height * 0.45, 16), target.height - 5),
+        ...cursorPointForPhase(targetBox, phase),
         activity,
         pulse: Date.now(),
+        phase,
+        target: targetBox,
       }
       setAgentCursor(next)
       return true
     },
     [findTargetElement, scrollRef],
+  )
+
+  const updateAgentCursor = useCallback(
+    (activity: string, phase: CursorPhase) => {
+      setAgentCursor((current) => {
+        if (!current) return current
+        return {
+          ...current,
+          ...cursorPointForPhase(current.target, phase),
+          activity,
+          phase,
+          pulse: Date.now(),
+        }
+      })
+    },
+    [],
   )
 
   const applyStructuredCommands = useCallback(
@@ -370,12 +393,19 @@ export function DocsmithVoiceMode({
         prepared.proposal.commands[0],
       )
       if (firstTarget) {
-        await moveAgentCursor(firstTarget, 'Editing this block')
+        await moveAgentCursor(
+          firstTarget,
+          'Moving to the first change',
+          true,
+          'navigating',
+        )
       }
+      updateAgentCursor('Applying structured changes', 'editing')
       const result = await onStructuredProposalAccept({
         commands: prepared.proposal.commands,
         targetChecks: prepared.proposal.targetChecks,
       })
+      updateAgentCursor('Syncing the document', 'syncing')
       const fullyApplied =
         result.applied &&
         result.appliedCommandIndexes.length === prepared.proposal.commands.length
@@ -390,9 +420,21 @@ export function DocsmithVoiceMode({
         theme: result.theme,
       })
       if (!result.applied) {
+        updateAgentCursor('The document changed first', 'error')
         throw new Error(
           'The document changed while Docsmith was editing. No commands were applied.',
         )
+      }
+      if (firstTarget) {
+        await afterNextPaint()
+        await moveAgentCursor(
+          firstTarget,
+          'Structured edit is live',
+          false,
+          'complete',
+        )
+      } else {
+        updateAgentCursor('Structured edit is live', 'complete')
       }
       return {
         ok: true,
@@ -404,6 +446,7 @@ export function DocsmithVoiceMode({
       documentId,
       moveAgentCursor,
       onStructuredProposalAccept,
+      updateAgentCursor,
     ],
   )
 
@@ -412,12 +455,14 @@ export function DocsmithVoiceMode({
       const args = asRecord(rawArguments)
       switch (name) {
         case 'read_document':
+          updateAgentCursor('Reading the live document', 'reading')
           return {
             ok: true,
             editorEngine,
             document: await getContext(),
           }
         case 'get_editor_focus':
+          updateAgentCursor('Checking your current focus', 'reading')
           return {
             ok: true,
             activeRegionKey: activeRegionRef.current,
@@ -426,7 +471,13 @@ export function DocsmithVoiceMode({
         case 'focus_region': {
           const regionKey = asString(args.regionKey, 'regionKey')
           const reason = asString(args.reason, 'reason')
-          const found = await moveAgentCursor(regionKey, reason)
+          const found = await moveAgentCursor(
+            regionKey,
+            reason,
+            true,
+            'navigating',
+          )
+          if (found) updateAgentCursor('Ready at this block', 'complete')
           return found
             ? { ok: true, regionKey }
             : { ok: false, error: `Region "${regionKey}" is not visible.` }
@@ -444,15 +495,34 @@ export function DocsmithVoiceMode({
               `Region "${regionKey}" changed or is no longer available.`,
             )
           }
-          await moveAgentCursor(regionKey, 'Rewriting this block')
+          await moveAgentCursor(
+            regionKey,
+            'Moving to the block',
+            true,
+            'navigating',
+          )
+          updateAgentCursor('Reading the current text', 'reading')
+          await afterNextPaint()
+          updateAgentCursor('Applying the rewrite', 'editing')
           const result = await applyChatEdit(
             documentId,
             regionKey,
             newHtml,
             expectedContent,
           )
-          if (!result.ok) throw new Error(result.error)
-          onRegionPatched?.(regionKey, result.content)
+          if (!result.ok) {
+            updateAgentCursor('The rewrite could not be applied', 'error')
+            throw new Error(result.error)
+          }
+          updateAgentCursor('Refreshing the live document', 'syncing')
+          await onRegionPatched?.(regionKey, result.content)
+          await afterNextPaint()
+          await moveAgentCursor(
+            regionKey,
+            'Rewrite is live',
+            false,
+            'complete',
+          )
           return { ok: true, regionKey, rationale }
         }
         case 'insert_blocks': {
@@ -465,23 +535,38 @@ export function DocsmithVoiceMode({
           )
           const rationale = asString(args.rationale, 'rationale')
           const blocks = parseBlocks(args.blocks)
-          await moveAgentCursor(afterRegionKey, 'Adding content here')
+          await moveAgentCursor(
+            afterRegionKey,
+            'Moving to the insertion point',
+            true,
+            'navigating',
+          )
+          updateAgentCursor('Writing new blocks', 'editing')
           const result = await insertChatBlocks(
             documentId,
             afterRegionKey,
             blocks,
           )
-          if (!result.ok) throw new Error(result.error)
-          onBlocksInserted?.({
+          if (!result.ok) {
+            updateAgentCursor('The new blocks could not be added', 'error')
+            throw new Error(result.error)
+          }
+          updateAgentCursor('Refreshing the live document', 'syncing')
+          await onBlocksInserted?.({
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })
           const finalKey = result.insertedKeys.at(-1)
           if (finalKey) {
-            window.setTimeout(
-              () => void moveAgentCursor(finalKey, 'Added this content', false),
-              80,
+            await afterNextPaint()
+            await moveAgentCursor(
+              finalKey,
+              'New content is live',
+              false,
+              'complete',
             )
+          } else {
+            updateAgentCursor('New content is live', 'complete')
           }
           return {
             ok: true,
@@ -501,7 +586,13 @@ export function DocsmithVoiceMode({
           const regionKey = asString(args.regionKey, 'regionKey')
           const selectedText = asString(args.selectedText, 'selectedText')
           const comment = asString(args.comment, 'comment')
-          await moveAgentCursor(regionKey, 'Leaving a review note')
+          await moveAgentCursor(
+            regionKey,
+            'Moving to the review target',
+            true,
+            'navigating',
+          )
+          updateAgentCursor('Writing a review note', 'editing')
           const result = await createComment(
             documentId,
             regionKey,
@@ -509,8 +600,12 @@ export function DocsmithVoiceMode({
             undefined,
             selectedText,
           )
-          if (!result.ok) throw new Error(result.error)
+          if (!result.ok) {
+            updateAgentCursor('The review note could not be added', 'error')
+            throw new Error(result.error)
+          }
           onCommentsAdded?.()
+          updateAgentCursor('Review note is live', 'complete')
           return { ok: true, commentId: result.comment.id, regionKey }
         }
         default:
@@ -527,6 +622,7 @@ export function DocsmithVoiceMode({
       onBlocksInserted,
       onCommentsAdded,
       onRegionPatched,
+      updateAgentCursor,
     ],
   )
 
@@ -548,16 +644,37 @@ export function DocsmithVoiceMode({
       onAudioLevel: setAudioLevel,
       onToolActivity: (name, phase, argumentsValue) => {
         if (phase === 'failed') {
+          updateAgentCursor(
+            `${friendlyToolName(name)} needs attention`,
+            'error',
+          )
           toast.error(`Docsmith couldn't finish ${friendlyToolName(name)}.`)
           return
         }
         if (phase === 'completed' && name !== 'read_document') {
           toast.success(`${friendlyToolName(name)} complete.`)
         }
-        if (phase === 'started') {
-          const key = targetKeyForTool(argumentsValue)
-          if (key) {
-            void moveAgentCursor(key, friendlyToolName(name))
+        if (
+          phase === 'completed' &&
+          (name === 'read_document' || name === 'get_editor_focus')
+        ) {
+          updateAgentCursor('Document context is ready', 'complete')
+        }
+        if (
+          phase === 'started' &&
+          (name === 'read_document' || name === 'get_editor_focus')
+        ) {
+          const fallbackKey =
+            targetKeyForTool(argumentsValue) ||
+            currentSelectionRef.current?.regionKey ||
+            activeRegionRef.current
+          if (fallbackKey) {
+            void moveAgentCursor(
+              fallbackKey,
+              friendlyToolName(name),
+              false,
+              'reading',
+            )
           }
         }
       },
@@ -586,6 +703,7 @@ export function DocsmithVoiceMode({
     executeTool,
     getContext,
     moveAgentCursor,
+    updateAgentCursor,
   ])
 
   const stop = useCallback(async () => {
@@ -637,7 +755,6 @@ export function DocsmithVoiceMode({
 
   const cursorPortal =
     running &&
-    !presenceEnabled &&
     agentCursor &&
     cursorPortalTarget
       ? createPortal(
@@ -735,6 +852,27 @@ export function DocsmithVoiceMode({
               </>
             )}
           </div>
+
+          {running && agentCursor && (
+            <div
+              className="mt-2 flex items-center gap-2 rounded-xl border border-blue-100 bg-white/80 px-3 py-2 text-[11px] text-slate-700 shadow-sm dark:border-blue-950 dark:bg-slate-900/80 dark:text-slate-200"
+              aria-live="polite"
+            >
+              <span
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  agentCursor.phase === 'complete'
+                    ? 'bg-emerald-500'
+                    : agentCursor.phase === 'error'
+                      ? 'bg-red-500'
+                      : 'animate-pulse bg-blue-500',
+                )}
+              />
+              <span className="font-medium">
+                Live in document: {agentCursor.activity}
+              </span>
+            </div>
+          )}
 
           {error && (
             <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-950 dark:bg-red-950/30 dark:text-red-300">
@@ -878,36 +1016,132 @@ export function DocsmithVoiceMode({
 }
 
 function AgentCursorOverlay({ cursor }: { cursor: CursorPosition }) {
+  const isBusy = !['complete', 'error'].includes(cursor.phase)
   return (
-    <div
-      className="pointer-events-none absolute left-0 top-0 z-30 transition-transform duration-500 ease-out"
-      style={{ transform: `translate(${cursor.x}px, ${cursor.y}px)` }}
-      aria-hidden
-    >
-      <span
-        key={cursor.pulse}
-        className="absolute -left-3 -top-3 size-8 animate-ping rounded-full border-2 border-blue-500/50"
-      />
-      <svg
-        width="27"
-        height="39"
-        viewBox="0 0 27 39"
-        fill="none"
+    <>
+      <div
+        className={cn(
+          'pointer-events-none absolute z-[29] rounded-lg border-2 transition-all duration-500',
+          cursor.phase === 'complete'
+            ? 'border-emerald-400/90 bg-emerald-400/10 shadow-[0_0_0_4px_rgba(52,211,153,0.12)]'
+            : cursor.phase === 'error'
+              ? 'border-red-400/90 bg-red-400/10 shadow-[0_0_0_4px_rgba(248,113,113,0.12)]'
+              : 'border-blue-400/90 bg-blue-400/[0.06] shadow-[0_0_0_4px_rgba(96,165,250,0.12)]',
+        )}
+        style={{
+          left: cursor.target.x - 5,
+          top: cursor.target.y - 5,
+          width: cursor.target.width + 10,
+          height: cursor.target.height + 10,
+        }}
+        aria-hidden
       >
-        <path
-          d="M2 2v23.8l6.7-6.1 4.7 10.7 5.1-2.4-4.5-10.1h9.2L2 2Z"
-          fill="#2876d2"
-          stroke="white"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="absolute left-5 top-5 flex items-center gap-1 whitespace-nowrap rounded-full bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white shadow-lg">
-        <DocsmithPaperclipMark className="h-4 w-3.5" />
-        Docsmith · {cursor.activity}
+        {isBusy && (
+          <span className="absolute inset-0 animate-pulse rounded-[inherit] bg-blue-400/[0.08]" />
+        )}
       </div>
-    </div>
+      <div
+        className="pointer-events-none absolute left-0 top-0 z-30 will-change-transform"
+        style={{
+          transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
+          transition: 'transform 520ms cubic-bezier(.22,1,.36,1)',
+        }}
+        data-docsmith-cursor
+        data-phase={cursor.phase}
+        aria-hidden
+      >
+        <span
+          key={cursor.pulse}
+          className={cn(
+            'absolute -left-3 -top-3 size-9 rounded-full border-2',
+            cursor.phase === 'complete'
+              ? 'animate-ping border-emerald-500/60'
+              : cursor.phase === 'error'
+                ? 'border-red-500/60'
+                : 'animate-ping border-blue-500/50',
+          )}
+        />
+        <svg
+          className={cn(
+            isBusy &&
+              'motion-safe:animate-[pulse_1.15s_ease-in-out_infinite]',
+          )}
+          width="34"
+          height="46"
+          viewBox="0 0 27 39"
+          fill="none"
+        >
+          <path
+            d="M2 2v23.8l6.7-6.1 4.7 10.7 5.1-2.4-4.5-10.1h9.2L2 2Z"
+            fill={
+              cursor.phase === 'complete'
+                ? '#059669'
+                : cursor.phase === 'error'
+                  ? '#dc2626'
+                  : '#2876d2'
+            }
+            stroke="white"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <div
+          className={cn(
+            'absolute top-7 flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-[0_8px_24px_rgba(15,23,42,0.28)] ring-2 ring-white/90',
+            cursor.phase === 'syncing' || cursor.phase === 'complete'
+              ? 'right-3'
+              : 'left-7',
+            cursor.phase === 'complete'
+              ? 'bg-emerald-600'
+              : cursor.phase === 'error'
+                ? 'bg-red-600'
+                : 'bg-blue-600',
+          )}
+        >
+          <DocsmithPaperclipMark className="h-5 w-4" />
+          <span>Docsmith · {cursor.activity}</span>
+          {isBusy && (
+            <span className="ml-0.5 inline-flex gap-0.5" aria-hidden>
+              <span className="size-1 animate-bounce rounded-full bg-white [animation-delay:-.2s]" />
+              <span className="size-1 animate-bounce rounded-full bg-white [animation-delay:-.1s]" />
+              <span className="size-1 animate-bounce rounded-full bg-white" />
+            </span>
+          )}
+        </div>
+      </div>
+    </>
   )
+}
+
+function cursorPointForPhase(
+  target: CursorPosition['target'],
+  phase: CursorPhase,
+) {
+  const progress: Record<CursorPhase, number> = {
+    navigating: 0.12,
+    reading: 0.34,
+    editing: 0.62,
+    syncing: 0.82,
+    complete: 0.92,
+    error: 0.5,
+  }
+  const horizontalPadding = Math.min(24, target.width * 0.12)
+  const usableWidth = Math.max(target.width - horizontalPadding * 2, 1)
+  return {
+    x: target.x + horizontalPadding + usableWidth * progress[phase],
+    y:
+      target.y +
+      Math.max(
+        4,
+        Math.min(Math.max(target.height * 0.4, 18), target.height - 6),
+      ),
+  }
+}
+
+function afterNextPaint() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  })
 }
 
 function StatusDot({ status }: { status: DocsmithVoiceStatus }) {

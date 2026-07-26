@@ -18,7 +18,22 @@ export interface SelfIdentity {
   avatarUrl: string | null
 }
 
-export type CursorMap = Map<string, { x: number; y: number }>
+export type CursorMap = Map<
+  string,
+  {
+    x: number
+    y: number
+    activity?: string
+    phase?: string
+  }
+>
+
+export type AgentCursor = {
+  x: number
+  y: number
+  activity: string
+  phase: string
+}
 
 interface UseSupabasePresenceProps {
   documentId: string
@@ -50,24 +65,28 @@ const CURSOR_THROTTLE_MS = 45
 export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePresenceProps) {
   const [online, setOnline] = useState<OnlinePeer[]>([])
   const cursorsRef = useRef<CursorMap>(new Map())
+  const agentPeersRef = useRef<Map<string, OnlinePeer>>(new Map())
   const channelRef = useRef<RealtimeChannel | null>(null)
   const subscribedRef = useRef(false)
 
-  // Read latest self without making it a subscription dependency for the
-  // *mutable* fields (name/avatar/color) — those re-announce via track() below
-  // without tearing down the channel. The channel IS keyed by userId, though,
-  // so an identity flip (anon → signed-in, or sign-out) must recreate it (see
-  // the effect deps) or the old presence key lingers as a phantom peer.
+  // Read latest self without making identity changes tear down the shared
+  // topic. Realtime now reuses channels by topic, so an immediate unsubscribe
+  // + subscribe can otherwise hand the next effect an already-joined channel.
+  // track() below replaces the metadata under the stable presence key.
   const selfRef = useRef(self)
-  selfRef.current = self
+  useEffect(() => {
+    selfRef.current = self
+  }, [self])
 
   useEffect(() => {
     if (!enabled || !documentId) return
 
     const supabase = createClient()
+    const cursors = cursorsRef.current
+    const agentPeers = agentPeersRef.current
     const channel = supabase.channel(`presence:doc:${documentId}`, {
       config: {
-        presence: { key: self.userId },
+        presence: { key: selfRef.current.userId },
         broadcast: { self: false },
       },
     })
@@ -96,24 +115,63 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
           avatarUrl: e.avatarUrl ?? null,
         })
       }
+      roster.push(...agentPeers.values())
       // Drop cursors for peers who have left.
-      for (const uid of cursorsRef.current.keys()) {
-        if (!present.has(uid)) cursorsRef.current.delete(uid)
+      for (const uid of cursors.keys()) {
+        if (!present.has(uid) && !agentPeers.has(uid)) {
+          cursors.delete(uid)
+        }
       }
       setOnline(roster)
     })
 
-    channel.on("broadcast", { event: "cursor" }, ({ payload }) => {
-      const p = payload as { userId?: string; x?: number | null; y?: number | null }
-      if (!p?.userId || p.userId === selfRef.current.userId) return
-      if (p.x == null || p.y == null) {
-        cursorsRef.current.delete(p.userId)
-      } else {
-        cursorsRef.current.set(p.userId, { x: p.x, y: p.y })
-      }
-    })
+    channel.on(
+      "broadcast",
+      { event: "cursor" },
+      ({ payload }: { payload: unknown }) => {
+        const p = payload as {
+          userId?: string
+          x?: number | null
+          y?: number | null
+          activity?: string
+          phase?: string
+        }
+        const userId = p?.userId
+        if (!userId || userId === selfRef.current.userId) return
+        if (p.x == null || p.y == null) {
+          cursors.delete(userId)
+          if (userId.startsWith("docsmith:")) {
+            agentPeers.delete(userId)
+            setOnline((current) =>
+              current.filter((peer) => peer.userId !== userId),
+            )
+          }
+        } else {
+          cursors.set(userId, {
+            x: p.x,
+            y: p.y,
+            activity: p.activity,
+            phase: p.phase,
+          })
+          if (userId.startsWith("docsmith:")) {
+            const peer = {
+              userId,
+              name: "Docsmith",
+              color: "#2876d2",
+              avatarUrl: null,
+            }
+            agentPeers.set(userId, peer)
+            setOnline((current) =>
+              current.some((entry) => entry.userId === userId)
+                ? current
+                : [...current, peer],
+            )
+          }
+        }
+      },
+    )
 
-    channel.subscribe((status) => {
+    channel.subscribe((status: string) => {
       if (status === "SUBSCRIBED") {
         subscribedRef.current = true
         channel.track({
@@ -132,12 +190,13 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
 
     return () => {
       subscribedRef.current = false
-      cursorsRef.current.clear()
+      cursors.clear()
+      agentPeers.clear()
       setOnline([])
       supabase.removeChannel(channel)
       channelRef.current = null
     }
-  }, [documentId, enabled, self.userId])
+  }, [documentId, enabled])
 
   // Parts of the identity resolve asynchronously (display name from the
   // profile, avatar/Gravatar URL from a hash) — re-announce so peers see
@@ -159,19 +218,39 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
   const pendingRef = useRef<{ x: number; y: number } | null>(null)
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const rawSend = useCallback((cursor: { x: number; y: number } | null) => {
-    const ch = channelRef.current
-    if (!ch) return
-    ch.send({
-      type: "broadcast",
-      event: "cursor",
-      payload: {
-        userId: selfRef.current.userId,
-        x: cursor?.x ?? null,
-        y: cursor?.y ?? null,
-      },
-    })
-  }, [])
+  const rawSendAs = useCallback(
+    (
+      userId: string,
+      cursor: {
+        x: number
+        y: number
+        activity?: string
+        phase?: string
+      } | null,
+    ) => {
+      const ch = channelRef.current
+      if (!ch) return
+      ch.send({
+        type: "broadcast",
+        event: "cursor",
+        payload: {
+          userId,
+          x: cursor?.x ?? null,
+          y: cursor?.y ?? null,
+          activity: cursor?.activity,
+          phase: cursor?.phase,
+        },
+      })
+    },
+    [],
+  )
+
+  const rawSend = useCallback(
+    (cursor: { x: number; y: number } | null) => {
+      rawSendAs(selfRef.current.userId, cursor)
+    },
+    [rawSendAs],
+  )
 
   const sendCursor = useCallback(
     (cursor: { x: number; y: number } | null) => {
@@ -214,5 +293,18 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
     [rawSend],
   )
 
-  return { online, cursorsRef, sendCursor, selfId: self.userId }
+  const sendAgentCursor = useCallback(
+    (agentId: string, cursor: AgentCursor | null) => {
+      rawSendAs(agentId, cursor)
+    },
+    [rawSendAs],
+  )
+
+  return {
+    online,
+    cursorsRef,
+    sendCursor,
+    sendAgentCursor,
+    selfId: self.userId,
+  }
 }

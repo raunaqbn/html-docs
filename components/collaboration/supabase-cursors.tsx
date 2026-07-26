@@ -55,6 +55,7 @@ export function SupabaseCursorLayer({
   enabled,
 }: SupabaseCursorLayerProps) {
   const elRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
+  const labelRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
 
   // Track local pointer → broadcast content-space position.
   useEffect(() => {
@@ -91,6 +92,22 @@ export function SupabaseCursorLayer({
         if (c) {
           node.style.display = "block"
           node.style.transform = `translate(${c.x}px, ${c.y}px)`
+          const label = labelRefs.current.get(uid)
+          if (label && uid.startsWith("docsmith:")) {
+            label.textContent = c.activity
+              ? `Docsmith · ${c.activity}`
+              : "Docsmith"
+            label.style.backgroundColor =
+              c.phase === "complete"
+                ? "#059669"
+                : c.phase === "error"
+                  ? "#dc2626"
+                  : "#2876d2"
+            label.style.transform =
+              c.phase === "syncing" || c.phase === "complete"
+                ? "translateX(calc(-100% - 12px))"
+                : ""
+          }
         } else {
           node.style.display = "none"
         }
@@ -115,10 +132,27 @@ export function SupabaseCursorLayer({
             else elRefs.current.delete(p.userId)
           }}
           className="absolute left-0 top-0"
-          style={{ display: "none", transition: "transform 90ms linear" }}
+          style={{
+            display: "none",
+            transition: p.userId.startsWith("docsmith:")
+              ? "transform 520ms cubic-bezier(.22,1,.36,1)"
+              : "transform 90ms linear",
+          }}
         >
-          <CursorSvg color={p.color} />
+          <span
+            className={
+              p.userId.startsWith("docsmith:")
+                ? "block origin-top-left scale-125"
+                : undefined
+            }
+          >
+            <CursorSvg color={p.color} />
+          </span>
           <div
+            ref={(node) => {
+              if (node) labelRefs.current.set(p.userId, node)
+              else labelRefs.current.delete(p.userId)
+            }}
             className="absolute left-4 top-4 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white shadow-sm"
             style={{ backgroundColor: p.color }}
           >

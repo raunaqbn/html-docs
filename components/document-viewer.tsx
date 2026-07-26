@@ -1625,7 +1625,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     // Bypass the viewer's ordinary caret-protection once for this accepted
     // agent edit. The parent and Realtime voice session stay mounted.
     setDocumentRefreshKey((key) => key + 1)
-    void refreshDocumentAfterEdit({
+    return refreshDocumentAfterEdit({
       regions: { [regionKey]: newContent },
     })
   }, [applyDiscreteRegionEdit, refreshDocumentAfterEdit])
@@ -1661,7 +1661,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         }
       })
       setDocumentRefreshKey((key) => key + 1)
-      void refreshDocumentAfterEdit({
+      return refreshDocumentAfterEdit({
         html: newHtml,
         regions: Object.fromEntries(
           newRegions.map((region) => [region.region_key, region.content]),
@@ -3620,6 +3620,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     online: presenceOnline,
     cursorsRef: presenceCursorsRef,
     sendCursor: presenceSendCursor,
+    sendAgentCursor: presenceSendAgentCursor,
     selfId: presenceSelfId,
   } = useSupabasePresence({
     documentId: document.id,
@@ -6204,6 +6205,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           }
           presenceEnabled={presenceEnabled}
           presenceSelfId={presenceSelfId}
+          broadcastAgentCursor={presenceSendAgentCursor}
         />
 
         {/* Side panels - full screen on mobile */}
