@@ -27,11 +27,13 @@ const atomAttributes = {
 }
 
 const MAX_BLOCK_INDENT = 400
+const SAFE_BLOCK_LINE_HEIGHTS = new Set(['1', '1.15', '1.5', '1.72', '2'])
 
 /**
- * Google Docs-style paragraph indentation. Lists continue to use their
- * semantic nesting commands; paragraphs and headings store a bounded pixel
- * indent so it survives collaboration, projection, export, and restore.
+ * Google Docs-style paragraph layout. Lists continue to use their semantic
+ * nesting commands; paragraphs and headings store bounded indentation and
+ * line spacing so those properties apply to the whole paragraph rather than
+ * leaking into whichever characters happened to be selected.
  */
 export const BlockIndent = TiptapExtension.create({
   name: 'blockIndent',
@@ -53,6 +55,19 @@ export const BlockIndent = TiptapExtension.create({
                 Math.max(0, Number(attributes.indent) || 0),
               )
               return value > 0 ? { style: `margin-left:${value}px` } : {}
+            },
+          },
+          lineHeight: {
+            default: null,
+            parseHTML: (element: HTMLElement) => {
+              const value = element.style.lineHeight
+              return SAFE_BLOCK_LINE_HEIGHTS.has(value) ? value : null
+            },
+            renderHTML: (attributes: Record<string, unknown>) => {
+              const value = String(attributes.lineHeight || '')
+              return SAFE_BLOCK_LINE_HEIGHTS.has(value)
+                ? { style: `line-height:${value}` }
+                : {}
             },
           },
         },

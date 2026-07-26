@@ -89,3 +89,159 @@ test('missing and deleted targets conflict instead of guessing', async () => {
   assert.equal(result.conflicts.length, 2)
   assert.ok(result.conflicts.every((conflict) => conflict.reason === 'missing_target'))
 })
+
+test('set_marks changes only the requested range and preserves existing marks', async () => {
+  const markedContent: JSONContent = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { id: 'a' },
+        content: [
+          {
+            type: 'text',
+            text: 'Alpha Bravo Charlie',
+            marks: [{ type: 'italic' }],
+          },
+        ],
+      },
+    ],
+  }
+  const result = await applyStructuredCommands(
+    markedContent,
+    DEFAULT_STRUCTURED_THEME,
+    [
+      {
+        type: 'set_marks',
+        nodeId: 'a',
+        from: 6,
+        to: 11,
+        add: [{ type: 'bold' }],
+      },
+    ],
+  )
+
+  assert.deepEqual(result.content.content?.[0].content, [
+    {
+      type: 'text',
+      text: 'Alpha ',
+      marks: [{ type: 'italic' }],
+    },
+    {
+      type: 'text',
+      text: 'Bravo',
+      marks: [{ type: 'italic' }, { type: 'bold' }],
+    },
+    {
+      type: 'text',
+      text: ' Charlie',
+      marks: [{ type: 'italic' }],
+    },
+  ])
+})
+
+test('partial replacement preserves formatting outside the edited range', async () => {
+  const markedContent: JSONContent = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { id: 'a' },
+        content: [
+          { type: 'text', text: 'Alpha ', marks: [{ type: 'bold' }] },
+          { type: 'text', text: 'Bravo' },
+          { type: 'text', text: ' Charlie', marks: [{ type: 'italic' }] },
+        ],
+      },
+    ],
+  }
+  const result = await applyStructuredCommands(
+    markedContent,
+    DEFAULT_STRUCTURED_THEME,
+    [{ type: 'replace_text', nodeId: 'a', from: 6, to: 11, text: 'Beta' }],
+  )
+
+  const inline = result.content.content?.[0].content || []
+  assert.deepEqual(inline[0], {
+    type: 'text',
+    text: 'Alpha ',
+    marks: [{ type: 'bold' }],
+  })
+  assert.equal(inline[1].text, 'Beta')
+  assert.equal(inline[1].marks, undefined)
+  assert.deepEqual(inline[2], {
+    type: 'text',
+    text: ' Charlie',
+    marks: [{ type: 'italic' }],
+  })
+})
+
+test('multiline whole-block replacement creates real paragraphs', async () => {
+  const result = await applyStructuredCommands(
+    {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { id: 'title', level: 1 },
+          content: [{ type: 'text', text: 'Draft' }],
+        },
+      ],
+    },
+    DEFAULT_STRUCTURED_THEME,
+    [
+      {
+        type: 'replace_text',
+        nodeId: 'title',
+        text: 'Trip plan\nFirst day\nSecond day',
+      },
+    ],
+  )
+
+  assert.equal(result.content.content?.length, 3)
+  assert.equal(result.content.content?.[0].type, 'heading')
+  assert.equal(result.content.content?.[0].content?.[0].text, 'Trip plan')
+  assert.equal(result.content.content?.[1].type, 'paragraph')
+  assert.equal(result.content.content?.[1].content?.[0].text, 'First day')
+  assert.notEqual(
+    result.content.content?.[1].attrs?.id,
+    result.content.content?.[2].attrs?.id,
+  )
+})
+
+test('insert_nodes converts AI hard breaks into independently editable blocks', async () => {
+  const result = await applyStructuredCommands(
+    content,
+    DEFAULT_STRUCTURED_THEME,
+    [
+      {
+        type: 'insert_nodes',
+        anchorNodeId: 'a',
+        position: 'after',
+        nodes: [
+          {
+            type: 'heading',
+            attrs: { id: 'inserted-title', level: 2 },
+            content: [
+              { type: 'text', text: 'Section' },
+              { type: 'hardBreak' },
+              { type: 'text', text: 'First paragraph' },
+              { type: 'hardBreak' },
+              { type: 'text', text: 'Second paragraph' },
+            ],
+          },
+        ],
+      },
+    ],
+  )
+
+  assert.deepEqual(
+    result.content.content?.map((node) => node.type),
+    ['paragraph', 'heading', 'paragraph', 'paragraph', 'paragraph'],
+  )
+  assert.equal(result.content.content?.[1].content?.[0].text, 'Section')
+  assert.equal(
+    result.content.content?.[2].content?.[0].text,
+    'First paragraph',
+  )
+})

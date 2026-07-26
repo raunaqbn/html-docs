@@ -64,6 +64,7 @@ test('serializes Google Docs text styles, justification, and paragraph indentati
           id: 'formatted-paragraph',
           textAlign: 'justify',
           indent: 80,
+          lineHeight: '1.5',
         },
         content: [
           {
@@ -77,7 +78,6 @@ test('serializes Google Docs text styles, justification, and paragraph indentati
                   backgroundColor: '#fef08a',
                   fontFamily: 'Georgia',
                   fontSize: '18px',
-                  lineHeight: '1.5',
                 },
               },
             ],
@@ -88,12 +88,25 @@ test('serializes Google Docs text styles, justification, and paragraph indentati
   }
 
   const rendered = renderStructuredDocumentBody(document)
-  assert.match(rendered, /text-align:justify;margin-left:80px/)
+  assert.match(rendered, /text-align:justify;margin-left:80px;line-height:1.5/)
   assert.match(rendered, /color:#1d4ed8/)
   assert.match(rendered, /background-color:#fef08a/)
   assert.match(rendered, /font-family:Georgia/)
   assert.match(rendered, /font-size:18px/)
-  assert.match(rendered, /line-height:1.5/)
+})
+
+test('compiles distinct paged and pageless standalone layouts', () => {
+  const paged = compileStructuredDocument(fixture, DEFAULT_STRUCTURED_THEME, 'Paged')
+  const pageless = compileStructuredDocument(
+    fixture,
+    { ...DEFAULT_STRUCTURED_THEME, pageMode: 'pageless' },
+    'Pageless',
+  )
+
+  assert.match(paged, /width:min\(100%,var\(--width\)\)/)
+  assert.match(paged, /box-shadow:0 1px 2px/)
+  assert.match(pageless, /width:min\(100%,1280px\)/)
+  assert.match(pageless, /box-shadow:none/)
 })
 
 test('HTML/SVG atoms remove scripts, event handlers and script URLs', () => {

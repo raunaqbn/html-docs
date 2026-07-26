@@ -1,7 +1,16 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useCallback, useRef, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
+import {
+  captureStructuredSelection,
+  changeStructuredBlockIndent,
+  clearStructuredFormatting,
+  restoreStructuredSelection,
+  setStructuredBlockLineHeight,
+  type StructuredSelectionBookmark,
+} from '@html-docs/editor/structured/formatting'
+import type { StructuredPageMode } from '@html-docs/editor/structured/types'
 import {
   AlignCenter,
   AlignJustify,
@@ -13,6 +22,7 @@ import {
   Check,
   ChevronDown,
   Code2,
+  FileText,
   Image as ImageIcon,
   IndentDecrease,
   IndentIncrease,
@@ -32,6 +42,7 @@ import {
   Underline,
   Undo2,
   Video,
+  StretchHorizontal,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -264,34 +275,6 @@ function MenuItem({
   )
 }
 
-function currentBlockNodeType(editor: Editor): 'heading' | 'paragraph' {
-  return editor.isActive('heading') ? 'heading' : 'paragraph'
-}
-
-function changeIndent(editor: Editor, delta: -40 | 40) {
-  if (editor.isActive('listItem')) {
-    if (delta > 0) editor.chain().focus().sinkListItem('listItem').run()
-    else editor.chain().focus().liftListItem('listItem').run()
-    return
-  }
-
-  const nodeType = currentBlockNodeType(editor)
-  const current = Number(editor.getAttributes(nodeType).indent) || 0
-  const indent = Math.min(400, Math.max(0, current + delta))
-  editor.chain().focus().updateAttributes(nodeType, { indent }).run()
-}
-
-function clearFormatting(editor: Editor) {
-  const nodeType = currentBlockNodeType(editor)
-  editor
-    .chain()
-    .focus()
-    .unsetAllMarks()
-    .unsetTextAlign()
-    .updateAttributes(nodeType, { indent: 0 })
-    .run()
-}
-
 function setBlockType(editor: Editor, block: string) {
   const chain = editor.chain().focus()
   if (block === 'paragraph') chain.setParagraph().run()
@@ -307,7 +290,9 @@ interface StructuredToolbarProps {
   editor: Editor
   state: StructuredToolbarState
   zoom: number
+  pageMode: StructuredPageMode
   onZoomChange: (zoom: number) => void
+  onPageModeChange: (pageMode: StructuredPageMode) => void
   onUndo: () => void
   onRedo: () => void
   onFind: () => void
@@ -321,7 +306,9 @@ export function StructuredToolbar({
   editor,
   state,
   zoom,
+  pageMode,
   onZoomChange,
+  onPageModeChange,
   onUndo,
   onRedo,
   onFind,
@@ -330,6 +317,18 @@ export function StructuredToolbar({
   onInsertHtml,
   onMoveBlock,
 }: StructuredToolbarProps) {
+  const selectionBookmark = useRef<StructuredSelectionBookmark | null>(null)
+  const rememberSelection = useCallback(() => {
+    selectionBookmark.current = captureStructuredSelection(editor)
+  }, [editor])
+  const runWithSelection = useCallback(
+    (command: () => void) => {
+      restoreStructuredSelection(editor, selectionBookmark.current)
+      selectionBookmark.current = null
+      command()
+    },
+    [editor],
+  )
   const activeFont =
     FONT_GROUPS.flatMap((group) => group.options).find(
       (option) => option.value === state.fontFamily,
@@ -339,7 +338,11 @@ export function StructuredToolbar({
     AlignLeft
 
   return (
-    <div className="structured-toolbar" aria-label="Document formatting">
+    <div
+      className="structured-toolbar"
+      aria-label="Document formatting"
+      onMouseDownCapture={rememberSelection}
+    >
       <ToolbarGroup label="history">
         <ToolbarButton label="Undo" disabled={!state.canUndo} onClick={onUndo}>
           <Undo2 />
@@ -376,6 +379,41 @@ export function StructuredToolbar({
                 {Math.round(value * 100)}%
               </MenuItem>
             ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="structured-toolbar-trigger structured-page-mode"
+              aria-label="Page format"
+              title="Page format"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {pageMode === 'paged' ? <FileText /> : <StretchHorizontal />}
+              <span>{pageMode === 'paged' ? 'Pages' : 'Pageless'}</span>
+              <ChevronDown />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <MenuItem
+              selected={pageMode === 'paged'}
+              onSelect={() => onPageModeChange('paged')}
+            >
+              <span className="flex items-center gap-2">
+                <FileText className="size-4" />
+                Pages
+              </span>
+            </MenuItem>
+            <MenuItem
+              selected={pageMode === 'pageless'}
+              onSelect={() => onPageModeChange('pageless')}
+            >
+              <span className="flex items-center gap-2">
+                <StretchHorizontal className="size-4" />
+                Pageless
+              </span>
+            </MenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </ToolbarGroup>
@@ -418,7 +456,9 @@ export function StructuredToolbar({
               <MenuItem
                 key={value}
                 selected={state.block === value}
-                onSelect={() => setBlockType(editor, value)}
+                onSelect={() =>
+                  runWithSelection(() => setBlockType(editor, value))
+                }
               >
                 {label}
               </MenuItem>
@@ -453,11 +493,13 @@ export function StructuredToolbar({
                     key={option.label}
                     selected={state.fontFamily === option.value}
                     onSelect={() => {
-                      if (option.value) {
-                        editor.chain().focus().setFontFamily(option.value).run()
-                      } else {
-                        editor.chain().focus().unsetFontFamily().run()
-                      }
+                      runWithSelection(() => {
+                        if (option.value) {
+                          editor.chain().focus().setFontFamily(option.value).run()
+                        } else {
+                          editor.chain().focus().unsetFontFamily().run()
+                        }
+                      })
                     }}
                   >
                     <span style={{ fontFamily: option.preview }}>
@@ -504,7 +546,9 @@ export function StructuredToolbar({
                   key={size}
                   selected={state.fontSize === size}
                   onSelect={() =>
-                    editor.chain().focus().setFontSize(`${size}px`).run()
+                    runWithSelection(() =>
+                      editor.chain().focus().setFontSize(`${size}px`).run(),
+                    )
                   }
                 >
                   {size}
@@ -581,7 +625,11 @@ export function StructuredToolbar({
             <DropdownMenuLabel>Text color</DropdownMenuLabel>
             <MenuItem
               selected={!state.textColor || state.textColor === '#1c1917'}
-              onSelect={() => editor.chain().focus().unsetColor().run()}
+              onSelect={() =>
+                runWithSelection(() =>
+                  editor.chain().focus().unsetColor().run(),
+                )
+              }
             >
               Default
             </MenuItem>
@@ -591,7 +639,9 @@ export function StructuredToolbar({
                 key={color.value}
                 selected={state.textColor === color.value}
                 onSelect={() =>
-                  editor.chain().focus().setColor(color.value).run()
+                  runWithSelection(() =>
+                    editor.chain().focus().setColor(color.value).run(),
+                  )
                 }
               >
                 <span
@@ -629,7 +679,9 @@ export function StructuredToolbar({
                 state.backgroundColor === 'transparent'
               }
               onSelect={() =>
-                editor.chain().focus().unsetBackgroundColor().run()
+                runWithSelection(() =>
+                  editor.chain().focus().unsetBackgroundColor().run(),
+                )
               }
             >
               Clear
@@ -640,11 +692,13 @@ export function StructuredToolbar({
                 key={color.value}
                 selected={state.backgroundColor === color.value}
                 onSelect={() =>
-                  editor
-                    .chain()
-                    .focus()
-                    .setBackgroundColor(color.value)
-                    .run()
+                  runWithSelection(() =>
+                    editor
+                      .chain()
+                      .focus()
+                      .setBackgroundColor(color.value)
+                      .run(),
+                  )
                 }
               >
                 <span
@@ -777,7 +831,9 @@ export function StructuredToolbar({
                   key={option.value}
                   selected={state.textAlign === option.value}
                   onSelect={() =>
-                    editor.chain().focus().setTextAlign(option.value).run()
+                    runWithSelection(() =>
+                      editor.chain().focus().setTextAlign(option.value).run(),
+                    )
                   }
                 >
                   <span className="flex items-center gap-2">
@@ -809,7 +865,9 @@ export function StructuredToolbar({
             <MenuItem
               selected={state.lineHeight === '1.72'}
               onSelect={() =>
-                editor.chain().focus().unsetLineHeight().run()
+                runWithSelection(() =>
+                  setStructuredBlockLineHeight(editor, null),
+                )
               }
             >
               Document default
@@ -819,7 +877,9 @@ export function StructuredToolbar({
                 key={option.value}
                 selected={state.lineHeight === option.value}
                 onSelect={() =>
-                  editor.chain().focus().setLineHeight(option.value).run()
+                  runWithSelection(() =>
+                    setStructuredBlockLineHeight(editor, option.value),
+                  )
                 }
               >
                 {option.label} ({option.value})
@@ -830,19 +890,19 @@ export function StructuredToolbar({
 
         <ToolbarButton
           label="Decrease indent"
-          onClick={() => changeIndent(editor, -40)}
+          onClick={() => changeStructuredBlockIndent(editor, -40)}
         >
           <IndentDecrease />
         </ToolbarButton>
         <ToolbarButton
           label="Increase indent"
-          onClick={() => changeIndent(editor, 40)}
+          onClick={() => changeStructuredBlockIndent(editor, 40)}
         >
           <IndentIncrease />
         </ToolbarButton>
         <ToolbarButton
           label="Clear formatting"
-          onClick={() => clearFormatting(editor)}
+          onClick={() => clearStructuredFormatting(editor)}
         >
           <RemoveFormatting />
         </ToolbarButton>

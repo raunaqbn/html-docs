@@ -135,6 +135,7 @@ const structuredCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('set_document_theme'),
     theme: z
       .object({
+        pageMode: z.enum(['paged', 'pageless']).optional(),
         pageBackground: z.string().optional(),
         contentBackground: z.string().optional(),
         textColor: z.string().optional(),

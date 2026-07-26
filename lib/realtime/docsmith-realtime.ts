@@ -261,6 +261,7 @@ const STRUCTURED_COMMAND_SCHEMA: JsonSchema = {
           type: 'object',
           additionalProperties: false,
           properties: {
+            pageMode: { type: 'string', enum: ['paged', 'pageless'] },
             pageBackground: { type: 'string' },
             contentBackground: { type: 'string' },
             textColor: { type: 'string' },

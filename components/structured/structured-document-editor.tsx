@@ -24,9 +24,11 @@ import {
 } from '@html-docs/editor/structured/schema'
 import { sanitizeStructuredHtml } from '@html-docs/editor/structured/serializer'
 import { applyStructuredCommandsToEditor } from '@html-docs/editor/structured/commands'
+import { repairLegacyStructuredLineBreaks } from '@html-docs/editor/structured/formatting'
 import type {
   StructuredCommand,
   StructuredDocumentProjection,
+  StructuredPageMode,
   StructuredTargetCheck,
 } from '@html-docs/editor/structured/types'
 import {
@@ -47,6 +49,7 @@ import {
   type StructuredToolbarState,
 } from '@/components/structured/structured-toolbar'
 import { StructuredFindReplace } from '@/components/structured/structured-find-replace'
+import { toast } from 'sonner'
 
 export interface StructuredSelection {
   nodeId: string | null
@@ -281,7 +284,9 @@ function toolbarState(editor: Editor): StructuredToolbarState {
       typeof textStyle.fontFamily === 'string' ? textStyle.fontFamily : '',
     fontSize: Number.isFinite(fontSize) ? fontSize : 16,
     lineHeight:
-      typeof textStyle.lineHeight === 'string' ? textStyle.lineHeight : '1.72',
+      typeof blockAttributes.lineHeight === 'string'
+        ? blockAttributes.lineHeight
+        : '1.72',
     textColor:
       typeof textStyle.color === 'string' ? textStyle.color : '#1c1917',
     backgroundColor:
@@ -447,6 +452,7 @@ export const StructuredDocumentEditor = forwardRef<
   const [documentTheme, setDocumentTheme] = useState(projection.theme)
   const [annotationRevision, setAnnotationRevision] = useState(0)
   const readinessRecorded = useRef(false)
+  const legacyLineBreaksChecked = useRef(false)
   const annotationStatusRef = useRef('')
   const slashOpenRef = useRef(false)
   const activeSlashIndexRef = useRef(0)
@@ -666,7 +672,29 @@ export const StructuredDocumentEditor = forwardRef<
   }, [editor, effectiveEditable])
 
   useEffect(() => {
-    if (!editor || !ready || !effectiveEditable || !annotationsReady) return
+    if (
+      !editor ||
+      editor.isDestroyed ||
+      !ready ||
+      !effectiveEditable ||
+      legacyLineBreaksChecked.current
+    ) {
+      return
+    }
+    legacyLineBreaksChecked.current = true
+    repairLegacyStructuredLineBreaks(editor)
+  }, [editor, effectiveEditable, ready])
+
+  useEffect(() => {
+    if (
+      !editor ||
+      editor.isDestroyed ||
+      !ready ||
+      !effectiveEditable ||
+      !annotationsReady
+    ) {
+      return
+    }
     const markType = editor.schema.marks.structuredAnchor
     if (!markType) return
 
@@ -887,9 +915,41 @@ export const StructuredDocumentEditor = forwardRef<
       .run()
   }
 
+  const changePageMode = async (pageMode: StructuredPageMode) => {
+    if (pageMode === documentTheme.pageMode) return
+    const previousTheme = documentTheme
+    setDocumentTheme((current) => ({ ...current, pageMode }))
+    try {
+      const response = await fetch(
+        `/api/structured-documents/${documentId}/state`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pageMode }),
+        },
+      )
+      const payload = (await response.json().catch(() => null)) as {
+        theme?: StructuredDocumentProjection['theme']
+        error?: string
+      } | null
+      if (!response.ok || !payload?.theme) {
+        throw new Error(payload?.error || 'The page format could not be saved.')
+      }
+      setDocumentTheme(payload.theme)
+    } catch (error) {
+      setDocumentTheme(previousTheme)
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'The page format could not be saved.',
+      )
+    }
+  }
+
   return (
     <div
       className="structured-editor-shell"
+      data-page-mode={documentTheme.pageMode}
       style={{
         '--structured-page': documentTheme.pageBackground,
         '--structured-paper': documentTheme.contentBackground,
@@ -912,7 +972,9 @@ export const StructuredDocumentEditor = forwardRef<
           editor={editor}
           state={state}
           zoom={editorZoom}
+          pageMode={documentTheme.pageMode}
           onZoomChange={setEditorZoom}
+          onPageModeChange={(pageMode) => void changePageMode(pageMode)}
           onUndo={() => runHistoryCommand('undo')}
           onRedo={() => runHistoryCommand('redo')}
           onFind={() => setFindOpen(true)}

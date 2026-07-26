@@ -4,10 +4,13 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdmin } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import {
+  getStructuredProjection,
   getStructuredSyncState,
   persistStructuredYjsUpdate,
+  refreshStructuredProjection,
 } from '@/lib/structured-documents'
 import { bustDocumentCache } from '@/lib/actions/documents'
+import { normalizeStructuredTheme } from '@html-docs/editor/structured/types'
 
 export const runtime = 'nodejs'
 
@@ -128,5 +131,62 @@ export async function POST(
     const status =
       /base64|Yjs|between 1 byte|too large/i.test(message) ? 400 : 503
     return NextResponse.json({ error: message }, { status })
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params
+  const { access, admin } = await requestAccess(request, id)
+  if (!access.exists) {
+    return NextResponse.json({ error: 'Document not found.' }, { status: 404 })
+  }
+  if (!access.canEdit || access.editorEngine !== 'structured') {
+    return NextResponse.json({ error: 'Edit access denied.' }, { status: 403 })
+  }
+
+  const input = (await request.json().catch(() => null)) as {
+    pageMode?: unknown
+  } | null
+  if (input?.pageMode !== 'paged' && input?.pageMode !== 'pageless') {
+    return NextResponse.json(
+      { error: 'pageMode must be "paged" or "pageless".' },
+      { status: 400 },
+    )
+  }
+
+  try {
+    const projection = await getStructuredProjection(id, admin)
+    if (!projection) {
+      return NextResponse.json(
+        { error: 'Structured projection not found.' },
+        { status: 404 },
+      )
+    }
+    const theme = normalizeStructuredTheme({
+      ...projection.theme,
+      pageMode: input.pageMode,
+    })
+    const { error } = await admin
+      .from('structured_document_projections')
+      .update({ theme })
+      .eq('document_id', id)
+    if (error) throw error
+
+    const refreshed = await refreshStructuredProjection(id, {
+      admin,
+      requireCurrent: true,
+    })
+    if (!refreshed) throw new Error('Structured projection could not be refreshed.')
+    await bustDocumentCache(id)
+    return NextResponse.json({ ok: true, theme: refreshed.theme })
+  } catch (error) {
+    console.error('[structured] Page format update failed:', error)
+    return NextResponse.json(
+      { error: 'The page format could not be saved.' },
+      { status: 503 },
+    )
   }
 }

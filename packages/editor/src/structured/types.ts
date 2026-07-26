@@ -3,8 +3,10 @@ import type { JSONContent } from '@tiptap/core'
 export const STRUCTURED_SCHEMA_VERSION = 1
 
 export type EditorEngine = 'regions' | 'structured'
+export type StructuredPageMode = 'paged' | 'pageless'
 
 export interface StructuredDocumentTheme {
+  pageMode: StructuredPageMode
   pageBackground: string
   contentBackground: string
   textColor: string
@@ -15,11 +17,13 @@ export interface StructuredDocumentTheme {
   contentWidth: number
 }
 
-export const STRUCTURED_PAGE_WIDTH = 960
+export const STRUCTURED_PAGE_WIDTH = 1080
+export const PREVIOUS_STRUCTURED_PAGE_WIDTH = 960
 export const LEGACY_STRUCTURED_PAGE_WIDTH = 760
 export const STANDARD_STRUCTURED_PAGE_WIDTH = 816
 
 export const DEFAULT_STRUCTURED_THEME: StructuredDocumentTheme = {
+  pageMode: 'paged',
   pageBackground: '#f5f5f4',
   contentBackground: '#ffffff',
   textColor: '#1c1917',
@@ -46,10 +50,13 @@ export function normalizeStructuredTheme(
   }
   if (
     normalized.contentWidth === LEGACY_STRUCTURED_PAGE_WIDTH ||
-    normalized.contentWidth === STANDARD_STRUCTURED_PAGE_WIDTH
+    normalized.contentWidth === STANDARD_STRUCTURED_PAGE_WIDTH ||
+    normalized.contentWidth === PREVIOUS_STRUCTURED_PAGE_WIDTH
   ) {
     normalized.contentWidth = STRUCTURED_PAGE_WIDTH
   }
+  normalized.pageMode =
+    normalized.pageMode === 'pageless' ? 'pageless' : 'paged'
   return normalized
 }
 

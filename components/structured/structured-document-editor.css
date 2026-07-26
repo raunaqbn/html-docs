@@ -134,6 +134,11 @@
   min-width: 58px;
 }
 
+.structured-page-mode {
+  min-width: 88px;
+  justify-content: space-between;
+}
+
 .structured-insert-trigger {
   min-width: 66px;
 }
@@ -212,6 +217,23 @@
   border-radius: 8px;
   background: var(--structured-paper);
   box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 8px 32px rgb(0 0 0 / 5%);
+}
+
+.structured-editor-shell[data-page-mode="pageless"] .structured-canvas {
+  padding: 0 24px 120px;
+  background: var(--structured-paper);
+}
+
+.structured-editor-shell[data-page-mode="pageless"] .structured-paper {
+  width: min(100%, 1280px);
+  min-height: calc(100vh - 82px);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.structured-editor-shell[data-page-mode="pageless"] .structured-prosemirror {
+  min-height: calc(100vh - 82px);
+  padding: 56px clamp(48px, 8vw, 120px);
 }
 
 .structured-statusbar {

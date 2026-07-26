@@ -1,6 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 import {
   DEFAULT_STRUCTURED_THEME,
+  normalizeStructuredTheme,
   type StructuredDocumentTheme,
 } from './types'
 import { validateStructuredContent } from './schema'
@@ -58,6 +59,12 @@ function nodeAttributes(node: JSONContent): Record<string, unknown> {
   if (node.attrs?.textAlign) styles.push(`text-align:${node.attrs.textAlign}`)
   const indent = Math.min(400, Math.max(0, Number(node.attrs?.indent) || 0))
   if (indent > 0) styles.push(`margin-left:${indent}px`)
+  if (
+    typeof node.attrs?.lineHeight === 'string' &&
+    SAFE_LENGTH.test(node.attrs.lineHeight)
+  ) {
+    styles.push(`line-height:${node.attrs.lineHeight}`)
+  }
   if (styles.length > 0) attrs.style = styles.join(';')
   return attrs
 }
@@ -351,10 +358,11 @@ export function structuredDocumentToMarkdown(content: JSONContent): string {
 function sanitizeTheme(
   theme?: Partial<StructuredDocumentTheme> | null,
 ): StructuredDocumentTheme {
-  const next = { ...DEFAULT_STRUCTURED_THEME, ...(theme || {}) }
+  const next = normalizeStructuredTheme(theme)
   const safeColor = (value: string, fallback: string) =>
     SAFE_COLOR.test(value) ? value : fallback
   return {
+    pageMode: next.pageMode === 'pageless' ? 'pageless' : 'paged',
     pageBackground: safeColor(
       next.pageBackground,
       DEFAULT_STRUCTURED_THEME.pageBackground,
@@ -368,7 +376,10 @@ function sanitizeTheme(
     accentColor: safeColor(next.accentColor, DEFAULT_STRUCTURED_THEME.accentColor),
     fontFamily: next.fontFamily.replace(/[{}<>]/g, ''),
     headingFontFamily: next.headingFontFamily.replace(/[{}<>]/g, ''),
-    contentWidth: Math.min(1600, Math.max(320, Number(next.contentWidth) || 760)),
+    contentWidth: Math.min(
+      1600,
+      Math.max(320, Number(next.contentWidth) || DEFAULT_STRUCTURED_THEME.contentWidth),
+    ),
   }
 }
 
@@ -383,6 +394,10 @@ export function compileStructuredDocument(
 ): string {
   const safeTheme = sanitizeTheme(theme)
   const body = renderStructuredDocumentBody(content)
+  const layoutStyles =
+    safeTheme.pageMode === 'pageless'
+      ? 'html,body{background:var(--paper)}body{padding:0 24px}.structured-document{width:min(100%,1280px);min-height:100vh;margin:auto;padding:56px clamp(48px,8vw,120px);background:var(--paper);border-radius:0;box-shadow:none}'
+      : 'html,body{background:var(--page)}body{padding:48px 24px}.structured-document{width:min(100%,var(--width));min-height:calc(100vh - 96px);margin:auto;padding:72px 96px;background:var(--paper);border-radius:8px;box-shadow:0 1px 2px #0000000a,0 8px 32px #0000000d}'
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -391,7 +406,7 @@ export function compileStructuredDocument(
 <title>${escapeHtml(title)}</title>
 <style>
 :root{color-scheme:light;--page:${safeTheme.pageBackground};--paper:${safeTheme.contentBackground};--ink:${safeTheme.textColor};--muted:${safeTheme.mutedColor};--accent:${safeTheme.accentColor};--width:${safeTheme.contentWidth}px}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--page);color:var(--ink);font-family:${safeTheme.fontFamily}}body{padding:48px 24px}.structured-document{width:min(100%,var(--width));min-height:calc(100vh - 96px);margin:auto;padding:72px 96px;background:var(--paper);border-radius:8px;box-shadow:0 1px 2px #0000000a,0 8px 32px #0000000d}.structured-document h1,.structured-document h2,.structured-document h3{font-family:${safeTheme.headingFontFamily};line-height:1.16;letter-spacing:-.025em}.structured-document h1{font-size:2.5rem}.structured-document h2{font-size:1.75rem}.structured-document h3{font-size:1.3rem}.structured-document p,.structured-document li{line-height:1.72}.structured-document a{color:var(--accent)}.structured-document blockquote{margin-left:0;padding-left:1.25rem;border-left:3px solid var(--accent);color:var(--muted)}.structured-document aside{margin:1.25rem 0;padding:1rem 1.15rem;border:1px solid color-mix(in srgb,var(--accent),transparent 70%);border-radius:10px;background:color-mix(in srgb,var(--accent),transparent 94%)}.structured-document pre{overflow:auto;padding:1rem;border-radius:9px;background:#1c1917;color:#fafaf9}.structured-document img,.structured-document video,.structured-document iframe{display:block;max-width:100%;border-radius:8px}.structured-document iframe{width:100%;min-height:360px;border:1px solid #e7e5e4}.structured-document table{width:100%;border-collapse:collapse}.structured-document th,.structured-document td{padding:.65rem;border:1px solid #d6d3d1;text-align:left}.structured-document [data-structured-todo]{display:flex;gap:.65rem;align-items:flex-start}.table-wrapper{overflow-x:auto}@media(max-width:720px){body{padding:0}.structured-document{min-height:100vh;padding:40px 24px;border-radius:0;box-shadow:none}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;color:var(--ink);font-family:${safeTheme.fontFamily}}${layoutStyles}.structured-document h1,.structured-document h2,.structured-document h3{font-family:${safeTheme.headingFontFamily};line-height:1.16;letter-spacing:-.025em}.structured-document h1{font-size:2.5rem}.structured-document h2{font-size:1.75rem}.structured-document h3{font-size:1.3rem}.structured-document p,.structured-document li{line-height:1.72}.structured-document a{color:var(--accent)}.structured-document blockquote{margin-left:0;padding-left:1.25rem;border-left:3px solid var(--accent);color:var(--muted)}.structured-document aside{margin:1.25rem 0;padding:1rem 1.15rem;border:1px solid color-mix(in srgb,var(--accent),transparent 70%);border-radius:10px;background:color-mix(in srgb,var(--accent),transparent 94%)}.structured-document pre{overflow:auto;padding:1rem;border-radius:9px;background:#1c1917;color:#fafaf9}.structured-document img,.structured-document video,.structured-document iframe{display:block;max-width:100%;border-radius:8px}.structured-document iframe{width:100%;min-height:360px;border:1px solid #e7e5e4}.structured-document table{width:100%;border-collapse:collapse}.structured-document th,.structured-document td{padding:.65rem;border:1px solid #d6d3d1;text-align:left}.structured-document [data-structured-todo]{display:flex;gap:.65rem;align-items:flex-start}.table-wrapper{overflow-x:auto}@media(max-width:720px){body{padding:0}.structured-document{min-height:100vh;padding:40px 24px;border-radius:0;box-shadow:none}}
 </style>
 </head>
 <body>

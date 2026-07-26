@@ -26,7 +26,15 @@ function clone<T>(value: T): T {
 
 function textOf(node: JSONContent): string {
   if (node.type === 'text') return node.text || ''
+  if (node.type === 'hardBreak') return '\n'
   return (node.content || []).map(textOf).join('')
+}
+
+function newNodeId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID()
+  }
+  return `node-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 }
 
 export async function hashStructuredText(value: string): Promise<string> {
@@ -61,17 +69,228 @@ function locateNode(root: JSONContent, nodeId: string): LocatedNode | null {
   return null
 }
 
-function replaceInlineText(
+function normalizeMarks(
+  marks: JSONContent['marks'],
+  add: NonNullable<Extract<StructuredCommand, { type: 'set_marks' }>['add']>,
+  remove: NonNullable<Extract<StructuredCommand, { type: 'set_marks' }>['remove']>,
+) {
+  const addedTypes = new Set(add.map((mark) => mark.type))
+  return [
+    ...(marks || []).filter(
+      (mark) => !remove.includes(mark.type) && !addedTypes.has(mark.type),
+    ),
+    ...clone(add),
+  ]
+}
+
+function transformInlineRange(
   node: JSONContent,
+  from: number,
+  to: number,
+  transform: (text: string, marks: JSONContent['marks']) => JSONContent[],
+): void {
+  let offset = 0
+  const output: JSONContent[] = []
+  for (const child of node.content || []) {
+    const value = textOf(child)
+    const start = offset
+    const end = start + value.length
+    offset = end
+
+    if (child.type !== 'text' || end <= from || start >= to) {
+      output.push(clone(child))
+      continue
+    }
+
+    const localFrom = Math.max(0, from - start)
+    const localTo = Math.min(value.length, to - start)
+    if (localFrom > 0) {
+      output.push({
+        ...clone(child),
+        text: value.slice(0, localFrom),
+      })
+    }
+    output.push(...transform(value.slice(localFrom, localTo), child.marks))
+    if (localTo < value.length) {
+      output.push({
+        ...clone(child),
+        text: value.slice(localTo),
+      })
+    }
+  }
+  node.content = output.filter(
+    (child) => child.type !== 'text' || Boolean(child.text),
+  )
+}
+
+function replaceInlineRange(
+  node: JSONContent,
+  from: number,
+  to: number,
+  replacement: string,
+): void {
+  if (from === to) {
+    const output: JSONContent[] = []
+    let offset = 0
+    let inserted = false
+    for (const child of node.content || []) {
+      const value = textOf(child)
+      const start = offset
+      const end = start + value.length
+      offset = end
+      if (
+        !inserted &&
+        child.type === 'text' &&
+        from >= start &&
+        from <= end
+      ) {
+        const local = from - start
+        if (local > 0) {
+          output.push({ ...clone(child), text: value.slice(0, local) })
+        }
+        if (replacement) {
+          output.push({
+            type: 'text',
+            text: replacement,
+            marks: child.marks ? clone(child.marks) : undefined,
+          })
+        }
+        if (local < value.length) {
+          output.push({ ...clone(child), text: value.slice(local) })
+        }
+        inserted = true
+      } else {
+        output.push(clone(child))
+      }
+    }
+    if (!inserted && replacement) output.push({ type: 'text', text: replacement })
+    node.content = output.filter(
+      (child) => child.type !== 'text' || Boolean(child.text),
+    )
+    return
+  }
+
+  const output: JSONContent[] = []
+  let offset = 0
+  let inserted = false
+
+  for (const child of node.content || []) {
+    const value = textOf(child)
+    const start = offset
+    const end = start + value.length
+    offset = end
+
+    if (to < start || from > end || (from === to && from !== start)) {
+      output.push(clone(child))
+      continue
+    }
+    if (end <= from && from !== to) {
+      output.push(clone(child))
+      continue
+    }
+    if (start >= to && from !== to) {
+      if (!inserted && replacement) {
+        output.push({ type: 'text', text: replacement })
+        inserted = true
+      }
+      output.push(clone(child))
+      continue
+    }
+
+    if (child.type === 'text') {
+      const localFrom = Math.max(0, from - start)
+      const localTo = Math.min(value.length, to - start)
+      if (localFrom > 0) {
+        output.push({ ...clone(child), text: value.slice(0, localFrom) })
+      }
+      if (!inserted && replacement) {
+        output.push({
+          type: 'text',
+          text: replacement,
+          marks: child.marks ? clone(child.marks) : undefined,
+        })
+        inserted = true
+      }
+      if (localTo < value.length) {
+        output.push({ ...clone(child), text: value.slice(localTo) })
+      }
+      continue
+    }
+
+    if (!inserted && replacement) {
+      output.push({ type: 'text', text: replacement })
+      inserted = true
+    }
+  }
+
+  if (!inserted && replacement) output.push({ type: 'text', text: replacement })
+  node.content = output.filter(
+    (child) => child.type !== 'text' || Boolean(child.text),
+  )
+}
+
+function replaceInlineText(
+  located: LocatedNode,
   replacement: string,
   from?: number,
   to?: number,
 ): void {
+  const { node } = located
   const current = textOf(node)
   const start = Math.max(0, Math.min(current.length, from ?? 0))
   const end = Math.max(start, Math.min(current.length, to ?? current.length))
-  const text = `${current.slice(0, start)}${replacement}${current.slice(end)}`
-  node.content = text ? [{ type: 'text', text }] : []
+
+  if (
+    start === 0 &&
+    end === current.length &&
+    (node.type === 'paragraph' || node.type === 'heading') &&
+    /\r?\n/.test(replacement)
+  ) {
+    const lines = replacement.replace(/\r\n?/g, '\n').split('\n')
+    const blocks = lines.map((line, index): JSONContent => ({
+      type: index === 0 ? node.type : 'paragraph',
+      attrs:
+        index === 0
+          ? { ...(node.attrs || {}) }
+          : { id: newNodeId(), textAlign: null, indent: 0, lineHeight: null },
+      content: line ? [{ type: 'text', text: line }] : [],
+    }))
+    located.parent.content!.splice(located.index, 1, ...blocks)
+    return
+  }
+
+  replaceInlineRange(node, start, end, replacement)
+}
+
+function normalizeInsertedTextBlocks(nodes: JSONContent[]): JSONContent[] {
+  return nodes.flatMap((node) => {
+    if (
+      (node.type !== 'paragraph' && node.type !== 'heading') ||
+      !node.content?.some((child) => child.type === 'hardBreak')
+    ) {
+      return [node]
+    }
+
+    const chunks: JSONContent[][] = [[]]
+    for (const child of node.content) {
+      if (child.type === 'hardBreak') chunks.push([])
+      else chunks[chunks.length - 1].push(child)
+    }
+    return chunks.map((content, index) => ({
+      type: index === 0 ? node.type : 'paragraph',
+      attrs:
+        index === 0
+          ? { ...(node.attrs || {}) }
+          : {
+              id: newNodeId(),
+              textAlign: node.type === 'paragraph' ? node.attrs?.textAlign || null : null,
+              indent: node.type === 'paragraph' ? Number(node.attrs?.indent) || 0 : 0,
+              lineHeight:
+                node.type === 'paragraph' ? node.attrs?.lineHeight || null : null,
+            },
+      content,
+    }))
+  })
 }
 
 function attributesMatch(
@@ -181,7 +400,7 @@ export async function applyStructuredCommands(
       if (command.type === 'insert_nodes') {
         const anchor = locateNode(content, command.anchorNodeId)
         if (!anchor) throw new Error('Insert anchor no longer exists')
-        const nodes = clone(command.nodes)
+        const nodes = normalizeInsertedTextBlocks(clone(command.nodes))
         if (command.position === 'before' || command.position === 'after') {
           const offset = command.position === 'after' ? 1 : 0
           anchor.parent.content!.splice(anchor.index + offset, 0, ...nodes)
@@ -233,7 +452,7 @@ export async function applyStructuredCommands(
       if (!located) throw new Error(`Node ${command.nodeId} no longer exists`)
 
       if (command.type === 'replace_text') {
-        replaceInlineText(located.node, command.text, command.from, command.to)
+        replaceInlineText(located, command.text, command.from, command.to)
       } else if (command.type === 'set_node_type') {
         located.node.type = command.nodeType
         located.node.attrs = {
@@ -251,17 +470,22 @@ export async function applyStructuredCommands(
         const current = textOf(located.node)
         const from = Math.max(0, Math.min(current.length, command.from))
         const to = Math.max(from, Math.min(current.length, command.to))
-        const before = current.slice(0, from)
-        const selected = current.slice(from, to)
-        const after = current.slice(to)
-        const marks = (command.add || []).filter(
-          (mark) => !(command.remove || []).includes(mark.type),
+        transformInlineRange(
+          located.node,
+          from,
+          to,
+          (text, marks) => [
+            {
+              type: 'text',
+              text,
+              marks: normalizeMarks(
+                marks,
+                command.add || [],
+                command.remove || [],
+              ),
+            },
+          ],
         )
-        located.node.content = [
-          ...(before ? [{ type: 'text', text: before }] : []),
-          ...(selected ? [{ type: 'text', text: selected, marks }] : []),
-          ...(after ? [{ type: 'text', text: after }] : []),
-        ]
       }
 
       validateStructuredContent(content)
