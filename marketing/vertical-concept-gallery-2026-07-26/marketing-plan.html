@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Detailed marketing plan for 25 vertical businesses built on HTML Docs infrastructure.">
+<title>HTML Docs Vertical Marketing Plan</title>
+<style>
+  :root{--ink:#221b24;--muted:#6a626d;--paper:#f4f0e8;--plum:#4e224f;--lime:#cbed55;--line:rgba(34,27,36,.17)}
+  *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px;background:var(--paper)}body{margin:0;color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;line-height:1.62;background:linear-gradient(90deg,rgba(34,27,36,.025) 1px,transparent 1px),var(--paper);background-size:28px 100%}a{color:inherit}
+  .mast{background:var(--plum);color:var(--paper);padding:24px 24px 90px}.mast-inner{max-width:1160px;margin:auto}.top{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  .hero{padding:100px 0 0}.kicker{font:700 12px ui-monospace,monospace;letter-spacing:.13em;color:var(--lime)}h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+  h1{font-size:clamp(58px,9vw,116px);margin:24px 0 32px;max-width:1050px}.dek{font-size:clamp(21px,2.4vw,30px);line-height:1.42;max-width:820px;color:rgba(255,255,255,.78)}
+  .layout{max-width:1460px;margin:auto;padding:0 24px;display:grid;grid-template-columns:220px minmax(0,1040px);gap:58px;justify-content:center;min-width:0}.toc{position:sticky;top:20px;align-self:start;padding:65px 0;font-size:12px}.toc b{display:block;margin-bottom:14px;letter-spacing:.1em;text-transform:uppercase}.toc a{display:block;padding:6px 0;color:var(--muted);text-decoration:none}
+  main{min-width:0;width:100%;background:rgba(255,255,255,.42);border-inline:1px solid var(--line)}section{min-width:0;padding:84px clamp(26px,6vw,72px);border-bottom:1px solid var(--line);overflow-wrap:anywhere}.label{font:700 11px ui-monospace,monospace;letter-spacing:.12em;color:var(--plum);text-transform:uppercase}
+  h2{font-size:clamp(42px,6vw,72px);margin:18px 0 30px;color:var(--plum)}h3{font-size:30px;margin:42px 0 16px;color:var(--plum)}p{max-width:76ch}.callout{padding:28px;background:var(--plum);color:var(--paper);font-family:"Iowan Old Style",Georgia,serif;font-size:25px;line-height:1.4}
+  .scoreboard{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line)}.scoreboard div{padding:22px;border-right:1px solid var(--line)}.scoreboard div:last-child{border:0}.scoreboard strong{display:block;font:700 36px ui-monospace,monospace;color:var(--plum)}.scoreboard span{font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:13px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{font:700 11px ui-monospace,monospace;letter-spacing:.08em;color:var(--plum);text-transform:uppercase}.bar{height:6px;background:rgba(78,34,79,.12);margin-top:7px}.bar i{display:block;height:100%;background:var(--plum)}
+  .legal-grid,.channel-grid,.phase-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.panel{padding:26px;border:1px solid var(--line);background:rgba(255,255,255,.48)}.panel h3{margin:0 0 14px;font-size:26px}.panel ul{padding-left:20px}
+  .vertical{scroll-margin-top:20px}.vertical-head{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:start}.vertical-head h2{font-size:clamp(36px,5vw,60px)}.score{font:700 48px ui-monospace,monospace;color:var(--hue);border:1px solid color-mix(in srgb,var(--hue) 30%,transparent);padding:16px}
+  .meta{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);margin:28px 0}.meta div{padding:18px;border-right:1px solid var(--line);font-size:13px}.meta div:last-child{border:0}.meta b{display:block;color:var(--hue);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:7px}
+  .plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line)}.plan-grid article{padding:24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.plan-grid article:nth-child(2n){border-right:0}.plan-grid article h3{font:700 11px ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--hue);margin:0 0 12px}.plan-grid article p,.plan-grid article li{font-size:14px}.plan-grid article ul{padding-left:18px}
+  .evidence{display:inline-block;padding:3px 7px;margin:2px;border:1px solid color-mix(in srgb,var(--hue) 30%,transparent);font:700 10px ui-monospace,monospace;text-decoration:none}.hypothesis{color:var(--muted)}
+  .roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line)}.roadmap article{padding:28px;border-right:1px solid var(--line)}.roadmap article:last-child{border:0}.roadmap b{font:700 11px ui-monospace,monospace;color:var(--plum)}
+  .source{padding:17px 0;border-bottom:1px solid var(--line)}.source b{font:700 11px ui-monospace,monospace;color:var(--plum);margin-right:12px}
+  @media(max-width:1180px){.layout{grid-template-columns:minmax(0,1fr)}.toc{display:none}}@media(max-width:760px){.scoreboard,.legal-grid,.channel-grid,.phase-grid,.meta,.plan-grid,.roadmap{grid-template-columns:1fr}.scoreboard div,.meta div,.roadmap article,.plan-grid article{border-right:0;border-bottom:1px solid var(--line)}.vertical-head{grid-template-columns:1fr}table{display:block;max-width:100%;overflow-x:auto}}
+</style></head><body>
+<header class="mast"><div class="mast-inner"><div class="top"><a href="index.html">HTML Docs / vertical lab</a><span>Private strategy memo · 2026-07-26</span></div><div class="hero"><div class="kicker">25 businesses · one artifact engine</div><h1>Vertical marketing plan.</h1><p class="dek">A portfolio strategy, legal-market expansion, landing-page messaging, acquisition motion, proof ladder, pricing hypothesis, and measurement plan for every concept.</p></div></div></header>
+<div class="layout">
+  <nav class="toc"><b>Contents</b><a href="#decision">Decision</a><a href="#portfolio">Portfolio</a><a href="#legal">Legal verticals</a><a href="#system">GTM system</a><a href="#measurement">Measurement</a><a href="#cro">CRO launch gate</a><a href="#roadmap">90-day roadmap</a><a href="#property-loss-claims">1. LossScope</a><a href="#msp-cyber-roadmap">2. ControlRoadmap</a><a href="#customer-implementation-room">3. LaunchRoom</a><a href="#franchise-playbook">4. OpsAtlas</a><a href="#construction-closeout">5. HomeHandbook</a><a href="#inspection-repair-plan">6. InspectMap</a><a href="#grant-performance-workspace">7. GrantLedger</a><a href="#worksite-safety-playbook">8. SiteSafe</a><a href="#litigation-chronology">9. CaseLine</a><a href="#expert-course-conversion">10. CourseFoundry</a><a href="#equipment-service-manual">11. ServiceManual Live</a><a href="#executor-settlement-workspace">12. Executor Desk</a><a href="#hoa-capital-plan">13. ReserveRoom</a><a href="#commercial-insurance-renewal">14. CoverageBrief</a><a href="#govcon-proposal-room">15. BidRoom</a><a href="#iep-family-brief">16. IEP Brief</a><a href="#expert-witness-report">17. ExpertRecord</a><a href="#discharge-recovery-plan">18. RecoveryRelay</a><a href="#oncology-caregiver-plan">19. ChemoCompass</a><a href="#contract-obligation-map">20. ObligationMap</a><a href="#veterans-evidence-dossier">21. ServiceProof</a><a href="#immigration-evidence-workspace">22. PetitionProof</a><a href="#travel-advisor-itinerary">23. JourneyBook</a><a href="#mediation-resolution-room">24. ResolutionRoom</a><a href="#clinical-protocol-studio">25. ProtocolStudio</a><a href="#sources">Sources</a></nav>
+  <main>
+    <section id="decision"><div class="label">01 / Executive decision</div><h2>Sell the governed artifact, not the document editor.</h2><div class="callout">The winning vertical has expensive source chaos, an identifiable professional owner, at least one external reviewer, and a durable decision or handoff worth paying to improve.</div>
+      <p>The first commercial experiments should be <strong>LossScope</strong>, <strong>ControlRoadmap</strong>, and <strong>LaunchRoom</strong>. They have visible before/after transformations, repeat volume, channel partners, and lower initial compliance burden than health and legal cases.</p>
+      <div class="scoreboard"><div><strong>25</strong><span>vertical concepts</span></div><div><strong>6</strong><span>legal-practice wedges</span></div><div><strong>3</strong><span>first-wave pilots</span></div><div><strong>1</strong><span>shared artifact engine</span></div></div>
+    </section>
+    <section id="portfolio"><div class="label">02 / Portfolio strategy</div><h2>Prioritize proof velocity before total market size.</h2>
+      <table><thead><tr><th>Rank</th><th>Concept</th><th>Buyer</th><th>Score</th><th>First proof</th></tr></thead><tbody><tr><td>1</td><td><a href="pages/property-loss-claims.html"><strong>LossScope</strong></a><br>Property-loss claim workspace</td><td>Restoration contractors, public adjusters, roofers, and mitigation firms</td><td>94<div class="bar"><i style="width:94%"></i></div></td><td>Pilot with an active supplement, not a demo estimate.</td></tr><tr><td>2</td><td><a href="pages/msp-cyber-roadmap.html"><strong>ControlRoadmap</strong></a><br>White-label cybersecurity remediation report</td><td>Managed service providers, virtual CISOs, and security consultants</td><td>93<div class="bar"><i style="width:93%"></i></div></td><td>The MSP uses it in a paid client review.</td></tr><tr><td>3</td><td><a href="pages/customer-implementation-room.html"><strong>LaunchRoom</strong></a><br>Customer implementation room</td><td>Vertical SaaS vendors, implementation consultancies, and systems integrators</td><td>92<div class="bar"><i style="width:92%"></i></div></td><td>A customer comments and a consultant revises the same room.</td></tr><tr><td>4</td><td><a href="pages/franchise-playbook.html"><strong>OpsAtlas</strong></a><br>Franchise playbook modernizer</td><td>Emerging franchisors, multi-location operators, and franchise consultants</td><td>91<div class="bar"><i style="width:91%"></i></div></td><td>A second location uses the same transformed chapter.</td></tr><tr><td>5</td><td><a href="pages/construction-closeout.html"><strong>HomeHandbook</strong></a><br>Construction closeout and owner manual</td><td>Custom builders, remodelers, architects, and owner’s representatives</td><td>90<div class="bar"><i style="width:90%"></i></div></td><td>Use the builder’s actual finish schedule in the pilot.</td></tr><tr><td>6</td><td><a href="pages/inspection-repair-plan.html"><strong>InspectMap</strong></a><br>Inspection-to-repair plan</td><td>Home inspectors, buyer agents, and inspection franchises</td><td>88<div class="bar"><i style="width:88%"></i></div></td><td>Measure whether agents forward it during a live negotiation.</td></tr><tr><td>7</td><td><a href="pages/grant-performance-workspace.html"><strong>GrantLedger</strong></a><br>Grant performance workspace</td><td>Nonprofits, research administrators, and grant consultants</td><td>86<div class="bar"><i style="width:86%"></i></div></td><td>A consultant uses it across two reporting periods.</td></tr><tr><td>8</td><td><a href="pages/worksite-safety-playbook.html"><strong>SiteSafe</strong></a><br>Worksite safety-plan studio</td><td>Safety consultants, specialty contractors, and multi-site operators</td><td>85<div class="bar"><i style="width:85%"></i></div></td><td>Safety consultant signs off on a real site edition.</td></tr><tr><td>9</td><td><a href="pages/litigation-chronology.html"><strong>CaseLine</strong></a><br>Litigation chronology and theory room</td><td>Boutique litigation firms, plaintiff practices, and litigation-support consultants</td><td>84<div class="bar"><i style="width:84%"></i></div></td><td>Attorney uses the chronology in preparation, not just admires the demo.</td></tr><tr><td>10</td><td><a href="pages/expert-course-conversion.html"><strong>CourseFoundry</strong></a><br>Expert-to-course conversion studio</td><td>Professional associations, consultancies, cohort instructors, and subject-matter experts</td><td>82<div class="bar"><i style="width:82%"></i></div></td><td>A paid sample lesson from real source material.</td></tr><tr><td>11</td><td><a href="pages/equipment-service-manual.html"><strong>ServiceManual Live</strong></a><br>Equipment service-manual layer</td><td>Equipment manufacturers, distributors, and field-service networks</td><td>81<div class="bar"><i style="width:81%"></i></div></td><td>Technicians solve real questions faster without deviating from approved content.</td></tr><tr><td>12</td><td><a href="pages/executor-settlement-workspace.html"><strong>Executor Desk</strong></a><br>Executor settlement workspace</td><td>Estate attorneys, professional fiduciaries, wealth advisers, and families</td><td>80<div class="bar"><i style="width:80%"></i></div></td><td>One firm uses it on a real open estate.</td></tr><tr><td>13</td><td><a href="pages/hoa-capital-plan.html"><strong>ReserveRoom</strong></a><br>HOA capital-plan boardroom</td><td>Reserve-study firms, community managers, and HOA boards</td><td>78<div class="bar"><i style="width:78%"></i></div></td><td>Sell to the study provider with one real board presentation.</td></tr><tr><td>14</td><td><a href="pages/commercial-insurance-renewal.html"><strong>CoverageBrief</strong></a><br>Commercial insurance renewal brief</td><td>Independent commercial brokers and risk advisers</td><td>77<div class="bar"><i style="width:77%"></i></div></td><td>Broker and client use it during an actual renewal call.</td></tr><tr><td>15</td><td><a href="pages/govcon-proposal-room.html"><strong>BidRoom</strong></a><br>GovCon proposal review room</td><td>Small federal contractors, proposal consultants, and capture teams</td><td>76<div class="bar"><i style="width:76%"></i></div></td><td>A consultant brings a second live solicitation.</td></tr><tr><td>16</td><td><a href="pages/iep-family-brief.html"><strong>IEP Brief</strong></a><br>IEP family briefing room</td><td>Special-education advocates, parent-information centers, and families</td><td>77<div class="bar"><i style="width:77%"></i></div></td><td>Advocate time saved and parent comprehension.</td></tr><tr><td>17</td><td><a href="pages/expert-witness-report.html"><strong>ExpertRecord</strong></a><br>Expert-witness report studio</td><td>Expert witnesses, forensic consultancies, and retaining counsel</td><td>75<div class="bar"><i style="width:75%"></i></div></td><td>An expert approves and exports a historical report.</td></tr><tr><td>18</td><td><a href="pages/discharge-recovery-plan.html"><strong>RecoveryRelay</strong></a><br>Post-discharge recovery plan</td><td>Care-transition teams, home-health agencies, and independent care managers</td><td>74<div class="bar"><i style="width:74%"></i></div></td><td>Comprehension and task completion in a supervised pilot.</td></tr><tr><td>19</td><td><a href="pages/oncology-caregiver-plan.html"><strong>ChemoCompass</strong></a><br>Oncology caregiver plan</td><td>Oncology-navigation practices, patient-support organizations, and families</td><td>72<div class="bar"><i style="width:72%"></i></div></td><td>Navigator approval and repeated family use—not consumer signups.</td></tr><tr><td>20</td><td><a href="pages/contract-obligation-map.html"><strong>ObligationMap</strong></a><br>Contract obligation and negotiation handoff</td><td>Boutique commercial firms, fractional general counsel, and procurement advisers</td><td>70<div class="bar"><i style="width:70%"></i></div></td><td>A fractional GC uses it in a client handoff.</td></tr><tr><td>21</td><td><a href="pages/veterans-evidence-dossier.html"><strong>ServiceProof</strong></a><br>Veterans’ evidence dossier</td><td>Accredited representatives, VSOs, and veterans’ legal clinics</td><td>69<div class="bar"><i style="width:69%"></i></div></td><td>Accredited-professional adoption, not model confidence.</td></tr><tr><td>22</td><td><a href="pages/immigration-evidence-workspace.html"><strong>PetitionProof</strong></a><br>Immigration evidence and RFE workspace</td><td>Immigration firms, accredited representatives, and legal-aid clinics</td><td>67<div class="bar"><i style="width:67%"></i></div></td><td>Counsel confirms the map saves review time on a historical case.</td></tr><tr><td>23</td><td><a href="pages/travel-advisor-itinerary.html"><strong>JourneyBook</strong></a><br>Specialist travel-advisor proposal and itinerary</td><td>Luxury, group, accessible, educational, and specialist travel advisers</td><td>65<div class="bar"><i style="width:65%"></i></div></td><td>An adviser pays to convert a second confirmed trip.</td></tr><tr><td>24</td><td><a href="pages/mediation-resolution-room.html"><strong>ResolutionRoom</strong></a><br>Mediation and settlement narrative room</td><td>Mediators, plaintiff and defense boutiques, and claims professionals</td><td>63<div class="bar"><i style="width:63%"></i></div></td><td>Mediator defines a safe real-world pilot.</td></tr><tr><td>25</td><td><a href="pages/clinical-protocol-studio.html"><strong>ProtocolStudio</strong></a><br>Clinical-protocol modernization studio</td><td>Small biotech sponsors, CROs, and medical-writing teams</td><td>61<div class="bar"><i style="width:61%"></i></div></td><td>Medical-writer validation on a historical protocol.</td></tr></tbody></table>
+      <h3>Scoring model</h3><p>The opportunity score is a directional hypothesis combining document pain, decision value, recurrence, buyer accessibility, review-loop fit, conversion-led MVP feasibility, compliance burden, and competitive density. It is not market size and should be replaced by interview and pilot evidence.</p>
+    </section>
+    <section id="legal"><div class="label">03 / Legal verticals</div><h2>Legal is promising when counsel owns the judgment.</h2>
+      <p>Legal work is rich in documents, evidence, chronology, expert review, client communication, and durable versions. The safest positioning is “professional-controlled evidence and client collaboration,” never “AI lawyer.” The ABA’s AI guidance emphasizes competence, confidentiality, communication, and reasonable fees, so security and professional review are part of the product—not footnotes. <a href="sources.html#S15">S15</a></p>
+      <div class="legal-grid"><article class="panel"><h3><a href="pages/executor-settlement-workspace.html">Executor Desk</a></h3><p>A client-facing administration layer around professional advice.</p><ul><li><strong>Buyer:</strong> Estate attorneys, professional fiduciaries, wealth advisers, and families</li><li><strong>Proof:</strong> One firm uses it on a real open estate.</li><li><strong>Boundary:</strong> Legal and tax conclusions remain with licensed professionals; permissions must separate executor, beneficiary, and adviser views.</li></ul></article><article class="panel"><h3><a href="pages/litigation-chronology.html">CaseLine</a></h3><p>A narrative and review layer above the document repository, with attorney control over every conclusion.</p><ul><li><strong>Buyer:</strong> Boutique litigation firms, plaintiff practices, and litigation-support consultants</li><li><strong>Proof:</strong> Attorney uses the chronology in preparation, not just admires the demo.</li><li><strong>Boundary:</strong> Privilege, confidentiality, protective orders, source integrity, and attorney supervision are existential requirements.</li></ul></article><article class="panel"><h3><a href="pages/immigration-evidence-workspace.html">PetitionProof</a></h3><p>An evidence assembly and client-collaboration layer for professional review.</p><ul><li><strong>Buyer:</strong> Immigration firms, accredited representatives, and legal-aid clinics</li><li><strong>Proof:</strong> Counsel confirms the map saves review time on a historical case.</li><li><strong>Boundary:</strong> Do not market direct legal advice. Immigration data is exceptionally sensitive and demands jurisdiction-aware professional supervision.</li></ul></article><article class="panel"><h3><a href="pages/expert-witness-report.html">ExpertRecord</a></h3><p>A structured drafting and evidence-review layer that leaves the signed professional judgment with the expert.</p><ul><li><strong>Buyer:</strong> Expert witnesses, forensic consultancies, and retaining counsel</li><li><strong>Proof:</strong> An expert approves and exports a historical report.</li><li><strong>Boundary:</strong> Draft protection and disclosure rules vary; counsel must determine the workflow and retention posture.</li></ul></article><article class="panel"><h3><a href="pages/contract-obligation-map.html">ObligationMap</a></h3><p>A business-facing artifact derived from counsel-approved text, not an autonomous contract opinion.</p><ul><li><strong>Buyer:</strong> Boutique commercial firms, fractional general counsel, and procurement advisers</li><li><strong>Proof:</strong> A fractional GC uses it in a client handoff.</li><li><strong>Boundary:</strong> Counsel must approve interpretations; the product should expose the source clause and uncertainty, never hide it.</li></ul></article><article class="panel"><h3><a href="pages/mediation-resolution-room.html">ResolutionRoom</a></h3><p>A clearer preparation and presentation layer while keeping mediator and counsel control over access and conclusions.</p><ul><li><strong>Buyer:</strong> Mediators, plaintiff and defense boutiques, and claims professionals</li><li><strong>Proof:</strong> Mediator defines a safe real-world pilot.</li><li><strong>Boundary:</strong> Confidentiality boundaries and separate caucus information make permissions unusually complex; this is a later-stage wedge.</li></ul></article></div>
+      <h3>Legal product requirements before live client data</h3>
+      <ul><li>Tenant isolation and row-level access controls enabled and verified.</li><li>Matter-level permissions, export, deletion, retention, audit events, and access review.</li><li>Clear model-data handling, subprocessor, and client-consent posture.</li><li>Professional approval state for every analysis or client-facing edition.</li><li>Source citations, uncertainty, and immutable snapshots for generated assertions.</li><li>No public-link defaults, indexing, or cross-matter agent context.</li></ul>
+    </section>
+    <section id="system"><div class="label">04 / Go-to-market system</div><h2>Run three motions, matched to the artifact.</h2>
+      <div class="channel-grid">
+        <article class="panel"><h3>Conversion-led</h3><p>Sell a concrete service: “send the old binder/PDF; receive the modern artifact.” Best for franchise manuals, closeout books, inspections, courses, and equipment manuals.</p></article>
+        <article class="panel"><h3>Channel-led</h3><p>Give a professional a white-label artifact they can sell downstream. Best for MSPs, consultants, brokers, advocates, care managers, and attorneys.</p></article>
+        <article class="panel"><h3>Case-led</h3><p>Charge per matter, claim, implementation, grant, or trip. The artifact’s value is tied to the economic event rather than seats.</p></article>
+        <article class="panel"><h3>Review-loop SaaS</h3><p>After concierge proof, productize templates, source extraction, comments, versions, and bounded agent updates as recurring software.</p></article>
+      </div>
+      <h3>Shared funnel</h3>
+      <ol><li><strong>Problem-aware proof:</strong> publish before/after transformations using redacted or fictional source bundles.</li><li><strong>Lead magnet:</strong> convert one real artifact or one difficult chapter at no charge.</li><li><strong>Design-partner pilot:</strong> require a live workflow, named professional reviewer, and success metric.</li><li><strong>Paid repeat:</strong> the proof is a second claim, client, location, matter, or project.</li><li><strong>Channel expansion:</strong> make the professional buyer’s client-facing artifact white-label.</li></ol>
+    </section>
+    <section id="measurement"><div class="label">05 / Measurement</div><h2>Measure artifact behavior, not page traffic alone.</h2>
+      <table><thead><tr><th>Lifecycle</th><th>Required event</th><th>Decision gate</th></tr></thead><tbody>
+        <tr><td>Acquisition</td><td><code>vertical_page_viewed</code> with concept and source</td><td>Which buyer message earns qualified pilot requests?</td></tr>
+        <tr><td>Intent</td><td><code>pilot_requested</code> with vertical and source artifact type</td><td>At least 10 qualified requests before paid reach.</td></tr>
+        <tr><td>Activation</td><td><code>source_bundle_received</code> → <code>artifact_published</code></td><td>Artifact reaches review-ready state inside the promised SLA.</td></tr>
+        <tr><td>Collaboration</td><td><code>external_reviewer_opened</code> and <code>comment_created</code></td><td>At least 30% of pilots produce external interaction.</td></tr>
+        <tr><td>Value</td><td><code>decision_recorded</code> or <code>revision_published</code></td><td>Artifact changes or accelerates the real workflow.</td></tr>
+        <tr><td>Retention</td><td><code>second_artifact_paid</code></td><td>At least three of five completed pilots repeat or subscribe.</td></tr>
+      </tbody></table>
+      <p>UTM convention: <code>utm_campaign=vertical_lab_&lt;slug&gt;</code>, <code>utm_content=&lt;proof|before_after|lead_magnet&gt;</code>. Keep vertical, buyer role, source format, artifact status, reviewer type, and decision outcome as first-class properties.</p>
+    </section>
+    <section id="cro"><div class="label">06 / CRO launch gate</div><h2>Do not invent trust to improve a mock-page score.</h2>
+      <div class="callout">Representative landing pages scored 69/100 in the installed mechanical CRO audit: 100 for CTA presence, 100 for mobile viewport, 65 for social-proof signals, 60 for a form-free flow, and 20 for trust signals. The low trust score is honest: these are concepts without customers, certifications, or a production privacy posture.</div>
+      <h3>Quick wins before sending qualified traffic</h3>
+      <ul><li>Connect the hero’s pilot CTA to a vertical-specific, three-field intake: work email, source-artifact type, and role.</li><li>Add a real redacted sample artifact beside the promise so the buyer can judge the output before booking.</li><li>Publish the actual privacy, retention, model-data, and security posture for legal, healthcare, and regulated concepts.</li><li>Replace every hypothetical proof statement with one named pilot result as evidence becomes available.</li></ul>
+      <h3>High-impact proof assets</h3>
+      <div class="channel-grid"><article class="panel"><h3>Before / after</h3><p>Show the old binder, spreadsheet, or PDF beside the governed live artifact. Measure time-to-understanding with a target buyer.</p></article><article class="panel"><h3>Review-loop replay</h3><p>Demonstrate comments, professional approval, version changes, and the final decision—not just AI generation.</p></article><article class="panel"><h3>Role-specific trust</h3><p>Give economic buyers the workflow result, technical buyers the data-handling facts, and practitioners the exact review controls.</p></article><article class="panel"><h3>Paid repeat</h3><p>The strongest testimonial is a second paid matter, project, or client. Ask for permission to turn that behavior into a case study.</p></article></div>
+      <h3>Tests after obvious gaps are fixed</h3>
+      <table><thead><tr><th>Hypothesis</th><th>Variant A</th><th>Variant B</th><th>Success metric</th></tr></thead><tbody><tr><td>Artifact-first intent is stronger than generic demo intent.</td><td>See the workflow</td><td>Open a sample artifact</td><td>Qualified pilot starts per visitor</td></tr><tr><td>A concrete conversion offer lowers ambiguity.</td><td>Join the design-partner pilot</td><td>Convert one real document</td><td>Source bundles received per CTA click</td></tr><tr><td>Professional control matters most in regulated work.</td><td>Lead with speed</td><td>Lead with review, citation, and approval</td><td>Qualified conversion by buyer role</td></tr></tbody></table>
+    </section>
+    <section id="roadmap"><div class="label">07 / 90-day roadmap</div><h2>Three verticals enter. One earns a product roadmap.</h2>
+      <div class="roadmap"><article><b>DAYS 1–30 / DISCOVERY</b><h3>Find the live artifact</h3><ul><li>15 interviews per first-wave vertical</li><li>Five real source bundles total</li><li>Three concierge conversions</li><li>Instrument the full review loop</li></ul></article><article><b>DAYS 31–60 / PAYMENT</b><h3>Charge for the repeat</h3><ul><li>One verticalized intake</li><li>One reusable artifact template each</li><li>Five paid pilots</li><li>Two channel-partner tests</li></ul></article><article><b>DAYS 61–90 / COMMIT</b><h3>Choose the wedge</h3><ul><li>At least three repeat payments</li><li>Observed external review</li><li>Measured decision or time impact</li><li>Security and integration plan</li></ul></article></div>
+      <h3>Kill criteria</h3><p>Pause a vertical if professionals will not provide a real source bundle, external reviewers do not engage, the artifact cannot demonstrate a decision or time benefit, or the necessary compliance work overwhelms reachable contract value.</p>
+    </section>
+    
+      <section class="vertical" id="property-loss-claims" style="--hue:#b74627">
+        <div class="label">08 / Vertical plan · priority 1</div>
+        <div class="vertical-head"><div><h2>LossScope</h2><p><strong>Property-loss claim workspace</strong> — A living claim narrative that makes the scope understandable without replacing the estimating system.</p></div><div class="score">94</div></div>
+        <div class="meta"><div><b>ICP</b>Restoration contractors, public adjusters, roofers, and mitigation firms</div><div><b>Pricing hypothesis</b>$99 per claim or $599 per office/month</div><div><b>Evidence</b><a class="evidence" href="sources.html#S11">S11</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>The actual claim is fragmented across estimating software, photo folders, email, and PDFs. Homeowners cannot tell what changed, while teams repeatedly explain the same disputed items.</p></article>
+          <article><h3>Canonical artifact</h3><p>Claim scope, damage map, estimate comparison, evidence index, supplement log, invoices, and homeowner update.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Turn a disputed claim into one clear, evidence-backed scope.</strong><br>Bring estimates, photos, insurer letters, and supplements into a client-ready page where every disputed line has context, evidence, and a decision.</p></article>
+          <article><h3>Design-partner offer</h3><p>Free “carrier estimate vs. contractor estimate” comparison page for one real claim</p></article>
+          <article><h3>Primary channel</h3><p>Direct sales to restoration firms; public-adjuster and roofing associations; estimator consultants</p></article>
+          <article><h3>First campaign</h3><p>Recruit 10 firms with an active supplement. Build the first artifact concierge-style within 24 hours and ask them to forward the link to the homeowner.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why supplements stall even when the estimate is correct</li><li>Before/after: the 80-page claim file becomes one review page</li><li>A homeowner-safe guide to reading a repair scope</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>insurance supplement software</li><li>property damage claim documentation</li><li>restoration estimate client portal</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Claims shared externally that receive a comment or scope decision within seven days</p></article>
+          <article><h3>Proof required</h3><p>Pilot with an active supplement, not a demo estimate.</p></article>
+          <article><h3>Product boundary</h3><p>Do not claim estimating accuracy or insurance representation; preserve source attribution and professional review.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/property-loss-claims.html">Open the LossScope landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="msp-cyber-roadmap" style="--hue:#142a44">
+        <div class="label">09 / Vertical plan · priority 2</div>
+        <div class="vertical-head"><div><h2>ControlRoadmap</h2><p><strong>White-label cybersecurity remediation report</strong> — A white-label artifact that makes remediation visible and recurring.</p></div><div class="score">93</div></div>
+        <div class="meta"><div><b>ICP</b>Managed service providers, virtual CISOs, and security consultants</div><div><b>Pricing hypothesis</b>$299–$1,499 per MSP/month</div><div><b>Evidence</b><a class="evidence" href="sources.html#S06">S06</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>MSPs perform high-value assessment work but the client receives a static report and struggles to see progress or approve the next engagement.</p></article>
+          <article><h3>Canonical artifact</h3><p>Executive posture, control gaps, evidence, prioritized roadmap, owner actions, policy links, exceptions, and quarterly versions.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Stop delivering assessments that become obsolete PDFs.</strong><br>Turn scanner output, interviews, policies, and evidence into a living client roadmap that explains risk, assigns owners, and shows progress every quarter.</p></article>
+          <article><h3>Design-partner offer</h3><p>White-label one existing assessment at no charge</p></article>
+          <article><h3>Primary channel</h3><p>MSP communities, vCISO consultants, compliance distributors</p></article>
+          <article><h3>First campaign</h3><p>Recruit five MSPs and give each a prospect-facing sample they can use to win or expand an account.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why the assessment PDF fails to sell remediation</li><li>Turn NIST outcomes into a client-readable roadmap</li><li>Quarterly evidence beats annual compliance theater</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>white label cybersecurity report</li><li>vCISO client roadmap</li><li>NIST assessment report software</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Client artifacts that produce an approved remediation action or follow-on service</p></article>
+          <article><h3>Proof required</h3><p>The MSP uses it in a paid client review.</p></article>
+          <article><h3>Product boundary</h3><p>The report must distinguish observed evidence, consultant judgment, and framework mapping.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/msp-cyber-roadmap.html">Open the ControlRoadmap landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="customer-implementation-room" style="--hue:#2b4e9a">
+        <div class="label">10 / Vertical plan · priority 3</div>
+        <div class="vertical-head"><div><h2>LaunchRoom</h2><p><strong>Customer implementation room</strong> — A customer-readable mutual action plan that stays current automatically but remains human-controlled.</p></div><div class="score">92</div></div>
+        <div class="meta"><div><b>ICP</b>Vertical SaaS vendors, implementation consultancies, and systems integrators</div><div><b>Pricing hypothesis</b>$49–$250 per implementation or company plan</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>The customer experiences implementation through project tools, slides, call notes, and status emails that were designed for the delivery team.</p></article>
+          <article><h3>Canonical artifact</h3><p>Goals, scope, requirements, decisions, migration plan, risks, training, responsibilities, milestones, and go-live handoff.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Turn the SOW into the shared plan your customer actually reads.</strong><br>Generate a living implementation artifact from the sales call, scope, requirements, and meetings—then keep decisions, risks, training, and go-live aligned.</p></article>
+          <article><h3>Design-partner offer</h3><p>Generate a live room from one completed SOW</p></article>
+          <article><h3>Primary channel</h3><p>Implementation consultancies and complex vertical SaaS</p></article>
+          <article><h3>First campaign</h3><p>Target consultancies first. Concierge-build five rooms and measure whether customers engage more than with the existing project plan.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Project management is not customer communication</li><li>The implementation document that should survive kickoff</li><li>From sales promise to go-live decision record</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>customer implementation portal</li><li>mutual action plan software implementation</li><li>client onboarding project room</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Non-owner customer interactions followed by an accepted revision or decision</p></article>
+          <article><h3>Proof required</h3><p>A customer comments and a consultant revises the same room.</p></article>
+          <article><h3>Product boundary</h3><p>Do not become a generic project manager; integrate or link to the task system.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/customer-implementation-room.html">Open the LaunchRoom landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="franchise-playbook" style="--hue:#7a4628">
+        <div class="label">11 / Vertical plan · priority 4</div>
+        <div class="vertical-head"><div><h2>OpsAtlas</h2><p><strong>Franchise playbook modernizer</strong> — A premium conversion service that becomes recurring operations infrastructure.</p></div><div class="score">91</div></div>
+        <div class="meta"><div><b>ICP</b>Emerging franchisors, multi-location operators, and franchise consultants</div><div><b>Pricing hypothesis</b>$3,000–$15,000 setup plus per-location fee</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>The operating system is trapped in static PDFs, duplicated folders, and tribal knowledge while locations need current answers.</p></article>
+          <article><h3>Canonical artifact</h3><p>Role-based manual, process pages, opening and closing checklists, brand standards, training modules, location variants, and update log.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Your operating manual should run the system—not sit on a shelf.</strong><br>Convert legacy binders, SOPs, checklists, and training decks into a role-based operating site with approved local variants and visible updates.</p></article>
+          <article><h3>Design-partner offer</h3><p>Modernize one chapter of the operations manual</p></article>
+          <article><h3>Primary channel</h3><p>Franchise consultants, operations advisers, franchise-law and development partners</p></article>
+          <article><h3>First campaign</h3><p>Sell a service-led conversion to emerging systems with 5–50 locations; use the transformed chapter as the sales artifact.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The hidden tax of a PDF operating manual</li><li>How to update 30 locations without version chaos</li><li>Turn operator questions into approved process improvements</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>franchise operations manual software</li><li>digital SOP platform franchise</li><li>modernize operations manual</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Multi-location rollout and recurring monthly operator usage</p></article>
+          <article><h3>Proof required</h3><p>A second location uses the same transformed chapter.</p></article>
+          <article><h3>Product boundary</h3><p>Permissions, document ownership, and controlled local variants must precede broader rollout.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/franchise-playbook.html">Open the OpsAtlas landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="construction-closeout" style="--hue:#77523b">
+        <div class="label">12 / Vertical plan · priority 5</div>
+        <div class="vertical-head"><div><h2>HomeHandbook</h2><p><strong>Construction closeout and owner manual</strong> — A closeout experience worthy of the project and useful for years.</p></div><div class="score">90</div></div>
+        <div class="meta"><div><b>ICP</b>Custom builders, remodelers, architects, and owner’s representatives</div><div><b>Pricing hypothesis</b>$350–$1,500 per project</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Premium projects end with a low-quality handoff: scattered manuals, email attachments, paint codes, and warranty documents.</p></article>
+          <article><h3>Canonical artifact</h3><p>Room index, finish schedule, systems guide, warranty register, vendor directory, seasonal maintenance, and project record.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Hand over the home—not a folder full of warranties.</strong><br>One beautiful, permanent owner manual for finishes, systems, subcontractors, warranties, maintenance, and every approved change.</p></article>
+          <article><h3>Design-partner offer</h3><p>Build a sample owner handbook from one recently completed project</p></article>
+          <article><h3>Primary channel</h3><p>Custom builders, design-build firms, architects, and luxury-home consultants</p></article>
+          <article><h3>First campaign</h3><p>Offer a white-glove “closeout in 72 hours” pilot to ten builders whose websites emphasize customer experience.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why the final handoff is part of the build quality</li><li>The warranty question every builder answers repeatedly</li><li>A digital owner manual buyers will not lose</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>digital homeowner manual</li><li>construction closeout software</li><li>builder warranty handoff</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Builders purchasing the artifact on a second project</p></article>
+          <article><h3>Proof required</h3><p>Use the builder’s actual finish schedule in the pilot.</p></article>
+          <article><h3>Product boundary</h3><p>Do not imply warranty coverage beyond the uploaded source documents.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/construction-closeout.html">Open the HomeHandbook landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="inspection-repair-plan" style="--hue:#2d6a62">
+        <div class="label">13 / Vertical plan · priority 6</div>
+        <div class="vertical-head"><div><h2>InspectMap</h2><p><strong>Inspection-to-repair plan</strong> — A premium post-inspection experience that turns findings into action.</p></div><div class="score">88</div></div>
+        <div class="meta"><div><b>ICP</b>Home inspectors, buyer agents, and inspection franchises</div><div><b>Pricing hypothesis</b>$29 per report or $249 per inspector/month</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Inspection reports document findings but rarely help a buyer decide what is urgent, what to negotiate, or how to manage repairs after closing.</p></article>
+          <article><h3>Canonical artifact</h3><p>Severity map, room-by-room findings, repair shortlist, bid tracker, negotiation status, and first-year maintenance plan.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>The inspection report should become the repair plan.</strong><br>Convert a dense inspection PDF into a prioritized, collaborative plan buyers can price, negotiate, and keep after closing.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one existing inspection report into a branded repair map</p></article>
+          <article><h3>Primary channel</h3><p>Inspector franchises, real-estate teams, continuing-education webinars</p></article>
+          <article><h3>First campaign</h3><p>Partner with five buyer agents who want a differentiated closing experience and let their preferred inspectors sponsor the artifact.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The 15 findings buyers actually need to prioritize</li><li>What gets lost between inspection and negotiation</li><li>How agents can hand buyers a first-year home plan</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>interactive home inspection report</li><li>inspection repair list</li><li>buyer repair negotiation tool</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Percentage of converted reports opened by both buyer and agent</p></article>
+          <article><h3>Proof required</h3><p>Measure whether agents forward it during a live negotiation.</p></article>
+          <article><h3>Product boundary</h3><p>Keep severity labels configurable and inspector-approved; do not introduce diagnoses absent from the source.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/inspection-repair-plan.html">Open the InspectMap landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="grant-performance-workspace" style="--hue:#356448">
+        <div class="label">14 / Vertical plan · priority 7</div>
+        <div class="vertical-head"><div><h2>GrantLedger</h2><p><strong>Grant performance workspace</strong> — A reporting artifact that accumulates proof throughout the award.</p></div><div class="score">86</div></div>
+        <div class="meta"><div><b>ICP</b>Nonprofits, research administrators, and grant consultants</div><div><b>Pricing hypothesis</b>$250–$1,000 per grant/year</div><div><b>Evidence</b><a class="evidence" href="sources.html#S09">S09</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Program evidence and reporting obligations are rediscovered near deadlines while financial, compliance, and impact information live in separate systems.</p></article>
+          <article><h3>Canonical artifact</h3><p>Award requirements, milestone calendar, output and outcome evidence, budget narrative, subrecipient inputs, progress reports, and final impact edition.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Start the final report on the day the grant begins.</strong><br>Turn the award package into a living record of requirements, evidence, outcomes, budget narrative, and funder-ready reporting.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one award notice into a reporting roadmap</p></article>
+          <article><h3>Primary channel</h3><p>Grant consultants, nonprofit finance advisers, research offices</p></article>
+          <article><h3>First campaign</h3><p>Recruit grant consultants during post-award onboarding and make the artifact part of their retained-service package.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The final report begins at award kickoff</li><li>Where program evidence disappears</li><li>A single narrative across finance, compliance, and impact</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>grant reporting software nonprofit</li><li>performance progress report workspace</li><li>grant evidence tracking</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Awards with evidence added monthly and on-time report editions</p></article>
+          <article><h3>Proof required</h3><p>A consultant uses it across two reporting periods.</p></article>
+          <article><h3>Product boundary</h3><p>The artifact complements—not replaces—agency submission systems and financial controls.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/grant-performance-workspace.html">Open the GrantLedger landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="worksite-safety-playbook" style="--hue:#b44c20">
+        <div class="label">15 / Vertical plan · priority 8</div>
+        <div class="vertical-head"><div><h2>SiteSafe</h2><p><strong>Worksite safety-plan studio</strong> — A living safety artifact built from approved company programs and site facts.</p></div><div class="score">85</div></div>
+        <div class="meta"><div><b>ICP</b>Safety consultants, specialty contractors, and multi-site operators</div><div><b>Pricing hypothesis</b>$150 per site or consultant subscription</div><div><b>Evidence</b><a class="evidence" href="sources.html#S07">S07</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Generic binders satisfy neither field comprehension nor the need to document site-specific hazards, roles, and changes.</p></article>
+          <article><h3>Canonical artifact</h3><p>Site safety plan, job hazard analyses, emergency actions, toolbox talks, contacts, responsibilities, and revision log.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Every worksite gets the plan it actually needs.</strong><br>Convert company policies, job details, hazards, and training material into a site-specific safety playbook workers and supervisors can review together.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one existing site plan into a mobile field edition</p></article>
+          <article><h3>Primary channel</h3><p>Safety consultants, contractor associations, insurance risk advisers</p></article>
+          <article><h3>First campaign</h3><p>Sell through consultants who already author plans and need a premium delivery and update layer.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>A written program is not the same as field understanding</li><li>What changes between the company manual and the site plan</li><li>How to keep toolbox talks connected to actual hazards</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>site specific safety plan software</li><li>JHA generator consultant</li><li>digital safety manual contractor</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Sites with at least one supervisor update and repeated worker access</p></article>
+          <article><h3>Proof required</h3><p>Safety consultant signs off on a real site edition.</p></article>
+          <article><h3>Product boundary</h3><p>Professional approval and jurisdiction-specific requirements are mandatory; never represent a generated plan as automatically compliant.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/worksite-safety-playbook.html">Open the SiteSafe landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="litigation-chronology" style="--hue:#4f3346">
+        <div class="label">16 / Vertical plan · priority 9</div>
+        <div class="vertical-head"><div><h2>CaseLine</h2><p><strong>Litigation chronology and theory room</strong> — A narrative and review layer above the document repository, with attorney control over every conclusion.</p></div><div class="score">84</div></div>
+        <div class="meta"><div><b>ICP</b>Boutique litigation firms, plaintiff practices, and litigation-support consultants</div><div><b>Pricing hypothesis</b>$1,000–$10,000 per matter or firm license</div><div><b>Evidence</b><a class="evidence" href="sources.html#S13">S13</a> <a class="evidence" href="sources.html#S14">S14</a> <a class="evidence" href="sources.html#S15">S15</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Case understanding is rebuilt across attorney notes, spreadsheets, deposition summaries, document systems, and memory.</p></article>
+          <article><h3>Canonical artifact</h3><p>Case chronology, issue map, witnesses, damages evidence, contradictions, source excerpts, open questions, and theory versions.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>See the case as a story with evidence—not a folder with filenames.</strong><br>Turn pleadings, discovery, transcripts, medical records, and correspondence into a reviewable chronology where every event links back to its source.</p></article>
+          <article><h3>Design-partner offer</h3><p>Build a chronology from a closed, redacted matter</p></article>
+          <article><h3>Primary channel</h3><p>Litigation-support consultants and boutique firms</p></article>
+          <article><h3>First campaign</h3><p>Partner with a litigation-support professional. Demonstrate on a historical case before requesting confidential live data.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>A chronology is only useful when every event has a source</li><li>From document production to case narrative</li><li>The review layer your DMS does not provide</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>litigation chronology software</li><li>case timeline evidence tool</li><li>legal case narrative platform</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Attorney-approved events and use in a live case meeting</p></article>
+          <article><h3>Proof required</h3><p>Attorney uses the chronology in preparation, not just admires the demo.</p></article>
+          <article><h3>Product boundary</h3><p>Privilege, confidentiality, protective orders, source integrity, and attorney supervision are existential requirements.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/litigation-chronology.html">Open the CaseLine landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="expert-course-conversion" style="--hue:#633f78">
+        <div class="label">17 / Vertical plan · priority 10</div>
+        <div class="vertical-head"><div><h2>CourseFoundry</h2><p><strong>Expert-to-course conversion studio</strong> — A productized conversion service supported by the existing HTML-Docs course infrastructure.</p></div><div class="score">82</div></div>
+        <div class="meta"><div><b>ICP</b>Professional associations, consultancies, cohort instructors, and subject-matter experts</div><div><b>Pricing hypothesis</b>$2,000–$20,000 per course plus hosting</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Experts own valuable source material but course production requires structure, visual explanation, assessments, hosting, and ongoing revision.</p></article>
+          <article><h3>Canonical artifact</h3><p>Course map, lesson pages, diagrams, videos, practice, checks, resources, citations, and refreshable source dependencies.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Your best material is already written. Turn it into the course.</strong><br>Convert PDFs, decks, recordings, and notes into a designed, source-grounded learning site with modules, exercises, diagrams, checks, and versioned updates.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one chapter or workshop into a complete sample lesson</p></article>
+          <article><h3>Primary channel</h3><p>Associations, consultancies, expert creators, continuing education providers</p></article>
+          <article><h3>First campaign</h3><p>Sell a paid sample lesson, not an entire course. Target experts with existing distribution and high-value professional knowledge.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why content is not yet a course</li><li>The paid sample lesson offer</li><li>How source-grounded courses stay current</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>convert PDF to online course</li><li>course production for experts</li><li>AI course conversion service</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Sample lessons that convert to full-course contracts</p></article>
+          <article><h3>Proof required</h3><p>A paid sample lesson from real source material.</p></article>
+          <article><h3>Product boundary</h3><p>Crowded creator market; avoid low-price consumer courses and focus on professional expertise.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/expert-course-conversion.html">Open the CourseFoundry landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="equipment-service-manual" style="--hue:#3f5360">
+        <div class="label">18 / Vertical plan · priority 11</div>
+        <div class="vertical-head"><div><h2>ServiceManual Live</h2><p><strong>Equipment service-manual layer</strong> — A controlled bridge between authoritative documentation and field learning.</p></div><div class="score">81</div></div>
+        <div class="meta"><div><b>ICP</b>Equipment manufacturers, distributors, and field-service networks</div><div><b>Pricing hypothesis</b>Per equipment family or technician seat</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Technicians search large PDFs, rely on unofficial notes, and repeatedly rediscover exceptions that never make it into the approved manual.</p></article>
+          <article><h3>Canonical artifact</h3><p>Model overview, safety, install steps, diagnostic paths, parts, service bulletins, approved field notes, and revision history.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>The service manual learns—without becoming ungoverned.</strong><br>Convert legacy manuals and approved field knowledge into a visual, versioned service artifact for installation, diagnosis, maintenance, and repair.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one difficult troubleshooting chapter</p></article>
+          <article><h3>Primary channel</h3><p>Manufacturers, distributors, specialized service contractors</p></article>
+          <article><h3>First campaign</h3><p>Find service managers with a known “manual nobody uses” and prove time-to-answer on five real technician questions.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why field knowledge never reaches the manual</li><li>Designing a diagnostic path for mobile use</li><li>Controlled feedback from technicians</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>interactive service manual</li><li>field technician knowledge base</li><li>equipment manual conversion</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Time-to-answer on selected service questions and approved feedback incorporated</p></article>
+          <article><h3>Proof required</h3><p>Technicians solve real questions faster without deviating from approved content.</p></article>
+          <article><h3>Product boundary</h3><p>Safety-critical procedures require engineering approval and strict edition control.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/equipment-service-manual.html">Open the ServiceManual Live landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="executor-settlement-workspace" style="--hue:#5d3e6f">
+        <div class="label">19 / Vertical plan · priority 12</div>
+        <div class="vertical-head"><div><h2>Executor Desk</h2><p><strong>Executor settlement workspace</strong> — A client-facing administration layer around professional advice.</p></div><div class="score">80</div></div>
+        <div class="meta"><div><b>ICP</b>Estate attorneys, professional fiduciaries, wealth advisers, and families</div><div><b>Pricing hypothesis</b>$250–$750 per estate or firm subscription</div><div><b>Evidence</b><a class="evidence" href="sources.html#S05">S05</a> <a class="evidence" href="sources.html#S15">S15</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>A non-professional executor coordinates legal, tax, financial, property, and family work over months while the authoritative record is split among advisers.</p></article>
+          <article><h3>Canonical artifact</h3><p>Asset and debt inventory, deadline map, document register, valuation status, adviser requests, beneficiary updates, and distribution log.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Give the executor one place to see what remains—and why.</strong><br>Translate the attorney’s process into a shared estate-administration workspace with assets, creditors, taxes, distributions, documents, and family updates.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert a firm’s executor checklist into a branded client workspace</p></article>
+          <article><h3>Primary channel</h3><p>Estate-planning and probate firms; fiduciary practices; wealth advisers</p></article>
+          <article><h3>First campaign</h3><p>Approach firms with high-touch probate practices and demonstrate fewer repetitive status emails.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The executor’s job is a workflow, not a checklist</li><li>What beneficiaries need to know—and what they do not</li><li>From attorney PDF to shared administration record</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>executor portal</li><li>estate administration client workspace</li><li>probate case checklist software</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Reduction in repeated client status questions and second-case adoption by the firm</p></article>
+          <article><h3>Proof required</h3><p>One firm uses it on a real open estate.</p></article>
+          <article><h3>Product boundary</h3><p>Legal and tax conclusions remain with licensed professionals; permissions must separate executor, beneficiary, and adviser views.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/executor-settlement-workspace.html">Open the Executor Desk landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="hoa-capital-plan" style="--hue:#344e73">
+        <div class="label">20 / Vertical plan · priority 13</div>
+        <div class="vertical-head"><div><h2>ReserveRoom</h2><p><strong>HOA capital-plan boardroom</strong> — A durable capital narrative that connects the study to real projects.</p></div><div class="score">78</div></div>
+        <div class="meta"><div><b>ICP</b>Reserve-study firms, community managers, and HOA boards</div><div><b>Pricing hypothesis</b>$750 setup plus $199/property/month</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>A static reserve-study PDF is consulted during crises but does not accumulate project decisions, updated bids, or board explanations.</p></article>
+          <article><h3>Canonical artifact</h3><p>Component schedule, funding scenarios, project pages, bid comparisons, photos, decisions, and owner communications.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Turn the reserve study into the board’s living capital plan.</strong><br>Give every major component a plain-language explanation, funding context, project history, bids, and a place for board decisions.</p></article>
+          <article><h3>Design-partner offer</h3><p>Modernize one completed reserve study as a sales demo for the consultant</p></article>
+          <article><h3>Primary channel</h3><p>Reserve-study consultants and community-management firms as resellers</p></article>
+          <article><h3>First campaign</h3><p>Target reserve-study firms first; position the page as their premium delivery layer rather than board software.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why a reserve study stops being useful the day it is delivered</li><li>A board-friendly guide to funding assumptions</li><li>From PDF schedule to accountable project history</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>interactive reserve study</li><li>HOA capital planning portal</li><li>reserve study board presentation</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Consultant clients that keep the artifact active six months after delivery</p></article>
+          <article><h3>Proof required</h3><p>Sell to the study provider with one real board presentation.</p></article>
+          <article><h3>Product boundary</h3><p>Financial scenarios must preserve original assumptions and dates; avoid representing projections as guarantees.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/hoa-capital-plan.html">Open the ReserveRoom landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="commercial-insurance-renewal" style="--hue:#315a54">
+        <div class="label">21 / Vertical plan · priority 14</div>
+        <div class="vertical-head"><div><h2>CoverageBrief</h2><p><strong>Commercial insurance renewal brief</strong> — A premium client-review layer around licensed broker judgment.</p></div><div class="score">77</div></div>
+        <div class="meta"><div><b>ICP</b>Independent commercial brokers and risk advisers</div><div><b>Pricing hypothesis</b>Per renewal or agency license</div><div><b>Evidence</b><span class="evidence hypothesis">Market hypothesis</span></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>A consequential annual decision is communicated through large policy documents, proposal summaries, spreadsheets, and broker explanations.</p></article>
+          <article><h3>Canonical artifact</h3><p>Current-vs-renewal comparison, limits, exclusions, loss history, open questions, broker recommendations, options, and approvals.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Make the renewal decision legible before asking for the signature.</strong><br>Transform policies, renewal proposals, loss runs, exclusions, and recommendations into a client-readable comparison with a durable decision record.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one anonymized renewal proposal into a client brief</p></article>
+          <article><h3>Primary channel</h3><p>Independent brokers, association programs, risk-management consultants</p></article>
+          <article><h3>First campaign</h3><p>Recruit brokers competing on advice rather than price and test the artifact during live renewal reviews.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The renewal proposal clients cannot compare</li><li>Show the source behind every coverage difference</li><li>Turn annual renewal into a durable risk record</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>commercial insurance renewal comparison</li><li>broker client portal renewal</li><li>policy comparison software broker</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Client review completion and agency repeat use at the next renewal</p></article>
+          <article><h3>Proof required</h3><p>Broker and client use it during an actual renewal call.</p></article>
+          <article><h3>Product boundary</h3><p>Only licensed professionals make recommendations; extraction accuracy and source traceability are critical.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/commercial-insurance-renewal.html">Open the CoverageBrief landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="govcon-proposal-room" style="--hue:#304f80">
+        <div class="label">22 / Vertical plan · priority 15</div>
+        <div class="vertical-head"><div><h2>BidRoom</h2><p><strong>GovCon proposal review room</strong> — A review artifact above the drafting stack, optimized for traceability and controlled revision.</p></div><div class="score">76</div></div>
+        <div class="meta"><div><b>ICP</b>Small federal contractors, proposal consultants, and capture teams</div><div><b>Pricing hypothesis</b>$500–$2,500 per bid or team plan</div><div><b>Evidence</b><a class="evidence" href="sources.html#S08">S08</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Proposal teams reconcile instructions, evaluation factors, amendments, past performance, drafts, and reviewer feedback across Word, spreadsheets, and email.</p></article>
+          <article><h3>Canonical artifact</h3><p>Requirement matrix, response outline, evidence library, section drafts, amendment diff, red-team comments, and final compliance check.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Every requirement, every answer, every reviewer—in one room.</strong><br>Shred the solicitation into a traceable compliance map, draft against the evaluation factors, and run red-team review on the rendered proposal.</p></article>
+          <article><h3>Design-partner offer</h3><p>Free Section L/M shred for one active opportunity</p></article>
+          <article><h3>Primary channel</h3><p>Proposal consultants, APEX Accelerators, small GovCon communities</p></article>
+          <article><h3>First campaign</h3><p>Partner with three proposal consultants rather than compete for end buyers; prove faster review and fewer missed requirements.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Why the compliance matrix should survive the first draft</li><li>The amendment diff proposal teams need</li><li>Red-team review on the artifact, not in email</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>government RFP compliance matrix</li><li>GovCon proposal review software</li><li>Section L M requirements tool</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Requirements resolved before final review and consultant repeat usage</p></article>
+          <article><h3>Proof required</h3><p>A consultant brings a second live solicitation.</p></article>
+          <article><h3>Product boundary</h3><p>Crowded market and sensitive procurement data; differentiation must be review traceability, not generic AI writing.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/govcon-proposal-room.html">Open the BidRoom landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="iep-family-brief" style="--hue:#365d9b">
+        <div class="label">23 / Vertical plan · priority 16</div>
+        <div class="vertical-head"><div><h2>IEP Brief</h2><p><strong>IEP family briefing room</strong> — A preparation and collaboration layer on the family side of the table.</p></div><div class="score">77</div></div>
+        <div class="meta"><div><b>ICP</b>Special-education advocates, parent-information centers, and families</div><div><b>Pricing hypothesis</b>$99 per year or advocate practice plan</div><div><b>Evidence</b><a class="evidence" href="sources.html#S03">S03</a> <a class="evidence" href="sources.html#S16">S16</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Parents receive long, technical, versioned records and must participate in consequential meetings without a clear view of changes or unresolved questions.</p></article>
+          <article><h3>Canonical artifact</h3><p>Plain-language summary, goal comparison, evaluations timeline, progress evidence, parent concerns, meeting questions, and agreed follow-ups.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Walk into the IEP meeting knowing what changed—and what to ask.</strong><br>Organize evaluations, goals, progress, concerns, and proposed language into a parent-owned meeting brief.</p></article>
+          <article><h3>Design-partner offer</h3><p>Free change map for one redacted IEP</p></article>
+          <article><h3>Primary channel</h3><p>Independent advocates, parent centers, disability organizations</p></article>
+          <article><h3>First campaign</h3><p>Recruit advocates who prepare families manually; test whether a branded brief saves preparation time and improves meetings.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The five changes hidden in a revised IEP</li><li>How to prepare parent concerns as evidence</li><li>A meeting brief is not a legal conclusion</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>IEP review for parents</li><li>compare IEP documents</li><li>IEP meeting preparation tool</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Briefs reviewed by both family and advocate before a scheduled meeting</p></article>
+          <article><h3>Proof required</h3><p>Advocate time saved and parent comprehension.</p></article>
+          <article><h3>Product boundary</h3><p>FERPA-sensitive data and jurisdictional variation require strict privacy and clear non-legal positioning.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/iep-family-brief.html">Open the IEP Brief landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="expert-witness-report" style="--hue:#315b65">
+        <div class="label">24 / Vertical plan · priority 17</div>
+        <div class="vertical-head"><div><h2>ExpertRecord</h2><p><strong>Expert-witness report studio</strong> — A structured drafting and evidence-review layer that leaves the signed professional judgment with the expert.</p></div><div class="score">75</div></div>
+        <div class="meta"><div><b>ICP</b>Expert witnesses, forensic consultancies, and retaining counsel</div><div><b>Pricing hypothesis</b>$500–$3,000 per report or consultancy license</div><div><b>Evidence</b><a class="evidence" href="sources.html#S13">S13</a> <a class="evidence" href="sources.html#S15">S15</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Experts and counsel coordinate opinions, facts, data, exhibits, credentials, prior testimony, and revisions under deadline.</p></article>
+          <article><h3>Canonical artifact</h3><p>Opinion outline, bases and reasons, facts and data considered, exhibits, qualifications, compensation, testimony list, assumptions, and final report.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Every opinion should show its basis before opposing counsel asks.</strong><br>Build the expert report, source record, exhibits, qualifications, assumptions, and revision history as one controlled review artifact.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one historical report into a structured review edition</p></article>
+          <article><h3>Primary channel</h3><p>Forensic engineering, medical, damages, and technical expert practices</p></article>
+          <article><h3>First campaign</h3><p>Pick one expert category—construction defects or damages—and partner with a report editor or expert-services firm.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The six structures every expert report must make visible</li><li>Trace an opinion to the facts and data considered</li><li>A better review loop between expert and counsel</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>expert witness report software</li><li>forensic report writing tool</li><li>Rule 26 expert report template</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Expert-approved sections and reduced revision rounds</p></article>
+          <article><h3>Proof required</h3><p>An expert approves and exports a historical report.</p></article>
+          <article><h3>Product boundary</h3><p>Draft protection and disclosure rules vary; counsel must determine the workflow and retention posture.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/expert-witness-report.html">Open the ExpertRecord landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="discharge-recovery-plan" style="--hue:#176b70">
+        <div class="label">25 / Vertical plan · priority 18</div>
+        <div class="vertical-head"><div><h2>RecoveryRelay</h2><p><strong>Post-discharge recovery plan</strong> — A patient-readable handoff that preserves the approved instructions and makes ownership visible.</p></div><div class="score">74</div></div>
+        <div class="meta"><div><b>ICP</b>Care-transition teams, home-health agencies, and independent care managers</div><div><b>Pricing hypothesis</b>Per-discharge fee or care-management license</div><div><b>Evidence</b><a class="evidence" href="sources.html#S02">S02</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>A high-stakes transition is communicated through dense paperwork while responsibilities, transport, medications, equipment, and warning signs cross organizations.</p></article>
+          <article><h3>Canonical artifact</h3><p>Medication schedule, appointments, restrictions, equipment, red flags, contact tree, transport, and caregiver task map.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Discharge instructions become a plan people can actually follow.</strong><br>Translate the approved discharge packet into one role-based home plan for the patient, family, home-health team, and follow-up clinicians.</p></article>
+          <article><h3>Design-partner offer</h3><p>Transform a de-identified discharge packet and test comprehension with caregivers</p></article>
+          <article><h3>Primary channel</h3><p>Independent care managers and home-health operators before hospitals</p></article>
+          <article><h3>First campaign</h3><p>Partner with three transition-of-care nurses for shadow pilots and measure questions prevented within 72 hours.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The gap between a discharge document and a discharge plan</li><li>Who owns each task after the patient gets home</li><li>Designing instructions for the exhausted reader</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>patient discharge plan</li><li>care transition software</li><li>caregiver discharge instructions</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Care plans opened by the patient or caregiver within 24 hours and revisited within seven days</p></article>
+          <article><h3>Proof required</h3><p>Comprehension and task completion in a supervised pilot.</p></article>
+          <article><h3>Product boundary</h3><p>Never infer clinical instructions; every action must remain traceable to an approved source or clinician.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/discharge-recovery-plan.html">Open the RecoveryRelay landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="oncology-caregiver-plan" style="--hue:#6f3f78">
+        <div class="label">26 / Vertical plan · priority 19</div>
+        <div class="vertical-head"><div><h2>ChemoCompass</h2><p><strong>Oncology caregiver plan</strong> — A calm, clinician-reviewed coordination artifact for the patient and family.</p></div><div class="score">72</div></div>
+        <div class="meta"><div><b>ICP</b>Oncology-navigation practices, patient-support organizations, and families</div><div><b>Pricing hypothesis</b>B2B2C licensing or $20 per family/month</div><div><b>Evidence</b><a class="evidence" href="sources.html#S01">S01</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Treatment information arrives across portals, printouts, calls, and memory while caregivers coordinate appointments, symptoms, transportation, and questions.</p></article>
+          <article><h3>Canonical artifact</h3><p>Treatment summary, calendar, medication record, care-team directory, questions, symptom notes, and caregiver assignments.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>One shared plan for the days when nobody can hold it all in their head.</strong><br>Organize the treatment schedule, medications, questions, contacts, instructions, and family roles without pretending to replace the oncology team.</p></article>
+          <article><h3>Design-partner offer</h3><p>A local-only or de-identified caregiver-plan prototype reviewed by one oncology navigator</p></article>
+          <article><h3>Primary channel</h3><p>Navigation practices, oncology social workers, support organizations</p></article>
+          <article><h3>First campaign</h3><p>Start with navigators rather than hospital procurement. Validate whether they would prescribe the artifact as a coordination aid.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>What belongs in a family treatment binder</li><li>How to prepare questions without replacing medical advice</li><li>Keeping every caregiver on the same page</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>cancer caregiver planner</li><li>chemotherapy treatment organizer</li><li>oncology care coordination tool</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Plans updated after at least three care events and shared with a second caregiver</p></article>
+          <article><h3>Proof required</h3><p>Navigator approval and repeated family use—not consumer signups.</p></article>
+          <article><h3>Product boundary</h3><p>High sensitivity. Requires strong access controls, appropriate agreements, auditability, and explicit clinician review before handling PHI.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/oncology-caregiver-plan.html">Open the ChemoCompass landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="contract-obligation-map" style="--hue:#675238">
+        <div class="label">27 / Vertical plan · priority 20</div>
+        <div class="vertical-head"><div><h2>ObligationMap</h2><p><strong>Contract obligation and negotiation handoff</strong> — A business-facing artifact derived from counsel-approved text, not an autonomous contract opinion.</p></div><div class="score">70</div></div>
+        <div class="meta"><div><b>ICP</b>Boutique commercial firms, fractional general counsel, and procurement advisers</div><div><b>Pricing hypothesis</b>$250–$2,000 per agreement or portfolio plan</div><div><b>Evidence</b><a class="evidence" href="sources.html#S15">S15</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Legal review ends at signature while operational teams struggle to locate obligations, notice rules, renewal dates, deliverables, and negotiated exceptions.</p></article>
+          <article><h3>Canonical artifact</h3><p>Obligations, owners, dates, deliverables, notices, renewal and termination, exceptions, source clauses, amendments, and decision notes.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>After the redline, show the business what it actually agreed to.</strong><br>Translate counsel-approved contract terms into a living obligation map with owners, dates, dependencies, notices, evidence, and amendment history.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one executed agreement into an obligation handoff</p></article>
+          <article><h3>Primary channel</h3><p>Fractional GCs, contract consultants, procurement advisers</p></article>
+          <article><h3>First campaign</h3><p>Start with fractional GCs serving operationally complex SMBs; attach the artifact to a paid contract review.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The work starts when the contract is signed</li><li>Turn notice clauses into owned operational actions</li><li>A contract summary that links back to the clause</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>contract obligation management SMB</li><li>post signature contract handoff</li><li>contract summary client portal</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Obligations assigned and revisited after execution</p></article>
+          <article><h3>Proof required</h3><p>A fractional GC uses it in a client handoff.</p></article>
+          <article><h3>Product boundary</h3><p>Counsel must approve interpretations; the product should expose the source clause and uncertainty, never hide it.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/contract-obligation-map.html">Open the ObligationMap landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="veterans-evidence-dossier" style="--hue:#2f5447">
+        <div class="label">28 / Vertical plan · priority 21</div>
+        <div class="vertical-head"><div><h2>ServiceProof</h2><p><strong>Veterans’ evidence dossier</strong> — An evidence organization layer that helps accredited professionals review a case—not an automated benefits decision.</p></div><div class="score">69</div></div>
+        <div class="meta"><div><b>ICP</b>Accredited representatives, VSOs, and veterans’ legal clinics</div><div><b>Pricing hypothesis</b>Organizational license or per-case fee</div><div><b>Evidence</b><a class="evidence" href="sources.html#S04">S04</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Relevant evidence spans decades, facilities, service records, personal statements, and decision letters.</p></article>
+          <article><h3>Canonical artifact</h3><p>Service chronology, condition-by-condition evidence map, records index, missing evidence, lay-statement workspace, and decision history.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Make the evidence trail visible before the claim is filed.</strong><br>Build a reviewable chronology of service, diagnosis, treatment, lay evidence, decisions, and missing records for an accredited professional to verify.</p></article>
+          <article><h3>Design-partner offer</h3><p>A de-identified chronology for a closed case</p></article>
+          <article><h3>Primary channel</h3><p>VSOs, accredited agents, law-school clinics</p></article>
+          <article><h3>First campaign</h3><p>Run discovery with accredited representatives; do not market directly to veterans until review and privacy safeguards exist.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>What “new and relevant” evidence means operationally</li><li>Building a service-to-treatment chronology</li><li>Why a clean evidence index helps professional review</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>VA claim evidence organizer</li><li>veterans disability case chronology</li><li>VSO case preparation software</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Cases where the representative accepts and uses the generated chronology</p></article>
+          <article><h3>Proof required</h3><p>Accredited-professional adoption, not model confidence.</p></article>
+          <article><h3>Product boundary</h3><p>Sensitive health and identity data; unauthorized representation and outcome claims must be avoided.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/veterans-evidence-dossier.html">Open the ServiceProof landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="immigration-evidence-workspace" style="--hue:#3d5076">
+        <div class="label">29 / Vertical plan · priority 22</div>
+        <div class="vertical-head"><div><h2>PetitionProof</h2><p><strong>Immigration evidence and RFE workspace</strong> — An evidence assembly and client-collaboration layer for professional review.</p></div><div class="score">67</div></div>
+        <div class="meta"><div><b>ICP</b>Immigration firms, accredited representatives, and legal-aid clinics</div><div><b>Pricing hypothesis</b>Per-case fee or firm license</div><div><b>Evidence</b><a class="evidence" href="sources.html#S12">S12</a> <a class="evidence" href="sources.html#S15">S15</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>A case can contain hundreds of personal records across languages and sources, while missing or inconsistent evidence must be identified and resolved.</p></article>
+          <article><h3>Canonical artifact</h3><p>Eligibility-element map, evidence index, chronology, translations status, missing evidence, client questions, RFE response plan, and attorney approvals.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Make every eligibility claim traceable to the evidence counsel reviewed.</strong><br>Organize forms, declarations, official records, financial documents, and RFE requests into a controlled attorney-client review artifact.</p></article>
+          <article><h3>Design-partner offer</h3><p>Map a closed, redacted RFE response to its evidence</p></article>
+          <article><h3>Primary channel</h3><p>Immigration practices and accredited nonprofit providers</p></article>
+          <article><h3>First campaign</h3><p>Discovery only with licensed or accredited professionals; sell reduced evidence-chasing and clearer client requests.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>The difference between an argument and evidence</li><li>Designing a client request list that gets complete answers</li><li>How to preserve the source behind every case assertion</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>immigration evidence organizer</li><li>RFE response workspace</li><li>immigration attorney client document portal</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Professional-approved evidence maps and fewer follow-up document requests</p></article>
+          <article><h3>Proof required</h3><p>Counsel confirms the map saves review time on a historical case.</p></article>
+          <article><h3>Product boundary</h3><p>Do not market direct legal advice. Immigration data is exceptionally sensitive and demands jurisdiction-aware professional supervision.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/immigration-evidence-workspace.html">Open the PetitionProof landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="travel-advisor-itinerary" style="--hue:#1f6980">
+        <div class="label">30 / Vertical plan · priority 23</div>
+        <div class="vertical-head"><div><h2>JourneyBook</h2><p><strong>Specialist travel-advisor proposal and itinerary</strong> — Premium artifact production for specialist advisers—not another generic destination chatbot.</p></div><div class="score">65</div></div>
+        <div class="meta"><div><b>ICP</b>Luxury, group, accessible, educational, and specialist travel advisers</div><div><b>Pricing hypothesis</b>$20 per trip or $99–$399/month</div><div><b>Evidence</b><a class="evidence" href="sources.html#S17">S17</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Advisers retype supplier details into client-facing formats and manage options, approvals, changes, confirmations, and emergency information across tools.</p></article>
+          <article><h3>Canonical artifact</h3><p>Trip proposal, option comparison, day plans, confirmations, inclusions, payments, traveler notes, changes, and emergency details.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Turn confirmed travel into a journey clients can understand.</strong><br>Convert supplier invoices, confirmations, and adviser notes into a branded proposal and live itinerary—with approvals and revisions on the same link.</p></article>
+          <article><h3>Design-partner offer</h3><p>Convert one booked trip from supplier documents</p></article>
+          <article><h3>Primary channel</h3><p>Host agencies, specialist adviser communities, destination-management partners</p></article>
+          <article><h3>First campaign</h3><p>Choose one specialist segment—accessible or educational group travel—and sell document conversion before trip generation.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>Stop retyping supplier invoices into itineraries</li><li>The client handoff after the booking is confirmed</li><li>Why generic AI itineraries weaken adviser differentiation</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>travel advisor itinerary builder</li><li>supplier invoice to itinerary</li><li>branded travel proposal software</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Paid repeat trips per adviser</p></article>
+          <article><h3>Proof required</h3><p>An adviser pays to convert a second confirmed trip.</p></article>
+          <article><h3>Product boundary</h3><p>Travel planning is crowded; focus on confirmed-detail conversion and a narrow adviser segment.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/travel-advisor-itinerary.html">Open the JourneyBook landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="mediation-resolution-room" style="--hue:#6a3c48">
+        <div class="label">31 / Vertical plan · priority 24</div>
+        <div class="vertical-head"><div><h2>ResolutionRoom</h2><p><strong>Mediation and settlement narrative room</strong> — A clearer preparation and presentation layer while keeping mediator and counsel control over access and conclusions.</p></div><div class="score">63</div></div>
+        <div class="meta"><div><b>ICP</b>Mediators, plaintiff and defense boutiques, and claims professionals</div><div><b>Pricing hypothesis</b>$500–$5,000 per matter</div><div><b>Evidence</b><a class="evidence" href="sources.html#S14">S14</a> <a class="evidence" href="sources.html#S15">S15</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Mediation narratives, exhibits, damages models, and settlement positions move through long PDFs and separate confidential communications.</p></article>
+          <article><h3>Canonical artifact</h3><p>Neutral or party narrative, key chronology, exhibits, damages components, disputed points, scenario table, offers, and resolution record.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Give the decision-makers one clear path through the dispute.</strong><br>Build a controlled mediation artifact that organizes chronology, key evidence, damages, disputed facts, offers, and scenario assumptions for the authorized audience.</p></article>
+          <article><h3>Design-partner offer</h3><p>Create a neutral, fictional mediation brief to recruit design partners</p></article>
+          <article><h3>Primary channel</h3><p>Independent mediators and litigation boutiques</p></article>
+          <article><h3>First campaign</h3><p>Interview mediators first. Determine where an interactive artifact clarifies rather than complicates confidentiality and caucus practice.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>What a decision-maker needs before mediation day</li><li>Separate facts, disputes, and assumptions</li><li>When an interactive brief helps—and when paper is safer</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>mediation case presentation software</li><li>settlement brief platform</li><li>interactive mediation statement</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Mediator or counsel willingness to use it in a real preparation workflow</p></article>
+          <article><h3>Proof required</h3><p>Mediator defines a safe real-world pilot.</p></article>
+          <article><h3>Product boundary</h3><p>Confidentiality boundaries and separate caucus information make permissions unusually complex; this is a later-stage wedge.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/mediation-resolution-room.html">Open the ResolutionRoom landing-page mock →</a></p>
+      </section>
+      <section class="vertical" id="clinical-protocol-studio" style="--hue:#244f63">
+        <div class="label">32 / Vertical plan · priority 25</div>
+        <div class="vertical-head"><div><h2>ProtocolStudio</h2><p><strong>Clinical-protocol modernization studio</strong> — A human-controlled structured review layer compatible with modern protocol standards.</p></div><div class="score">61</div></div>
+        <div class="meta"><div><b>ICP</b>Small biotech sponsors, CROs, and medical-writing teams</div><div><b>Pricing hypothesis</b>Enterprise pilot and annual contract</div><div><b>Evidence</b><a class="evidence" href="sources.html#S10">S10</a> <a class="evidence" href="sources.html#S18">S18</a></div></div>
+        <div class="plan-grid">
+          <article><h3>Problem and trigger</h3><p>Protocol authoring involves specialized structure, multiple reviewers, high-consequence amendments, and legacy document workflows.</p></article>
+          <article><h3>Canonical artifact</h3><p>Structured protocol, section ownership, source references, reviewer comments, amendment impact, approvals, and patient-facing synopsis.</p></article>
+          <article><h3>Landing-page message</h3><p><strong>Modernize the protocol without losing control of the protocol.</strong><br>Convert legacy Word documents into structured, reviewable protocol artifacts with section ownership, evidence, amendment diffs, and controlled proposals.</p></article>
+          <article><h3>Design-partner offer</h3><p>Modernize one historical protocol with no live subject data</p></article>
+          <article><h3>Primary channel</h3><p>Medical-writing consultancies and small sponsors</p></article>
+          <article><h3>First campaign</h3><p>Partner with a regulatory medical writer; sell controlled review and conversion, not autonomous protocol design.</p></article>
+          <article><h3>Content engine</h3><ul class=""><li>What M11 changes about protocol structure</li><li>Why amendment review needs stable sections</li><li>Human-controlled AI for medical writing</li></ul></article>
+          <article><h3>SEO intent</h3><ul class=""><li>structured clinical protocol authoring</li><li>M11 protocol software</li><li>protocol amendment review</li></ul></article>
+          <article><h3>North-star behavior</h3><p>Writer-approved sections and review-cycle time in a historical-document pilot</p></article>
+          <article><h3>Proof required</h3><p>Medical-writer validation on a historical protocol.</p></article>
+          <article><h3>Product boundary</h3><p>High validation, security, audit, and regulatory burden; established competitors already target authoring.</p></article>
+          <article><h3>90-day decision</h3><p>Continue only if at least five qualified buyers inspect a real artifact, three complete the workflow, and one pays or brings a second case/project.</p></article>
+        </div>
+        <p><a href="pages/clinical-protocol-studio.html">Open the ProtocolStudio landing-page mock →</a></p>
+      </section>
+    <section id="sources"><div class="label">Sources</div><h2>Evidence and market signals</h2><p>Claims in the strategy are intentionally narrow. Most revenue, pricing, and channel assertions are hypotheses to validate, while official sources establish the underlying workflow and document burden.</p><div class="source"><b>S01</b><a href="https://www.cancer.gov/about-cancer/coping/survivorship/follow-up-care">NCI — Follow-Up Medical Care</a> — Cancer treatment summaries, follow-up plans, and coordination burden.</div><div class="source"><b>S02</b><a href="https://www.cms.gov/files/document/r235soma.pdf">CMS — Hospital Discharge Planning Guidance</a> — Patient and caregiver participation in safe discharge planning.</div><div class="source"><b>S03</b><a href="https://sites.ed.gov/idea/regs/b/e/300.501">IDEA — Parent Participation and Records</a> — Parent participation and access to education records.</div><div class="source"><b>S04</b><a href="https://www.benefits.va.gov/compensation/evidence.asp">VA — Evidence Needed for Disability Claims</a> — Medical, service, and lay evidence in disability claims.</div><div class="source"><b>S05</b><a href="https://www.irs.gov/individuals/responsibilities-of-an-estate-administrator">IRS — Responsibilities of an Estate Administrator</a> — Executor duties, asset accounting, creditors, and tax filings.</div><div class="source"><b>S06</b><a href="https://www.nist.gov/publications/nist-cybersecurity-framework-20-small-business-quick-start-guide">NIST CSF 2.0 Small Business Quick-Start Guide</a> — Small-business cybersecurity risk-management structure.</div><div class="source"><b>S07</b><a href="https://www.osha.gov/safety-management">OSHA — Safety and Health Programs</a> — Written safety programs, hazard controls, training, and continual improvement.</div><div class="source"><b>S08</b><a href="https://www.acquisition.gov/far/15.305">FAR 15.305 — Proposal Evaluation</a> — Evaluation factors, technical approach, past performance, and documented proposal assessment.</div><div class="source"><b>S09</b><a href="https://www.grants.gov/learn-grants/grant-reporting.html">Grants.gov — Grant Reporting</a> — Financial, compliance, and performance reporting throughout a grant.</div><div class="source"><b>S10</b><a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m11-clinical-electronic-structured-harmonised-protocol">FDA M11 — Clinical Electronic Structured Harmonised Protocol</a> — Structured clinical protocol content and exchange.</div><div class="source"><b>S11</b><a href="https://www.fema.gov/sites/default/files/documents/fema_iappg-1.1.pdf">FEMA — Individual Assistance Program and Policy Guide</a> — Damage documentation, estimates, receipts, and insurance records.</div><div class="source"><b>S12</b><a href="https://www.uscis.gov/node/93275">USCIS — Documentation and Evidence for Principal Applicants</a> — Evidence sufficiency, credibility, and applicant burden.</div><div class="source"><b>S13</b><a href="https://www.uscourts.gov/sites/default/files/rule7026_0.pdf">Federal Rule of Civil Procedure 26</a> — Disclosures, documents, damages evidence, and expert reports.</div><div class="source"><b>S14</b><a href="https://www.uscourts.gov/about-federal-courts/types-cases/civil-cases">U.S. Courts — Civil Cases</a> — Discovery, documents, witnesses, motions, and settlement.</div><div class="source"><b>S15</b><a href="https://www.americanbar.org/news/abanews/aba-news-archives/2024/07/aba-issues-first-ethics-guidance-ai-tools/">ABA — First Ethics Guidance on Lawyers’ Use of AI</a> — Competence, confidentiality, communication, and fee obligations for lawyers using generative AI.</div><div class="source"><b>S16</b><a href="https://undivided.io/resources/undivideds-new-iep-assistant-common-parent-questions-3609">Undivided — IEP Assistant</a> — Competitive signal for parent-side IEP review and meeting preparation.</div><div class="source"><b>S17</b><a href="https://forgetravel.co/">FORGE — AI Travel Tools for Advisors</a> — Competitive signal for travel-advisor itinerary generation and client portals.</div><div class="source"><b>S18</b><a href="https://www.clinion.com/protocol-automation/">Clinion eProtocol</a> — Competitive signal for AI-assisted structured protocol authoring.</div><div class="source"><b>S19</b><a href="https://github.com/alirezarezvani/claude-skills/tree/main/marketing-skill">Marketing Skills Collection</a> — Positioning, landing-page, CRO, acquisition, and measurement frameworks.</div></section>
+  </main>
+</div></body></html>

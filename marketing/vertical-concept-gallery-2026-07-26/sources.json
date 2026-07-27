@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-07-26",
+  "sources": [
+    {
+      "id": "S01",
+      "title": "NCI — Follow-Up Medical Care",
+      "url": "https://www.cancer.gov/about-cancer/coping/survivorship/follow-up-care",
+      "authority": "National Cancer Institute",
+      "use": "Cancer treatment summaries, follow-up plans, and coordination burden."
+    },
+    {
+      "id": "S02",
+      "title": "CMS — Hospital Discharge Planning Guidance",
+      "url": "https://www.cms.gov/files/document/r235soma.pdf",
+      "authority": "Centers for Medicare & Medicaid Services",
+      "use": "Patient and caregiver participation in safe discharge planning."
+    },
+    {
+      "id": "S03",
+      "title": "IDEA — Parent Participation and Records",
+      "url": "https://sites.ed.gov/idea/regs/b/e/300.501",
+      "authority": "U.S. Department of Education",
+      "use": "Parent participation and access to education records."
+    },
+    {
+      "id": "S04",
+      "title": "VA — Evidence Needed for Disability Claims",
+      "url": "https://www.benefits.va.gov/compensation/evidence.asp",
+      "authority": "U.S. Department of Veterans Affairs",
+      "use": "Medical, service, and lay evidence in disability claims."
+    },
+    {
+      "id": "S05",
+      "title": "IRS — Responsibilities of an Estate Administrator",
+      "url": "https://www.irs.gov/individuals/responsibilities-of-an-estate-administrator",
+      "authority": "Internal Revenue Service",
+      "use": "Executor duties, asset accounting, creditors, and tax filings."
+    },
+    {
+      "id": "S06",
+      "title": "NIST CSF 2.0 Small Business Quick-Start Guide",
+      "url": "https://www.nist.gov/publications/nist-cybersecurity-framework-20-small-business-quick-start-guide",
+      "authority": "National Institute of Standards and Technology",
+      "use": "Small-business cybersecurity risk-management structure."
+    },
+    {
+      "id": "S07",
+      "title": "OSHA — Safety and Health Programs",
+      "url": "https://www.osha.gov/safety-management",
+      "authority": "Occupational Safety and Health Administration",
+      "use": "Written safety programs, hazard controls, training, and continual improvement."
+    },
+    {
+      "id": "S08",
+      "title": "FAR 15.305 — Proposal Evaluation",
+      "url": "https://www.acquisition.gov/far/15.305",
+      "authority": "Acquisition.gov",
+      "use": "Evaluation factors, technical approach, past performance, and documented proposal assessment."
+    },
+    {
+      "id": "S09",
+      "title": "Grants.gov — Grant Reporting",
+      "url": "https://www.grants.gov/learn-grants/grant-reporting.html",
+      "authority": "Grants.gov",
+      "use": "Financial, compliance, and performance reporting throughout a grant."
+    },
+    {
+      "id": "S10",
+      "title": "FDA M11 — Clinical Electronic Structured Harmonised Protocol",
+      "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m11-clinical-electronic-structured-harmonised-protocol",
+      "authority": "U.S. Food and Drug Administration",
+      "use": "Structured clinical protocol content and exchange."
+    },
+    {
+      "id": "S11",
+      "title": "FEMA — Individual Assistance Program and Policy Guide",
+      "url": "https://www.fema.gov/sites/default/files/documents/fema_iappg-1.1.pdf",
+      "authority": "Federal Emergency Management Agency",
+      "use": "Damage documentation, estimates, receipts, and insurance records."
+    },
+    {
+      "id": "S12",
+      "title": "USCIS — Documentation and Evidence for Principal Applicants",
+      "url": "https://www.uscis.gov/node/93275",
+      "authority": "U.S. Citizenship and Immigration Services",
+      "use": "Evidence sufficiency, credibility, and applicant burden."
+    },
+    {
+      "id": "S13",
+      "title": "Federal Rule of Civil Procedure 26",
+      "url": "https://www.uscourts.gov/sites/default/files/rule7026_0.pdf",
+      "authority": "United States Courts",
+      "use": "Disclosures, documents, damages evidence, and expert reports."
+    },
+    {
+      "id": "S14",
+      "title": "U.S. Courts — Civil Cases",
+      "url": "https://www.uscourts.gov/about-federal-courts/types-cases/civil-cases",
+      "authority": "United States Courts",
+      "use": "Discovery, documents, witnesses, motions, and settlement."
+    },
+    {
+      "id": "S15",
+      "title": "ABA — First Ethics Guidance on Lawyers’ Use of AI",
+      "url": "https://www.americanbar.org/news/abanews/aba-news-archives/2024/07/aba-issues-first-ethics-guidance-ai-tools/",
+      "authority": "American Bar Association",
+      "use": "Competence, confidentiality, communication, and fee obligations for lawyers using generative AI."
+    },
+    {
+      "id": "S16",
+      "title": "Undivided — IEP Assistant",
+      "url": "https://undivided.io/resources/undivideds-new-iep-assistant-common-parent-questions-3609",
+      "authority": "Undivided",
+      "use": "Competitive signal for parent-side IEP review and meeting preparation."
+    },
+    {
+      "id": "S17",
+      "title": "FORGE — AI Travel Tools for Advisors",
+      "url": "https://forgetravel.co/",
+      "authority": "FORGE",
+      "use": "Competitive signal for travel-advisor itinerary generation and client portals."
+    },
+    {
+      "id": "S18",
+      "title": "Clinion eProtocol",
+      "url": "https://www.clinion.com/protocol-automation/",
+      "authority": "Clinion",
+      "use": "Competitive signal for AI-assisted structured protocol authoring."
+    },
+    {
+      "id": "S19",
+      "title": "Marketing Skills Collection",
+      "url": "https://github.com/alirezarezvani/claude-skills/tree/main/marketing-skill",
+      "authority": "Alireza Rezvani / GitHub",
+      "use": "Positioning, landing-page, CRO, acquisition, and measurement frameworks."
+    }
+  ]
+}
