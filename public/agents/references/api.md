@@ -45,8 +45,138 @@ HTML-region persistence path automatically.
 ### GET /api/v1/docs/:id — Read a document
 
 Returns title, html_content (with region placeholders), regions array,
-`revision`, and `region_sync_engine`. The numeric revision is also returned as
-an `ETag` response header.
+`editor_engine`, `revision`, and `region_sync_engine`. The numeric revision is
+also returned as an `ETag` response header. Use the editor endpoint below for
+agent edits; it exposes the live state of both document engines in one shape.
+
+### GET /api/v1/docs/:id/editor — Read live semantic editor state
+
+For a Notion/imported-HTML (`regions`) document:
+
+```json
+{
+  "editor_engine": "regions",
+  "blocks": [
+    {
+      "position": 0,
+      "region_key": "region-a1",
+      "type": "text",
+      "tag": "p",
+      "content": "Vibe: <em>relaxed</em>",
+      "atomic": false,
+      "style": {
+        "textAlign": null,
+        "indentPx": 0,
+        "lineHeight": null,
+        "color": null,
+        "backgroundColor": null
+      }
+    }
+  ],
+  "offset_unit": "visible UTF-16 characters inside block.content"
+}
+```
+
+Character ranges address the decoded visible text, not HTML source bytes.
+`<em>Maui</em>` therefore occupies four characters. Exclude text inside
+`script`, `style`, and `template`; count `<br>` as one newline.
+
+For a Google Docs-style (`structured`) document:
+
+```json
+{
+  "editor_engine": "structured",
+  "content": { "type": "doc", "content": [] },
+  "theme": { "pageMode": "paged" },
+  "node_checks": [
+    {
+      "nodeId": "node-a1",
+      "type": "paragraph",
+      "text": "Vibe: relaxed",
+      "expectedTextHash": "sha256…",
+      "expectedAttributes": { "id": "node-a1", "textAlign": null }
+    }
+  ]
+}
+```
+
+The objects in `node_checks` can be sent unchanged in `target_checks`.
+
+### POST /api/v1/docs/:id/editor/commands — Precise agent editing
+
+Applies 1–50 commands through the same persistence and collaboration paths as
+the human editor. Every accepted batch first creates a forced recovery version.
+Open editors receive changes without a page refresh. A stale target returns
+`409` with conflicts; read `/editor` again and replan.
+
+Format one exact range in a region document:
+
+```json
+{
+  "commands": [
+    {
+      "type": "set_marks",
+      "regionKey": "region-a1",
+      "from": 6,
+      "to": 13,
+      "expectedText": "relaxed",
+      "add": [{ "type": "bold" }]
+    }
+  ]
+}
+```
+
+Region commands are:
+
+- `set_marks`: exact `regionKey`, `from`, `to`, optional `expectedText`,
+  optional `add`, and optional `remove`.
+- `replace_text`: exact range plus `text`; use `from == to` for insertion.
+- `set_block_type`: `text`, `h1`, `h2`, `h3`, `bullet`, `numbered`, `quote`,
+  `callout`, `todo`, or `code`.
+- `set_block_style`: bounded wrapper formatting using `textAlign`
+  (`left|center|right|justify|null`), `indentPx` (`0–400|null`), `lineHeight`
+  (`1|1.15|1.5|2|null`), and six-digit hex `color` or `backgroundColor`.
+  Null removes a property. This is the same persisted path used by the human
+  alignment, indentation, and line-spacing toolbar controls.
+
+Both engines support `bold`, `italic`, `underline`, `strike`, `code`, `link`,
+`highlight`, and `textStyle`. A link uses `attrs.href`; highlight uses
+`attrs.color`; `textStyle` accepts bounded `color`, `backgroundColor`,
+`fontFamily`, and `fontSize`. Structured text style also accepts `lineHeight`
+and links may use `target: "_blank"`. Unsafe protocols and invalid styles are
+rejected.
+
+Format one exact node-relative range in a structured document:
+
+```json
+{
+  "target_checks": [
+    {
+      "nodeId": "node-a1",
+      "expectedTextHash": "sha256…",
+      "expectedAttributes": { "id": "node-a1", "textAlign": null }
+    }
+  ],
+  "commands": [
+    {
+      "type": "set_marks",
+      "nodeId": "node-a1",
+      "from": 6,
+      "to": 13,
+      "add": [
+        { "type": "highlight", "attrs": { "color": "#fef08a" } }
+      ]
+    }
+  ]
+}
+```
+
+Structured commands also include `replace_text`, `insert_nodes`,
+`delete_nodes`, `move_node`, `set_node_type`, `set_node_attributes`, and
+`set_document_theme`. Use block/node types for hierarchy and marks only for
+character-level formatting. Prefer one title, consistent heading levels,
+predictable labels, short paragraphs or lists, and a brief final Notes section.
+Do not simulate layout with spaces, tabs, or empty paragraphs.
 
 ### POST /api/v1/docs/:id/videos — Generate and embed video
 
@@ -170,7 +300,27 @@ Query: `?resolved=true|false|all`, `?region_key=<key>`
 
 ### POST /api/v1/docs/:id/comments — Add a comment
 
-Body: `{ "content": "...", "region_key": "...", "selected_text": "..." }`
+Region body:
+
+```json
+{ "content": "...", "region_key": "region-a1", "selected_text": "relaxed" }
+```
+
+Structured body:
+
+```json
+{
+  "content": "Can we make this more specific?",
+  "structured_node_id": "node-a1",
+  "selected_text": "relaxed",
+  "from": 6,
+  "to": 13
+}
+```
+
+Structured `from`/`to` are node-relative UTF-16 offsets. Replies use
+`parent_id`. Agent comments remain durable, attributed, and visible in the
+normal comment panel.
 
 ### POST /api/v1/docs/:id/comments/:id/resolve — Resolve thread
 
@@ -204,4 +354,6 @@ Body: `{ "url": "https://...", "event_types": ["comment.created"], "document_id"
 { "error": "Description of what went wrong." }
 ```
 
-Status codes: 200/201/204 (success), 400, 401, 403, 404, 412, 413, 429, 500.
+Status codes: 200/201/204 (success), 400, 401, 403, 404, 409, 412, 413, 429,
+500. `409` means an editor command target changed; `412` means a whole-document
+ETag changed.

@@ -58,7 +58,12 @@ type ChatRequestBody = {
   // Optional: the user's current text selection in the editor.
   // When present, we tell the model to default its actions to this
   // region. Cleared on the client when the chip is dismissed.
-  selection?: { text: string; regionKey: string } | null
+  selection?: {
+    text: string
+    regionKey: string
+    from?: number
+    to?: number
+  } | null
   // Optional: the region the user's cursor is currently in (even
   // without a text selection). Used as fallback insertion anchor when
   // no explicit selection exists.
@@ -80,6 +85,31 @@ type ChatRequestBody = {
 function isOpenInferModel(model: string): boolean {
   return model.startsWith('@oi/')
 }
+
+const structuredInlineMarkSchema = z.object({
+  type: z.enum([
+    'bold',
+    'italic',
+    'underline',
+    'strike',
+    'code',
+    'link',
+    'highlight',
+    'textStyle',
+  ]),
+  attrs: z
+    .object({
+      href: z.string().optional(),
+      target: z.literal('_blank').nullable().optional(),
+      color: z.string().optional(),
+      backgroundColor: z.string().optional(),
+      fontFamily: z.string().optional(),
+      fontSize: z.string().optional(),
+      lineHeight: z.string().optional(),
+    })
+    .strict()
+    .optional(),
+})
 
 const structuredCommandSchema = z.discriminatedUnion('type', [
   z.object({
@@ -116,15 +146,21 @@ const structuredCommandSchema = z.discriminatedUnion('type', [
     nodeId: z.string(),
     from: z.number().int().nonnegative(),
     to: z.number().int().nonnegative(),
-    add: z
+    add: z.array(structuredInlineMarkSchema).optional(),
+    remove: z
       .array(
-        z.object({
-          type: z.string(),
-          attrs: z.record(z.string(), z.unknown()).optional(),
-        }),
+        z.enum([
+          'bold',
+          'italic',
+          'underline',
+          'strike',
+          'code',
+          'link',
+          'highlight',
+          'textStyle',
+        ]),
       )
       .optional(),
-    remove: z.array(z.string()).optional(),
   }),
   z.object({
     type: z.literal('set_node_attributes'),
@@ -146,6 +182,104 @@ const structuredCommandSchema = z.discriminatedUnion('type', [
         contentWidth: z.number().min(320).max(1600).optional(),
       })
       .strict(),
+  }),
+])
+
+const regionInlineMarkSchema = z.object({
+  type: z.enum([
+    'bold',
+    'italic',
+    'underline',
+    'strike',
+    'code',
+    'link',
+    'highlight',
+    'textStyle',
+  ]),
+  attrs: z
+    .object({
+      href: z.string().optional(),
+      color: z.string().optional(),
+      backgroundColor: z.string().optional(),
+      fontFamily: z.string().optional(),
+      fontSize: z.string().optional(),
+    })
+    .strict()
+    .optional(),
+})
+
+const regionBlockStyleSchema = z
+  .object({
+    textAlign: z
+      .enum(['left', 'center', 'right', 'justify'])
+      .nullable()
+      .optional(),
+    indentPx: z.number().int().min(0).max(400).nullable().optional(),
+    lineHeight: z.enum(['1', '1.15', '1.5', '2']).nullable().optional(),
+    color: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i)
+      .nullable()
+      .optional(),
+    backgroundColor: z
+      .string()
+      .regex(/^#[0-9a-f]{6}$/i)
+      .nullable()
+      .optional(),
+  })
+  .strict()
+
+const regionCommandSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('set_marks'),
+    regionKey: z.string(),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    expectedText: z.string(),
+    add: z.array(regionInlineMarkSchema).optional(),
+    remove: z
+      .array(
+        z.enum([
+          'bold',
+          'italic',
+          'underline',
+          'strike',
+          'code',
+          'link',
+          'highlight',
+          'textStyle',
+        ]),
+      )
+      .optional(),
+  }),
+  z.object({
+    type: z.literal('replace_text'),
+    regionKey: z.string(),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    text: z.string(),
+    expectedText: z.string(),
+  }),
+  z.object({
+    type: z.literal('set_block_type'),
+    regionKey: z.string(),
+    blockType: z.enum([
+      'text',
+      'h1',
+      'h2',
+      'h3',
+      'bullet',
+      'numbered',
+      'quote',
+      'callout',
+      'todo',
+      'code',
+    ]),
+  }),
+  z.object({
+    type: z.literal('set_block_style'),
+    regionKey: z.string(),
+    style: regionBlockStyleSchema,
   }),
 ])
 
@@ -259,9 +393,13 @@ export async function POST(req: Request) {
           '═══ CURRENT SELECTION ═══',
           `nodeId: ${selection.regionKey}`,
           `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+          typeof selection.from === 'number' && typeof selection.to === 'number'
+            ? `node-relative range for set_marks/replace_text: ${selection.from}:${selection.to}`
+            : 'node-relative range: derive it by counting visible characters in this node',
           '',
           'BINDING RULE — when a selection is present:',
           `• replace_text.nodeId MUST be "${selection.regionKey}" unless the user explicitly names a different block.`,
+          `• set_marks.nodeId MUST be "${selection.regionKey}" and should use the node-relative range above.`,
           `• insert_nodes.anchorNodeId MUST be "${selection.regionKey}" unless the user explicitly names a different location.`,
           '• The selection is the default target. Use semantic structured commands, never legacy region tools.',
           '═════════════════════════',
@@ -272,6 +410,9 @@ export async function POST(req: Request) {
           '═══ CURRENT SELECTION ═══',
           `regionKey: ${selection.regionKey}`,
           `text: "${selection.text.slice(0, 600)}${selection.text.length > 600 ? '…' : ''}"`,
+          typeof selection.from === 'number' && typeof selection.to === 'number'
+            ? `region-relative range: ${selection.from}:${selection.to}`
+            : 'region-relative range: derive it by counting visible characters in this region',
           '',
           'BINDING RULE — when a selection is present:',
           `• proposeEdits.regionKey MUST be "${selection.regionKey}" unless the user's message names a different block by its content.`,
@@ -369,8 +510,9 @@ export async function POST(req: Request) {
     sourcesBlock,
     knowledgeBlock,
     'How to behave:',
-    '- You have FIVE tools:',
+    '- You have precise collaboration tools:',
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
+    '  • proposeRegionCommands — FORMAT or replace only an exact selected passage, convert a block into a title/heading/paragraph/list, or apply safe alignment/indent/line-spacing styles. Prefer this over proposeEdits whenever the requested change is smaller than a whole block.',
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
     '  • searchWiki — search the OTHER pages of this document\'s site/wiki. Use when the user asks about something likely covered elsewhere in the project docs (architecture, runbooks, decisions). Cite hits by page title and link.',
@@ -382,6 +524,7 @@ export async function POST(req: Request) {
     '- For questions / brainstorming / explanations, answer in chat. Do not call any tool when the user only asked a question.',
     '- If a request is genuinely ambiguous (multiple blocks plausibly match AND the choice changes meaning), ask one tight clarifying question — never list options.',
     '- proposeEdits.newHtml is INNER HTML for one existing block. Do NOT include the outer <p>, heading, list, table, div, or blockquote wrapper. Example: use `Clear <strong>summary</strong>` for a paragraph, not `<p>Clear <strong>summary</strong></p>`. Use insertBlocks when the result needs additional document blocks.',
+    '- proposeRegionCommands offsets are zero-based visible-character offsets inside one region. Always copy expectedText verbatim. Use set_marks for bold/italic/underline/strike/code/link/highlight/textStyle, replace_text for an exact passage, set_block_type for semantic hierarchy, and set_block_style for bounded alignment, indentation, line spacing, text color, or background color. Never replace a whole block merely to style a phrase.',
     '- insertBlocks.blocks: each entry is `{ tag, html }`. tag is one of p / h1 / h2 / h3 / blockquote / ul / ol / pre / hr / table. html is the inner HTML (NOT wrapped in the tag — just what goes inside).',
     '- For tables: generate full <thead>/<tbody> markup. NEVER compress text into narrow columns — use generous column widths. For text-heavy columns (descriptions, notes), add style="min-width:200px" or style="width:40%" so they get enough space. Short-label columns (status, score, date) can be narrower. Always set style="width:100%" on the table element.',
     '',
@@ -391,6 +534,7 @@ export async function POST(req: Request) {
     '- Style blocks with INLINE style="" attributes only — color, spacing, borders, type. Do NOT emit <!doctype>, <html>, <head>, <body>, a separate <style> block, external/remote CSS, or web fonts; only inline styles on the block survive the editor.',
     '- Build any diagram / flow / timeline / comparison / metric cards as a single block whose HTML is inline <svg> (viewBox + width:100%) or nested styled <div>/<span> boxes — color-coded with a tiny legend and labeled edges/arrows. Prefer a precise small diagram over a wall of text. Use proposeEdits to turn a block INTO a diagram, or insertBlocks with tag "div" to add one.',
     '- Keep data/values dark; put color on the container (background tint, left-border, badge) and use one accent hue consistently.',
+    '- For cleanup or "make this neat" requests, default to one title, consistent section-heading levels, predictable labels, short paragraphs, simple bullet lists, and one brief Notes section. Do not fake spacing with tabs, repeated spaces, or empty paragraphs. Keep tone, tense, spelling, and location names consistent. Default to semantic structure and plain text; add inline styling only when explicitly requested or materially useful.',
     '- Ignore the parts of the guidance that are purely whole-page (doctype, max-width reading columns, page-load animations, sticky table of contents, theming) — you are editing inside an existing document, not authoring a new page.',
     ...DESIGN_SYSTEM,
     '',
@@ -488,6 +632,14 @@ export async function POST(req: Request) {
             }),
           }
         : {
+      proposeRegionCommands: tool({
+        description:
+          'Propose precise, range-safe commands for a region document. Use this to format selected characters, replace one passage without replacing the block, or convert an existing block to establish semantic hierarchy. The user sees an accept/reject card and every accepted change gets a recovery version.',
+        inputSchema: z.object({
+          commands: z.array(regionCommandSchema).min(1).max(50),
+          explanation: z.string().max(240),
+        }),
+      }),
       proposeEdits: tool({
         description:
           'Propose one or more edits to existing editable regions. Each proposal renders as an accept/reject card in the chat panel; nothing is applied until the user accepts. Use this whenever the user asks for a rewrite, expansion, fix, or replacement of one or more blocks. Identify the target regionKey(s) yourself by reading the keyed document in the system prompt.',
@@ -569,6 +721,22 @@ export async function POST(req: Request) {
                   .string()
                   .describe(
                     'The exact text to highlight within that block. Must be a verbatim substring of the block\'s visible text content (strip HTML tags when matching). Keep it to a phrase or sentence — enough to identify the passage.',
+                  ),
+                from: z
+                  .number()
+                  .int()
+                  .nonnegative()
+                  .optional()
+                  .describe(
+                    'For structured docs, the exact ProseMirror document position where the anchored range starts.',
+                  ),
+                to: z
+                  .number()
+                  .int()
+                  .nonnegative()
+                  .optional()
+                  .describe(
+                    'For structured docs, the exact ProseMirror document position where the anchored range ends.',
                   ),
                 comment: z
                   .string()

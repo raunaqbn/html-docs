@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
+import { revalidateDocumentViews } from '@/lib/document-cache'
 import { listVersionsAdmin, createVersionAdmin } from '@/lib/versions-api-ops'
 import { guardDocRequest, jsonError } from '../../../_helpers'
 import { apiActor } from '../../../_auth'
@@ -71,7 +71,7 @@ export async function POST(
     })
     if (!version) return jsonError(500, 'Failed to create version.')
 
-    revalidatePath(`/documents/${id}`)
+    await revalidateDocumentViews(id)
     return NextResponse.json(
       {
         id: version.id,

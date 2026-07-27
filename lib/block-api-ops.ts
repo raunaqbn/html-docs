@@ -16,10 +16,15 @@ import {
   type StructuralOp,
 } from '@html-docs/editor/mutations'
 import {
+  applyRegionBlockStyle,
+  RegionBlockStyleError,
+} from '@html-docs/editor/regions/block-style'
+import type { RegionSetBlockStyle } from '@html-docs/editor/regions/types'
+import {
   fetchAllRegionsAdmin,
   updateRegionContentAdmin,
 } from '@/lib/document-api-ops'
-import { bustDocumentCache } from '@/lib/actions/documents'
+import { bustDocumentCache } from '@/lib/document-cache'
 import { reconcileRegionYjsOrDowngrade } from '@/lib/region-yjs'
 import {
   describeDocumentBlocks,
@@ -86,6 +91,47 @@ export async function applyBlockMutationAdmin(
   )
   await bustDocumentCache(documentId)
   return result
+}
+
+/** Persist the exact same bounded wrapper styles as the human region toolbar. */
+export async function applyRegionBlockStyleAdmin(
+  admin: AdminClient,
+  documentId: string,
+  command: RegionSetBlockStyle,
+): Promise<MutationResult> {
+  const { data: document, error: documentError } = await admin
+    .from('documents')
+    .select('html_content')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (documentError) throw documentError
+  if (!document) return { ok: false, error: 'Document not found' }
+
+  let newHtml: string
+  try {
+    newHtml = applyRegionBlockStyle(document.html_content, command)
+  } catch (error) {
+    if (error instanceof RegionBlockStyleError) {
+      return { ok: false, error: error.message }
+    }
+    throw error
+  }
+  const effects: MutationEffects = {
+    ok: true,
+    newHtml,
+    shellChanged: newHtml !== document.html_content,
+    updateRegions: {},
+    insertRegions: {},
+    deleteRegionKeys: [],
+  }
+  await persistBlockMutationEffects(
+    admin,
+    documentId,
+    document.html_content,
+    effects,
+  )
+  await bustDocumentCache(documentId)
+  return effects
 }
 
 export async function persistBlockMutationEffects(

@@ -76,7 +76,15 @@ interface ShadowDomViewerProps {
   /** Fired (debounced) whenever the user's text selection changes
    *  inside the shadow DOM. text === '' / null means the selection
    *  collapsed. Used by the chat panel to surface a "selected:" chip. */
-  onSelectionChange?: (selection: { regionKey: string; regionKeys: string[]; text: string; rect?: DOMRect } | null) => void
+  onSelectionChange?: (selection: {
+    regionKey: string
+    regionKeys: string[]
+    text: string
+    rect?: DOMRect
+    /** Visible-text offsets inside regionKey when the range stays in one block. */
+    from?: number
+    to?: number
+  } | null) => void
   /** When set, scroll the matching comment highlight mark into view. */
   activeHighlightCommentId?: string | null
   /** Callback when Shadow DOM root is created and ready for use. */
@@ -3212,8 +3220,39 @@ export function ShadowDomViewer({
         const sel =
           (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ||
           window.getSelection()
-        const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : undefined
-        onSelectionChangeRef.current?.({ regionKey: key, regionKeys, text, rect: rect || undefined })
+        const range = sel?.rangeCount ? sel.getRangeAt(0) : null
+        const rect = range?.getBoundingClientRect()
+        let from: number | undefined
+        let to: number | undefined
+        if (range && regionKeys.length === 1) {
+          const region = shadowRoot.querySelector<HTMLElement>(
+            `[data-editable-region="${CSS.escape(key)}"]`,
+          )
+          if (
+            region?.contains(range.startContainer) &&
+            region.contains(range.endContainer)
+          ) {
+            try {
+              const prefix = document.createRange()
+              prefix.selectNodeContents(region)
+              prefix.setEnd(range.startContainer, range.startOffset)
+              from = prefix.toString().length
+              prefix.setEnd(range.endContainer, range.endOffset)
+              to = prefix.toString().length
+            } catch {
+              from = undefined
+              to = undefined
+            }
+          }
+        }
+        onSelectionChangeRef.current?.({
+          regionKey: key,
+          regionKeys,
+          text,
+          rect: rect || undefined,
+          from,
+          to,
+        })
       }, 120)
     }
 

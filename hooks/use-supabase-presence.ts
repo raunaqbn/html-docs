@@ -25,6 +25,12 @@ export type CursorMap = Map<
     y: number
     activity?: string
     phase?: string
+    selectionRects?: Array<{
+      x: number
+      y: number
+      width: number
+      height: number
+    }>
   }
 >
 
@@ -33,6 +39,12 @@ export type AgentCursor = {
   y: number
   activity: string
   phase: string
+  selectionRects?: Array<{
+    x: number
+    y: number
+    width: number
+    height: number
+  }>
 }
 
 interface UseSupabasePresenceProps {
@@ -135,6 +147,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
           y?: number | null
           activity?: string
           phase?: string
+          selectionRects?: AgentCursor['selectionRects']
         }
         const userId = p?.userId
         if (!userId || userId === selfRef.current.userId) return
@@ -152,6 +165,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
             y: p.y,
             activity: p.activity,
             phase: p.phase,
+            selectionRects: p.selectionRects,
           })
           if (userId.startsWith("docsmith:")) {
             const peer = {
@@ -226,6 +240,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
         y: number
         activity?: string
         phase?: string
+        selectionRects?: AgentCursor['selectionRects']
       } | null,
     ) => {
       const ch = channelRef.current
@@ -239,6 +254,7 @@ export function useSupabasePresence({ documentId, self, enabled }: UseSupabasePr
           y: cursor?.y ?? null,
           activity: cursor?.activity,
           phase: cursor?.phase,
+          selectionRects: cursor?.selectionRects,
         },
       })
     },

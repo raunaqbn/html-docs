@@ -2,6 +2,8 @@ import type { Editor, JSONContent } from '@tiptap/core'
 import type {
   StructuredCommand,
   StructuredDocumentTheme,
+  StructuredInlineMarkType,
+  StructuredMark,
   StructuredTargetCheck,
 } from './types'
 import { validateStructuredContent } from './schema'
@@ -69,17 +71,127 @@ function locateNode(root: JSONContent, nodeId: string): LocatedNode | null {
   return null
 }
 
+const INLINE_MARK_TYPES = new Set<StructuredInlineMarkType>([
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'link',
+  'highlight',
+  'textStyle',
+])
+const SAFE_COLOR =
+  /^(?:#[0-9a-f]{3,8}|rgba?\(\s*\d{1,3}(?:\s*,\s*(?:\d{1,3}|0?\.\d+)){2,3}\s*\))$/i
+const SAFE_FONT_SIZE = /^(\d+(?:\.\d+)?)px$/
+const SAFE_LINE_HEIGHTS = new Set(['1', '1.15', '1.5', '1.72', '2'])
+
+function safeStructuredHref(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error('A link mark requires href')
+  }
+  const href = value.trim()
+  if (/^(?:https?:|mailto:|tel:)/i.test(href) || /^[#/.?]/.test(href)) {
+    return href
+  }
+  throw new Error('The link URL uses an unsafe protocol')
+}
+
+function safeStructuredColor(value: unknown, label: string): string {
+  if (typeof value !== 'string' || !SAFE_COLOR.test(value.trim())) {
+    throw new Error(`Invalid ${label}`)
+  }
+  return value.trim()
+}
+
+function safeStructuredMark(mark: StructuredMark): StructuredMark {
+  if (!INLINE_MARK_TYPES.has(mark.type)) {
+    throw new Error(`Unsupported inline mark "${String(mark.type)}"`)
+  }
+  if (
+    mark.type === 'bold' ||
+    mark.type === 'italic' ||
+    mark.type === 'underline' ||
+    mark.type === 'strike' ||
+    mark.type === 'code'
+  ) {
+    return { type: mark.type }
+  }
+  if (mark.type === 'link') {
+    return {
+      type: 'link',
+      attrs: {
+        href: safeStructuredHref(mark.attrs?.href),
+        ...(mark.attrs?.target === '_blank' ? { target: '_blank' as const } : {}),
+      },
+    }
+  }
+  if (mark.type === 'highlight') {
+    return {
+      type: 'highlight',
+      attrs: {
+        color: safeStructuredColor(
+          mark.attrs?.color || mark.attrs?.backgroundColor || '#fef08a',
+          'highlight color',
+        ),
+      },
+    }
+  }
+
+  const attrs: NonNullable<StructuredMark['attrs']> = {}
+  if (mark.attrs?.color) {
+    attrs.color = safeStructuredColor(mark.attrs.color, 'text color')
+  }
+  if (mark.attrs?.backgroundColor) {
+    attrs.backgroundColor = safeStructuredColor(
+      mark.attrs.backgroundColor,
+      'background color',
+    )
+  }
+  if (mark.attrs?.fontFamily) {
+    const family = mark.attrs.fontFamily.trim()
+    if (
+      !family ||
+      family.length > 100 ||
+      /[;{}<>]/.test(family)
+    ) {
+      throw new Error('Invalid font family')
+    }
+    attrs.fontFamily = family
+  }
+  if (mark.attrs?.fontSize) {
+    const match = mark.attrs.fontSize.trim().match(SAFE_FONT_SIZE)
+    const size = match ? Number(match[1]) : Number.NaN
+    if (!Number.isFinite(size) || size < 8 || size > 96) {
+      throw new Error('Font size must be between 8px and 96px')
+    }
+    attrs.fontSize = `${size}px`
+  }
+  if (mark.attrs?.lineHeight) {
+    if (!SAFE_LINE_HEIGHTS.has(mark.attrs.lineHeight)) {
+      throw new Error('Unsupported inline line height')
+    }
+    attrs.lineHeight = mark.attrs.lineHeight
+  }
+  if (!Object.keys(attrs).length) {
+    throw new Error('A textStyle mark requires at least one supported attribute')
+  }
+  return { type: 'textStyle', attrs }
+}
+
 function normalizeMarks(
   marks: JSONContent['marks'],
   add: NonNullable<Extract<StructuredCommand, { type: 'set_marks' }>['add']>,
   remove: NonNullable<Extract<StructuredCommand, { type: 'set_marks' }>['remove']>,
 ) {
-  const addedTypes = new Set(add.map((mark) => mark.type))
+  const safeAdd = add.map(safeStructuredMark)
+  const addedTypes = new Set<string>(safeAdd.map((mark) => mark.type))
+  const removedTypes = new Set<string>(remove)
   return [
     ...(marks || []).filter(
-      (mark) => !remove.includes(mark.type) && !addedTypes.has(mark.type),
+      (mark) => !removedTypes.has(mark.type) && !addedTypes.has(mark.type),
     ),
-    ...clone(add),
+    ...clone(safeAdd),
   ]
 }
 
@@ -468,8 +580,22 @@ export async function applyStructuredCommands(
         }
       } else if (command.type === 'set_marks') {
         const current = textOf(located.node)
-        const from = Math.max(0, Math.min(current.length, command.from))
-        const to = Math.max(from, Math.min(current.length, command.to))
+        if (
+          !Number.isInteger(command.from) ||
+          !Number.isInteger(command.to) ||
+          command.from < 0 ||
+          command.to <= command.from ||
+          command.to > current.length
+        ) {
+          throw new Error(
+            `Formatting range ${command.from}:${command.to} is outside text length ${current.length}`,
+          )
+        }
+        if (!(command.add?.length || command.remove?.length)) {
+          throw new Error('Formatting requires at least one mark to add or remove')
+        }
+        const from = command.from
+        const to = command.to
         transformInlineRange(
           located.node,
           from,

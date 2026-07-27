@@ -33,7 +33,15 @@ export const USAGE = {
       'No auth = anonymous (random slug). Agent key = owned (slug from title). ' +
       'Pass ?slug=custom-slug or X-Slug header to choose your own slug. ' +
       'Inline scripts are preserved for interactive content (dashboards, charts, SPAs).',
-    'GET    /api/v1/docs/:id': 'Read a doc: title, html_content, regions, metadata.',
+    'GET    /api/v1/docs/:id': 'Read a doc: title, editor_engine, html_content, regions, metadata.',
+    'GET    /api/v1/docs/:id/editor':
+      'Read the live semantic editor state for either engine. Region docs return ordered blocks; ' +
+      'structured docs return Tiptap JSON, theme, and node_checks for conflict-safe commands.',
+    'POST   /api/v1/docs/:id/editor/commands':
+      'Apply 1–50 precise, realtime, versioned editor commands. Region docs support set_marks, ' +
+      'replace_text, and set_block_type with region-relative offsets and expectedText. Structured ' +
+      'docs support replace_text, insert/delete/move nodes, set_node_type, set_marks, ' +
+      'set_node_attributes, and set_document_theme; round-trip node_checks as target_checks.',
     'PUT    /api/v1/docs/:id': 'Replace a doc wholesale (PATCH is an alias).',
     'GET    /api/v1/docs/:id/blocks':
       'List editable blocks in document order with region_key, type, tag, content, and atomic.',
@@ -50,7 +58,9 @@ export const USAGE = {
     'PATCH  /api/v1/docs/:id/regions/:regionKey':
       'Edit one region in place — preserves comment anchors. HTML/SVG block content is sanitized.',
     'GET    /api/v1/docs/:id/comments': 'List comment threads (?resolved=, ?region_key=).',
-    'POST   /api/v1/docs/:id/comments': 'Add a comment (root, region-, or text-anchored; or a reply).',
+    'POST   /api/v1/docs/:id/comments':
+      'Add a comment (root, region-, structured-node-, or exact text-anchored; or a reply). ' +
+      'Structured anchors accept structured_node_id plus node-relative from/to.',
     'PATCH  /api/v1/docs/:id/comments/:commentId': 'Edit an agent-authored comment.',
     'DELETE /api/v1/docs/:id/comments/:commentId': 'Delete an agent-authored comment.',
     'POST   /api/v1/docs/:id/comments/:commentId/resolve': 'Resolve/unresolve a thread.',
@@ -169,6 +179,12 @@ export const USAGE = {
       'so open editors receive agent edits without a manual refresh.',
     'Comments and versions created via the API are attributed to the agent and ' +
       'rendered distinctly from human contributions in the editor.',
+    'Agent formatting uses visible UTF-16 character offsets inside one stable block/node. ' +
+      'Always include expectedText for region ranges or target_checks for structured commands. ' +
+      'A conflict returns HTTP 409 instead of overwriting newer work.',
+    'For cleanup, prefer semantic hierarchy over decoration: one title, consistent heading levels, ' +
+      'short paragraphs, simple lists, consistent labels, and a final Notes section. Use inline marks ' +
+      'only for deliberate emphasis, not spacing or layout tricks.',
   ],
   examples: [
     "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html  →  { id, url: '/site/<slug>', slug, editUrl, token }",
@@ -176,6 +192,8 @@ export const USAGE = {
     "curl -X POST <host>/api/v1/docs -H 'X-Slug: quarterly-report' -H 'Content-Type: text/html' --data-binary @report.html",
     "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
     "curl <host>/api/v1/docs/<id>/blocks -H 'Authorization: Bearer hdk_…'",
+    "curl <host>/api/v1/docs/<id>/editor -H 'Authorization: Bearer hdk_…'",
+    "curl -X POST <host>/api/v1/docs/<id>/editor/commands -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"commands\":[{\"type\":\"set_marks\",\"regionKey\":\"region-abc\",\"from\":0,\"to\":4,\"expectedText\":\"Vibe\",\"add\":[{\"type\":\"bold\"}]}]}'",
     "curl -X POST <host>/api/v1/docs/<id>/blocks -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"after_region_key\":\"region-abc\",\"type\":\"html\",\"content\":\"<svg viewBox=\\\"0 0 100 100\\\"><circle cx=\\\"50\\\" cy=\\\"50\\\" r=\\\"40\\\"/></svg>\"}'",
     "curl -X PATCH <host>/api/v1/docs/<id>/blocks/region-abc -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Updated by an agent\"}'",
     "curl -X PATCH <host>/api/v1/docs/<id>/regions/<key> -H 'x-doc-token: <token>' -H 'Content-Type: application/json' -d '{\"content\":\"<p>New text</p>\"}'",

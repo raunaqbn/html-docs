@@ -495,10 +495,11 @@ export async function persistRegionContentThroughYjs(options: {
   regionKey: string
   content: string
   userId?: string | null
-}): Promise<'managed' | 'legacy'> {
+  expectedContent?: string
+}): Promise<'managed' | 'legacy' | 'conflict'> {
   const { data: document, error } = await options.admin
     .from('documents')
-    .select('region_sync_engine')
+    .select('region_sync_engine, content_revision')
     .eq('id', options.documentId)
     .maybeSingle()
   if (error) throw error
@@ -509,6 +510,14 @@ export async function persistRegionContentThroughYjs(options: {
       options.admin,
       options.documentId,
     )
+    const currentContent = readRegionYjsContents(ydoc)[options.regionKey]
+    if (
+      options.expectedContent !== undefined &&
+      currentContent !== options.expectedContent
+    ) {
+      ydoc.destroy()
+      return 'conflict'
+    }
     const safe = isRegionYjsSafeContent(options.content)
     const update = await capturedUpdate(ydoc, () => {
       if (safe) {
@@ -535,10 +544,22 @@ export async function persistRegionContentThroughYjs(options: {
         updateBase64: encodeUpdate(update),
         generation,
         userId: options.userId,
+        expectedRevision:
+          options.expectedContent !== undefined &&
+          Number.isSafeInteger(Number(document.content_revision))
+            ? Number(document.content_revision)
+            : undefined,
       })
     }
     return safe ? 'managed' : 'legacy'
   } catch (yjsError) {
+    if (
+      options.expectedContent !== undefined &&
+      yjsError instanceof Error &&
+      /revision changed before the update was saved/i.test(yjsError.message)
+    ) {
+      return 'conflict'
+    }
     // The additive layer must never make the canonical HTML row uneditable.
     // A durable downgrade fences off its update log before the caller writes
     // through the long-standing editable_regions path.

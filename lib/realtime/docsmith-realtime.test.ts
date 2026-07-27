@@ -40,19 +40,46 @@ function wait(milliseconds: number) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
 
-test('region voice mode exposes an editable multi-block draft tool', () => {
+test('region voice mode exposes precise formatting and editable multi-block tools', () => {
   const tools = buildDocsmithTools('regions', true)
+  assert.ok(tools.some((tool) => tool.name === 'apply_region_commands'))
   assert.ok(
     tools.some((tool) => tool.name === 'replace_region_with_blocks'),
   )
+  const commandTool = tools.find(
+    (tool) => tool.name === 'apply_region_commands',
+  )
+  assert.match(JSON.stringify(commandTool), /set_block_style/)
+  assert.match(JSON.stringify(commandTool), /indentPx/)
+  const instructions = buildDocsmithInstructions({
+    documentTitle: 'Draft',
+    editorEngine: 'regions',
+    canEdit: true,
+  })
   assert.match(
-    buildDocsmithInstructions({
-      documentTitle: 'Draft',
-      editorEngine: 'regions',
-      canEdit: true,
-    }),
+    instructions,
     /every heading, paragraph, and list remains independently editable and commentable/,
   )
+  assert.match(instructions, /use one document title/)
+  assert.match(instructions, /short paragraphs, semantic bullet lists/)
+})
+
+test('structured voice mode exposes exact range marks and clean hierarchy guidance', () => {
+  const tools = buildDocsmithTools('structured', true)
+  const commandTool = tools.find(
+    (tool) => tool.name === 'apply_structured_commands',
+  )
+  assert.ok(commandTool)
+  assert.match(JSON.stringify(commandTool), /set_marks/)
+  assert.match(JSON.stringify(commandTool), /textStyle/)
+
+  const instructions = buildDocsmithInstructions({
+    documentTitle: 'Draft',
+    editorEngine: 'structured',
+    canEdit: true,
+  })
+  assert.match(instructions, /node-relative character offsets/)
+  assert.match(instructions, /consistent section-heading levels/)
 })
 
 test('keeps lip sync active until the WebRTC output buffer is drained', async () => {

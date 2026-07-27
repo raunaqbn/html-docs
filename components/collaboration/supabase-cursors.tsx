@@ -56,6 +56,7 @@ export function SupabaseCursorLayer({
 }: SupabaseCursorLayerProps) {
   const elRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
   const labelRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
+  const selectionRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
 
   // Track local pointer → broadcast content-space position.
   useEffect(() => {
@@ -108,8 +109,29 @@ export function SupabaseCursorLayer({
                 ? "translateX(calc(-100% - 12px))"
                 : ""
           }
+          const selection = selectionRefs.current.get(uid)
+          if (selection && uid.startsWith("docsmith:")) {
+            const rects = c.selectionRects || []
+            const signature = JSON.stringify(rects)
+            if (selection.dataset.signature !== signature) {
+              selection.dataset.signature = signature
+              selection.replaceChildren(
+                ...rects.map((rect) => {
+                  const highlight = document.createElement("span")
+                  highlight.className =
+                    "absolute rounded-[3px] bg-blue-400/25 ring-1 ring-blue-500/40"
+                  highlight.style.left = `${rect.x}px`
+                  highlight.style.top = `${rect.y}px`
+                  highlight.style.width = `${rect.width}px`
+                  highlight.style.height = `${rect.height}px`
+                  return highlight
+                }),
+              )
+            }
+          }
         } else {
           node.style.display = "none"
+          selectionRefs.current.get(uid)?.replaceChildren()
         }
       })
       raf = requestAnimationFrame(loop)
@@ -125,38 +147,49 @@ export function SupabaseCursorLayer({
   return (
     <div className="pointer-events-none absolute left-0 top-0 z-20" aria-hidden>
       {peers.map((p) => (
-        <div
-          key={p.userId}
-          ref={(node) => {
-            if (node) elRefs.current.set(p.userId, node)
-            else elRefs.current.delete(p.userId)
-          }}
-          className="absolute left-0 top-0"
-          style={{
-            display: "none",
-            transition: p.userId.startsWith("docsmith:")
-              ? "transform 520ms cubic-bezier(.22,1,.36,1)"
-              : "transform 90ms linear",
-          }}
-        >
-          <span
-            className={
-              p.userId.startsWith("docsmith:")
-                ? "block origin-top-left scale-125"
-                : undefined
-            }
-          >
-            <CursorSvg color={p.color} />
-          </span>
+        <div key={p.userId}>
+          {p.userId.startsWith("docsmith:") && (
+            <div
+              ref={(node) => {
+                if (node) selectionRefs.current.set(p.userId, node)
+                else selectionRefs.current.delete(p.userId)
+              }}
+              className="absolute left-0 top-0"
+              data-docsmith-remote-selection
+            />
+          )}
           <div
             ref={(node) => {
-              if (node) labelRefs.current.set(p.userId, node)
-              else labelRefs.current.delete(p.userId)
+              if (node) elRefs.current.set(p.userId, node)
+              else elRefs.current.delete(p.userId)
             }}
-            className="absolute left-4 top-4 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white shadow-sm"
-            style={{ backgroundColor: p.color }}
+            className="absolute left-0 top-0"
+            style={{
+              display: "none",
+              transition: p.userId.startsWith("docsmith:")
+                ? "transform 520ms cubic-bezier(.22,1,.36,1)"
+                : "transform 90ms linear",
+            }}
           >
-            {p.name}
+            <span
+              className={
+                p.userId.startsWith("docsmith:")
+                  ? "block origin-top-left scale-125"
+                  : undefined
+              }
+            >
+              <CursorSvg color={p.color} />
+            </span>
+            <div
+              ref={(node) => {
+                if (node) labelRefs.current.set(p.userId, node)
+                else labelRefs.current.delete(p.userId)
+              }}
+              className="absolute left-4 top-4 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white shadow-sm"
+              style={{ backgroundColor: p.color }}
+            >
+              {p.name}
+            </div>
           </div>
         </div>
       ))}

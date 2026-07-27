@@ -263,6 +263,13 @@ export class StructuredProjectionUnavailableError extends Error {
   }
 }
 
+export class StructuredContentConflictError extends Error {
+  constructor() {
+    super('The structured document changed before the command batch was saved.')
+    this.name = 'StructuredContentConflictError'
+  }
+}
+
 /**
  * Rebuild the authoritative Yjs document from the durable Supabase snapshot
  * plus its append-only update log, then refresh the searchable/publishable
@@ -517,10 +524,24 @@ export async function restoreStructuredContent(options: {
   theme: StructuredDocumentTheme
   title: string
   admin?: AdminClient
+  /** Optimistic guard for agent/API writes; version restores intentionally omit it. */
+  expectedContent?: StructuredDocumentProjection['content']
 }): Promise<StructuredDocumentProjection> {
   const admin = options.admin || createAdminClient()
   const content = validateStructuredContent(options.content)
   const loaded = await loadStructuredYDoc(options.documentId, admin)
+  if (options.expectedContent) {
+    const current = validateStructuredContent(
+      yDocToProsemirrorJSON(
+        loaded.ydoc,
+        STRUCTURED_YJS_FRAGMENT,
+      ) as StructuredDocumentProjection['content'],
+    )
+    if (JSON.stringify(current) !== JSON.stringify(options.expectedContent)) {
+      loaded.ydoc.destroy()
+      throw new StructuredContentConflictError()
+    }
+  }
   const before = Y.encodeStateVector(loaded.ydoc)
   prosemirrorToYXmlFragment(
     structuredSchema.nodeFromJSON(content),

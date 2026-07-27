@@ -96,6 +96,189 @@ const EMPTY_OBJECT_SCHEMA: JsonSchema = {
 const REGION_TOOLS: DocsmithToolDefinition[] = [
   {
     type: 'function',
+    name: 'apply_region_commands',
+    description:
+      'Apply precise, human-style commands to an HTML/Notion document. Use set_marks to format only a character range, replace_text to change only a selected passage, set_block_type for semantic hierarchy, and set_block_style for safe alignment, indentation, line spacing, and block colors. All character offsets are relative to the visible plain text of that exact region. Include expectedText for every non-empty range so a concurrent human edit conflicts instead of being overwritten.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        commands: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 50,
+          items: {
+            oneOf: [
+              {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  type: { const: 'set_marks' },
+                  regionKey: { type: 'string' },
+                  from: { type: 'integer', minimum: 0 },
+                  to: { type: 'integer', minimum: 0 },
+                  expectedText: { type: 'string' },
+                  add: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      additionalProperties: false,
+                      properties: {
+                        type: {
+                          type: 'string',
+                          enum: [
+                            'bold',
+                            'italic',
+                            'underline',
+                            'strike',
+                            'code',
+                            'link',
+                            'highlight',
+                            'textStyle',
+                          ],
+                        },
+                        attrs: {
+                          type: 'object',
+                          additionalProperties: false,
+                          properties: {
+                            href: { type: 'string' },
+                            color: { type: 'string' },
+                            backgroundColor: { type: 'string' },
+                            fontFamily: { type: 'string' },
+                            fontSize: { type: 'string' },
+                          },
+                        },
+                      },
+                      required: ['type'],
+                    },
+                  },
+                  remove: {
+                    type: 'array',
+                    items: {
+                      type: 'string',
+                      enum: [
+                        'bold',
+                        'italic',
+                        'underline',
+                        'strike',
+                        'code',
+                        'link',
+                        'highlight',
+                        'textStyle',
+                      ],
+                    },
+                  },
+                },
+                required: [
+                  'type',
+                  'regionKey',
+                  'from',
+                  'to',
+                  'expectedText',
+                ],
+              },
+              {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  type: { const: 'replace_text' },
+                  regionKey: { type: 'string' },
+                  from: { type: 'integer', minimum: 0 },
+                  to: { type: 'integer', minimum: 0 },
+                  text: { type: 'string' },
+                  expectedText: { type: 'string' },
+                },
+                required: [
+                  'type',
+                  'regionKey',
+                  'from',
+                  'to',
+                  'text',
+                  'expectedText',
+                ],
+              },
+              {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  type: { const: 'set_block_type' },
+                  regionKey: { type: 'string' },
+                  blockType: {
+                    type: 'string',
+                    enum: [
+                      'text',
+                      'h1',
+                      'h2',
+                      'h3',
+                      'bullet',
+                      'numbered',
+                      'quote',
+                      'callout',
+                      'todo',
+                      'code',
+                    ],
+                  },
+                },
+                required: ['type', 'regionKey', 'blockType'],
+              },
+              {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  type: { const: 'set_block_style' },
+                  regionKey: { type: 'string' },
+                  style: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      textAlign: {
+                        enum: ['left', 'center', 'right', 'justify', null],
+                      },
+                      indentPx: {
+                        anyOf: [
+                          { type: 'integer', minimum: 0, maximum: 400 },
+                          { type: 'null' },
+                        ],
+                      },
+                      lineHeight: {
+                        enum: ['1', '1.15', '1.5', '2', null],
+                      },
+                      color: {
+                        anyOf: [
+                          {
+                            type: 'string',
+                            pattern: '^#[0-9A-Fa-f]{6}$',
+                          },
+                          { type: 'null' },
+                        ],
+                      },
+                      backgroundColor: {
+                        anyOf: [
+                          {
+                            type: 'string',
+                            pattern: '^#[0-9A-Fa-f]{6}$',
+                          },
+                          { type: 'null' },
+                        ],
+                      },
+                    },
+                  },
+                },
+                required: ['type', 'regionKey', 'style'],
+              },
+            ],
+          },
+        },
+        explanation: {
+          type: 'string',
+          description: 'A concise description of the intended result.',
+        },
+      },
+      required: ['commands', 'explanation'],
+    },
+  },
+  {
+    type: 'function',
     name: 'replace_region',
     description:
       'Replace the inner HTML of one existing editable region. Use only when the host explicitly requests or clearly agrees to the edit. Preserve useful inline formatting and never include scripts or event handlers.',
@@ -298,6 +481,72 @@ const STRUCTURED_COMMAND_SCHEMA: JsonSchema = {
       type: 'object',
       additionalProperties: false,
       properties: {
+        type: { const: 'set_marks' },
+        nodeId: { type: 'string' },
+        from: { type: 'integer', minimum: 0 },
+        to: { type: 'integer', minimum: 0 },
+        add: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              type: {
+                type: 'string',
+                enum: [
+                  'bold',
+                  'italic',
+                  'underline',
+                  'strike',
+                  'code',
+                  'link',
+                  'highlight',
+                  'textStyle',
+                ],
+              },
+              attrs: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  href: { type: 'string' },
+                  target: {
+                    type: ['string', 'null'],
+                    enum: ['_blank', null],
+                  },
+                  color: { type: 'string' },
+                  backgroundColor: { type: 'string' },
+                  fontFamily: { type: 'string' },
+                  fontSize: { type: 'string' },
+                  lineHeight: { type: 'string' },
+                },
+              },
+            },
+            required: ['type'],
+          },
+        },
+        remove: {
+          type: 'array',
+          items: {
+            type: 'string',
+            enum: [
+              'bold',
+              'italic',
+              'underline',
+              'strike',
+              'code',
+              'link',
+              'highlight',
+              'textStyle',
+            ],
+          },
+        },
+      },
+      required: ['type', 'nodeId', 'from', 'to'],
+    },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
         type: { const: 'set_node_attributes' },
         nodeId: { type: 'string' },
         attributes: { type: 'object' },
@@ -415,6 +664,18 @@ export function buildDocsmithTools(
               type: 'string',
               description: 'A verbatim passage from the target block.',
             },
+            from: {
+              type: 'integer',
+              minimum: 0,
+              description:
+                'Optional exact range start. Use node-relative offsets in structured docs and visible-text offsets in region docs.',
+            },
+            to: {
+              type: 'integer',
+              minimum: 0,
+              description:
+                'Optional exact range end. Use node-relative offsets in structured docs and visible-text offsets in region docs.',
+            },
             comment: {
               type: 'string',
               description: 'Specific, constructive feedback.',
@@ -436,8 +697,8 @@ export function buildDocsmithInstructions(options: {
 }) {
   const editingInstructions = options.canEdit
     ? options.editorEngine === 'structured'
-      ? `This document uses a semantic structured editor. Use apply_structured_commands for requested changes. Prefer the smallest valid command set, use stable node IDs from read_document, and call focus_region before applying it.`
-      : `This document is arbitrary imported HTML divided into stable editable regions. Use replace_region only for the INNER HTML of one existing block; it must not contain paragraph, heading, list, table, div, or other document-level block wrappers. Use replace_region_with_blocks for an initial draft or any multi-block rewrite so every heading, paragraph, and list remains independently editable and commentable. Use insert_blocks to add content after an existing block. Preserve the document's native visual language and call focus_region before changing a block.`
+      ? `This document uses a semantic structured editor. Use apply_structured_commands for requested changes. Use set_marks with node-relative character offsets for exact inline formatting; textStyle supports color, backgroundColor, fontFamily, and fontSize, while highlight and link use their own marks. Use set_node_type and set_node_attributes for hierarchy, alignment, indentation, and line height. Prefer the smallest valid command set, use stable node IDs from read_document, and call focus_region before applying it.`
+      : `This document is arbitrary imported HTML divided into stable editable regions. Use apply_region_commands for exact selected-text formatting, passage replacement, title/heading/paragraph conversion, and bounded block alignment, indentation, line spacing, or colors instead of replacing a whole region. Use replace_region only for a genuine whole-block rewrite; it must not contain paragraph, heading, list, table, div, or other document-level block wrappers. Use replace_region_with_blocks for an initial draft or any multi-block rewrite so every heading, paragraph, and list remains independently editable and commentable. Use insert_blocks to add content after an existing block. Preserve the document's native visual language and call focus_region before changing a block.`
     : `You have read-only access in this session. Discuss, critique, and brainstorm freely, but do not claim you changed the document.`
 
   return `
@@ -453,6 +714,7 @@ The live document is the shared source of truth:
 - Never claim a tool succeeded unless its result says it succeeded.
 - After an edit, briefly say what changed and invite the host to continue.
 - Treat messages beginning with "[Live document context" or "[Voice session continuation" as silent context. Do not respond to them.
+- For cleanup or "make this neat" requests, use one document title, consistent section-heading levels, predictable labels, short paragraphs, semantic bullet lists, and a brief final Notes section. Do not fake spacing with tabs, repeated spaces, or blank paragraphs. Keep tone, tense, spelling, and place names consistent. Default to semantic structure and plain text; add inline styling only when the host asks for it or it materially improves scanability.
 
 ${editingInstructions}
 `.trim()

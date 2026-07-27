@@ -140,6 +140,107 @@ test('set_marks changes only the requested range and preserves existing marks', 
   ])
 })
 
+test('set_marks supports the complete safe inline formatting vocabulary', async () => {
+  const result = await applyStructuredCommands(
+    {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { id: 'a' },
+          content: [{ type: 'text', text: 'Format this phrase' }],
+        },
+      ],
+    },
+    DEFAULT_STRUCTURED_THEME,
+    [
+      {
+        type: 'set_marks',
+        nodeId: 'a',
+        from: 0,
+        to: 6,
+        add: [
+          { type: 'bold' },
+          { type: 'italic' },
+          { type: 'underline' },
+          { type: 'strike' },
+          { type: 'code' },
+          {
+            type: 'link',
+            attrs: { href: 'https://example.com', target: '_blank' },
+          },
+          { type: 'highlight', attrs: { color: '#fef08a' } },
+          {
+            type: 'textStyle',
+            attrs: {
+              color: '#1d4ed8',
+              backgroundColor: 'rgb(254, 240, 138)',
+              fontFamily: 'Inter',
+              fontSize: '18px',
+              lineHeight: '1.5',
+            },
+          },
+        ],
+      },
+    ],
+  )
+
+  assert.deepEqual(result.conflicts, [])
+  assert.deepEqual(
+    result.content.content?.[0].content?.[0].marks?.map((mark) => mark.type),
+    [
+      'bold',
+      'italic',
+      'underline',
+      'strike',
+      'code',
+      'link',
+      'highlight',
+      'textStyle',
+    ],
+  )
+  assert.equal(
+    result.content.content?.[0].content?.[0].marks?.at(-1)?.attrs?.fontSize,
+    '18px',
+  )
+})
+
+test('set_marks rejects unsafe links, invalid styles, and empty ranges', async () => {
+  const badCommands = [
+    {
+      type: 'set_marks' as const,
+      nodeId: 'a',
+      from: 0,
+      to: 5,
+      add: [{ type: 'link' as const, attrs: { href: 'javascript:alert(1)' } }],
+    },
+    {
+      type: 'set_marks' as const,
+      nodeId: 'a',
+      from: 0,
+      to: 5,
+      add: [{ type: 'textStyle' as const, attrs: { fontSize: '1000px' } }],
+    },
+    {
+      type: 'set_marks' as const,
+      nodeId: 'a',
+      from: 2,
+      to: 2,
+      add: [{ type: 'bold' as const }],
+    },
+  ]
+  const result = await applyStructuredCommands(
+    content,
+    DEFAULT_STRUCTURED_THEME,
+    badCommands,
+  )
+  assert.equal(result.appliedCommandIndexes.length, 0)
+  assert.deepEqual(
+    result.conflicts.map((conflict) => conflict.reason),
+    ['invalid', 'invalid', 'invalid'],
+  )
+})
+
 test('partial replacement preserves formatting outside the edited range', async () => {
   const markedContent: JSONContent = {
     type: 'doc',

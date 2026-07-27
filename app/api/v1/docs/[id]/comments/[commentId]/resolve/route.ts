@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
+import { revalidateDocumentViews } from '@/lib/document-cache'
 import { getCommentRowAdmin, setCommentResolvedAdmin } from '@/lib/comments-api-ops'
 import { guardDocRequest, jsonError } from '../../../../../_helpers'
 
@@ -43,8 +43,7 @@ export async function POST(
     const ok = await setCommentResolvedAdmin(admin, commentId, resolved)
     if (!ok) return jsonError(500, 'Failed to update comment.')
 
-    revalidatePath(`/documents/${id}`)
-    revalidatePath(`/d/${id}`)
+    await revalidateDocumentViews(id)
     return NextResponse.json({ id: commentId, resolved })
   } catch (error) {
     console.error('[v1/docs/:id/comments/:commentId/resolve] failed:', error)

@@ -10,6 +10,52 @@ export interface ApiBlock {
   tag: string
   content: string
   atomic: boolean
+  style: {
+    textAlign: 'left' | 'center' | 'right' | 'justify' | null
+    indentPx: number
+    lineHeight: '1' | '1.15' | '1.5' | '2' | null
+    color: string | null
+    backgroundColor: string | null
+  }
+}
+
+function describeBlockStyle(element: cheerio.Cheerio<any>): ApiBlock['style'] {
+  const declarations = new Map<string, string>()
+  for (const declaration of (element.attr('style') || '').split(';')) {
+    const separator = declaration.indexOf(':')
+    if (separator <= 0) continue
+    declarations.set(
+      declaration.slice(0, separator).trim().toLowerCase(),
+      declaration.slice(separator + 1).trim().toLowerCase(),
+    )
+  }
+  const textAlign = declarations.get('text-align')
+  const lineHeight = declarations.get('line-height')
+  const indent = declarations.get('margin-left')?.match(/^(\d{1,3})px$/)
+  const color = declarations.get('color')
+  const backgroundColor = declarations.get('background-color')
+  return {
+    textAlign:
+      textAlign === 'left' ||
+      textAlign === 'center' ||
+      textAlign === 'right' ||
+      textAlign === 'justify'
+        ? textAlign
+        : null,
+    indentPx: indent ? Math.min(400, Number(indent[1])) : 0,
+    lineHeight:
+      lineHeight === '1' ||
+      lineHeight === '1.15' ||
+      lineHeight === '1.5' ||
+      lineHeight === '2'
+        ? lineHeight
+        : null,
+    color: color && /^#[0-9a-f]{6}$/.test(color) ? color : null,
+    backgroundColor:
+      backgroundColor && /^#[0-9a-f]{6}$/.test(backgroundColor)
+        ? backgroundColor
+        : null,
+  }
 }
 export function inferBlockType(
   element: cheerio.Cheerio<any>,
@@ -74,6 +120,7 @@ export function describeDocumentBlocks(
         type === 'video' ||
         type === 'embed' ||
         type === 'table',
+      style: describeBlockStyle(element),
     })
   })
 

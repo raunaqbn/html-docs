@@ -16,7 +16,7 @@ import { parseHtml } from '@/lib/html-parser'
 import { precompileTailwindForHtml } from '@/lib/tailwind-compile'
 import { isSpaCandidate, snapshotSpaHtml } from '@/lib/spa-snapshot'
 import { preRenderMermaidForHtml } from '@/lib/mermaid-prerender'
-import { bustDocumentCache } from '@/lib/actions/documents'
+import { bustDocumentCache } from '@/lib/document-cache'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 import { generateShareCode } from '@/lib/share-url'
 import {
@@ -401,7 +401,7 @@ export async function replaceDocumentContent(
 
 export type UpdateRegionResult =
   | { ok: true }
-  | { ok: false; reason: 'not_found' }
+  | { ok: false; reason: 'not_found' | 'changed_content' }
 
 /**
  * Replace the content of a SINGLE editable region, addressed by its
@@ -418,16 +418,23 @@ export async function updateRegionContentAdmin(
   documentId: string,
   regionKey: string,
   content: string,
+  options: { expectedContent?: string } = {},
 ): Promise<UpdateRegionResult> {
   const { data: existing, error: lookupError } = await admin
     .from('editable_regions')
-    .select('id')
+    .select('id, content')
     .eq('document_id', documentId)
     .eq('region_key', regionKey)
     .maybeSingle()
 
   if (lookupError) throw lookupError
   if (!existing) return { ok: false, reason: 'not_found' }
+  if (
+    options.expectedContent !== undefined &&
+    existing.content !== options.expectedContent
+  ) {
+    return { ok: false, reason: 'changed_content' }
+  }
 
   const cleanContent = stripCommentHighlights(content)
   const yjsPersistence = await persistRegionContentThroughYjs({
@@ -435,9 +442,13 @@ export async function updateRegionContentAdmin(
     documentId,
     regionKey,
     content: cleanContent,
+    expectedContent: options.expectedContent,
   })
+  if (yjsPersistence === 'conflict') {
+    return { ok: false, reason: 'changed_content' }
+  }
   if (yjsPersistence === 'legacy') {
-    const { error: updateError } = await admin
+    let updateQuery = admin
       .from('editable_regions')
       .update({
         content: cleanContent,
@@ -445,7 +456,15 @@ export async function updateRegionContentAdmin(
       })
       .eq('document_id', documentId)
       .eq('region_key', regionKey)
+    if (options.expectedContent !== undefined) {
+      updateQuery = updateQuery.eq('content', options.expectedContent)
+    }
+    const { data: updatedRows, error: updateError } =
+      await updateQuery.select('id')
     if (updateError) throw updateError
+    if (!updatedRows?.length) {
+      return { ok: false, reason: 'changed_content' }
+    }
   }
 
   await admin

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
 import {
   listCommentsAdmin,
   createCommentAdmin,
@@ -7,6 +6,9 @@ import {
 } from '@/lib/comments-api-ops'
 import { guardDocRequest, jsonError } from '../../../_helpers'
 import { apiActor } from '../../../_auth'
+import { refreshStructuredProjection } from '@/lib/structured-documents'
+import type { StructuredDocumentProjection } from '@html-docs/editor/structured/types'
+import { revalidateDocumentViews } from '@/lib/document-cache'
 
 /**
  * Comments on a document.
@@ -21,7 +23,10 @@ import { apiActor } from '../../../_auth'
  *       region_key?: string|null,   // anchor to a region
  *       parent_id?: string|null,    // reply to a thread
  *       selected_text?: string|null,// anchor to a text span
- *       anchor_offset?: number|null // disambiguate repeated text
+ *       anchor_offset?: number|null,// disambiguate repeated text
+ *       structured_node_id?: string|null,
+ *       from?: number|null,          // node-relative structured offset
+ *       to?: number|null
  *     }
  *
  * A comment created via the API is always attributed to the calling
@@ -74,10 +79,20 @@ export async function POST(
     if (!content) return jsonError(400, 'A non-empty "content" field is required.')
 
     const regionKey = typeof body.region_key === 'string' ? body.region_key : null
+    const structuredNodeId =
+      typeof body.structured_node_id === 'string'
+        ? body.structured_node_id
+        : null
     const parentId = typeof body.parent_id === 'string' ? body.parent_id : null
+    const { data: document } = await admin
+      .from('documents')
+      .select('editor_engine')
+      .eq('id', id)
+      .maybeSingle()
+    if (!document) return jsonError(404, 'Document not found.')
 
     // A region anchor must name a region that exists on this doc.
-    if (regionKey) {
+    if (regionKey && document.editor_engine !== 'structured') {
       const { data: region } = await admin
         .from('editable_regions')
         .select('region_key')
@@ -85,6 +100,30 @@ export async function POST(
         .eq('region_key', regionKey)
         .maybeSingle()
       if (!region) return jsonError(404, `No region "${regionKey}" on this document.`)
+    }
+    if (document.editor_engine === 'structured') {
+      const nodeId = structuredNodeId || regionKey
+      if (!nodeId) {
+        return jsonError(
+          400,
+          'Structured comments require "structured_node_id" (or "region_key" as a compatibility alias).',
+        )
+      }
+      const projection = await refreshStructuredProjection(id, {
+        admin,
+        requireCurrent: true,
+      })
+      if (!projection) {
+        return jsonError(503, 'Structured document state is unavailable.')
+      }
+      const hasNode = (
+        node: StructuredDocumentProjection['content'],
+      ): boolean =>
+        node.attrs?.id === nodeId ||
+        (node.content || []).some((child) => hasNode(child))
+      if (!hasNode(projection.content)) {
+        return jsonError(404, `No structured node "${nodeId}" on this document.`)
+      }
     }
 
     // A reply's parent must be a comment on this same doc.
@@ -106,14 +145,24 @@ export async function POST(
       selectedText: typeof body.selected_text === 'string' ? body.selected_text : null,
       anchorOffset:
         typeof body.anchor_offset === 'number' ? body.anchor_offset : null,
+      structuredNodeId:
+        document.editor_engine === 'structured'
+          ? structuredNodeId || regionKey
+          : null,
+      structuredRange:
+        Number.isInteger(body.from) &&
+        Number.isInteger(body.to) &&
+        Number(body.from) >= 0 &&
+        Number(body.to) > Number(body.from)
+          ? { from: Number(body.from), to: Number(body.to) }
+          : null,
     }
 
     const comment = await createCommentAdmin(admin, id, input, apiActor(guard.ctx))
     if (!comment) return jsonError(500, 'Failed to create comment.')
 
     // Surface the new comment to human viewers of either doc route.
-    revalidatePath(`/documents/${id}`)
-    revalidatePath(`/d/${id}`)
+    await revalidateDocumentViews(id)
 
     return NextResponse.json({ comment }, { status: 201 })
   } catch (error) {

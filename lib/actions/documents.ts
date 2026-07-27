@@ -13,6 +13,10 @@ import { isSpaCandidate, snapshotSpaHtml } from '@/lib/spa-snapshot'
 // as text. The mermaid CDN is on SCRIPT_SRC_ALLOWLIST so the <script>
 // survives sanitization and renders in the shadow DOM / iframe viewer.
 import { isAdmin } from '@/lib/auth/admin'
+import {
+  bustDocumentCache as invalidateDocumentCache,
+  docCacheTag,
+} from '@/lib/document-cache'
 import { canPublishNewPage, checkAndDebitCredits } from '@/lib/billing-ops'
 import { type BlockTypeId } from '@/components/blocks/block-types'
 import {
@@ -39,7 +43,7 @@ import {
 import Anthropic from '@anthropic-ai/sdk'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
 import { redirect } from 'next/navigation'
-import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache'
+import { unstable_cache, revalidatePath } from 'next/cache'
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
 import { persistGenerationAppendix } from '@/lib/actions/appendix'
@@ -73,10 +77,6 @@ import { insertRowWithFallback } from '@/lib/db-insert-fallback'
  * (read path) and `bustDocumentCache` (mutation cleanup) so callers
  * don't have to remember the prefix shape.
  */
-function docCacheTag(id: string): string {
-  return `doc:${id}`
-}
-
 type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc' | 'google-slides' | 'pdf'
 type GoogleDocImportResult =
   | { ok: true; document: Document }
@@ -3009,7 +3009,7 @@ export async function getDocumentCached(id: string): Promise<DocumentWithRegions
  * hit the warm cache again.
  */
 export async function bustDocumentCache(id: string): Promise<void> {
-  revalidateTag(docCacheTag(id))
+  await invalidateDocumentCache(id)
 }
 
 /**

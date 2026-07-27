@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
 import {
   replaceDocumentContent,
   snapshotDocumentVersion,
@@ -10,6 +9,7 @@ import { guardDocRequest, jsonError } from '../../_helpers'
 import { apiActor } from '../../_auth'
 import { parseDocPayload, buildDocUrl } from '../_shared'
 import { getShareBaseUrl } from '@/lib/share-url'
+import { revalidateDocumentPaths } from '@/lib/document-cache'
 
 /**
  * Agent-facing document read + update API.
@@ -69,6 +69,8 @@ export async function GET(
         id,
         title: document.title,
         visibility: document.visibility,
+        editor_engine:
+          document.editor_engine === 'structured' ? 'structured' : 'regions',
         share_can_edit: Boolean(document.share_can_edit),
         html_content: full.html_content,
         regions,
@@ -150,7 +152,7 @@ export async function PUT(
 
     let siteUrl: string | undefined
     if (pubInfo?.published_slug && pubInfo?.published_at) {
-      revalidatePath(`/site/${pubInfo.published_slug}`)
+      await revalidateDocumentPaths(`/site/${pubInfo.published_slug}`)
       const base = getShareBaseUrl()
       siteUrl = `${base}/site/${pubInfo.published_slug}`
     }

@@ -45,6 +45,7 @@ const MAX_AGENT_NAME_LEN = 60
 export interface ApiDocument {
   id: string
   owner_id: string | null
+  editor_engine: 'regions' | 'structured' | null
   share_token: string | null
   share_code: string | null
   share_can_edit: boolean | null
@@ -207,7 +208,8 @@ export async function resolveBearerPrincipal(
   }
 }
 
-const DOC_COLUMNS = 'id, owner_id, share_token, share_code, share_can_edit, title, visibility, folder_id, workspace_id'
+const DOC_COLUMNS =
+  'id, owner_id, editor_engine, share_token, share_code, share_can_edit, title, visibility, folder_id, workspace_id'
 
 /**
  * Resolve a request to an authorization context for one document.
@@ -289,12 +291,12 @@ export async function resolveDocAuth(
       const { data: keyUser } = await admin
         .from('users')
         .select('email')
-        .eq('id', keyRow.user_id)
+        .eq('id', principal.userId)
         .maybeSingle()
       const wa = await effectiveWorkspaceAccessForDoc(
         admin,
         { workspace_id: document.workspace_id },
-        { userId: keyRow.user_id, email: keyUser?.email ?? null },
+        { userId: principal.userId, email: keyUser?.email ?? null },
       )
       authorized = need === 'read' ? wa.canView : wa.canEdit
     }

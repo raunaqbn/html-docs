@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
+import { revalidateDocumentViews } from '@/lib/document-cache'
 import {
   getCommentRowAdmin,
   updateCommentAdmin,
@@ -64,8 +64,7 @@ export async function PATCH(
     const ok = await updateCommentAdmin(admin, commentId, content)
     if (!ok) return jsonError(500, 'Failed to update comment.')
 
-    revalidatePath(`/documents/${id}`)
-    revalidatePath(`/d/${id}`)
+    await revalidateDocumentViews(id)
     return NextResponse.json({ id: commentId, content })
   } catch (error) {
     console.error('[v1/docs/:id/comments/:commentId] update failed:', error)
@@ -89,8 +88,7 @@ export async function DELETE(
     const ok = await deleteCommentAdmin(admin, commentId)
     if (!ok) return jsonError(500, 'Failed to delete comment.')
 
-    revalidatePath(`/documents/${id}`)
-    revalidatePath(`/d/${id}`)
+    await revalidateDocumentViews(id)
     return new NextResponse(null, { status: 204 })
   } catch (error) {
     console.error('[v1/docs/:id/comments/:commentId] delete failed:', error)

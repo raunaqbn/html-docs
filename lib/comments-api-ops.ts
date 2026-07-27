@@ -120,6 +120,8 @@ export type CreateCommentInput = {
   parentId?: string | null
   selectedText?: string | null
   anchorOffset?: number | null
+  structuredNodeId?: string | null
+  structuredRange?: { from: number; to: number } | null
 }
 
 /**
@@ -152,6 +154,16 @@ export async function createCommentAdmin(
   if (typeof input.anchorOffset === 'number') {
     insertRow.anchor_offset = input.anchorOffset
   }
+  if (input.structuredNodeId) {
+    insertRow.structured_node_id = input.structuredNodeId
+    insertRow.structured_anchor = {
+      nodeId: input.structuredNodeId,
+      selectedText: input.selectedText || null,
+      from: input.structuredRange?.from,
+      to: input.structuredRange?.to,
+      detached: false,
+    }
+  }
 
   // anchor_offset / author_type / agent_name are added by later
   // migrations; if a deployment hasn't run one yet, drop that column and
@@ -160,7 +172,13 @@ export async function createCommentAdmin(
     admin,
     'document_comments',
     insertRow,
-    ['anchor_offset', 'author_type', 'agent_name'],
+    [
+      'anchor_offset',
+      'author_type',
+      'agent_name',
+      'structured_node_id',
+      'structured_anchor',
+    ],
   )
   if (droppedColumns.length > 0) {
     console.warn(

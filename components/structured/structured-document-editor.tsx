@@ -59,6 +59,9 @@ export interface StructuredSelection {
   text: string
   from: number
   to: number
+  /** Character offsets inside nodeId, used by Docsmith set_marks commands. */
+  blockFrom?: number
+  blockTo?: number
 }
 
 export interface StructuredAnnotation {
@@ -94,9 +97,11 @@ export interface StructuredDocumentEditorHandle {
   }>
   resolveAgentCursorTarget: (
     nodeId: string | null,
+    range?: { from: number; to: number },
   ) => {
     element: HTMLElement
     container: HTMLElement
+    rects?: DOMRect[]
   } | null
 }
 
@@ -533,11 +538,32 @@ export const StructuredDocumentEditor = forwardRef<
   const updateSelection = useCallback((editor: Editor) => {
     setState(toolbarState(editor))
     const { from, to } = editor.state.selection
+    const nodeId = selectedBlockId(editor)
+    let blockStart: number | null = null
+    let blockSize = 0
+    if (nodeId) {
+      editor.state.doc.descendants((node, position) => {
+        if (blockStart === null && node.attrs.id === nodeId) {
+          blockStart = position + 1
+          blockSize = node.content.size
+          return false
+        }
+        return blockStart === null
+      })
+    }
     onSelectionChangeRef.current?.({
-      nodeId: selectedBlockId(editor),
+      nodeId,
       text: editor.state.doc.textBetween(from, to, ' '),
       from,
       to,
+      blockFrom:
+        blockStart === null
+          ? undefined
+          : Math.max(0, Math.min(blockSize, from - blockStart)),
+      blockTo:
+        blockStart === null
+          ? undefined
+          : Math.max(0, Math.min(blockSize, to - blockStart)),
     })
   }, [])
 
@@ -870,7 +896,7 @@ export const StructuredDocumentEditor = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
-      resolveAgentCursorTarget(nodeId) {
+      resolveAgentCursorTarget(nodeId, range) {
         if (!editor || !structuredCanvasRef.current) return null
 
         const selector = nodeId
@@ -882,28 +908,46 @@ export const StructuredDocumentEditor = forwardRef<
         // Custom NodeViews do not automatically copy ProseMirror attributes
         // onto their root DOM node. Resolve them through the live editor
         // position so Docsmith can still point at todos, embeds, and HTML.
-        if (!element && nodeId) {
-          let position: number | null = null
+        let position: number | null = null
+        let nodeSize = 0
+        if (nodeId) {
           editor.state.doc.descendants((node, pos) => {
             if (position === null && node.attrs.id === nodeId) {
               position = pos
+              nodeSize = node.content.size
               return false
             }
             return position === null
           })
-          if (position !== null) {
-            const nodeDom = editor.view.nodeDOM(position)
-            if (nodeDom instanceof HTMLElement) element = nodeDom
-          }
+        }
+        if (!element && position !== null) {
+          const nodeDom = editor.view.nodeDOM(position)
+          if (nodeDom instanceof HTMLElement) element = nodeDom
         }
 
         if (!element && !nodeId) {
           element = editor.view.dom.firstElementChild as HTMLElement | null
         }
         if (!element) return null
+        let rects: DOMRect[] | undefined
+        if (range && position !== null && range.to > range.from) {
+          try {
+            const start = position + 1 + Math.max(0, Math.min(nodeSize, range.from))
+            const end = position + 1 + Math.max(0, Math.min(nodeSize, range.to))
+            const startDom = editor.view.domAtPos(start)
+            const endDom = editor.view.domAtPos(end)
+            const domRange = document.createRange()
+            domRange.setStart(startDom.node, startDom.offset)
+            domRange.setEnd(endDom.node, endDom.offset)
+            rects = Array.from(domRange.getClientRects())
+          } catch {
+            rects = undefined
+          }
+        }
         return {
           element,
           container: structuredCanvasRef.current,
+          rects,
         }
       },
       async applyProposal(proposal) {

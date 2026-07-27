@@ -19,7 +19,7 @@ import {
   insertVersionRegions,
   pruneAutoVersions,
 } from '@/lib/version-shape'
-import { bustDocumentCache } from '@/lib/actions/documents'
+import { bustDocumentCache } from '@/lib/document-cache'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 import {
   refreshStructuredProjection,

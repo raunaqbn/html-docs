@@ -76,6 +76,8 @@ import type {
   StructuredDocumentTheme,
   StructuredTargetCheck,
 } from '@html-docs/editor/structured/types'
+import type { RegionCommand } from '@html-docs/editor/regions/types'
+import { applyDocsmithRegionCommands } from '@/lib/actions/region-commands'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -96,7 +98,14 @@ type AddCommentsInput = {
     regionKey: string
     selectedText: string
     comment: string
+    from?: number
+    to?: number
   }>
+}
+
+type RegionProposalInput = {
+  commands: RegionCommand[]
+  explanation: string
 }
 
 type StructuredProposalInput = {
@@ -126,13 +135,20 @@ interface ChatPanelProps {
    *  ShadowDomViewer / IframeDocViewer. When non-null, the chat panel
    *  surfaces a dismissible chip and the model is told to default its
    *  edits / answers to this region. Null means no active selection. */
-  currentSelection?: { regionKey: string; text: string } | null
+  currentSelection?: {
+    regionKey: string
+    text: string
+    from?: number
+    to?: number
+  } | null
   onClose: () => void
   /** Patches the parent's local region map after an Accept. The parent may
    *  also reconcile a fresh server snapshot without remounting the page. */
   onEditApplied?: (regionKey: string, newHtml: string) => void
   /** Applies inserted shell HTML and regions after an insertBlocks accept. */
   onBlocksInserted?: (result: { newHtml: string; newRegions: Array<{ region_key: string; content: string }> }) => void
+  /** Reconciles structural region changes, such as converting a paragraph to a heading. */
+  onDocumentRefresh?: () => void | Promise<void>
   /** Called after addComments tool creates review comments. The parent
    *  should refetch comments and open the comments panel. */
   onCommentsAdded?: () => void
@@ -163,6 +179,7 @@ export function ChatPanel({
   onClose,
   onEditApplied,
   onBlocksInserted,
+  onDocumentRefresh,
   onCommentsAdded,
   activeRegionKey,
   onStartVoice,
@@ -207,6 +224,8 @@ export function ChatPanel({
   const [pinnedSelection, setPinnedSelection] = useState<{
     regionKey: string
     text: string
+    from?: number
+    to?: number
   } | null>(null)
   const [selectionDismissed, setSelectionDismissed] = useState(false)
   useEffect(() => {
@@ -216,7 +235,12 @@ export function ChatPanel({
     }
     // currentSelection === null (selection collapsed) → keep the pin
     // so clicking into the textarea doesn't wipe the user's intent.
-  }, [currentSelection?.regionKey, currentSelection?.text])
+  }, [
+    currentSelection?.regionKey,
+    currentSelection?.text,
+    currentSelection?.from,
+    currentSelection?.to,
+  ])
   const activeSelection =
     pinnedSelection && !selectionDismissed ? pinnedSelection : null
 
@@ -530,6 +554,42 @@ export function ChatPanel({
     [documentId, onBlocksInserted, activeRegionKey],
   )
 
+  const handleAcceptRegionCommands = useCallback(
+    async (toolCallId: string, input: RegionProposalInput) => {
+      const result = await applyDocsmithRegionCommands(
+        documentId,
+        input.commands,
+      )
+      if (!result.ok) {
+        toast.error(
+          result.conflicts[0]?.message ||
+            'The document changed, so the formatting was not applied.',
+        )
+        return
+      }
+      for (const changed of result.changedRegions) {
+        onEditApplied?.(changed.regionKey, changed.content)
+      }
+      if (
+        input.commands.some(
+          (command) =>
+            command.type === 'set_block_type' ||
+            command.type === 'set_block_style',
+        )
+      ) {
+        await onDocumentRefresh?.()
+      }
+      setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
+      void recordEditResolution(documentId, toolCallId, 'accepted')
+      toast.success(
+        input.commands.length === 1
+          ? 'Formatting applied.'
+          : `${input.commands.length} precise edits applied.`,
+      )
+    },
+    [documentId, onDocumentRefresh, onEditApplied],
+  )
+
   const handleReject = useCallback(
     (toolCallId: string, structuredInput?: StructuredProposalInput) => {
       setRejectedToolIds((prev) => {
@@ -722,6 +782,7 @@ export function ChatPanel({
                   rejectedToolIds={rejectedToolIds}
                   onAccept={handleAccept}
                   onAcceptInsert={handleAcceptInsert}
+                  onAcceptRegionCommands={handleAcceptRegionCommands}
                   onAcceptStructured={handleAcceptStructured}
                   onReject={handleReject}
                   sourcesUsed={msgSources}
@@ -1055,6 +1116,7 @@ function MessageView({
   rejectedToolIds,
   onAccept,
   onAcceptInsert,
+  onAcceptRegionCommands,
   onAcceptStructured,
   onReject,
   sourcesUsed,
@@ -1066,6 +1128,10 @@ function MessageView({
   rejectedToolIds: Set<string>
   onAccept: (toolCallId: string, edits: ProposeEditsInput['edits']) => void
   onAcceptInsert: (toolCallId: string, input: InsertBlocksInput) => void
+  onAcceptRegionCommands: (
+    toolCallId: string,
+    input: RegionProposalInput,
+  ) => void
   onAcceptStructured: (
     toolCallId: string,
     input: StructuredProposalInput,
@@ -1175,6 +1241,22 @@ function MessageView({
                 accepted={acceptedToolIds.has(toolCallId)}
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAcceptInsert(toolCallId, input)}
+                onReject={() => onReject(toolCallId)}
+              />
+            )
+          }
+          if (part.type === 'tool-proposeRegionCommands') {
+            const tp = part as ToolPart
+            const input = tp.input as RegionProposalInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.commands?.length) return null
+            return (
+              <RegionProposalCard
+                key={i}
+                input={input}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={() => onAcceptRegionCommands(toolCallId, input)}
                 onReject={() => onReject(toolCallId)}
               />
             )
@@ -1518,6 +1600,90 @@ function StructuredProposalCard({
   )
 }
 
+function RegionProposalCard({
+  input,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  input: RegionProposalInput
+  accepted: boolean
+  rejected: boolean
+  onAccept: () => void
+  onReject: () => void
+}) {
+  const settled = accepted || rejected
+  return (
+    <div
+      className={cn(
+        'space-y-2 rounded-lg border p-3 shadow-sm',
+        accepted
+          ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
+          : rejected
+            ? 'border-border bg-muted/40 opacity-70'
+            : 'border-accent/30 bg-accent-soft/40',
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-medium text-accent-deep">
+        <Sparkles className="size-3" />
+        {input.commands.length === 1
+          ? 'Precise document edit'
+          : `${input.commands.length} precise document edits`}
+      </div>
+      <p className="text-xs text-muted-foreground">{input.explanation}</p>
+      <div className="max-h-44 space-y-1.5 overflow-y-auto">
+        {input.commands.map((command, index) => (
+          <div
+            key={index}
+            className="rounded border border-border bg-background/70 px-2 py-1.5"
+          >
+            <div className="font-mono text-[10px] font-medium">
+              {command.type}
+            </div>
+            <div className="truncate font-mono text-[10px] text-muted-foreground">
+              region:{command.regionKey}
+              {'from' in command && 'to' in command
+                ? ` · ${command.from}:${command.to}`
+                : ''}
+            </div>
+            {'expectedText' in command && command.expectedText && (
+              <div className="mt-1 truncate text-[10px] text-muted-foreground">
+                “{command.expectedText}”
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {!settled ? (
+        <div className="flex items-center gap-2 pt-1">
+          <Button
+            size="sm"
+            onClick={onAccept}
+            className="h-7 gap-1 bg-emerald-600 px-3 text-white hover:bg-emerald-700"
+          >
+            <Check className="size-3" />
+            Accept
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onReject}
+            className="h-7 gap-1 px-3"
+          >
+            <XCircle className="size-3" />
+            Reject
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {accepted ? 'Applied with a recovery version' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function AddCommentsCard({
   toolCallId,
   input,
@@ -1547,6 +1713,10 @@ function AddCommentsCard({
           c.comment,
           undefined, // no parentId
           c.selectedText,
+          undefined,
+          typeof c.from === 'number' && typeof c.to === 'number'
+            ? { from: c.from, to: c.to }
+            : undefined,
         )
         if (result.ok) {
           successCount++

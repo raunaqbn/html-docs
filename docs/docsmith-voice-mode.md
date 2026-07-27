@@ -76,6 +76,12 @@ It can then use:
 - `get_editor_focus`: resolve phrases such as “this paragraph” from the host's
   live cursor and selection.
 - `focus_region`: move the visible Docsmith cursor without editing.
+- `apply_region_commands`: apply exact visible-text ranges for inline marks or
+  passage replacement, or convert a block to a semantic title, heading,
+  paragraph, list, quote, callout, todo, or code block. It can also use the
+  human toolbar's bounded wrapper styles for alignment, indentation, line
+  spacing, and block colors. Non-empty ranges carry verbatim `expectedText`,
+  so a concurrent edit conflicts instead of being overwritten.
 - `replace_region`: replace one region's safe inner HTML after an explicit
   request. The write includes the locally observed prior content and fails
   closed if a collaborator changed the block.
@@ -99,9 +105,16 @@ service, which records target hashes and attributes. They are then applied to
 the live editor as one undoable transaction. If another collaborator changed a
 target, the command conflicts rather than overwriting their work.
 
-Supported operations include replacing text, inserting or deleting nodes,
-moving nodes, changing node type or attributes, and changing the document
-theme.
+Supported operations include replacing exact text ranges, inserting or deleting
+nodes, moving nodes, changing node type or attributes, applying/removing inline
+marks, and changing the document theme. Inline marks cover bold, italic,
+underline, strike, code, links, highlights, text color/background, font family,
+font size, and bounded line height.
+
+Typed Docsmith chat uses the same region and structured command engines.
+External agents use `GET /api/v1/docs/:id/editor` and
+`POST /api/v1/docs/:id/editor/commands`, so every Docsmith surface shares one
+range model, safety policy, and conflict behavior.
 
 ## Collaboration and cursor tracking
 
@@ -114,6 +127,12 @@ Tool activity resolves a stable region/node to content-space coordinates in the
 document scroll container. Cursor movement is animated locally and broadcast to
 other collaborators. The same existing remote-cursor layer renders it, so
 scrolling and different viewport sizes remain aligned.
+
+For range work, the resolver also produces one or more selection rectangles.
+The active browser renders a translucent Docsmith selection before applying the
+command, and broadcasts document-relative rectangles through Supabase presence.
+Other collaborators therefore see both the arrow and the selected passage in
+the Google Docs-style editor and the imported-HTML/Notion editor.
 
 When Supabase presence is unavailable (for example, a Liveblocks-configured
 deployment), the voice dock renders an equivalent local cursor overlay.
@@ -129,6 +148,8 @@ The session prompt defines a simple autonomy boundary:
 - Docsmith points to its target before changing it.
 - Tool success, not model narration, determines whether a change occurred.
 - Region writes and structured commands fail closed on concurrent changes.
+- Every accepted Docsmith command batch creates a forced recovery version
+  before mutation; failed version capture prevents the edit.
 - The Realtime session receives only tools compatible with the document engine
   and the user's resolved edit permission.
 

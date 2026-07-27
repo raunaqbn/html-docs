@@ -9,7 +9,7 @@ import {
   persistStructuredYjsUpdate,
   refreshStructuredProjection,
 } from '@/lib/structured-documents'
-import { bustDocumentCache } from '@/lib/actions/documents'
+import { bustDocumentCache } from '@/lib/document-cache'
 import { normalizeStructuredTheme } from '@html-docs/editor/structured/types'
 
 export const runtime = 'nodejs'

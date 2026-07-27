@@ -814,7 +814,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // The user's current text selection inside the editor — fed by the
   // viewers via onSelectionChange and consumed by ChatPanel so Docsmith
   // knows what the user is looking at without us having to ask.
-  const [currentSelection, setCurrentSelection] = useState<{ regionKey: string; regionKeys: string[]; text: string; rect?: DOMRect } | null>(null)
+  const [currentSelection, setCurrentSelection] = useState<{
+    regionKey: string
+    regionKeys: string[]
+    text: string
+    rect?: DOMRect
+    /** Visible-text offsets inside regionKey for precise agent commands. */
+    from?: number
+    to?: number
+  } | null>(null)
 
   // Per-panel widths so each side panel remembers how wide the user
   // dragged it. Persisted to localStorage with `html-docs:panel-width:<type>`
@@ -1747,8 +1755,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   )
 
   const resolveStructuredDocsmithCursorTarget = useCallback(
-    (nodeId: string | null) =>
-      structuredEditorRef.current?.resolveAgentCursorTarget(nodeId) ?? null,
+    (nodeId: string | null, range?: { from: number; to: number }) =>
+      structuredEditorRef.current?.resolveAgentCursorTarget(nodeId, range) ??
+      null,
     [],
   )
 
@@ -6102,6 +6111,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     regionKey: nodeId,
                     regionKeys: [nodeId],
                     text: selection.text,
+                    from: selection.blockFrom,
+                    to: selection.blockTo,
                   })
                 }}
                 onContextMenu={(selection) => {
@@ -6259,6 +6270,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           getRegionContent={(regionKey) => regionsMap[regionKey]}
           onRegionPatched={applyDocsmithRegionEdit}
           onBlocksInserted={applyInsertedBlocks}
+          onDocumentRefresh={async () => {
+            await refreshDocumentAfterEdit()
+          }}
           onCommentsAdded={() => {
             void fetchCommentData()
           }}
@@ -6343,6 +6357,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               }
               onEditApplied={applyDocsmithRegionEdit}
               onBlocksInserted={applyInsertedBlocks}
+              onDocumentRefresh={async () => {
+                await refreshDocumentAfterEdit()
+              }}
               onCommentsAdded={() => {
                 // Refresh comments and open the comments panel
                 fetchCommentData()

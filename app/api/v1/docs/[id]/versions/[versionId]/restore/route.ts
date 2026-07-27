@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { revalidatePath } from 'next/cache'
+import { revalidateDocumentViews } from '@/lib/document-cache'
 import { restoreVersionAdmin } from '@/lib/versions-api-ops'
 import { guardDocRequest, jsonError } from '../../../../../_helpers'
 import { apiActor } from '../../../../../_auth'
@@ -29,8 +29,7 @@ export async function POST(
       return jsonError(404, 'Version not found for this document.')
     }
 
-    revalidatePath(`/documents/${id}`)
-    revalidatePath(`/d/${id}`)
+    await revalidateDocumentViews(id)
     return NextResponse.json({ id, restored_from: versionId })
   } catch (error) {
     console.error('[v1/docs/:id/versions/:versionId/restore] failed:', error)

@@ -27,6 +27,7 @@ import {
   insertChatBlocks,
   replaceChatRegionWithBlocks,
 } from '@/lib/actions/chat'
+import { applyDocsmithRegionCommands } from '@/lib/actions/region-commands'
 import {
   prepareStructuredProposalAcceptance,
   resolveStructuredProposal,
@@ -43,6 +44,7 @@ import type {
   StructuredDocumentTheme,
   StructuredTargetCheck,
 } from '@html-docs/editor/structured/types'
+import type { RegionCommand } from '@html-docs/editor/regions/types'
 import {
   DocsmithCharacter,
   DocsmithPaperclipMark,
@@ -69,6 +71,15 @@ type CursorPosition = {
     width: number
     height: number
   }
+  selectionRects: CursorBox[]
+  broadcastSelectionRects: CursorBox[]
+}
+
+type CursorBox = {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 type CursorPhase =
@@ -82,6 +93,7 @@ type CursorPhase =
 type CursorTarget = {
   element: HTMLElement
   container: HTMLElement
+  rects?: DOMRect[]
 }
 
 type VoiceModeProps = {
@@ -93,7 +105,12 @@ type VoiceModeProps = {
   editorEngine: 'regions' | 'structured'
   isAuthenticated: boolean
   canEdit: boolean
-  currentSelection?: { regionKey: string; text: string } | null
+  currentSelection?: {
+    regionKey: string
+    text: string
+    from?: number
+    to?: number
+  } | null
   activeRegionKey?: string | null
   shadowRoot: ShadowRoot | null
   scrollRef: RefObject<HTMLDivElement | null>
@@ -106,6 +123,7 @@ type VoiceModeProps = {
     newHtml: string
     newRegions: Array<{ region_key: string; content: string }>
   }) => boolean | void | Promise<boolean | void>
+  onDocumentRefresh?: () => boolean | void | Promise<boolean | void>
   onCommentsAdded?: () => void
   onStructuredProposalAccept?: (proposal: {
     commands: StructuredCommand[]
@@ -119,6 +137,7 @@ type VoiceModeProps = {
   }>
   resolveStructuredCursorTarget?: (
     nodeId: string | null,
+    range?: { from: number; to: number },
   ) => CursorTarget | null
   presenceEnabled: boolean
   presenceSelfId: string
@@ -129,6 +148,7 @@ type VoiceModeProps = {
       y: number
       activity: string
       phase: CursorPhase
+      selectionRects?: CursorBox[]
     } | null,
   ) => void
 }
@@ -178,6 +198,7 @@ export function DocsmithVoiceMode({
   getRegionContent,
   onRegionPatched,
   onBlocksInserted,
+  onDocumentRefresh,
   onCommentsAdded,
   onStructuredProposalAccept,
   resolveStructuredCursorTarget,
@@ -270,6 +291,7 @@ export function DocsmithVoiceMode({
             y: agentCursor.broadcastY,
             activity: agentCursor.activity,
             phase: agentCursor.phase,
+            selectionRects: agentCursor.broadcastSelectionRects,
           }
         : null,
     )
@@ -308,7 +330,12 @@ export function DocsmithVoiceMode({
       '',
       '═══ LIVE EDITOR AWARENESS ═══',
       selection?.text?.trim()
-        ? `Selection: ${selection.regionKey} — "${selection.text.slice(0, 800)}"`
+        ? `Selection: ${selection.regionKey}${
+            typeof selection.from === 'number' &&
+            typeof selection.to === 'number'
+              ? ` range ${selection.from}:${selection.to}`
+              : ''
+          } — "${selection.text.slice(0, 800)}"`
         : 'Selection: none',
       `Cursor focus: ${focus || 'none'}`,
       `Editing permission: ${canEdit ? 'allowed for explicit host requests' : 'read-only'}`,
@@ -318,9 +345,12 @@ export function DocsmithVoiceMode({
   }, [canEdit, documentId, documentTitle, editorEngine])
 
   const resolveCursorTarget = useCallback(
-    (regionKey: string | null): CursorTarget | null => {
+    (
+      regionKey: string | null,
+      range?: { from: number; to: number },
+    ): CursorTarget | null => {
       if (editorEngine === 'structured') {
-        const resolved = resolveStructuredCursorTarget?.(regionKey)
+        const resolved = resolveStructuredCursorTarget?.(regionKey, range)
         if (resolved) return resolved
       }
 
@@ -335,7 +365,15 @@ export function DocsmithVoiceMode({
           : shadowRootRef.current?.querySelector<HTMLElement>(
               '[data-editable-region]',
             )
-        return element ? { element, container } : null
+        return element
+          ? {
+              element,
+              container,
+              rects: range
+                ? visibleRangeRects(element, range.from, range.to)
+                : undefined,
+            }
+          : null
       }
       const element = escaped
         ? container.querySelector<HTMLElement>(
@@ -359,8 +397,9 @@ export function DocsmithVoiceMode({
       activity: string,
       scrollIntoView = true,
       phase: CursorPhase = 'navigating',
+      range?: { from: number; to: number },
     ): Promise<boolean> => {
-      let resolved = resolveCursorTarget(regionKey)
+      let resolved = resolveCursorTarget(regionKey, range)
       if (!resolved) return false
       if (scrollIntoView) {
         resolved.element.scrollIntoView({
@@ -369,11 +408,15 @@ export function DocsmithVoiceMode({
           inline: 'nearest',
         })
         await new Promise((resolve) => window.setTimeout(resolve, 180))
-        resolved = resolveCursorTarget(regionKey)
+        resolved = resolveCursorTarget(regionKey, range)
         if (!resolved) return false
       }
       const { element, container } = resolved
-      const target = element.getBoundingClientRect()
+      const selectionClientRects = (resolved.rects || []).filter(
+        (rect) => rect.width > 0 && rect.height > 0,
+      )
+      const target =
+        unionClientRects(selectionClientRects) || element.getBoundingClientRect()
       const containerBounds = container.getBoundingClientRect()
       const targetBox = {
         x: target.left - containerBounds.left + container.scrollLeft,
@@ -396,6 +439,24 @@ export function DocsmithVoiceMode({
         height: Math.max(target.height, 1),
       }
       const broadcastPoint = cursorPointForPhase(broadcastTarget, phase)
+      const selectionRects = selectionClientRects.map((rect) => ({
+        x: rect.left - containerBounds.left + container.scrollLeft,
+        y: rect.top - containerBounds.top + container.scrollTop,
+        width: rect.width,
+        height: rect.height,
+      }))
+      const broadcastSelectionRects = selectionClientRects.map((rect) => ({
+        x:
+          rect.left -
+          broadcastBounds.left +
+          broadcastContainer.scrollLeft,
+        y:
+          rect.top -
+          broadcastBounds.top +
+          broadcastContainer.scrollTop,
+        width: rect.width,
+        height: rect.height,
+      }))
       const next = {
         ...cursorPointForPhase(targetBox, phase),
         broadcastX: broadcastPoint.x,
@@ -405,6 +466,8 @@ export function DocsmithVoiceMode({
         phase,
         target: targetBox,
         broadcastTarget,
+        selectionRects,
+        broadcastSelectionRects,
       }
       setCursorPortalTarget(container)
       setAgentCursor(next)
@@ -456,15 +519,18 @@ export function DocsmithVoiceMode({
       )
       if (!prepared.ok) throw new Error(prepared.error)
 
-      const firstTarget = firstStructuredTargetInCommands(
+      const firstFocus = firstStructuredCursorFocus(
         prepared.proposal.commands,
       )
+      const firstTarget = firstFocus?.nodeId || null
+      const firstRange = firstFocus?.range || null
       if (firstTarget) {
         await moveAgentCursor(
           firstTarget,
           'Moving to the first change',
           true,
           'navigating',
+          firstRange || undefined,
         )
       }
       updateAgentCursor('Applying structured changes', 'editing')
@@ -501,6 +567,7 @@ export function DocsmithVoiceMode({
           'Structured edit is live',
           false,
           'complete',
+          firstRange || undefined,
         )
       } else {
         updateAgentCursor('Structured edit is live', 'complete')
@@ -609,6 +676,70 @@ export function DocsmithVoiceMode({
             'complete',
           )
           return { ok: true, regionKey, rationale }
+        }
+        case 'apply_region_commands': {
+          if (!canEdit || editorEngine !== 'regions') {
+            throw new Error('Region formatting is not available in this session.')
+          }
+          const commands = args.commands
+          const explanation = asString(args.explanation, 'explanation')
+          if (!Array.isArray(commands) || commands.length < 1 || commands.length > 50) {
+            throw new Error('Docsmith supplied an invalid region command set.')
+          }
+          const typedCommands = commands as RegionCommand[]
+          const firstCommand = typedCommands[0]
+          await moveAgentCursor(
+            firstCommand?.regionKey || null,
+            firstCommand?.type === 'set_marks'
+              ? 'Selecting the exact text'
+              : 'Moving to the first change',
+            true,
+            firstCommand?.type === 'set_marks' ? 'reading' : 'navigating',
+            firstCommand && 'from' in firstCommand && 'to' in firstCommand
+              ? { from: firstCommand.from, to: firstCommand.to }
+              : undefined,
+          )
+          updateAgentCursor('Applying precise formatting', 'editing')
+          await afterNextPaint()
+          const result = await applyDocsmithRegionCommands(
+            documentId,
+            typedCommands,
+          )
+          if (!result.ok) {
+            updateAgentCursor('The formatting could not be applied', 'error')
+            throw new Error(
+              result.conflicts[0]?.message ||
+                'The document changed before formatting was applied.',
+            )
+          }
+          updateAgentCursor('Syncing the document', 'syncing')
+          for (const changed of result.changedRegions) {
+            await onRegionPatched?.(changed.regionKey, changed.content)
+          }
+          if (
+            typedCommands.some(
+              (command) =>
+                command.type === 'set_block_type' ||
+                command.type === 'set_block_style',
+            )
+          ) {
+            await onDocumentRefresh?.()
+          }
+          await afterNextPaint()
+          await moveAgentCursor(
+            result.focusRegionKey || firstCommand?.regionKey || null,
+            'Formatting is live',
+            false,
+            'complete',
+            firstCommand && 'from' in firstCommand && 'to' in firstCommand
+              ? { from: firstCommand.from, to: firstCommand.to }
+              : undefined,
+          )
+          return {
+            ok: true,
+            appliedCommandIndexes: result.appliedCommandIndexes,
+            explanation,
+          }
         }
         case 'insert_blocks': {
           if (!canEdit || editorEngine !== 'regions') {
@@ -720,11 +851,19 @@ export function DocsmithVoiceMode({
           const regionKey = asString(args.regionKey, 'regionKey')
           const selectedText = asString(args.selectedText, 'selectedText')
           const comment = asString(args.comment, 'comment')
+          const range =
+            typeof args.from === 'number' &&
+            Number.isInteger(args.from) &&
+            typeof args.to === 'number' &&
+            Number.isInteger(args.to)
+              ? { from: args.from, to: args.to }
+              : undefined
           await moveAgentCursor(
             regionKey,
             'Moving to the review target',
             true,
             'navigating',
+            range,
           )
           updateAgentCursor('Writing a review note', 'editing')
           const result = await createComment(
@@ -733,6 +872,8 @@ export function DocsmithVoiceMode({
             comment,
             undefined,
             selectedText,
+            undefined,
+            editorEngine === 'structured' ? range : undefined,
           )
           if (!result.ok) {
             updateAgentCursor('The review note could not be added', 'error')
@@ -755,6 +896,7 @@ export function DocsmithVoiceMode({
       moveAgentCursor,
       onBlocksInserted,
       onCommentsAdded,
+      onDocumentRefresh,
       onRegionPatched,
       updateAgentCursor,
     ],
@@ -1152,6 +1294,20 @@ function AgentCursorOverlay({ cursor }: { cursor: CursorPosition }) {
   const isBusy = !['complete', 'error'].includes(cursor.phase)
   return (
     <>
+      {cursor.selectionRects.map((rect, index) => (
+        <span
+          key={`${cursor.pulse}-${index}`}
+          className="pointer-events-none absolute z-[28] rounded-[3px] bg-blue-400/30 ring-1 ring-blue-500/45 transition-all duration-500"
+          style={{
+            left: rect.x,
+            top: rect.y,
+            width: rect.width,
+            height: rect.height,
+          }}
+          data-docsmith-selection
+          aria-hidden
+        />
+      ))}
       <div
         className={cn(
           'pointer-events-none absolute z-[29] rounded-lg border-2 transition-all duration-500',
@@ -1277,6 +1433,99 @@ function afterNextPaint() {
   })
 }
 
+function visibleRangeRects(
+  element: HTMLElement,
+  from: number,
+  to: number,
+): DOMRect[] {
+  if (to <= from) return []
+  type Boundary = { node: Node; offset: number }
+  type VisibleSegment =
+    | { kind: 'text'; node: Text; start: number; end: number }
+    | {
+        kind: 'break'
+        parent: Node
+        index: number
+        start: number
+        end: number
+      }
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (
+          node instanceof Element &&
+          node.matches('script, style, template')
+        ) {
+          return NodeFilter.FILTER_REJECT
+        }
+        return node instanceof Text || node instanceof HTMLBRElement
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_SKIP
+      },
+    },
+  )
+  const segments: VisibleSegment[] = []
+  let textLength = 0
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    if (node instanceof Text) {
+      segments.push({
+        kind: 'text',
+        node,
+        start: textLength,
+        end: textLength + node.data.length,
+      })
+      textLength += node.data.length
+    } else if (node instanceof HTMLBRElement && node.parentNode) {
+      segments.push({
+        kind: 'break',
+        parent: node.parentNode,
+        index: Array.prototype.indexOf.call(node.parentNode.childNodes, node),
+        start: textLength,
+        end: textLength + 1,
+      })
+      textLength += 1
+    }
+  }
+  const start = Math.max(0, Math.min(textLength, from))
+  const end = Math.max(start, Math.min(textLength, to))
+  const boundaryAt = (offset: number): Boundary | null => {
+    for (const segment of segments) {
+      if (offset < segment.start || offset > segment.end) continue
+      if (segment.kind === 'text') {
+        return { node: segment.node, offset: offset - segment.start }
+      }
+      return {
+        node: segment.parent,
+        offset: segment.index + (offset === segment.end ? 1 : 0),
+      }
+    }
+    return offset === 0 ? { node: element, offset: 0 } : null
+  }
+  const startBoundary = boundaryAt(start)
+  const endBoundary = boundaryAt(end)
+  if (!startBoundary || !endBoundary) return []
+  try {
+    const range = document.createRange()
+    range.setStart(startBoundary.node, startBoundary.offset)
+    range.setEnd(endBoundary.node, endBoundary.offset)
+    return Array.from(range.getClientRects())
+  } catch {
+    return []
+  }
+}
+
+function unionClientRects(rects: DOMRect[]): DOMRect | null {
+  if (!rects.length) return null
+  const left = Math.min(...rects.map((rect) => rect.left))
+  const top = Math.min(...rects.map((rect) => rect.top))
+  const right = Math.max(...rects.map((rect) => rect.right))
+  const bottom = Math.max(...rects.map((rect) => rect.bottom))
+  return new DOMRect(left, top, right - left, bottom - top)
+}
+
 function StatusDot({ status }: { status: DocsmithVoiceStatus }) {
   return (
     <span
@@ -1302,6 +1551,7 @@ function friendlyToolName(name: string) {
     get_editor_focus: 'Checking your cursor',
     focus_region: 'Pointing to a block',
     replace_region: 'Document edit',
+    apply_region_commands: 'Precise formatting',
     replace_region_with_blocks: 'Editable draft',
     insert_blocks: 'Content insertion',
     apply_structured_commands: 'Structured edit',
@@ -1317,6 +1567,8 @@ function targetKeyForTool(value: unknown) {
   }
   const commands = args.commands
   if (Array.isArray(commands) && commands.length) {
+    const first = asRecord(commands[0])
+    if (typeof first.regionKey === 'string') return first.regionKey
     return firstStructuredTargetInCommands(commands as StructuredCommand[])
   }
   return null
@@ -1328,6 +1580,28 @@ function firstStructuredTargetInCommands(commands: StructuredCommand[]) {
     if (target) return target
   }
   return null
+}
+
+function firstStructuredCursorFocus(
+  commands: StructuredCommand[],
+): {
+  nodeId: string
+  range: { from: number; to: number } | null
+} | null {
+  for (const command of commands) {
+    if (
+      (command.type === 'set_marks' || command.type === 'replace_text') &&
+      typeof command.from === 'number' &&
+      typeof command.to === 'number'
+    ) {
+      return {
+        nodeId: command.nodeId,
+        range: { from: command.from, to: command.to },
+      }
+    }
+  }
+  const nodeId = firstStructuredTargetInCommands(commands)
+  return nodeId ? { nodeId, range: null } : null
 }
 
 function firstStructuredTarget(command: StructuredCommand | undefined) {

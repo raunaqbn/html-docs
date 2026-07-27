@@ -118,9 +118,31 @@ export interface SetNodeType {
   attributes?: Record<string, unknown>
 }
 
+export const STRUCTURED_INLINE_MARK_TYPES = [
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'link',
+  'highlight',
+  'textStyle',
+] as const
+
+export type StructuredInlineMarkType =
+  (typeof STRUCTURED_INLINE_MARK_TYPES)[number]
+
 export interface StructuredMark {
-  type: string
-  attrs?: Record<string, unknown>
+  type: StructuredInlineMarkType
+  attrs?: {
+    href?: string
+    target?: '_blank' | null
+    color?: string
+    backgroundColor?: string
+    fontFamily?: string
+    fontSize?: string
+    lineHeight?: string
+  }
 }
 
 export interface SetMarks {
@@ -129,7 +151,7 @@ export interface SetMarks {
   from: number
   to: number
   add?: StructuredMark[]
-  remove?: string[]
+  remove?: StructuredInlineMarkType[]
 }
 
 export interface SetNodeAttributes {
