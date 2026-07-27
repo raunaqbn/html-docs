@@ -34,6 +34,7 @@ import {
   resolveStructuredProposal,
 } from '@/lib/actions/structured-transactions'
 import { getDocumentForChat } from '@/lib/ai/document-context'
+import { resolveAttachedSourcesForContext } from '@/lib/actions/sources'
 import { cn } from '@/lib/utils'
 import {
   DocsmithRealtimeSession,
@@ -55,6 +56,7 @@ import {
   DocsmithPaperclipMark,
   docsmithStatusLabel,
 } from './docsmith-character'
+import type { AttachedSource } from '@/components/chat/source-picker'
 
 type CursorPosition = {
   x: number
@@ -110,6 +112,7 @@ type VoiceModeProps = {
   editorEngine: 'regions' | 'structured'
   isAuthenticated: boolean
   canEdit: boolean
+  contextSources?: AttachedSource[]
   currentSelection?: {
     regionKey: string
     text: string
@@ -200,6 +203,7 @@ export function DocsmithVoiceMode({
   editorEngine,
   isAuthenticated,
   canEdit,
+  contextSources = [],
   currentSelection,
   activeRegionKey,
   shadowRoot,
@@ -235,6 +239,7 @@ export function DocsmithVoiceMode({
   const activeRegionRef = useRef(activeRegionKey)
   const shadowRootRef = useRef(shadowRoot)
   const getRegionContentRef = useRef(getRegionContent)
+  const voiceReadContextRef = useRef<string | null>(null)
 
   useEffect(() => {
     currentSelectionRef.current = currentSelection
@@ -329,12 +334,15 @@ export function DocsmithVoiceMode({
   )
 
   const getContext = useCallback(async () => {
-    const context = await getDocumentForChat(
-      documentId,
-      documentTitle,
-      editorEngine,
-      { maxChars: 900_000, maxBlockText: 20_000 },
-    )
+    const [context, attachedContext] = await Promise.all([
+      getDocumentForChat(
+        documentId,
+        documentTitle,
+        editorEngine,
+        { maxChars: 900_000, maxBlockText: 20_000 },
+      ),
+      resolveAttachedSourcesForContext(contextSources),
+    ])
     const selection = currentSelectionRef.current
     const focus = activeRegionRef.current
     const awareness = [
@@ -352,8 +360,14 @@ export function DocsmithVoiceMode({
       `Editing permission: ${canEdit ? 'allowed for explicit host requests' : 'read-only'}`,
       '═════════════════════════════',
     ].join('\n')
-    return `${context}${awareness}`
-  }, [canEdit, documentId, documentTitle, editorEngine])
+    return `${context}${attachedContext}${awareness}`
+  }, [
+    canEdit,
+    contextSources,
+    documentId,
+    documentTitle,
+    editorEngine,
+  ])
 
   const resolveCursorTarget = useCallback(
     (
@@ -610,11 +624,14 @@ export function DocsmithVoiceMode({
             false,
             'reading',
           )
-          const document = await getContext()
           const page =
             typeof args.page === 'number' && Number.isInteger(args.page)
               ? Math.min(100, Math.max(1, args.page))
               : 1
+          if (page === 1 || !voiceReadContextRef.current) {
+            voiceReadContextRef.current = await getContext()
+          }
+          const document = voiceReadContextRef.current
           const pageChars =
             typeof args.pageChars === 'number' &&
             Number.isInteger(args.pageChars)
@@ -1222,6 +1239,12 @@ export function DocsmithVoiceMode({
               <p className="text-[11px] text-muted-foreground">
                 Live collaborator · {canEdit ? 'can edit with permission' : 'read only'}
               </p>
+              {contextSources.length > 0 && (
+                <p className="text-[10px] font-medium text-blue-700 dark:text-blue-300">
+                  {contextSources.length} linked source
+                  {contextSources.length === 1 ? '' : 's'} in context
+                </p>
+              )}
             </div>
           </div>
           <button

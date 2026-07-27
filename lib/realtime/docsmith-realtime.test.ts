@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildDocsmithVoiceResponse,
   buildDocsmithInstructions,
   buildDocsmithTools,
+  classifyDocsmithVoiceIntent,
   DocsmithRealtimeSession,
+  mutationToolNamesForVoiceIntent,
   type DocsmithRealtimeDependencies,
   type DocsmithVoiceStatus,
 } from './docsmith-realtime'
@@ -87,6 +90,189 @@ test('structured voice mode exposes exact range marks and clean hierarchy guidan
   })
   assert.match(instructions, /node-relative character offsets/)
   assert.match(instructions, /consistent section-heading levels/)
+})
+
+test('classifies explicit voice edits without turning brainstorm questions into mutations', () => {
+  assert.deepEqual(
+    classifyDocsmithVoiceIntent(
+      'Replace the whole document with a beautiful itinerary and add a timeline visualization.',
+    ),
+    { kind: 'replace-document', addVisualAfter: true },
+  )
+  assert.equal(
+    classifyDocsmithVoiceIntent(
+      'Can you generate this into a beautiful HTML style format with SVGs?',
+    ).kind,
+    'visual',
+  )
+  assert.equal(
+    classifyDocsmithVoiceIntent('Put the itinerary into the document now.')
+      .kind,
+    'edit',
+  )
+  assert.equal(
+    classifyDocsmithVoiceIntent(
+      'Just brainstorm how we could make this page more visual without editing it.',
+    ).kind,
+    'conversation',
+  )
+  assert.equal(
+    classifyDocsmithVoiceIntent('What would you change about the hierarchy?')
+      .kind,
+    'conversation',
+  )
+})
+
+test('voice edit plans require a fresh read and then a mutating tool', () => {
+  const read = buildDocsmithVoiceResponse(
+    'replace-document',
+    'structured',
+    'read',
+  )
+  assert.deepEqual(
+    (read.response as Record<string, unknown>).tool_choice,
+    { type: 'function', name: 'read_document' },
+  )
+
+  const structuredReplace = buildDocsmithVoiceResponse(
+    'replace-document',
+    'structured',
+    'mutate',
+  )
+  const structuredResponse = structuredReplace.response as Record<
+    string,
+    unknown
+  >
+  assert.deepEqual(structuredResponse.tool_choice, {
+    type: 'function',
+    name: 'apply_structured_commands',
+  })
+  assert.match(
+    String(structuredResponse.instructions),
+    /exactly one replace_document command/,
+  )
+
+  const visual = buildDocsmithVoiceResponse(
+    'visual',
+    'regions',
+    'mutate',
+  )
+  assert.deepEqual(
+    (visual.response as Record<string, unknown>).tool_choice,
+    { type: 'function', name: 'insert_visual' },
+  )
+  assert.deepEqual(mutationToolNamesForVoiceIntent('edit', 'regions'), [
+    'apply_region_commands',
+    'replace_region',
+    'replace_region_with_blocks',
+    'insert_blocks',
+  ])
+
+  const report = buildDocsmithVoiceResponse(
+    'edit',
+    'regions',
+    'report',
+  )
+  assert.equal(
+    (report.response as Record<string, unknown>).tool_choice,
+    'none',
+  )
+})
+
+test('an explicit voice edit reads first, forces mutation, and only then reports success', async () => {
+  const sent: Array<Record<string, unknown>> = []
+  const executed: Array<{ name: string; argumentsValue: unknown }> = []
+  const dependencies: DocsmithRealtimeDependencies = {
+    documentId: 'document-test',
+    documentTitle: 'Realtime edit test',
+    editorEngine: 'regions',
+    canEdit: true,
+    getDocumentContext: async () => '',
+    executeTool: async (name, argumentsValue) => {
+      executed.push({ name, argumentsValue })
+      return name === 'read_document'
+        ? { ok: true, hasMore: false, nextPage: null, document: 'Draft' }
+        : { ok: true }
+    },
+    onStatus: () => {},
+    onTranscript: () => {},
+    onAssistantCaption: () => {},
+    onAudioLevel: () => {},
+    onToolActivity: () => {},
+    onError: () => {},
+  }
+  const session = new DocsmithRealtimeSession(dependencies)
+  const internals = session as unknown as {
+    dataChannel: {
+      readyState: string
+      send: (payload: string) => void
+    }
+    connectedCanEdit: boolean
+    handleServerEvent: (event: unknown) => void
+  }
+  internals.dataChannel = {
+    readyState: 'open',
+    send: (payload) => sent.push(JSON.parse(payload)),
+  }
+  internals.connectedCanEdit = true
+
+  internals.handleServerEvent({
+    type: 'conversation.item.input_audio_transcription.completed',
+    item_id: 'user-1',
+    transcript: 'Format the draft into a clean hierarchy now.',
+  })
+  assert.deepEqual(
+    (
+      sent.at(-1)?.response as Record<string, unknown>
+    ).tool_choice,
+    { type: 'function', name: 'read_document' },
+  )
+
+  internals.handleServerEvent({
+    type: 'response.done',
+    response: {
+      output: [
+        {
+          type: 'function_call',
+          name: 'read_document',
+          call_id: 'read-1',
+          arguments: '{"page":99}',
+        },
+      ],
+    },
+  })
+  await wait(10)
+  assert.deepEqual(executed[0], {
+    name: 'read_document',
+    argumentsValue: { page: 1, pageChars: 50_000 },
+  })
+  assert.deepEqual(
+    (
+      sent.at(-1)?.response as Record<string, unknown>
+    ).tool_choice,
+    { type: 'function', name: 'apply_region_commands' },
+  )
+
+  internals.handleServerEvent({
+    type: 'response.done',
+    response: {
+      output: [
+        {
+          type: 'function_call',
+          name: 'apply_region_commands',
+          call_id: 'edit-1',
+          arguments:
+            '{"commands":[{"type":"set_block_type","regionKey":"r1","blockType":"h2"}],"explanation":"Clean hierarchy"}',
+        },
+      ],
+    },
+  })
+  await wait(10)
+  assert.equal(executed[1]?.name, 'apply_region_commands')
+  assert.equal(
+    (sent.at(-1)?.response as Record<string, unknown>).tool_choice,
+    'none',
+  )
 })
 
 test('keeps lip sync active until the WebRTC output buffer is drained', async () => {

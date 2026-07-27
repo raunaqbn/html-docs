@@ -111,7 +111,11 @@ export async function POST(request: Request) {
               turn_detection: {
                 type: 'semantic_vad',
                 eagerness: 'medium',
-                create_response: true,
+                // The browser waits for the completed transcript, then
+                // chooses whether this is conversation or an authorized
+                // document mutation and creates the response with the
+                // appropriate enforced tool policy.
+                create_response: false,
                 interrupt_response: true,
               },
             },

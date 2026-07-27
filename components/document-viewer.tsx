@@ -27,6 +27,7 @@ import { Avatars, CollaboratorsList } from '@/components/collaboration/presence'
 import { Cursors, useCursorTracking } from '@/components/collaboration/cursors'
 import { CommentPanel } from '@/components/comments/comment-panel'
 import { ChatPanel } from '@/components/chat/chat-panel'
+import type { AttachedSource } from '@/components/chat/source-picker'
 import { DocsmithVoiceMode } from '@/components/docsmith/docsmith-voice-mode'
 import { DocsmithPaperclipMark } from '@/components/docsmith/docsmith-character'
 import { SidePanelResizer } from '@/components/side-panel-resizer'
@@ -743,6 +744,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [voiceModeOpen, setVoiceModeOpen] = useState(false)
   const [voiceStartRequest, setVoiceStartRequest] = useState(0)
+  const [docsmithContextSources, setDocsmithContextSources] = useState<
+    AttachedSource[]
+  >([])
   const isMobile = useIsMobile()
 
   const openDocsmithVoice = (startImmediately = false) => {
@@ -6307,6 +6311,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           editorEngine={isStructured ? 'structured' : 'regions'}
           isAuthenticated={Boolean(user)}
           canEdit={Boolean(user) && !readOnly}
+          contextSources={docsmithContextSources}
           currentSelection={currentSelection}
           activeRegionKey={activeRegion}
           shadowRoot={shadowRoot}
@@ -6413,6 +6418,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               }}
               onStartVoice={() => openDocsmithVoice(true)}
               voiceOpen={voiceModeOpen}
+              onContextSourcesChange={setDocsmithContextSources}
             />
             </PanelErrorBoundary>
           </aside>

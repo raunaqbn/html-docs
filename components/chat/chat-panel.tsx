@@ -182,6 +182,9 @@ interface ChatPanelProps {
   /** Opens Docsmith's Realtime voice mode and begins a voice session. */
   onStartVoice: () => void
   voiceOpen?: boolean
+  /** Keeps the latest explicitly attached context available when the host
+   * switches from typed Docsmith chat into Realtime voice mode. */
+  onContextSourcesChange?: (sources: AttachedSource[]) => void
   onStructuredProposalAccept?: (proposal: {
     commands: StructuredCommand[]
     targetChecks: StructuredTargetCheck[]
@@ -208,6 +211,7 @@ export function ChatPanel({
   activeRegionKey,
   onStartVoice,
   voiceOpen = false,
+  onContextSourcesChange,
   onStructuredProposalAccept,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
@@ -290,15 +294,21 @@ export function ChatPanel({
           return s.heading === source.heading
         return false
       })
-      return isDupe ? prev : [...prev, source]
+      const next = isDupe ? prev : [...prev, source]
+      if (next.length) onContextSourcesChange?.(next)
+      return next
     })
     // Remove the trailing `@` the user typed to trigger the picker
     setInput((prev) => prev.replace(/@$/, ''))
-  }, [])
+  }, [onContextSourcesChange])
 
   const handleRemoveSource = useCallback((index: number) => {
-    setAttachedSources((prev) => prev.filter((_, i) => i !== index))
-  }, [])
+    setAttachedSources((prev) => {
+      const next = prev.filter((_, i) => i !== index)
+      onContextSourcesChange?.(next)
+      return next
+    })
+  }, [onContextSourcesChange])
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -443,6 +453,7 @@ export function ChatPanel({
     const selectionForSend = activeSelection
     // Snapshot and clear sources at send time
     const sourcesForSend = attachedSources.length > 0 ? [...attachedSources] : undefined
+    if (sourcesForSend) onContextSourcesChange?.(sourcesForSend)
     setInput('')
     setAttachedSources([])
 
@@ -510,6 +521,7 @@ export function ChatPanel({
     input,
     isStreaming,
     messages.length,
+    onContextSourcesChange,
     pendingFiles,
     pendingImages,
     selectedModel,

@@ -21,6 +21,19 @@ export type DocsmithTranscriptEntry = {
 
 export type DocsmithEditorEngine = 'regions' | 'structured'
 
+export type DocsmithVoiceIntentKind =
+  | 'conversation'
+  | 'edit'
+  | 'format'
+  | 'visual'
+  | 'comment'
+  | 'replace-document'
+
+export type DocsmithVoiceIntent = {
+  kind: DocsmithVoiceIntentKind
+  addVisualAfter: boolean
+}
+
 type JsonSchema = Record<string, unknown>
 
 export type DocsmithToolDefinition = {
@@ -86,6 +99,13 @@ const REALTIME_CALLS_URL = 'https://api.openai.com/v1/realtime/calls'
 const SESSION_ROLLOVER_MS = 54 * 60 * 1_000
 const INITIAL_CONTEXT_LIMIT = 56_000
 const PLAYBACK_RELEASE_MS = 120
+const READ_PAGE_CHARS = 50_000
+
+const NON_MUTATING_TOOL_NAMES = new Set([
+  'read_document',
+  'get_editor_focus',
+  'focus_region',
+])
 
 const EMPTY_OBJECT_SCHEMA: JsonSchema = {
   type: 'object',
@@ -903,6 +923,177 @@ ${editingInstructions}
 }
 
 /**
+ * Realtime voice needs a deterministic edit gate. Prompt instructions alone
+ * cannot guarantee a tool call when tool_choice is "auto", so explicit host
+ * edit requests are classified before a response is created.
+ */
+export function classifyDocsmithVoiceIntent(
+  transcript: string,
+): DocsmithVoiceIntent {
+  const text = transcript.trim().toLowerCase()
+  const noEdit =
+    /\b(?:do not|don't|dont|without)\s+(?:change|edit|modify|apply|insert|add|replace|rewrite|update)\b/.test(
+      text,
+    ) ||
+    /\b(?:just|only)\s+(?:brainstorm|discuss|review|critique|suggest|tell me|explain)\b/.test(
+      text,
+    ) ||
+    /\b(?:what|how)\s+(?:would|could|should)\s+(?:you|we)\b/.test(text)
+  if (!text || noEdit) {
+    return { kind: 'conversation', addVisualAfter: false }
+  }
+
+  const visual =
+    /\b(?:visual(?:ization)?s?|diagram(?:s)?|timeline|flow(?:chart)?|matrix|comparison|chart|metric(?:s)?|svg(?:s)?|html elements?|rich elements?|infographic)\b/.test(
+      text,
+    )
+  const wholeTarget =
+    /\b(?:whole|entire|full)\s+(?:page|document|doc|draft)\b/.test(text) ||
+    /\ball\s+(?:of\s+)?(?:the|this|my)\s+(?:page|document|doc|draft)\b/.test(
+      text,
+    )
+  const transformativeAction =
+    /\b(?:replace|transform|rebuild|redesign|recreate|rewrite|redo|reformat|restyle|beautify|overhaul)\b/.test(
+      text,
+    )
+  if (wholeTarget && transformativeAction) {
+    return { kind: 'replace-document', addVisualAfter: visual }
+  }
+
+  const action =
+    /\b(?:add|apply|build|change|clean up|convert|create|delete|draft|edit|expand|fix|format|generate|highlight|indent|insert|italicize|make|move|polish|put|remove|rename|reorganize|replace|revise|rewrite|shorten|style|transform|turn|underline|update|write)\b/.test(
+      text,
+    )
+  if (!action) {
+    return { kind: 'conversation', addVisualAfter: false }
+  }
+  if (
+    /\b(?:add|attach|insert|leave|post|write)\b[\s\S]{0,60}\b(?:comment|review note|feedback note)\b/.test(
+      text,
+    )
+  ) {
+    return { kind: 'comment', addVisualAfter: false }
+  }
+  if (visual) {
+    return { kind: 'visual', addVisualAfter: false }
+  }
+  if (
+    /\b(?:format|style|bold|italicize|underline|highlight|align|indent|polish|beautify|clean up|make\s+(?:it|this|the\s+(?:page|document|doc))\s+(?:neat|clean|beautiful|polished))\b/.test(
+      text,
+    )
+  ) {
+    return { kind: 'format', addVisualAfter: false }
+  }
+  return { kind: 'edit', addVisualAfter: false }
+}
+
+export function mutationToolNamesForVoiceIntent(
+  intent: DocsmithVoiceIntentKind,
+  editorEngine: DocsmithEditorEngine,
+): string[] {
+  switch (intent) {
+    case 'replace-document':
+      return [
+        editorEngine === 'structured'
+          ? 'apply_structured_commands'
+          : 'replace_document_with_blocks',
+      ]
+    case 'visual':
+      return ['insert_visual']
+    case 'comment':
+      return ['add_comment']
+    case 'format':
+      return [
+        editorEngine === 'structured'
+          ? 'apply_structured_commands'
+          : 'apply_region_commands',
+      ]
+    case 'edit':
+      return editorEngine === 'structured'
+        ? ['apply_structured_commands']
+        : [
+            'apply_region_commands',
+            'replace_region',
+            'replace_region_with_blocks',
+            'insert_blocks',
+          ]
+    default:
+      return []
+  }
+}
+
+export function buildDocsmithVoiceResponse(
+  intent: DocsmithVoiceIntentKind,
+  editorEngine: DocsmithEditorEngine,
+  phase: 'conversation' | 'read' | 'mutate' | 'report',
+): Record<string, unknown> {
+  if (phase === 'conversation') {
+    return {
+      type: 'response.create',
+      response: { tool_choice: 'auto', output_modalities: ['audio'] },
+    }
+  }
+  if (phase === 'read') {
+    return {
+      type: 'response.create',
+      response: {
+        tool_choice: { type: 'function', name: 'read_document' },
+        output_modalities: ['audio'],
+        instructions:
+          'Call read_document now. Do not speak yet. Read the requested page so the edit uses the latest live document.',
+      },
+    }
+  }
+  if (phase === 'report') {
+    return {
+      type: 'response.create',
+      response: {
+        tool_choice: 'none',
+        output_modalities: ['audio'],
+        instructions:
+          'Report the actual tool result briefly. Say the edit is complete only when the function output says ok is true. If it failed, say so plainly. Do not promise another edit and do not claim unsupported changes.',
+      },
+    }
+  }
+
+  const names = mutationToolNamesForVoiceIntent(intent, editorEngine)
+  const tools = buildDocsmithTools(editorEngine, true).filter((tool) =>
+    names.includes(tool.name),
+  )
+  const exactTool = names.length === 1 ? names[0] : null
+  const wholeDocumentInstruction =
+    intent === 'replace-document'
+      ? editorEngine === 'structured'
+        ? 'Use one apply_structured_commands call containing exactly one replace_document command. Rebuild the complete semantic document requested by the host and preserve facts they did not ask to remove.'
+        : 'Use replace_document_with_blocks once with the complete replacement. Build a clean semantic hierarchy with independently editable blocks and preserve facts the host did not ask to remove.'
+      : ''
+  return {
+    type: 'response.create',
+    response: {
+      tools,
+      tool_choice: exactTool
+        ? { type: 'function', name: exactTool }
+        : 'required',
+      output_modalities: ['audio'],
+      instructions: [
+        'Perform the host-authorized document change now. Do not speak before calling a mutation tool.',
+        wholeDocumentInstruction,
+        'Use exact IDs and current content from the completed read_document calls. Never substitute a read-only tool for the requested edit.',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    },
+  }
+}
+
+type PendingVoiceEditTurn = {
+  intent: DocsmithVoiceIntent
+  phase: 'read' | 'mutate'
+  nextPage: number
+  noCallRetries: number
+}
+
+/**
  * Low-level Realtime WebRTC client. Keeping this small protocol layer local
  * avoids a repo-wide Zod major-version migration while still following the
  * same browser/client-secret architecture as the Rubber Duck extension.
@@ -927,6 +1118,7 @@ export class DocsmithRealtimeSession {
   private muted = false
   private connectedCanEdit = false
   private currentStatus: DocsmithVoiceStatus = 'idle'
+  private pendingEditTurn: PendingVoiceEditTurn | null = null
 
   constructor(private readonly deps: DocsmithRealtimeDependencies) {}
 
@@ -963,6 +1155,7 @@ export class DocsmithRealtimeSession {
     this.playbackReleaseTimer = null
     this.activeOutputAudio.clear()
     this.statusAfterPlayback = null
+    this.pendingEditTurn = null
     this.closeConnection()
     this.microphone?.getTracks().forEach((track) => track.stop())
     this.microphone = null
@@ -1022,8 +1215,7 @@ export class DocsmithRealtimeSession {
         content: [{ type: 'input_text', text: value }],
       },
     })
-    this.sendEvent({ type: 'response.create' })
-    this.setStatus('thinking')
+    this.beginUserTurn(value)
   }
 
   private async connect(
@@ -1120,7 +1312,7 @@ export class DocsmithRealtimeSession {
             turn_detection: {
               type: 'semantic_vad',
               eagerness: 'medium',
-              create_response: true,
+              create_response: false,
               interrupt_response: true,
             },
           },
@@ -1242,6 +1434,8 @@ export class DocsmithRealtimeSession {
         this.setStatus(this.muted ? 'muted' : 'listening')
         break
       case 'input_audio_buffer.speech_stopped':
+        this.setStatus('thinking')
+        break
       case 'response.created':
         this.setStatus('thinking')
         break
@@ -1326,6 +1520,7 @@ export class DocsmithRealtimeSession {
       text,
       createdAt: new Date().toISOString(),
     })
+    this.beginUserTurn(text)
   }
 
   private async handleResponseDone(event: RealtimeServerEvent) {
@@ -1338,16 +1533,47 @@ export class DocsmithRealtimeSession {
         typeof item.arguments === 'string',
     )
     if (!calls.length) {
+      if (this.pendingEditTurn) {
+        if (this.pendingEditTurn.noCallRetries < 1) {
+          this.pendingEditTurn.noCallRetries += 1
+          this.sendPendingEditResponse()
+          return
+        }
+        this.pendingEditTurn = null
+        this.sendEvent(
+          buildDocsmithVoiceResponse(
+            'conversation',
+            this.deps.editorEngine,
+            'report',
+          ),
+        )
+        this.setStatus('thinking')
+        return
+      }
       this.setStatus(this.muted ? 'muted' : 'listening')
       return
     }
 
     this.setStatus('working')
+    let readSucceeded = false
+    let readHasMore = false
+    let readNextPage: number | null = null
+    let mutationAttempted = false
+    let mutationSucceeded = false
     for (const call of calls) {
       let parsedArguments: unknown = {}
       let outputValue: unknown
       try {
         parsedArguments = call.arguments ? JSON.parse(call.arguments) : {}
+        if (
+          call.name === 'read_document' &&
+          this.pendingEditTurn?.phase === 'read'
+        ) {
+          parsedArguments = {
+            page: this.pendingEditTurn.nextPage,
+            pageChars: READ_PAGE_CHARS,
+          }
+        }
         this.deps.onToolActivity(call.name, 'started', parsedArguments)
         outputValue = await this.deps.executeTool(call.name, parsedArguments)
         this.deps.onToolActivity(call.name, 'completed', parsedArguments)
@@ -1355,6 +1581,18 @@ export class DocsmithRealtimeSession {
         const normalized = asError(error)
         outputValue = { ok: false, error: normalized.message }
         this.deps.onToolActivity(call.name, 'failed', parsedArguments)
+      }
+      const outputRecord = toRecord(outputValue)
+      if (call.name === 'read_document') {
+        readSucceeded = outputRecord.ok === true
+        readHasMore = outputRecord.hasMore === true
+        readNextPage =
+          typeof outputRecord.nextPage === 'number'
+            ? outputRecord.nextPage
+            : null
+      } else if (!NON_MUTATING_TOOL_NAMES.has(call.name)) {
+        mutationAttempted = true
+        if (outputRecord.ok === true) mutationSucceeded = true
       }
       this.sendEvent({
         type: 'conversation.item.create',
@@ -1365,8 +1603,107 @@ export class DocsmithRealtimeSession {
         },
       })
     }
-    this.sendEvent({ type: 'response.create' })
+
+    if (this.pendingEditTurn?.phase === 'read') {
+      if (!readSucceeded) {
+        this.pendingEditTurn = null
+        this.sendEvent(
+          buildDocsmithVoiceResponse(
+            'conversation',
+            this.deps.editorEngine,
+            'report',
+          ),
+        )
+        this.setStatus('thinking')
+        return
+      }
+      if (readHasMore && readNextPage) {
+        this.pendingEditTurn.nextPage = readNextPage
+        this.pendingEditTurn.noCallRetries = 0
+        this.sendPendingEditResponse()
+      } else {
+        this.pendingEditTurn.phase = 'mutate'
+        this.pendingEditTurn.noCallRetries = 0
+        this.sendPendingEditResponse()
+      }
+      this.setStatus('thinking')
+      return
+    }
+
+    if (this.pendingEditTurn?.phase === 'mutate') {
+      if (
+        mutationAttempted &&
+        mutationSucceeded &&
+        this.pendingEditTurn.intent.addVisualAfter &&
+        this.pendingEditTurn.intent.kind === 'replace-document'
+      ) {
+        this.pendingEditTurn = {
+          intent: { kind: 'visual', addVisualAfter: false },
+          phase: 'read',
+          nextPage: 1,
+          noCallRetries: 0,
+        }
+        this.sendPendingEditResponse()
+        this.setStatus('thinking')
+        return
+      }
+      this.pendingEditTurn = null
+      this.sendEvent(
+        buildDocsmithVoiceResponse(
+          'conversation',
+          this.deps.editorEngine,
+          'report',
+        ),
+      )
+      this.setStatus('thinking')
+      return
+    }
+
+    this.sendEvent(
+      buildDocsmithVoiceResponse(
+        'conversation',
+        this.deps.editorEngine,
+        'conversation',
+      ),
+    )
     this.setStatus('thinking')
+  }
+
+  private beginUserTurn(text: string) {
+    const intent = classifyDocsmithVoiceIntent(text)
+    if (!this.connectedCanEdit || intent.kind === 'conversation') {
+      this.pendingEditTurn = null
+      this.sendEvent(
+        buildDocsmithVoiceResponse(
+          'conversation',
+          this.deps.editorEngine,
+          'conversation',
+        ),
+      )
+      this.setStatus('thinking')
+      return
+    }
+
+    this.pendingEditTurn = {
+      intent,
+      phase: 'read',
+      nextPage: 1,
+      noCallRetries: 0,
+    }
+    this.sendPendingEditResponse()
+    this.setStatus('thinking')
+  }
+
+  private sendPendingEditResponse() {
+    const pending = this.pendingEditTurn
+    if (!pending) return
+    this.sendEvent(
+      buildDocsmithVoiceResponse(
+        pending.intent.kind,
+        this.deps.editorEngine,
+        pending.phase,
+      ),
+    )
   }
 
   private appendTranscript(entry: DocsmithTranscriptEntry) {
@@ -1528,6 +1865,12 @@ function stringifyToolOutput(value: unknown) {
   return json.length > 100_000
     ? `${json.slice(0, 100_000)}…[tool output truncated]`
     : json
+}
+
+function toRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
 }
 
 function asError(error: unknown) {
