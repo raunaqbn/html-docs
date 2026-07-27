@@ -1,0 +1,126 @@
+{
+  "snapshot": {
+    "title": "HTML Docs marketing audit",
+    "retrieved_at": "2026-07-27T04:21:42Z",
+    "local_date": "2026-07-26",
+    "repository_commit": "9bf78fd3dedd2abf4c2f3a1870618a80dcb2f3ce",
+    "privacy": "Aggregate metrics only. No credentials, customer emails, user IDs, raw private documents, or private source contents are included."
+  },
+  "evidence": [
+    {
+      "id": "S1",
+      "type": "repository",
+      "locator": "components/landing-page.tsx",
+      "sha256": "d0d95193cd843ca9e90761dab3928432ed0cc8c129d97e66989460d02d1500a4",
+      "supports": ["homepage positioning", "conversion surfaces", "live collaboration demo"]
+    },
+    {
+      "id": "S2",
+      "type": "repository",
+      "locator": "components/pricing/pricing-content.tsx",
+      "sha256": "19a932db6154597638b812f27261868019a2f485ce3c29bb053fb5645ffe5b70",
+      "supports": ["pricing positioning", "plan CTAs", "FAQ"]
+    },
+    {
+      "id": "S3",
+      "type": "repository",
+      "locator": "app/sitemap.ts",
+      "sha256": "22d42de9ddac73e5110670ea06641499bfe1fdab52ed6688052175fbf6f9d88e",
+      "supports": ["sitemap inclusion logic", "published document visibility behavior"]
+    },
+    {
+      "id": "S4",
+      "type": "repository",
+      "locator": "components/page-view-tracker.tsx",
+      "sha256": "5957adfcc0b5a8626796d5f3bc1e14241bf7cfc81587ab2b860a1a59733bfdd9",
+      "supports": ["current tracking coverage", "page-view-only custom event capture"]
+    },
+    {
+      "id": "S5",
+      "type": "live_site",
+      "uri": "https://www.html-docs.com/",
+      "title": "HTML Docs - Edit AI-Generated HTML Like Google Docs",
+      "supports": ["public homepage copy", "hero CTA hierarchy", "trend quotes", "mobile layout"]
+    },
+    {
+      "id": "S6",
+      "type": "live_site",
+      "uri": "https://www.html-docs.com/pricing",
+      "title": "Pricing — HTML Docs",
+      "supports": ["public pricing", "plan packaging", "checkout path"]
+    },
+    {
+      "id": "S7",
+      "type": "live_site",
+      "uri": "https://www.html-docs.com/sitemap.xml",
+      "supports": ["525 sitemap URLs", "6 top-level URLs", "519 /site URLs", "at least 53 QA/test/audit-like slugs"]
+    },
+    {
+      "id": "S8",
+      "type": "aggregate_database",
+      "retrieved_at": "2026-07-27T04:21:42Z",
+      "supports": ["131 users", "1065 documents", "341 anonymous published documents", "7530 page views in 30 days", "27 unique visitor IDs in 30 days", "one active Starter subscription"]
+    },
+    {
+      "id": "S9",
+      "type": "npm_api",
+      "uri": "https://api.npmjs.org/downloads/point/last-month/%40html-docs%2Fcli",
+      "supports": ["929 last-month downloads"]
+    },
+    {
+      "id": "S10",
+      "type": "npm_api",
+      "uri": "https://api.npmjs.org/downloads/point/last-week/%40html-docs%2Fcli",
+      "supports": ["841 last-week downloads"]
+    },
+    {
+      "id": "S11",
+      "type": "github_api",
+      "uri": "https://api.github.com/repos/raunaqbn/html-docs-skill",
+      "supports": ["public skill repository metadata", "zero stars at audit time"]
+    },
+    {
+      "id": "S12",
+      "type": "competitor",
+      "uri": "https://sharehtml.com/",
+      "supports": ["direct competitor positioning around Google Docs-style HTML review"]
+    },
+    {
+      "id": "S13",
+      "type": "competitor",
+      "uri": "https://artifactshare.com/",
+      "supports": ["direct competitor positioning around organization sharing, CLI, MCP, and comments"]
+    },
+    {
+      "id": "S14",
+      "type": "competitor",
+      "uri": "https://binhtml.com/",
+      "supports": ["direct competitor positioning", "content-led SEO footprint"]
+    },
+    {
+      "id": "S15",
+      "type": "competitor",
+      "uri": "https://handoff.host/",
+      "supports": ["durable/versioned link positioning", "market problem language"]
+    },
+    {
+      "id": "S16",
+      "type": "framework",
+      "uri": "https://github.com/alirezarezvani/claude-skills/tree/main/marketing-skill",
+      "supports": ["marketing audit framework", "positioning", "analytics", "SEO", "CRO", "content strategy"]
+    },
+    {
+      "id": "S17",
+      "type": "automated_audit",
+      "tool": "marketing-skill seo_checker.py and seo_health_scorer.py",
+      "supports": ["page-level SEO scores", "47.2/100 cross-category SaaS SEO health score"]
+    },
+    {
+      "id": "S18",
+      "type": "automated_audit",
+      "tool": "marketing-skill conversion_audit.py",
+      "supports": ["mechanical CRO scores of 53 homepage, 53 pricing, 69 agents, 38 showcase"],
+      "qualification": "Mechanical scores miss some semantic proof and must be interpreted with the manual CRO pass."
+    }
+  ]
+}

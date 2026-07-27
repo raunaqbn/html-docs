@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTML Docs Marketing Audit — Automation-First Plan 2026</title>
+  <meta name="description" content="An automation-first marketing audit for HTML Docs: a focused positioning wedge, measurable growth loop, 60-day roadmap, and five lightweight approval gates.">
+  <style>
+    :root {
+      --ink: #202119;
+      --muted: #626357;
+      --paper: #f4f3e9;
+      --paper-2: #ebe9d9;
+      --card: #fbfaf2;
+      --signal: #d8d62f;
+      --signal-soft: #eeed9f;
+      --signal-pale: #f5f4c9;
+      --line: #cfcebd;
+      --risk: #a53d2b;
+      --risk-soft: #f4ddd6;
+      --ok: #2e5f43;
+      --ok-soft: #dce9df;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(32,33,25,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(32,33,25,.035) 1px, transparent 1px),
+        radial-gradient(circle at 82% 7%, rgba(216,214,47,.22), transparent 27rem),
+        var(--paper);
+      background-size: 32px 32px, 32px 32px, auto, auto;
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.62;
+    }
+
+    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    code, .mono { font-family: var(--mono); }
+    mark {
+      color: inherit;
+      background: var(--signal);
+      padding: .02em .12em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; }
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--ink);
+      font-family: var(--mono);
+      font-size: .76rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 760;
+    }
+    .brand::before {
+      content: "$";
+      display: grid;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      color: var(--signal);
+      background: var(--ink);
+      border-radius: 4px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+    .status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--signal);
+      box-shadow: 0 0 0 4px rgba(216,214,47,.24);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(290px, .65fr);
+      gap: clamp(36px, 7vw, 92px);
+      align-items: end;
+      padding: clamp(70px, 10vw, 132px) 0 72px;
+    }
+    .eyebrow, .section-kicker {
+      margin: 0 0 14px;
+      font: 750 .72rem/1 var(--mono);
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 {
+      font-family: var(--serif);
+      font-weight: 620;
+      letter-spacing: -.025em;
+      text-wrap: balance;
+    }
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(3.25rem, 8vw, 7.4rem);
+      line-height: .92;
+    }
+    .lede {
+      max-width: 760px;
+      margin: 28px 0 0;
+      color: #424338;
+      font-size: clamp(1.05rem, 1.6vw, 1.28rem);
+      line-height: 1.55;
+    }
+    .hero-note {
+      position: relative;
+      padding: 28px 26px 26px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 5px;
+      box-shadow: 12px 12px 0 var(--signal);
+    }
+    .hero-note::before {
+      content: "RECOMMENDED WEDGE";
+      display: block;
+      margin-bottom: 20px;
+      color: var(--signal);
+      font: 700 .68rem/1 var(--mono);
+      letter-spacing: .14em;
+    }
+    .hero-note strong {
+      display: block;
+      font: 600 clamp(1.55rem, 3vw, 2.2rem)/1.1 var(--serif);
+    }
+    .hero-note p { margin: 18px 0 0; color: #d6d5c9; }
+
+    .signal-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      background: rgba(251,250,242,.6);
+    }
+    .signal-item {
+      min-height: 138px;
+      padding: 22px 24px;
+      border-right: 1px solid var(--line);
+    }
+    .signal-item:last-child { border-right: 0; }
+    .signal-value {
+      display: block;
+      margin-top: 8px;
+      font: 640 clamp(2rem, 4vw, 3.4rem)/1 var(--serif);
+      letter-spacing: -.04em;
+    }
+    .signal-label {
+      color: var(--muted);
+      font: 680 .69rem/1.35 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .signal-detail { margin-top: 9px; color: var(--muted); font-size: .82rem; }
+
+    section { padding: clamp(72px, 10vw, 118px) 0; border-bottom: 1px solid var(--line); }
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+      gap: 34px;
+      margin-bottom: 46px;
+      align-items: start;
+    }
+    h2 { margin: 0; font-size: clamp(2.35rem, 5vw, 4.5rem); line-height: .98; }
+    .section-summary {
+      max-width: 660px;
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 1.06rem;
+    }
+
+    .loop {
+      padding: 22px;
+      border: 1px solid var(--ink);
+      background: var(--card);
+    }
+    .loop svg { display: block; width: 100%; height: auto; }
+    .loop-caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .88rem;
+    }
+    .loop-caption strong { color: var(--ink); }
+
+    .findings {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 36px;
+    }
+    .finding-list { border-top: 1px solid var(--ink); }
+    .finding {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 22px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .tag {
+      align-self: start;
+      justify-self: start;
+      display: inline-flex;
+      padding: 5px 8px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      font: 720 .62rem/1 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .tag.verified { color: var(--ok); background: var(--ok-soft); }
+    .tag.directional { color: #6e6413; background: var(--signal-pale); }
+    .tag.risk { color: var(--risk); background: var(--risk-soft); }
+    .finding h3 { margin: 0; font-size: 1.36rem; line-height: 1.15; }
+    .finding p { margin: 9px 0 0; color: var(--muted); font-size: .94rem; }
+
+    .scoreboard {
+      align-self: start;
+      position: sticky;
+      top: 20px;
+      padding: 28px;
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .scoreboard .section-kicker { color: var(--signal); }
+    .big-score {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 18px 0 10px;
+    }
+    .big-score strong { font: 620 5.4rem/.86 var(--serif); letter-spacing: -.06em; }
+    .big-score span { color: #b9baad; font-family: var(--mono); font-size: .9rem; }
+    .scoreboard > p { color: #c9c8bb; }
+    .bar-set { margin-top: 26px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 115px 1fr 34px;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+      font: .72rem/1 var(--mono);
+    }
+    .bar-track { height: 8px; background: #44453d; }
+    .bar-fill { height: 100%; background: var(--signal); }
+
+    .funnel-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--ink);
+      background: var(--card);
+    }
+    .funnel-step { position: relative; min-height: 188px; padding: 24px; border-right: 1px solid var(--line); }
+    .funnel-step:last-child { border-right: 0; }
+    .funnel-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      z-index: 2;
+      right: -13px;
+      top: 78px;
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      background: var(--signal);
+      border: 1px solid var(--ink);
+      border-radius: 50%;
+      font: 800 .85rem/1 var(--mono);
+    }
+    .funnel-num { font: 620 3.5rem/.95 var(--serif); letter-spacing: -.05em; }
+    .funnel-step h3 { margin: 12px 0 7px; font: 720 .72rem/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .funnel-step p { margin: 0; color: var(--muted); font-size: .86rem; }
+    .caveat {
+      margin-top: 18px;
+      padding: 16px 18px;
+      background: var(--signal-pale);
+      border: 1px solid #b8b62a;
+      font-size: .88rem;
+    }
+
+    .roadmap {
+      border-top: 1px solid var(--ink);
+    }
+    .phase {
+      display: grid;
+      grid-template-columns: 150px minmax(0, .88fr) minmax(0, 1.12fr);
+      gap: 28px;
+      padding: 34px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .phase-time {
+      font: 720 .7rem/1.4 var(--mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .phase-time span {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 8px;
+      background: var(--signal);
+      color: var(--ink);
+    }
+    .phase h3 { margin: 0; font-size: 1.8rem; line-height: 1.1; }
+    .phase p { margin: 10px 0 0; color: var(--muted); }
+    .phase ul { margin: 0; padding-left: 1.1rem; }
+    .phase li { margin: 7px 0; }
+
+    .automation {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr);
+      gap: 34px;
+      align-items: start;
+    }
+    .system-map {
+      padding: 26px;
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .system-row {
+      display: grid;
+      grid-template-columns: 1fr 44px 1fr;
+      align-items: stretch;
+      margin: 10px 0;
+    }
+    .system-box {
+      min-height: 96px;
+      padding: 18px;
+      border: 1px solid #5b5c52;
+      background: #292a23;
+    }
+    .system-box strong { display: block; color: var(--signal); font-family: var(--mono); font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; }
+    .system-box span { display: block; margin-top: 8px; color: #d5d4c7; font-size: .88rem; }
+    .arrow { display: grid; place-items: center; color: var(--signal); font: 800 1.3rem/1 var(--mono); }
+    .approval-card {
+      border: 1px solid var(--ink);
+      background: var(--card);
+    }
+    .approval-card header { padding: 20px; background: var(--signal); border-bottom: 1px solid var(--ink); }
+    .approval-card h3 { margin: 0; font-size: 1.55rem; }
+    .approval-card ol { margin: 0; padding: 8px 24px 20px 46px; }
+    .approval-card li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .approval-card li:last-child { border-bottom: 0; }
+    .approval-card p { margin: 0; padding: 0 20px 20px; color: var(--muted); font-size: .88rem; }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+    }
+    .content-cell { min-height: 230px; padding: 26px; background: var(--card); }
+    .content-cell .mono { color: var(--muted); font-size: .68rem; letter-spacing: .08em; }
+    .content-cell h3 { margin: 14px 0 10px; font-size: 1.55rem; }
+    .content-cell p { color: var(--muted); }
+    .content-cell ul { margin: 15px 0 0; padding-left: 1.1rem; font-size: .9rem; }
+
+    .copy-shift {
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      border: 1px solid var(--ink);
+    }
+    .copy-before, .copy-after { padding: clamp(26px, 4vw, 48px); }
+    .copy-before { background: var(--paper-2); border-right: 1px solid var(--ink); }
+    .copy-after { background: var(--signal); }
+    .copy-shift h3 { margin: 0 0 20px; font: 720 .7rem/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    .quote-large { margin: 0; font: 620 clamp(1.6rem, 3.7vw, 3.2rem)/1.06 var(--serif); letter-spacing: -.035em; }
+    .copy-shift p:not(.quote-large) { margin: 20px 0 0; color: #494a40; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .cta {
+      display: inline-block;
+      padding: 10px 14px;
+      border: 1px solid var(--ink);
+      font: 720 .74rem/1 var(--mono);
+      text-decoration: none;
+    }
+    .cta.primary { color: var(--paper); background: var(--ink); }
+
+    table { width: 100%; border-collapse: collapse; background: var(--card); }
+    th, td { padding: 15px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--paper-2); font: 720 .68rem/1.25 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    td { font-size: .9rem; }
+    td:first-child { font-weight: 690; }
+
+    .sources {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px 28px;
+      margin-top: 30px;
+    }
+    .source {
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .83rem;
+    }
+    .source b { color: var(--ink); font-family: var(--mono); }
+
+    .final-call {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 30px;
+      align-items: center;
+      padding: 55px 0;
+      border-bottom: 0;
+    }
+    .final-call h2 { max-width: 800px; }
+    .stamp {
+      display: grid;
+      place-items: center;
+      width: 150px;
+      height: 150px;
+      padding: 18px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      transform: rotate(-7deg);
+      text-align: center;
+      font: 760 .72rem/1.4 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px 0 40px;
+      color: var(--muted);
+      font: .72rem/1.5 var(--mono);
+    }
+
+    @media (max-width: 820px) {
+      .hero, .section-head, .findings, .automation, .copy-shift, .final-call { grid-template-columns: 1fr; }
+      .hero { align-items: start; }
+      .signal-strip, .funnel-grid { grid-template-columns: repeat(2, 1fr); }
+      .signal-item:nth-child(2) { border-right: 0; }
+      .signal-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .funnel-step:nth-child(2) { border-right: 0; }
+      .funnel-step:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .funnel-step:nth-child(2)::after { display: none; }
+      .scoreboard { position: static; }
+      .phase { grid-template-columns: 115px 1fr; }
+      .phase ul { grid-column: 2; }
+      .copy-before { border-right: 0; border-bottom: 1px solid var(--ink); }
+      .stamp { width: 120px; height: 120px; }
+    }
+
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 24px, 1160px); }
+      .masthead { align-items: flex-start; }
+      .status { max-width: 130px; text-align: right; }
+      .hero { padding-top: 56px; }
+      h1 { font-size: clamp(3.1rem, 16vw, 5.4rem); }
+      .signal-strip, .funnel-grid, .content-grid, .sources { grid-template-columns: 1fr; }
+      .signal-item { border-right: 0; border-bottom: 1px solid var(--line); }
+      .signal-item:last-child { border-bottom: 0; }
+      .funnel-step { border-right: 0; border-bottom: 1px solid var(--line); }
+      .funnel-step:last-child { border-bottom: 0; }
+      .funnel-step::after { display: none !important; }
+      .finding { grid-template-columns: 1fr; gap: 12px; }
+      .phase { grid-template-columns: 1fr; gap: 14px; }
+      .phase ul { grid-column: auto; }
+      .loop { overflow-x: auto; }
+      .loop svg { width: 760px; max-width: none; }
+      .loop-caption, footer { flex-direction: column; }
+      .system-row { grid-template-columns: 1fr; }
+      .arrow { min-height: 38px; transform: rotate(90deg); }
+      table { display: block; overflow-x: auto; }
+      .final-call { padding-bottom: 30px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print {
+      body { background: white; }
+      .scoreboard { position: static; }
+      a { text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand">html-docs / marketing audit</div>
+      <div class="status">Private working memo · 26 Jul 2026</div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div>
+          <p class="eyebrow">Automation-first growth plan</p>
+          <h1>Win the <mark>review loop</mark> before marketing the whole platform.</h1>
+          <p class="lede">
+            HTML Docs has real product depth and an emerging distribution signal. The bottleneck is focus:
+            three category stories compete across the homepage, pricing, and package metadata while the
+            acquisition-to-retention funnel remains largely unmeasured.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>The collaborative review layer for AI-generated HTML.</strong>
+          <p>Publish from an agent. A human comments on the live artifact. The agent revises the same link.</p>
+        </aside>
+      </div>
+
+      <div class="signal-strip" aria-label="Key audit signals">
+        <div class="signal-item">
+          <span class="signal-label">Positioning stories</span>
+          <span class="signal-value">3</span>
+          <div class="signal-detail">Collaboration · CLI hosting · source-to-course</div>
+        </div>
+        <div class="signal-item">
+          <span class="signal-label">SaaS SEO health</span>
+          <span class="signal-value">47.2</span>
+          <div class="signal-detail">Automated baseline out of 100</div>
+        </div>
+        <div class="signal-item">
+          <span class="signal-label">npm downloads</span>
+          <span class="signal-value">929</span>
+          <div class="signal-detail">Last month; not equivalent to users</div>
+        </div>
+        <div class="signal-item">
+          <span class="signal-label">Top-level sitemap URLs</span>
+          <span class="signal-value">6</span>
+          <div class="signal-detail">Versus 519 indexed <span class="mono">/site</span> URLs</div>
+        </div>
+      </div>
+
+      <section id="thesis">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">01 / Strategic thesis</p>
+            <h2>Own a loop, not a feature list.</h2>
+          </div>
+          <p class="section-summary">
+            The crowded market already has many “publish AI HTML” tools. HTML Docs should claim the next
+            step: the structured human–agent review loop. Hosting is the entry point; collaborative revision
+            is the reason to stay. <a href="#sources">[S12–S15]</a>
+          </p>
+        </div>
+
+        <figure class="loop">
+          <svg viewBox="0 0 1080 310" role="img" aria-label="Recommended HTML Docs review loop: an agent creates an HTML artifact, publishes it, a human comments, and the agent revises the same link. A completed loop is the north-star behavior.">
+            <defs>
+              <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,0 L9,4.5 L0,9 z" fill="#202119"></path>
+              </marker>
+            </defs>
+            <path d="M202 127 H327 M472 127 H597 M742 127 H862" fill="none" stroke="#202119" stroke-width="3" marker-end="url(#arrowhead)"></path>
+            <path d="M929 190 C929 270 146 270 146 190" fill="none" stroke="#202119" stroke-width="2.5" stroke-dasharray="8 8" marker-end="url(#arrowhead)"></path>
+
+            <rect x="28" y="54" width="174" height="136" rx="4" fill="#f5f4c9" stroke="#202119" stroke-width="2"></rect>
+            <text x="52" y="90" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="1">AGENT</text>
+            <text x="52" y="127" font-family="Georgia, serif" font-size="24" font-weight="600">Creates</text>
+            <text x="52" y="154" font-family="system-ui, sans-serif" font-size="14" fill="#626357">report · plan · prototype</text>
+
+            <rect x="327" y="54" width="174" height="136" rx="4" fill="#d8d62f" stroke="#202119" stroke-width="2"></rect>
+            <text x="351" y="90" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="1">HTML DOCS</text>
+            <text x="351" y="127" font-family="Georgia, serif" font-size="24" font-weight="600">Publishes</text>
+            <text x="351" y="154" font-family="system-ui, sans-serif" font-size="14" fill="#494a40">one durable live link</text>
+
+            <rect x="597" y="54" width="174" height="136" rx="4" fill="#fbfaf2" stroke="#202119" stroke-width="2"></rect>
+            <text x="621" y="90" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="1">HUMAN</text>
+            <text x="621" y="127" font-family="Georgia, serif" font-size="24" font-weight="600">Comments</text>
+            <text x="621" y="154" font-family="system-ui, sans-serif" font-size="14" fill="#626357">anchored to the artifact</text>
+
+            <rect x="862" y="54" width="190" height="136" rx="4" fill="#202119" stroke="#202119" stroke-width="2"></rect>
+            <text x="886" y="90" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#d8d62f">AGENT + HUMAN</text>
+            <text x="886" y="127" font-family="Georgia, serif" font-size="24" font-weight="600" fill="#f4f3e9">Revise</text>
+            <text x="886" y="154" font-family="system-ui, sans-serif" font-size="14" fill="#cfcebd">same link · new version</text>
+
+            <rect x="352" y="242" width="376" height="45" rx="22.5" fill="#202119"></rect>
+            <text x="540" y="270" text-anchor="middle" font-family="ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="1" fill="#d8d62f">NORTH STAR: COMPLETED REVIEW LOOPS / WEEK</text>
+          </svg>
+          <figcaption class="loop-caption">
+            <span><strong>Category entry:</strong> publish AI-generated HTML without deployment overhead.</span>
+            <span><strong>Retention mechanism:</strong> feedback returns to the artifact and drives a revision.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="findings">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">02 / What the audit found</p>
+            <h2>Depth is not the problem. Coherence is.</h2>
+          </div>
+          <p class="section-summary">
+            The product is ahead of its marketing system. The immediate work is to make the story, data,
+            indexation, and proof surface as deliberate as the editor itself.
+          </p>
+        </div>
+
+        <div class="findings">
+          <div class="finding-list">
+            <article class="finding">
+              <span class="tag verified">Verified</span>
+              <div>
+                <h3>The product has a differentiated revision loop.</h3>
+                <p>Region-based editing, inline comments, versions, real-time sync, CLI/API access, and agent workflows exist in the repository—not just in concept. <a href="#sources">[S1–S4]</a></p>
+              </div>
+            </article>
+            <article class="finding">
+              <span class="tag directional">Directional</span>
+              <div>
+                <h3>The CLI has an emerging distribution signal.</h3>
+                <p><span class="mono">@html-docs/cli</span> recorded 929 downloads in the last month, including 841 in the last reported week. Downloads can include repeat installs and automation, so they are a lead—not an activation metric. <a href="#sources">[S9–S10]</a></p>
+              </div>
+            </article>
+            <article class="finding">
+              <span class="tag risk">High risk</span>
+              <div>
+                <h3>The public story changes by surface.</h3>
+                <p>Homepage: artifact collaboration. Pricing: command-line hosting. npm metadata: documents, videos, and courses. A prospect cannot easily tell which category to remember. <a href="#sources">[S5–S6]</a></p>
+              </div>
+            </article>
+            <article class="finding">
+              <span class="tag risk">Critical</span>
+              <div>
+                <h3>Indexation policy is both a trust and SEO liability.</h3>
+                <p>The sitemap lists 519 <span class="mono">/site</span> URLs and only six top-level product URLs. At least 53 slugs look like tests, audits, or QA artifacts, while pricing and several core product pages are absent. <a href="#sources">[S3, S7]</a></p>
+              </div>
+            </article>
+            <article class="finding">
+              <span class="tag risk">High risk</span>
+              <div>
+                <h3>The funnel cannot explain growth.</h3>
+                <p>Custom tracking records page paths, but not command copies, CLI publishes, signup completion, shares, comments, revisions, or checkout completion. Marketing optimization would currently be guesswork. <a href="#sources">[S4, S8]</a></p>
+              </div>
+            </article>
+            <article class="finding">
+              <span class="tag risk">High risk</span>
+              <div>
+                <h3>Trend proof is substituting for product proof.</h3>
+                <p>The homepage quotes credible people on why HTML matters, but no approved customer outcome, product testimonial, or case study was found. The market is validated; HTML Docs still needs proof. <a href="#sources">[S5]</a></p>
+              </div>
+            </article>
+          </div>
+
+          <aside class="scoreboard">
+            <p class="section-kicker">SEO health baseline</p>
+            <div class="big-score"><strong>47.2</strong><span>/ 100 · grade D</span></div>
+            <p>Useful as a repeatable baseline, not an absolute truth. The score combines the live site, repository checks, sitemap composition, page-level scans, and a manual review. <a href="#sources">[S17]</a></p>
+            <div class="bar-set" aria-label="SEO category scores">
+              <div class="bar-row"><span>Technical</span><div class="bar-track"><div class="bar-fill" style="width:58.3%"></div></div><span>58</span></div>
+              <div class="bar-row"><span>Content</span><div class="bar-track"><div class="bar-fill" style="width:25%"></div></div><span>25</span></div>
+              <div class="bar-row"><span>On-page</span><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><span>60</span></div>
+              <div class="bar-row"><span>Schema</span><div class="bar-track"><div class="bar-fill" style="width:2%"></div></div><span>0</span></div>
+              <div class="bar-row"><span>AI-ready</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><span>50</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="baseline">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">03 / Directional product baseline</p>
+            <h2>Measure the loop before buying reach.</h2>
+          </div>
+          <p class="section-summary">
+            Database facts show product creation but weak measured return. Because lifecycle events were not
+            consistently captured over the full customer journey, this is a diagnostic snapshot—not a clean cohort funnel.
+          </p>
+        </div>
+
+        <div class="funnel-grid" aria-label="Lifetime product behavior snapshot">
+          <article class="funnel-step">
+            <div class="funnel-num">131</div>
+            <h3>Accounts</h3>
+            <p>Total user records at audit time.</p>
+          </article>
+          <article class="funnel-step">
+            <div class="funnel-num">61</div>
+            <h3>Created a document</h3>
+            <p>47% of accounts have at least one owned document.</p>
+          </article>
+          <article class="funnel-step">
+            <div class="funnel-num">16</div>
+            <h3>Published</h3>
+            <p>12% of accounts have at least one published document.</p>
+          </article>
+          <article class="funnel-step">
+            <div class="funnel-num">2</div>
+            <h3>Returned 2+ days</h3>
+            <p>Likely undercounted because the page-view history is incomplete.</p>
+          </article>
+        </div>
+        <div class="caveat">
+          <strong>Do not read these as acquisition conversion rates.</strong> The last 30 days show 7,530 page views but
+          only 27 visitor IDs, with usage concentrated in product and authenticated routes. That pattern is consistent
+          with internal/power usage and insufficient marketing attribution. One active Starter subscription was present.
+          <a href="#sources">[S8]</a>
+        </div>
+      </section>
+
+      <section id="roadmap">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">04 / 60-day priority stack</p>
+            <h2>Foundation, conversion, demand, loop.</h2>
+          </div>
+          <p class="section-summary">
+            The order is deliberate. Instrumentation and index control come before traffic. A single converting story
+            comes before content volume. Retention and referrals come before paid acquisition.
+          </p>
+        </div>
+
+        <div class="roadmap">
+          <article class="phase">
+            <div class="phase-time">Phase 0<br><span>Days 0–7</span></div>
+            <div>
+              <h3>Foundation and trust</h3>
+              <p>Freeze the wedge, make indexation explicit, and capture the full review loop.</p>
+            </div>
+            <ul>
+              <li>Approve one positioning statement and primary ICP.</li>
+              <li>Default user pages to <span class="mono">noindex</span>; add an explicit “public + indexable” control; remove test/private-like pages from the sitemap.</li>
+              <li>Add pricing, create, convert, agents, showcase, developers, and relevant product pages to the sitemap with canonicals.</li>
+              <li>Implement event taxonomy: install/copy, publish, share, external view, comment, revision, return, checkout, subscription.</li>
+              <li>Generate a weekly funnel and data-quality report automatically.</li>
+            </ul>
+          </article>
+
+          <article class="phase">
+            <div class="phase-time">Phase 1<br><span>Days 4–14</span></div>
+            <div>
+              <h3>Conversion system</h3>
+              <p>Make the homepage prove one workflow and direct every visitor to one valuable first action.</p>
+            </div>
+            <ul>
+              <li>Rewrite homepage and metadata around the review loop; move courses/videos into an advanced “teach with HTML Docs” path.</li>
+              <li>Primary CTA: publish a page free. Secondary CTA: watch the 90-second review loop.</li>
+              <li>Turn the current visual mockup into a real, interactive, trackable demo.</li>
+              <li>Align pricing around outcomes: publish → review → agent workflow → team governance.</li>
+              <li>Add privacy, security, and indexing explanations before driving paid traffic.</li>
+            </ul>
+          </article>
+
+          <article class="phase">
+            <div class="phase-time">Phase 2<br><span>Days 10–35</span></div>
+            <div>
+              <h3>Search and distribution engine</h3>
+              <p>Capture the urgent problem language already forming around agent-generated artifacts.</p>
+            </div>
+            <ul>
+              <li>Ship 12 high-intent pages: sharing Claude/Codex HTML, HTML review comments, agent artifact hosting, and competitor alternatives.</li>
+              <li>Automate release → demo artifact → article → short video → social posts → email digest.</li>
+              <li>Publish one evidence-led pillar and three derivatives per week.</li>
+              <li>Distribute in developer and agent communities only after each piece has a concrete workflow demo.</li>
+              <li>Delay paid ads until a clean 30-day activation and retention baseline exists.</li>
+            </ul>
+          </article>
+
+          <article class="phase">
+            <div class="phase-time">Phase 3<br><span>Days 21–60</span></div>
+            <div>
+              <h3>Retention and referral loop</h3>
+              <p>Make every successful artifact pull another human—and another artifact—into the product.</p>
+            </div>
+            <ul>
+              <li>Trigger lifecycle guidance from behavior: first publish, no share, first external view, comment received, revision pending.</li>
+              <li>Add tasteful “Made with HTML Docs” discovery and a remix/duplicate action on eligible free pages.</li>
+              <li>Ask for a testimonial only after a user completes multiple review loops; auto-draft the case study for approval.</li>
+              <li>Run pricing and packaging tests only after event coverage and sample-size gates pass.</li>
+              <li>Promote courses/videos as expansion after users trust the core publishing and review workflow.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="automation">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">05 / Automated operating system</p>
+            <h2>Your role becomes approval, not production.</h2>
+          </div>
+          <p class="section-summary">
+            The system should prepare a complete weekly decision packet: evidence, proposed changes, finished assets,
+            QA results, expected metric, and a publish-ready batch. You approve exceptions and irreversible choices.
+          </p>
+        </div>
+
+        <div class="automation">
+          <div class="system-map" aria-label="Automated marketing operating system">
+            <div class="system-row">
+              <div class="system-box"><strong>Inputs</strong><span>Product events · release notes · search demand · competitor changes · customer feedback</span></div>
+              <div class="arrow">→</div>
+              <div class="system-box"><strong>Planning agent</strong><span>Chooses one bottleneck and creates a scoped weekly campaign with owners and deadlines</span></div>
+            </div>
+            <div class="system-row">
+              <div class="system-box"><strong>Production agents</strong><span>Write pages · build demos · generate video · draft lifecycle copy · create schema · prepare distribution</span></div>
+              <div class="arrow">→</div>
+              <div class="system-box"><strong>Quality gates</strong><span>Facts · citations · brand voice · mobile · accessibility · privacy · SEO · conversion goal</span></div>
+            </div>
+            <div class="system-row">
+              <div class="system-box"><strong>Approval packet</strong><span>One diff, one preview, one KPI, one risk summary—batched weekly</span></div>
+              <div class="arrow">→</div>
+              <div class="system-box"><strong>Publish + learn</strong><span>Deploy · distribute · attribute · summarize · automatically feed the next weekly plan</span></div>
+            </div>
+          </div>
+
+          <aside class="approval-card">
+            <header><h3>Only five approval types</h3></header>
+            <ol>
+              <li><strong>Positioning freeze</strong><br>One-time ICP and wedge decision.</li>
+              <li><strong>Trust and policy</strong><br>Indexation defaults, privacy, security, and legal copy.</li>
+              <li><strong>Public claims</strong><br>Customer names, testimonials, competitive claims, or new proof.</li>
+              <li><strong>Spend</strong><br>Paid media, sponsorships, and material tool purchases.</li>
+              <li><strong>Irreversible actions</strong><br>Destructive removals, domain changes, or public launches.</li>
+            </ol>
+            <p>Everything else—research, drafts, assets, QA, scheduling, publishing of pre-approved templates, reporting, and iteration—can run automatically.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="content">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">06 / Content and demand</p>
+            <h2>Answer the problem before competitors define it.</h2>
+          </div>
+          <p class="section-summary">
+            Direct competitors already occupy “share AI-generated HTML” searches with focused landing pages and guides.
+            HTML Docs needs a smaller, sharper content set tied directly to the review workflow.
+            <a href="#sources">[S12–S15, S17]</a>
+          </p>
+        </div>
+
+        <div class="content-grid">
+          <article class="content-cell">
+            <span class="mono">SEARCHABLE · 40%</span>
+            <h3>Share AI-generated HTML</h3>
+            <p>Meet existing intent with workflow-specific guides.</p>
+            <ul>
+              <li>How to share a Claude Code HTML artifact</li>
+              <li>Publish Codex HTML as a live link</li>
+              <li>AI artifact hosting vs static deployment</li>
+            </ul>
+          </article>
+          <article class="content-cell">
+            <span class="mono">SEARCHABLE · 30%</span>
+            <h3>Review and collaboration</h3>
+            <p>Own the category language the product is strongest at.</p>
+            <ul>
+              <li>Google Docs-style comments for HTML</li>
+              <li>Review an HTML prototype with non-technical teammates</li>
+              <li>ShareHTML, BinHTML, and Handoff alternatives</li>
+            </ul>
+          </article>
+          <article class="content-cell">
+            <span class="mono">SHAREABLE · 20%</span>
+            <h3>The human–agent loop</h3>
+            <p>Publish original models and data that create category demand.</p>
+            <ul>
+              <li>The review-loop benchmark for AI artifacts</li>
+              <li>Why deployment is the wrong abstraction for agent work</li>
+              <li>What happens after “HTML is the new Markdown”</li>
+            </ul>
+          </article>
+          <article class="content-cell">
+            <span class="mono">EXPANSION · 10%</span>
+            <h3>Teach with HTML Docs</h3>
+            <p>Use source-grounded documents, videos, and courses as the advanced story.</p>
+            <ul>
+              <li>Turn a codebase into an explainer</li>
+              <li>Build a source-grounded technical course</li>
+              <li>Design deterministic HTML video workflows</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="copy">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">07 / Messaging reset</p>
+            <h2>Make the first five seconds do one job.</h2>
+          </div>
+          <p class="section-summary">
+            The homepage can still show the platform’s range. It should first make one differentiated promise
+            and one next step unmistakable. <a href="#sources">[S5–S6]</a>
+          </p>
+        </div>
+
+        <div class="copy-shift">
+          <div class="copy-before">
+            <h3>Current center of gravity</h3>
+            <p class="quote-large">“Share, edit, and collaborate on AI artifacts.”</p>
+            <p>Clear but broad. It does not say why HTML Docs is different from a growing set of artifact-hosting tools.</p>
+          </div>
+          <div class="copy-after">
+            <h3>Recommended hero system</h3>
+            <p class="quote-large">Review AI-made HTML like a document.</p>
+            <p>Publish from Codex or Claude in one command. Teammates comment inline. Your agent reads the feedback and revises the same link.</p>
+            <div class="cta-row" aria-label="Proposed calls to action">
+              <span class="cta primary">Publish a page free</span>
+              <span class="cta">Watch the review loop</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="metrics">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">08 / Decision metrics</p>
+            <h2>Scale only when the loop is visible.</h2>
+          </div>
+          <p class="section-summary">
+            The first month after instrumentation establishes the honest baseline. These are operating gates,
+            not promises; revise them once a clean cohort exists.
+          </p>
+        </div>
+
+        <table aria-label="Marketing operating gates">
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Metric</th>
+              <th>Initial gate</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Data quality</td>
+              <td>Key lifecycle events with required parameters</td>
+              <td>≥95% valid coverage</td>
+              <td>No experiment or spend decision before this passes</td>
+            </tr>
+            <tr>
+              <td>Acquisition</td>
+              <td>Eligible first-time visitors who start install or publish</td>
+              <td>≥15% hypothesis</td>
+              <td>If lower, fix message and CTA before adding traffic</td>
+            </tr>
+            <tr>
+              <td>Activation</td>
+              <td>Publishers who share with another person</td>
+              <td>≥30% hypothesis</td>
+              <td>If lower, improve onboarding and invite flow</td>
+            </tr>
+            <tr>
+              <td>Collaboration</td>
+              <td>Shared artifacts receiving non-owner interaction</td>
+              <td>≥20% hypothesis</td>
+              <td>If lower, improve recipient experience and prompts</td>
+            </tr>
+            <tr>
+              <td>North star</td>
+              <td>Commented artifacts followed by a revision</td>
+              <td>≥50% hypothesis</td>
+              <td>If lower, tighten the agent-feedback handoff</td>
+            </tr>
+            <tr>
+              <td>Retention</td>
+              <td>Week-4 retention among activated users</td>
+              <td>≥15% hypothesis</td>
+              <td>Paid acquisition unlocks only after a stable cohort passes</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="sources">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">09 / Evidence and limits</p>
+            <h2>What this audit knows—and what it does not.</h2>
+          </div>
+          <p class="section-summary">
+            Findings combine repository evidence, the live site, aggregate product data, package APIs,
+            browser-based responsive checks, deterministic marketing scripts, and current competitor pages.
+            No private document content or personal customer data was used.
+          </p>
+        </div>
+
+        <div class="sources">
+          <div class="source"><b>S1–S4</b> Repository snapshot at commit <span class="mono">9bf78fd</span>: landing, pricing, sitemap, and tracking implementation.</div>
+          <div class="source"><b>S5</b> <a href="https://www.html-docs.com/">Live HTML Docs homepage</a>, retrieved 2026-07-26 PT.</div>
+          <div class="source"><b>S6</b> <a href="https://www.html-docs.com/pricing">Live HTML Docs pricing</a>, retrieved 2026-07-26 PT.</div>
+          <div class="source"><b>S7</b> <a href="https://www.html-docs.com/sitemap.xml">Live sitemap</a>: 525 total URLs, including 519 <span class="mono">/site</span> URLs.</div>
+          <div class="source"><b>S8</b> Aggregate Supabase counts captured 2026-07-27 UTC. Directional; no user-level data retained.</div>
+          <div class="source"><b>S9–S10</b> <a href="https://api.npmjs.org/downloads/point/last-month/%40html-docs%2Fcli">npm downloads API</a> for <span class="mono">@html-docs/cli</span>.</div>
+          <div class="source"><b>S11</b> <a href="https://github.com/raunaqbn/html-docs-skill">Public HTML Docs skill repository</a> metadata.</div>
+          <div class="source"><b>S12–S15</b> Direct competitor positioning: <a href="https://sharehtml.com/">ShareHTML</a>, <a href="https://artifactshare.com/">Artifact Share</a>, <a href="https://binhtml.com/">BinHTML</a>, and <a href="https://handoff.host/">Handoff</a>.</div>
+          <div class="source"><b>S16</b> <a href="https://github.com/alirezarezvani/claude-skills/tree/main/marketing-skill">Marketing skill framework</a>: strategy, ops, analytics, SEO, CRO, and content lenses.</div>
+          <div class="source"><b>S17–S18</b> Deterministic SEO and conversion audit scripts from the linked marketing skill. Mechanical scores were manually qualified.</div>
+        </div>
+      </section>
+
+      <section class="final-call">
+        <h2>The next move is not “do more marketing.” It is <mark>approve the wedge</mark>, then let the system execute.</h2>
+        <div class="stamp">Ready for<br>one decision<br>+ automated<br>delivery</div>
+      </section>
+    </main>
+
+    <footer>
+      <span>HTML Docs marketing audit · private working memo</span>
+      <span>Source manifest: marketing/html-docs-marketing-audit-sources-2026-07-26.json</span>
+    </footer>
+  </div>
+</body>
+</html>
