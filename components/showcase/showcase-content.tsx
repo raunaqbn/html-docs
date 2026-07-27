@@ -83,6 +83,15 @@ const COURSES = [
     href: '/c/3bcab5803e',
     color: '#ffb4a2',
   },
+  {
+    eyebrow: 'WORLD MODELS · 7 LESSONS',
+    title: 'World Models: Prediction, Planning, and Physical AI',
+    summary:
+      'Trace the predictive loop from latent state and imagined rollouts through Dreamer, MuZero, JEPA, planning, physical AI, and VLAs—then build an evaluation matrix that separates useful capability from hype.',
+    detail: 'Advanced · AI engineers · source-grounded',
+    href: '/c/c792b2cb99',
+    color: '#c9b6ff',
+  },
 ] as const
 
 const ARTIFACTS = [
@@ -208,7 +217,7 @@ export function ShowcaseContent() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 lg:grid-cols-3">
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
             {COURSES.map((course) => (
               <a
                 key={course.href}
