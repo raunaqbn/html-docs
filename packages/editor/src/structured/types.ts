@@ -165,6 +165,16 @@ export interface SetDocumentTheme {
   theme: Partial<StructuredDocumentTheme>
 }
 
+/**
+ * Explicit whole-document transformation. Keeping this as one command makes
+ * preview, collaborative undo, and recovery semantics unambiguous.
+ */
+export interface ReplaceDocument {
+  type: 'replace_document'
+  content: JSONContent
+  theme?: Partial<StructuredDocumentTheme>
+}
+
 export type StructuredCommand =
   | ReplaceText
   | InsertNodes
@@ -174,6 +184,7 @@ export type StructuredCommand =
   | SetMarks
   | SetNodeAttributes
   | SetDocumentTheme
+  | ReplaceDocument
 
 export type TransactionProposalStatus =
   | 'pending'

@@ -3440,6 +3440,7 @@ export async function getRenderedStructuredMarkdown(
  */
 export async function getStructuredDocumentForChat(
   documentId: string,
+  options: { maxChars?: number; maxNodeText?: number } = {},
 ): Promise<string | null> {
   const admin = createAdminClient()
   const { data: document } = await admin
@@ -3455,8 +3456,14 @@ export async function getStructuredDocumentForChat(
   })
   if (!projection) return null
 
-  const maxChars = 120_000
-  const maxNodeText = 1_200
+  const maxChars = Math.min(
+    1_000_000,
+    Math.max(10_000, options.maxChars ?? 120_000),
+  )
+  const maxNodeText = Math.min(
+    20_000,
+    Math.max(1_200, options.maxNodeText ?? 1_200),
+  )
   const lines = [`TITLE: ${document.title || 'Untitled'}`, '']
   let used = lines.join('\n').length
   let truncated = false

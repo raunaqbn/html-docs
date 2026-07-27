@@ -471,6 +471,7 @@ function commandTargetIds(command: StructuredCommand): string[] {
     case 'move_node':
       return [command.nodeId, command.anchorNodeId]
     case 'set_document_theme':
+    case 'replace_document':
       return []
   }
 }
@@ -491,6 +492,27 @@ export async function applyStructuredCommands(
     ? new Set(acceptedCommandIndexes)
     : new Set(commands.map((_, index) => index))
 
+  if (
+    commands.some((command) => command.type === 'replace_document') &&
+    commands.length !== 1
+  ) {
+    return {
+      content,
+      theme,
+      appliedCommandIndexes,
+      conflicts: [
+        {
+          commandIndex: commands.findIndex(
+            (command) => command.type === 'replace_document',
+          ),
+          reason: 'invalid',
+          message:
+            'replace_document must be the only command in its transaction.',
+        },
+      ],
+    }
+  }
+
   for (let index = 0; index < commands.length; index += 1) {
     if (!accepted.has(index)) continue
     const command = commands[index]
@@ -503,6 +525,19 @@ export async function applyStructuredCommands(
     }
 
     try {
+      if (command.type === 'replace_document') {
+        const replacement = clone(validateStructuredContent(command.content))
+        content.type = replacement.type
+        content.attrs = replacement.attrs
+        content.content = replacement.content
+        content.marks = replacement.marks
+        content.text = replacement.text
+        if (command.theme) Object.assign(theme, command.theme)
+        validateStructuredContent(content)
+        appliedCommandIndexes.push(index)
+        continue
+      }
+
       if (command.type === 'set_document_theme') {
         Object.assign(theme, command.theme)
         appliedCommandIndexes.push(index)

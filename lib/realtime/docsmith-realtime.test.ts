@@ -46,6 +46,10 @@ test('region voice mode exposes precise formatting and editable multi-block tool
   assert.ok(
     tools.some((tool) => tool.name === 'replace_region_with_blocks'),
   )
+  assert.ok(
+    tools.some((tool) => tool.name === 'replace_document_with_blocks'),
+  )
+  assert.ok(tools.some((tool) => tool.name === 'insert_visual'))
   const commandTool = tools.find(
     (tool) => tool.name === 'apply_region_commands',
   )
@@ -62,6 +66,7 @@ test('region voice mode exposes precise formatting and editable multi-block tool
   )
   assert.match(instructions, /use one document title/)
   assert.match(instructions, /short paragraphs, semantic bullet lists/)
+  assert.match(instructions, /recovery version/)
 })
 
 test('structured voice mode exposes exact range marks and clean hierarchy guidance', () => {
@@ -72,6 +77,8 @@ test('structured voice mode exposes exact range marks and clean hierarchy guidan
   assert.ok(commandTool)
   assert.match(JSON.stringify(commandTool), /set_marks/)
   assert.match(JSON.stringify(commandTool), /textStyle/)
+  assert.match(JSON.stringify(commandTool), /replace_document/)
+  assert.ok(tools.some((tool) => tool.name === 'insert_visual'))
 
   const instructions = buildDocsmithInstructions({
     documentTitle: 'Draft',

@@ -100,6 +100,11 @@ const structuredCommand = z.discriminatedUnion('type', [
     type: z.literal('set_document_theme'),
     theme: z.record(z.string(), z.unknown()),
   }),
+  z.object({
+    type: z.literal('replace_document'),
+    content: z.record(z.string(), z.unknown()),
+    theme: z.record(z.string(), z.unknown()).optional(),
+  }),
 ])
 
 const regionMark = z.object({

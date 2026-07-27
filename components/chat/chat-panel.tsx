@@ -56,6 +56,7 @@ import {
   getChatMessages,
   getEditResolutions,
   insertChatBlocks,
+  replaceChatDocumentWithBlocks,
   recordEditResolution,
   type ChatMessageRow,
 } from '@/lib/actions/chat'
@@ -78,6 +79,11 @@ import type {
 } from '@html-docs/editor/structured/types'
 import type { RegionCommand } from '@html-docs/editor/regions/types'
 import { applyDocsmithRegionCommands } from '@/lib/actions/region-commands'
+import {
+  docsmithVisualLabel,
+  renderDocsmithVisual,
+  type DocsmithVisualSpec,
+} from '@/lib/docsmith-visuals'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -90,6 +96,18 @@ type ProposeEditsInput = {
 type InsertBlocksInput = {
   afterRegionKey: string
   blocks: Array<{ tag: string; html: string }>
+  rationale?: string
+}
+
+type DocumentReplacementInput = {
+  title?: string
+  blocks: Array<{ tag: string; html: string }>
+  rationale: string
+}
+
+type VisualProposalInput = {
+  anchorId: string
+  spec: DocsmithVisualSpec
   rationale?: string
 }
 
@@ -147,6 +165,11 @@ interface ChatPanelProps {
   onEditApplied?: (regionKey: string, newHtml: string) => void
   /** Applies inserted shell HTML and regions after an insertBlocks accept. */
   onBlocksInserted?: (result: { newHtml: string; newRegions: Array<{ region_key: string; content: string }> }) => void
+  /** Replaces the parent snapshot after an accepted whole-document transform. */
+  onDocumentReplaced?: (result: {
+    newHtml: string
+    newRegions: Array<{ region_key: string; content: string }>
+  }) => void | Promise<void>
   /** Reconciles structural region changes, such as converting a paragraph to a heading. */
   onDocumentRefresh?: () => void | Promise<void>
   /** Called after addComments tool creates review comments. The parent
@@ -179,6 +202,7 @@ export function ChatPanel({
   onClose,
   onEditApplied,
   onBlocksInserted,
+  onDocumentReplaced,
   onDocumentRefresh,
   onCommentsAdded,
   activeRegionKey,
@@ -323,19 +347,28 @@ export function ChatPanel({
   // is mutating as the user edits, so we DON'T pre-cache forever —
   // we'll bust the cache on send so the model always sees the latest
   // shape (see handleSend below).
-  const contextPromiseRef = useRef<Promise<string> | null>(null)
+  const contextPromiseRef = useRef<{
+    full: boolean
+    promise: Promise<string>
+  } | null>(null)
   useEffect(() => {
     contextPromiseRef.current = null
   }, [documentId])
-  const getContext = useCallback(async () => {
-    if (!contextPromiseRef.current) {
-      contextPromiseRef.current = getDocumentForChat(
-        documentId,
-        documentTitle,
-        editorEngine,
-      )
+  const getContext = useCallback(async (full = false) => {
+    if (!contextPromiseRef.current || contextPromiseRef.current.full !== full) {
+      contextPromiseRef.current = {
+        full,
+        promise: getDocumentForChat(
+          documentId,
+          documentTitle,
+          editorEngine,
+          full
+            ? { maxChars: 900_000, maxBlockText: 20_000 }
+            : undefined,
+        ),
+      }
     }
-    return contextPromiseRef.current
+    return contextPromiseRef.current.promise
   }, [documentId, documentTitle, editorEngine])
 
   // The transport passes documentId/documentMarkdown on every send.
@@ -441,7 +474,11 @@ export function ChatPanel({
       // Bust the cache so the model sees the latest doc shape (the
       // user may have edited blocks since the last send).
       contextPromiseRef.current = null
-      const documentContext = await getContext()
+      const requestsWholeDocument =
+        /\b(?:entire|whole)\s+document\b|\b(?:replace|transform|rebuild|redesign)\s+(?:all of\s+)?(?:the|this)\s+document\b|\ball of (?:the|this) document\b/i.test(
+          trimmed,
+        )
+      const documentContext = await getContext(requestsWholeDocument)
       sendMessage(
         { text: trimmed || 'See attached', ...(fileList ? { files: fileList } : {}) },
         {
@@ -663,6 +700,90 @@ export function ChatPanel({
     [documentId, onStructuredProposalAccept],
   )
 
+  const handleAcceptVisual = useCallback(
+    async (toolCallId: string, input: VisualProposalInput) => {
+      let source: string
+      try {
+        source = renderDocsmithVisual(input.spec)
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : 'The visual is invalid.',
+        )
+        return
+      }
+
+      if (editorEngine === 'structured') {
+        await handleAcceptStructured(toolCallId, {
+          explanation:
+            input.rationale || `Insert ${docsmithVisualLabel(input.spec)}`,
+          commands: [
+            {
+              type: 'insert_nodes',
+              anchorNodeId: input.anchorId,
+              position: 'after',
+              nodes: [
+                {
+                  type: 'htmlBlock',
+                  attrs: {
+                    id: crypto.randomUUID(),
+                    source,
+                    mode: 'preview',
+                  },
+                },
+              ],
+            },
+          ],
+        })
+        return
+      }
+
+      const anchor = activeRegionKey || input.anchorId
+      const result = await insertChatBlocks(documentId, anchor, [
+        { tag: 'div', html: source },
+      ])
+      if (!result.ok) {
+        toast.error(`Couldn't insert visual: ${result.error}`)
+        return
+      }
+      setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
+      void recordEditResolution(documentId, toolCallId, 'accepted')
+      onBlocksInserted?.({
+        newHtml: result.newHtml,
+        newRegions: result.newRegions,
+      })
+      toast.success('Polished visual added to the document.')
+    },
+    [
+      activeRegionKey,
+      documentId,
+      editorEngine,
+      handleAcceptStructured,
+      onBlocksInserted,
+    ],
+  )
+
+  const handleAcceptDocumentReplacement = useCallback(
+    async (toolCallId: string, input: DocumentReplacementInput) => {
+      const result = await replaceChatDocumentWithBlocks(
+        documentId,
+        input.blocks,
+        input.title,
+      )
+      if (!result.ok) {
+        toast.error(`Couldn't replace document: ${result.error}`)
+        return
+      }
+      setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
+      void recordEditResolution(documentId, toolCallId, 'accepted')
+      await onDocumentReplaced?.({
+        newHtml: result.newHtml,
+        newRegions: result.newRegions,
+      })
+      toast.success('Document rebuilt. The previous version is recoverable.')
+    },
+    [documentId, onDocumentReplaced],
+  )
+
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-background">
       {/* Header */}
@@ -784,6 +905,10 @@ export function ChatPanel({
                   onAcceptInsert={handleAcceptInsert}
                   onAcceptRegionCommands={handleAcceptRegionCommands}
                   onAcceptStructured={handleAcceptStructured}
+                  onAcceptVisual={handleAcceptVisual}
+                  onAcceptDocumentReplacement={
+                    handleAcceptDocumentReplacement
+                  }
                   onReject={handleReject}
                   sourcesUsed={msgSources}
                   documentId={documentId}
@@ -1118,6 +1243,8 @@ function MessageView({
   onAcceptInsert,
   onAcceptRegionCommands,
   onAcceptStructured,
+  onAcceptVisual,
+  onAcceptDocumentReplacement,
   onReject,
   sourcesUsed,
   documentId,
@@ -1136,6 +1263,14 @@ function MessageView({
     toolCallId: string,
     input: StructuredProposalInput,
     acceptedCommandIndexes?: number[],
+  ) => void
+  onAcceptVisual: (
+    toolCallId: string,
+    input: VisualProposalInput,
+  ) => void
+  onAcceptDocumentReplacement: (
+    toolCallId: string,
+    input: DocumentReplacementInput,
   ) => void
   onReject: (toolCallId: string, structuredInput?: StructuredProposalInput) => void
   sourcesUsed?: AttachedSource[]
@@ -1276,6 +1411,40 @@ function MessageView({
                   onAcceptStructured(toolCallId, input, indexes)
                 }
                 onReject={() => onReject(toolCallId, input)}
+              />
+            )
+          }
+          if (part.type === 'tool-proposeVisual') {
+            const tp = part as ToolPart
+            const input = tp.input as VisualProposalInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.anchorId || !input.spec) return null
+            return (
+              <VisualProposalCard
+                key={i}
+                input={input}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={() => onAcceptVisual(toolCallId, input)}
+                onReject={() => onReject(toolCallId)}
+              />
+            )
+          }
+          if (part.type === 'tool-proposeDocumentReplacement') {
+            const tp = part as ToolPart
+            const input = tp.input as DocumentReplacementInput | undefined
+            const toolCallId = tp.toolCallId ?? `${message.id}-${i}`
+            if (!input?.blocks?.length) return null
+            return (
+              <DocumentReplacementCard
+                key={i}
+                input={input}
+                accepted={acceptedToolIds.has(toolCallId)}
+                rejected={rejectedToolIds.has(toolCallId)}
+                onAccept={() =>
+                  onAcceptDocumentReplacement(toolCallId, input)
+                }
+                onReject={() => onReject(toolCallId)}
               />
             )
           }
@@ -1485,6 +1654,142 @@ function InsertBlocksCard({
       ) : (
         <p className="text-[11px] font-medium text-muted-foreground">
           {accepted ? 'Added' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function VisualProposalCard({
+  input,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  input: VisualProposalInput
+  accepted: boolean
+  rejected: boolean
+  onAccept: () => void
+  onReject: () => void
+}) {
+  const settled = accepted || rejected
+  return (
+    <div
+      className={cn(
+        'space-y-2 rounded-lg border p-3 shadow-sm',
+        accepted
+          ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
+          : rejected
+            ? 'border-border bg-muted/40 opacity-70'
+            : 'border-sky-300 bg-sky-50/70 dark:bg-sky-950/20',
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-medium text-sky-800 dark:text-sky-200">
+        <Sparkles className="size-3" />
+        Polished visual
+      </div>
+      <div className="rounded-md border border-sky-200/80 bg-background/80 p-2.5">
+        <div className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
+          {input.spec.kind}
+        </div>
+        <div className="mt-1 text-sm font-semibold">{input.spec.title}</div>
+        {input.spec.summary && (
+          <p className="mt-1 line-clamp-3 text-xs text-muted-foreground">
+            {input.spec.summary}
+          </p>
+        )}
+        <div className="mt-2 text-[10px] text-muted-foreground">
+          Deterministic layout · {input.spec.tone || 'ocean'} palette
+        </div>
+      </div>
+      {!settled ? (
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            onClick={onAccept}
+            className="h-7 gap-1 bg-sky-700 px-3 text-white hover:bg-sky-800"
+          >
+            <Check className="size-3" />
+            Add visual
+          </Button>
+          <Button size="sm" variant="outline" onClick={onReject} className="h-7">
+            <XCircle className="size-3" />
+            Reject
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {accepted ? 'Added as one undoable block' : 'Dismissed'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function DocumentReplacementCard({
+  input,
+  accepted,
+  rejected,
+  onAccept,
+  onReject,
+}: {
+  input: DocumentReplacementInput
+  accepted: boolean
+  rejected: boolean
+  onAccept: () => void
+  onReject: () => void
+}) {
+  const settled = accepted || rejected
+  const titleCount = input.blocks.filter((block) => block.tag === 'h1').length
+  return (
+    <div
+      className={cn(
+        'space-y-2 rounded-lg border p-3 shadow-sm',
+        accepted
+          ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20'
+          : rejected
+            ? 'border-border bg-muted/40 opacity-70'
+            : 'border-amber-300 bg-amber-50 dark:bg-amber-950/20',
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-100">
+        <FileText className="size-3.5" />
+        Replace the entire document
+      </div>
+      <p className="text-xs text-muted-foreground">{input.rationale}</p>
+      <div className="grid grid-cols-2 gap-2 text-[11px]">
+        <div className="rounded border bg-background/70 p-2">
+          <div className="font-semibold">{input.blocks.length}</div>
+          <div className="text-muted-foreground">editable blocks</div>
+        </div>
+        <div className="rounded border bg-background/70 p-2">
+          <div className="font-semibold">{titleCount || 'No'} title block</div>
+          <div className="text-muted-foreground">in replacement</div>
+        </div>
+      </div>
+      <p className="text-[11px] leading-relaxed text-amber-900/80 dark:text-amber-100/80">
+        A named recovery version is saved first. Acceptance is revision-checked
+        and can be restored from version history.
+      </p>
+      {!settled ? (
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            onClick={onAccept}
+            className="h-7 gap-1 bg-amber-700 px-3 text-white hover:bg-amber-800"
+          >
+            <Check className="size-3" />
+            Replace all
+          </Button>
+          <Button size="sm" variant="outline" onClick={onReject} className="h-7">
+            <XCircle className="size-3" />
+            Keep current
+          </Button>
+        </div>
+      ) : (
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {accepted ? 'Replaced with recovery saved' : 'Current document kept'}
         </p>
       )}
     </div>

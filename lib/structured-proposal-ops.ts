@@ -43,6 +43,7 @@ function commandTargets(command: StructuredCommand): string[] {
     case 'move_node':
       return [command.nodeId, command.anchorNodeId]
     case 'set_document_theme':
+    case 'replace_document':
       return []
   }
 }

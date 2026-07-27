@@ -16,6 +16,11 @@ import {
 import { persistBlockMutationEffects } from '@/lib/block-api-ops'
 import { reconcileRegionYjsOrDowngrade } from '@/lib/region-yjs'
 import { bustDocumentCache } from '@/lib/actions/documents'
+import {
+  DocumentRevisionConflictError,
+  fetchAllRegionsAdmin,
+  replaceDocumentContent,
+} from '@/lib/document-api-ops'
 
 // Tags Docsmith is allowed to insert as new blocks. Anything outside
 // this list collapses to <p> — keeps the model from injecting <script>
@@ -74,10 +79,12 @@ function newRegionKey(): string {
 async function createDocsmithRecoveryPoint(
   admin: ReturnType<typeof createAdminClient>,
   documentId: string,
-  action: 'rewrite' | 'insert',
+  action: 'rewrite' | 'insert' | 'transform',
 ) {
   const label =
-    action === 'rewrite'
+    action === 'transform'
+      ? 'Recovery point before Docsmith document transformation'
+      : action === 'rewrite'
       ? 'Recovery point before Docsmith rewrite'
       : 'Recovery point before Docsmith insertion'
   return createVersionAdmin(admin, documentId, {
@@ -85,6 +92,15 @@ async function createDocsmithRecoveryPoint(
     author: { name: 'Docsmith' },
     forceNew: true,
   })
+}
+
+function escapeDocumentText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
 }
 
 /**
@@ -561,6 +577,187 @@ export async function replaceChatRegionWithBlocks(
       ...Object.entries(mutation.updateRegions),
       ...Object.entries(mutation.insertRegions),
     ].map(([region_key, content]) => ({ region_key, content })),
+  }
+}
+
+/**
+ * Replace every block in a region document after an explicit host request.
+ *
+ * The replacement is rebuilt from semantic blocks and passed through the
+ * normal parser, so headings, paragraphs, list items, table cells, and rich
+ * visual leaves remain independently editable/commentable. A forced recovery
+ * version is created before the revision-checked atomic replacement.
+ */
+export async function replaceChatDocumentWithBlocks(
+  documentId: string,
+  blocks: Array<{ tag: string; html: string }>,
+  requestedTitle?: string,
+): Promise<
+  | {
+      ok: true
+      newHtml: string
+      newRegions: Array<{ region_key: string; content: string }>
+      revision: number | null
+      recoveryVersionId: string
+    }
+  | { ok: false; error: string }
+> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Not signed in.' }
+  if (!Array.isArray(blocks) || blocks.length < 1 || blocks.length > 300) {
+    return {
+      ok: false,
+      error: 'A whole-document transformation requires 1–300 blocks.',
+    }
+  }
+
+  let safeBlocks: Array<{ tag: DocsmithReplacementTag; html: string }>
+  try {
+    safeBlocks = blocks.map((block) => {
+      const requestedTag = String(block.tag || '').toLowerCase()
+      const tag = (
+        ALLOWED_REPLACEMENT_TAGS.has(requestedTag) ? requestedTag : 'p'
+      ) as DocsmithReplacementTag
+      return {
+        tag,
+        html:
+          tag === 'hr' || !String(block.html || '').trim()
+            ? ''
+            : sanitizeHtmlBlockContent(String(block.html)),
+      }
+    })
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'The replacement blocks could not be sanitized.',
+    }
+  }
+
+  const admin = createAdminClient()
+  const access = await resolveDocumentRealtimeAccess(admin, documentId, {
+    userId: user.id,
+    email: user.email,
+    isSystemAdmin: isAdmin(user),
+  })
+  if (!access.exists) return { ok: false, error: 'Document not found.' }
+  if (!access.canEdit) {
+    return {
+      ok: false,
+      error: 'You do not have permission to edit this document.',
+    }
+  }
+  if (access.editorEngine !== 'regions') {
+    return {
+      ok: false,
+      error: 'Use a structured replace_document command for this document.',
+    }
+  }
+
+  const { data: document, error: documentError } = await admin
+    .from('documents')
+    .select('title, content_revision')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (documentError || !document) {
+    return { ok: false, error: 'Document not found.' }
+  }
+  const revision = Number(document.content_revision)
+  if (!Number.isSafeInteger(revision)) {
+    return {
+      ok: false,
+      error:
+        'Safe document replacement is unavailable until collaboration migrations are applied.',
+    }
+  }
+
+  const title =
+    requestedTitle?.trim().slice(0, 200) ||
+    String(document.title || 'Untitled').trim() ||
+    'Untitled'
+  const body = safeBlocks
+    .map(({ tag, html }) =>
+      tag === 'hr' ? '<hr>' : `<${tag}>${html}</${tag}>`,
+    )
+    .join('\n')
+  const source = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeDocumentText(title)}</title>
+</head>
+<body>
+  <article data-blank-doc data-docsmith-transformed="true">${body}</article>
+</body>
+</html>`
+
+  const recovery = await createDocsmithRecoveryPoint(
+    admin,
+    documentId,
+    'transform',
+  )
+  if (!recovery) {
+    return {
+      ok: false,
+      error:
+        'Could not create a recovery point, so Docsmith made no changes.',
+    }
+  }
+
+  try {
+    const replaced = await replaceDocumentContent(
+      admin,
+      documentId,
+      source,
+      title,
+      { expectedRevision: revision },
+    )
+    const [{ data: updated }, regions] = await Promise.all([
+      admin
+        .from('documents')
+        .select('html_content')
+        .eq('id', documentId)
+        .maybeSingle(),
+      fetchAllRegionsAdmin(admin, documentId),
+    ])
+    if (!updated) {
+      return {
+        ok: false,
+        error: 'The document changed, but its refreshed state was unavailable.',
+      }
+    }
+    await bustDocumentCache(documentId)
+    revalidatePath(`/documents/${documentId}`)
+    revalidatePath(`/d/${documentId}`)
+    return {
+      ok: true,
+      newHtml: String(updated.html_content || ''),
+      newRegions: regions,
+      revision: replaced.revision,
+      recoveryVersionId: String(recovery.id),
+    }
+  } catch (error) {
+    if (error instanceof DocumentRevisionConflictError) {
+      return {
+        ok: false,
+        error:
+          'The document changed while Docsmith was rebuilding it. No replacement was applied.',
+      }
+    }
+    console.error('[chat] replaceChatDocumentWithBlocks failed:', error)
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'Could not replace the document.',
+    }
   }
 }
 

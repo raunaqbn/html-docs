@@ -346,3 +346,56 @@ test('insert_nodes converts AI hard breaks into independently editable blocks', 
     'First paragraph',
   )
 })
+
+test('replace_document swaps the full document as one command', async () => {
+  const result = await applyStructuredCommands(
+    content,
+    DEFAULT_STRUCTURED_THEME,
+    [
+      {
+        type: 'replace_document',
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'heading',
+              attrs: { id: 'new-title', level: 1 },
+              content: [{ type: 'text', text: 'A new document' }],
+            },
+            {
+              type: 'paragraph',
+              attrs: { id: 'new-body' },
+              content: [{ type: 'text', text: 'Rebuilt safely.' }],
+            },
+          ],
+        },
+        theme: { accentColor: '#8a55a8' },
+      },
+    ],
+  )
+
+  assert.deepEqual(
+    result.content.content?.map((node) => node.attrs?.id),
+    ['new-title', 'new-body'],
+  )
+  assert.equal(result.theme.accentColor, '#8a55a8')
+  assert.deepEqual(result.appliedCommandIndexes, [0])
+})
+
+test('replace_document cannot be mixed with targeted commands', async () => {
+  const result = await applyStructuredCommands(
+    content,
+    DEFAULT_STRUCTURED_THEME,
+    [
+      {
+        type: 'replace_document',
+        content: { type: 'doc', content: [] },
+      },
+      { type: 'replace_text', nodeId: 'a', text: 'unsafe mix' },
+    ],
+  )
+
+  assert.equal(result.appliedCommandIndexes.length, 0)
+  assert.match(result.conflicts[0]?.message || '', /only command/)
+  assert.equal(result.content.content?.[0].attrs?.id, 'a')
+})

@@ -82,9 +82,21 @@ export async function getDocumentForChat(
   documentId: string,
   title: string,
   editorEngine: 'regions' | 'structured' = 'regions',
+  options: { maxChars?: number; maxBlockText?: number } = {},
 ): Promise<string> {
+  const maxChars = Math.min(
+    1_000_000,
+    Math.max(10_000, options.maxChars ?? MAX_CHAT_CONTEXT_CHARS),
+  )
+  const maxBlockText = Math.min(
+    20_000,
+    Math.max(800, options.maxBlockText ?? MAX_BLOCK_TEXT_CHARS),
+  )
   if (editorEngine === 'structured') {
-    const structuredContext = await getStructuredDocumentForChat(documentId)
+    const structuredContext = await getStructuredDocumentForChat(documentId, {
+      maxChars,
+      maxNodeText: maxBlockText,
+    })
     if (structuredContext) return structuredContext
   }
 
@@ -95,8 +107,8 @@ export async function getDocumentForChat(
   // return it directly with the title header. This preserves paragraph
   // structure that htmlToMarkdown / DOMParser would collapse.
   if (!html.includes('<') || !html.includes('>')) {
-    const text = html.slice(0, MAX_CHAT_CONTEXT_CHARS)
-    const truncSuffix = html.length > MAX_CHAT_CONTEXT_CHARS
+    const text = html.slice(0, maxChars)
+    const truncSuffix = html.length > maxChars
       ? '\n\n…[document truncated]'
       : ''
     return `TITLE: ${title}\n\n${text}${truncSuffix}`
@@ -117,7 +129,7 @@ export async function getDocumentForChat(
   if (!blocks.length) {
     // Doc rendered but no editable regions — fall back to the
     // markdown form so the model at least sees prose.
-    return `TITLE: ${title}\n\n${htmlToMarkdown(html, title).slice(0, MAX_CHAT_CONTEXT_CHARS)}`
+    return `TITLE: ${title}\n\n${htmlToMarkdown(html, title).slice(0, maxChars)}`
   }
 
   const lines: string[] = [`TITLE: ${title}`, '']
@@ -132,13 +144,13 @@ export async function getDocumentForChat(
     const tag = el.tagName.toLowerCase()
     const text = collapseWhitespace(el.textContent || '')
     const trimmed =
-      text.length > MAX_BLOCK_TEXT_CHARS
-        ? text.slice(0, MAX_BLOCK_TEXT_CHARS) + '…'
+      text.length > maxBlockText
+        ? text.slice(0, maxBlockText) + '…'
         : text
     const line = regionKey
       ? `[${tag} region:${key}] ${trimmed}`
       : `[${tag} node:${key}] ${trimmed}`
-    if (used + line.length + 1 > MAX_CHAT_CONTEXT_CHARS) {
+    if (used + line.length + 1 > maxChars) {
       truncated = true
       break
     }

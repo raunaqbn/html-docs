@@ -93,6 +93,72 @@ const EMPTY_OBJECT_SCHEMA: JsonSchema = {
   additionalProperties: false,
 }
 
+const DOCSMITH_VISUAL_SPEC_SCHEMA: JsonSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    kind: {
+      type: 'string',
+      enum: [
+        'callout',
+        'metrics',
+        'flow',
+        'timeline',
+        'comparison',
+        'matrix',
+      ],
+    },
+    title: { type: 'string' },
+    eyebrow: { type: 'string' },
+    summary: { type: 'string' },
+    tone: {
+      type: 'string',
+      enum: ['ink', 'ocean', 'forest', 'amber', 'plum', 'rose'],
+    },
+    items: {
+      type: 'array',
+      maxItems: 12,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          label: { type: 'string' },
+          title: { type: 'string' },
+          value: { type: 'string' },
+          detail: { type: 'string' },
+          status: { type: 'string' },
+          left: { type: 'string' },
+          right: { type: 'string' },
+        },
+      },
+    },
+    columns: {
+      type: 'array',
+      maxItems: 6,
+      items: { type: 'string' },
+    },
+    rows: {
+      type: 'array',
+      maxItems: 16,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          label: { type: 'string' },
+          values: {
+            type: 'array',
+            maxItems: 6,
+            items: { type: 'string' },
+          },
+        },
+        required: ['label', 'values'],
+      },
+    },
+    note: { type: 'string' },
+  },
+  required: ['kind', 'title'],
+}
+
 const REGION_TOOLS: DocsmithToolDefinition[] = [
   {
     type: 'function',
@@ -408,6 +474,55 @@ const REGION_TOOLS: DocsmithToolDefinition[] = [
       required: ['regionKey', 'blocks', 'rationale'],
     },
   },
+  {
+    type: 'function',
+    name: 'replace_document_with_blocks',
+    description:
+      'Replace the ENTIRE region document with independently editable semantic blocks. Use only after the host explicitly asks to transform, rebuild, or replace the whole document. The server saves a named recovery version first and rejects the write if the document changed after it was read.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        title: { type: 'string' },
+        blocks: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 300,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              tag: {
+                type: 'string',
+                enum: [
+                  'p',
+                  'h1',
+                  'h2',
+                  'h3',
+                  'h4',
+                  'blockquote',
+                  'ul',
+                  'ol',
+                  'pre',
+                  'hr',
+                  'div',
+                  'table',
+                ],
+              },
+              html: {
+                type: 'string',
+                description:
+                  'Inner HTML only. Keep headings, paragraphs, lists, tables, and visuals as separate blocks.',
+              },
+            },
+            required: ['tag', 'html'],
+          },
+        },
+        rationale: { type: 'string' },
+      },
+      required: ['blocks', 'rationale'],
+    },
+  },
 ]
 
 const STRUCTURED_COMMAND_SCHEMA: JsonSchema = {
@@ -576,6 +691,34 @@ const STRUCTURED_COMMAND_SCHEMA: JsonSchema = {
       },
       required: ['type', 'theme'],
     },
+    {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        type: { const: 'replace_document' },
+        content: {
+          type: 'object',
+          description:
+            'A complete validated structured document JSON object with type "doc".',
+        },
+        theme: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            pageMode: { type: 'string', enum: ['paged', 'pageless'] },
+            pageBackground: { type: 'string' },
+            contentBackground: { type: 'string' },
+            textColor: { type: 'string' },
+            mutedColor: { type: 'string' },
+            accentColor: { type: 'string' },
+            fontFamily: { type: 'string' },
+            headingFontFamily: { type: 'string' },
+            contentWidth: { type: 'number', minimum: 320, maximum: 1600 },
+          },
+        },
+      },
+      required: ['type', 'content'],
+    },
   ],
 }
 
@@ -614,8 +757,25 @@ export function buildDocsmithTools(
       type: 'function',
       name: 'read_document',
       description:
-        'Read the latest keyed contents of the active document, including the current selection and cursor focus. Call before making claims about the document or planning an edit.',
-      parameters: EMPTY_OBJECT_SCHEMA,
+        'Read one page of the latest keyed document, including current selection and cursor focus. Start at page 1 and continue until hasMore is false before a whole-document transformation.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          page: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 100,
+            description: 'One-based context page. Defaults to 1.',
+          },
+          pageChars: {
+            type: 'integer',
+            minimum: 10_000,
+            maximum: 50_000,
+            description: 'Characters per page. Defaults to 40,000.',
+          },
+        },
+      },
     },
     {
       type: 'function',
@@ -650,6 +810,26 @@ export function buildDocsmithTools(
   if (canEdit) {
     base.push(
       ...(editorEngine === 'structured' ? STRUCTURED_TOOLS : REGION_TOOLS),
+      {
+        type: 'function',
+        name: 'insert_visual',
+        description:
+          'Insert a polished deterministic visual after a real region or node. Prefer this over writing raw HTML/SVG for callouts, metric strips, process flows, timelines, comparisons, and decision matrices. The shared renderer escapes content and uses the same design grammar in both editors.',
+        parameters: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            anchorId: {
+              type: 'string',
+              description:
+                'A real region key or structured node ID returned by read_document.',
+            },
+            spec: DOCSMITH_VISUAL_SPEC_SCHEMA,
+            rationale: { type: 'string' },
+          },
+          required: ['anchorId', 'spec', 'rationale'],
+        },
+      },
       {
         type: 'function',
         name: 'add_comment',
@@ -697,8 +877,8 @@ export function buildDocsmithInstructions(options: {
 }) {
   const editingInstructions = options.canEdit
     ? options.editorEngine === 'structured'
-      ? `This document uses a semantic structured editor. Use apply_structured_commands for requested changes. Use set_marks with node-relative character offsets for exact inline formatting; textStyle supports color, backgroundColor, fontFamily, and fontSize, while highlight and link use their own marks. Use set_node_type and set_node_attributes for hierarchy, alignment, indentation, and line height. Prefer the smallest valid command set, use stable node IDs from read_document, and call focus_region before applying it.`
-      : `This document is arbitrary imported HTML divided into stable editable regions. Use apply_region_commands for exact selected-text formatting, passage replacement, title/heading/paragraph conversion, and bounded block alignment, indentation, line spacing, or colors instead of replacing a whole region. Use replace_region only for a genuine whole-block rewrite; it must not contain paragraph, heading, list, table, div, or other document-level block wrappers. Use replace_region_with_blocks for an initial draft or any multi-block rewrite so every heading, paragraph, and list remains independently editable and commentable. Use insert_blocks to add content after an existing block. Preserve the document's native visual language and call focus_region before changing a block.`
+      ? `This document uses a semantic structured editor. Use apply_structured_commands for requested changes. Use set_marks with node-relative character offsets for exact inline formatting; textStyle supports color, backgroundColor, fontFamily, and fontSize, while highlight and link use their own marks. Use set_node_type and set_node_attributes for hierarchy, alignment, indentation, and line height. Prefer the smallest valid command set, use stable node IDs from read_document, and call focus_region before applying it. Use insert_visual instead of raw htmlBlock markup for supported visual patterns. Only after an explicit whole-document request, use one isolated replace_document command containing the complete new semantic document; a recovery version and collaborative undo event are created before it applies.`
+      : `This document is arbitrary imported HTML divided into stable editable regions. Use apply_region_commands for exact selected-text formatting, passage replacement, title/heading/paragraph conversion, and bounded block alignment, indentation, line spacing, or colors instead of replacing a whole region. Use replace_region only for a genuine whole-block rewrite; it must not contain paragraph, heading, list, table, div, or other document-level block wrappers. Use replace_region_with_blocks for an initial draft or any multi-block rewrite so every heading, paragraph, and list remains independently editable and commentable. Use insert_blocks to add content after an existing block and insert_visual for supported polished diagrams. Only after an explicit whole-document request, use replace_document_with_blocks with the complete replacement; the server creates a recovery version and rejects stale writes. Preserve the document's native visual language and call focus_region before changing a block.`
     : `You have read-only access in this session. Discuss, critique, and brainstorm freely, but do not claim you changed the document.`
 
   return `
@@ -713,8 +893,10 @@ The live document is the shared source of truth:
 - Brainstorming, review, or a question does not authorize an edit. Edit only when the host explicitly requests a change or clearly agrees to a proposal.
 - Never claim a tool succeeded unless its result says it succeeded.
 - After an edit, briefly say what changed and invite the host to continue.
+- For a whole-document transformation, read all available document pages first, preserve factual content the host did not ask to remove, use exactly one title, and state that a recovery version was saved.
 - Treat messages beginning with "[Live document context" or "[Voice session continuation" as silent context. Do not respond to them.
 - For cleanup or "make this neat" requests, use one document title, consistent section-heading levels, predictable labels, short paragraphs, semantic bullet lists, and a brief final Notes section. Do not fake spacing with tabs, repeated spaces, or blank paragraphs. Keep tone, tense, spelling, and place names consistent. Default to semantic structure and plain text; add inline styling only when the host asks for it or it materially improves scanability.
+- Treat documents as reading surfaces: make reading order and hierarchy obvious through semantic structure, typography, and spacing before adding containers. Do not turn every section into a card or nest decorative cards. Use role-based color consistently, and add a visual only when it makes a sequence, relationship, comparison, metric, or decision easier to understand.
 
 ${editingInstructions}
 `.trim()

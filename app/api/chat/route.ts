@@ -183,6 +183,24 @@ const structuredCommandSchema = z.discriminatedUnion('type', [
       })
       .strict(),
   }),
+  z.object({
+    type: z.literal('replace_document'),
+    content: z.record(z.string(), z.unknown()),
+    theme: z
+      .object({
+        pageMode: z.enum(['paged', 'pageless']).optional(),
+        pageBackground: z.string().optional(),
+        contentBackground: z.string().optional(),
+        textColor: z.string().optional(),
+        mutedColor: z.string().optional(),
+        accentColor: z.string().optional(),
+        fontFamily: z.string().optional(),
+        headingFontFamily: z.string().optional(),
+        contentWidth: z.number().min(320).max(1600).optional(),
+      })
+      .strict()
+      .optional(),
+  }),
 ])
 
 const regionInlineMarkSchema = z.object({
@@ -282,6 +300,66 @@ const regionCommandSchema = z.discriminatedUnion('type', [
     style: regionBlockStyleSchema,
   }),
 ])
+
+const docsmithBlockSchema = z.object({
+  tag: z.enum([
+    'p',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'blockquote',
+    'ul',
+    'ol',
+    'pre',
+    'hr',
+    'div',
+    'table',
+  ]),
+  html: z.string(),
+})
+
+const docsmithVisualSpecSchema = z.object({
+  kind: z.enum([
+    'callout',
+    'metrics',
+    'flow',
+    'timeline',
+    'comparison',
+    'matrix',
+  ]),
+  title: z.string().min(1).max(200),
+  eyebrow: z.string().max(120).optional(),
+  summary: z.string().max(1_200).optional(),
+  tone: z
+    .enum(['ink', 'ocean', 'forest', 'amber', 'plum', 'rose'])
+    .optional(),
+  items: z
+    .array(
+      z.object({
+        label: z.string().max(200).optional(),
+        title: z.string().max(300).optional(),
+        value: z.string().max(200).optional(),
+        detail: z.string().max(1_200).optional(),
+        status: z.string().max(120).optional(),
+        left: z.string().max(600).optional(),
+        right: z.string().max(600).optional(),
+      }),
+    )
+    .max(12)
+    .optional(),
+  columns: z.array(z.string().max(200)).max(6).optional(),
+  rows: z
+    .array(
+      z.object({
+        label: z.string().max(200),
+        values: z.array(z.string().max(1_200)).max(6),
+      }),
+    )
+    .max(16)
+    .optional(),
+  note: z.string().max(1_200).optional(),
+})
 
 export async function POST(req: Request) {
   let body: ChatRequestBody
@@ -487,10 +565,10 @@ export async function POST(req: Request) {
           knowledgeBlock,
           'For questions, answer in chat. For requested document changes, call proposeStructuredCommands.',
           'The proposal is previewed, revalidated, and shown to the human. It is never applied until they accept.',
-          'Use replace_text for prose rewrites; insert_nodes to add blocks; delete_nodes or move_node for structure; set_node_type/set_node_attributes/set_marks for formatting; set_document_theme for design changes.',
+          'Use replace_text for prose rewrites; insert_nodes to add blocks; delete_nodes or move_node for structure; set_node_type/set_node_attributes/set_marks for formatting; set_document_theme for design changes. Use replace_document only when the user explicitly asks to rebuild or transform the entire document; it must be the only command and will be previewed, backed up, and applied as one undoable transaction.',
           'Supported block types include paragraph, heading (levels 1-3), bulletList, orderedList, listItem, todo, blockquote, callout, codeBlock, horizontalRule, table, image, video, embed, and htmlBlock.',
           'htmlBlock is sandboxed and scripts are unsupported. Do not propose executable scripts.',
-          'Preserve the structured model when beautifying: use content, component, attribute, mark, and theme commands. Never emit a whole replacement HTML page.',
+          'Preserve the structured model when beautifying: use content, component, attribute, mark, and theme commands. Use proposeVisual for flows, timelines, metrics, comparisons, matrices, and polished callouts instead of hand-authoring raw htmlBlock markup.',
           'Use exact node IDs from the document. Never invent a target ID. Inserts may use a real node as their anchor.',
           'For review, critique, or proofreading requests, call addComments. Put the stable node ID in regionKey and quote an exact text substring.',
           'Give one concise explanation for the whole proposal.',
@@ -514,6 +592,8 @@ export async function POST(req: Request) {
     '  • proposeEdits — REPLACE existing block(s). Use when the user wants to rewrite, expand, fix, or shorten content already in the document.',
     '  • proposeRegionCommands — FORMAT or replace only an exact selected passage, convert a block into a title/heading/paragraph/list, or apply safe alignment/indent/line-spacing styles. Prefer this over proposeEdits whenever the requested change is smaller than a whole block.',
     '  • insertBlocks — ADD new block(s) AFTER an existing one. Use when the user says "add", "append", "insert", "draft a new section", "include this in the doc", etc.',
+    '  • proposeVisual — ADD a deterministic polished callout, metrics strip, flow, timeline, comparison, or matrix. Prefer it over hand-authored HTML/SVG.',
+    '  • proposeDocumentReplacement — REPLACE the complete document only when the user explicitly asks to transform, rebuild, or replace all of it. This is high impact: include every desired block, keep exactly one title, and rely on the recovery-backed accept card.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
     '  • searchWiki — search the OTHER pages of this document\'s site/wiki. Use when the user asks about something likely covered elsewhere in the project docs (architecture, runbooks, decisions). Cite hits by page title and link.',
     '  • searchWorkspace — search this document\'s shared TEAM WORKSPACE (every doc across all authors) with hybrid semantic search. Use when the answer likely lives in a teammate\'s doc or the org knowledge base, not this doc or its site. Cite hits by title and link.',
@@ -530,9 +610,9 @@ export async function POST(req: Request) {
     '',
     '═══ DESIGN SYSTEM (house style) ═══',
     'When the user asks you to "use our design principles / design system", structure the document, or create diagrams or nicely-formatted content, follow the design system below. This is the SAME system the document "Beautify with AI" feature uses, so your edits stay visually consistent with beautified documents. You already have it — never ask the user to share their design principles.',
-    'IMPORTANT — you work at the BLOCK level, not whole pages. proposeEdits/insertBlocks each produce ONE block. So translate the INTENT of the document-level guidance below (clear hierarchy, ONE dominant accent hue, lead-with-a-visual, labeled diagrams, readable tables, generous spacing) into the single block you emit. Concretely:',
+    'IMPORTANT — default to the smallest block-level change. A whole-document replacement is allowed only after an explicit user request and must use proposeDocumentReplacement (region docs) or one isolated replace_document command (structured docs). Translate the intent of the document-level guidance below into semantic blocks and deterministic visuals.',
     '- Style blocks with INLINE style="" attributes only — color, spacing, borders, type. Do NOT emit <!doctype>, <html>, <head>, <body>, a separate <style> block, external/remote CSS, or web fonts; only inline styles on the block survive the editor.',
-    '- Build any diagram / flow / timeline / comparison / metric cards as a single block whose HTML is inline <svg> (viewBox + width:100%) or nested styled <div>/<span> boxes — color-coded with a tiny legend and labeled edges/arrows. Prefer a precise small diagram over a wall of text. Use proposeEdits to turn a block INTO a diagram, or insertBlocks with tag "div" to add one.',
+    '- Use proposeVisual for supported diagrams and visual blocks. Only hand-author HTML/SVG when the required relationship cannot be represented by callout, metrics, flow, timeline, comparison, or matrix.',
     '- Keep data/values dark; put color on the container (background tint, left-border, badge) and use one accent hue consistently.',
     '- For cleanup or "make this neat" requests, default to one title, consistent section-heading levels, predictable labels, short paragraphs, simple bullet lists, and one brief Notes section. Do not fake spacing with tabs, repeated spaces, or empty paragraphs. Keep tone, tense, spelling, and location names consistent. Default to semantic structure and plain text; add inline styling only when explicitly requested or materially useful.',
     '- Ignore the parts of the guidance that are purely whole-page (doctype, max-width reading columns, page-load animations, sticky table of contents, theming) — you are editing inside an existing document, not authoring a new page.',
@@ -700,7 +780,29 @@ export async function POST(req: Request) {
             .optional(),
         }),
       }),
+      proposeDocumentReplacement: tool({
+        description:
+          'Propose replacing the ENTIRE region document with a new sequence of independently editable semantic blocks. Use only when the user explicitly asks to transform, rebuild, or replace the whole document. The user sees a high-impact accept/reject card, and acceptance creates a recovery version before an atomic revision-checked replacement.',
+        inputSchema: z.object({
+          title: z.string().max(200).optional(),
+          blocks: z.array(docsmithBlockSchema).min(1).max(300),
+          rationale: z.string().min(1).max(240),
+        }),
+      }),
           }),
+      proposeVisual: tool({
+        description:
+          'Propose one deterministic, polished visual block. Use this instead of hand-authoring raw HTML/SVG for a callout, metric strip, process flow, timeline, comparison, or decision matrix. The same renderer works in both document editors and escapes all supplied content.',
+        inputSchema: z.object({
+          anchorId: z
+            .string()
+            .describe(
+              'A real region key or structured node ID after which the visual should be inserted.',
+            ),
+          spec: docsmithVisualSpecSchema,
+          rationale: z.string().max(160).optional(),
+        }),
+      }),
       addComments: tool({
         description:
           editorEngine === 'structured'

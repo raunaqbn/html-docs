@@ -1724,6 +1724,50 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     [pushUndo, refreshDocumentAfterEdit, scheduleAutoVersion],
   )
 
+  const applyReplacedDocument = useCallback(
+    async ({
+      newHtml,
+      newRegions,
+    }: {
+      newHtml: string
+      newRegions: Array<{ region_key: string; content: string }>
+    }) => {
+      pushUndo()
+      regionSaveControllerRef.current?.discard(
+        document.regions.map((region) => region.region_key),
+      )
+      setDocument((previous) => ({
+        ...previous,
+        html_content: newHtml,
+        regions: newRegions.map((region) => ({
+          id: `docsmith-transform-${region.region_key}`,
+          document_id: previous.id,
+          region_key: region.region_key,
+          content: region.content,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })),
+      }))
+      setActiveRegion(null)
+      setCurrentSelection(null)
+      setDocumentRefreshKey((key) => key + 1)
+      setVersionHistoryRefreshKey((key) => key + 1)
+      scheduleAutoVersion()
+      await refreshDocumentAfterEdit({
+        html: newHtml,
+        regions: Object.fromEntries(
+          newRegions.map((region) => [region.region_key, region.content]),
+        ),
+      })
+    },
+    [
+      document.regions,
+      pushUndo,
+      refreshDocumentAfterEdit,
+      scheduleAutoVersion,
+    ],
+  )
+
   const applyStructuredDocsmithProposal = useCallback(
     async (proposal: {
       commands: StructuredCommand[]
@@ -6270,6 +6314,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           getRegionContent={(regionKey) => regionsMap[regionKey]}
           onRegionPatched={applyDocsmithRegionEdit}
           onBlocksInserted={applyInsertedBlocks}
+          onDocumentReplaced={applyReplacedDocument}
           onDocumentRefresh={async () => {
             await refreshDocumentAfterEdit()
           }}
@@ -6357,6 +6402,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               }
               onEditApplied={applyDocsmithRegionEdit}
               onBlocksInserted={applyInsertedBlocks}
+              onDocumentReplaced={applyReplacedDocument}
               onDocumentRefresh={async () => {
                 await refreshDocumentAfterEdit()
               }}

@@ -25,6 +25,7 @@ import { createComment } from '@/lib/actions/comments'
 import {
   applyChatEdit,
   insertChatBlocks,
+  replaceChatDocumentWithBlocks,
   replaceChatRegionWithBlocks,
 } from '@/lib/actions/chat'
 import { applyDocsmithRegionCommands } from '@/lib/actions/region-commands'
@@ -45,6 +46,10 @@ import type {
   StructuredTargetCheck,
 } from '@html-docs/editor/structured/types'
 import type { RegionCommand } from '@html-docs/editor/regions/types'
+import {
+  renderDocsmithVisual,
+  type DocsmithVisualSpec,
+} from '@/lib/docsmith-visuals'
 import {
   DocsmithCharacter,
   DocsmithPaperclipMark,
@@ -123,6 +128,10 @@ type VoiceModeProps = {
     newHtml: string
     newRegions: Array<{ region_key: string; content: string }>
   }) => boolean | void | Promise<boolean | void>
+  onDocumentReplaced?: (result: {
+    newHtml: string
+    newRegions: Array<{ region_key: string; content: string }>
+  }) => boolean | void | Promise<boolean | void>
   onDocumentRefresh?: () => boolean | void | Promise<boolean | void>
   onCommentsAdded?: () => void
   onStructuredProposalAccept?: (proposal: {
@@ -198,6 +207,7 @@ export function DocsmithVoiceMode({
   getRegionContent,
   onRegionPatched,
   onBlocksInserted,
+  onDocumentReplaced,
   onDocumentRefresh,
   onCommentsAdded,
   onStructuredProposalAccept,
@@ -323,6 +333,7 @@ export function DocsmithVoiceMode({
       documentId,
       documentTitle,
       editorEngine,
+      { maxChars: 900_000, maxBlockText: 20_000 },
     )
     const selection = currentSelectionRef.current
     const focus = activeRegionRef.current
@@ -599,10 +610,28 @@ export function DocsmithVoiceMode({
             false,
             'reading',
           )
+          const document = await getContext()
+          const page =
+            typeof args.page === 'number' && Number.isInteger(args.page)
+              ? Math.min(100, Math.max(1, args.page))
+              : 1
+          const pageChars =
+            typeof args.pageChars === 'number' &&
+            Number.isInteger(args.pageChars)
+              ? Math.min(50_000, Math.max(10_000, args.pageChars))
+              : 40_000
+          const offset = (page - 1) * pageChars
+          const pageContent = document.slice(offset, offset + pageChars)
           return {
             ok: true,
             editorEngine,
-            document: await getContext(),
+            page,
+            pageChars,
+            totalChars: document.length,
+            hasMore: offset + pageChars < document.length,
+            nextPage:
+              offset + pageChars < document.length ? page + 1 : null,
+            document: pageContent,
           }
         }
         case 'get_editor_focus': {
@@ -839,6 +868,111 @@ export function DocsmithVoiceMode({
             rationale,
           }
         }
+        case 'replace_document_with_blocks': {
+          if (!canEdit || editorEngine !== 'regions') {
+            throw new Error(
+              'Whole-document block replacement is not available in this session.',
+            )
+          }
+          const rationale = asString(args.rationale, 'rationale')
+          const blocks = parseBlocks(args.blocks, 300)
+          const title =
+            typeof args.title === 'string' ? args.title.trim() : undefined
+          updateAgentCursor('Reading every block before replacement', 'reading')
+          await afterNextPaint()
+          updateAgentCursor('Rebuilding the complete document', 'editing')
+          const result = await replaceChatDocumentWithBlocks(
+            documentId,
+            blocks,
+            title,
+          )
+          if (!result.ok) {
+            updateAgentCursor('The document replacement was stopped', 'error')
+            throw new Error(result.error)
+          }
+          updateAgentCursor('Loading the rebuilt document', 'syncing')
+          await onDocumentReplaced?.({
+            newHtml: result.newHtml,
+            newRegions: result.newRegions,
+          })
+          const firstKey = result.newRegions[0]?.region_key || null
+          await afterNextPaint()
+          if (firstKey) {
+            await moveAgentCursor(
+              firstKey,
+              'Rebuilt document is live',
+              false,
+              'complete',
+            )
+          } else {
+            updateAgentCursor('Rebuilt document is live', 'complete')
+          }
+          return {
+            ok: true,
+            blockCount: result.newRegions.length,
+            recoveryVersionId: result.recoveryVersionId,
+            rationale,
+          }
+        }
+        case 'insert_visual': {
+          if (!canEdit) {
+            throw new Error('Visual insertion is not available in this session.')
+          }
+          const anchorId = asString(args.anchorId, 'anchorId')
+          const rationale = asString(args.rationale, 'rationale')
+          const spec = args.spec as DocsmithVisualSpec
+          const source = renderDocsmithVisual(spec)
+          await moveAgentCursor(
+            anchorId,
+            'Choosing the visual insertion point',
+            true,
+            'navigating',
+          )
+          updateAgentCursor('Composing the visual system', 'editing')
+          if (editorEngine === 'structured') {
+            return applyStructuredCommands({
+              explanation: rationale,
+              commands: [
+                {
+                  type: 'insert_nodes',
+                  anchorNodeId: anchorId,
+                  position: 'after',
+                  nodes: [
+                    {
+                      type: 'htmlBlock',
+                      attrs: {
+                        id: crypto.randomUUID(),
+                        source,
+                        mode: 'preview',
+                      },
+                    },
+                  ],
+                },
+              ],
+            })
+          }
+          const result = await insertChatBlocks(documentId, anchorId, [
+            { tag: 'div', html: source },
+          ])
+          if (!result.ok) {
+            updateAgentCursor('The visual could not be inserted', 'error')
+            throw new Error(result.error)
+          }
+          updateAgentCursor('Refreshing the live visual', 'syncing')
+          await onBlocksInserted?.({
+            newHtml: result.newHtml,
+            newRegions: result.newRegions,
+          })
+          const insertedKey = result.insertedKeys.at(-1) || anchorId
+          await afterNextPaint()
+          await moveAgentCursor(
+            insertedKey,
+            'Visual is live',
+            false,
+            'complete',
+          )
+          return { ok: true, insertedKey, rationale }
+        }
         case 'apply_structured_commands':
           if (!canEdit || editorEngine !== 'structured') {
             throw new Error(
@@ -896,6 +1030,7 @@ export function DocsmithVoiceMode({
       moveAgentCursor,
       onBlocksInserted,
       onCommentsAdded,
+      onDocumentReplaced,
       onDocumentRefresh,
       onRegionPatched,
       updateAgentCursor,
@@ -1553,7 +1688,9 @@ function friendlyToolName(name: string) {
     replace_region: 'Document edit',
     apply_region_commands: 'Precise formatting',
     replace_region_with_blocks: 'Editable draft',
+    replace_document_with_blocks: 'Whole document transformation',
     insert_blocks: 'Content insertion',
+    insert_visual: 'Polished visual',
     apply_structured_commands: 'Structured edit',
     add_comment: 'Review comment',
   }
@@ -1562,7 +1699,13 @@ function friendlyToolName(name: string) {
 
 function targetKeyForTool(value: unknown) {
   const args = asRecord(value)
-  for (const key of ['regionKey', 'afterRegionKey', 'nodeId', 'anchorNodeId']) {
+  for (const key of [
+    'regionKey',
+    'afterRegionKey',
+    'nodeId',
+    'anchorNodeId',
+    'anchorId',
+  ]) {
     if (typeof args[key] === 'string') return args[key] as string
   }
   const commands = args.commands
