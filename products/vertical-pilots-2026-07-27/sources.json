@@ -1,0 +1,30 @@
+[
+  {
+    "id": "S01",
+    "title": "FEMA — National Flood Insurance Program Claims Manual",
+    "url": "https://www.fema.gov/sites/default/files/documents/fema_nfip_claims-manual_062025.pdf",
+    "authority": "Federal Emergency Management Agency",
+    "use": "Documentation, estimates, explanations, receipts, and repair evidence in property claims."
+  },
+  {
+    "id": "S02",
+    "title": "NIST — Cybersecurity Framework 2.0",
+    "url": "https://www.nist.gov/publications/nist-cybersecurity-framework-csf-20",
+    "authority": "National Institute of Standards and Technology",
+    "use": "The six Functions and outcome-oriented structure used by the ControlRoadmap prototype."
+  },
+  {
+    "id": "S03",
+    "title": "NIST — CSF 2.0 Small Business Quick-Start Guide",
+    "url": "https://www.nist.gov/itl/smallbusinesscyber/nist-cybersecurity-framework-0",
+    "authority": "National Institute of Standards and Technology",
+    "use": "Small-business cybersecurity risk-management context."
+  },
+  {
+    "id": "S04",
+    "title": "Vercel — Deploying Projects from the CLI",
+    "url": "https://vercel.com/docs/projects/deploy-from-cli",
+    "authority": "Vercel",
+    "use": "Production deployment and verification workflow."
+  }
+]

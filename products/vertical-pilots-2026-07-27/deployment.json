@@ -1,0 +1,20 @@
+{
+  "published_at": "2026-07-27T05:59:00Z",
+  "scope": "raunaqbns-projects",
+  "lossscope": {
+    "project": "html-docs-lossscope",
+    "project_id": "prj_829zO9WsXZc7lXV7OOIBhmCkBIoN",
+    "deployment_id": "dpl_CVEyGmXFr4vbQyfBqj7BPnJDWzfQ",
+    "production_url": "https://html-docs-lossscope.vercel.app",
+    "immutable_url": "https://html-docs-lossscope-54mlu0a6n-raunaqbns-projects.vercel.app",
+    "status": "READY"
+  },
+  "controlroadmap": {
+    "project": "html-docs-controlroadmap",
+    "project_id": "prj_kKqsrBaBAHdcPk7AjMx5CZwtuVNM",
+    "deployment_id": "dpl_8inF3UghDsMpyqEM3ChL7b9bPKt8",
+    "production_url": "https://html-docs-controlroadmap.vercel.app",
+    "immutable_url": "https://html-docs-controlroadmap-b8zetb56w-raunaqbns-projects.vercel.app",
+    "status": "READY"
+  }
+}
