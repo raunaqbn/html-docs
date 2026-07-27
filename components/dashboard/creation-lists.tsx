@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, Film, Play, Settings2 } from 'lucide-react'
+import { ArrowRight, BookOpen, Film, Play, Settings2 } from 'lucide-react'
 
 export interface DashboardCourse {
   id: string
@@ -35,6 +35,22 @@ function EmptyCreation({ kind }: { kind: 'course' | 'video' }) {
           ? 'Courses you create from source material will appear here.'
           : 'Videos you create from a page or as a standalone project will appear here.'}
       </p>
+      {isCourse && (
+        <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
+          <Link
+            href="/courses/create"
+            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-deep"
+          >
+            How to create a course <ArrowRight className="size-4" />
+          </Link>
+          <Link
+            href="/showcase"
+            className="inline-flex items-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-muted"
+          >
+            Browse examples
+          </Link>
+        </div>
+      )}
     </div>
   )
 }
