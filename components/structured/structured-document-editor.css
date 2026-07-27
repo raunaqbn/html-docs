@@ -609,6 +609,66 @@
   height: 16px;
 }
 
+.structured-table-context-menu {
+  position: fixed;
+  z-index: 10000;
+  width: 250px;
+  max-height: min(620px, calc(100vh - 16px));
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  padding: 6px;
+  color: var(--popover-foreground);
+  box-shadow: 0 18px 55px rgb(0 0 0 / 18%);
+}
+
+.structured-table-context-menu > div + div {
+  margin-top: 5px;
+  border-top: 1px solid var(--border);
+  padding-top: 5px;
+}
+
+.structured-table-context-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  padding: 8px 9px;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+}
+
+.structured-table-context-menu button:hover:not(:disabled),
+.structured-table-context-menu button:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.structured-table-context-menu button:disabled {
+  cursor: not-allowed;
+  opacity: 0.38;
+}
+
+.structured-table-context-menu button[data-destructive="true"] {
+  color: var(--destructive);
+}
+
+.structured-table-context-menu button svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted-foreground);
+}
+
+.structured-table-context-menu button[data-destructive="true"] svg {
+  color: currentColor;
+}
+
 @media (max-width: 760px) {
   .structured-toolbar {
     min-height: 48px;

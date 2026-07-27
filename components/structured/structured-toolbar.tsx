@@ -10,6 +10,10 @@ import {
   setStructuredBlockLineHeight,
   type StructuredSelectionBookmark,
 } from '@html-docs/editor/structured/formatting'
+import {
+  canRunStructuredTableCommand,
+  runStructuredTableCommand,
+} from '@html-docs/editor/structured/table-commands'
 import type { StructuredPageMode } from '@html-docs/editor/structured/types'
 import {
   AlignCenter,
@@ -917,10 +921,12 @@ export function StructuredToolbar({
                 <button
                   type="button"
                   className="structured-toolbar-trigger"
+                  aria-label="Table actions"
+                  title="Table actions (or right-click a cell)"
                   onMouseDown={(event) => event.preventDefault()}
                 >
                   <Table2 />
-                  Edit
+                  Table
                   <ChevronDown />
                 </button>
               </DropdownMenuTrigger>
@@ -930,56 +936,113 @@ export function StructuredToolbar({
               >
                 <DropdownMenuLabel>Rows</DropdownMenuLabel>
                 <DropdownMenuItem
-                  onSelect={() => editor.chain().focus().addRowBefore().run()}
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'addRowBefore')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'addRowBefore')
+                  }
                 >
                   Add row above
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onSelect={() => editor.chain().focus().addRowAfter().run()}
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'addRowAfter')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'addRowAfter')
+                  }
                 >
                   Add row below
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onSelect={() => editor.chain().focus().deleteRow().run()}
+                  disabled={!canRunStructuredTableCommand(editor, 'deleteRow')}
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'deleteRow')
+                  }
                 >
                   Delete row
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>Columns</DropdownMenuLabel>
                 <DropdownMenuItem
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'addColumnBefore')
+                  }
                   onSelect={() =>
-                    editor.chain().focus().addColumnBefore().run()
+                    runStructuredTableCommand(editor, 'addColumnBefore')
                   }
                 >
                   Add column left
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'addColumnAfter')
+                  }
                   onSelect={() =>
-                    editor.chain().focus().addColumnAfter().run()
+                    runStructuredTableCommand(editor, 'addColumnAfter')
                   }
                 >
                   Add column right
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onSelect={() => editor.chain().focus().deleteColumn().run()}
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'deleteColumn')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'deleteColumn')
+                  }
                 >
                   Delete column
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onSelect={() => editor.chain().focus().mergeCells().run()}
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'mergeCells')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'mergeCells')
+                  }
                 >
                   Merge cells
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onSelect={() => editor.chain().focus().splitCell().run()}
+                  disabled={!canRunStructuredTableCommand(editor, 'splitCell')}
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'splitCell')
+                  }
                 >
                   Split cell
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'toggleHeaderRow')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'toggleHeaderRow')
+                  }
+                >
+                  Toggle header row
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'toggleHeaderColumn')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'toggleHeaderColumn')
+                  }
+                >
+                  Toggle header column
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive"
-                  onSelect={() => editor.chain().focus().deleteTable().run()}
+                  disabled={
+                    !canRunStructuredTableCommand(editor, 'deleteTable')
+                  }
+                  onSelect={() =>
+                    runStructuredTableCommand(editor, 'deleteTable')
+                  }
                 >
                   <Trash2 />
                   Delete table

@@ -17,6 +17,8 @@ import {
 import Collaboration from '@tiptap/extension-collaboration'
 import { DragHandle } from '@tiptap/extension-drag-handle-react'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import { TextSelection } from '@tiptap/pm/state'
+import { CellSelection } from '@tiptap/pm/tables'
 import {
   createStructuredExtensions,
   HtmlSvgBlock,
@@ -49,6 +51,7 @@ import {
   type StructuredToolbarState,
 } from '@/components/structured/structured-toolbar'
 import { StructuredFindReplace } from '@/components/structured/structured-find-replace'
+import { StructuredTableContextMenu } from '@/components/structured/structured-table-context-menu'
 import { toast } from 'sonner'
 
 export interface StructuredSelection {
@@ -454,6 +457,10 @@ export const StructuredDocumentEditor = forwardRef<
   const [slashOpen, setSlashOpen] = useState(false)
   const [activeSlashIndex, setActiveSlashIndex] = useState(0)
   const [findOpen, setFindOpen] = useState(false)
+  const [tableContextMenu, setTableContextMenu] = useState<{
+    x: number
+    y: number
+  } | null>(null)
   const [editorZoom, setEditorZoom] = useState(1)
   const [documentTheme, setDocumentTheme] = useState(projection.theme)
   const [annotationRevision, setAnnotationRevision] = useState(0)
@@ -604,7 +611,46 @@ export const StructuredDocumentEditor = forwardRef<
         },
         handleDOMEvents: {
           contextmenu(view, event) {
-            const { from, to } = view.state.selection
+            const { selection } = view.state
+            const { from, to } = selection
+            const target =
+              event.target instanceof Element
+                ? event.target.closest('td, th')
+                : null
+            const isCellSelection = selection instanceof CellSelection
+
+            if (
+              effectiveEditableRef.current &&
+              target &&
+              (isCellSelection || from === to)
+            ) {
+              event.preventDefault()
+              event.stopPropagation()
+
+              // Target the cell under the pointer for a normal right-click.
+              // Preserve a multi-cell selection so Merge Cells can act on
+              // the selected rectangle.
+              if (!isCellSelection) {
+                const hit = view.posAtCoords({
+                  left: event.clientX,
+                  top: event.clientY,
+                })
+                if (hit) {
+                  view.dispatch(
+                    view.state.tr.setSelection(
+                      TextSelection.near(view.state.doc.resolve(hit.pos)),
+                    ),
+                  )
+                }
+              }
+
+              setTableContextMenu({
+                x: event.clientX,
+                y: event.clientY,
+              })
+              return true
+            }
+
             const handleContextMenu = onContextMenuRef.current
             if (from === to || !handleContextMenu) return false
             event.preventDefault()
@@ -1035,6 +1081,15 @@ export const StructuredDocumentEditor = forwardRef<
         open={findOpen}
         onClose={() => setFindOpen(false)}
       />
+
+      {tableContextMenu && (
+        <StructuredTableContextMenu
+          editor={editor}
+          x={tableContextMenu.x}
+          y={tableContextMenu.y}
+          onClose={() => setTableContextMenu(null)}
+        />
+      )}
 
       <div ref={structuredCanvasRef} className="structured-canvas">
         <div
