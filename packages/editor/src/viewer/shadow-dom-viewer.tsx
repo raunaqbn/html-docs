@@ -14,6 +14,10 @@ import {
   type TableContext,
 } from '../runtime/table-operations'
 import {
+  setupTableInteractions,
+  type TableInteractionController,
+} from '../runtime/table-interactions'
+import {
   flattenClipboardHtmlForRegion,
   isSafeClipboardUrl,
   sanitizeClipboardHtml,
@@ -1355,6 +1359,8 @@ export function ShadowDomViewer({
     // Per-region wiring. Factored into a function so the additive
     // fast-path (below) can wire a freshly-inserted block with the
     // exact same listeners the full rebuild applies.
+    let tableInteractions: TableInteractionController | null = null
+
     const wireRegion = (element: HTMLElement) => {
       const regionKey = element.getAttribute('data-editable-region')
       if (!regionKey) return
@@ -1748,13 +1754,23 @@ export function ShadowDomViewer({
           ) ?? null
         let tableContext: TableContext | undefined
         if (table && targetCell) {
-          const selectedCells: HTMLTableCellElement[] = []
-          if (liveSelection && liveSelection.rangeCount > 0) {
+          const selectedCells =
+            tableInteractions?.getSelectedCells(table, targetCell) ?? []
+          if (
+            selectedCells.length <= 1 &&
+            liveSelection &&
+            liveSelection.rangeCount > 0
+          ) {
             const range = liveSelection.getRangeAt(0)
             table.querySelectorAll<HTMLTableCellElement>('th, td').forEach(
               (cell) => {
                 try {
-                  if (range.intersectsNode(cell)) selectedCells.push(cell)
+                  if (
+                    range.intersectsNode(cell) &&
+                    !selectedCells.includes(cell)
+                  ) {
+                    selectedCells.push(cell)
+                  }
                 } catch {
                   // Ignore a stale range from a replaced shadow tree.
                 }
@@ -1791,6 +1807,7 @@ export function ShadowDomViewer({
                   table
                     .querySelectorAll<HTMLElement>('th, td')
                     .forEach((cell) => wireTableCell?.(cell))
+                  tableInteractions?.clearSelection()
                   void saveRegion(regionKey, table.innerHTML)
                   return true
                 }
@@ -1802,6 +1819,15 @@ export function ShadowDomViewer({
     // Set up editable regions
     const editableElements = shadowRoot.querySelectorAll('[data-editable-region]')
     editableElements.forEach((el) => wireRegion(el as HTMLElement))
+
+    if (!readOnly) {
+      tableInteractions = setupTableInteractions(shadowRoot, {
+        onResizeCommit: (regionKey, change) => {
+          onTableCommandChangeRef.current?.(regionKey, change)
+          void saveRegion(regionKey, change.afterHtml)
+        },
+      })
+    }
 
     // ── Single editing host: lets a selection span multiple blocks ─────
     // Each region is its own contenteditable element, and the browser
@@ -2312,6 +2338,7 @@ export function ShadowDomViewer({
     shadowRoot.addEventListener('keydown', handleUndoRedo as EventListener)
 
     return () => {
+      tableInteractions?.cleanup()
       removeLinkTooltip()
       shadowRoot.removeEventListener('click', handleBlankCanvasClick as EventListener)
       shadowRoot.removeEventListener('click', handleLinkClick)
