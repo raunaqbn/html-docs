@@ -36,6 +36,11 @@ export interface TableContext {
   hasMergedCells: boolean
 }
 
+export interface TableCommandChange {
+  beforeHtml: string
+  afterHtml: string
+}
+
 interface GridCell {
   element: HTMLTableCellElement
   rowIndex: number
@@ -493,4 +498,23 @@ export function applyTableCommand(
       })
       return true
   }
+}
+
+/**
+ * Applies any table command through one change-tracking boundary. Consumers
+ * use the before/after snapshot to register one structural undo entry before
+ * persisting the new table HTML.
+ */
+export function applyTrackedTableCommand(
+  table: HTMLTableElement,
+  context: TableContext,
+  command: TableCommand,
+  value: string | undefined,
+  onChange: (change: TableCommandChange) => void,
+): boolean {
+  const beforeHtml = table.innerHTML
+  const changed = applyTableCommand(table, context, command, value)
+  if (!changed) return false
+  onChange({ beforeHtml, afterHtml: table.innerHTML })
+  return true
 }

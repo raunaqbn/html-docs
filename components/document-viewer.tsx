@@ -17,6 +17,7 @@ import type { BlockType, BlockTypeId } from '@/components/blocks/block-types'
 import { BLOCK_TYPES } from '@/components/blocks/block-types'
 import type {
   TableCommand,
+  TableCommandChange,
   TableContext,
 } from '@html-docs/editor/runtime/table-operations'
 import { useBlockHover } from '@/hooks/use-block-hover'
@@ -634,12 +635,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // than the user expects — the "paste then undo removes too much" bug).
   const charEditsSinceStructuralRef = useRef(false)
 
-  const pushUndo = useCallback(() => {
+  const pushUndo = useCallback((regionOverride?: {
+    regionKey: string
+    content: string
+  }) => {
     undoStackRef.current.push({
       htmlContent: document.html_content,
       regions: document.regions.map((r) => ({
         region_key: r.region_key,
-        content: r.content,
+        content:
+          regionOverride?.regionKey === r.region_key
+            ? regionOverride.content
+            : r.content,
       })),
       focusRegionKey: activeRegion ?? undefined,
     })
@@ -1646,6 +1653,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       regions: { [regionKey]: newContent },
     })
   }, [applyDiscreteRegionEdit, refreshDocumentAfterEdit])
+
+  const handleTableCommandChange = useCallback(
+    (regionKey: string, change: TableCommandChange) => {
+      // Table commands mutate the live Shadow DOM directly. Capture the exact
+      // pre-command HTML (including any not-yet-debounced cell typing) and
+      // immediately mirror the result into React state so undo and redo both
+      // receive the correct snapshots.
+      pushUndo({ regionKey, content: change.beforeHtml })
+      handleRegionChange(regionKey, change.afterHtml, true)
+    },
+    [pushUndo, handleRegionChange],
+  )
 
   const applyInsertedBlocks = useCallback(
     ({
@@ -6173,6 +6192,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onInputActivity={readOnly ? undefined : handleInputActivity}
               willFocusExternally={() => pendingFocusRef.current != null}
               onBeforeImageStructuralChange={readOnly ? undefined : pushUndo}
+              onTableCommandChange={
+                readOnly ? undefined : handleTableCommandChange
+              }
               onHtmlBlockEdit={readOnly ? undefined : openHtmlBlockEditor}
               onSaveStatusChange={setRegionSaveStatus}
               onSaveControllerReady={(controller) => {

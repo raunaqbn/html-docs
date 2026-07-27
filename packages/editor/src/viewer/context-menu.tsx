@@ -54,6 +54,11 @@ function MenuItem({
 }) {
   return (
     <button
+      onMouseDown={(event) => {
+        // Keep focus in the editor so Cmd/Ctrl+Z continues to reach the
+        // structural undo handler after a context-menu command.
+        event.preventDefault()
+      }}
       onClick={onClick}
       disabled={disabled}
       className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
