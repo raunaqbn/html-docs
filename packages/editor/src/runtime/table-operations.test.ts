@@ -3,8 +3,10 @@ import test from 'node:test'
 import { JSDOM } from 'jsdom'
 import {
   applyTableCommand,
+  applyTrackedTableCommand,
   getTableContext,
   type TableCellPosition,
+  type TableCommandChange,
 } from './table-operations'
 
 function makeTable() {
@@ -155,4 +157,47 @@ test('toggles a real header section and applies cell formatting', () => {
   )
   assert.equal(table.rows[0].cells[0].style.backgroundColor, 'rgb(255, 238, 170)')
   assert.equal(table.rows[0].cells[1].style.backgroundColor, 'rgb(255, 238, 170)')
+})
+
+test('tracks a table command as one reversible before/after change', () => {
+  const table = makeTable()
+  const changes: TableCommandChange[] = []
+
+  assert.equal(
+    applyTrackedTableCommand(
+      table,
+      contextFor(table, 2, 0),
+      'moveRowUp',
+      undefined,
+      (change) => changes.push(change),
+    ),
+    true,
+  )
+  assert.equal(changes.length, 1)
+  assert.match(changes[0].beforeHtml, /<td>1<\/td>/)
+  assert.equal(changes[0].afterHtml, table.innerHTML)
+  assert.notEqual(changes[0].beforeHtml, changes[0].afterHtml)
+
+  table.innerHTML = changes[0].beforeHtml
+  assert.equal(table.rows[1].cells[0].textContent, '1')
+  assert.equal(table.rows[2].cells[0].textContent, '4')
+})
+
+test('does not create undo history for a rejected table command', () => {
+  const table = makeTable()
+  let tracked = false
+
+  assert.equal(
+    applyTrackedTableCommand(
+      table,
+      contextFor(table, 0, 0),
+      'moveRowUp',
+      undefined,
+      () => {
+        tracked = true
+      },
+    ),
+    false,
+  )
+  assert.equal(tracked, false)
 })

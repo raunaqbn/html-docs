@@ -7,9 +7,10 @@ import { linkifyElement, isUrl, anchorHtml } from '../runtime/linkify'
 import { IMAGE_RESIZE_CSS, setupImageResize } from '../runtime/image-resize'
 import { reconstructRegionHtml } from '../runtime/region-html'
 import {
-  applyTableCommand,
+  applyTrackedTableCommand,
   getTableContext,
   type TableCommand,
+  type TableCommandChange,
   type TableContext,
 } from '../runtime/table-operations'
 import {
@@ -132,6 +133,11 @@ interface ShadowDomViewerProps {
    *  only records entries around reloadDoc) — this is the parent's one
    *  hook to record an undo entry for those two operations. */
   onBeforeImageStructuralChange?: () => void
+  /** Records a direct table-DOM mutation as one reversible structural edit. */
+  onTableCommandChange?: (
+    regionKey: string,
+    change: TableCommandChange,
+  ) => void
   /** Opens the source editor for an atomic HTML / SVG block. */
   onHtmlBlockEdit?: (regionKey: string) => void
   /** Document-level save state for reliable status copy in the host UI. */
@@ -179,6 +185,7 @@ export function ShadowDomViewer({
   onInputActivity,
   willFocusExternally,
   onBeforeImageStructuralChange,
+  onTableCommandChange,
   onHtmlBlockEdit,
   onSaveStatusChange,
   onSaveControllerReady,
@@ -256,6 +263,7 @@ export function ShadowDomViewer({
   const onInputActivityRef = useRef(onInputActivity)
   const willFocusExternallyRef = useRef(willFocusExternally)
   const onBeforeImageStructuralChangeRef = useRef(onBeforeImageStructuralChange)
+  const onTableCommandChangeRef = useRef(onTableCommandChange)
   const onHtmlBlockEditRef = useRef(onHtmlBlockEdit)
   const persistRegionRef = useRef(persistRegion)
   const onRegionChangeRef = useRef(onRegionChange)
@@ -282,11 +290,12 @@ export function ShadowDomViewer({
     onInputActivityRef.current = onInputActivity
     willFocusExternallyRef.current = willFocusExternally
     onBeforeImageStructuralChangeRef.current = onBeforeImageStructuralChange
+    onTableCommandChangeRef.current = onTableCommandChange
     onHtmlBlockEditRef.current = onHtmlBlockEdit
     persistRegionRef.current = persistRegion
     onRegionChangeRef.current = onRegionChange
     onSaveStatusChangeRef.current = onSaveStatusChange
-  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange, onHtmlBlockEdit, persistRegion, onRegionChange, onSaveStatusChange])
+  }, [onRegionFocus, onContextMenu, onCommentHighlightClick, onStandaloneHighlightClick, onPasteImage, onDropImages, onSelectionChange, onMultiBlockDelete, onStructuralUndo, onStructuralRedo, onInputActivity, willFocusExternally, onBeforeImageStructuralChange, onTableCommandChange, onHtmlBlockEdit, persistRegion, onRegionChange, onSaveStatusChange])
 
   // Track which regions have had recent local edits (input events).
   // This is a more reliable guard than shadowRoot.activeElement (which
@@ -1757,11 +1766,13 @@ export function ShadowDomViewer({
           onTableCommand:
             table && tableContext
               ? (command, value) => {
-                  const changed = applyTableCommand(
+                  const changed = applyTrackedTableCommand(
                     table,
                     tableContext,
                     command,
                     value,
+                    (change) =>
+                      onTableCommandChangeRef.current?.(regionKey, change),
                   )
                   if (!changed) return false
                   table
