@@ -88,7 +88,7 @@ export async function applyBlockMutationAdmin(
   return result
 }
 
-async function persistBlockMutationEffects(
+export async function persistBlockMutationEffects(
   admin: AdminClient,
   documentId: string,
   expectedHtml: string,

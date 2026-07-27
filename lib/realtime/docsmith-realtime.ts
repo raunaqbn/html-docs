@@ -173,6 +173,58 @@ const REGION_TOOLS: DocsmithToolDefinition[] = [
       required: ['afterRegionKey', 'blocks', 'rationale'],
     },
   },
+  {
+    type: 'function',
+    name: 'replace_region_with_blocks',
+    description:
+      'Replace one existing placeholder or section block with a sequence of independently editable blocks. Use this for an initial draft, a multi-paragraph rewrite, or any response containing more than one heading, paragraph, list, table, or visual. Never put document-level block tags inside replace_region.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        regionKey: {
+          type: 'string',
+          description: 'The existing region to replace.',
+        },
+        blocks: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 50,
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              tag: {
+                type: 'string',
+                enum: [
+                  'p',
+                  'h1',
+                  'h2',
+                  'h3',
+                  'h4',
+                  'blockquote',
+                  'ul',
+                  'ol',
+                  'pre',
+                  'hr',
+                  'div',
+                  'table',
+                ],
+              },
+              html: {
+                type: 'string',
+                description:
+                  'Inner HTML only. For lists include li children; for hr use an empty string.',
+              },
+            },
+            required: ['tag', 'html'],
+          },
+        },
+        rationale: { type: 'string' },
+      },
+      required: ['regionKey', 'blocks', 'rationale'],
+    },
+  },
 ]
 
 const STRUCTURED_COMMAND_SCHEMA: JsonSchema = {
@@ -385,7 +437,7 @@ export function buildDocsmithInstructions(options: {
   const editingInstructions = options.canEdit
     ? options.editorEngine === 'structured'
       ? `This document uses a semantic structured editor. Use apply_structured_commands for requested changes. Prefer the smallest valid command set, use stable node IDs from read_document, and call focus_region before applying it.`
-      : `This document is arbitrary imported HTML divided into stable editable regions. Use replace_region for requested changes to an existing block and insert_blocks for new content. Preserve the document's native visual language and call focus_region before changing a block.`
+      : `This document is arbitrary imported HTML divided into stable editable regions. Use replace_region only for the INNER HTML of one existing block; it must not contain paragraph, heading, list, table, div, or other document-level block wrappers. Use replace_region_with_blocks for an initial draft or any multi-block rewrite so every heading, paragraph, and list remains independently editable and commentable. Use insert_blocks to add content after an existing block. Preserve the document's native visual language and call focus_region before changing a block.`
     : `You have read-only access in this session. Discuss, critique, and brainstorm freely, but do not claim you changed the document.`
 
   return `

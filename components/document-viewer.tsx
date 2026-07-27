@@ -1658,6 +1658,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Apply the new shell + regions optimistically so the document updates
       // instantly for both typed chat and the Realtime voice collaborator.
       pushUndo()
+      // A whole-block Docsmith replacement can reuse the anchor region key.
+      // Discard any queued/local crash draft for those authoritative rows
+      // before rebuilding, otherwise stale text can repaint over the accepted
+      // AI edit and later retry back into the database.
+      regionSaveControllerRef.current?.discard(
+        newRegions.map((region) => region.region_key),
+      )
       setDocument((prev) => {
         const newKeys = new Set(newRegions.map((region) => region.region_key))
         const kept = prev.regions.filter(

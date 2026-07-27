@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import {
   applyStructuralOp,
   findPreviousRegionKey,
+  regionContentContainsInvalidBlocks,
   sanitizeHtmlBlockContent,
   stripCommentHighlights,
 } from './engine'
@@ -63,6 +64,96 @@ test('duplicate: clones tag/attrs, fresh key + placeholder, margin-top, carries 
   assert.ok(
     r.newHtml.includes(`<h1 data-editable-region="${key}" style="margin-top: 1em">{{${key}}}</h1>`),
     'clone is an h1 with margin-top and fresh placeholder',
+  )
+})
+
+test('replaceWithBlocks: turns one placeholder into independently editable sibling regions', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'replaceWithBlocks',
+      regionKey: 'region-bbbb2222',
+      blocks: [
+        { tag: 'h1', html: 'HTML Docs' },
+        {
+          tag: 'p',
+          html: 'Humans and <strong>AI agents</strong> collaborate here.',
+        },
+        {
+          tag: 'ul',
+          html: '<li>Drafting</li><li>Review</li>',
+        },
+      ],
+    }),
+  )
+  const insertedKeys = Object.keys(r.insertRegions)
+  assert.equal(insertedKeys.length, 2)
+  assert.equal(r.updateRegions['region-bbbb2222'], 'HTML Docs')
+  assert.equal(
+    r.insertRegions[insertedKeys[0]],
+    'Humans and <strong>AI agents</strong> collaborate here.',
+  )
+  assert.equal(
+    r.insertRegions[insertedKeys[1]],
+    '<li>Drafting</li><li>Review</li>',
+  )
+  assert.match(
+    r.newHtml,
+    new RegExp(
+      '<h1 data-editable-region="region-bbbb2222">\\{\\{region-bbbb2222\\}\\}</h1>' +
+        `<p data-editable-region="${insertedKeys[0]}">\\{\\{${insertedKeys[0]}\\}\\}</p>` +
+        `<ul data-editable-region="${insertedKeys[1]}">\\{\\{${insertedKeys[1]}\\}\\}</ul>`,
+    ),
+  )
+})
+
+test('replaceWithBlocks: tables keep their persisted HTML out of the shell', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'replaceWithBlocks',
+      regionKey: 'region-bbbb2222',
+      blocks: [
+        {
+          tag: 'table',
+          html: '<tbody><tr><td>Editable</td></tr></tbody>',
+        },
+      ],
+    }),
+  )
+  assert.match(
+    r.newHtml,
+    /<table data-editable-region="region-bbbb2222"><\/table>/,
+  )
+  assert.doesNotMatch(r.newHtml, /\{\{region-bbbb2222\}\}/)
+  assert.equal(
+    r.updateRegions['region-bbbb2222'],
+    '<tbody><tr><td>Editable</td></tr></tbody>',
+  )
+})
+
+test('region rewrite guard rejects block wrappers inside text-like regions', () => {
+  assert.equal(
+    regionContentContainsInvalidBlocks(
+      SHELL,
+      'region-bbbb2222',
+      '<h1>Title</h1><p>Draft</p>',
+    ),
+    true,
+  )
+  assert.equal(
+    regionContentContainsInvalidBlocks(
+      SHELL,
+      'region-bbbb2222',
+      'Clear <strong>summary</strong>',
+    ),
+    false,
+  )
+  assert.equal(
+    regionContentContainsInvalidBlocks(
+      '<div data-editable-region="region-layout">{{region-layout}}</div>',
+      'region-layout',
+      '<div class="card"><p>Nested layout</p></div>',
+    ),
+    false,
   )
 })
 

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  buildDocsmithInstructions,
+  buildDocsmithTools,
   DocsmithRealtimeSession,
   type DocsmithRealtimeDependencies,
   type DocsmithVoiceStatus,
@@ -37,6 +39,21 @@ function createHarness() {
 function wait(milliseconds: number) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
+
+test('region voice mode exposes an editable multi-block draft tool', () => {
+  const tools = buildDocsmithTools('regions', true)
+  assert.ok(
+    tools.some((tool) => tool.name === 'replace_region_with_blocks'),
+  )
+  assert.match(
+    buildDocsmithInstructions({
+      documentTitle: 'Draft',
+      editorEngine: 'regions',
+      canEdit: true,
+    }),
+    /every heading, paragraph, and list remains independently editable and commentable/,
+  )
+})
 
 test('keeps lip sync active until the WebRTC output buffer is drained', async () => {
   const { session, statuses, captions, send } = createHarness()

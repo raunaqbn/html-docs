@@ -44,6 +44,54 @@ function appendInlineStyle(el: cheerio.Cheerio<any>, decl: string) {
 }
 
 const MAX_HTML_BLOCK_CHARS = 250_000
+const INLINE_REGION_TAGS = new Set([
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'li',
+  'td',
+  'th',
+  'figcaption',
+  'dt',
+  'dd',
+  'caption',
+  'summary',
+  'pre',
+])
+const FLOW_BLOCK_SELECTOR = [
+  'address',
+  'article',
+  'aside',
+  'blockquote',
+  'details',
+  'dialog',
+  'div',
+  'dl',
+  'fieldset',
+  'figure',
+  'footer',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'header',
+  'hgroup',
+  'hr',
+  'main',
+  'nav',
+  'ol',
+  'p',
+  'pre',
+  'section',
+  'table',
+  'ul',
+].join(',')
 const HTML_BLOCK_FORBIDDEN_ELEMENTS = [
   'script',
   'iframe',
@@ -143,6 +191,26 @@ export function stripCommentHighlights(html: string): string {
 }
 
 /**
+ * Text-like region wrappers cannot legally contain document-level blocks.
+ * Browsers repair markup such as `<p><h1>…</h1></p>` by hoisting the child
+ * out of the contenteditable element, which makes it look present while
+ * removing it from editing, comments, and persistence.
+ */
+export function regionContentContainsInvalidBlocks(
+  shellHtml: string,
+  regionKey: string,
+  proposedContent: string,
+): boolean {
+  if (!proposedContent.trim()) return false
+  const shell = cheerio.load(shellHtml, { xml: false })
+  const target = shell(`[data-editable-region="${regionKey}"]`).first()
+  const tag = target.prop('tagName')?.toLowerCase()
+  if (!tag || !INLINE_REGION_TAGS.has(tag)) return false
+  const fragment = cheerio.load(proposedContent, undefined, false)
+  return fragment(FLOW_BLOCK_SELECTOR).length > 0
+}
+
+/**
  * If `html` is a single <span>...</span>, unwrap it. Used by split for
  * todo blocks where the tailHtml may already be wrapped in a span (the
  * editable surface inside a todo IS the span).
@@ -215,6 +283,26 @@ const MAX_INDENT = 3
 
 export type StructuralOp =
   | { kind: 'duplicate'; regionKey: string; sourceContent: string }
+  | {
+      kind: 'replaceWithBlocks'
+      regionKey: string
+      blocks: Array<{
+        tag:
+          | 'p'
+          | 'h1'
+          | 'h2'
+          | 'h3'
+          | 'h4'
+          | 'blockquote'
+          | 'ul'
+          | 'ol'
+          | 'pre'
+          | 'hr'
+          | 'div'
+          | 'table'
+        html: string
+      }>
+    }
   | {
       kind: 'insertEmpty'
       afterRegionKey: string
@@ -332,6 +420,8 @@ export function applyStructuralOp(shellHtml: string, op: StructuralOp): Mutation
     switch (op.kind) {
       case 'duplicate':
         return applyDuplicate(shellHtml, op)
+      case 'replaceWithBlocks':
+        return applyReplaceWithBlocks(shellHtml, op)
       case 'insertEmpty':
         return applyInsertEmpty(shellHtml, op)
       case 'insertBlockAfter':
@@ -368,6 +458,64 @@ export function applyStructuralOp(shellHtml: string, op: StructuralOp): Mutation
   } catch (error) {
     return { ok: false, error: (error as Error).message ?? 'Mutation failed' }
   }
+}
+
+function applyReplaceWithBlocks(
+  shellHtml: string,
+  op: Extract<StructuralOp, { kind: 'replaceWithBlocks' }>,
+): MutationResult {
+  if (op.blocks.length === 0) {
+    return { ok: false, error: 'At least one replacement block is required' }
+  }
+  if (op.blocks.length > 50) {
+    return { ok: false, error: 'A replacement can contain at most 50 blocks' }
+  }
+
+  const $ = cheerio.load(shellHtml, { xml: false })
+  const target = $(`[data-editable-region="${op.regionKey}"]`).first()
+  if (target.length === 0) {
+    return { ok: false, error: 'Region not found in document' }
+  }
+
+  const updateRegions: Record<string, string> = {}
+  const insertRegions: Record<string, string> = {}
+  const keys = op.blocks.map((_, index) =>
+    index === 0 ? op.regionKey : newRegionKey(),
+  )
+  const snippets = op.blocks.map((block, index) => {
+    const key = keys[index]
+    const tag = block.tag.toLowerCase()
+    const content =
+      block.html.trim().length > 0
+        ? sanitizeHtmlBlockContent(block.html)
+        : ''
+
+    if (index === 0) updateRegions[key] = content
+    else insertRegions[key] = content
+
+    if (tag === 'hr') {
+      return `<hr data-editable-region="${key}" />`
+    }
+    // A text placeholder is invalid inside <table>; the renderer restores
+    // the persisted thead/tbody directly from the region row instead.
+    if (tag === 'table') {
+      return `<table data-editable-region="${key}"></table>`
+    }
+    return `<${tag} data-editable-region="${key}">{{${key}}}</${tag}>`
+  })
+
+  target.replaceWith(snippets.join(''))
+  return ok({
+    newHtml: $.html(),
+    shellChanged: true,
+    updateRegions,
+    insertRegions,
+    newRegionKey: keys.at(-1),
+    newRegionContent:
+      op.blocks.length > 0
+        ? updateRegions[op.regionKey]
+        : undefined,
+  })
 }
 
 function applyDuplicate(

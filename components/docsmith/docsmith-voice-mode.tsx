@@ -22,7 +22,11 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { createComment } from '@/lib/actions/comments'
-import { applyChatEdit, insertChatBlocks } from '@/lib/actions/chat'
+import {
+  applyChatEdit,
+  insertChatBlocks,
+  replaceChatRegionWithBlocks,
+} from '@/lib/actions/chat'
 import {
   prepareStructuredProposalAcceptance,
   resolveStructuredProposal,
@@ -568,6 +572,55 @@ export function DocsmithVoiceMode({
           } else {
             updateAgentCursor('New content is live', 'complete')
           }
+          return {
+            ok: true,
+            insertedKeys: result.insertedKeys,
+            rationale,
+          }
+        }
+        case 'replace_region_with_blocks': {
+          if (!canEdit || editorEngine !== 'regions') {
+            throw new Error('Block replacement is not available in this session.')
+          }
+          const regionKey = asString(args.regionKey, 'regionKey')
+          const rationale = asString(args.rationale, 'rationale')
+          const blocks = parseBlocks(args.blocks, 50)
+          const expectedContent = getRegionContentRef.current?.(regionKey)
+          if (expectedContent === undefined) {
+            throw new Error(
+              `Region "${regionKey}" changed or is no longer available.`,
+            )
+          }
+          await moveAgentCursor(
+            regionKey,
+            'Moving to the draft',
+            true,
+            'navigating',
+          )
+          updateAgentCursor('Building editable blocks', 'editing')
+          const result = await replaceChatRegionWithBlocks(
+            documentId,
+            regionKey,
+            blocks,
+            expectedContent,
+          )
+          if (!result.ok) {
+            updateAgentCursor('The draft could not be replaced', 'error')
+            throw new Error(result.error)
+          }
+          updateAgentCursor('Refreshing the live document', 'syncing')
+          await onBlocksInserted?.({
+            newHtml: result.newHtml,
+            newRegions: result.newRegions,
+          })
+          const finalKey = result.insertedKeys.at(-1) || regionKey
+          await afterNextPaint()
+          await moveAgentCursor(
+            finalKey,
+            'Editable draft is live',
+            false,
+            'complete',
+          )
           return {
             ok: true,
             insertedKeys: result.insertedKeys,
@@ -1169,6 +1222,7 @@ function friendlyToolName(name: string) {
     get_editor_focus: 'Checking your cursor',
     focus_region: 'Pointing to a block',
     replace_region: 'Document edit',
+    replace_region_with_blocks: 'Editable draft',
     insert_blocks: 'Content insertion',
     apply_structured_commands: 'Structured edit',
     add_comment: 'Review comment',
@@ -1207,8 +1261,8 @@ function firstStructuredTarget(command: StructuredCommand | undefined) {
   }
 }
 
-function parseBlocks(value: unknown) {
-  if (!Array.isArray(value) || !value.length || value.length > 12) {
+function parseBlocks(value: unknown, maxItems = 12) {
+  if (!Array.isArray(value) || !value.length || value.length > maxItems) {
     throw new Error('Docsmith supplied an invalid block list.')
   }
   return value.map((block) => {

@@ -8,7 +8,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { createVersionAdmin } from '@/lib/versions-api-ops'
 import { revalidatePath } from 'next/cache'
-import { sanitizeHtmlBlockContent } from '@html-docs/editor/mutations'
+import {
+  applyStructuralOp,
+  regionContentContainsInvalidBlocks,
+  sanitizeHtmlBlockContent,
+} from '@html-docs/editor/mutations'
+import { persistBlockMutationEffects } from '@/lib/block-api-ops'
+import { reconcileRegionYjsOrDowngrade } from '@/lib/region-yjs'
+import { bustDocumentCache } from '@/lib/actions/documents'
 
 // Tags Docsmith is allowed to insert as new blocks. Anything outside
 // this list collapses to <p> — keeps the model from injecting <script>
@@ -30,6 +37,35 @@ const ALLOWED_INSERT_TAGS = new Set([
   'div',
   'table',
 ])
+
+const ALLOWED_REPLACEMENT_TAGS = new Set([
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'blockquote',
+  'ul',
+  'ol',
+  'pre',
+  'hr',
+  'div',
+  'table',
+])
+
+type DocsmithReplacementTag =
+  | 'p'
+  | 'h1'
+  | 'h2'
+  | 'h3'
+  | 'h4'
+  | 'blockquote'
+  | 'ul'
+  | 'ol'
+  | 'pre'
+  | 'hr'
+  | 'div'
+  | 'table'
 
 function newRegionKey(): string {
   return `region-${randomUUID().slice(0, 8)}`
@@ -265,6 +301,14 @@ export async function applyChatEdit(
   if (!existing) {
     return { ok: false, error: 'Region not found in this document.' }
   }
+  const { data: document, error: documentError } = await admin
+    .from('documents')
+    .select('html_content')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (documentError || !document) {
+    return { ok: false, error: 'Document not found.' }
+  }
   if (
     expectedContent !== undefined &&
     existing.content !== expectedContent
@@ -286,6 +330,19 @@ export async function applyChatEdit(
         error instanceof Error
           ? error.message
           : 'The proposed HTML could not be sanitized.',
+    }
+  }
+  if (
+    regionContentContainsInvalidBlocks(
+      document.html_content,
+      regionKey,
+      safeContent,
+    )
+  ) {
+    return {
+      ok: false,
+      error:
+        'This rewrite contains multiple document blocks. Use a block insertion or block replacement so every paragraph remains editable.',
     }
   }
   if (safeContent === existing.content) {
@@ -337,9 +394,174 @@ export async function applyChatEdit(
     .update({ updated_at: new Date().toISOString() })
     .eq('id', documentId)
 
+  await reconcileRegionYjsOrDowngrade(
+    admin,
+    documentId,
+    'Docsmith region rewrite',
+  )
+  await bustDocumentCache(documentId)
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
   return { ok: true, content: safeContent }
+}
+
+/**
+ * Replace one region with a real sequence of editable blocks.
+ *
+ * This is the safe drafting path for Docsmith voice mode. A complete draft
+ * must never be stored as headings/paragraphs nested inside one editable
+ * paragraph: browsers hoist that invalid markup out of the region and the
+ * content becomes impossible to edit or comment on.
+ */
+export async function replaceChatRegionWithBlocks(
+  documentId: string,
+  regionKey: string,
+  blocks: Array<{ tag: string; html: string }>,
+  expectedContent?: string,
+): Promise<
+  | {
+      ok: true
+      insertedKeys: string[]
+      newHtml: string
+      newRegions: Array<{ region_key: string; content: string }>
+    }
+  | { ok: false; error: string }
+> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Not signed in.' }
+  if (!blocks.length || blocks.length > 50) {
+    return {
+      ok: false,
+      error: 'A block replacement requires between 1 and 50 blocks.',
+    }
+  }
+
+  let safeBlocks: Array<{ tag: DocsmithReplacementTag; html: string }>
+  try {
+    safeBlocks = blocks.map((block) => {
+      const requestedTag = block.tag.toLowerCase()
+      const tag = (
+        ALLOWED_REPLACEMENT_TAGS.has(requestedTag) ? requestedTag : 'p'
+      ) as DocsmithReplacementTag
+      return {
+        tag,
+        html: block.html.trim()
+          ? sanitizeHtmlBlockContent(block.html)
+          : '',
+      }
+    })
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : 'The replacement blocks could not be sanitized.',
+    }
+  }
+
+  const admin = createAdminClient()
+  const access = await resolveDocumentRealtimeAccess(admin, documentId, {
+    userId: user.id,
+    email: user.email,
+    isSystemAdmin: isAdmin(user),
+  })
+  if (!access.exists) return { ok: false, error: 'Document not found.' }
+  if (!access.canEdit) {
+    return {
+      ok: false,
+      error: 'You do not have permission to edit this document.',
+    }
+  }
+
+  const [{ data: document, error: documentError }, { data: existing, error: regionError }] =
+    await Promise.all([
+      admin
+        .from('documents')
+        .select('html_content')
+        .eq('id', documentId)
+        .maybeSingle(),
+      admin
+        .from('editable_regions')
+        .select('content')
+        .eq('document_id', documentId)
+        .eq('region_key', regionKey)
+        .maybeSingle(),
+    ])
+  if (documentError || !document) {
+    return { ok: false, error: 'Document not found.' }
+  }
+  if (regionError || !existing) {
+    return { ok: false, error: 'Region not found in this document.' }
+  }
+  if (
+    expectedContent !== undefined &&
+    existing.content !== expectedContent
+  ) {
+    return {
+      ok: false,
+      error: 'That block changed while Docsmith was reading it. Please try again.',
+    }
+  }
+
+  const mutation = applyStructuralOp(document.html_content, {
+    kind: 'replaceWithBlocks',
+    regionKey,
+    blocks: safeBlocks,
+  })
+  if (!mutation.ok) return { ok: false, error: mutation.error }
+
+  const recoveryVersion = await createDocsmithRecoveryPoint(
+    admin,
+    documentId,
+    'rewrite',
+  )
+  if (!recoveryVersion) {
+    return {
+      ok: false,
+      error:
+        'Could not create a recovery point, so Docsmith made no changes.',
+    }
+  }
+
+  try {
+    await persistBlockMutationEffects(
+      admin,
+      documentId,
+      document.html_content,
+      mutation,
+    )
+  } catch (error) {
+    console.error('[chat] replaceChatRegionWithBlocks failed:', error)
+    return {
+      ok: false,
+      error:
+        error instanceof Error && /changed in another session/i.test(error.message)
+          ? 'The document structure changed while Docsmith was editing. Please try again.'
+          : 'Could not save the replacement blocks.',
+    }
+  }
+  await reconcileRegionYjsOrDowngrade(
+    admin,
+    documentId,
+    'Docsmith block replacement',
+  )
+
+  await bustDocumentCache(documentId)
+  revalidatePath(`/documents/${documentId}`)
+  revalidatePath(`/d/${documentId}`)
+  return {
+    ok: true,
+    insertedKeys: Object.keys(mutation.insertRegions),
+    newHtml: mutation.newHtml,
+    newRegions: [
+      ...Object.entries(mutation.updateRegions),
+      ...Object.entries(mutation.insertRegions),
+    ].map(([region_key, content]) => ({ region_key, content })),
+  }
 }
 
 /**
@@ -499,6 +721,12 @@ export async function insertChatBlocks(
     }
   }
 
+  await reconcileRegionYjsOrDowngrade(
+    admin,
+    documentId,
+    'Docsmith block insertion',
+  )
+  await bustDocumentCache(documentId)
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
   return { ok: true, insertedKeys, newHtml, newRegions: rows.map(r => ({ region_key: r.region_key, content: r.content })) }

@@ -381,7 +381,7 @@ export async function POST(req: Request) {
     '- Picking the anchor for insertBlocks: if the user has a current selection, insert AFTER its region. Otherwise pick the most plausible spot (end of relevant section, or end of document).',
     '- For questions / brainstorming / explanations, answer in chat. Do not call any tool when the user only asked a question.',
     '- If a request is genuinely ambiguous (multiple blocks plausibly match AND the choice changes meaning), ask one tight clarifying question — never list options.',
-    '- proposeEdits.newHtml must be VALID HTML for a SINGLE block (e.g. <p>…</p>, <h2>…</h2>, <ul>…</ul>, <blockquote>…</blockquote>). For multi-block changes, call proposeEdits with multiple `edits` entries — one per block.',
+    '- proposeEdits.newHtml is INNER HTML for one existing block. Do NOT include the outer <p>, heading, list, table, div, or blockquote wrapper. Example: use `Clear <strong>summary</strong>` for a paragraph, not `<p>Clear <strong>summary</strong></p>`. Use insertBlocks when the result needs additional document blocks.',
     '- insertBlocks.blocks: each entry is `{ tag, html }`. tag is one of p / h1 / h2 / h3 / blockquote / ul / ol / pre / hr / table. html is the inner HTML (NOT wrapped in the tag — just what goes inside).',
     '- For tables: generate full <thead>/<tbody> markup. NEVER compress text into narrow columns — use generous column widths. For text-heavy columns (descriptions, notes), add style="min-width:200px" or style="width:40%" so they get enough space. Short-label columns (status, score, date) can be narrower. Always set style="width:100%" on the table element.',
     '',
