@@ -121,6 +121,54 @@
       "tool": "marketing-skill conversion_audit.py",
       "supports": ["mechanical CRO scores of 53 homepage, 53 pricing, 69 agents, 38 showcase"],
       "qualification": "Mechanical scores miss some semantic proof and must be interpreted with the manual CRO pass."
+    },
+    {
+      "id": "S19",
+      "type": "market_pricing",
+      "uri": "https://snapfeed.app/",
+      "retrieved_at": "2026-07-27",
+      "supports": ["visual-feedback category pricing signal", "$19 monthly team offer at retrieval time"],
+      "qualification": "Supports category-level willingness to pay, not demand for HTML Docs or the agent revision loop."
+    },
+    {
+      "id": "S20",
+      "type": "market_pricing",
+      "uri": "https://meetvolley.com/pricing/",
+      "retrieved_at": "2026-07-27",
+      "supports": ["visual-feedback category pricing signal", "$29 promotional monthly Pro price at retrieval time"],
+      "qualification": "Supports category-level willingness to pay, not demand for HTML Docs."
+    },
+    {
+      "id": "S21",
+      "type": "market_pricing",
+      "uri": "https://www.annot.io/",
+      "retrieved_at": "2026-07-27",
+      "supports": ["visual-feedback category pricing signal", "$9 freelance, $29 Pro, and $59 Agency monthly offers at retrieval time"],
+      "qualification": "Supports existing agency and freelancer budgets for review software; pricing may change."
+    },
+    {
+      "id": "S22",
+      "type": "competitor",
+      "uri": "https://artifactreview-early.dev/",
+      "retrieved_at": "2026-07-27",
+      "supports": ["direct AI-artifact review positioning", "$12 monthly creator pricing at retrieval time", "free reviewers", "agent API"],
+      "qualification": "A competitor offer is evidence of market formation, not proof of paying customers."
+    },
+    {
+      "id": "S23",
+      "type": "competitor",
+      "uri": "https://useartefact.com/",
+      "retrieved_at": "2026-07-27",
+      "supports": ["direct AI-generated HTML sharing positioning", "private links", "pinned feedback", "agent and MCP publishing"],
+      "qualification": "Positioning evidence only; no customer or revenue claims were inferred."
+    },
+    {
+      "id": "S24",
+      "type": "competitor",
+      "uri": "https://stetflow.com/",
+      "retrieved_at": "2026-07-27",
+      "supports": ["collaborative review positioning for AI-generated HTML and artifacts"],
+      "qualification": "Positioning evidence only; no customer or revenue claims were inferred."
     }
   ]
 }

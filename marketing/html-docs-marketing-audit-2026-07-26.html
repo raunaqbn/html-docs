@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HTML Docs Marketing Audit — Automation-First Plan 2026</title>
-  <meta name="description" content="An automation-first marketing audit for HTML Docs: a focused positioning wedge, measurable growth loop, 60-day roadmap, and five lightweight approval gates.">
+  <meta name="description" content="An automation-first marketing audit for HTML Docs: positioning, a paid customer-validation sprint, a measurable growth loop, and lightweight approvals.">
   <style>
     :root {
       --ink: #202119;
@@ -65,6 +65,23 @@
       letter-spacing: .08em;
       text-transform: uppercase;
     }
+    .jump-nav {
+      display: flex;
+      gap: 20px;
+      padding: 13px 0;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      scrollbar-width: thin;
+    }
+    .jump-nav a {
+      color: var(--muted);
+      font: 700 .66rem/1 var(--mono);
+      letter-spacing: .08em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+    .jump-nav a:hover { color: var(--ink); }
     .brand {
       display: inline-flex;
       align-items: center;
@@ -332,6 +349,101 @@
     .phase ul { margin: 0; padding-left: 1.1rem; }
     .phase li { margin: 7px 0; }
 
+    .validation-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr);
+      border: 1px solid var(--ink);
+    }
+    .buyer-focus {
+      padding: clamp(28px, 4vw, 48px);
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .buyer-focus .mono, .buyer-focus p { color: #c9c8bb; }
+    .buyer-focus h3, .founding-offer h3 { margin: 12px 0 18px; font-size: clamp(1.8rem, 3vw, 2.65rem); line-height: 1.02; }
+    .buyer-focus ol { margin: 26px 0 0; padding: 0; list-style: none; counter-reset: buyers; }
+    .buyer-focus li {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 12px;
+      padding: 15px 0;
+      border-top: 1px solid #4e4f46;
+      counter-increment: buyers;
+    }
+    .buyer-focus li::before {
+      content: "0" counter(buyers);
+      color: var(--signal);
+      font: 720 .7rem/1.5 var(--mono);
+    }
+    .founding-offer {
+      padding: clamp(28px, 4vw, 48px);
+      background: var(--signal);
+    }
+    .offer-price {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--ink);
+      font: 620 clamp(2.5rem, 5vw, 4.4rem)/.9 var(--serif);
+      letter-spacing: -.05em;
+    }
+    .offer-price span { display: block; margin-top: 10px; font: 720 .68rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+
+    .proof-ladder {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin-top: 22px;
+      border: 1px solid var(--ink);
+      background: var(--card);
+    }
+    .proof-step {
+      position: relative;
+      min-height: 150px;
+      padding: 22px;
+      border-right: 1px solid var(--line);
+    }
+    .proof-step:last-child { border-right: 0; }
+    .proof-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -12px;
+      top: 61px;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      background: var(--signal);
+      border: 1px solid var(--ink);
+      border-radius: 50%;
+      font: 800 .75rem/1 var(--mono);
+    }
+    .proof-step strong { display: block; font: 620 2.65rem/.9 var(--serif); letter-spacing: -.045em; }
+    .proof-step span { display: block; margin-top: 12px; color: var(--muted); font-size: .82rem; }
+
+    .channel-ledger { margin-top: 34px; border-top: 1px solid var(--ink); }
+    .channel-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 1fr;
+      gap: 24px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .channel-row h3 { margin: 0; font-size: 1.25rem; }
+    .channel-row p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .channel-row strong { color: var(--ink); }
+    .kill-gate {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 30px;
+      margin-top: 32px;
+      padding: 28px;
+      background: var(--paper-2);
+      border: 1px solid var(--ink);
+    }
+    .kill-gate h3 { margin: 0; font: 620 2rem/1 var(--serif); }
+    .kill-gate ul { margin: 0; padding-left: 1.1rem; columns: 2; column-gap: 36px; }
+    .kill-gate li { break-inside: avoid; margin: 0 0 9px; }
+
     .automation {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr);
@@ -456,17 +568,22 @@
     }
 
     @media (max-width: 820px) {
-      .hero, .section-head, .findings, .automation, .copy-shift, .final-call { grid-template-columns: 1fr; }
+      .hero, .section-head, .findings, .validation-split, .automation, .copy-shift, .final-call { grid-template-columns: 1fr; }
       .hero { align-items: start; }
-      .signal-strip, .funnel-grid { grid-template-columns: repeat(2, 1fr); }
+      .signal-strip, .funnel-grid, .proof-ladder { grid-template-columns: repeat(2, 1fr); }
       .signal-item:nth-child(2) { border-right: 0; }
       .signal-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
       .funnel-step:nth-child(2) { border-right: 0; }
       .funnel-step:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
       .funnel-step:nth-child(2)::after { display: none; }
+      .proof-step:nth-child(2) { border-right: 0; }
+      .proof-step:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .proof-step:nth-child(2)::after { display: none; }
       .scoreboard { position: static; }
       .phase { grid-template-columns: 115px 1fr; }
       .phase ul { grid-column: 2; }
+      .channel-row { grid-template-columns: 150px 1fr; }
+      .channel-row p:last-child { grid-column: 2; }
       .copy-before { border-right: 0; border-bottom: 1px solid var(--ink); }
       .stamp { width: 120px; height: 120px; }
     }
@@ -477,15 +594,21 @@
       .status { max-width: 130px; text-align: right; }
       .hero { padding-top: 56px; }
       h1 { font-size: clamp(3.1rem, 16vw, 5.4rem); }
-      .signal-strip, .funnel-grid, .content-grid, .sources { grid-template-columns: 1fr; }
+      .signal-strip, .funnel-grid, .proof-ladder, .content-grid, .sources { grid-template-columns: 1fr; }
       .signal-item { border-right: 0; border-bottom: 1px solid var(--line); }
       .signal-item:last-child { border-bottom: 0; }
       .funnel-step { border-right: 0; border-bottom: 1px solid var(--line); }
       .funnel-step:last-child { border-bottom: 0; }
       .funnel-step::after { display: none !important; }
+      .proof-step { border-right: 0; border-bottom: 1px solid var(--line); }
+      .proof-step:last-child { border-bottom: 0; }
+      .proof-step::after { display: none !important; }
       .finding { grid-template-columns: 1fr; gap: 12px; }
       .phase { grid-template-columns: 1fr; gap: 14px; }
       .phase ul { grid-column: auto; }
+      .channel-row, .kill-gate { grid-template-columns: 1fr; gap: 12px; }
+      .channel-row p:last-child { grid-column: auto; }
+      .kill-gate ul { columns: 1; }
       .loop { overflow-x: auto; }
       .loop svg { width: 760px; max-width: none; }
       .loop-caption, footer { flex-direction: column; }
@@ -509,6 +632,14 @@
       <div class="brand">html-docs / marketing audit</div>
       <div class="status">Private working memo · 26 Jul 2026</div>
     </header>
+    <nav class="jump-nav" aria-label="Audit sections">
+      <a href="#thesis">Thesis</a>
+      <a href="#findings">Findings</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#customer-proof">Customer proof</a>
+      <a href="#automation">Automation</a>
+      <a href="#metrics">Decision gates</a>
+    </nav>
 
     <main>
       <div class="hero">
@@ -757,6 +888,7 @@
               <li>Primary CTA: publish a page free. Secondary CTA: watch the 90-second review loop.</li>
               <li>Turn the current visual mockup into a real, interactive, trackable demo.</li>
               <li>Align pricing around outcomes: publish → review → agent workflow → team governance.</li>
+              <li>Recruit the first 15 qualified agency, consultant, and product-team prospects into a paid design-partner sprint.</li>
               <li>Add privacy, security, and indexing explanations before driving paid traffic.</li>
             </ul>
           </article>
@@ -772,6 +904,7 @@
               <li>Automate release → demo artifact → article → short video → social posts → email digest.</li>
               <li>Publish one evidence-led pillar and three derivatives per week.</li>
               <li>Distribute in developer and agent communities only after each piece has a concrete workflow demo.</li>
+              <li>Automatically compile public-intent prospects and personalized drafts; require one approval before each compliant outreach batch.</li>
               <li>Delay paid ads until a clean 30-day activation and retention baseline exists.</li>
             </ul>
           </article>
@@ -786,17 +919,99 @@
               <li>Trigger lifecycle guidance from behavior: first publish, no share, first external view, comment received, revision pending.</li>
               <li>Add tasteful “Made with HTML Docs” discovery and a remix/duplicate action on eligible free pages.</li>
               <li>Ask for a testimonial only after a user completes multiple review loops; auto-draft the case study for approval.</li>
-              <li>Run pricing and packaging tests only after event coverage and sample-size gates pass.</li>
+              <li>Ask for the founding-plan payment immediately after a real review loop; test $19 creator and $39–$59 studio packaging.</li>
               <li>Promote courses/videos as expansion after users trust the core publishing and review workflow.</li>
             </ul>
           </article>
         </div>
       </section>
 
+      <section id="customer-proof">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">05 / Customer proof sprint</p>
+            <h2>Do not ask if they would pay. Put a price on a real review.</h2>
+          </div>
+          <p class="section-summary">
+            Visual-review products sustain $19–$59 monthly plans, and an emerging AI-artifact competitor lists a
+            $12 creator plan. That demonstrates category-level willingness to pay—not demand for HTML Docs.
+            Validate the narrower agent revision loop with real client work and real payments.
+            <a href="#sources">[S19–S24]</a>
+          </p>
+        </div>
+
+        <div class="validation-split">
+          <article class="buyer-focus">
+            <span class="mono">FIRST ECONOMIC BUYER</span>
+            <h3>Sell faster client approval, not HTML collaboration.</h3>
+            <p>
+              The HTML format explains how the product works. The recurring cost of fragmented feedback, delayed
+              approvals, and manual revisions explains why someone pays.
+            </p>
+            <ol>
+              <li><span><strong>AI-native agencies</strong><br>Repeated client deliverables, external reviewers, deadlines, and an existing software budget.</span></li>
+              <li><span><strong>Consultants</strong><br>Strategy documents, dashboards, and reports that must retain their rendered fidelity.</span></li>
+              <li><span><strong>Product and design-engineering teams</strong><br>Agent-generated prototypes and plans that need stakeholder review before implementation.</span></li>
+            </ol>
+            <p><strong>Deprioritize:</strong> hobbyists publishing one-off pages. Free hosting and screenshots are usually good enough for them.</p>
+          </article>
+
+          <article class="founding-offer">
+            <span class="mono">FOUNDING DESIGN-PARTNER OFFER</span>
+            <h3>“Bring your next AI-generated deliverable.”</h3>
+            <p>
+              HTML Docs turns it into a live review link, lets the client comment without an account, and gives the
+              agent structured feedback to revise the same artifact.
+            </p>
+            <div class="offer-price">$19<span>per creator / month · reviewers always free</span></div>
+            <p>
+              Test a studio plan at $39–$59 per month for client workspaces and unlimited reviewers. Price is part of
+              the experiment: ask for payment immediately after the first completed review loop.
+            </p>
+          </article>
+        </div>
+
+        <div class="proof-ladder" aria-label="Thirty to forty-five day paid validation ladder">
+          <article class="proof-step"><strong>15</strong><span>qualified prospects recruited</span></article>
+          <article class="proof-step"><strong>5</strong><span>use it on a real deliverable</span></article>
+          <article class="proof-step"><strong>3</strong><span>pay for a founding plan</span></article>
+          <article class="proof-step"><strong>10</strong><span>complete review loops observed</span></article>
+        </div>
+
+        <div class="channel-ledger" aria-label="Customer acquisition channels and automation">
+          <div class="channel-row">
+            <h3>Existing users</h3>
+            <p><strong>Automate:</strong> detect accounts with multiple publishes, shares, comments, or multi-day use; show a review-beta invitation after a high-intent action.</p>
+            <p><strong>Approval:</strong> invitation copy, eligibility rules, and privacy-safe contact policy. This is the highest-intent and lowest-cost source.</p>
+          </div>
+          <div class="channel-row">
+            <h3>Public workflow signals</h3>
+            <p><strong>Automate:</strong> find agencies and consultants publicly discussing Claude/Codex prototypes, client feedback in Slack, or sharing generated HTML; score and draft contextual outreach.</p>
+            <p><strong>Approval:</strong> one compliant outreach batch. Do not scrape private communities or auto-send unreviewed messages.</p>
+          </div>
+          <div class="channel-row">
+            <h3>Agent ecosystems</h3>
+            <p><strong>Automate:</strong> ship a free HTML Review skill/CLI workflow, turn every published review artifact into a demonstration, and repurpose release examples across owned channels.</p>
+            <p><strong>Approval:</strong> the distribution template and any marketplace submission. Optimize for completed review loops, not installs.</p>
+          </div>
+        </div>
+
+        <aside class="kill-gate">
+          <h3>Stop or reposition if</h3>
+          <ul>
+            <li>Fewer than five of 15 qualified prospects use it on real work.</li>
+            <li>Nobody pays after completing a review loop.</li>
+            <li>Fewer than 20% of shared artifacts receive external feedback.</li>
+            <li>Existing website-review tools already solve the buyer’s workflow.</li>
+            <li>The agent-powered revision step produces no meaningful time saving.</li>
+          </ul>
+        </aside>
+      </section>
+
       <section id="automation">
         <div class="section-head">
           <div>
-            <p class="section-kicker">05 / Automated operating system</p>
+            <p class="section-kicker">06 / Automated operating system</p>
             <h2>Your role becomes approval, not production.</h2>
           </div>
           <p class="section-summary">
@@ -841,7 +1056,7 @@
       <section id="content">
         <div class="section-head">
           <div>
-            <p class="section-kicker">06 / Content and demand</p>
+            <p class="section-kicker">07 / Content and demand</p>
             <h2>Answer the problem before competitors define it.</h2>
           </div>
           <p class="section-summary">
@@ -898,7 +1113,7 @@
       <section id="copy">
         <div class="section-head">
           <div>
-            <p class="section-kicker">07 / Messaging reset</p>
+            <p class="section-kicker">08 / Messaging reset</p>
             <h2>Make the first five seconds do one job.</h2>
           </div>
           <p class="section-summary">
@@ -928,7 +1143,7 @@
       <section id="metrics">
         <div class="section-head">
           <div>
-            <p class="section-kicker">08 / Decision metrics</p>
+            <p class="section-kicker">09 / Decision metrics</p>
             <h2>Scale only when the loop is visible.</h2>
           </div>
           <p class="section-summary">
@@ -972,6 +1187,18 @@
               <td>If lower, improve recipient experience and prompts</td>
             </tr>
             <tr>
+              <td>Customer fit</td>
+              <td>Qualified prospects using it on a real deliverable</td>
+              <td>≥5 of 15</td>
+              <td>If lower, change the buyer, pain, or offer before adding reach</td>
+            </tr>
+            <tr>
+              <td>Willingness to pay</td>
+              <td>Founding customers who make a real payment</td>
+              <td>≥3 of 15</td>
+              <td>If zero pay after value is experienced, stop or reposition</td>
+            </tr>
+            <tr>
               <td>North star</td>
               <td>Commented artifacts followed by a revision</td>
               <td>≥50% hypothesis</td>
@@ -990,7 +1217,7 @@
       <section id="sources">
         <div class="section-head">
           <div>
-            <p class="section-kicker">09 / Evidence and limits</p>
+            <p class="section-kicker">10 / Evidence and limits</p>
             <h2>What this audit knows—and what it does not.</h2>
           </div>
           <p class="section-summary">
@@ -1011,6 +1238,8 @@
           <div class="source"><b>S12–S15</b> Direct competitor positioning: <a href="https://sharehtml.com/">ShareHTML</a>, <a href="https://artifactshare.com/">Artifact Share</a>, <a href="https://binhtml.com/">BinHTML</a>, and <a href="https://handoff.host/">Handoff</a>.</div>
           <div class="source"><b>S16</b> <a href="https://github.com/alirezarezvani/claude-skills/tree/main/marketing-skill">Marketing skill framework</a>: strategy, ops, analytics, SEO, CRO, and content lenses.</div>
           <div class="source"><b>S17–S18</b> Deterministic SEO and conversion audit scripts from the linked marketing skill. Mechanical scores were manually qualified.</div>
+          <div class="source"><b>S19–S21</b> Current visual-review pricing signals: <a href="https://snapfeed.app/">SnapFeed</a>, <a href="https://meetvolley.com/pricing/">Volley</a>, and <a href="https://www.annot.io/">Annot</a>. These support category-level budgets, not HTML Docs demand.</div>
+          <div class="source"><b>S22–S24</b> Current AI-artifact review positioning: <a href="https://artifactreview-early.dev/">Artifact Review</a>, <a href="https://useartefact.com/">Artefact</a>, and <a href="https://stetflow.com/">StetFlow</a>. Competitor offers validate urgency and increase the need for differentiation.</div>
         </div>
       </section>
 

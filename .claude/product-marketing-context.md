@@ -17,9 +17,9 @@
 
 ## Target Audience
 
-**Target companies:** **Hypothesis:** AI-forward software teams, agencies, consultants, and technical operators actively using Codex, Claude Code, Cursor, or similar agents. Initial focus should be individuals and small teams rather than broad enterprise procurement.
+**Target companies:** **Hypothesis:** AI-forward agencies and consultants repeatedly delivering HTML prototypes, reports, dashboards, or strategy artifacts to clients. Product and design-engineering teams using Codex, Claude Code, Cursor, or similar agents are the second segment. Initial focus should be small teams rather than broad enterprise procurement.
 
-**Decision-makers:** Technical founder, engineering/product lead, agency owner, developer-tools lead, or individual power user. In a team sale, security and IT become technical influencers.
+**Decision-makers:** Agency owner, consultant, technical founder, or product/design-engineering lead. In a team sale, security and IT become technical influencers.
 
 **Primary use case:** Turn an HTML artifact created by an AI agent into a durable link that non-technical collaborators can review, comment on, and help revise.
 
@@ -34,6 +34,10 @@
 - Share a Codex- or Claude-generated implementation plan with a product or engineering team.
 - Send a live HTML report or prototype to a client and capture anchored comments.
 - Produce a source-grounded document, explainer video, or course when the deliverable must teach rather than merely exist.
+
+**Initial economic buyer:** **Hypothesis:** the agency or consultant responsible for getting a client deliverable approved. Sell faster, clearer client approval; use HTML collaboration to explain the mechanism.
+
+**Deprioritized audience:** Hobbyists and one-off publishers whose needs are adequately served by screenshots or free static hosting.
 
 ## Personas
 
@@ -66,6 +70,8 @@
 | Artifact Share | Direct | Strong organizational sharing, access, CLI, and MCP story; HTML Docs must clarify its review/edit differentiation |
 | BinHTML | Direct | Clear artifact-hosting category and a broad high-intent content footprint; HTML Docs has a richer collaborative editing surface |
 | Handoff / StelaSpace / Mistra | Direct | Strong durable-link, privacy, and client-delivery wedges; HTML Docs currently communicates more capabilities but less focus |
+| Artifact Review / Artefact / StetFlow | Direct | Explicit AI-artifact review positioning, free reviewer access, and agent-oriented workflows increase urgency; competitor offers do not prove customer traction |
+| SnapFeed / Volley / Annot | Adjacent | Existing visual-feedback tools demonstrate agency and freelancer software budgets in roughly the $19–$59/month range |
 | Netlify Drop, Vercel, Cloudflare Pages | Secondary | Excellent deployment platforms; heavier than a disposable or review-first artifact workflow |
 | Google Docs, Notion, Coda | Secondary | Familiar collaboration; do not preserve arbitrary interactive HTML or agent-native publishing |
 | Raw files, screenshots, Slack attachments | Status quo | Easy to send once, but interactive behavior, versioning, and precise review are lost |
@@ -84,6 +90,32 @@
 **Why that's better:** The artifact remains high-fidelity for the reader and structured enough for a human and agent to keep improving together.
 
 **Why customers choose us:** **Hypothesis:** the shortest path from “my agent created this” to “the right people reviewed it and the agent applied the feedback.”
+
+## Paid Validation Offer
+
+**Founding offer:** “Bring your next AI-generated deliverable. HTML Docs will turn it into a live client-review link, preserve the rendered experience, and give your agent structured feedback to revise the same artifact.”
+
+**Price hypotheses:**
+
+- Creator: $19/month; reviewers always free.
+- Studio: $39–$59/month; client workspaces and unlimited reviewers.
+
+**Thirty-to-forty-five-day proof ladder:**
+
+1. Recruit 15 qualified agency, consultant, or product-team prospects.
+2. Get at least five to use HTML Docs on a real deliverable.
+3. Obtain at least three real founding-plan payments.
+4. Observe at least 10 complete publish → external comment → revision loops.
+
+**Acquisition order:**
+
+1. Existing HTML Docs users showing high-intent publishing, sharing, commenting, or multi-day behavior.
+2. Public workflow signals from agencies and consultants discussing AI-generated prototypes, HTML deliverables, or fragmented client feedback.
+3. Agent-ecosystem distribution through a free HTML Review skill/CLI workflow.
+
+**Automation boundary:** Automate lead detection, scoring, outreach drafts, onboarding, lifecycle prompts, payment asks, and weekly synthesis. Require approval for contact policy and each outbound batch. Never scrape private communities or send unreviewed messages.
+
+**Kill or reposition if:** fewer than five of 15 qualified prospects use it on real work; nobody pays after experiencing a complete review loop; fewer than 20% of shared artifacts receive external feedback; or the agent revision step does not produce meaningful time savings.
 
 ## Objections
 
@@ -170,6 +202,8 @@
 
 **Testimonials:** No product-specific HTML Docs testimonials found. Current homepage quotes validate the broader “HTML is the new Markdown” trend, not the product.
 
+**Market pricing evidence:** Visual-feedback products currently list plans in roughly the $19–$59/month range, and one emerging AI-artifact review competitor lists a $12/month creator plan. This supports category-level budgets only; it does not establish HTML Docs demand or competitor revenue.
+
 | Value Theme | Supporting Proof |
 |---|---|
 | Agent distribution | Public CLI, API, MCP, and agent skill; recent npm download activity |
@@ -216,3 +250,4 @@
 
 **Current metrics:** Baseline acquisition and lifecycle attribution are incomplete. Existing page-view and database counts are directional; event-level tracking is the first operational priority.
 
+**Paid-validation gates:** At least five of 15 qualified prospects use the product on real work, at least three make a real payment, and at least 20% of shared artifacts receive non-owner feedback. Paid acquisition remains locked until these gates and the core event-coverage gate pass.
