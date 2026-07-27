@@ -40,6 +40,7 @@
     "./structured/serializer": "./src/structured/serializer.ts",
     "./structured/commands": "./src/structured/commands.ts",
     "./structured/formatting": "./src/structured/formatting.ts",
+    "./structured/table-commands": "./src/structured/table-commands.ts",
     "./structured/find": "./src/structured/find.ts"
   },
   "peerDependencies": {
