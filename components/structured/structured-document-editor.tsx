@@ -89,6 +89,12 @@ export interface StructuredDocumentEditorHandle {
     conflicts: unknown[]
     theme: StructuredDocumentProjection['theme']
   }>
+  resolveAgentCursorTarget: (
+    nodeId: string | null,
+  ) => {
+    element: HTMLElement
+    container: HTMLElement
+  } | null
 }
 
 function stopNodeViewEvent(event: Event) {
@@ -457,6 +463,7 @@ export const StructuredDocumentEditor = forwardRef<
   const slashOpenRef = useRef(false)
   const activeSlashIndexRef = useRef(0)
   const structuredEditorRef = useRef<Editor | null>(null)
+  const structuredCanvasRef = useRef<HTMLDivElement | null>(null)
   const onSelectionChangeRef = useRef(onSelectionChange)
   const onContextMenuRef = useRef(onContextMenu)
   const onAnnotationClickRef = useRef(onAnnotationClick)
@@ -817,6 +824,42 @@ export const StructuredDocumentEditor = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
+      resolveAgentCursorTarget(nodeId) {
+        if (!editor || !structuredCanvasRef.current) return null
+
+        const selector = nodeId
+          ? `[data-id="${CSS.escape(nodeId)}"], [data-node-id="${CSS.escape(nodeId)}"]`
+          : '[data-id], [data-node-id]'
+        let element =
+          editor.view.dom.querySelector<HTMLElement>(selector)
+
+        // Custom NodeViews do not automatically copy ProseMirror attributes
+        // onto their root DOM node. Resolve them through the live editor
+        // position so Docsmith can still point at todos, embeds, and HTML.
+        if (!element && nodeId) {
+          let position: number | null = null
+          editor.state.doc.descendants((node, pos) => {
+            if (position === null && node.attrs.id === nodeId) {
+              position = pos
+              return false
+            }
+            return position === null
+          })
+          if (position !== null) {
+            const nodeDom = editor.view.nodeDOM(position)
+            if (nodeDom instanceof HTMLElement) element = nodeDom
+          }
+        }
+
+        if (!element && !nodeId) {
+          element = editor.view.dom.firstElementChild as HTMLElement | null
+        }
+        if (!element) return null
+        return {
+          element,
+          container: structuredCanvasRef.current,
+        }
+      },
       async applyProposal(proposal) {
         if (!editor || !effectiveEditable) {
           return {
@@ -993,7 +1036,7 @@ export const StructuredDocumentEditor = forwardRef<
         onClose={() => setFindOpen(false)}
       />
 
-      <div className="structured-canvas">
+      <div ref={structuredCanvasRef} className="structured-canvas">
         <div
           className="structured-paper"
           style={{ zoom: editorZoom } as React.CSSProperties}

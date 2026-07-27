@@ -52,10 +52,18 @@ import {
 type CursorPosition = {
   x: number
   y: number
+  broadcastX: number
+  broadcastY: number
   activity: string
   pulse: number
   phase: CursorPhase
   target: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+  broadcastTarget: {
     x: number
     y: number
     width: number
@@ -70,6 +78,11 @@ type CursorPhase =
   | 'syncing'
   | 'complete'
   | 'error'
+
+type CursorTarget = {
+  element: HTMLElement
+  container: HTMLElement
+}
 
 type VoiceModeProps = {
   open: boolean
@@ -104,6 +117,9 @@ type VoiceModeProps = {
     conflicts: unknown[]
     theme: StructuredDocumentTheme
   }>
+  resolveStructuredCursorTarget?: (
+    nodeId: string | null,
+  ) => CursorTarget | null
   presenceEnabled: boolean
   presenceSelfId: string
   broadcastAgentCursor?: (
@@ -164,6 +180,7 @@ export function DocsmithVoiceMode({
   onBlocksInserted,
   onCommentsAdded,
   onStructuredProposalAccept,
+  resolveStructuredCursorTarget,
   presenceEnabled,
   presenceSelfId,
   broadcastAgentCursor,
@@ -179,7 +196,7 @@ export function DocsmithVoiceMode({
   const [showTranscript, setShowTranscript] = useState(false)
   const [agentCursor, setAgentCursor] = useState<CursorPosition | null>(null)
   const [cursorPortalTarget, setCursorPortalTarget] =
-    useState<HTMLDivElement | null>(null)
+    useState<HTMLElement | null>(null)
   const sessionRef = useRef<DocsmithRealtimeSession | null>(null)
   const handledStartRequestRef = useRef(startRequest)
   const transcriptEndRef = useRef<HTMLDivElement | null>(null)
@@ -197,10 +214,12 @@ export function DocsmithVoiceMode({
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setCursorPortalTarget(scrollRef.current)
+      if (editorEngine === 'regions') {
+        setCursorPortalTarget(scrollRef.current)
+      }
     })
     return () => cancelAnimationFrame(frame)
-  }, [running, scrollRef])
+  }, [editorEngine, running, scrollRef])
 
   const agentId = useMemo(
     () => `docsmith:${presenceSelfId}`,
@@ -247,8 +266,8 @@ export function DocsmithVoiceMode({
       agentId,
       agentCursor
         ? {
-            x: agentCursor.x,
-            y: agentCursor.y,
+            x: agentCursor.broadcastX,
+            y: agentCursor.broadcastY,
             activity: agentCursor.activity,
             phase: agentCursor.phase,
           }
@@ -298,71 +317,115 @@ export function DocsmithVoiceMode({
     return `${context}${awareness}`
   }, [canEdit, documentId, documentTitle, editorEngine])
 
-  const findTargetElement = useCallback(
-    (regionKey: string): HTMLElement | null => {
-      const escaped = CSS.escape(regionKey)
-      if (editorEngine === 'regions') {
-        return shadowRootRef.current?.querySelector<HTMLElement>(
-          `[data-editable-region="${escaped}"]`,
-        ) ?? null
+  const resolveCursorTarget = useCallback(
+    (regionKey: string | null): CursorTarget | null => {
+      if (editorEngine === 'structured') {
+        const resolved = resolveStructuredCursorTarget?.(regionKey)
+        if (resolved) return resolved
       }
-      return (
-        scrollRef.current?.querySelector<HTMLElement>(
-          `[data-node-id="${escaped}"], [data-structured-node-id="${escaped}"]`,
-        ) ?? null
-      )
+
+      const container = scrollRef.current
+      if (!container) return null
+      const escaped = regionKey ? CSS.escape(regionKey) : null
+      if (editorEngine === 'regions') {
+        const element = escaped
+          ? shadowRootRef.current?.querySelector<HTMLElement>(
+              `[data-editable-region="${escaped}"]`,
+            )
+          : shadowRootRef.current?.querySelector<HTMLElement>(
+              '[data-editable-region]',
+            )
+        return element ? { element, container } : null
+      }
+      const element = escaped
+        ? container.querySelector<HTMLElement>(
+            `[data-id="${escaped}"], [data-node-id="${escaped}"], [data-structured-node-id="${escaped}"]`,
+          )
+        : container.querySelector<HTMLElement>(
+            '[data-id], [data-node-id], [data-structured-node-id]',
+          )
+      return element ? { element, container } : null
     },
-    [editorEngine, scrollRef],
+    [
+      editorEngine,
+      resolveStructuredCursorTarget,
+      scrollRef,
+    ],
   )
 
   const moveAgentCursor = useCallback(
     async (
-      regionKey: string,
+      regionKey: string | null,
       activity: string,
       scrollIntoView = true,
       phase: CursorPhase = 'navigating',
     ): Promise<boolean> => {
-      let element = findTargetElement(regionKey)
-      const scroll = scrollRef.current
-      if (!element || !scroll) return false
+      let resolved = resolveCursorTarget(regionKey)
+      if (!resolved) return false
       if (scrollIntoView) {
-        element.scrollIntoView({
+        resolved.element.scrollIntoView({
           behavior: 'smooth',
           block: 'center',
           inline: 'nearest',
         })
         await new Promise((resolve) => window.setTimeout(resolve, 180))
-        element = findTargetElement(regionKey)
-        if (!element) return false
+        resolved = resolveCursorTarget(regionKey)
+        if (!resolved) return false
       }
+      const { element, container } = resolved
       const target = element.getBoundingClientRect()
-      const container = scroll.getBoundingClientRect()
+      const containerBounds = container.getBoundingClientRect()
       const targetBox = {
-        x: target.left - container.left + scroll.scrollLeft,
-        y: target.top - container.top + scroll.scrollTop,
+        x: target.left - containerBounds.left + container.scrollLeft,
+        y: target.top - containerBounds.top + container.scrollTop,
         width: Math.max(target.width, 1),
         height: Math.max(target.height, 1),
       }
+      const broadcastContainer = scrollRef.current || container
+      const broadcastBounds = broadcastContainer.getBoundingClientRect()
+      const broadcastTarget = {
+        x:
+          target.left -
+          broadcastBounds.left +
+          broadcastContainer.scrollLeft,
+        y:
+          target.top -
+          broadcastBounds.top +
+          broadcastContainer.scrollTop,
+        width: Math.max(target.width, 1),
+        height: Math.max(target.height, 1),
+      }
+      const broadcastPoint = cursorPointForPhase(broadcastTarget, phase)
       const next = {
         ...cursorPointForPhase(targetBox, phase),
+        broadcastX: broadcastPoint.x,
+        broadcastY: broadcastPoint.y,
         activity,
         pulse: Date.now(),
         phase,
         target: targetBox,
+        broadcastTarget,
       }
+      setCursorPortalTarget(container)
       setAgentCursor(next)
       return true
     },
-    [findTargetElement, scrollRef],
+    [resolveCursorTarget, scrollRef],
   )
 
   const updateAgentCursor = useCallback(
     (activity: string, phase: CursorPhase) => {
       setAgentCursor((current) => {
         if (!current) return current
+        const broadcastPoint = cursorPointForPhase(
+          current.broadcastTarget,
+          phase,
+        )
         return {
           ...current,
           ...cursorPointForPhase(current.target, phase),
+          broadcastX: broadcastPoint.x,
+          broadcastY: broadcastPoint.y,
           activity,
           phase,
           pulse: Date.now(),
@@ -393,8 +456,8 @@ export function DocsmithVoiceMode({
       )
       if (!prepared.ok) throw new Error(prepared.error)
 
-      const firstTarget = firstStructuredTarget(
-        prepared.proposal.commands[0],
+      const firstTarget = firstStructuredTargetInCommands(
+        prepared.proposal.commands,
       )
       if (firstTarget) {
         await moveAgentCursor(
@@ -405,11 +468,13 @@ export function DocsmithVoiceMode({
         )
       }
       updateAgentCursor('Applying structured changes', 'editing')
+      await afterNextPaint()
       const result = await onStructuredProposalAccept({
         commands: prepared.proposal.commands,
         targetChecks: prepared.proposal.targetChecks,
       })
       updateAgentCursor('Syncing the document', 'syncing')
+      await afterNextPaint()
       const fullyApplied =
         result.applied &&
         result.appliedCommandIndexes.length === prepared.proposal.commands.length
@@ -458,20 +523,36 @@ export function DocsmithVoiceMode({
     async (name: string, rawArguments: unknown) => {
       const args = asRecord(rawArguments)
       switch (name) {
-        case 'read_document':
-          updateAgentCursor('Reading the live document', 'reading')
+        case 'read_document': {
+          await moveAgentCursor(
+            currentSelectionRef.current?.regionKey ||
+              activeRegionRef.current ||
+              null,
+            'Reading the live document',
+            false,
+            'reading',
+          )
           return {
             ok: true,
             editorEngine,
             document: await getContext(),
           }
-        case 'get_editor_focus':
-          updateAgentCursor('Checking your current focus', 'reading')
+        }
+        case 'get_editor_focus': {
+          await moveAgentCursor(
+            currentSelectionRef.current?.regionKey ||
+              activeRegionRef.current ||
+              null,
+            'Checking your current focus',
+            false,
+            'reading',
+          )
           return {
             ok: true,
             activeRegionKey: activeRegionRef.current,
             selection: currentSelectionRef.current,
           }
+        }
         case 'focus_region': {
           const regionKey = asString(args.regionKey, 'regionKey')
           const reason = asString(args.reason, 'reason')
@@ -720,15 +801,14 @@ export function DocsmithVoiceMode({
           const fallbackKey =
             targetKeyForTool(argumentsValue) ||
             currentSelectionRef.current?.regionKey ||
-            activeRegionRef.current
-          if (fallbackKey) {
-            void moveAgentCursor(
-              fallbackKey,
-              friendlyToolName(name),
-              false,
-              'reading',
-            )
-          }
+            activeRegionRef.current ||
+            null
+          void moveAgentCursor(
+            fallbackKey,
+            friendlyToolName(name),
+            false,
+            'reading',
+          )
         }
       },
       onError: (cause) => {
@@ -738,10 +818,10 @@ export function DocsmithVoiceMode({
     })
     sessionRef.current = session
     const firstTarget =
-      currentSelectionRef.current?.regionKey || activeRegionRef.current
-    if (firstTarget) {
-      void moveAgentCursor(firstTarget, 'Joining you here', false)
-    }
+      currentSelectionRef.current?.regionKey ||
+      activeRegionRef.current ||
+      null
+    void moveAgentCursor(firstTarget, 'Joining you here', false)
     try {
       await session.start()
     } catch {
@@ -1237,7 +1317,15 @@ function targetKeyForTool(value: unknown) {
   }
   const commands = args.commands
   if (Array.isArray(commands) && commands.length) {
-    return firstStructuredTarget(commands[0] as StructuredCommand)
+    return firstStructuredTargetInCommands(commands as StructuredCommand[])
+  }
+  return null
+}
+
+function firstStructuredTargetInCommands(commands: StructuredCommand[]) {
+  for (const command of commands) {
+    const target = firstStructuredTarget(command)
+    if (target) return target
   }
   return null
 }

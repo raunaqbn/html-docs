@@ -1727,6 +1727,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     ],
   )
 
+  const resolveStructuredDocsmithCursorTarget = useCallback(
+    (nodeId: string | null) =>
+      structuredEditorRef.current?.resolveAgentCursorTarget(nodeId) ?? null,
+    [],
+  )
+
   // updateRegion no longer touches documents.updated_at or the RSC
   // cache on every keystroke (P1.4). Catch up periodically + on
   // blur/unload so dashboard recency and the /site/<slug> cache stay
@@ -6236,6 +6242,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           }}
           onStructuredProposalAccept={
             isStructured ? applyStructuredDocsmithProposal : undefined
+          }
+          resolveStructuredCursorTarget={
+            isStructured ? resolveStructuredDocsmithCursorTarget : undefined
           }
           presenceEnabled={presenceEnabled}
           presenceSelfId={presenceSelfId}
