@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import {
   DropdownMenu,
@@ -13,14 +12,7 @@ import { LogOut, Loader2, BookOpen, KeyRound, CreditCard, Code, Tag, Users } fro
 import Link from 'next/link'
 
 export function UserMenu() {
-  const { user, loading, signOut } = useAuth()
-  const router = useRouter()
-
-  const handleSignOut = async () => {
-    await signOut()
-    router.push('/')
-    router.refresh()
-  }
+  const { user, loading } = useAuth()
 
   if (loading) {
     return (
@@ -133,10 +125,17 @@ export function UserMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer text-destructive focus:text-destructive">
-          <LogOut className="mr-2 h-4 w-4" />
-          Sign out
-        </DropdownMenuItem>
+        <form action="/auth/sign-out" method="post">
+          <DropdownMenuItem asChild>
+            <button
+              type="submit"
+              className="w-full cursor-pointer text-destructive focus:text-destructive"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign out
+            </button>
+          </DropdownMenuItem>
+        </form>
       </DropdownMenuContent>
     </DropdownMenu>
   )

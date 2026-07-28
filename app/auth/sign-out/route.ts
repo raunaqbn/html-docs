@@ -1,8 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { NextResponse, type NextRequest } from 'next/server'
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect('/')
+
+  // A form POST needs a 303 so the browser follows the redirect with GET.
+  return NextResponse.redirect(new URL('/', request.url), 303)
 }
