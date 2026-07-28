@@ -194,7 +194,6 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
       const iframe = document.createElement('iframe')
       iframe.className = 'structured-html-preview'
       iframe.setAttribute('sandbox', '')
-      iframe.setAttribute('scrolling', 'no')
       iframe.title = 'Sandboxed HTML or SVG preview'
 
       const textarea = document.createElement('textarea')
@@ -226,10 +225,15 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
         iframe.hidden = sourceMode
         textarea.hidden = !sourceMode
         resizeHandle.hidden = sourceMode
-        iframe.srcdoc = createStructuredHtmlPreviewDocument(
-          String(currentNode.attrs.source || ''),
+        const source = String(currentNode.attrs.source || '')
+        iframe.setAttribute(
+          'scrolling',
+          /^\s*(?:<\?xml[^>]*>\s*)?<svg\b/i.test(source) ? 'no' : 'auto',
         )
-        textarea.value = String(currentNode.attrs.source || '')
+        iframe.srcdoc = createStructuredHtmlPreviewDocument(
+          source,
+        )
+        textarea.value = source
         applyDimensions()
       }
 
