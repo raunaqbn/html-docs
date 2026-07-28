@@ -1,0 +1,199 @@
+{
+  "title": "Mintlify vs HTML Docs — product strategy research manifest",
+  "created_at": "2026-07-28T02:57:48Z",
+  "repository_commit": "c93d2dba9e7afd8f13da93c998a15239945569a6",
+  "scope": "Mintlify product, business value, and a differentiated generate-review-publish strategy for HTML Docs",
+  "evidence": [
+    {
+      "id": "MINT-VALUATION",
+      "uri": "https://www.mintlify.com/blog/series-b",
+      "title": "Mintlify raises $45M Series B led by Andreessen Horowitz and Salesforce Ventures",
+      "source_type": "first-party announcement",
+      "author": "Han Wang",
+      "published_at": "2026-04-14",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "aff8c255e4695273dcb46b8ccf58400b49fdfa72452f63547e88ab7e9ab4f773",
+      "passage": "Mintlify reports a $45M Series B at a $500M valuation, $67M total funding, more than 20,000 companies, and content reaching more than 100 million people annually.",
+      "supports": ["Mintlify valuation", "total funding", "reported adoption"],
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-PRICING",
+      "uri": "https://www.mintlify.com/pricing",
+      "title": "Mintlify pricing",
+      "source_type": "first-party pricing page",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "fe5067e7e378c30023477bee6570d28a677a520410bb83df0b96a443aedb9a60",
+      "passage": "Starter is free; Pro renders as $540 monthly or $450 per month billed annually; Enterprise is custom. Pro includes agent, assistant, automations, preview deployments, admin APIs, and 10,000 monthly credits.",
+      "supports": ["current pricing snapshot", "packaging"],
+      "notes": "The animated price was verified from the page's shipped JavaScript constants because the text crawler expands every digit in the rolling-number control.",
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-WORKFLOW",
+      "uri": "https://www.mintlify.com/docs/quickstart",
+      "title": "Mintlify quickstart",
+      "source_type": "first-party documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "d13628b3b4f175d79221ac0f2200073194ed8cda63efeb699c8b0f83d4c02e65",
+      "passage": "Mintlify describes a docs-as-code model: every page is a file in a documentation repository, with local CLI and web-editor workflows that deploy to a hosted site.",
+      "supports": ["source-of-truth comparison", "deployment workflow"],
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-BRANCHING",
+      "uri": "https://www.mintlify.com/docs/editor/branching-and-publishing",
+      "title": "Branching and publishing",
+      "source_type": "first-party documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "187d3e39b20b35fcea7bcd568f958a1f79c93618af4bd76e7df6ce350d7619e0",
+      "passage": "The web editor maps publishing to Git commits, branches, pull requests, preview deployments, conflict handling, and real-time human/agent collaboration.",
+      "supports": ["Mintlify workflow depth", "enterprise readiness gap"],
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-OPENAPI",
+      "uri": "https://www.mintlify.com/docs/api-playground/openapi-setup",
+      "title": "OpenAPI setup",
+      "source_type": "first-party documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "ade94b79a051f6cc0396a14a2f41381c1f9c718b89940055d0982c4cc2ebfc42",
+      "passage": "Mintlify supports OpenAPI 3.0 and 3.1, generating endpoint pages, request builders, authentication controls, code examples, and navigation from specifications.",
+      "supports": ["API-documentation specialization"],
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-API",
+      "uri": "https://www.mintlify.com/docs/api/introduction",
+      "title": "Mintlify REST API introduction",
+      "source_type": "first-party documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "1ab665ea501841a9fb49d2b4577dc8bbe4c0db283e5b853c1091a5d5726a528c",
+      "passage": "Mintlify exposes APIs for deployments, preview deployments, agent jobs, assistant messages, search, page retrieval, analytics export, and static export.",
+      "supports": ["platform comparison"],
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-ANALYTICS",
+      "uri": "https://www.mintlify.com/docs/optimize/analytics",
+      "title": "Mintlify analytics",
+      "source_type": "first-party documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "1c05dd396142c96518ffb934d226ebac54c69942e4afc05e7eee9a56a3c93016",
+      "passage": "Analytics cover visitors, page views, assistant use, search, feedback, referrals, and separate human versus AI-agent traffic.",
+      "supports": ["optimization and analytics gap"],
+      "privacy": "public"
+    },
+    {
+      "id": "MINT-AGENT-DISCOVERY",
+      "uri": "https://www.mintlify.com/docs/ai/skillmd",
+      "title": "skill.md",
+      "source_type": "first-party documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "0d4a15a93c31be13ec3af24a4eaa0b71a29a1927ba5ac8d22853e0b4ff66b409",
+      "passage": "Mintlify automatically publishes llms.txt and can generate skill.md capability summaries for public documentation sites.",
+      "supports": ["agent-discovery comparison"],
+      "privacy": "public"
+    },
+    {
+      "id": "HD-POSITION",
+      "uri": "https://www.html-docs.com/",
+      "title": "HTML Docs homepage",
+      "source_type": "first-party product page",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "41c34c15ef49950d8ef033d02edabe2e79e0c8829d43235532b37ba8c270005c",
+      "passage": "HTML Docs positions itself as the fastest way to share, edit, and collaborate on AI artifacts, with one-command publishing, comments, versions, and real-time collaboration.",
+      "supports": ["current positioning", "pricing"],
+      "privacy": "public"
+    },
+    {
+      "id": "HD-API-PUBLIC",
+      "uri": "https://www.html-docs.com/developers",
+      "title": "HTML Docs collaboration API",
+      "source_type": "first-party product documentation",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "5c53a92089a172397f159b616fe8a79297d90403e69fe768463f32c8e2eb30b2",
+      "passage": "The public API creates and publishes HTML or Markdown in one request, returns a live and edit URL, preserves scripts, and supports region edits, comments, versions, activity, webhooks, and agent attribution.",
+      "supports": ["current HTML Docs capability"],
+      "privacy": "public"
+    },
+    {
+      "id": "HD-API-CODE",
+      "locator": "app/api/v1/docs/route.ts:15",
+      "title": "HTML Docs one-call publishing route",
+      "source_type": "local source code",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "5b491df068ca93f3b704b07e62d27028363cbcb53f0297fb85b312275f54f087",
+      "passage": "POST /api/v1/docs accepts anonymous or agent-key publication, creates the document, publishes a slug, and returns public URL, edit URL, token, revision, and sync engine. The file explicitly preserves inline scripts.",
+      "supports": ["one-call generate/publish foundation", "security review"],
+      "privacy": "repository-local"
+    },
+    {
+      "id": "HD-PLATFORM-CODE",
+      "locator": "app/api/v1/_usage.ts:28",
+      "title": "HTML Docs v1 platform contract",
+      "source_type": "local source code",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "a9612df85be9a19f7320ad7873b92d0a12b2559f708ba6f0442849650bafb7f8",
+      "passage": "The contract includes typed blocks, region editing, comments, versions, activity, PDF, video, webhooks, multi-page sites, public/private search, hybrid workspace search, workspaces, and idempotent repo-to-site sync.",
+      "supports": ["feature inventory", "differentiation"],
+      "privacy": "repository-local"
+    },
+    {
+      "id": "HD-GENERATION-CODE",
+      "locator": "lib/actions/documents.ts:2093",
+      "title": "AI document generation action",
+      "source_type": "local source code",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "719f81e1874ce106438a325cc2a39d7f05ec8c3eb93d9abdbdac26d591b97264",
+      "passage": "generateDocumentWithAi accepts a brief and appendix files, generates a standalone HTML document, precompiles it, splits it into editable regions, persists the source artifact, and initializes collaborative region state.",
+      "supports": ["existing generation foundation", "generate-review-publish loop"],
+      "privacy": "repository-local"
+    },
+    {
+      "id": "HD-DOMAIN-CODE",
+      "locator": "lib/actions/domains.ts:15",
+      "title": "Custom domain operations",
+      "source_type": "local source code",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "f7e991249c14a5afc8dac696b7f8c27487d1ded4dd1fd967534ed2fe5f87c38e",
+      "passage": "The current server action integrates with Vercel domain APIs but gates custom domains to Business.",
+      "supports": ["domain capability", "pricing mismatch"],
+      "privacy": "repository-local"
+    },
+    {
+      "id": "HD-PRICING-CODE",
+      "locator": "components/pricing/tiers.ts:34",
+      "title": "HTML Docs pricing tiers",
+      "source_type": "local source code",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "36edae1f456e66ec5689b95cd32ecf1ab9145c0918f8752711eddea7f423bec1",
+      "passage": "The public tier model is Free $0, Starter $10, Pro $29, Business $49 and promises one domain on Starter and three on Pro.",
+      "supports": ["current packaging", "pricing mismatch"],
+      "privacy": "repository-local"
+    },
+    {
+      "id": "HD-RENDER-CODE",
+      "locator": "app/site/[...slug]/route.ts:100",
+      "title": "Published page renderer",
+      "source_type": "local source code",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "a2de3125ccce9e6a2e805da3e210f830b340dd757d86416c627ba8a59c58e4be",
+      "passage": "Published user HTML is returned from the main application route with content type, cache, and robots headers; no CSP or sandbox header is set in this route.",
+      "supports": ["same-origin arbitrary-script risk"],
+      "privacy": "repository-local"
+    },
+    {
+      "id": "SAAS-MULTIPLES",
+      "uri": "https://www.saas-capital.com/blog-posts/private-saas-company-valuations-multiples/",
+      "title": "2025 Private SaaS Company Valuations",
+      "source_type": "industry benchmark",
+      "retrieved_at": "2026-07-28T02:57:48Z",
+      "checksum_sha256": "f4e9d06244bc417dd7df14192a8d1aaba3e1d965680b23a30d1d79f9a1a01732",
+      "passage": "SaaS Capital's 2025 model estimated approximately 4.8x ARR for bootstrapped and 5.3x ARR for equity-backed private B2B SaaS companies.",
+      "supports": ["illustrative valuation context"],
+      "qualifies": ["Mintlify's venture valuation is not a normal small-company SaaS multiple"],
+      "privacy": "public"
+    }
+  ]
+}

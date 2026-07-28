@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="A sourced comparison of Mintlify and HTML Docs, with a product strategy for generating, reviewing, and publishing AI-native HTML deliverables.">
+  <title>Do not build another Mintlify — Build the publish-and-review layer for AI work</title>
+  <style>
+    :root {
+      --ink: #10243d;
+      --muted: #53687d;
+      --blue: #174ea6;
+      --blue-deep: #0b2d62;
+      --blue-soft: #dce9fb;
+      --blue-pale: #eef5ff;
+      --paper: #f7f4ec;
+      --paper-2: #eee9dd;
+      --white: #fffdf8;
+      --signal: #d26a28;
+      --signal-soft: #f7e3d2;
+      --line: rgba(16, 36, 61, 0.16);
+      --line-soft: rgba(16, 36, 61, 0.09);
+      --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --body: "Avenir Next", Avenir, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --page: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 24px;
+      background: var(--paper);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(23, 78, 166, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 78, 166, 0.025) 1px, transparent 1px),
+        var(--paper);
+      background-size: 32px 32px;
+      font: 16px/1.65 var(--body);
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration-color: rgba(23, 78, 166, 0.35);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.18em;
+    }
+
+    a:hover { text-decoration-color: currentColor; }
+    code, .mono { font-family: var(--mono); font-size: 0.88em; overflow-wrap: anywhere; }
+
+    .hero {
+      min-height: 92vh;
+      position: relative;
+      overflow: hidden;
+      color: var(--white);
+      background:
+        radial-gradient(circle at 80% 22%, rgba(220, 233, 251, 0.12), transparent 28%),
+        linear-gradient(120deg, var(--blue-deep) 0%, #113f83 66%, #174ea6 100%);
+      padding: 26px 24px 78px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 590px;
+      height: 590px;
+      right: -230px;
+      bottom: -300px;
+      border: 1px solid rgba(255, 253, 248, 0.22);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 58px rgba(255, 253, 248, 0.035),
+        0 0 0 116px rgba(255, 253, 248, 0.025);
+      pointer-events: none;
+    }
+
+    .masthead,
+    .hero-grid {
+      width: min(100%, var(--page));
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: rgba(255, 253, 248, 0.68);
+    }
+
+    .masthead strong { color: var(--white); font-weight: 700; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.55fr);
+      gap: clamp(40px, 8vw, 110px);
+      align-items: end;
+      margin-top: 12vh;
+    }
+
+    .eyebrow {
+      margin: 0 0 24px;
+      color: #f3a873;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      letter-spacing: -0.035em;
+      line-height: 1.04;
+      text-wrap: balance;
+    }
+
+    h1 {
+      max-width: 850px;
+      margin-bottom: 30px;
+      font: 500 clamp(52px, 8vw, 108px)/0.94 var(--display);
+    }
+
+    h1 em {
+      color: #f3a873;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .dek {
+      max-width: 750px;
+      margin: 0;
+      color: rgba(255, 253, 248, 0.8);
+      font: 400 clamp(20px, 2.4vw, 29px)/1.38 var(--display);
+    }
+
+    .valuation {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 26px 0 8px 30px;
+      border-left: 1px solid rgba(255, 253, 248, 0.27);
+    }
+
+    .valuation .number {
+      font: 500 clamp(58px, 8vw, 96px)/0.9 var(--display);
+      letter-spacing: -0.06em;
+      color: var(--white);
+    }
+
+    .valuation .label {
+      margin-top: 16px;
+      color: rgba(255, 253, 248, 0.68);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .valuation a { color: #f3a873; text-decoration-color: rgba(243, 168, 115, 0.45); }
+
+    .hero-note {
+      width: min(100%, var(--page));
+      margin: 70px auto 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 253, 248, 0.18);
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      gap: 30px;
+      color: rgba(255, 253, 248, 0.66);
+      font-size: 13px;
+    }
+
+    .hero-note strong { color: var(--white); }
+
+    .shell {
+      width: min(1480px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 220px minmax(0, var(--page));
+      gap: 58px;
+      padding: 0 24px;
+      justify-content: center;
+    }
+
+    .toc {
+      position: sticky;
+      top: 20px;
+      align-self: start;
+      padding: 82px 0 42px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .toc-title {
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .toc a {
+      display: block;
+      padding: 7px 0;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    .toc a:hover {
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    main {
+      min-width: 0;
+      background: rgba(255, 253, 248, 0.76);
+      border-left: 1px solid var(--line-soft);
+      border-right: 1px solid var(--line-soft);
+    }
+
+    section {
+      padding: 94px clamp(26px, 6vw, 74px);
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 20px;
+    }
+
+    section:last-child { border-bottom: 0; }
+
+    .section-no {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 18px;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .section-no::before {
+      content: "";
+      width: 34px;
+      height: 2px;
+      background: var(--signal);
+    }
+
+    h2 {
+      max-width: 800px;
+      margin-bottom: 26px;
+      font: 600 clamp(36px, 5vw, 62px)/1.02 var(--display);
+      color: var(--blue-deep);
+    }
+
+    h3 {
+      margin-bottom: 12px;
+      font: 700 24px/1.15 var(--body);
+      color: var(--blue-deep);
+    }
+
+    p { margin: 0 0 18px; }
+    .lead { max-width: 72ch; font: 400 21px/1.55 var(--display); color: #233d58; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; color: var(--muted); }
+
+    .verdict {
+      margin-top: 38px;
+      padding: 34px 38px;
+      color: var(--white);
+      background: var(--blue-deep);
+      border-radius: 2px;
+    }
+
+    .verdict .label,
+    .recommendation .label {
+      display: block;
+      margin-bottom: 12px;
+      color: #f3a873;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .verdict strong {
+      display: block;
+      max-width: 830px;
+      font: 500 clamp(27px, 3.2vw, 40px)/1.2 var(--display);
+    }
+
+    .rail-map {
+      margin: 46px 0 14px;
+      padding: 30px 24px 22px;
+      background: var(--blue-pale);
+      border: 1px solid rgba(23, 78, 166, 0.18);
+      overflow-x: auto;
+    }
+
+    .rail-map svg { display: block; min-width: 740px; }
+    .figure-caption { margin-top: 12px; color: var(--muted); font-size: 12px; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 1px;
+      margin: 40px 0 30px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .metric {
+      min-height: 180px;
+      padding: 26px;
+      background: var(--white);
+    }
+
+    .metric:first-child { background: var(--blue-pale); }
+
+    .metric .big {
+      display: block;
+      color: var(--blue-deep);
+      font: 600 clamp(40px, 5vw, 66px)/1 var(--display);
+      letter-spacing: -0.045em;
+    }
+
+    .metric .meta {
+      display: block;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .caveat {
+      margin-top: 24px;
+      padding: 24px 28px;
+      background: var(--signal-soft);
+      color: #613419;
+      border: 1px solid rgba(210, 106, 40, 0.2);
+    }
+
+    .caveat strong { color: #51280f; }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 38px;
+      border: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 760px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 18px 20px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line-soft);
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      color: var(--blue-deep);
+      background: var(--blue-pale);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    th:first-child { width: 22%; }
+    td:first-child { color: var(--blue-deep); font-weight: 700; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .html-col { background: rgba(220, 233, 251, 0.28); }
+
+    .score {
+      white-space: nowrap;
+      color: var(--blue);
+      letter-spacing: 0.14em;
+      font-size: 11px;
+    }
+
+    .score .off { color: #c8d0d8; }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      margin-top: 40px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .split > div { padding: 34px; background: var(--white); }
+    .split .accent { background: var(--blue-pale); }
+
+    ul, ol { margin: 14px 0 0; padding-left: 1.2em; }
+    li { margin: 9px 0; padding-left: 0.25em; }
+    li::marker { color: var(--signal); }
+
+    .wedge {
+      margin-top: 38px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.7fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .wedge > div { padding: 38px; background: var(--white); }
+    .wedge .pitch { background: var(--blue-deep); color: var(--white); }
+
+    .pitch .quote {
+      margin: 8px 0 26px;
+      font: 500 clamp(27px, 3.4vw, 43px)/1.2 var(--display);
+    }
+
+    .pitch p { color: rgba(255, 253, 248, 0.72); }
+    .pitch strong { color: var(--white); }
+
+    .loop {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+      margin-top: 42px;
+      border: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    .loop-step {
+      min-height: 170px;
+      padding: 24px 20px;
+      border-right: 1px solid var(--line);
+      position: relative;
+    }
+
+    .loop-step:last-child { border-right: 0; background: var(--blue-pale); }
+    .loop-step .n { color: var(--signal); font: 700 12px var(--mono); }
+    .loop-step strong { display: block; margin: 28px 0 8px; color: var(--blue-deep); font-size: 16px; }
+    .loop-step span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .loop-step:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      z-index: 1;
+      right: -10px;
+      top: 24px;
+      width: 20px;
+      height: 20px;
+      color: var(--signal);
+      background: var(--white);
+      text-align: center;
+      line-height: 20px;
+    }
+
+    .inventory {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 30px;
+      margin-top: 40px;
+    }
+
+    .inventory h3 { font-size: 20px; }
+    .inventory-list { border-top: 1px solid var(--line); }
+    .inventory-row {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 20px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .inventory-row strong { color: var(--blue-deep); font-size: 13px; }
+    .inventory-row span { color: var(--muted); font-size: 14px; }
+
+    .blockers {
+      padding: 30px;
+      background: #fff6ee;
+      border: 1px solid rgba(210, 106, 40, 0.28);
+    }
+
+    .blocker {
+      padding: 20px 0;
+      border-bottom: 1px solid rgba(210, 106, 40, 0.2);
+    }
+
+    .blocker:last-child { border-bottom: 0; padding-bottom: 0; }
+    .blocker:first-of-type { padding-top: 4px; }
+    .blocker b { display: block; margin-bottom: 7px; color: #5b2d11; }
+    .blocker p { margin: 0; color: #714326; font-size: 13px; }
+
+    .architecture {
+      margin-top: 42px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .layer {
+      display: grid;
+      grid-template-columns: 62px 190px 1fr;
+      gap: 22px;
+      align-items: start;
+      padding: 22px 24px;
+      background: var(--white);
+      border: 1px solid var(--line);
+    }
+
+    .layer .num {
+      color: var(--signal);
+      font: 700 14px var(--mono);
+    }
+
+    .layer strong { color: var(--blue-deep); }
+    .layer span { color: var(--muted); font-size: 14px; }
+
+    .roadmap {
+      margin-top: 42px;
+      position: relative;
+    }
+
+    .roadmap::before {
+      content: "";
+      position: absolute;
+      left: 22px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: linear-gradient(var(--signal), var(--blue), var(--line));
+    }
+
+    .phase {
+      position: relative;
+      padding: 0 0 42px 70px;
+    }
+
+    .phase:last-child { padding-bottom: 0; }
+
+    .phase::before {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 4px;
+      width: 16px;
+      height: 16px;
+      border: 4px solid var(--paper);
+      background: var(--blue);
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px var(--blue);
+    }
+
+    .phase.now::before { background: var(--signal); box-shadow: 0 0 0 1px var(--signal); }
+    .phase .when { color: var(--signal); font: 700 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+    .phase h3 { margin: 7px 0 12px; }
+    .phase p { max-width: 70ch; color: var(--muted); }
+
+    .buyers {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 1px;
+      margin-top: 38px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .buyer { padding: 34px; background: var(--white); }
+    .buyer.primary { background: var(--blue-pale); }
+    .buyer .tag { display: inline-block; margin-bottom: 20px; color: var(--blue); font: 800 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      margin-top: 38px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .price { padding: 28px 24px; background: var(--white); }
+    .price.featured { color: var(--white); background: var(--blue-deep); }
+    .price h3 { font-size: 18px; }
+    .price.featured h3 { color: var(--white); }
+    .price .amount { display: block; margin: 12px 0 18px; font: 600 38px var(--display); color: var(--blue-deep); }
+    .price.featured .amount { color: #f3a873; }
+    .price p { color: var(--muted); font-size: 13px; }
+    .price.featured p { color: rgba(255, 253, 248, 0.72); }
+
+    .valuation-table td:nth-child(n+2) { font-family: var(--mono); }
+    .valuation-table .target td { background: var(--blue-pale); font-weight: 700; }
+
+    .moats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-top: 36px;
+    }
+
+    .moat {
+      padding-top: 22px;
+      border-top: 3px solid var(--blue);
+    }
+
+    .moat:nth-child(2n) { border-top-color: var(--signal); }
+    .moat h3 { font-size: 20px; }
+    .moat p { color: var(--muted); font-size: 14px; }
+
+    .recommendation {
+      margin-top: 40px;
+      padding: 36px 40px;
+      background: var(--blue-pale);
+      border: 1px solid rgba(23, 78, 166, 0.22);
+    }
+
+    .recommendation strong {
+      display: block;
+      color: var(--blue-deep);
+      font: 600 clamp(26px, 3vw, 38px)/1.25 var(--display);
+    }
+
+    .actions {
+      margin-top: 36px;
+      counter-reset: action;
+      border-top: 1px solid var(--line);
+    }
+
+    .action {
+      counter-increment: action;
+      display: grid;
+      grid-template-columns: 50px 1fr auto;
+      gap: 18px;
+      align-items: start;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .action::before {
+      content: counter(action, decimal-leading-zero);
+      color: var(--signal);
+      font: 700 13px var(--mono);
+    }
+
+    .action strong { color: var(--blue-deep); }
+    .action span { color: var(--muted); font-size: 13px; }
+    .action .owner { white-space: nowrap; color: var(--blue); font: 700 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .sources {
+      columns: 2;
+      column-gap: 48px;
+      margin-top: 34px;
+    }
+
+    .source {
+      break-inside: avoid;
+      padding: 0 0 22px;
+      margin: 0 0 22px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .source b { display: block; margin-bottom: 5px; color: var(--blue-deep); }
+    .source p { margin: 0; color: var(--muted); }
+
+    details {
+      margin-top: 30px;
+      padding: 20px 24px;
+      background: var(--white);
+      border: 1px solid var(--line);
+    }
+
+    summary { cursor: pointer; color: var(--blue-deep); font-weight: 700; }
+    details p { margin: 16px 0 0; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 1180px) {
+      .shell { display: block; width: min(100%, var(--page)); padding: 0; }
+      .toc { display: none; }
+      main { border-left: 0; border-right: 0; }
+    }
+
+    @media (max-width: 820px) {
+      .hero { min-height: auto; }
+      .hero-grid { grid-template-columns: 1fr; margin-top: 10vh; }
+      .valuation { min-height: 240px; border-left: 0; border-top: 1px solid rgba(255, 253, 248, 0.27); padding: 30px 0 0; }
+      .hero-note { display: block; }
+      .hero-note span { display: block; margin-top: 8px; }
+      section { padding: 72px 24px; }
+      .metrics, .split, .wedge, .inventory, .buyers, .moats { grid-template-columns: 1fr; }
+      .loop { grid-template-columns: 1fr; }
+      .loop-step { min-height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .loop-step:last-child { border-bottom: 0; }
+      .loop-step:not(:last-child)::after { right: 20px; top: auto; bottom: -10px; transform: rotate(90deg); }
+      .pricing-grid { grid-template-columns: 1fr 1fr; }
+      .layer { grid-template-columns: 42px 1fr; }
+      .layer span { grid-column: 2; }
+      .sources { columns: 1; }
+    }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 48px; }
+      .pricing-grid { grid-template-columns: 1fr; }
+      .inventory-row { grid-template-columns: 1fr; gap: 4px; }
+      .action { grid-template-columns: 38px 1fr; }
+      .action .owner { grid-column: 2; }
+      .verdict, .recommendation, .wedge > div, .split > div { padding: 28px 24px; }
+    }
+
+    @media print {
+      .hero { min-height: auto; padding-bottom: 50px; }
+      .toc { display: none; }
+      .shell { display: block; width: 100%; padding: 0; }
+      main { border: 0; }
+      section { break-inside: avoid; padding: 44px 28px; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="masthead">
+      <strong>HTML Docs / Product strategy</strong>
+      <span>Research snapshot · 27 July 2026</span>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow">Mintlify comparison · founder decision memo</p>
+        <h1>Do not build another Mintlify. Build the <em>publish-and-review layer</em> for AI work.</h1>
+        <p class="dek">Mintlify turns repository content into a standardized documentation product. HTML Docs can turn agent output into a designed, editable, reviewable web deliverable—then keep the human and the agent in the same revision loop.</p>
+      </div>
+      <aside class="valuation" aria-label="Mintlify valuation">
+        <span class="number">$500M</span>
+        <span class="label">Mintlify’s announced valuation after its April 2026 Series B—not audited enterprise value or cash in the bank. <a href="https://www.mintlify.com/blog/series-b">Source</a></span>
+      </aside>
+    </div>
+    <div class="hero-note">
+      <strong>Core recommendation: own the final-mile artifact, not the developer-docs category.</strong>
+      <span>Evidence: Mintlify first-party sources + live HTML Docs product + repository at commit <code>c93d2db</code>.</span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="Table of contents">
+      <div class="toc-title">Contents</div>
+      <a href="#verdict">01 · Verdict</a>
+      <a href="#worth">02 · What Mintlify is worth</a>
+      <a href="#difference">03 · The real difference</a>
+      <a href="#matrix">04 · Capability matrix</a>
+      <a href="#wedge">05 · Product wedge</a>
+      <a href="#readiness">06 · What exists now</a>
+      <a href="#architecture">07 · Product architecture</a>
+      <a href="#roadmap">08 · 90-day roadmap</a>
+      <a href="#gtm">09 · Buyer, pricing, GTM</a>
+      <a href="#value">10 · Value scenarios</a>
+      <a href="#moat">11 · Moat and risks</a>
+      <a href="#actions">12 · Next actions</a>
+      <a href="#sources">Sources</a>
+    </nav>
+
+    <main>
+      <section id="verdict">
+        <span class="section-no">01 · Executive verdict</span>
+        <h2>The overlap is visible. The source of value is different.</h2>
+        <p class="lead">Both products can host pages, expose APIs, support search, use AI, attach domains, and publish agent-readable content. That feature overlap is not the category definition.</p>
+        <div class="verdict">
+          <span class="label">Strategic thesis</span>
+          <strong>Mintlify is a documentation system of record. HTML Docs should become the collaborative delivery surface for work produced by AI agents.</strong>
+        </div>
+        <p style="margin-top:28px">A Mintlify buyer asks, “How do we maintain product and API documentation across releases?” The best HTML Docs buyer asks, “How do I turn this research, plan, audit, implementation log, dashboard, proposal, or course into a credible link—then let my client or team review it and send the agent back to revise it?”</p>
+
+        <figure class="rail-map">
+          <svg viewBox="0 0 940 330" width="100%" role="img" aria-label="Mintlify and HTML Docs operate on different rails: repository knowledge versus agent work product">
+            <defs>
+              <marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,0 L8,4.5 L0,9 Z" fill="#174ea6"></path>
+              </marker>
+              <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,0 L8,4.5 L0,9 Z" fill="#d26a28"></path>
+              </marker>
+            </defs>
+            <text x="34" y="32" fill="#53687d" font-family="Avenir Next, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6">TWO DIFFERENT VALUE CHAINS</text>
+            <line x1="90" y1="105" x2="850" y2="105" stroke="#174ea6" stroke-width="5" marker-end="url(#arrow-blue)"></line>
+            <line x1="90" y1="236" x2="850" y2="236" stroke="#d26a28" stroke-width="5" marker-end="url(#arrow-orange)"></line>
+
+            <g font-family="Avenir Next, Segoe UI, sans-serif">
+              <g fill="#fffdf8" stroke="#174ea6" stroke-width="2">
+                <rect x="45" y="74" width="150" height="62"></rect>
+                <rect x="278" y="74" width="150" height="62"></rect>
+                <rect x="511" y="74" width="150" height="62"></rect>
+                <rect x="744" y="74" width="150" height="62"></rect>
+              </g>
+              <g fill="#0b2d62" font-size="14" font-weight="700" text-anchor="middle">
+                <text x="120" y="100">Git / MDX /</text><text x="120" y="120">OpenAPI</text>
+                <text x="353" y="100">Docs build +</text><text x="353" y="120">review workflow</text>
+                <text x="586" y="100">Standardized</text><text x="586" y="120">knowledge site</text>
+                <text x="819" y="100">Users + agents</text><text x="819" y="120">find answers</text>
+              </g>
+
+              <g fill="#fffdf8" stroke="#d26a28" stroke-width="2">
+                <rect x="45" y="205" width="150" height="62"></rect>
+                <rect x="278" y="205" width="150" height="62"></rect>
+                <rect x="511" y="205" width="150" height="62"></rect>
+                <rect x="744" y="205" width="150" height="62"></rect>
+              </g>
+              <g fill="#613419" font-size="14" font-weight="700" text-anchor="middle">
+                <text x="120" y="231">Prompt / source /</text><text x="120" y="251">agent output</text>
+                <text x="353" y="231">Designed HTML</text><text x="353" y="251">generation</text>
+                <text x="586" y="231">Live review +</text><text x="586" y="251">precise revision</text>
+                <text x="819" y="231">A deliverable</text><text x="819" y="251">gets approved</text>
+              </g>
+
+              <text x="46" y="164" fill="#174ea6" font-size="12" font-weight="800">MINTLIFY · KNOWLEDGE INFRASTRUCTURE</text>
+              <text x="46" y="295" fill="#d26a28" font-size="12" font-weight="800">HTML DOCS · AI WORK-PRODUCT INFRASTRUCTURE</text>
+            </g>
+          </svg>
+          <figcaption class="figure-caption">The strategic mistake would be forcing HTML Docs onto the blue rail, where Mintlify already has Git workflows, OpenAPI depth, enterprise controls, distribution, and capital.</figcaption>
+        </figure>
+      </section>
+
+      <section id="worth">
+        <span class="section-no">02 · Company worth</span>
+        <h2>Mintlify is worth $500M on its latest financing terms.</h2>
+        <p class="lead">On 14 April 2026, Mintlify announced a $45M Series B at a $500M valuation, led by Andreessen Horowitz and Salesforce Ventures. The round brought reported total funding to $67M.</p>
+        <div class="metrics">
+          <div class="metric">
+            <span class="big">$500M</span>
+            <span class="meta">Announced private-company valuation after the Series B.</span>
+          </div>
+          <div class="metric">
+            <span class="big">$67M</span>
+            <span class="meta">Total capital raised, as reported by Mintlify.</span>
+          </div>
+          <div class="metric">
+            <span class="big">20K+</span>
+            <span class="meta">Companies reportedly powered; 100M+ annual content reach.</span>
+          </div>
+        </div>
+        <p>Those figures come from <a href="https://www.mintlify.com/blog/series-b">Mintlify’s own financing announcement</a>. The company is privately held, so the $500M figure is a negotiated financing valuation, not a public market capitalization, an acquisition offer, or money available to spend. Its audited revenue and profitability are not public.</p>
+        <p>Pricing has also moved upmarket. At the research snapshot, <a href="https://www.mintlify.com/pricing">Mintlify’s live pricing page</a> shows a free Starter tier, Pro at <strong>$540 month-to-month</strong> or <strong>$450 per month billed annually</strong>, and custom Enterprise pricing. Pro includes 10,000 monthly AI credits; overages are listed at $0.01 per credit.</p>
+        <div class="caveat"><strong>Do not anchor HTML Docs pricing or valuation to Mintlify’s financing.</strong> Mintlify is being valued for growth, enterprise penetration, category leadership, and a claim on AI knowledge infrastructure. A young HTML Docs business is worth what its recurring revenue, retention, growth, and defensibility prove.</div>
+      </section>
+
+      <section id="difference">
+        <span class="section-no">03 · Category difference</span>
+        <h2>Mintlify standardizes knowledge. HTML Docs preserves expression.</h2>
+        <p class="lead">Mintlify’s core abstraction is a documentation page backed by Markdown or MDX in a repository. HTML Docs’ core abstraction is arbitrary HTML decomposed into independently editable regions.</p>
+
+        <div class="split">
+          <div>
+            <h3>Mintlify’s center of gravity</h3>
+            <ul>
+              <li><strong>Source of truth:</strong> repository files, Git history, branches, and pull requests.</li>
+              <li><strong>Primary job:</strong> keep product, API, support, and internal knowledge accurate and discoverable.</li>
+              <li><strong>Output:</strong> a consistent, structured documentation site.</li>
+              <li><strong>Specialization:</strong> OpenAPI/AsyncAPI reference generation, API playgrounds, code samples, search, assistant, analytics, SEO/GEO, authentication, and enterprise governance.</li>
+              <li><strong>Maintenance model:</strong> code change → docs change → review → deploy; increasingly automated by agents.</li>
+            </ul>
+          </div>
+          <div class="accent">
+            <h3>HTML Docs’ natural center</h3>
+            <ul>
+              <li><strong>Source of truth:</strong> the visual HTML artifact plus its editable region map and version history.</li>
+              <li><strong>Primary job:</strong> turn AI work into a shareable deliverable and make revision conversational.</li>
+              <li><strong>Output:</strong> a designed page, dashboard, report, plan, proposal, course, or interactive artifact.</li>
+              <li><strong>Specialization:</strong> arbitrary layouts, inline SVG, rich visual hierarchy, scripts, one-call hosting, text-anchored comments, and precise agent edits.</li>
+              <li><strong>Maintenance model:</strong> agent creates → human reviews → comment anchors → agent revises → publish.</li>
+            </ul>
+          </div>
+        </div>
+
+        <p style="margin-top:30px">This distinction matters because HTML is a worse source format for large, long-lived, diff-heavy documentation estates—but a much better output format for expressive, visual, interactive deliverables. Treat that as the constraint that creates the market, not as a deficiency to hide.</p>
+      </section>
+
+      <section id="matrix">
+        <span class="section-no">04 · Capability matrix</span>
+        <h2>HTML Docs already wins the first minute. Mintlify wins the next three years.</h2>
+        <p class="lead">The matrix below compares product direction, not every checkbox. Scores represent current strategic strength based on live product claims and repository evidence.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Mintlify</th>
+                <th class="html-col">HTML Docs</th>
+                <th>Strategic implication</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Time to first live URL</td>
+                <td><span class="score">●●●<span class="off">●●</span></span><br>Onboarding, project, repository, deployment.</td>
+                <td class="html-col"><span class="score">●●●●●</span><br>Anonymous <code>POST</code> or one CLI command returns a public URL.</td>
+                <td>Make “brief to credible link” the activation event.</td>
+              </tr>
+              <tr>
+                <td>Visual freedom</td>
+                <td><span class="score">●●●<span class="off">●●</span></span><br>MDX components, themes, CSS/JS within a docs system.</td>
+                <td class="html-col"><span class="score">●●●●●</span><br>Arbitrary HTML/CSS/SVG and interactive artifacts.</td>
+                <td>Sell deliverables that should not look like documentation templates.</td>
+              </tr>
+              <tr>
+                <td>Human ↔ agent review loop</td>
+                <td><span class="score">●●●●<span class="off">●</span></span><br>Collaborative editor, Git reviews, agent jobs.</td>
+                <td class="html-col"><span class="score">●●●●<span class="off">●</span></span><br>Region and text-anchored comments, versions, activity, webhooks.</td>
+                <td>This is the closest overlap—and HTML Docs’ best chance to differentiate via artifact-level precision.</td>
+              </tr>
+              <tr>
+                <td>Docs-as-code depth</td>
+                <td><span class="score">●●●●●</span><br>GitHub/GitLab, branches, PRs, preview deploys, conflicts, monorepos.</td>
+                <td class="html-col"><span class="score">●●<span class="off">●●●</span></span><br>Repo-to-site manifest sync exists, but not Mintlify’s full Git workflow.</td>
+                <td>Do not lead with replacement developer docs.</td>
+              </tr>
+              <tr>
+                <td>API documentation</td>
+                <td><span class="score">●●●●●</span><br>OpenAPI 3.0/3.1, endpoint generation, request builder, auth, examples.</td>
+                <td class="html-col"><span class="score">●<span class="off">●●●●</span></span><br>General HTML can represent API docs, but no specialized engine.</td>
+                <td>OpenAPI parity is expensive and strategically unnecessary for the wedge.</td>
+              </tr>
+              <tr>
+                <td>Enterprise controls</td>
+                <td><span class="score">●●●●●</span><br>SSO, SCIM, RBAC, audit logs, SLA, legal/security review, self-hosting.</td>
+                <td class="html-col"><span class="score">●●<span class="off">●●●</span></span><br>Private sites and workspaces exist; enterprise governance is incomplete.</td>
+                <td>Win prosumers and service teams before security-led enterprise sales.</td>
+              </tr>
+              <tr>
+                <td>Optimization analytics</td>
+                <td><span class="score">●●●●●</span><br>Human/agent traffic, search, feedback, assistant, content insights.</td>
+                <td class="html-col"><span class="score">●●●<span class="off">●●</span></span><br>Page views, plan retention, UTM claims, search; less artifact-outcome insight.</td>
+                <td>Measure review completion and time-to-approval—not only page views.</td>
+              </tr>
+              <tr>
+                <td>Agent-native publishing API</td>
+                <td><span class="score">●●●●<span class="off">●</span></span><br>Agent jobs, MCP, deployments, assistant APIs.</td>
+                <td class="html-col"><span class="score">●●●●●</span><br>Keyless publish, block/region edits, comments, versions, webhook feedback.</td>
+                <td>Turn the API into the product’s distribution channel.</td>
+              </tr>
+              <tr>
+                <td>Multi-format generation</td>
+                <td><span class="score">●●●<span class="off">●●</span></span><br>Docs-focused writing agent and automations.</td>
+                <td class="html-col"><span class="score">●●●●●</span><br>Prompt/files/URLs/PDFs to designed docs, plus video and course surfaces.</td>
+                <td>Powerful moat candidate—but the public promise must stay narrow.</td>
+              </tr>
+              <tr>
+                <td>Trust and market proof</td>
+                <td><span class="score">●●●●●</span><br>20K+ company claim, top developer brands, $67M funded.</td>
+                <td class="html-col"><span class="score">●<span class="off">●●●●</span></span><br>Early product with broad capability and limited public proof.</td>
+                <td>Five repeatable customer outcomes matter more than twenty more features.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="wedge">
+        <span class="section-no">05 · Recommended wedge</span>
+        <h2>“Vercel for AI deliverables, with Google Docs review.”</h2>
+        <p class="lead">The product is not a generic HTML host and not a documentation builder. It is a completion loop for high-value AI work.</p>
+
+        <div class="wedge">
+          <div class="pitch">
+            <span class="label">One-sentence product</span>
+            <div class="quote">Give your agent a brief or a source. Get a designed web deliverable, a live review link, and a revision loop that understands every comment.</div>
+            <p><strong>Target outcome:</strong> the first useful link arrives in under two minutes; the first requested revision lands without the reviewer opening a code editor.</p>
+          </div>
+          <div>
+            <h3>What buyers pay to avoid</h3>
+            <ul>
+              <li>Copying AI output into Notion, Docs, Slides, Webflow, or a static site.</li>
+              <li>Sending screenshots or giant chat transcripts for review.</li>
+              <li>Turning comments into another prompt manually.</li>
+              <li>Losing visual quality when content moves between tools.</li>
+              <li>Rebuilding a client-facing link after every revision.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="loop" aria-label="Generate review revise publish product loop">
+          <div class="loop-step"><span class="n">01</span><strong>Ground</strong><span>Prompt, files, URL, repo, PDF, or prior artifact.</span></div>
+          <div class="loop-step"><span class="n">02</span><strong>Generate</strong><span>Purpose-built, self-contained HTML with sources and provenance.</span></div>
+          <div class="loop-step"><span class="n">03</span><strong>Publish</strong><span>Public, unlisted, or private URL plus editable workspace.</span></div>
+          <div class="loop-step"><span class="n">04</span><strong>Review</strong><span>Text-anchored comments, approvals, and requested changes.</span></div>
+          <div class="loop-step"><span class="n">05</span><strong>Revise</strong><span>The agent patches exact regions, replies, versions, and republishes.</span></div>
+        </div>
+
+        <h3 style="margin-top:48px">Start with one narrow customer</h3>
+        <p>The strongest initial ICP is <strong>AI-native consultants, agencies, fractional leaders, and implementation teams</strong> that already create research, audits, plans, dashboards, prototypes, or client education with Claude/Codex. They need polish, approval, and branded delivery more than OpenAPI rendering. They also have direct willingness to pay because the artifact is tied to a client engagement.</p>
+        <p>Second, sell the same loop to product and engineering teams for implementation plans, architecture reviews, launch briefs, incident debriefs, and living agent worklogs. This becomes the expansion motion after the external-client workflow proves retention.</p>
+      </section>
+
+      <section id="readiness">
+        <span class="section-no">06 · Repository readiness</span>
+        <h2>Most of the hard primitives exist. Product coherence and safety do not.</h2>
+        <p class="lead">The repository already contains the skeleton of the recommended business. The highest-leverage work is to connect and harden it—not to add another general feature.</p>
+
+        <div class="inventory">
+          <div>
+            <h3>Existing assets to productize</h3>
+            <div class="inventory-list">
+              <div class="inventory-row"><strong>AI generation</strong><span>A brief plus appendix files can produce a standalone HTML document, persist its source, split it into regions, and initialize collaboration.</span></div>
+              <div class="inventory-row"><strong>Instant publishing</strong><span><code>POST /api/v1/docs</code> accepts HTML/Markdown and returns public URL, edit URL, token, slug, revision, and sync metadata.</span></div>
+              <div class="inventory-row"><strong>Precise editing</strong><span>Agents can patch a region or typed block rather than replace the whole document.</span></div>
+              <div class="inventory-row"><strong>Review loop</strong><span>Text-anchored threaded comments, agent attribution, activity, version snapshots, restore, and webhooks already exist.</span></div>
+              <div class="inventory-row"><strong>Site layer</strong><span>Folders can publish as multi-page public or private sites with navigation, search, custom domain operations, and repo manifest sync.</span></div>
+              <div class="inventory-row"><strong>Distribution</strong><span>CLI, API, agent skill, MCP-oriented docs, anonymous activation, and low published pricing create a strong adoption surface.</span></div>
+              <div class="inventory-row"><strong>Format advantage</strong><span>HTML, inline SVG, tables, dashboards, PDFs, document-linked videos, courses, and rich source conversion exceed a docs-only product.</span></div>
+            </div>
+          </div>
+          <aside class="blockers">
+            <h3>Launch blockers</h3>
+            <div class="blocker">
+              <b>1 · Separate untrusted content from the app origin</b>
+              <p>The publishing API explicitly preserves scripts, while the published-page route serves user HTML on the main origin without a CSP in that route. Move public artifacts to a cookie-less user-content origin and define capability tiers.</p>
+            </div>
+            <div class="blocker">
+              <b>2 · Enforce durable anonymous abuse controls</b>
+              <p>The route comment says anonymous publishing sits behind rate limits, but the create route contains no visible route-level limiter call. Confirm edge controls; add durable quotas, payload scanning, takedown, and domain-reputation protection.</p>
+            </div>
+            <div class="blocker">
+              <b>3 · Fix entitlement truth</b>
+              <p>Pricing promises one custom domain on Starter and three on Pro, while the domain server action gates the feature to Business. One source of truth must drive marketing and enforcement.</p>
+            </div>
+            <div class="blocker">
+              <b>4 · Collapse the public story</b>
+              <p>Documents, conversion, video, courses, slides, artifacts, desktop, sites, and developer APIs are individually useful but collectively blur the reason to buy. Lead with one loop and reveal the rest as formats.</p>
+            </div>
+          </aside>
+        </div>
+
+        <details>
+          <summary>Repository evidence reviewed</summary>
+          <p><code>lib/actions/documents.ts</code> (AI generation); <code>app/api/v1/docs/route.ts</code> (one-call publish and preserved scripts); <code>app/api/v1/_usage.ts</code> (blocks, comments, versions, sites, search, repo sync); <code>lib/actions/domains.ts</code> and <code>components/pricing/tiers.ts</code> (domain entitlement mismatch); <code>app/site/[...slug]/route.ts</code> (published response headers). Snapshot commit: <code>c93d2dba9e7afd8f13da93c998a15239945569a6</code>.</p>
+        </details>
+      </section>
+
+      <section id="architecture">
+        <span class="section-no">07 · Product architecture</span>
+        <h2>Build the product as a seven-layer completion system.</h2>
+        <p class="lead">The backend should make every artifact reproducible, reviewable, safe to publish, and easy for an agent to update without destroying human context.</p>
+
+        <div class="architecture">
+          <div class="layer"><span class="num">01</span><strong>Source ledger</strong><span>Normalize prompts, files, URLs, repository snapshots, and prior documents into immutable source records with hashes, privacy flags, and citation locators.</span></div>
+          <div class="layer"><span class="num">02</span><strong>Artifact specification</strong><span>Before HTML, persist purpose, audience, deliverable type, creative brief, required sections, evidence graph, and acceptance checks. This is the stable semantic layer.</span></div>
+          <div class="layer"><span class="num">03</span><strong>Generator</strong><span>Produce self-contained HTML from the spec. Templates are structural archetypes—not identical visual skins. Keep model choice pluggable and generation observable.</span></div>
+          <div class="layer"><span class="num">04</span><strong>Quality gate</strong><span>Validate HTML, accessibility, mobile layout, source coverage, broken links, visual overflow, unsafe scripts, asset provenance, and screenshot regressions before publication.</span></div>
+          <div class="layer"><span class="num">05</span><strong>Artifact graph</strong><span>Map stable semantic IDs to regions and DOM nodes so comments and agent patches survive regeneration. Keep versions immutable and publish by version pointer.</span></div>
+          <div class="layer"><span class="num">06</span><strong>Review protocol</strong><span>Comments, approvals, requested changes, agent replies, diffs, and webhook events become a first-class state machine—not just a comment sidebar.</span></div>
+          <div class="layer"><span class="num">07</span><strong>Publication edge</strong><span>Serve static output on an isolated origin/CDN with explicit script capabilities, CSP, custom domains, metadata, analytics, expiry, takedown, and export.</span></div>
+        </div>
+
+        <div class="recommendation">
+          <span class="label">Critical design rule</span>
+          <strong>Store meaning separately from HTML. HTML is the rendered deliverable; the artifact specification, evidence graph, review state, and stable semantic IDs are the maintainable product.</strong>
+        </div>
+      </section>
+
+      <section id="roadmap">
+        <span class="section-no">08 · 90-day roadmap</span>
+        <h2>Harden first. Then prove the review loop.</h2>
+        <p class="lead">A credible launch does not require Mintlify parity. It requires one safe, instrumented path that users repeat and pay for.</p>
+
+        <div class="roadmap">
+          <div class="phase now">
+            <span class="when">Days 0–14 · safety and truth</span>
+            <h3>Make publishing safe enough to grow</h3>
+            <p>Move user HTML to a cookie-less origin; define static versus interactive capability tiers; add CSP/sandbox rules; durable rate limiting; anonymous quotas; malware/phishing scanning; reporting/takedown; verified domain rules; and reconcile every pricing entitlement with server enforcement.</p>
+          </div>
+          <div class="phase">
+            <span class="when">Days 15–35 · activation</span>
+            <h3>Ship “brief → live deliverable” as one flow</h3>
+            <p>Create a single endpoint and UI action that accepts a brief plus sources, returns an immediate job/link, generates the artifact, runs automated audits, publishes an unlisted version, and opens the editor. Instrument time-to-first-link, successful render, and first share.</p>
+          </div>
+          <div class="phase">
+            <span class="when">Days 36–60 · retention</span>
+            <h3>Turn comments into agent-resolved revisions</h3>
+            <p>Add explicit requested-change status, accept/reject/resolve, reviewer approval, region-safe agent patches, version diffs, and “revise all open feedback.” Instrument comment-to-revision time, approval rate, and artifacts revised more than once.</p>
+          </div>
+          <div class="phase">
+            <span class="when">Days 61–75 · monetization</span>
+            <h3>Package around active deliverables and client workspaces</h3>
+            <p>Gate custom domains, private review, branding removal, client portals, reusable templates/specs, analytics, longer history, and team roles. Charge generation separately only when usage exceeds included allowance.</p>
+          </div>
+          <div class="phase">
+            <span class="when">Days 76–90 · distribution</span>
+            <h3>Own agent publishing where work starts</h3>
+            <p>Polish the Codex/Claude skill, MCP server, CLI, API examples, and template gallery around five paid workflows. Recruit design partners from AI consultancies and agencies; publish their before/after outcomes with permission.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="gtm">
+        <span class="section-no">09 · Buyer, pricing, and go-to-market</span>
+        <h2>Sell completed work, not page hosting.</h2>
+        <p class="lead">Page count and AI credits are implementation metrics. The buyer values faster client delivery, fewer revision cycles, and a more credible artifact.</p>
+
+        <div class="buyers">
+          <div class="buyer primary">
+            <span class="tag">Primary ICP · start here</span>
+            <h3>AI-native service teams</h3>
+            <p>Consultants, agencies, fractional executives, implementation partners, research shops, and developer-relations contractors using agents to produce paid deliverables.</p>
+            <ul>
+              <li><strong>Trigger:</strong> “The work is in Claude/Codex, but I need to send something professional to the client today.”</li>
+              <li><strong>Champion:</strong> founder, consultant, delivery lead, or technical account lead.</li>
+              <li><strong>Expansion:</strong> branded client portals, reusable deliverable types, team library, multiple domains, approvals, and analytics.</li>
+            </ul>
+          </div>
+          <div class="buyer">
+            <span class="tag">Secondary ICP</span>
+            <h3>Product and engineering teams</h3>
+            <p>Teams using agents for architecture plans, implementation logs, launch briefs, incident reports, technical research, onboarding, and internal decision memos.</p>
+            <p><strong>Do later:</strong> full public API-documentation replacement. That buyer immediately compares OpenAPI, Git, localization, auth, SLA, and search depth against Mintlify.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top:50px">Illustrative packaging</h3>
+        <div class="pricing-grid">
+          <div class="price">
+            <h3>Free</h3>
+            <span class="amount">$0</span>
+            <p>3 active public/unlisted deliverables, HTML Docs branding, static mode, agent publish, 7-day history.</p>
+          </div>
+          <div class="price">
+            <h3>Creator</h3>
+            <span class="amount">$19</span>
+            <p>25 active deliverables, private links, longer history, PDF export, custom slug, included generation allowance.</p>
+          </div>
+          <div class="price featured">
+            <h3>Studio</h3>
+            <span class="amount">$79</span>
+            <p>Client workspaces, one custom domain, branding control, approvals, templates, analytics, team seats.</p>
+          </div>
+          <div class="price">
+            <h3>Agency</h3>
+            <span class="amount">$249+</span>
+            <p>Multiple client domains, white label, advanced roles, audit log, priority support, pooled usage, export/API controls.</p>
+          </div>
+        </div>
+        <p class="small" style="margin-top:14px">Pricing is a hypothesis to test, not a recommendation to deploy unchanged. Preserve a frictionless free publish loop, but put professional identity, privacy, client operations, and review workflow behind paid plans.</p>
+
+        <h3 style="margin-top:48px">Five launch workflows</h3>
+        <ol>
+          <li><strong>Research brief:</strong> sources → cited, designed report → reviewer corrections → revised link.</li>
+          <li><strong>Website or product audit:</strong> URL/repo → visual findings → anchored client feedback → approved action plan.</li>
+          <li><strong>Implementation plan:</strong> codebase/spec → architecture and milestones → team questions → living plan.</li>
+          <li><strong>Interactive dashboard:</strong> data → self-contained visual page → share → annotate → refresh.</li>
+          <li><strong>Client onboarding/hand-off:</strong> project artifacts → branded mini-site → acceptance and versioned updates.</li>
+        </ol>
+      </section>
+
+      <section id="value">
+        <span class="section-no">10 · What HTML Docs could be worth</span>
+        <h2>Value follows recurring revenue and retention—not feature count.</h2>
+        <p class="lead">For planning context, SaaS Capital’s 2025 model estimated private B2B SaaS valuation multiples around 4.8× ARR for bootstrapped companies and 5.3× for equity-backed companies. Exceptional growth and strategic value can command more; weak retention commands less.</p>
+
+        <div class="table-wrap">
+          <table class="valuation-table">
+            <thead>
+              <tr>
+                <th>ARR milestone</th>
+                <th>~5× baseline</th>
+                <th>~10× premium case</th>
+                <th>What must be true</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>$100K ARR</td>
+                <td>$0.5M</td>
+                <td>$1.0M</td>
+                <td>Early evidence only; founder dependence and churn dominate.</td>
+              </tr>
+              <tr class="target">
+                <td>$1M ARR</td>
+                <td>$5M</td>
+                <td>$10M</td>
+                <td>Repeatable ICP, healthy gross margin, low concentration, and convincing retention.</td>
+              </tr>
+              <tr>
+                <td>$5M ARR</td>
+                <td>$25M</td>
+                <td>$50M</td>
+                <td>Scalable acquisition, expansion revenue, durable workflow embedding, security maturity.</td>
+              </tr>
+              <tr>
+                <td>$10M ARR</td>
+                <td>$50M</td>
+                <td>$100M</td>
+                <td>Category authority, strong NRR, efficient growth, and a clear data/workflow moat.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small" style="margin-top:16px">Illustrative scenario math, not a formal valuation or investment advice. Mintlify’s $500M venture valuation should be treated as an outlier growth-stage benchmark, not the multiple to apply to an early product.</p>
+
+        <div class="recommendation">
+          <span class="label">The useful target</span>
+          <strong>Prove 100 teams will pay $79–$249 every month because HTML Docs shortens a real delivery-and-approval cycle. That is more valuable than matching Mintlify’s feature list.</strong>
+        </div>
+      </section>
+
+      <section id="moat">
+        <span class="section-no">11 · Moat and risks</span>
+        <h2>The moat is the revision graph—not HTML hosting.</h2>
+        <p class="lead">Static hosting is commoditized. Model-generated HTML is becoming commoditized. The durable layer is the structured history of how sources, artifacts, reviewers, and agents converge on approved work.</p>
+
+        <div class="moats">
+          <div class="moat">
+            <h3>Semantic artifact graph</h3>
+            <p>Stable IDs connect claims, sources, regions, visuals, comments, decisions, and versions. The agent can revise without losing what the reviewer meant.</p>
+          </div>
+          <div class="moat">
+            <h3>Outcome templates</h3>
+            <p>Reusable specifications for audits, proposals, implementation plans, research reports, and onboarding—not just CSS themes. Each encodes what “done” means.</p>
+          </div>
+          <div class="moat">
+            <h3>Review intelligence</h3>
+            <p>Learn which sections trigger revisions, what reviewers approve, how long feedback takes, and which generation patterns create trusted deliverables.</p>
+          </div>
+          <div class="moat">
+            <h3>Agent distribution</h3>
+            <p>A strong skill, MCP server, API, and CLI let HTML Docs appear inside the workflow where work is created, rather than relying on users to visit another editor.</p>
+          </div>
+        </div>
+
+        <h3 style="margin-top:48px">Risks that can kill the business</h3>
+        <ul>
+          <li><strong>Security and abuse:</strong> executable anonymous HTML on a trusted origin can become a phishing, malware, or account-boundary problem. This is existential, not cleanup.</li>
+          <li><strong>Category blur:</strong> a homepage that simultaneously sells editor, host, converter, video studio, course platform, artifact gallery, and desktop workspace weakens acquisition.</li>
+          <li><strong>Low-value hosting users:</strong> free one-off publishers can create traffic and cost without retention. Activation must lead to review, ownership, or repeat generation.</li>
+          <li><strong>Unmaintainable HTML:</strong> whole-page regeneration can orphan comments and introduce visual regressions. The semantic layer and screenshot audit are mandatory.</li>
+          <li><strong>Platform compression:</strong> Vercel, Cloudflare, GitHub Pages, AI builders, and chat products can all add “publish.” HTML Docs must own the approval/revision loop they do not.</li>
+          <li><strong>Enterprise temptation:</strong> chasing SSO, SCIM, complex auth, OpenAPI parity, and procurement too early can consume the company before an ICP repeats the core loop.</li>
+        </ul>
+      </section>
+
+      <section id="actions">
+        <span class="section-no">12 · Founder action list</span>
+        <h2>Ten moves, in order.</h2>
+        <p class="lead">The first three protect the company. The next four create the product. The last three create evidence.</p>
+
+        <div class="actions">
+          <div class="action"><div><strong>Move published user content to an isolated origin.</strong><br><span>Cookie-less domain, capability modes, CSP/sandbox policy, separate asset origin.</span></div><span class="owner">Security · now</span></div>
+          <div class="action"><div><strong>Add durable anonymous quotas and abuse operations.</strong><br><span>Rate limits, scanning, reporting, takedown, expiry, reputation monitoring.</span></div><span class="owner">Platform · now</span></div>
+          <div class="action"><div><strong>Reconcile pricing with entitlement enforcement.</strong><br><span>Generate both copy and gates from one tested entitlement matrix.</span></div><span class="owner">Billing · week 1</span></div>
+          <div class="action"><div><strong>Create one “Generate &amp; publish” job API.</strong><br><span>Brief + sources in; progress, preview URL, edit URL, evidence, and audit status out.</span></div><span class="owner">Core · week 2</span></div>
+          <div class="action"><div><strong>Make requested changes a workflow state.</strong><br><span>Comment → requested → agent revision → reviewer accepts → version approved.</span></div><span class="owner">Collab · month 1</span></div>
+          <div class="action"><div><strong>Persist an artifact specification and semantic IDs.</strong><br><span>Stop treating final HTML as the only maintainable source of truth.</span></div><span class="owner">Core · month 1</span></div>
+          <div class="action"><div><strong>Instrument the completion funnel.</strong><br><span>Generated, published, shared, commented, revised, approved, republished, retained.</span></div><span class="owner">Data · month 1</span></div>
+          <div class="action"><div><strong>Recruit ten AI-native service teams.</strong><br><span>Concierge onboarding around one paid deliverable each; observe every review cycle.</span></div><span class="owner">Founder · month 2</span></div>
+          <div class="action"><div><strong>Publish five evidence-backed workflow stories.</strong><br><span>Before/after, time saved, revisions completed, client outcome—not generic testimonials.</span></div><span class="owner">GTM · month 3</span></div>
+          <div class="action"><div><strong>Delete or demote any homepage promise that does not support the loop.</strong><br><span>Formats can remain powerful inside the product without competing in the headline.</span></div><span class="owner">Positioning · month 3</span></div>
+        </div>
+
+        <div class="verdict" style="margin-top:50px">
+          <span class="label">Bottom line</span>
+          <strong>Mintlify’s success proves that publishing structured knowledge is valuable. HTML Docs should not imitate the structure. It should own the moment an agent’s work becomes something a human can trust, review, approve, and ship.</strong>
+        </div>
+      </section>
+
+      <section id="sources">
+        <span class="section-no">Sources and method</span>
+        <h2>Primary sources first; inference labeled.</h2>
+        <p class="lead">Research was frozen on 27 July 2026. Mintlify facts use first-party announcements and documentation. HTML Docs facts use the live site and a repository snapshot. Strategic recommendations are inferences from those facts.</p>
+
+        <div class="sources">
+          <div class="source">
+            <b>Mintlify Series B announcement</b>
+            <p>$45M round, $500M valuation, $67M total funding, adoption claims. <a href="https://www.mintlify.com/blog/series-b">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Mintlify pricing</b>
+            <p>Starter, Pro, Enterprise packaging and AI credits. <a href="https://www.mintlify.com/pricing">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Mintlify quickstart</b>
+            <p>Docs-as-code, repository, web editor, CLI, and deployment workflow. <a href="https://www.mintlify.com/docs/quickstart">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Branching and publishing</b>
+            <p>Git commits, branches, PRs, previews, conflicts, and real-time collaboration. <a href="https://www.mintlify.com/docs/editor/branching-and-publishing">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>OpenAPI setup</b>
+            <p>OpenAPI 3.0/3.1, generated API pages, request building, auth, and navigation. <a href="https://www.mintlify.com/docs/api-playground/openapi-setup">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Mintlify REST API</b>
+            <p>Deployments, agent jobs, assistant, search, analytics, and exports. <a href="https://www.mintlify.com/docs/api/introduction">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Mintlify analytics</b>
+            <p>Human/agent traffic, views, searches, feedback, assistant, and referrals. <a href="https://www.mintlify.com/docs/optimize/analytics">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Mintlify skill.md</b>
+            <p>Generated capability summaries and agent discovery. <a href="https://www.mintlify.com/docs/ai/skillmd">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>HTML Docs live product</b>
+            <p>Current positioning, workflow claims, and public pricing. <a href="https://www.html-docs.com/">Homepage</a> · <a href="https://www.html-docs.com/developers">API docs</a></p>
+          </div>
+          <div class="source">
+            <b>HTML Docs repository</b>
+            <p>Commit <code>c93d2db</code>; generation, publishing, blocks, regions, comments, versions, webhooks, sites, search, domains, pricing, and published response handling.</p>
+          </div>
+          <div class="source">
+            <b>SaaS Capital private valuations</b>
+            <p>Illustrative 2025 private B2B SaaS ARR multiple model. <a href="https://www.saas-capital.com/blog-posts/private-saas-company-valuations-multiples/">Open source</a></p>
+          </div>
+          <div class="source">
+            <b>Machine-readable manifest</b>
+            <p>Evidence IDs, checksums, locators, retrieval timestamp, and claim scope are retained alongside this report.</p>
+          </div>
+        </div>
+
+        <details>
+          <summary>Important limitations</summary>
+          <p>Private-company revenue, profitability, retention, customer concentration, and cap-table details were not available and are not inferred. Feature availability may vary by Mintlify plan. Repository capabilities may not all be deployed or fully configured in production. Security observations are source-level findings that should be validated against Vercel, CDN, WAF, DNS, cookie, and runtime configuration before remediation is scoped.</p>
+        </details>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
