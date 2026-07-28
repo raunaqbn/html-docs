@@ -394,7 +394,7 @@ function readNotionPageSettings(html: string): NotionPageSettings {
 function DocumentViewerContent({ document: initialDocument, isShared = false, collaborative = false }: DocumentViewerProps & { collaborative?: boolean }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, loading: authLoading, signOut } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [document, setDocument] = useState(initialDocument)
   const [documentRefreshKey, setDocumentRefreshKey] = useState(0)
   const documentRefreshRequestRef = useRef(0)
@@ -6000,13 +6000,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     <MessageCircleQuestion className="size-4" />
                     Submit feedback
                   </button>
-                  <button
-                    onClick={() => signOut()}
-                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
-                  >
-                    <LogOut className="size-4" />
-                    Sign out
-                  </button>
+                  <form action="/auth/sign-out" method="post">
+                    <button
+                      type="submit"
+                      className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
+                    >
+                      <LogOut className="size-4" />
+                      Sign out
+                    </button>
+                  </form>
                 </PopoverContent>
               </Popover>
             ) : (
