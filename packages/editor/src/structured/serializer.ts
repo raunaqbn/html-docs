@@ -38,6 +38,22 @@ export function sanitizeStructuredHtml(source: string): string {
     .replace(/url\s*\(\s*(['"]?)\s*javascript:[^)]*\1\s*\)/gi, '')
 }
 
+export function createStructuredHtmlPreviewDocument(source: string): string {
+  const sanitized = sanitizeStructuredHtml(source)
+  const isSvg = /^\s*(?:<\?xml[^>]*>\s*)?<svg\b/i.test(sanitized)
+  return `<!doctype html><html><head><meta charset="utf-8"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%}body{overflow:${isSvg ? 'hidden' : 'auto'}}${isSvg ? 'body>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%}' : ''}</style></head><body>${sanitized}</body></html>`
+}
+
+function safePreviewDimension(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+): number | null {
+  const number = Number(value)
+  if (!Number.isFinite(number) || number <= 0) return null
+  return Math.round(Math.min(maximum, Math.max(minimum, number)))
+}
+
 function renderAttributes(
   attributes: Record<string, unknown>,
   allowEmpty = false,
@@ -230,12 +246,21 @@ function renderNode(node: JSONContent): string {
       })}></iframe></div>`
     }
     case 'htmlBlock':
+      const previewWidth = safePreviewDimension(node.attrs?.width, 160, 1600)
+      const previewHeight = safePreviewDimension(node.attrs?.height, 100, 1200)
       return `<section${renderAttributes({
         ...attrs,
         'data-structured-html': true,
+        style: previewWidth
+          ? `width:min(100%,${previewWidth}px)`
+          : null,
       })}><iframe${renderAttributes({
+        height: previewHeight,
         sandbox: true,
-        srcdoc: sanitizeStructuredHtml(String(node.attrs?.source || '')),
+        srcdoc: createStructuredHtmlPreviewDocument(
+          String(node.attrs?.source || ''),
+        ),
+        style: previewHeight ? `height:${previewHeight}px` : null,
         title: 'Sandboxed HTML or SVG',
       })}></iframe></section>`
     case 'table':
@@ -406,7 +431,7 @@ export function compileStructuredDocument(
 <title>${escapeHtml(title)}</title>
 <style>
 :root{color-scheme:light;--page:${safeTheme.pageBackground};--paper:${safeTheme.contentBackground};--ink:${safeTheme.textColor};--muted:${safeTheme.mutedColor};--accent:${safeTheme.accentColor};--width:${safeTheme.contentWidth}px}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;color:var(--ink);font-family:${safeTheme.fontFamily}}${layoutStyles}.structured-document h1,.structured-document h2,.structured-document h3{font-family:${safeTheme.headingFontFamily};line-height:1.16;letter-spacing:-.025em}.structured-document h1{font-size:2.5rem}.structured-document h2{font-size:1.75rem}.structured-document h3{font-size:1.3rem}.structured-document p,.structured-document li{line-height:1.72}.structured-document a{color:var(--accent)}.structured-document blockquote{margin-left:0;padding-left:1.25rem;border-left:3px solid var(--accent);color:var(--muted)}.structured-document aside{margin:1.25rem 0;padding:1rem 1.15rem;border:1px solid color-mix(in srgb,var(--accent),transparent 70%);border-radius:10px;background:color-mix(in srgb,var(--accent),transparent 94%)}.structured-document pre{overflow:auto;padding:1rem;border-radius:9px;background:#1c1917;color:#fafaf9}.structured-document img,.structured-document video,.structured-document iframe{display:block;max-width:100%;border-radius:8px}.structured-document iframe{width:100%;min-height:360px;border:1px solid #e7e5e4}.structured-document table{width:100%;border-collapse:collapse}.structured-document th,.structured-document td{padding:.65rem;border:1px solid #d6d3d1;text-align:left}.structured-document [data-structured-todo]{display:flex;gap:.65rem;align-items:flex-start}.table-wrapper{overflow-x:auto}@media(max-width:720px){body{padding:0}.structured-document{min-height:100vh;padding:40px 24px;border-radius:0;box-shadow:none}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;color:var(--ink);font-family:${safeTheme.fontFamily}}${layoutStyles}.structured-document h1,.structured-document h2,.structured-document h3{font-family:${safeTheme.headingFontFamily};line-height:1.16;letter-spacing:-.025em}.structured-document h1{font-size:2.5rem}.structured-document h2{font-size:1.75rem}.structured-document h3{font-size:1.3rem}.structured-document p,.structured-document li{line-height:1.72}.structured-document a{color:var(--accent)}.structured-document blockquote{margin-left:0;padding-left:1.25rem;border-left:3px solid var(--accent);color:var(--muted)}.structured-document aside{margin:1.25rem 0;padding:1rem 1.15rem;border:1px solid color-mix(in srgb,var(--accent),transparent 70%);border-radius:10px;background:color-mix(in srgb,var(--accent),transparent 94%)}.structured-document pre{overflow:auto;padding:1rem;border-radius:9px;background:#1c1917;color:#fafaf9}.structured-document img,.structured-document video,.structured-document iframe{display:block;max-width:100%;border-radius:8px}.structured-document [data-structured-html]{max-width:100%}.structured-document iframe{width:100%;min-height:100px;border:1px solid #e7e5e4}.structured-document table{width:100%;border-collapse:collapse}.structured-document th,.structured-document td{padding:.65rem;border:1px solid #d6d3d1;text-align:left}.structured-document [data-structured-todo]{display:flex;gap:.65rem;align-items:flex-start}.table-wrapper{overflow-x:auto}@media(max-width:720px){body{padding:0}.structured-document{min-height:100vh;padding:40px 24px;border-radius:0;box-shadow:none}}
 </style>
 </head>
 <body>
