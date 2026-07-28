@@ -181,6 +181,28 @@ export const HtmlSvgBlock = TiptapNode.create({
       ...atomAttributes,
       source: { default: '' },
       mode: { default: 'preview' },
+      width: {
+        default: null,
+        parseHTML: (element) => {
+          const value = Number(element.getAttribute('data-preview-width'))
+          return Number.isFinite(value) && value > 0 ? value : null
+        },
+        renderHTML: (attributes) =>
+          Number(attributes.width) > 0
+            ? { 'data-preview-width': String(Math.round(Number(attributes.width))) }
+            : {},
+      },
+      height: {
+        default: null,
+        parseHTML: (element) => {
+          const value = Number(element.getAttribute('data-preview-height'))
+          return Number.isFinite(value) && value > 0 ? value : null
+        },
+        renderHTML: (attributes) =>
+          Number(attributes.height) > 0
+            ? { 'data-preview-height': String(Math.round(Number(attributes.height))) }
+            : {},
+      },
     }
   },
   parseHTML() {

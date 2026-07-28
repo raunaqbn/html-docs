@@ -66,9 +66,15 @@ export function useSupabaseStructuredDocument(options: {
   projection: StructuredDocumentProjection
   editable: boolean
 }) {
+  // A projection is only the bootstrap snapshot. Parent refreshes can replace
+  // that object while this editor is mounted; rebuilding the Y.Doc in response
+  // destroys/recreates the Collaboration editor and can briefly roll typed
+  // text back to the older projection. Keep one Y.Doc for the document's
+  // lifetime and let state-vector catch-up apply newer server state to it.
   const ydoc = useMemo(
     () => initialYDoc(options.projection),
-    [options.projection],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options.documentId],
   )
   const [ready, setReady] = useState(false)
   const [serverEditable, setServerEditable] = useState(false)
@@ -83,6 +89,8 @@ export function useSupabaseStructuredDocument(options: {
     let pollTimer: ReturnType<typeof setInterval> | null = null
     const pendingUpdates: Uint8Array[] = []
     const supabase = createClient()
+
+    serverEditableRef.current = false
 
     const stateUrl = (withVector: boolean) => {
       const vector = withVector

@@ -489,7 +489,9 @@
 }
 
 .structured-html-node {
+  position: relative;
   overflow: hidden;
+  max-width: 100%;
   margin: 1.25rem 0;
   border: 1px solid color-mix(in srgb, var(--structured-muted), transparent 65%);
   border-radius: 10px;
@@ -521,9 +523,29 @@
 .structured-html-preview {
   display: block;
   width: 100%;
-  min-height: 280px;
   border: 0;
   background: white;
+}
+
+.structured-html-resize-handle {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  border: 0;
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg, transparent 45%, #78716c 46%, #78716c 54%, transparent 55%),
+    linear-gradient(135deg, transparent 65%, #78716c 66%, #78716c 74%, transparent 75%);
+  opacity: 0.72;
+}
+
+.structured-html-resize-handle:hover,
+.structured-html-resize-handle:focus-visible {
+  background-color: #e7e5e4;
+  opacity: 1;
 }
 
 .structured-html-source {

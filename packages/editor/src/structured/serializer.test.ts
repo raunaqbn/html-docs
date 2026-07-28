@@ -3,6 +3,7 @@ import test from 'node:test'
 import type { JSONContent } from '@tiptap/core'
 import {
   compileStructuredDocument,
+  createStructuredHtmlPreviewDocument,
   renderStructuredDocumentBody,
   sanitizeStructuredHtml,
   structuredDocumentToMarkdown,
@@ -110,14 +111,27 @@ test('HTML/SVG atoms remove scripts, event handlers and script URLs', () => {
     content: [
       {
         type: 'htmlBlock',
-        attrs: { id: 'html-1', source: dirty, mode: 'preview' },
+        attrs: {
+          id: 'html-1',
+          source: dirty,
+          mode: 'preview',
+          width: 520,
+          height: 320,
+        },
       },
     ],
   }
   const rendered = renderStructuredDocumentBody(document)
   assert.doesNotMatch(rendered, /alert/)
-  assert.match(rendered, /<iframe sandbox/)
-  assert.match(rendered, /srcdoc="&lt;svg/)
+  assert.match(rendered, /<iframe[^>]* sandbox/)
+  assert.match(rendered, /width:min\(100%,520px\)/)
+  assert.match(rendered, /height:320px/)
+  assert.match(rendered, /srcdoc="&lt;!doctype html&gt;/)
+
+  const preview = createStructuredHtmlPreviewDocument(dirty)
+  assert.match(preview, /overflow:hidden/)
+  assert.match(preview, /body>svg/)
+  assert.doesNotMatch(preview, /alert/)
 })
 
 test('schema migration preserves unique IDs and repairs missing or duplicate IDs', () => {

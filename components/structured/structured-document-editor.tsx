@@ -22,7 +22,10 @@ import {
   HtmlSvgBlock,
   Todo,
 } from '@html-docs/editor/structured/schema'
-import { sanitizeStructuredHtml } from '@html-docs/editor/structured/serializer'
+import {
+  createStructuredHtmlPreviewDocument,
+  sanitizeStructuredHtml,
+} from '@html-docs/editor/structured/serializer'
 import { applyStructuredCommandsToEditor } from '@html-docs/editor/structured/commands'
 import type {
   StructuredCommand,
@@ -155,6 +158,7 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
     return ({ node, editor, getPos }) => {
       let currentNode = node
       let sourceMode = currentNode.attrs.mode === 'source'
+      let cleanupResize: (() => void) | null = null
 
       const dom = document.createElement('div')
       dom.className = 'structured-html-node'
@@ -173,19 +177,43 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
       const iframe = document.createElement('iframe')
       iframe.className = 'structured-html-preview'
       iframe.setAttribute('sandbox', '')
+      iframe.setAttribute('scrolling', 'no')
       iframe.title = 'Sandboxed HTML or SVG preview'
 
       const textarea = document.createElement('textarea')
       textarea.className = 'structured-html-source'
       textarea.spellcheck = false
 
+      const resizeHandle = document.createElement('button')
+      resizeHandle.type = 'button'
+      resizeHandle.className = 'structured-html-resize-handle'
+      resizeHandle.setAttribute('aria-label', 'Resize HTML or SVG preview')
+      resizeHandle.title = 'Drag to resize'
+
+      const applyDimensions = () => {
+        const width = Number(currentNode.attrs.width)
+        const height = Number(currentNode.attrs.height)
+        dom.style.width =
+          Number.isFinite(width) && width > 0
+            ? `min(100%, ${Math.round(width)}px)`
+            : '100%'
+        iframe.style.height =
+          Number.isFinite(height) && height > 0
+            ? `${Math.round(height)}px`
+            : '280px'
+      }
+
       const updateMode = () => {
         previewButton.dataset.active = sourceMode ? 'false' : 'true'
         sourceButton.dataset.active = sourceMode ? 'true' : 'false'
         iframe.hidden = sourceMode
         textarea.hidden = !sourceMode
-        iframe.srcdoc = sanitizeStructuredHtml(String(currentNode.attrs.source || ''))
+        resizeHandle.hidden = sourceMode
+        iframe.srcdoc = createStructuredHtmlPreviewDocument(
+          String(currentNode.attrs.source || ''),
+        )
         textarea.value = String(currentNode.attrs.source || '')
+        applyDimensions()
       }
 
       const writeAttributes = (attributes: Record<string, unknown>) => {
@@ -222,7 +250,56 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
       textarea.addEventListener('mousedown', (event) => event.stopPropagation())
       textarea.addEventListener('keydown', (event) => event.stopPropagation())
 
-      dom.append(controls, iframe, textarea)
+      resizeHandle.addEventListener('pointerdown', (event) => {
+        stopNodeViewEvent(event)
+        cleanupResize?.()
+
+        const startX = event.clientX
+        const startY = event.clientY
+        const startWidth = dom.getBoundingClientRect().width
+        const startHeight = iframe.getBoundingClientRect().height
+        const parentWidth =
+          dom.parentElement?.getBoundingClientRect().width || startWidth
+
+        const onPointerMove = (moveEvent: PointerEvent) => {
+          const width = Math.min(
+            parentWidth,
+            Math.max(160, startWidth + moveEvent.clientX - startX),
+          )
+          const height = Math.min(
+            1200,
+            Math.max(100, startHeight + moveEvent.clientY - startY),
+          )
+          dom.style.width = `${Math.round(width)}px`
+          iframe.style.height = `${Math.round(height)}px`
+        }
+        const finishResize = (upEvent: PointerEvent) => {
+          const width = Math.min(
+            parentWidth,
+            Math.max(160, startWidth + upEvent.clientX - startX),
+          )
+          const height = Math.min(
+            1200,
+            Math.max(100, startHeight + upEvent.clientY - startY),
+          )
+          cleanupResize?.()
+          writeAttributes({
+            width: Math.round(width),
+            height: Math.round(height),
+          })
+        }
+        cleanupResize = () => {
+          document.removeEventListener('pointermove', onPointerMove)
+          document.removeEventListener('pointerup', finishResize)
+          document.removeEventListener('pointercancel', cleanupResize)
+          cleanupResize = null
+        }
+        document.addEventListener('pointermove', onPointerMove)
+        document.addEventListener('pointerup', finishResize, { once: true })
+        document.addEventListener('pointercancel', cleanupResize, { once: true })
+      })
+
+      dom.append(controls, iframe, textarea, resizeHandle)
       updateMode()
 
       return {
@@ -236,6 +313,9 @@ const InteractiveHtmlSvgBlock = HtmlSvgBlock.extend({
         },
         stopEvent(event: Event) {
           return dom.contains(event.target as globalThis.Node)
+        },
+        destroy() {
+          cleanupResize?.()
         },
       }
     }
@@ -882,7 +962,12 @@ export const StructuredDocumentEditor = forwardRef<
       .focus()
       .insertContent({
         type: 'htmlBlock',
-        attrs: { source: sanitizeStructuredHtml(source), mode: 'preview' },
+        attrs: {
+          source: sanitizeStructuredHtml(source),
+          mode: 'preview',
+          width: 480,
+          height: 280,
+        },
       })
       .run()
   }
