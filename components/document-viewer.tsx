@@ -94,6 +94,7 @@ import { fileToDataUrl } from '@/lib/clipboard-import'
 import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import type { BeautifyProviderId } from '@/lib/beautify-providers'
 import { perf } from '@/lib/perf'
+import { validateRegionSplit } from '@/lib/region-split-safety'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
 import { buildPrintEditionPdf } from '@/lib/export/print-edition-pdf'
@@ -3977,33 +3978,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // strictly worse than an awkward split.
       const before = document.regions.find((r) => r.region_key === regionKey)
       const originalContent = before?.content ?? ''
-      const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
-      const originalText = stripTags(originalContent).trim()
-      const splitText = (
-        stripTags(parts.headHtml) + stripTags(parts.tailHtml)
-      ).trim()
+      const validation = validateRegionSplit(originalContent, parts)
       // Allow up to a few chars of slack (caret in whitespace, etc).
       // If the split-text is dramatically shorter than the original,
       // something went wrong and we'd lose data. Bail.
-      if (originalText.length > 8 && splitText.length < originalText.length / 2) {
+      if (!validation.ok && validation.reason === 'would-lose-text') {
         console.error(
           '[document-viewer] aborting split — would lose text. original:',
-          originalText.length,
+          validation.originalLength,
           'chars; split sum:',
-          splitText.length,
+          validation.splitLength,
           'chars',
         )
         toast.error('Block split would lose text — try again')
         return
       }
 
-      // Extra guard: if head is empty but original had content, we'd
-      // wipe the current block. This commonly happens when the caret
-      // position inside a heading can't be resolved reliably.
-      if (stripTags(parts.headHtml).trim() === '' && originalText.length > 0) {
+      // If extraction lost both halves, stop rather than wiping the block.
+      // An empty head with a populated tail is valid and means the caret is
+      // at the beginning of the block.
+      if (!validation.ok && validation.reason === 'empty-extraction') {
         console.error(
-          '[document-viewer] aborting split — headHtml is empty, would wipe block content:',
-          originalText.length, 'chars',
+          '[document-viewer] aborting split — extraction was empty for a non-empty block:',
+          validation.originalLength,
+          'chars',
         )
         toast.error('Block split failed — try placing cursor differently')
         return
