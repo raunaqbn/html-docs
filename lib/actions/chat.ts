@@ -213,7 +213,10 @@ export async function applyChatEdit(
   regionKey: string,
   newContent: string,
   expectedContent?: string,
-): Promise<{ ok: true; content: string } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; content: string; previousContent: string }
+  | { ok: false; error: string }
+> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -302,7 +305,11 @@ export async function applyChatEdit(
 
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
-  return { ok: true, content: safeContent }
+  return {
+    ok: true,
+    content: safeContent,
+    previousContent: existing.content,
+  }
 }
 
 /**
@@ -321,7 +328,13 @@ export async function insertChatBlocks(
   anchorRegionKey: string,
   blocks: Array<{ tag: string; html: string }>,
 ): Promise<
-  | { ok: true; insertedKeys: string[]; newHtml: string; newRegions: Array<{ region_key: string; content: string }> }
+  | {
+      ok: true
+      insertedKeys: string[]
+      previousHtml: string
+      newHtml: string
+      newRegions: Array<{ region_key: string; content: string }>
+    }
   | { ok: false; error: string }
 > {
   const supabase = await createClient()
@@ -433,5 +446,14 @@ export async function insertChatBlocks(
 
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
-  return { ok: true, insertedKeys, newHtml, newRegions: rows.map(r => ({ region_key: r.region_key, content: r.content })) }
+  return {
+    ok: true,
+    insertedKeys,
+    previousHtml: doc.html_content,
+    newHtml,
+    newRegions: rows.map((r) => ({
+      region_key: r.region_key,
+      content: r.content,
+    })),
+  }
 }

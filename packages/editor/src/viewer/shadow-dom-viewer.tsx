@@ -54,6 +54,12 @@ interface ShadowDomViewerProps {
    *  persistence-agnostic. */
   saveRegion: (regionKey: string, content: string) => Promise<void>
   onRegionChange?: (regionKey: string, content: string) => void
+  /** Forces one programmatic region replacement through the caret/edit
+   *  guards used for realtime updates. A user-accepted AI/refine edit must
+   *  replace the selected block immediately even when the selection is still
+   *  inside that block. The monotonically increasing revision lets callers
+   *  force consecutive replacements of the same region. */
+  forcedRegionPatch?: { regionKey: string; revision: number } | null
   activeRegion?: string | null
   onRegionFocus?: (regionKey: string | null) => void
   regionsWithComments?: Set<string>
@@ -167,6 +173,7 @@ export function ShadowDomViewer({
   regions,
   saveRegion: persistRegion,
   onRegionChange,
+  forcedRegionPatch,
   activeRegion,
   onRegionFocus,
   regionsWithComments = new Set(),
@@ -233,6 +240,9 @@ export function ShadowDomViewer({
   // stored content actually changed — preserving comment <mark> wrappers and
   // any other DOM annotations on regions that didn't change.
   const previousRegionsRef = useRef<Record<string, string>>({})
+  const previousForcedRegionPatchRef = useRef<
+    { regionKey: string; revision: number } | null
+  >(null)
   // Latest selection text inside the shadow root. `shadowRoot.getSelection()`
   // is Chrome-only — Firefox/Safari leave selection invisible to JS once it's
   // inside a shadow tree. We listen to mouseup/keyup/selectionchange and stash
@@ -2621,14 +2631,24 @@ export function ShadowDomViewer({
 
     Object.entries(regions).forEach(([regionKey, content]) => {
       const prev = previousRegionsRef.current[regionKey]
+      const isForcedPatch =
+        forcedRegionPatch?.regionKey === regionKey &&
+        (previousForcedRegionPatchRef.current?.regionKey !== regionKey ||
+          previousForcedRegionPatchRef.current.revision !==
+            forcedRegionPatch.revision)
 
       // Region content didn't change since last sync — DOM is already correct
       // and may contain <mark> highlights we must not strip.
-      if (prev === content) return
+      if (!isForcedPatch && prev === content) return
 
       // Local echo: this is content the local user just saved themselves;
       // the DOM already reflects it.
-      if (lastSavedContentRef.current[regionKey] === content) return
+      if (
+        !isForcedPatch &&
+        lastSavedContentRef.current[regionKey] === content
+      ) {
+        return
+      }
 
       // Recently edited guard: if the user typed in this region within the
       // last 2 seconds, don't overwrite it — the DOM is ahead of whatever
@@ -2637,7 +2657,7 @@ export function ShadowDomViewer({
       // inside shadow roots) and the content echo from Liveblocks arrives
       // before the debounced save completes.
       const lastEdit = recentlyEditedRef.current[regionKey] || 0
-      if (Date.now() - lastEdit < 2000) {
+      if (!isForcedPatch && Date.now() - lastEdit < 2000) {
         skipped.add(regionKey)
         return
       }
@@ -2649,7 +2669,7 @@ export function ShadowDomViewer({
       if (!element) return
 
       // Don't overwrite the element the local user is currently editing.
-      if (activeElement === element) {
+      if (!isForcedPatch && activeElement === element) {
         skipped.add(regionKey)
         return
       }
@@ -2661,15 +2681,30 @@ export function ShadowDomViewer({
       // "flashes the older update then the newer update" mid-sentence bug
       // on browsers where shadowRoot.activeElement is always null.
       if (
-        (selAnchor && element.contains(selAnchor)) ||
-        (selFocus && element.contains(selFocus))
+        !isForcedPatch &&
+        ((selAnchor && element.contains(selAnchor)) ||
+          (selFocus && element.contains(selFocus)))
       ) {
         skipped.add(regionKey)
         return
       }
 
+      if (isForcedPatch) {
+        // This content was already persisted by a higher-level mutation
+        // (Docsmith, Refine, etc.). Drop a queued pre-mutation local value so
+        // it cannot race in afterward and resurrect the replaced content.
+        saveQueueRef.current?.discard([regionKey])
+        delete pendingEditsRef.current[regionKey]
+        recentlyEditedRef.current[regionKey] = 0
+        if (typeof window !== 'undefined') {
+          removeRegionDraft(window.localStorage, documentId, regionKey)
+        }
+      }
       element.innerHTML = content
       lastSavedContentRef.current[regionKey] = content
+      if (isForcedPatch) {
+        saveQueueRef.current?.reconcilePersisted(regionKey, content)
+      }
 
       // After replacing a table region's innerHTML, re-wire cell editability.
       // The new cells from the remote content aren't contentEditable yet.
@@ -2695,7 +2730,8 @@ export function ShadowDomViewer({
       }
     })
     previousRegionsRef.current = nextSnapshot
-  }, [regions, readOnly])
+    previousForcedRegionPatchRef.current = forcedRegionPatch ?? null
+  }, [regions, readOnly, forcedRegionPatch, documentId])
   // Update comment indicators. Tracks the previously-tagged elements
   // so the diff is O(changed) instead of O(all regions). The old code
   // ran querySelectorAll('[data-editable-region].has-comments') which

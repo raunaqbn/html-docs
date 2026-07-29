@@ -66,8 +66,14 @@ type VoiceModeProps = {
   shadowRoot: ShadowRoot | null
   scrollRef: RefObject<HTMLDivElement | null>
   getRegionContent?: (regionKey: string) => string | undefined
-  onRegionPatched?: (regionKey: string, newHtml: string) => void
+  onBeforeDocumentMutation?: () => Promise<void>
+  onRegionPatched?: (
+    regionKey: string,
+    newHtml: string,
+    previousHtml: string,
+  ) => void
   onBlocksInserted?: (result: {
+    previousHtml: string
     newHtml: string
     newRegions: Array<{ region_key: string; content: string }>
   }) => void
@@ -128,6 +134,7 @@ export function DocsmithVoiceMode({
   shadowRoot,
   scrollRef,
   getRegionContent,
+  onBeforeDocumentMutation,
   onRegionPatched,
   onBlocksInserted,
   onCommentsAdded,
@@ -442,6 +449,7 @@ export function DocsmithVoiceMode({
             )
           }
           await moveAgentCursor(regionKey, 'Rewriting this block')
+          await onBeforeDocumentMutation?.()
           const result = await applyChatEdit(
             documentId,
             regionKey,
@@ -449,7 +457,11 @@ export function DocsmithVoiceMode({
             expectedContent,
           )
           if (!result.ok) throw new Error(result.error)
-          onRegionPatched?.(regionKey, result.content)
+          onRegionPatched?.(
+            regionKey,
+            result.content,
+            result.previousContent,
+          )
           return { ok: true, regionKey, rationale }
         }
         case 'insert_blocks': {
@@ -463,6 +475,7 @@ export function DocsmithVoiceMode({
           const rationale = asString(args.rationale, 'rationale')
           const blocks = parseBlocks(args.blocks)
           await moveAgentCursor(afterRegionKey, 'Adding content here')
+          await onBeforeDocumentMutation?.()
           const result = await insertChatBlocks(
             documentId,
             afterRegionKey,
@@ -470,6 +483,7 @@ export function DocsmithVoiceMode({
           )
           if (!result.ok) throw new Error(result.error)
           onBlocksInserted?.({
+            previousHtml: result.previousHtml,
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })
@@ -521,6 +535,7 @@ export function DocsmithVoiceMode({
       editorEngine,
       getContext,
       moveAgentCursor,
+      onBeforeDocumentMutation,
       onBlocksInserted,
       onCommentsAdded,
       onRegionPatched,

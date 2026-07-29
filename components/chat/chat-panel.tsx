@@ -128,12 +128,18 @@ interface ChatPanelProps {
   onClose: () => void
   /** Patches the parent's local region map after an Accept so the
    *  rendered document updates instantly, without a refetch. */
-  onEditApplied?: (regionKey: string, newHtml: string) => void
-  /** Triggers a full document refetch after an insertBlocks accept.
-   *  Insert mutates the shell HTML (new {{region-key}} placeholders),
-   *  not just region content, so we can't optimistically patch like
-   *  edits — easiest correct path is to reload the doc once. */
-  onBlocksInserted?: (result: { newHtml: string; newRegions: Array<{ region_key: string; content: string }> }) => void
+  onBeforeDocumentMutation?: () => Promise<void>
+  onEditApplied?: (
+    regionKey: string,
+    newHtml: string,
+    previousHtml: string,
+  ) => void
+  /** Applies an accepted structural insert to the parent editor. */
+  onBlocksInserted?: (result: {
+    previousHtml: string
+    newHtml: string
+    newRegions: Array<{ region_key: string; content: string }>
+  }) => void
   /** Called after addComments tool creates review comments. The parent
    *  should refetch comments and open the comments panel. */
   onCommentsAdded?: () => void
@@ -159,6 +165,7 @@ export function ChatPanel({
   editorEngine = 'regions',
   currentSelection,
   onClose,
+  onBeforeDocumentMutation,
   onEditApplied,
   onBlocksInserted,
   onCommentsAdded,
@@ -464,6 +471,7 @@ export function ChatPanel({
 
   const handleAccept = useCallback(
     async (toolCallId: string, edits: ProposeEditsInput['edits']) => {
+      await onBeforeDocumentMutation?.()
       let appliedAny = false
       for (const edit of edits) {
         const result = await applyChatEdit(
@@ -476,7 +484,11 @@ export function ChatPanel({
           continue
         }
         appliedAny = true
-        onEditApplied?.(edit.regionKey, edit.newHtml)
+        onEditApplied?.(
+          edit.regionKey,
+          result.content,
+          result.previousContent,
+        )
       }
       if (appliedAny) {
         setAcceptedToolIds((prev) => {
@@ -489,11 +501,12 @@ export function ChatPanel({
         toast.success('Edit applied.')
       }
     },
-    [documentId, onEditApplied],
+    [documentId, onBeforeDocumentMutation, onEditApplied],
   )
 
   const handleAcceptInsert = useCallback(
     async (toolCallId: string, input: InsertBlocksInput) => {
+      await onBeforeDocumentMutation?.()
       // Use the current cursor position (at click time) instead of the
       // AI's original anchor (at message-send time). Falls back to the
       // AI's anchor if no cursor is active.
@@ -521,9 +534,18 @@ export function ChatPanel({
       )
       // Pass optimistic data (new shell HTML + new regions) so the parent
       // can update immediately without a refetch round-trip.
-      onBlocksInserted?.({ newHtml: result.newHtml, newRegions: result.newRegions })
+      onBlocksInserted?.({
+        previousHtml: result.previousHtml,
+        newHtml: result.newHtml,
+        newRegions: result.newRegions,
+      })
     },
-    [documentId, onBlocksInserted, activeRegionKey],
+    [
+      documentId,
+      onBeforeDocumentMutation,
+      onBlocksInserted,
+      activeRegionKey,
+    ],
   )
 
   const handleReject = useCallback(

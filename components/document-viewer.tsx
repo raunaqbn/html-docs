@@ -394,6 +394,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const searchParams = useSearchParams()
   const { user, loading: authLoading } = useAuth()
   const [document, setDocument] = useState(initialDocument)
+  const documentRef = useRef(document)
+  useEffect(() => {
+    documentRef.current = document
+  }, [document])
+  const forcedRegionPatchRevisionRef = useRef(0)
+  const [forcedRegionPatch, setForcedRegionPatch] = useState<{
+    regionKey: string
+    revision: number
+  } | null>(null)
   const isStructured = document.editor_engine === 'structured'
   const notionPageSettings = useMemo(
     () => readNotionPageSettings(document.html_content),
@@ -636,22 +645,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     regionKey: string
     content: string
   }) => {
+    const currentDocument = documentRef.current
     undoStackRef.current.push({
-      htmlContent: document.html_content,
-      regions: document.regions.map((r) => ({
+      htmlContent: currentDocument.html_content,
+      regions: currentDocument.regions.map((r) => ({
         region_key: r.region_key,
         content:
           regionOverride?.regionKey === r.region_key
             ? regionOverride.content
             : r.content,
       })),
-      focusRegionKey: activeRegion ?? undefined,
+      focusRegionKey: activeRegionRef.current ?? undefined,
     })
     redoStackRef.current = [] // clear redo on new action
     if (undoStackRef.current.length > 30) undoStackRef.current.shift()
     lastStructuralOpRef.current = Date.now()
     charEditsSinceStructuralRef.current = false
-  }, [document.html_content, document.regions, activeRegion])
+  }, [])
 
   // Immediate (non-debounced) signal from ShadowDomViewer that the user
   // performed a character-level edit (typing, paste, delete — but NOT
@@ -659,6 +669,15 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // and let the browser's native undo handle Cmd+Z.
   const handleInputActivity = useCallback(() => {
     charEditsSinceStructuralRef.current = true
+  }, [])
+  const requestForcedRegionPatch = useCallback((regionKey: string) => {
+    setForcedRegionPatch({
+      regionKey,
+      revision: ++forcedRegionPatchRevisionRef.current,
+    })
+  }, [])
+  const flushPendingRegionSaves = useCallback(async () => {
+    await regionSaveControllerRef.current?.flush()
   }, [])
 
   // Auto-open the right surface for whichever deep-link param landed.
@@ -1557,10 +1576,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // itself: that fires on every keystroke, and pushing undo there would
   // make Cmd+Z granular to the character and blow through the stack's
   // 30-entry cap almost instantly.
-  const applyDiscreteRegionEdit = useCallback((regionKey: string, newContent: string) => {
-    pushUndo()
+  const applyDiscreteRegionEdit = useCallback((
+    regionKey: string,
+    newContent: string,
+    previousContent?: string,
+  ) => {
+    pushUndo(
+      previousContent === undefined
+        ? undefined
+        : { regionKey, content: previousContent },
+    )
+    requestForcedRegionPatch(regionKey)
     handleRegionChange(regionKey, newContent, true)
-  }, [pushUndo, handleRegionChange])
+  }, [pushUndo, requestForcedRegionPatch, handleRegionChange])
 
   const handleTableCommandChange = useCallback(
     (regionKey: string, change: TableCommandChange) => {
@@ -1576,17 +1604,38 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const applyInsertedBlocks = useCallback(
     ({
+      previousHtml,
       newHtml,
       newRegions,
     }: {
+      previousHtml: string
       newHtml: string
       newRegions: Array<{ region_key: string; content: string }>
     }) => {
       // Apply the new shell + regions optimistically so the document updates
       // instantly for both typed chat and the Realtime voice collaborator.
-      pushUndo()
+      // The server write happens before this callback, so realtime may have
+      // already delivered the inserted rows. Build the undo snapshot from
+      // the server-returned pre-insert shell and explicitly omit the new keys.
+      const currentDocument = documentRef.current
+      const newKeys = new Set(
+        newRegions.map((region) => region.region_key),
+      )
+      undoStackRef.current.push({
+        htmlContent: previousHtml,
+        regions: currentDocument.regions
+          .filter((region) => !newKeys.has(region.region_key))
+          .map((region) => ({
+            region_key: region.region_key,
+            content: region.content,
+          })),
+        focusRegionKey: activeRegionRef.current ?? undefined,
+      })
+      redoStackRef.current = []
+      if (undoStackRef.current.length > 30) undoStackRef.current.shift()
+      lastStructuralOpRef.current = Date.now()
+      charEditsSinceStructuralRef.current = false
       setDocument((prev) => {
-        const newKeys = new Set(newRegions.map((region) => region.region_key))
         const kept = prev.regions.filter(
           (region) => !newKeys.has(region.region_key),
         )
@@ -1605,7 +1654,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         }
       })
     },
-    [pushUndo],
+    [],
   )
 
   const applyStructuredDocsmithProposal = useCallback(
@@ -2433,6 +2482,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       focusRegionKey: activeRegion ?? undefined,
     })
 
+    if (entry.htmlContent === document.html_content) {
+      const currentRegions = new Map(
+        document.regions.map((region) => [
+          region.region_key,
+          region.content,
+        ]),
+      )
+      const changedRegion = entry.regions.find(
+        (region) =>
+          currentRegions.get(region.region_key) !== region.content,
+      )
+      if (changedRegion) {
+        requestForcedRegionPatch(changedRegion.region_key)
+      }
+    }
+
     // Optimistically restore local state. skipUndoPush: this IS the undo
     // stack's own pop — recording it again would push the state we're
     // undoing AWAY FROM right back onto the stack.
@@ -2451,7 +2516,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     })
 
     return true
-  }, [document, activeRegion, reloadDoc])
+  }, [document, activeRegion, reloadDoc, requestForcedRegionPatch])
 
   const handleStructuralRedo = useCallback((): boolean => {
     const entry = redoStackRef.current.pop()
@@ -2469,6 +2534,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     lastStructuralOpRef.current = Date.now()
     charEditsSinceStructuralRef.current = false
 
+    if (entry.htmlContent === document.html_content) {
+      const currentRegions = new Map(
+        document.regions.map((region) => [
+          region.region_key,
+          region.content,
+        ]),
+      )
+      const changedRegion = entry.regions.find(
+        (region) =>
+          currentRegions.get(region.region_key) !== region.content,
+      )
+      if (changedRegion) {
+        requestForcedRegionPatch(changedRegion.region_key)
+      }
+    }
+
     // skipUndoPush: this is the redo stack's own pop, already re-recorded
     // onto undoStackRef above — reloadDoc must not push a second time.
     reloadDoc(entry.focusRegionKey, {
@@ -2485,7 +2566,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     })
 
     return true
-  }, [document, activeRegion, reloadDoc])
+  }, [document, activeRegion, reloadDoc, requestForcedRegionPatch])
 
   const handleMenuOpen = useCallback(
     (regionKey: string) => {
@@ -6060,6 +6141,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               regions={regionsMap}
               saveRegion={saveCollaborativeRegion}
               onRegionChange={readOnly ? undefined : handleRegionChange}
+              forcedRegionPatch={forcedRegionPatch}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
               readOnly={readOnly}
@@ -6150,6 +6232,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           shadowRoot={shadowRoot}
           scrollRef={scrollContainerRef}
           getRegionContent={(regionKey) => regionsMap[regionKey]}
+          onBeforeDocumentMutation={flushPendingRegionSaves}
           onRegionPatched={applyDiscreteRegionEdit}
           onBlocksInserted={applyInsertedBlocks}
           onCommentsAdded={() => {
@@ -6226,6 +6309,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               currentSelection={currentSelection}
               activeRegionKey={activeRegion}
               onClose={() => setActivePanel('none')}
+              onBeforeDocumentMutation={flushPendingRegionSaves}
               onStructuredProposalAccept={
                 isStructured ? applyStructuredDocsmithProposal : undefined
               }
