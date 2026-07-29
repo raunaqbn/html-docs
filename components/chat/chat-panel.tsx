@@ -160,11 +160,22 @@ interface ChatPanelProps {
     to?: number
   } | null
   onClose: () => void
+  /** Flushes pending editor saves before a Docsmith write starts. */
+  onBeforeDocumentMutation?: () => Promise<void>
   /** Patches the parent's local region map after an Accept. The parent may
    *  also reconcile a fresh server snapshot without remounting the page. */
-  onEditApplied?: (regionKey: string, newHtml: string) => void
+  onEditApplied?: (
+    regionKey: string,
+    newHtml: string,
+    previousHtml?: string,
+  ) => void
   /** Applies inserted shell HTML and regions after an insertBlocks accept. */
-  onBlocksInserted?: (result: { newHtml: string; newRegions: Array<{ region_key: string; content: string }> }) => void
+  onBlocksInserted?: (result: {
+    previousHtml: string
+    previousRegions?: Array<{ region_key: string; content: string }>
+    newHtml: string
+    newRegions: Array<{ region_key: string; content: string }>
+  }) => void
   /** Replaces the parent snapshot after an accepted whole-document transform. */
   onDocumentReplaced?: (result: {
     newHtml: string
@@ -203,6 +214,7 @@ export function ChatPanel({
   editorEngine = 'regions',
   currentSelection,
   onClose,
+  onBeforeDocumentMutation,
   onEditApplied,
   onBlocksInserted,
   onDocumentReplaced,
@@ -541,6 +553,7 @@ export function ChatPanel({
 
   const handleAccept = useCallback(
     async (toolCallId: string, edits: ProposeEditsInput['edits']) => {
+      await onBeforeDocumentMutation?.()
       let appliedAny = false
       for (const edit of edits) {
         const result = await applyChatEdit(
@@ -553,7 +566,11 @@ export function ChatPanel({
           continue
         }
         appliedAny = true
-        onEditApplied?.(edit.regionKey, result.content)
+        onEditApplied?.(
+          edit.regionKey,
+          result.content,
+          result.previousContent,
+        )
       }
       if (appliedAny) {
         setAcceptedToolIds((prev) => {
@@ -566,11 +583,12 @@ export function ChatPanel({
         toast.success('Edit applied.')
       }
     },
-    [documentId, onEditApplied],
+    [documentId, onBeforeDocumentMutation, onEditApplied],
   )
 
   const handleAcceptInsert = useCallback(
     async (toolCallId: string, input: InsertBlocksInput) => {
+      await onBeforeDocumentMutation?.()
       // Use the current cursor position (at click time) instead of the
       // AI's original anchor (at message-send time). Falls back to the
       // AI's anchor if no cursor is active.
@@ -598,13 +616,23 @@ export function ChatPanel({
       )
       // Pass optimistic data (new shell HTML + new regions) so the parent
       // can update immediately without a refetch round-trip.
-      onBlocksInserted?.({ newHtml: result.newHtml, newRegions: result.newRegions })
+      onBlocksInserted?.({
+        previousHtml: result.previousHtml,
+        newHtml: result.newHtml,
+        newRegions: result.newRegions,
+      })
     },
-    [documentId, onBlocksInserted, activeRegionKey],
+    [
+      documentId,
+      onBeforeDocumentMutation,
+      onBlocksInserted,
+      activeRegionKey,
+    ],
   )
 
   const handleAcceptRegionCommands = useCallback(
     async (toolCallId: string, input: RegionProposalInput) => {
+      await onBeforeDocumentMutation?.()
       const result = await applyDocsmithRegionCommands(
         documentId,
         input.commands,
@@ -636,7 +664,12 @@ export function ChatPanel({
           : `${input.commands.length} precise edits applied.`,
       )
     },
-    [documentId, onDocumentRefresh, onEditApplied],
+    [
+      documentId,
+      onBeforeDocumentMutation,
+      onDocumentRefresh,
+      onEditApplied,
+    ],
   )
 
   const handleReject = useCallback(
@@ -750,6 +783,7 @@ export function ChatPanel({
       }
 
       const anchor = activeRegionKey || input.anchorId
+      await onBeforeDocumentMutation?.()
       const result = await insertChatBlocks(documentId, anchor, [
         { tag: 'div', html: source },
       ])
@@ -760,6 +794,7 @@ export function ChatPanel({
       setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
       void recordEditResolution(documentId, toolCallId, 'accepted')
       onBlocksInserted?.({
+        previousHtml: result.previousHtml,
         newHtml: result.newHtml,
         newRegions: result.newRegions,
       })
@@ -770,12 +805,14 @@ export function ChatPanel({
       documentId,
       editorEngine,
       handleAcceptStructured,
+      onBeforeDocumentMutation,
       onBlocksInserted,
     ],
   )
 
   const handleAcceptDocumentReplacement = useCallback(
     async (toolCallId: string, input: DocumentReplacementInput) => {
+      await onBeforeDocumentMutation?.()
       const result = await replaceChatDocumentWithBlocks(
         documentId,
         input.blocks,
@@ -793,7 +830,7 @@ export function ChatPanel({
       })
       toast.success('Document rebuilt. The previous version is recoverable.')
     },
-    [documentId, onDocumentReplaced],
+    [documentId, onBeforeDocumentMutation, onDocumentReplaced],
   )
 
   return (

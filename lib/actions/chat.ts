@@ -282,7 +282,10 @@ export async function applyChatEdit(
   regionKey: string,
   newContent: string,
   expectedContent?: string,
-): Promise<{ ok: true; content: string } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; content: string; previousContent: string }
+  | { ok: false; error: string }
+> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -363,7 +366,11 @@ export async function applyChatEdit(
     }
   }
   if (safeContent === existing.content) {
-    return { ok: true, content: safeContent }
+    return {
+      ok: true,
+      content: safeContent,
+      previousContent: existing.content,
+    }
   }
 
   // A Docsmith mutation is never allowed to proceed without a durable,
@@ -419,7 +426,11 @@ export async function applyChatEdit(
   await bustDocumentCache(documentId)
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
-  return { ok: true, content: safeContent }
+  return {
+    ok: true,
+    content: safeContent,
+    previousContent: existing.content,
+  }
 }
 
 /**
@@ -439,6 +450,8 @@ export async function replaceChatRegionWithBlocks(
   | {
       ok: true
       insertedKeys: string[]
+      previousHtml: string
+      previousRegions: Array<{ region_key: string; content: string }>
       newHtml: string
       newRegions: Array<{ region_key: string; content: string }>
     }
@@ -573,6 +586,10 @@ export async function replaceChatRegionWithBlocks(
   return {
     ok: true,
     insertedKeys: Object.keys(mutation.insertRegions),
+    previousHtml: document.html_content,
+    previousRegions: [
+      { region_key: regionKey, content: existing.content },
+    ],
     newHtml: mutation.newHtml,
     newRegions: [
       ...Object.entries(mutation.updateRegions),
@@ -778,7 +795,13 @@ export async function insertChatBlocks(
   anchorRegionKey: string,
   blocks: Array<{ tag: string; html: string }>,
 ): Promise<
-  | { ok: true; insertedKeys: string[]; newHtml: string; newRegions: Array<{ region_key: string; content: string }> }
+  | {
+      ok: true
+      insertedKeys: string[]
+      previousHtml: string
+      newHtml: string
+      newRegions: Array<{ region_key: string; content: string }>
+    }
   | { ok: false; error: string }
 > {
   const supabase = await createClient()
@@ -928,5 +951,14 @@ export async function insertChatBlocks(
   await bustDocumentCache(documentId)
   revalidatePath(`/documents/${documentId}`)
   revalidatePath(`/d/${documentId}`)
-  return { ok: true, insertedKeys, newHtml, newRegions: rows.map(r => ({ region_key: r.region_key, content: r.content })) }
+  return {
+    ok: true,
+    insertedKeys,
+    previousHtml: doc.html_content,
+    newHtml,
+    newRegions: rows.map((r) => ({
+      region_key: r.region_key,
+      content: r.content,
+    })),
+  }
 }

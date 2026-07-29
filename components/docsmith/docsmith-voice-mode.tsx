@@ -123,11 +123,15 @@ type VoiceModeProps = {
   shadowRoot: ShadowRoot | null
   scrollRef: RefObject<HTMLDivElement | null>
   getRegionContent?: (regionKey: string) => string | undefined
+  onBeforeDocumentMutation?: () => Promise<void>
   onRegionPatched?: (
     regionKey: string,
     newHtml: string,
+    previousHtml?: string,
   ) => boolean | void | Promise<boolean | void>
   onBlocksInserted?: (result: {
+    previousHtml: string
+    previousRegions?: Array<{ region_key: string; content: string }>
     newHtml: string
     newRegions: Array<{ region_key: string; content: string }>
   }) => boolean | void | Promise<boolean | void>
@@ -209,6 +213,7 @@ export function DocsmithVoiceMode({
   shadowRoot,
   scrollRef,
   getRegionContent,
+  onBeforeDocumentMutation,
   onRegionPatched,
   onBlocksInserted,
   onDocumentReplaced,
@@ -702,6 +707,7 @@ export function DocsmithVoiceMode({
           updateAgentCursor('Reading the current text', 'reading')
           await afterNextPaint()
           updateAgentCursor('Applying the rewrite', 'editing')
+          await onBeforeDocumentMutation?.()
           const result = await applyChatEdit(
             documentId,
             regionKey,
@@ -713,7 +719,11 @@ export function DocsmithVoiceMode({
             throw new Error(result.error)
           }
           updateAgentCursor('Refreshing the live document', 'syncing')
-          await onRegionPatched?.(regionKey, result.content)
+          await onRegionPatched?.(
+            regionKey,
+            result.content,
+            result.previousContent,
+          )
           await afterNextPaint()
           await moveAgentCursor(
             regionKey,
@@ -747,6 +757,7 @@ export function DocsmithVoiceMode({
           )
           updateAgentCursor('Applying precise formatting', 'editing')
           await afterNextPaint()
+          await onBeforeDocumentMutation?.()
           const result = await applyDocsmithRegionCommands(
             documentId,
             typedCommands,
@@ -804,6 +815,7 @@ export function DocsmithVoiceMode({
             'navigating',
           )
           updateAgentCursor('Writing new blocks', 'editing')
+          await onBeforeDocumentMutation?.()
           const result = await insertChatBlocks(
             documentId,
             afterRegionKey,
@@ -815,6 +827,8 @@ export function DocsmithVoiceMode({
           }
           updateAgentCursor('Refreshing the live document', 'syncing')
           await onBlocksInserted?.({
+            previousHtml: result.previousHtml,
+            previousRegions: result.previousRegions,
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })
@@ -856,6 +870,7 @@ export function DocsmithVoiceMode({
             'navigating',
           )
           updateAgentCursor('Building editable blocks', 'editing')
+          await onBeforeDocumentMutation?.()
           const result = await replaceChatRegionWithBlocks(
             documentId,
             regionKey,
@@ -868,6 +883,7 @@ export function DocsmithVoiceMode({
           }
           updateAgentCursor('Refreshing the live document', 'syncing')
           await onBlocksInserted?.({
+            previousHtml: result.previousHtml,
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })
@@ -898,6 +914,7 @@ export function DocsmithVoiceMode({
           updateAgentCursor('Reading every block before replacement', 'reading')
           await afterNextPaint()
           updateAgentCursor('Rebuilding the complete document', 'editing')
+          await onBeforeDocumentMutation?.()
           const result = await replaceChatDocumentWithBlocks(
             documentId,
             blocks,
@@ -968,6 +985,7 @@ export function DocsmithVoiceMode({
               ],
             })
           }
+          await onBeforeDocumentMutation?.()
           const result = await insertChatBlocks(documentId, anchorId, [
             { tag: 'div', html: source },
           ])
@@ -977,6 +995,7 @@ export function DocsmithVoiceMode({
           }
           updateAgentCursor('Refreshing the live visual', 'syncing')
           await onBlocksInserted?.({
+            previousHtml: result.previousHtml,
             newHtml: result.newHtml,
             newRegions: result.newRegions,
           })
@@ -1045,6 +1064,7 @@ export function DocsmithVoiceMode({
       editorEngine,
       getContext,
       moveAgentCursor,
+      onBeforeDocumentMutation,
       onBlocksInserted,
       onCommentsAdded,
       onDocumentReplaced,
