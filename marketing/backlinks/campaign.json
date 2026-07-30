@@ -100,12 +100,13 @@
     },
     {
       "destination": "MCP Servers",
-      "url": "https://mcpservers.org/submit",
+      "url": "https://mcpservers.org/servers/raunaqbn/html-docs-skill",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "submitted",
-      "type": "mcp-directory-submission",
+      "status": "live",
+      "type": "mcp-directory-listing",
       "submitted_at": "2026-07-29",
-      "next_action": "Check the approval email and replace the submission URL with the public HTML Docs listing once published."
+      "verified_at": "2026-07-30",
+      "next_action": "Monitor the public listing and verify that its HTML Docs links remain live."
     },
     {
       "destination": "ListAi.cc",
@@ -129,12 +130,12 @@
     },
     {
       "name": "MCP Servers",
-      "url": "https://mcpservers.org/submit",
+      "url": "https://mcpservers.org/servers/raunaqbn/html-docs-skill",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "submitted",
+      "status": "live",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "notes": "Submission route for wong2/awesome-mcp-servers; that repository does not accept pull requests."
+      "notes": "Approved by contact@mcpservers.org on 2026-07-30 at 15:04 PDT; the public profile links to the HTML Docs showcase and agent guide."
     },
     {
       "name": "MCP Find",
@@ -354,8 +355,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-07-30T09:03:21-07:00",
-    "summary": "Verified the approved public Glama listing, replaced its submission URL with the live profile, and added the required Glama score badge to punkpeye/awesome-mcp-servers PR #11189 in commit 7be5118. No editorial replies or other directory approvals were found."
+    "at": "2026-07-30T16:01:53-07:00",
+    "summary": "Verified the approved MCP Servers profile at https://mcpservers.org/servers/raunaqbn/html-docs-skill and replaced the submission URL with the live listing. The page links to the HTML Docs showcase and agent guide. ListAi.cc remains pending; four open GitHub submissions have no new maintainer replies, and no additional indexed brand mentions were found."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
