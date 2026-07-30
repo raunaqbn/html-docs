@@ -8,6 +8,7 @@ const TABS = [
   { label: 'Features', href: '/admin/features' },
   { label: 'Retention', href: '/admin/retention' },
   { label: 'Activity', href: '/admin/activity' },
+  { label: 'Backlinks', href: '/admin/backlinks' },
   { label: 'Users', href: '/admin/users' },
   { label: 'Enterprise', href: '/admin/enterprise' },
 ]
