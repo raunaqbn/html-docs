@@ -15,6 +15,11 @@ HTML Docs turns HTML or Markdown into a live hosted page. Pages can then be edit
 - Full API reference: ${baseUrl}/developers
 - Agent skill: ${baseUrl}/agents/skill.md
 - Agent installation guide: ${baseUrl}/agents
+- HTML how-to library: ${baseUrl}/blog
+- AI HTML publishing and review guides: ${baseUrl}/guides
+- Customer stories: ${baseUrl}/customers
+- Product FAQ: ${baseUrl}/faq
+- Security, access, and indexing controls: ${baseUrl}/security
 
 ## Fastest publish workflow
 
@@ -24,6 +29,8 @@ Example:
 curl -sS -X POST ${baseUrl}/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html
 
 Use X-Slug: my-page to request a custom public URL slug. Authenticated agents can send Authorization: Bearer hdk_... and manage account-owned documents, folders, sites, webhooks, and versions.
+
+Standalone published pages are noindex by default. A human owner can explicitly list a page in Artifacts and allow search indexing from the publish settings. Public multi-page sites remain indexable; private sites are noindex.
 
 ## Core API operations
 

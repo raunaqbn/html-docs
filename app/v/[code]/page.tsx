@@ -14,12 +14,18 @@ export const revalidate = 300
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { code } = await params
   const video = await getSharedHtmlVideoByCode(code)
-  if (!video) return { title: 'Video — HTML Docs' }
+  if (!video) {
+    return {
+      title: 'Video — HTML Docs',
+      robots: { index: false, follow: false, noarchive: true },
+    }
+  }
 
   const description = `Watch “${video.title}”, an HTML-authored video shared with HTML Docs.`
   return {
     title: `${video.title} — HTML Docs`,
     description,
+    robots: { index: false, follow: false, noarchive: true },
     openGraph: {
       title: video.title,
       description,

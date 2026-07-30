@@ -38,7 +38,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const document = await getDocumentByShareCode(code)
 
   if (!document) {
-    return { title: 'Document — HTML Docs' }
+    return {
+      title: 'Document — HTML Docs',
+      robots: { index: false, follow: false, noarchive: true },
+    }
   }
 
   // Having the share code IS the proof of access — even for private docs,
@@ -59,6 +62,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${title} — HTML Docs`,
     description: `View and collaborate on "${title}" in HTML Docs.`,
+    robots: { index: false, follow: false, noarchive: true },
     openGraph: {
       title: `${title} — HTML Docs`,
       description: `View and collaborate on "${title}" in HTML Docs.`,

@@ -1,0 +1,365 @@
+{
+  "campaign": {
+    "name": "HTML Docs backlink acquisition",
+    "started_at": "2026-07-29",
+    "domain": "https://www.html-docs.com",
+    "target_referring_domains": 30,
+    "canonical_targets": [
+      "https://www.html-docs.com/",
+      "https://www.html-docs.com/agents",
+      "https://www.html-docs.com/developers",
+      "https://www.html-docs.com/showcase"
+    ],
+    "rules": [
+      "No paid links, link exchanges, PBNs, comment spam, fake reviews, or fabricated identities.",
+      "Check for an existing listing, submission, issue, or pull request before every write.",
+      "Disclose automation when requested by the destination.",
+      "Do not submit forms requiring a CAPTCHA without user participation.",
+      "Do not spend money or create a new account without explicit user action."
+    ]
+  },
+  "placements": [
+    {
+      "destination": "GitHub",
+      "url": "https://github.com/raunaqbn/html-docs-skill",
+      "target": "https://www.html-docs.com/agents",
+      "status": "live",
+      "type": "owned-public-repository",
+      "verified_at": "2026-07-29"
+    },
+    {
+      "destination": "npm @html-docs/cli",
+      "url": "https://www.npmjs.com/package/@html-docs/cli",
+      "target": "https://www.html-docs.com/agents",
+      "status": "live",
+      "type": "package-registry",
+      "verified_at": "2026-07-29"
+    },
+    {
+      "destination": "npm @html-docs/html-video",
+      "url": "https://www.npmjs.com/package/@html-docs/html-video",
+      "target": "https://www.html-docs.com/agents",
+      "status": "live",
+      "type": "package-registry",
+      "verified_at": "2026-07-29"
+    },
+    {
+      "destination": "punkpeye/awesome-mcp-servers",
+      "url": "https://github.com/punkpeye/awesome-mcp-servers/pull/11189",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "awaiting-glama-indexing",
+      "type": "editorial-pull-request",
+      "submitted_at": "2026-07-29",
+      "next_action": "Wait for Glama review/indexing, then add the Glama score badge and update PR #11189."
+    },
+    {
+      "destination": "heilcheng/awesome-agent-skills",
+      "url": "https://github.com/heilcheng/awesome-agent-skills/pull/384",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "open",
+      "type": "editorial-pull-request",
+      "submitted_at": "2026-07-29",
+      "next_action": "Monitor maintainer review; Vercel preview authorization is external to the contribution."
+    },
+    {
+      "destination": "kodustech/awesome-agent-skills",
+      "url": "https://github.com/kodustech/awesome-agent-skills/pull/67",
+      "target": "https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs",
+      "status": "open",
+      "type": "editorial-pull-request",
+      "submitted_at": "2026-07-29",
+      "next_action": "Monitor maintainer review and respond to requested changes."
+    },
+    {
+      "destination": "appcypher/awesome-mcp-servers",
+      "url": "https://github.com/raunaqbn/awesome-mcp-servers-1/tree/add-html-docs-mcp",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "fork-branch-live",
+      "type": "editorial-submission-branch",
+      "submitted_at": "2026-07-29",
+      "next_action": "Retry upstream PR creation only after checking repository permissions; do not duplicate the branch."
+    },
+    {
+      "destination": "TensorBlock/awesome-mcp-servers",
+      "url": "https://github.com/TensorBlock/awesome-mcp-servers/pull/1466",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "open",
+      "type": "indexed-directory-pull-request",
+      "submitted_at": "2026-07-29",
+      "next_action": "Monitor review; after merge, verify the public TensorBlock MCP profile and add that profile URL to this tracker."
+    },
+    {
+      "destination": "Glama",
+      "url": "https://glama.ai/mcp/servers",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "submitted",
+      "type": "mcp-directory-submission",
+      "submitted_at": "2026-07-29",
+      "next_action": "Monitor review and indexing; once the public profile exists, add its score badge to punkpeye/awesome-mcp-servers PR #11189."
+    },
+    {
+      "destination": "MCP Servers",
+      "url": "https://mcpservers.org/submit",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "submitted",
+      "type": "mcp-directory-submission",
+      "submitted_at": "2026-07-29",
+      "next_action": "Check the approval email and replace the submission URL with the public HTML Docs listing once published."
+    },
+    {
+      "destination": "ListAi.cc",
+      "url": "https://listai.cc/submit",
+      "target": "https://www.html-docs.com/",
+      "status": "submitted",
+      "type": "ai-tool-directory-submission",
+      "submitted_at": "2026-07-29",
+      "next_action": "Check the approval email in 24-48 hours and verify that the public listing links to the canonical homepage."
+    }
+  ],
+  "prospects": [
+    {
+      "name": "Glama",
+      "url": "https://glama.ai/mcp/servers",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "notes": "Required by punkpeye/awesome-mcp-servers PR check."
+    },
+    {
+      "name": "MCP Servers",
+      "url": "https://mcpservers.org/submit",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "notes": "Submission route for wong2/awesome-mcp-servers; that repository does not accept pull requests."
+    },
+    {
+      "name": "MCP Find",
+      "url": "https://github.com/MCPFind/mcp-find",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "research",
+      "target": "https://github.com/raunaqbn/html-docs-skill"
+    },
+    {
+      "name": "Smithery",
+      "url": "https://smithery.ai/",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "research",
+      "target": "https://github.com/raunaqbn/html-docs-skill"
+    },
+    {
+      "name": "PulseMCP",
+      "url": "https://www.pulsemcp.com/",
+      "channel": "mcp-directory",
+      "priority": 1,
+      "status": "research",
+      "target": "https://github.com/raunaqbn/html-docs-skill"
+    },
+    {
+      "name": "Agent Almanac",
+      "url": "https://almanac.metavert.io/",
+      "channel": "agent-directory",
+      "priority": 1,
+      "status": "research",
+      "target": "https://www.html-docs.com/agents"
+    },
+    {
+      "name": "DeepYard",
+      "url": "https://deepyard.dev/",
+      "channel": "agent-directory",
+      "priority": 1,
+      "status": "research",
+      "target": "https://www.html-docs.com/agents"
+    },
+    {
+      "name": "Quiver",
+      "url": "https://www.quiver.live/",
+      "channel": "agent-directory",
+      "priority": 1,
+      "status": "research",
+      "target": "https://www.html-docs.com/developers"
+    },
+    {
+      "name": "ToolScout",
+      "url": "https://toolscout.ai/submit",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "blocked-sign-in",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "ListAi.cc",
+      "url": "https://listai.cc/submit",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "submitted",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "The Next AI",
+      "url": "https://www.thenextai.com/submit-ai-tool/",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "AIToolSync",
+      "url": "https://aitoolsync.com/submit-a-tool",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "ToolWise",
+      "url": "https://toolwise.ai/submit-tool",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "AllThingsAI.work",
+      "url": "https://allthingsai.work/directory/submit/",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "Documentation.AI comparison",
+      "url": "https://documentation.ai/blog/ai-tools-for-documentation",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "outreach-sent",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "PushPen developer documentation comparison",
+      "url": "https://pushpen.dev/blog/ai-code-documentation-tools-2026",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "outreach-sent",
+      "target": "https://www.html-docs.com/developers"
+    },
+    {
+      "name": "ProcessReel comparison",
+      "url": "https://www.processreel.com/blog/ai-documentation-tools-2026",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "qualify-author",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "Dupple AI documentation generators",
+      "url": "https://dupple.com/learn/best-ai-documentation-generators",
+      "channel": "editorial-outreach",
+      "priority": 2,
+      "status": "qualify-author",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "Docsio AI documentation tools",
+      "url": "https://docsio.co/blog/ai-documentation-tools",
+      "channel": "editorial-outreach",
+      "priority": 2,
+      "status": "outreach-sent",
+      "target": "https://www.html-docs.com/developers"
+    },
+    {
+      "name": "Product Hunt",
+      "url": "https://www.producthunt.com/",
+      "channel": "launch-community",
+      "priority": 2,
+      "status": "future-launch",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "Uneed",
+      "url": "https://www.uneed.best/",
+      "channel": "product-directory",
+      "priority": 3,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "SaaSHub",
+      "url": "https://www.saashub.com/",
+      "channel": "product-directory",
+      "priority": 3,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "AlternativeTo",
+      "url": "https://alternativeto.net/",
+      "channel": "product-directory",
+      "priority": 3,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "DevHunt",
+      "url": "https://devhunt.org/",
+      "channel": "developer-launch",
+      "priority": 2,
+      "status": "research",
+      "target": "https://www.html-docs.com/developers"
+    },
+    {
+      "name": "Peerlist Projects",
+      "url": "https://peerlist.io/projects",
+      "channel": "developer-community",
+      "priority": 3,
+      "status": "research",
+      "target": "https://www.html-docs.com/"
+    }
+  ],
+  "outreach": [
+    {
+      "recipient": "hello@documentation.ai",
+      "organization": "Documentation.AI",
+      "channel": "email",
+      "subject": "Suggestion for your 2026 AI documentation tools guide",
+      "status": "sent",
+      "sent_at": "2026-07-29",
+      "follow_up_on": "2026-08-05",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "recipient": "info@pushpen.dev",
+      "organization": "Pushpen",
+      "channel": "email",
+      "subject": "A missing workflow for your AI documentation tools comparison",
+      "status": "sent",
+      "sent_at": "2026-07-29",
+      "follow_up_on": "2026-08-05",
+      "target": "https://www.html-docs.com/agents"
+    },
+    {
+      "recipient": "support@docsio.co",
+      "organization": "Docsio",
+      "channel": "email",
+      "subject": "A fourth workflow for your AI documentation tools taxonomy",
+      "status": "sent",
+      "sent_at": "2026-07-29",
+      "follow_up_on": "2026-08-05",
+      "target": "https://www.html-docs.com/developers"
+    }
+  ],
+  "last_run": {
+    "at": "2026-07-29T23:42:00-07:00",
+    "summary": "Submitted HTML Docs to Glama, MCP Servers, and ListAi; sent three personalized editorial pitches to Documentation.AI, Pushpen, and Docsio; added an admin campaign dashboard and logged every action."
+  },
+  "automation": {
+    "id": "html-docs-backlink-campaign",
+    "status": "active",
+    "schedule": "Twice daily at 09:00 and 16:00 local time",
+    "notification_policy": "failed runs only"
+  }
+}

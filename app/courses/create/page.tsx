@@ -2,13 +2,15 @@ import Link from 'next/link'
 import { ArrowRight, BookOpen, Check, FileUp, ShieldCheck, Sparkles, Terminal } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata = {
+export const metadata = createPageMetadata({
   title: 'Create a course — HTML Docs',
   description:
     'Turn a folder, document, website, or research topic into a source-grounded HTML Docs course with lessons, videos, practice, and progress.',
-  alternates: { canonical: '/courses/create' },
-}
+  path: '/courses/create',
+  keywords: ['AI course generator', 'source-grounded course creator'],
+})
 
 const COURSE_PROMPT =
   'Use $html-docs to turn this source into a private course. Define an observable learner finish line, then create source-grounded lessons with rich pages, explanatory videos, practice, feedback, captions, and progress.'

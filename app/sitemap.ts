@@ -1,19 +1,21 @@
 import type { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getShareBaseUrl } from '@/lib/share-url'
+import { BLOG_ARTICLES } from '@/lib/blog'
+import { SEO_GUIDES } from '@/lib/seo-guides'
+import { SITE_URL, isSearchQualitySlug } from '@/lib/seo'
 
 /**
- * Dynamic sitemap. Lists every published doc (published_at IS NOT NULL)
- * so search engines can discover hosted pages without us having to ping
- * them on each publish. Visibility is intentionally NOT a filter — a doc
- * can be visibility=private and still publish at /site/<slug>; the slug
- * is the public knowledge in that case.
+ * Dynamic sitemap. Product/content pages are always discoverable. A
+ * standalone user document enters the sitemap only after its owner enables
+ * "List in Artifacts & search" (`shared_to_articles=true`). Publishing a
+ * shareable URL alone is deliberately not interpreted as search intent.
  *
  * Uses the admin client because RLS could otherwise hide rows from the
  * anonymous Next build context.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = getShareBaseUrl() || 'https://html-docs.com'
+  const baseUrl = SITE_URL
+  const contentUpdatedAt = new Date('2026-07-30')
 
   const admin = createAdminClient()
   const { data, error } = await admin
@@ -21,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .select('published_slug, updated_at')
     .not('published_slug', 'is', null)
     .not('published_at', 'is', null)
+    .eq('shared_to_articles', true)
+    .is('site_id', null)
     .order('updated_at', { ascending: false })
     .limit(50_000)
 
@@ -30,50 +34,99 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
+      lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
       priority: 1,
     },
     {
       url: `${baseUrl}/learn`,
-      lastModified: new Date(),
+      lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.9,
     },
     {
       url: `${baseUrl}/agents`,
-      lastModified: new Date(),
+      lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.95,
     },
     {
       url: `${baseUrl}/showcase`,
-      lastModified: new Date(),
+      lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.95,
     },
     {
       url: `${baseUrl}/developers`,
-      lastModified: new Date(),
+      lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.85,
     },
-    {
-      url: `${baseUrl}/llms.txt`,
-      lastModified: new Date(),
+    ...([
+      ['/pricing', 0.9],
+      ['/create', 0.9],
+      ['/convert', 0.85],
+      ['/slides', 0.75],
+      ['/artifacts', 0.85],
+      ['/enterprise', 0.75],
+      ['/courses/create', 0.7],
+      ['/guides', 0.9],
+      ['/security', 0.75],
+    ] as const).map(([path, priority]) => ({
+      url: `${baseUrl}${path}`,
+      lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,
+      priority,
+    })),
+    ...SEO_GUIDES.map((guide) => ({
+      url: `${baseUrl}/guides/${guide.slug}`,
+      lastModified: contentUpdatedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
+    {
+      url: `${baseUrl}/blog`,
+      lastModified: contentUpdatedAt,
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/customers`,
+      lastModified: contentUpdatedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/customers/utkrusht`,
+      lastModified: new Date('2026-07-29'),
+      changeFrequency: 'monthly' as const,
       priority: 0.8,
     },
+    {
+      url: `${baseUrl}/faq`,
+      lastModified: contentUpdatedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    },
+    ...BLOG_ARTICLES.map((article) => ({
+      url: `${baseUrl}/blog/${article.slug}`,
+      lastModified: new Date(article.updatedAt),
+      changeFrequency: 'monthly' as const,
+      priority: 0.75,
+    })),
   ]
 
   if (error || !data) return staticEntries
 
   type Row = { published_slug: string | null; updated_at: string | null }
   const publishedEntries: MetadataRoute.Sitemap = (data as Row[])
-    .filter((d): d is { published_slug: string; updated_at: string | null } => !!d.published_slug)
+    .filter(
+      (d): d is { published_slug: string; updated_at: string | null } =>
+        !!d.published_slug && isSearchQualitySlug(d.published_slug),
+    )
     .map((d) => ({
       url: `${baseUrl}/site/${d.published_slug}`,
-      lastModified: d.updated_at ? new Date(d.updated_at) : new Date(),
+      lastModified: d.updated_at ? new Date(d.updated_at) : contentUpdatedAt,
       changeFrequency: 'weekly' as const,
       priority: 0.7,
     }))
@@ -82,12 +135,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Private (wiki-mode) sites are noindex and never listed. Fails open
   // to no entries if the sites migration hasn't been applied yet.
   let siteEntries: MetadataRoute.Sitemap = []
+  let courseEntries: MetadataRoute.Sitemap = []
   try {
-    const { data: sites } = await admin
-      .from('sites')
-      .select('id, slug, updated_at')
-      .eq('access', 'public')
-      .not('published_at', 'is', null)
+    const [{ data: sites }, { data: courses }] = await Promise.all([
+      admin
+        .from('sites')
+        .select('id, slug, updated_at')
+        .eq('access', 'public')
+        .not('published_at', 'is', null),
+      admin
+        .from('courses')
+        .select('share_code, updated_at')
+        .eq('status', 'published')
+        .eq('visibility', 'public')
+        .not('published_at', 'is', null)
+        .limit(50_000),
+    ])
+    courseEntries = ((courses ?? []) as Array<{
+      share_code: string
+      updated_at: string | null
+    }>).map((course) => ({
+      url: `${baseUrl}/c/${course.share_code}`,
+      lastModified: course.updated_at
+        ? new Date(course.updated_at)
+        : contentUpdatedAt,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    }))
     if (sites && sites.length > 0) {
       const { data: pages } = await admin
         .from('documents')
@@ -103,7 +177,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       siteEntries = [
         ...(sites as Array<{ slug: string; updated_at: string | null }>).map((s) => ({
           url: `${baseUrl}/site/${s.slug}`,
-          lastModified: s.updated_at ? new Date(s.updated_at) : new Date(),
+          lastModified: s.updated_at ? new Date(s.updated_at) : contentUpdatedAt,
           changeFrequency: 'weekly' as const,
           priority: 0.8,
         })),
@@ -115,7 +189,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           .filter((p) => siteById.has(p.site_id))
           .map((p) => ({
             url: `${baseUrl}/site/${siteById.get(p.site_id)!.slug}/${p.page_slug}`,
-            lastModified: p.updated_at ? new Date(p.updated_at) : new Date(),
+            lastModified: p.updated_at ? new Date(p.updated_at) : contentUpdatedAt,
             changeFrequency: 'weekly' as const,
             priority: 0.7,
           })),
@@ -125,5 +199,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] sites entries skipped:', e)
   }
 
-  return [...staticEntries, ...siteEntries, ...publishedEntries]
+  const entries = [
+    ...staticEntries,
+    ...siteEntries,
+    ...courseEntries,
+    ...publishedEntries,
+  ]
+  return [...new Map(entries.map((entry) => [entry.url, entry])).values()]
 }

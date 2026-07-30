@@ -12,13 +12,15 @@ import {
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { EnterpriseContactForm } from '@/components/enterprise/enterprise-contact-form'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata = {
+export const metadata = createPageMetadata({
   title: 'Enterprise — HTML Docs',
   description:
     'Governed HTML document workspaces with controlled external sharing, SAML SSO, team onboarding, and an auditable administration layer.',
-  alternates: { canonical: '/enterprise' },
-}
+  path: '/enterprise',
+  keywords: ['enterprise HTML collaboration', 'governed AI artifacts', 'SAML HTML workspace'],
+})
 
 const outcomes = [
   {

@@ -1,0 +1,69 @@
+import { ImageResponse } from 'next/og'
+
+export const alt = 'HTML Docs — publish, review, and revise AI-generated HTML'
+export const size = { width: 1200, height: 630 }
+export const contentType = 'image/png'
+
+export default function OpenGraphImage() {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          background: '#11130f',
+          color: '#fafaf7',
+          padding: '72px 80px',
+          fontFamily: 'Arial, sans-serif',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            fontSize: 30,
+            fontWeight: 700,
+          }}
+        >
+          <span style={{ color: '#d8ff45', fontFamily: 'monospace' }}>$</span>
+          <span>html-docs</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+          <div
+            style={{
+              maxWidth: 980,
+              fontSize: 66,
+              lineHeight: 1.04,
+              letterSpacing: '-0.035em',
+              fontWeight: 700,
+            }}
+          >
+            Publish the artifact. Review it together. Revise the same link.
+          </div>
+          <div style={{ fontSize: 28, color: '#b7bbaa' }}>
+            The collaborative review layer for AI-generated HTML.
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', fontSize: 22 }}>
+          <span
+            style={{
+              padding: '10px 16px',
+              border: '1px solid #3b4033',
+              borderRadius: 10,
+              fontFamily: 'monospace',
+              color: '#d8ff45',
+            }}
+          >
+            npx @html-docs/cli publish page.html
+          </span>
+          <span style={{ color: '#8f9483' }}>→ live review link</span>
+        </div>
+      </div>
+    ),
+    size,
+  )
+}

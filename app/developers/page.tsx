@@ -1,12 +1,14 @@
 import { DevelopersContent } from '@/components/developers/developers-content'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata = {
+export const metadata = createPageMetadata({
   title: 'API reference — HTML Docs',
   description:
     'The HTML Docs v1 API for collaborative documents, standalone videos, ' +
     'source-grounded courses, versioned Studio projects, and agent workflows.',
-  alternates: { canonical: '/developers' },
-}
+  path: '/developers',
+  keywords: ['HTML publishing API', 'HTML collaboration API', 'HTML Docs CLI', 'HTML MCP server'],
+})
 
 // /developers is a static reference page — no per-user state, no DB reads.
 // Render once an hour; the auth-aware nav inside DevelopersContent uses

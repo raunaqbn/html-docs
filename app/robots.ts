@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { getShareBaseUrl } from '@/lib/share-url'
+import { SITE_URL } from '@/lib/seo'
 
 /**
  * Robots config. Hosted pages under /site/* are explicitly allowed and
@@ -8,8 +8,6 @@ import { getShareBaseUrl } from '@/lib/share-url'
  * private surfaces by accident.
  */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = getShareBaseUrl() || 'https://html-docs.com'
-
   return {
     rules: [
       {
@@ -19,13 +17,15 @@ export default function robots(): MetadataRoute.Robots {
           '/admin/',
           '/api/',
           '/auth/',
-          '/d/',
-          '/p/',
           '/documents/',
           '/settings/',
+          '/workspaces/',
+          '/chat',
+          '/videos/',
         ],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   }
 }
