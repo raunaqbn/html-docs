@@ -14,7 +14,7 @@ create table if not exists billing_subscriptions (
   stripe_customer_id text not null,
   stripe_subscription_id text,
   stripe_price_id text,
-  plan text not null default 'free',        -- 'free' | 'starter' | 'pro' | 'business'
+  plan text not null default 'free',        -- 'free' | 'starter' | 'pro'
   status text not null default 'none',      -- raw Stripe subscription status
   billing_interval text,                    -- 'month' | 'year'
   current_period_start timestamptz,

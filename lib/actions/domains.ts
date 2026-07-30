@@ -22,7 +22,7 @@ import type { Site } from '@/lib/site-ops'
  * Serving: middleware.ts rewrites requests whose Host matches a VERIFIED
  * custom domain to /site/<slug>/<path>.
  *
- * Plan-gated to business (custom domains are the classic team-plan hook).
+ * Plan-gated to Pro.
  */
 
 const DOMAIN_REGEX =
@@ -90,13 +90,13 @@ export async function attachDomain(
     return { ok: false, error: 'That domain is reserved.' }
   }
 
-  // Plan gate: business only (admins bypass for support).
+  // Plan gate: Pro (admins bypass for support).
   if (!isAdmin(user)) {
     const plan = await getUserPlan(admin, site.owner_id)
-    if (!plan.grandfathered && plan.plan !== 'business') {
+    if (!plan.grandfathered && plan.plan !== 'pro') {
       return {
         ok: false,
-        error: 'Custom domains are available on the Business plan.',
+        error: 'Custom domains are available on the Pro plan.',
       }
     }
   }

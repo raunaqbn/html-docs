@@ -20,7 +20,7 @@ const PLAN_LABELS: Record<string, string> = {
   free: 'Free',
   starter: 'Starter',
   pro: 'Pro',
-  business: 'Business',
+  business: 'Pro',
 }
 
 function fmtDate(iso: string | null): string {

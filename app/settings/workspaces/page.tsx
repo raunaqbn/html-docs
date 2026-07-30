@@ -11,7 +11,7 @@ export const metadata = {
 }
 
 /**
- * Settings → Workspaces. Create a shared workspace (Business plan), invite
+ * Settings → Workspaces. Create a shared workspace (Pro plan), invite
  * members, add verified domains, and copy the agentic search endpoint. This is
  * the opt-in entry point — solo users never need to visit it.
  */

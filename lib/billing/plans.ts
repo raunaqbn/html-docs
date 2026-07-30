@@ -9,7 +9,9 @@
  * code works in test and live mode with zero price-ID env vars.
  */
 
-export type PlanId = 'free' | 'starter' | 'pro' | 'business'
+export type PlanId = 'free' | 'starter' | 'pro'
+/** Kept temporarily so existing Business subscriptions normalize to Pro. */
+export type StoredPlanId = PlanId | 'business'
 export type BillingInterval = 'monthly' | 'annual'
 
 export interface PlanLimits {
@@ -20,14 +22,15 @@ export interface PlanLimits {
   oneTimeCredits: number
 }
 
-export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
+export const PLAN_LIMITS: Record<StoredPlanId, PlanLimits> = {
   free: { maxPublishedPages: 5, monthlyCredits: 0, oneTimeCredits: 5000 },
   starter: { maxPublishedPages: 50, monthlyCredits: 4000, oneTimeCredits: 0 },
-  pro: { maxPublishedPages: 100, monthlyCredits: 12000, oneTimeCredits: 0 },
+  pro: { maxPublishedPages: 250, monthlyCredits: 20000, oneTimeCredits: 0 },
+  // Legacy alias. Existing Stripe prices and rows converge on Pro during sync.
   business: { maxPublishedPages: 250, monthlyCredits: 20000, oneTimeCredits: 0 },
 }
 
-export const PAID_PLANS: readonly PlanId[] = ['starter', 'pro', 'business']
+export const PAID_PLANS: readonly PlanId[] = ['starter', 'pro']
 
 /**
  * Accounts created before this instant are grandfathered: page-limit
@@ -56,12 +59,25 @@ export function isEntitledStatus(status: string): boolean {
   return (ENTITLED_STATUSES as readonly string[]).includes(status)
 }
 
-export function isPlanId(value: string): value is PlanId {
+export function isStoredPlanId(value: string): value is StoredPlanId {
   return value in PLAN_LIMITS
 }
 
+export function normalizePlanId(plan: StoredPlanId): PlanId {
+  return plan === 'business' ? 'pro' : plan
+}
+
+export function isPurchasablePlanId(
+  value: string,
+): value is Exclude<PlanId, 'free'> {
+  return value === 'starter' || value === 'pro'
+}
+
 /** Lookup key for a paid plan's Stripe price, e.g. "starter_monthly". */
-export function lookupKeyFor(plan: PlanId, interval: BillingInterval): string {
+export function lookupKeyFor(
+  plan: Exclude<PlanId, 'free'>,
+  interval: BillingInterval,
+): string {
   return `${plan}_${interval}`
 }
 
@@ -71,5 +87,8 @@ export function planFromLookupKey(
   if (!key) return null
   const match = /^(starter|pro|business)_(monthly|annual)$/.exec(key)
   if (!match) return null
-  return { plan: match[1] as PlanId, interval: match[2] as BillingInterval }
+  return {
+    plan: match[1] === 'business' ? 'pro' : (match[1] as PlanId),
+    interval: match[2] as BillingInterval,
+  }
 }

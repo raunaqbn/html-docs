@@ -5,7 +5,7 @@
  */
 
 export type WorkspaceRole = 'member' | 'admin' | 'owner'
-export type WorkspaceTier = 'business' | 'enterprise'
+export type WorkspaceTier = 'pro' | 'enterprise'
 export type WorkspaceStatus = 'trial' | 'active' | 'suspended'
 export type ExternalSharingPolicy =
   | 'blocked'

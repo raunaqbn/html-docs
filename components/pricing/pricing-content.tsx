@@ -111,7 +111,7 @@ export function PricingContent() {
       </section>
 
       {/* Tiers */}
-      <section className="mx-auto grid max-w-7xl gap-5 px-6 pb-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <section className="mx-auto grid max-w-7xl gap-5 px-6 pb-16 sm:grid-cols-2 lg:grid-cols-4">
         {TIERS.map((tier) => (
           <div
             key={tier.name}

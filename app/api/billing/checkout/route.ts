@@ -16,7 +16,11 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/billing/stripe'
 import { ensureStripeCustomer, getUserPlan } from '@/lib/billing-ops'
-import { isPlanId, lookupKeyFor, type BillingInterval } from '@/lib/billing/plans'
+import {
+  isPurchasablePlanId,
+  lookupKeyFor,
+  type BillingInterval,
+} from '@/lib/billing/plans'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +30,10 @@ export async function GET(req: NextRequest) {
   const interval = (req.nextUrl.searchParams.get('interval') ??
     'monthly') as BillingInterval
 
-  if (!isPlanId(plan) || plan === 'free' || !['monthly', 'annual'].includes(interval)) {
+  if (
+    !isPurchasablePlanId(plan) ||
+    !['monthly', 'annual'].includes(interval)
+  ) {
     return NextResponse.redirect(`${origin}/pricing`, 303)
   }
 

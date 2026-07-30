@@ -17,7 +17,7 @@ create table if not exists public.workspaces (
 );
 
 alter table public.workspaces
-  add column if not exists subscription_tier text not null default 'business',
+  add column if not exists subscription_tier text not null default 'pro',
   add column if not exists status text not null default 'active',
   add column if not exists external_sharing_policy text not null default 'allowed',
   add column if not exists public_link_policy text not null default 'allowed',
@@ -36,7 +36,7 @@ begin
     select 1 from pg_constraint where conname = 'workspaces_subscription_tier_check'
   ) then
     alter table public.workspaces add constraint workspaces_subscription_tier_check
-      check (subscription_tier in ('business', 'enterprise'));
+      check (subscription_tier in ('pro', 'enterprise'));
   end if;
   if not exists (
     select 1 from pg_constraint where conname = 'workspaces_status_check'

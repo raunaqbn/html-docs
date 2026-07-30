@@ -156,7 +156,7 @@ export function WorkspacesManager({
             <>
               <p className="text-sm font-semibold">A team plan is required</p>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Business includes shared workspaces. Enterprise adds governed
+                Pro includes shared workspaces. Enterprise adds governed
                 sharing, SSO onboarding, and a guided rollout.
               </p>
               <Button asChild className="mt-5 w-full">

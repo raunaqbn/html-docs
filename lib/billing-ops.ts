@@ -21,7 +21,8 @@ import {
   CREDIT_COSTS,
   PLAN_LIMITS,
   isEntitledStatus,
-  isPlanId,
+  isStoredPlanId,
+  normalizePlanId,
   planFromLookupKey,
   type CreditFeature,
   type PlanId,
@@ -97,7 +98,7 @@ export async function getUserPlan(
     return { ...FREE_DEFAULTS, stripeCustomerId: null, grandfathered }
   }
 
-  if (!data || !isEntitledStatus(data.status) || !isPlanId(data.plan)) {
+  if (!data || !isEntitledStatus(data.status) || !isStoredPlanId(data.plan)) {
     return {
       ...FREE_DEFAULTS,
       stripeCustomerId: data?.stripe_customer_id ?? null,
@@ -105,10 +106,11 @@ export async function getUserPlan(
     }
   }
 
+  const plan = normalizePlanId(data.plan)
   return {
-    plan: data.plan,
+    plan,
     status: data.status,
-    limits: PLAN_LIMITS[data.plan],
+    limits: PLAN_LIMITS[plan],
     periodStart: data.current_period_start,
     currentPeriodEnd: data.current_period_end,
     cancelAtPeriodEnd: data.cancel_at_period_end,

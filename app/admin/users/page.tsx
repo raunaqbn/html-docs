@@ -7,7 +7,7 @@ const PLAN_BADGES: Record<string, string> = {
   free: 'bg-muted text-muted-foreground',
   starter: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
   pro: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
-  business: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+  business: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
 }
 
 export default async function UsersPage() {
@@ -88,7 +88,7 @@ export default async function UsersPage() {
                           (PLAN_BADGES[user.plan] ?? PLAN_BADGES.free)
                         }
                       >
-                        {user.plan}
+                        {user.plan === 'business' ? 'pro' : user.plan}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">

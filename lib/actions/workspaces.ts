@@ -30,7 +30,7 @@ import type { Document } from '@/lib/types'
  * Authorization follows the app-wide pattern: RLS is off, so each action
  * resolves the caller (getCachedUser) and checks workspace membership/role
  * explicitly via lib/access/workspace-access.ts. Creation is gated to the
- * Business plan (org billing is a later phase).
+ * Pro plan or an Enterprise agreement.
  */
 
 const WORKSPACE_COLUMNS =
@@ -98,25 +98,25 @@ function slugify(name: string): string {
   return `${base}-${randomUUID().slice(0, 6)}`
 }
 
-/** Whether the user may create a workspace (Business plan, or a super-admin). */
+/** Whether the user may create a workspace (Pro plan, or a super-admin). */
 export async function canUseWorkspaces(): Promise<boolean> {
   const user = await currentUser()
   if (!user) return false
   if (isAdmin(user)) return true
   const admin = createAdminClient()
   const ent = await getUserPlan(admin, user.id)
-  return ent.plan === 'business'
+  return ent.plan === 'pro'
 }
 
-/** Create a workspace owned by the caller (gated to the Business plan). */
+/** Create a workspace owned by the caller (gated to the Pro plan). */
 export async function createWorkspace(
   name: string,
-  tier: WorkspaceTier = 'business',
+  tier: WorkspaceTier = 'pro',
 ): Promise<Workspace> {
   const user = await currentUser()
   if (!user) throw new Error('Not signed in')
   if (!(await canUseWorkspaces())) {
-    throw new Error('Workspaces require the Business plan')
+    throw new Error('Workspaces require the Pro plan')
   }
   const title = name.trim()
   if (!title) throw new Error('Workspace name is required')
