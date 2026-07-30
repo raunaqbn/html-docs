@@ -20,6 +20,8 @@ export function SiteFooter() {
         <Link href="/blog" className="hover:text-foreground">Blog</Link>
         <Link href="/customers" className="hover:text-foreground">Customer stories</Link>
         <Link href="/faq" className="hover:text-foreground">FAQ</Link>
+        <Link href="/guides" className="hover:text-foreground">Guides</Link>
+        <Link href="/security" className="hover:text-foreground">Security</Link>
         <Link href="/developers" className="hover:text-foreground">Developers</Link>
         <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
         <Link href="/enterprise" className="hover:text-foreground">Enterprise</Link>

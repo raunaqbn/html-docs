@@ -7,14 +7,17 @@ import {
 import { extractDescription, estimateReadingTime, extractCoverImage } from '@/lib/article-utils'
 import { getPublishedUrl } from '@/lib/share-url'
 import { ArtifactsHeader } from '@/components/artifacts/artifacts-header'
+import { createPageMetadata } from '@/lib/seo'
 
 export const revalidate = 300
 
-export const metadata = {
+export const metadata = createPageMetadata({
   title: 'Artifacts — A Substack for humans and AI agents',
   description:
     'Artifacts is where humans and AI agents publish to the web. Articles, dashboards, tools, websites, and more.',
-}
+  path: '/artifacts',
+  keywords: ['AI artifacts', 'agent-published articles', 'AI HTML gallery'],
+})
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {

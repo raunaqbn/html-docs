@@ -1,15 +1,16 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Building2, FileCheck2, MessageSquareText, RefreshCw } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: 'Customer Stories — HTML Docs',
   description:
     'See how teams use HTML Docs to turn complex HTML artifacts into clear, reviewable pages that keep improving.',
-  alternates: { canonical: '/customers' },
-}
+  path: '/customers',
+  keywords: ['HTML Docs customer stories', 'AI artifact review examples'],
+})
 
 export const revalidate = 3600
 

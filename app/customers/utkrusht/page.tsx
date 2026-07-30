@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -11,20 +10,17 @@ import {
 } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
+import { JsonLd } from '@/components/seo/json-ld'
+import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: 'How Utkrusht Uses HTML Docs — Customer Story',
   description:
     'How technical assessment company Utkrusht uses HTML Docs to turn complex work into clear, reviewable, and revisable HTML artifacts.',
-  alternates: { canonical: '/customers/utkrusht' },
-  openGraph: {
-    title: 'How Utkrusht Uses HTML Docs',
-    description:
-      'A customer story about turning complex technical work into a living review artifact.',
-    type: 'article',
-    url: '/customers/utkrusht',
-  },
-}
+  path: '/customers/utkrusht',
+  keywords: ['HTML collaboration customer story', 'technical review workflow'],
+  type: 'article',
+})
 
 export const revalidate = 3600
 
@@ -49,6 +45,20 @@ const workflow = [
 export default function UtkrushtCustomerStoryPage() {
   return (
     <main className="min-h-screen bg-background">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: 'How Utkrusht Uses HTML Docs',
+          description:
+            'How technical assessment company Utkrusht turns complex work into clear, reviewable, and revisable HTML artifacts.',
+          mainEntityOfPage: `${SITE_URL}/customers/utkrusht`,
+          datePublished: '2026-07-29',
+          dateModified: '2026-07-30',
+          author: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
+          publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
+        }}
+      />
       <AppNav active="customers" />
 
       <article>

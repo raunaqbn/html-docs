@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import type React from 'react'
-import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import {
   BookOpen,
   FileText,
@@ -27,7 +27,6 @@ import {
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LandingPricing } from '@/components/pricing/landing-pricing'
-import { ImportDialog } from '@/components/import-dialog'
 import { AppNav } from '@/components/app-nav'
 import { HtmlDocsLogo } from '@/components/html-docs-logo'
 import { SiteFooter } from '@/components/site-footer'
@@ -42,6 +41,11 @@ import {
   CarouselContent,
   CarouselItem,
 } from '@/components/ui/carousel'
+
+const ImportDialog = dynamic(
+  () => import('@/components/import-dialog').then((module) => module.ImportDialog),
+  { ssr: false },
+)
 
 const GOOGLE_DOC_IMPORT_STEPS = [
   'Exporting the shared Google Doc.',
@@ -359,16 +363,15 @@ export function LandingPage() {
                 URL, update. The link input is the secondary path;
                 document paste + .html upload tuck behind a disclosure. */}
             <div>
-              <p className="eyebrow mb-3">Share AI artifacts instantly</p>
+              <p className="eyebrow mb-3">Collaborative review for AI-generated HTML</p>
               <h1 className="font-serif text-4xl md:text-[2.65rem] font-semibold tracking-tight leading-[1.2] mb-5">
-                The fastest way to{' '}
-                <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>share, edit, and collaborate</mark>{' '}
-                on AI artifacts.
+                Stop deploying every AI artifact.{' '}
+                <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>Share it in 1 command.</mark>
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                Paste HTML from Claude, ChatGPT, or any AI — get a live page
-                with comments, version history, and real-time collaboration.
-                One click to share, one command to publish. No setup needed.
+                Publish HTML from Claude, Codex, ChatGPT, or Cursor as a live
+                review link. Collect comments on the rendered page, keep every
+                version, and let a human or agent revise the same URL.
               </p>
 
               <div className="space-y-3 max-w-lg">
@@ -654,7 +657,7 @@ export function LandingPage() {
                   <div key={String(title)} className="rounded-xl border border-white/10 bg-white/[.04] p-4">
                     <ModeIcon className="size-4 text-[#d8ff45]" />
                     <p className="mt-3 text-sm font-semibold">{String(title)}</p>
-                    <p className="mt-1 text-xs text-white/45">{String(body)}</p>
+                    <p className="mt-1 text-xs text-white/55">{String(body)}</p>
                   </div>
                 )
               })}
@@ -675,18 +678,23 @@ export function LandingPage() {
             </div>
           </div>
           <div className="overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/45">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[10px] font-bold uppercase tracking-[.16em] text-white/55">
               <span>Source → course</span>
               <span className="text-[#d8ff45]">Live HTML + voice</span>
             </div>
-            <Image
-              src="/showcase/code-course-loop.gif"
+            <video
               width={960}
               height={540}
-              unoptimized
-              alt="A codebase becoming an explanatory HTML video and course"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="A codebase becoming an explanatory HTML video and course"
               className="aspect-video w-full object-cover"
-            />
+            >
+              <source src="/showcase/code-course-loop.mp4" type="video/mp4" />
+            </video>
           </div>
         </div>
       </section>
@@ -800,6 +808,41 @@ export function LandingPage() {
               </CarouselItem>
             </CarouselContent>
           </Carousel>
+        </div>
+      </section>
+
+      <section className="border-b" style={{ borderColor: 'var(--border)' }}>
+        <div className="mx-auto max-w-6xl px-8 py-10">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="eyebrow mb-2">Practical guides</p>
+              <h2 className="font-serif text-2xl font-semibold tracking-tight">
+                From generated HTML to a reviewed artifact.
+              </h2>
+            </div>
+            <Link href="/guides" className="text-sm font-semibold text-accent hover:text-accent-deep">
+              Browse all guides →
+            </Link>
+          </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['host-ai-generated-html', 'Host AI-generated HTML'],
+              ['share-claude-html', 'Share Claude HTML'],
+              ['review-html-with-comments', 'Review HTML with comments'],
+              ['publish-html-command-line', 'Publish from the command line'],
+            ].map(([slug, title]) => (
+              <Link
+                key={slug}
+                href={`/guides/${slug}`}
+                className="group rounded-xl border border-border bg-card p-4 hover:border-accent"
+              >
+                <h3 className="text-sm font-semibold group-hover:text-accent">{title}</h3>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  A workflow-first guide with comparisons and practical answers.
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { courseProjectSchema } from '@html-docs/html-video/course'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CourseLearningPreview } from '@/components/course-learning-preview'
+import { JsonLd } from '@/components/seo/json-ld'
+import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
 export const revalidate = 300
 
@@ -47,9 +49,19 @@ async function loadCourse(code: string) {
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params
   const value = await loadCourse(code)
-  return value
-    ? { title: `${value.course.title} — HTML Docs`, description: value.course.description }
-    : { title: 'Course — HTML Docs' }
+  if (!value) {
+    return {
+      title: 'Course — HTML Docs',
+      robots: { index: false, follow: false, noarchive: true },
+    }
+  }
+  return createPageMetadata({
+    title: `${value.course.title} — HTML Docs`,
+    description: value.course.description,
+    path: `/c/${code}`,
+    keywords: [value.course.title, value.course.audience, 'HTML course'],
+    noIndex: value.course.visibility !== 'public',
+  })
 }
 
 export default async function PublishedCoursePage({ params }: { params: Promise<{ code: string }> }) {
@@ -57,12 +69,34 @@ export default async function PublishedCoursePage({ params }: { params: Promise<
   const value = await loadCourse(code)
   if (!value) notFound()
   return (
-    <CourseLearningPreview
-      courseId={value.course.id}
-      project={value.project}
-      lessons={value.lessons}
-      videoShares={value.videoShares}
-      documentShares={value.documentShares}
-    />
+    <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Course',
+          name: value.course.title,
+          description: value.course.description,
+          url: `${SITE_URL}/c/${code}`,
+          provider: {
+            '@type': 'Organization',
+            name: 'HTML Docs',
+            url: SITE_URL,
+          },
+          educationalLevel: value.course.depth,
+          audience: {
+            '@type': 'Audience',
+            audienceType: value.course.audience,
+          },
+          inLanguage: 'en-US',
+        }}
+      />
+      <CourseLearningPreview
+        courseId={value.course.id}
+        project={value.project}
+        lessons={value.lessons}
+        videoShares={value.videoShares}
+        documentShares={value.documentShares}
+      />
+    </>
   )
 }

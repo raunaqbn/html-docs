@@ -8,6 +8,7 @@ import {
   type Site,
 } from '@/lib/site-ops'
 import { buildSiteChrome, injectSiteChrome } from '@/lib/site-chrome'
+import { isSearchQualitySlug } from '@/lib/seo'
 import {
   buildPdfViewerPage,
   injectOpenGraphTags,
@@ -56,7 +57,7 @@ export async function GET(
   if (segments.length === 1) {
     const { data: doc, error } = await admin
       .from('documents')
-      .select('id, title, published_at, type, pdf_storage_path')
+      .select('id, title, published_at, type, pdf_storage_path, shared_to_articles')
       .eq('published_slug', first)
       .maybeSingle()
 
@@ -103,19 +104,32 @@ async function serveStandaloneDoc(
     title: string | null
     type: string | null
     pdf_storage_path: string | null
+    shared_to_articles: boolean | null
   },
   slug: string,
   url: URL,
 ) {
+  const isPrint = url.searchParams.get('print') === '1'
+  const indexable =
+    !!doc.shared_to_articles && isSearchQualitySlug(slug) && !isPrint
+
   if (doc.type === 'pdf' && doc.pdf_storage_path) {
     const pdfUrl = await getPublishedPdfUrl(doc.pdf_storage_path)
     if (!pdfUrl) return html404()
-    const pdfViewerHtml = buildPdfViewerPage(doc.title || 'PDF Document', pdfUrl, slug, url)
+    const pdfViewerHtml = buildPdfViewerPage(
+      doc.title || 'PDF Document',
+      pdfUrl,
+      slug,
+      url,
+      { indexable },
+    )
     return new Response(pdfViewerHtml, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
-        'X-Robots-Tag': 'index, follow',
+        'X-Robots-Tag': indexable
+          ? 'index, follow, max-image-preview:large'
+          : 'noindex, nofollow, noarchive',
       },
     })
   }
@@ -124,17 +138,25 @@ async function serveStandaloneDoc(
   if (!html) return html404()
 
   const pagePath = `/site/${encodeURIComponent(slug)}`
-  const isPrint = url.searchParams.get('print') === '1'
   const skipTracker = isPrint || url.searchParams.get('notrack') === '1'
-  const withOg = injectOpenGraphTags(html, pagePath, slug, doc.title || 'Untitled Document', url)
+  const withOg = injectOpenGraphTags(
+    html,
+    pagePath,
+    slug,
+    doc.title || 'Untitled Document',
+    url,
+    { indexable },
+  )
   const withTracker = skipTracker ? withOg : injectViewTracker(withOg, pagePath)
-  const responseHtml = isPrint ? withPrintHelpers(html) : withTracker
+  const responseHtml = isPrint ? withPrintHelpers(withOg) : withTracker
 
   return new Response(responseHtml, {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'public, max-age=60, stale-while-revalidate=86400',
-      'X-Robots-Tag': 'index, follow',
+      'X-Robots-Tag': indexable
+        ? 'index, follow, max-image-preview:large'
+        : 'noindex, nofollow, noarchive',
     },
   })
 }
@@ -237,6 +259,7 @@ async function serveSitePage(
     site.slug,
     page.title ? `${page.title} — ${site.name}` : site.name,
     url,
+    { indexable: !isPrivate && !isPrint },
   )
 
   if (!isPrint) {

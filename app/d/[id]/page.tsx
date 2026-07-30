@@ -44,7 +44,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   // generic fallback so we don't leak the title. But if a ?token= is
   // present (the user shared the link), show proper OG tags.
   if (!doc) {
-    return { title: 'Document — HTML Docs' }
+    return {
+      title: 'Document — HTML Docs',
+      robots: { index: false, follow: false, noarchive: true },
+    }
   }
 
   const isAccessible =
@@ -52,7 +55,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     (token && doc.share_token && token === doc.share_token)
 
   if (!isAccessible) {
-    return { title: 'Document — HTML Docs' }
+    return {
+      title: 'Document — HTML Docs',
+      robots: { index: false, follow: false, noarchive: true },
+    }
   }
 
   const title = doc.title || 'Untitled Document'
@@ -67,6 +73,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   return {
     title: `${title} — HTML Docs`,
     description: `View and collaborate on "${title}" in HTML Docs.`,
+    robots: { index: false, follow: false, noarchive: true },
     openGraph: {
       title: `${title} — HTML Docs`,
       description: `View and collaborate on "${title}" in HTML Docs.`,
