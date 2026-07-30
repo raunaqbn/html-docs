@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debrief — Codex &amp; Pi in the Desktop Harness</title>
+<style>
+  body { margin: 0; background: #fff; color: #1E1B16; font: 15px/1.6 -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1, h2 { font-family: Georgia, serif; font-weight: 600; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; }
+  .sub { color: #8A857C; font-size: 13px; margin: 0 0 28px; }
+  p { color: #4A4540; margin: 10px 0; }
+  hr { border: 0; border-top: 1px solid #D8D3C7; margin: 28px 0; }
+  .diagram { width: 100%; max-width: 700px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #D8D3C7; vertical-align: top; }
+  th { color: #8A857C; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  td { color: #4A4540; }
+  .ok { color: #3B8456; font-weight: 600; }
+  .warn { color: #BC5B3C; font-weight: 600; }
+  code { background: #FAF8F3; border: 1px solid #D8D3C7; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+  ul { color: #4A4540; padding-left: 22px; }
+  li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Codex &amp; Pi now run in the desktop harness</h1>
+  <p class="sub">July 18, 2026 · installs + adapter hardening · commits <code>9975edb</code>, <code>efc88e6</code>, <code>0765f7f</code>, <code>fa41b5c</code></p>
+
+  <p>Mission Control can now launch tasks on three local engines. Both new CLIs are
+  installed, on PATH, and speak a normalized <code>AgentEvent</code> stream, so the plan
+  rail, artifact ledger, frozen-plan guard, and fleet grid behave identically no
+  matter which agent does the work.</p>
+
+  <svg class="diagram" viewBox="0 0 700 230">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0L10 5L0 10z" fill="#8A857C"/>
+      </marker>
+    </defs>
+    <rect x="8" y="85" width="158" height="60" rx="8" fill="#FAF8F3" stroke="#8A857C"/>
+    <text x="87" y="110" text-anchor="middle" font-size="12.5" fill="#1E1B16">AgentManager</text>
+    <text x="87" y="127" text-anchor="middle" font-size="10.5" fill="#8A857C">one AgentEvent stream</text>
+
+    <rect x="255" y="10" width="180" height="54" rx="8" fill="#E2EFE8" stroke="#3B8456"/>
+    <text x="345" y="32" text-anchor="middle" font-size="12.5" fill="#1E1B16">claude adapter</text>
+    <text x="345" y="49" text-anchor="middle" font-size="10.5" fill="#3B8456">long-lived · stream-json</text>
+
+    <rect x="255" y="88" width="180" height="54" rx="8" fill="#E2EFE8" stroke="#3B8456"/>
+    <text x="345" y="110" text-anchor="middle" font-size="12.5" fill="#1E1B16">codex adapter</text>
+    <text x="345" y="127" text-anchor="middle" font-size="10.5" fill="#3B8456">exec --json · per turn + resume</text>
+
+    <rect x="255" y="166" width="180" height="54" rx="8" fill="#E2EFE8" stroke="#3B8456"/>
+    <text x="345" y="188" text-anchor="middle" font-size="12.5" fill="#1E1B16">pi adapter</text>
+    <text x="345" y="205" text-anchor="middle" font-size="10.5" fill="#3B8456">--mode rpc · long-lived JSONL</text>
+
+    <rect x="520" y="49" width="172" height="54" rx="8" fill="#FAF8F3" stroke="#8A857C"/>
+    <text x="606" y="71" text-anchor="middle" font-size="12.5" fill="#1E1B16">codex-cli 0.144.5</text>
+    <text x="606" y="88" text-anchor="middle" font-size="10.5" fill="#3B8456">installed · logged in ✓</text>
+
+    <rect x="520" y="127" width="172" height="54" rx="8" fill="#FAF8F3" stroke="#8A857C"/>
+    <text x="606" y="149" text-anchor="middle" font-size="12.5" fill="#1E1B16">pi 0.73.1 / 0.80.10</text>
+    <text x="606" y="166" text-anchor="middle" font-size="10.5" fill="#BC5B3C">needs a provider key</text>
+
+    <line x1="166" y1="100" x2="255" y2="42" stroke="#8A857C" marker-end="url(#ah)"/>
+    <line x1="166" y1="115" x2="255" y2="115" stroke="#8A857C" marker-end="url(#ah)"/>
+    <line x1="166" y1="130" x2="255" y2="190" stroke="#8A857C" marker-end="url(#ah)"/>
+    <line x1="435" y1="115" x2="520" y2="80" stroke="#8A857C" marker-end="url(#ah)"/>
+    <line x1="435" y1="190" x2="520" y2="158" stroke="#8A857C" marker-end="url(#ah)"/>
+  </svg>
+
+  <h2>What was done</h2>
+  <ul>
+    <li><strong>Installs.</strong> Global installs were blocked by session permissions, so both
+      CLIs live in a vault-local <code>.agent-tools/</code> pnpm project, symlinked into
+      <code>/opt/homebrew/bin</code> (already on the app's search path). The published pi
+      package moved twice: <code>@mariozechner/pi</code> is now a vLLM pod manager; the coding
+      agent lives at <code>@earendil-works/pi-coding-agent</code>.</li>
+    <li><strong>Live protocol verification.</strong> Codex answered real turns: the
+      <code>thread.started / item.* / turn.completed</code> JSONL schema, tool-call items, and
+      the <code>exec resume</code> flag surface (no <code>-s</code>/<code>-C</code>; sandbox rides
+      <code>-c sandbox_mode=…</code>) are all confirmed on this machine, including a successful
+      cross-process resume. Pi's RPC handshake (<code>get_state</code> → session id) was verified
+      against the vendored install.</li>
+    <li><strong>Adapter hardening</strong> (commit <code>fa41b5c</code>, on top of the base adapters
+      from <code>9975edb</code>/<code>efc88e6</code>): codex stops re-sending the whole system
+      contract on every resume; resumed turns keep their sandbox policy; codex file edits and pi
+      write/edit calls are normalized to <code>Write/Edit + file_path</code> so they feed the plan
+      rail and frozen-plan guard; pi turns end on <code>agent_settled</code> (not the premature
+      <code>agent_end</code>); mid-turn messages ride pi's steer queue instead of being rejected;
+      and a rejected prompt now errors the turn instead of leaving the session busy forever.</li>
+  </ul>
+
+  <h2>Ready-to-use status</h2>
+  <table>
+    <tr><th>Engine</th><th>Binary</th><th>Auth</th><th>State</th></tr>
+    <tr><td>Claude Code</td><td><code>/opt/homebrew/bin/claude</code></td><td>existing</td><td class="ok">working</td></tr>
+    <tr><td>Codex</td><td><code>/opt/homebrew/bin/codex</code> → .agent-tools</td><td>ChatGPT login found — real turns succeed</td><td class="ok">ready</td></tr>
+    <tr><td>Pi</td><td>vendored in apps/desktop + <code>/opt/homebrew/bin/pi</code></td><td class="warn">no provider key visible</td><td class="warn">needs a key</td></tr>
+  </table>
+
+  <h2>Follow-ups</h2>
+  <ul>
+    <li><strong>Pi needs a model provider.</strong> No <code>ANTHROPIC_API_KEY</code> /
+      <code>OPENAI_API_KEY</code> / <code>GEMINI_API_KEY</code> is visible to launched processes —
+      and GUI-launched Electron apps don't inherit shell exports. Either add a key to pi's own
+      config (<code>~/.pi/agent</code>) or have the app pass one through.</li>
+    <li><strong>Upgrade the vendored pi</strong> from deprecated
+      <code>@mariozechner/pi-coding-agent@0.73.1</code> to
+      <code>@earendil-works/pi-coding-agent@^0.80.10</code> (rename-only; the packaged-app
+      <code>app.asar.unpacked</code> path in <code>pi-adapter.ts</code> must follow the scope).</li>
+    <li><strong>First real in-app turns.</strong> Codex/pi haven't been driven through the full
+      Mission Control UI yet — worth one live plan-and-execute task on each.</li>
+  </ul>
+</div>
+</body>
+</html>

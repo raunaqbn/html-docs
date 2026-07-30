@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fix traffic-light buttons overlapping UI</title>
+<style>
+  :root{
+    --ink:#1E1B16; --ink2:#4A4540; --ink3:#8A857C;
+    --clay:#BC5B3C; --green:#3B8456; --rule:#D8D3C7;
+    --paper:#fff; --tint:#FAF8F3; --clayfill:#F4E8E3; --greenfill:#E2EFE8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:56px 28px 96px}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--clay);font-weight:700;margin:0 0 14px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:40px;line-height:1.1;letter-spacing:-.01em;margin:0 0 18px}
+  h2{font-family:Georgia,serif;font-size:23px;font-weight:700;margin:52px 0 14px;letter-spacing:-.01em}
+  h3{font-size:15px;font-weight:700;margin:26px 0 6px;color:var(--ink)}
+  p{margin:0 0 14px;color:var(--ink2)}
+  .goal{font-size:19px;line-height:1.5;color:var(--ink);border-left:3px solid var(--clay);padding:2px 0 2px 18px;margin:0 0 8px;font-family:Georgia,serif}
+  hr{border:none;border-top:1px solid var(--rule);margin:40px 0}
+  .lede{font-size:17px;color:var(--ink2)}
+  code{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:.86em;background:var(--tint);border:1px solid var(--rule);border-radius:4px;padding:1px 5px}
+  ul{margin:0 0 14px;padding-left:20px;color:var(--ink2)}
+  li{margin:0 0 6px}
+  .files{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--ink3);margin-top:8px}
+  .files b{color:var(--ink2);font-weight:600}
+  .phase{border:1px solid var(--rule);border-radius:8px;padding:20px 22px;margin:16px 0;background:var(--paper)}
+  .phase .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--clay);color:#fff;font-weight:700;font-size:13px;margin-right:10px;vertical-align:2px}
+  .phase h3{display:inline;margin:0;font-family:Georgia,serif;font-size:18px}
+  .phase p{margin:12px 0 0}
+  .status{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:20px;margin-left:8px;vertical-align:2px;background:var(--tint);color:var(--ink3);border:1px solid var(--rule)}
+  figure{margin:26px 0}
+  figcaption{font-size:12.5px;color:var(--ink3);margin-top:8px;text-align:center}
+  svg{width:100%;height:auto;display:block}
+  .verify{background:var(--tint);border:1px solid var(--rule);border-radius:8px;padding:18px 22px;margin:18px 0}
+  .verify ul{margin:0;color:var(--ink2)}
+  .btns{margin:30px 0 0;display:flex;flex-wrap:wrap;gap:0}
+  button{font:inherit}
+  .b-approve{background:var(--clay);color:#fff;border:none;border-radius:6px;padding:11px 20px;font-weight:700;cursor:pointer;margin:4px 8px 4px 0;font-size:15px}
+  .b-refine{background:#fff;color:var(--ink2);border:1px solid var(--rule);border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
+  .note{font-size:13px;color:var(--ink3);margin-top:10px}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+  .tbl th,.tbl td{border:1px solid var(--rule);padding:7px 11px;text-align:left;vertical-align:top}
+  .tbl th{background:var(--tint);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink3)}
+  .tbl td code{font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Implementation Plan · Desktop</p>
+  <h1>Fix traffic-light buttons overlapping UI</h1>
+  <p class="goal">The macOS window's close / minimize / expand buttons leak over the app's content — reserve the top-left so nothing sits under them.</p>
+
+  <div class="btns">
+    <button class="b-approve" data-hd-action="approve">Approve &amp; run this plan</button>
+  </div>
+
+  <hr>
+
+  <h2>Context</h2>
+  <p class="lede">The window uses <code>titleBarStyle: 'hiddenInset'</code> on macOS (<code>main/index.ts:21</code>). That hides the OS title bar but keeps the three traffic-light buttons, drawn <em>on top</em> of the renderer at the top-left — roughly an <b>x ≈ 14–74px, y ≈ 12–34px</b> zone.</p>
+  <p>The always-present icon rail is only <code>w-12</code> (48px) wide — <b>narrower than the ~74px light cluster</b>. So the lights overhang the rail by ~26px and spill into whatever pane sits to its right. Panes reserve <em>vertical</em> space (<code>pt-9</code>/<code>pt-10</code>/<code>h-12</code>) but not <em>horizontal</em>, so top-left controls end up under the buttons.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 210" role="img" aria-label="Traffic lights overhanging the 48px rail into the adjacent pane, before and after the fix">
+      <defs>
+        <marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8A857C"/></marker>
+      </defs>
+      <!-- BEFORE -->
+      <text x="14" y="20" font-size="11" font-weight="700" fill="#8A857C">BEFORE — lights overlap the pane</text>
+      <rect x="14" y="30" width="40" height="120" rx="4" fill="#FAF8F3" stroke="#8A857C"/>
+      <text x="34" y="95" font-size="9" fill="#8A857C" transform="rotate(-90 34 95)">rail 48px</text>
+      <rect x="54" y="30" width="300" height="120" rx="4" fill="#FAF8F3" stroke="#8A857C"/>
+      <text x="204" y="115" text-anchor="middle" font-size="11" fill="#4A4540">pane (Back / Cloud / vault-name)</text>
+      <!-- lights overhanging into pane -->
+      <circle cx="28" cy="46" r="5.5" fill="#F4E8E3" stroke="#BC5B3C"/>
+      <circle cx="44" cy="46" r="5.5" fill="#F4E8E3" stroke="#BC5B3C"/>
+      <circle cx="60" cy="46" r="5.5" fill="#F4E8E3" stroke="#BC5B3C"/>
+      <rect x="54" y="36" width="26" height="20" fill="#BC5B3C" opacity="0.14"/>
+      <text x="150" y="52" font-size="10" fill="#BC5B3C">← control sits under the 3rd light</text>
+      <!-- AFTER -->
+      <text x="392" y="20" font-size="11" font-weight="700" fill="#3B8456">AFTER — reserved safe inset</text>
+      <rect x="392" y="30" width="40" height="120" rx="4" fill="#E2EFE8" stroke="#3B8456"/>
+      <rect x="432" y="30" width="274" height="120" rx="4" fill="#E2EFE8" stroke="#3B8456"/>
+      <rect x="432" y="36" width="28" height="20" fill="#3B8456" opacity="0.12"/>
+      <text x="446" y="120" text-anchor="middle" font-size="8.5" fill="#3B8456" transform="rotate(-90 446 96)">safe gap</text>
+      <circle cx="406" cy="46" r="5.5" fill="#E2EFE8" stroke="#3B8456"/>
+      <circle cx="422" cy="46" r="5.5" fill="#E2EFE8" stroke="#3B8456"/>
+      <circle cx="438" cy="46" r="5.5" fill="#E2EFE8" stroke="#3B8456"/>
+      <text x="470" y="95" font-size="11" fill="#4A4540">Back / Cloud / title</text>
+      <text x="470" y="112" font-size="10" fill="#3B8456">starts after the lights ✓</text>
+    </svg>
+    <figcaption>The ~74px light cluster overhangs the 48px rail; reserving a horizontal safe inset in the adjacent pane's header clears every control.</figcaption>
+  </figure>
+
+  <h3>Where it leaks today</h3>
+  <table class="tbl">
+    <tr><th>View</th><th>Control under the lights</th><th>File</th></tr>
+    <tr><td>Session detail</td><td>Back arrow (topbar starts at rail edge)</td><td><code>session-detail.tsx:413</code></td></tr>
+    <tr><td>Cloud</td><td>Cloud icon in the header</td><td><code>cloud.tsx:69</code></td></tr>
+    <tr><td>Docs sidebar</td><td>“Local vault” / vault name</td><td><code>workspace.tsx:166</code></td></tr>
+    <tr><td>Mission Control</td><td>Mostly clear (centered, <code>pt-9</code>) — verify at min width</td><td><code>mission-control.tsx:129</code></td></tr>
+  </table>
+
+  <h2>Approach</h2>
+
+  <div class="phase">
+    <span class="num">1</span><h3>Pin the lights deterministically</h3><span class="status" style="background:var(--greenfill);color:var(--green);border-color:var(--green)">Done</span>
+    <p>Add <code>trafficLightPosition: { x, y }</code> to the <code>BrowserWindow</code> (darwin only) so the cluster sits at a known spot, vertically centred to align with the rail's first icon. This makes the safe zone predictable across macOS versions instead of relying on the OS default.</p>
+    <p class="files"><b>Edits:</b> <code>apps/desktop/src/main/index.ts</code></p>
+  </div>
+
+  <div class="phase">
+    <span class="num">2</span><h3>One shared “traffic-light safe” inset</h3><span class="status" style="background:var(--greenfill);color:var(--green);border-color:var(--green)">Done</span>
+    <p>Add CSS vars <code>--tl-safe-w</code> (~76px) and <code>--tl-safe-h</code> (~40px) in <code>styles.css</code> as the single source of truth. The rail's existing <code>pt-10</code> already reserves the height; reserve the <em>horizontal</em> overhang by inserting a small draggable spacer (<code>calc(var(--tl-safe-w) - 48px)</code> ≈ 28px) at the start of the panes that sit directly right of the rail — the session topbar, the Cloud header, and the docs-sidebar header — so their first control clears the lights. The spacer is <code>titlebar-drag</code>, keeping the strip draggable.</p>
+    <p class="files"><b>Edits:</b> <code>styles.css</code> · <code>session-detail.tsx</code> · <code>cloud.tsx</code> · <code>workspace.tsx</code> (+ a shared <code>TitlebarInset</code> helper)</p>
+  </div>
+
+  <div class="phase">
+    <span class="num">3</span><h3>Verify every view</h3><span class="status">Run to verify</span>
+    <p>Launch and walk each screen — Mission Control, session detail, Cloud, docs (with &amp; without an open doc), the editor, and the vault picker — at the 800px min width and wide, in light and dark. Confirm no control is under the lights and the top strip still drags the window.</p>
+    <p class="files"><b>Verify:</b> run desktop app · resize · drag test</p>
+  </div>
+
+  <h2>Verification</h2>
+  <div class="verify">
+    <ul>
+      <li>No button, icon, or title overlaps the traffic lights in any view, at min and wide widths.</li>
+      <li>The Back arrow, Cloud icon, and vault name are fully clickable.</li>
+      <li>The top strip still drags the window; buttons within it don't.</li>
+      <li>Non-macOS still uses the native title bar (no regression from the darwin-only change).</li>
+    </ul>
+  </div>
+
+  <div class="btns">
+    <button class="b-approve" data-hd-action="approve">Approve &amp; run this plan</button>
+    <button class="b-refine" data-hd-action="message" data-hd-text="Instead of per-pane spacers, widen the icon rail to ~76px so the traffic lights sit entirely within it and every adjacent pane is automatically clear">Refine: widen the rail instead</button>
+    <button class="b-refine" data-hd-action="message" data-hd-text="Add a single global full-width draggable titlebar band that all panes sit below, so the top-left is reserved in one place">Refine: one global titlebar band</button>
+    <button class="b-refine" data-hd-action="message" data-hd-text="Also add a Windows/Linux titleBarOverlay path so the layout reserves space consistently on those platforms too">Refine: cover Windows/Linux too</button>
+  </div>
+  <div class="verify" style="border-color:var(--green);background:var(--greenfill)">
+    <p style="margin:0 0 8px;color:var(--ink);font-weight:600">Implemented — ready to run</p>
+    <p style="margin:0;color:var(--ink2);font-size:14.5px">Shipped. macOS now uses <code>titleBarStyle: 'hidden'</code> with <code>trafficLightPosition {x:18,y:14}</code>, and the renderer reserves an <code>--tl-safe-w</code> (80px) zone via a mac-gated <code>.pl-tl</code> class on the session topbar, Cloud header, and docs-sidebar header. Mission Control already clears it (centred, <code>pt-9</code>/<code>px-8</code>). <b>Typecheck and production build both pass</b>; committed as <code>1eece8e</code> and pushed to <code>main</code>. A visual launch (<code>pnpm --dir apps/desktop dev</code>) is the last human eyeball — nudge <code>trafficLightPosition</code> if the buttons feel off against the rail icons.</p>
+  </div>
+  <p class="note">Files touched: <code>main/index.ts</code>, <code>styles.css</code>, <code>main.tsx</code>, <code>session-detail.tsx</code>, <code>cloud.tsx</code>, <code>workspace.tsx</code>.</p>
+
+</div>
+</body>
+</html>

@@ -8,12 +8,14 @@ allowBuilds:
   # esbuild's install script links the platform-native binary; tsx (test
   # runner in packages/editor) needs it.
   # electron's install script downloads the platform binary (apps/desktop).
+  '@google/genai': false
   core-js: false
   electron: true
   es5-ext: false
   esbuild: true
   ffmpeg-static: true
   koffi: true
+  protobufjs: false
   sharp: false
   # Required by ESLint's resolver after adding the project lint configuration.
   unrs-resolver: true

@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta name="htmldocs-id" content="375dec6c-0a27-4ef5-b99c-7f68c2a20678">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheatsheet</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #FAFAF7; --card: #FFFFFF;
+    --ink: #17201B; --soft: #4C5A52; --faint: #7F8C85;
+    --hair: rgba(23,32,27,.10); --hair-d: rgba(23,32,27,.22);
+    --acc: #2F6B4F; --acc-soft: #E2EEE7; --acc-deep: #1E4634;
+    --code-bg: #1B2420; --code-ink: #DCE7E0;
+    --serif: "Source Serif 4", "Iowan Old Style", Charter, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    line-height: 1.6; font-size: 16px; max-width: 880px; margin: 0 auto;
+    padding: 56px 32px 110px; -webkit-font-smoothing: antialiased;
+  }
+  .eyebrow {
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--acc); font-weight: 700; margin-bottom: 12px;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 400; font-size: 42px;
+    letter-spacing: -.01em; line-height: 1.1; margin-bottom: 10px;
+  }
+  .dek { color: var(--soft); max-width: 60ch; margin-bottom: 6px; }
+  .srcnote {
+    font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--hair);
+    margin-top: 18px; padding-top: 12px;
+  }
+  .srcnote a { color: var(--acc); }
+  h2 {
+    font-family: var(--serif); font-weight: 400; font-size: 24px;
+    margin: 46px 0 6px; letter-spacing: -.005em;
+  }
+  h2 .n { font-family: var(--mono); font-size: 13px; color: var(--acc); margin-right: 10px; }
+  .sub { color: var(--faint); font-size: 13.5px; margin-bottom: 16px; }
+  a { color: var(--acc); text-underline-offset: 3px; }
+  code {
+    font-family: var(--mono); font-size: .86em; background: var(--acc-soft);
+    color: var(--acc-deep); border-radius: 4px; padding: .14em .4em;
+  }
+
+  /* Quick-reference command cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 22px 0 8px; }
+  .cmd {
+    background: var(--card); border: 1px solid var(--hair); border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .cmd .k {
+    font-family: var(--mono); font-size: 14px; color: var(--acc-deep);
+    background: var(--acc-soft); display: inline-block; border-radius: 5px;
+    padding: 2px 8px; margin-bottom: 8px;
+  }
+  .cmd p { font-size: 12.5px; color: var(--soft); line-height: 1.5; }
+  .warn {
+    border-left: 3px solid #A8402F; background: #F7E9E5; border-radius: 0 8px 8px 0;
+    padding: 10px 14px; font-size: 13.5px; color: var(--soft); margin: 14px 0 0;
+  }
+  .warn code { background: #F0D9D2; color: #7A2E1F; }
+
+  /* Commands table */
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--card); border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; }
+  th {
+    text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--faint); font-weight: 700; padding: 10px 16px;
+    border-bottom: 1px solid var(--hair-d); background: var(--bg);
+  }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--hair); vertical-align: top; color: var(--soft); }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { white-space: nowrap; }
+  td code, .alias-grid code {
+    background: var(--code-bg); color: var(--code-ink); padding: 2px 8px; border-radius: 5px;
+  }
+
+  /* Directory alias grid */
+  .alias-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 8px; margin-top: 16px;
+  }
+  .alias {
+    display: flex; align-items: center; gap: 12px; background: var(--card);
+    border: 1px solid var(--hair); border-radius: 8px; padding: 9px 13px; font-size: 13.5px;
+  }
+  .alias .a { min-width: 52px; text-align: center; }
+  .alias .c { color: var(--soft); font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 640px) { body { padding: 36px 18px 80px; } h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+
+<p class="eyebrow" data-editable-region="region-26992209">Quick reference</p>
+<h1 data-editable-region="region-6b1156c3">Cheatsheet</h1>
+<p class="dek" data-editable-region="region-3a60acf5">The commands and directory aliases Oh My Zsh puts at your fingertips. Documentation for each plugin lives in that plugin's <a href="/site/omz-wiki/plugins">README</a>.</p>
+
+<h2 data-editable-region="region-1398a246"><span class="n">01</span>The four commands to know</h2>
+<p class="sub" data-editable-region="region-916df1ed">Oh My Zsh's command-line interface is <code>omz</code> — run <code>omz --help</code> for everything it can do.</p>
+<div class="cards">
+  <div class="cmd"><span class="k">omz update</span><p data-editable-region="region-c9923be3">Update Oh My Zsh to the latest version.</p></div>
+  <div class="cmd"><span class="k">omz reload</span><p data-editable-region="region-97b7584a">Apply changes made to <code>.zshrc</code> — this just runs <code>exec zsh</code>.</p></div>
+  <div class="cmd"><span class="k">omz --help</span><p data-editable-region="region-da673059">List every available CLI command.</p></div>
+  <div class="cmd"><span class="k">uninstall_oh_my_zsh</span><p data-editable-region="region-8a2c25c3">Remove Oh My Zsh entirely.</p></div>
+</div>
+<div class="warn" data-editable-region="region-560a4fdd"><b>Do not</b> run <code>source ~/.zshrc</code> to reload — use <code>omz reload</code>. <a href="/site/omz-wiki/faq">Why? See the FAQ.</a></div>
+
+<h2 data-editable-region="region-b06e3fec"><span class="n">02</span>Commands</h2>
+<table>
+  <tbody><tr><th style="width:130px" data-editable-region="region-ff6a0edc">Command</th><th data-editable-region="region-2666bdab">Description</th></tr>
+  <tr><td data-editable-region="region-35520e33"><code>alias</code></td><td data-editable-region="region-25e48d2f">List all aliases</td></tr>
+  <tr><td data-editable-region="region-a714818c"><code>mkcd</code></td><td data-editable-region="region-b3932f15">Create a new directory and change to it — creates intermediate directories as required.</td></tr>
+  <tr><td data-editable-region="region-0f4ff8bf"><code>take</code></td><td data-editable-region="region-aba18e07">Like <code>mkcd</code>, but also knows how to handle remote URLs. Given an argument that looks like a URL (ending in <code>.git</code> or <code>.tar.(gz|bz2|xz)</code>), it downloads the remote resource, extracts it if necessary into the current directory, then changes to the newly extracted / downloaded / cloned directory.</td></tr>
+  <tr><td data-editable-region="region-64b9d75d"><code>zsh_stats</code></td><td data-editable-region="region-a8a725b8">Get a list of the top 20 commands and how many times they have been run.</td></tr>
+</tbody></table>
+
+<h2 data-editable-region="region-a11db7d3"><span class="n">03</span>Directory navigation</h2>
+<p class="sub" data-editable-region="region-e82db7a0">Every alias, and the command it expands to.</p>
+<div class="alias-grid">
+  <div class="alias" data-editable-region="region-f30ca6b0"><code class="a">md</code><span class="c">mkdir -p</span></div>
+  <div class="alias" data-editable-region="region-a3568e48"><code class="a">rd</code><span class="c">rmdir</span></div>
+  <div class="alias" data-editable-region="region-6df1edb7"><code class="a">~</code><span class="c">cd&nbsp;&nbsp;(home directory)</span></div>
+  <div class="alias" data-editable-region="region-7c1f80e6"><code class="a">..</code><span class="c">cd ..</span></div>
+  <div class="alias" data-editable-region="region-7a542dd8"><code class="a">...</code><span class="c">cd ../..</span></div>
+  <div class="alias" data-editable-region="region-55f0f264"><code class="a">....</code><span class="c">cd ../../..</span></div>
+  <div class="alias" data-editable-region="region-3c385345"><code class="a">.....</code><span class="c">cd ../../../..</span></div>
+  <div class="alias" data-editable-region="region-b4758ba5"><code class="a">/</code><span class="c">cd /</span></div>
+  <div class="alias" data-editable-region="region-f3f878a2"><code class="a">d</code><span class="c">dirs -v (last visited dirs)</span></div>
+  <div class="alias" data-editable-region="region-39d88a8a"><code class="a">cd +n</code><span class="c">switch to directory number n</span></div>
+  <div class="alias" data-editable-region="region-b7bea63b"><code class="a">-</code><span class="c">cd to last visited directory</span></div>
+  <div class="alias" data-editable-region="region-fa198e5e"><code class="a">1</code><span class="c">cd -1</span></div>
+  <div class="alias" data-editable-region="region-e8e8d550"><code class="a">2</code><span class="c">cd -2</span></div>
+  <div class="alias" data-editable-region="region-fd221169"><code class="a">3</code><span class="c">cd -3</span></div>
+  <div class="alias" data-editable-region="region-30e43b38"><code class="a">4</code><span class="c">cd -4</span></div>
+  <div class="alias" data-editable-region="region-cd168ae1"><code class="a">5</code><span class="c">cd -5</span></div>
+  <div class="alias" data-editable-region="region-ead5bc7a"><code class="a">6</code><span class="c">cd -6</span></div>
+  <div class="alias" data-editable-region="region-9f413c81"><code class="a">7</code><span class="c">cd -7</span></div>
+  <div class="alias" data-editable-region="region-c546c12f"><code class="a">8</code><span class="c">cd -8</span></div>
+  <div class="alias" data-editable-region="region-1a794798"><code class="a">9</code><span class="c">cd -9</span></div>
+</div>
+
+<p class="srcnote" data-editable-region="region-040e9c34">This wiki is automatically published from <a href="https://github.com/ohmyzsh/wiki">ohmyzsh/wiki</a> — to edit this page, make your changes there and submit a Pull Request. This section shows the main Oh My Zsh tricks; per-plugin documentation lives in each <a href="/site/omz-wiki/plugins">plugin's README</a>.</p>
+
+
+
+</body></html>

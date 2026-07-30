@@ -1,0 +1,188 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="htmldocs-id" content="92801392-33ed-4334-9df7-31a0211432e9">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retheme desktop app: black &amp; citron</title>
+<style>
+  :root{
+    --ink:#1E1B16; --ink2:#4A4540; --ink3:#8A857C;
+    --clay:#BC5B3C; --green:#3B8456; --rule:#D8D3C7;
+    --paper:#fff; --tint:#FAF8F3; --clayfill:#F4E8E3; --greenfill:#E2EFE8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:56px 28px 96px}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--clay);font-weight:700;margin:0 0 14px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:40px;line-height:1.1;letter-spacing:-.01em;margin:0 0 18px}
+  h2{font-family:Georgia,serif;font-size:23px;font-weight:700;margin:52px 0 14px;letter-spacing:-.01em}
+  h3{font-size:15px;font-weight:700;margin:26px 0 6px;color:var(--ink)}
+  p{margin:0 0 14px;color:var(--ink2)}
+  .goal{font-size:19px;line-height:1.5;color:var(--ink);border-left:3px solid var(--clay);padding:2px 0 2px 18px;margin:0 0 8px;font-family:Georgia,serif}
+  hr{border:none;border-top:1px solid var(--rule);margin:40px 0}
+  .lede{font-size:17px;color:var(--ink2)}
+  a{color:var(--clay)}
+  code{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:.86em;background:var(--tint);border:1px solid var(--rule);border-radius:4px;padding:1px 5px}
+  ul{margin:0 0 14px;padding-left:20px;color:var(--ink2)}
+  li{margin:0 0 6px}
+  .files{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--ink3);margin-top:8px}
+  .files b{color:var(--ink2);font-weight:600}
+
+  .phase{border:1px solid var(--rule);border-radius:8px;padding:20px 22px;margin:16px 0;background:var(--paper)}
+  .phase .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--clay);color:#fff;font-weight:700;font-size:13px;margin-right:10px;vertical-align:2px}
+  .phase h3{display:inline;margin:0;font-family:Georgia,serif;font-size:18px}
+  .phase p{margin:12px 0 0}
+  .status{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 9px;border-radius:20px;margin-left:8px;vertical-align:2px}
+  .st-todo{background:var(--tint);color:var(--ink3);border:1px solid var(--rule)}
+  .st-done{background:var(--greenfill);color:var(--green);border:1px solid var(--green)}
+
+  figure{margin:26px 0}
+  figcaption{font-size:12.5px;color:var(--ink3);margin-top:8px;text-align:center}
+  svg{width:100%;height:auto;display:block}
+
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+  .sw{border:1px solid var(--rule);border-radius:6px;overflow:hidden;width:132px;font-size:12px}
+  .sw .chip{height:44px}
+  .sw .lbl{padding:6px 8px;color:var(--ink2)}
+  .sw .lbl b{display:block;font-family:"SF Mono",monospace;font-size:11px;color:var(--ink)}
+
+  .verify{background:var(--tint);border:1px solid var(--rule);border-radius:8px;padding:18px 22px;margin:18px 0}
+  .verify ul{margin:0;color:var(--ink2)}
+
+  .btns{margin:30px 0 0;display:flex;flex-wrap:wrap;gap:0}
+  button{font:inherit}
+  .b-approve{background:var(--clay);color:#fff;border:none;border-radius:6px;padding:11px 20px;font-weight:700;cursor:pointer;margin:4px 8px 4px 0;font-size:15px}
+  .b-refine{background:#fff;color:var(--ink2);border:1px solid var(--rule);border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
+  .note{font-size:13px;color:var(--ink3);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow" data-editable-region="region-51e59bd3">Implementation Plan · Desktop</p>
+  <h1 data-editable-region="region-ad8baa6b">Retheme desktop app: black &amp; citron</h1>
+  <p class="goal" data-editable-region="region-b8d96986">Update the <code>desktop/</code> Electron app to use the same theme as the web app — black and citron — with a light/dark toggle rather than a single fixed dark theme.</p>
+
+  <div class="btns" data-editable-region="region-f2faa1b0"><button class="b-approve" data-hd-action="approve">Approve &amp; run this plan</button></div>
+
+  <hr>
+
+  <h2 data-editable-region="region-372ae282">Context</h2>
+  <p class="lede" data-editable-region="region-1fb518b4">The web app runs a design system it calls <b>“Paper, Ink &amp; Citron”</b>, defined as CSS variables in <code>app/globals.css</code>. Its dark theme is exactly <em>black &amp; citron</em>: near-black surfaces (<code>#151513</code>) with a citron accent (<code>#ffd84d</code> / <code>#f0dc55</code>). The desktop Electron app (<code>apps/desktop</code>) already speaks the same token vocabulary — but its accent is <b>clay/terracotta</b> (<code>#BC5B3C</code>, <code>#c96442</code>) on a warm-paper base. So the two products share a skeleton but wear different skins.</p>
+  <p data-editable-region="region-79366758">The fix is therefore a <b>token swap, not a rebuild</b>: retarget the desktop's palette variables to the web app's values and replace clay with citron. Two catches surfaced while exploring: (1) the desktop root at <code>styles.css:7</code> defines clean variables, but ~40 <b>inline hex colors</b> are scattered across the renderer's <code>.tsx</code> files (clay appears raw as <code>#BC5B3C</code> 11×, plus <code>#F5C4B2</code>, <code>#9A4025</code>, <code>#f4e8e3</code>); (2) the desktop is currently a single light theme, while “black &amp; citron” maps to the web's <code>.dark</code> block — so this is a base-color shift, not just an accent change.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 300" role="img" aria-label="Theme tokens flow into desktop, toggle selects light or dark">
+      <defs>
+        <marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+          <path d="M0 0L10 5L0 10z" fill="#8A857C"></path>
+        </marker>
+      </defs>
+      <!-- source -->
+      <rect x="12" y="118" width="150" height="64" rx="7" fill="#FAF8F3" stroke="#8A857C"></rect>
+      <text x="87" y="145" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E1B16">globals.css</text>
+      <text x="87" y="164" text-anchor="middle" font-size="10.5" fill="#4A4540">web :root + .dark</text>
+      <!-- desktop tokens (under discussion) -->
+      <rect x="222" y="118" width="164" height="64" rx="7" fill="#F4E8E3" stroke="#BC5B3C"></rect>
+      <text x="304" y="141" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E1B16">desktop styles.css</text>
+      <text x="304" y="159" text-anchor="middle" font-size="10.5" fill="#4A4540">:root + .dark tokens</text>
+      <text x="304" y="174" text-anchor="middle" font-size="10.5" fill="#4A4540">+ inline hex removed</text>
+      <!-- toggle -->
+      <rect x="446" y="118" width="120" height="64" rx="7" fill="#F4E8E3" stroke="#BC5B3C"></rect>
+      <text x="506" y="145" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E1B16">data-theme</text>
+      <text x="506" y="164" text-anchor="middle" font-size="10.5" fill="#4A4540">toggle + persist</text>
+      <!-- light -->
+      <rect x="606" y="34" width="102" height="58" rx="7" fill="#FAF8F3" stroke="#8A857C"></rect>
+      <text x="657" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#1E1B16">Light</text>
+      <text x="657" y="77" text-anchor="middle" font-size="10" fill="#4A4540">paper + citron</text>
+      <!-- dark -->
+      <rect x="606" y="208" width="102" height="58" rx="7" fill="#1E1B16" stroke="#3B8456"></rect>
+      <text x="657" y="233" text-anchor="middle" font-size="12" font-weight="700" fill="#e8e8e2">Dark</text>
+      <text x="657" y="251" text-anchor="middle" font-size="10" fill="#ffd84d">black + citron</text>
+
+      <line x1="162" y1="150" x2="218" y2="150" stroke="#8A857C" stroke-width="1.5" marker-end="url(#ah)"></line>
+      <text x="190" y="142" text-anchor="middle" font-size="9.5" fill="#8A857C">copy</text>
+      <line x1="386" y1="150" x2="442" y2="150" stroke="#8A857C" stroke-width="1.5" marker-end="url(#ah)"></line>
+      <line x1="566" y1="140" x2="602" y2="78" stroke="#8A857C" stroke-width="1.5" marker-end="url(#ah)"></line>
+      <line x1="566" y1="162" x2="602" y2="228" stroke="#8A857C" stroke-width="1.5" marker-end="url(#ah)"></line>
+      <text x="592" y="104" text-anchor="middle" font-size="9.5" fill="#8A857C">selects</text>
+    </svg>
+    <figcaption data-editable-region="region-3a9e64fc">Copy the web tokens into the desktop stylesheet, then a <code>data-theme</code> toggle selects light (paper) or dark (black &amp; citron) at runtime.</figcaption>
+  </figure>
+
+  <h2 data-editable-region="region-924cbdbe">Target palette — from <code>app/globals.css</code></h2>
+  <p data-editable-region="region-7119769b">Both modes ship. Citron is the shared accent across light and dark; only the base surface flips.</p>
+  <h3 style="color:#8A857C" data-editable-region="region-7b1fc3c5">Dark — “black &amp; citron” (<code>.dark</code>)</h3>
+  <div class="swatches">
+    <div class="sw"><div class="chip" style="background:#151513"></div><div class="lbl" data-editable-region="region-dc4c8525">Ink / surface<b>#151513</b></div></div>
+    <div class="sw"><div class="chip" style="background:#201f1c"></div><div class="lbl" data-editable-region="region-82d6998d">Card<b>#201f1c</b></div></div>
+    <div class="sw"><div class="chip" style="background:#e8e8e2"></div><div class="lbl" data-editable-region="region-fa4830a8">Text-on-dark<b>#e8e8e2</b></div></div>
+    <div class="sw"><div class="chip" style="background:#ffd84d"></div><div class="lbl" data-editable-region="region-2355d8e0">Citron signal<b>#ffd84d</b></div></div>
+    <div class="sw"><div class="chip" style="background:#3a371f"></div><div class="lbl" data-editable-region="region-08b1a47c">Citron wash<b>#3a371f</b></div></div>
+  </div>
+  <h3 style="color:#8A857C" data-editable-region="region-3a71f0d7">Light — Paper · Ink · Citron (<code>:root</code>)</h3>
+  <div class="swatches">
+    <div class="sw"><div class="chip" style="background:#fafaf7"></div><div class="lbl" data-editable-region="region-f67a18a7">Paper<b>#fafaf7</b></div></div>
+    <div class="sw"><div class="chip" style="background:#151513"></div><div class="lbl" data-editable-region="region-e887e33b">Ink text<b>#151513</b></div></div>
+    <div class="sw"><div class="chip" style="background:#f0dc55"></div><div class="lbl" data-editable-region="region-4300c8d6">Citron mark<b>#f0dc55</b></div></div>
+    <div class="sw"><div class="chip" style="background:#f2edc0"></div><div class="lbl" data-editable-region="region-13e2c843">Citron wash<b>#f2edc0</b></div></div>
+  </div>
+  <p class="note" data-editable-region="region-515c5600">Exact values lifted from the web app. The clay accent (<code>#BC5B3C</code>) and warm-paper base (<code>#faf9f5</code>) are what get retired.</p>
+
+  <h2 data-editable-region="region-8a15be0a">Phased approach</h2>
+
+  <div class="phase">
+    <span class="num">1</span><h3 data-editable-region="region-97169ac0">Port both token sets into <code>styles.css</code></h3><span class="status st-done">Done</span>
+    <p data-editable-region="region-afcac26d">Rewrite the <code>:root</code> block in the desktop stylesheet to the web app's light values, and add a <code>.dark</code> (or <code>[data-theme="dark"]</code>) block with the black &amp; citron values — copied verbatim from <code>app/globals.css</code>. Add the missing tokens the web app has and desktop lacks (<code>--citron-wash</code>, <code>--citron-mark</code>, <code>--citron-signal</code>, <code>--ring</code>) and repoint the clay/paper aliases (<code>--clay</code>, <code>--accent</code>) so existing <code>var()</code> consumers pick up citron automatically.</p>
+    <p class="files" data-editable-region="region-fcdaa289"><b>Reads:</b> <code>app/globals.css</code> · <b>Edits:</b> <code>apps/desktop/src/renderer/src/styles.css</code></p>
+  </div>
+
+  <div class="phase">
+    <span class="num">2</span><h3 data-editable-region="region-f1d298c7">Add a light/dark toggle</h3><span class="status st-done">Done</span>
+    <p data-editable-region="region-63738f9a">Introduce a small theme controller in the renderer: a <code>data-theme</code> attribute on the document root, a toggle control in the app chrome, and persistence (localStorage, defaulting to system <code>prefers-color-scheme</code>). This is the new phase you asked for — the desktop ships <em>both</em> themes with a user switch, not a single fixed dark theme.</p>
+    <p class="files" data-editable-region="region-ea5cfb78"><b>Edits:</b> <code>renderer/src/App.tsx</code> · a new <code>theme</code> hook/store · toggle in <code>screens/workspace.tsx</code> chrome</p>
+  </div>
+
+  <div class="phase">
+    <span class="num">3</span><h3 data-editable-region="region-ea47b51a">Delete the inline hex colors</h3><span class="status st-done">Done</span>
+    <p data-editable-region="region-7819d06b">Replace the ~40 raw hex literals in the <code>.tsx</code> files with <code>var(--token)</code> references so both themes flow everywhere. The clay literals (<code>#BC5B3C</code> ×11, <code>#F5C4B2</code>, <code>#9A4025</code>, <code>#f4e8e3</code>) become citron tokens; neutral hexes map to <code>--ink*</code>/<code>--surface</code>/<code>--hairline</code>. Without this, hardcoded colors would ignore the toggle.</p>
+    <p class="files" data-editable-region="region-cba43361"><b>Edits:</b> <code>chat/*</code>, <code>screens/*</code>, <code>session/*</code>, <code>editor/*</code> — 15 renderer files</p>
+  </div>
+
+  <div class="phase">
+    <span class="num">4</span><h3 data-editable-region="region-43637a06">Retheme accent-state details</h3><span class="status st-done">Done</span>
+    <p data-editable-region="region-b8255149">Fix places where citron-on-dark needs care: buttons and active/selected states (citron is a light hue — text on citron must be ink, not white), focus rings (<code>--ring: #ffd84d</code>), and the diff/status meters. Confirm the stage-panel and plan-rail accents read as citron.</p>
+    <p class="files" data-editable-region="region-c11582a2"><b>Edits:</b> <code>session/stage-panel.tsx</code>, <code>session/plan-rail.tsx</code>, <code>session/diff-meter.tsx</code>, buttons in <code>styles.css</code></p>
+  </div>
+
+  <div class="phase">
+    <span class="num">5</span><h3 data-editable-region="region-b9a62b82">Verify parity &amp; contrast in both modes</h3><span class="status st-todo">Run to verify</span>
+    <p data-editable-region="region-301f1796">Launch the Electron app, toggle light↔dark, and compare side-by-side with the web app. Check that no clay/legacy hex remains and that citron-accented text stays legible on both paper and black surfaces.</p>
+    <p class="files" data-editable-region="region-c9466762"><b>Verify:</b> run desktop app · <code>grep</code> for stray hex · visual diff both themes</p>
+  </div>
+
+  <h2 data-editable-region="region-f20ad3d5">Verification</h2>
+  <div class="verify">
+    <ul>
+      <li data-editable-region="region-b613901d">Desktop app launches; the toggle flips light↔dark and the choice persists across restart.</li>
+      <li data-editable-region="region-33d67aba"><code>grep -rE "#BC5B3C|#c96442|#F5C4B2|#9A4025"</code> over the renderer returns nothing — no clay left.</li>
+      <li data-editable-region="region-694473a4">Dark mode matches the web app's <code>.dark</code>: black surfaces, citron accents. Light mode matches paper + citron.</li>
+      <li data-editable-region="region-931e09ff">Text on citron reads as ink (not white); focus rings use <code>#ffd84d</code>; nothing is invisible in either mode.</li>
+    </ul>
+  </div>
+
+  <div class="btns" data-editable-region="region-640bb51a"><button class="b-approve" data-hd-action="approve">Approve &amp; run this plan</button>
+    <button class="b-refine" data-hd-action="message" data-hd-text="Extract the shared theme tokens into a common package imported by both web and desktop instead of copying globals.css values into styles.css">Refine: share tokens via a common package</button>
+    <button class="b-refine" data-hd-action="message" data-hd-text="Drop the light theme — ship dark-only (black &amp; citron) and remove phase 2's toggle to keep the change smaller">Refine: dark-only, no toggle</button>
+    <button class="b-refine" data-hd-action="message" data-hd-text="Default the desktop toggle to follow the OS prefers-color-scheme with no manual override control in the UI">Refine: follow OS, no manual switch</button></div>
+  <div class="verify" data-editable-region="region-a41f495a" style="border-color:var(--green);background:var(--greenfill)">
+    <p style="margin:0 0 8px;color:var(--ink);font-weight:600">Implemented — ready to run</p>
+    <p style="margin:0;color:var(--ink2);font-size:14.5px">Phases 1–4 are complete across the renderer. The palette now lives as light <code>:root</code> + dark <code>.dark</code> token blocks in <code>styles.css</code>; a Sun/Moon toggle in the icon rail flips a root class and persists it (defaulting to your OS preference). Every accent surface is citron with ink text, the session topbar is a permanent-dark chrome bar, and all clay hex is gone. <b>Phase 5 needs you to launch it</b> — build/typecheck are permission-gated in this session, so run <code>pnpm --dir apps/desktop dev</code> and toggle light↔dark to confirm.</p>
+  </div>
+  <p class="note">Files touched: <code>styles.css</code>, <code>theme.ts</code> (new), <code>main.tsx</code>, and 11 renderer components.</p>
+
+</div>
+
+
+</body></html>
