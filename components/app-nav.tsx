@@ -23,6 +23,8 @@ const SIGN_IN_LINK =
 export type AppNavKey =
   | 'create'
   | 'convert'
+  | 'blog'
+  | 'customers'
   | 'slides'
   | 'artifacts'
   | 'developers'
@@ -37,6 +39,8 @@ export type AppNavKey =
 const LINKS: { key: AppNavKey; href: string; label: string }[] = [
   { key: 'create', href: '/create', label: 'Create' },
   { key: 'convert', href: '/convert', label: 'Convert' },
+  { key: 'blog', href: '/blog', label: 'Blog' },
+  { key: 'customers', href: '/customers', label: 'Stories' },
 ]
 
 export function AppNav({
