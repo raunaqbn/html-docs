@@ -2,6 +2,12 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getCachedUser } from '@/lib/supabase/current-user'
+import {
+  isAllowedWorkspaceShareEmail,
+  recordWorkspaceShareEvent,
+  requireDocumentShareManager,
+} from '@/lib/access/workspace-sharing'
 
 interface CollaboratorRow {
   id: string
@@ -14,25 +20,12 @@ interface CollaboratorRow {
  * Verify the caller owns the given document. Returns the authenticated
  * user or throws.
  */
-async function requireDocOwner(documentId: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+async function requireShareManager(documentId: string) {
+  const user = await getCachedUser()
   if (!user) throw new Error('Not authenticated')
-
   const admin = createAdminClient()
-  const { data: doc } = await admin
-    .from('documents')
-    .select('owner_id')
-    .eq('id', documentId)
-    .single()
-
-  if (!doc || doc.owner_id !== user.id) {
-    throw new Error('Not the document owner')
-  }
-
-  return user
+  const context = await requireDocumentShareManager(admin, documentId, user)
+  return { user, admin, context }
 }
 
 /**
@@ -41,9 +34,7 @@ async function requireDocOwner(documentId: string) {
 export async function getCollaborators(
   documentId: string,
 ): Promise<CollaboratorRow[]> {
-  await requireDocOwner(documentId)
-
-  const admin = createAdminClient()
+  const { admin } = await requireShareManager(documentId)
   const { data, error } = await admin
     .from('document_collaborators')
     .select('id, email, role, user_id')
@@ -69,7 +60,7 @@ export async function addCollaborator(
   | { ok: true; collaborator: CollaboratorRow }
   | { ok: false; error: string }
 > {
-  const user = await requireDocOwner(documentId)
+  const { user, admin, context } = await requireShareManager(documentId)
 
   const email = rawEmail.trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -79,7 +70,18 @@ export async function addCollaborator(
     return { ok: false, error: "That's you — owners already have full access." }
   }
 
-  const admin = createAdminClient()
+  if (!(await isAllowedWorkspaceShareEmail(admin, context, email))) {
+    const policy = context.workspace?.external_sharing_policy
+    return {
+      ok: false,
+      error:
+        policy === 'blocked'
+          ? 'External sharing is blocked by your workspace policy.'
+          : policy === 'admins_only'
+            ? 'A workspace administrator must approve external collaborators.'
+          : 'This workspace only allows sharing with verified company domains.',
+    }
+  }
 
   // Link to an existing account up front: every access check in the app
   // (versions, tabs, beautify, /d/[id]…) matches on user_id, so an
@@ -124,6 +126,10 @@ export async function addCollaborator(
     return { ok: false, error: 'Failed to add collaborator.' }
   }
 
+  await recordWorkspaceShareEvent(admin, context, user.id, 'document.person_added', {
+    email,
+    role,
+  })
   return { ok: true, collaborator: data as CollaboratorRow }
 }
 
@@ -206,9 +212,13 @@ export async function removeCollaborator(
   documentId: string,
   collaboratorId: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireDocOwner(documentId)
-
-  const admin = createAdminClient()
+  const { user, admin, context } = await requireShareManager(documentId)
+  const { data: collaborator } = await admin
+    .from('document_collaborators')
+    .select('email, role')
+    .eq('id', collaboratorId)
+    .eq('document_id', documentId)
+    .maybeSingle()
   const { error } = await admin
     .from('document_collaborators')
     .delete()
@@ -220,6 +230,10 @@ export async function removeCollaborator(
     return { ok: false, error: 'Failed to remove collaborator.' }
   }
 
+  await recordWorkspaceShareEvent(admin, context, user.id, 'document.person_removed', {
+    email: collaborator?.email ?? null,
+    previous_role: collaborator?.role ?? null,
+  })
   return { ok: true }
 }
 
@@ -231,9 +245,7 @@ export async function updateCollaboratorRole(
   collaboratorId: string,
   role: 'viewer' | 'commenter' | 'editor',
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireDocOwner(documentId)
-
-  const admin = createAdminClient()
+  const { user, admin, context } = await requireShareManager(documentId)
   const { error } = await admin
     .from('document_collaborators')
     .update({ role })
@@ -245,5 +257,9 @@ export async function updateCollaboratorRole(
     return { ok: false, error: 'Failed to update role.' }
   }
 
+  await recordWorkspaceShareEvent(admin, context, user.id, 'document.person_role_changed', {
+    collaborator_id: collaboratorId,
+    role,
+  })
   return { ok: true }
 }

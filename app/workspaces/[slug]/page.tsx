@@ -40,7 +40,7 @@ export default async function WorkspacePage({
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
-      <AppNav active="documents" />
+      <AppNav active="documents" activeWorkspaceSlug={ctx.workspace.slug} />
 
       <div className="flex flex-1 min-h-0">
         <WorkspaceSidebar

@@ -6,7 +6,7 @@ import { DocumentViewer } from '@/components/document-viewer'
 import { getDocumentCached } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
@@ -103,13 +103,41 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
   }
 
   const isAdminViewer = isAdmin(user)
-  const isOwner = !!user?.id && document.owner_id === user.id
+  let workspaceIdentityDenied = false
+  if (user && document.workspace_id && !isAdminViewer) {
+    const adminClient = createAdminClient()
+    const [workspaceAccess, membershipWithoutSso] = await Promise.all([
+      effectiveWorkspaceAccessForDoc(
+        adminClient,
+        { workspace_id: document.workspace_id },
+        {
+          userId: user.id,
+          email: user.email,
+          ssoProviderId: ssoProviderId(user),
+        },
+      ),
+      effectiveWorkspaceAccessForDoc(
+        adminClient,
+        { workspace_id: document.workspace_id },
+        {
+          userId: user.id,
+          email: user.email,
+          ssoProviderId: ssoProviderId(user),
+          allowServiceCredential: true,
+        },
+      ),
+    ])
+    workspaceIdentityDenied =
+      membershipWithoutSso.canView && !workspaceAccess.canView
+  }
+  const isOwner =
+    !workspaceIdentityDenied && !!user?.id && document.owner_id === user.id
 
   // Look up collaborator role if the user is logged in and not the owner.
   // This serves double duty: gating access to private docs AND determining
   // edit permissions for all docs (private, unlisted, public).
   let collaboratorRole: string | null = null
-  if (user && !isOwner && !isAdminViewer) {
+  if (user && !isOwner && !isAdminViewer && !workspaceIdentityDenied) {
     const adminClient = createAdminClient()
     // Check by user_id first
     let { data: collab } = await adminClient
@@ -155,7 +183,11 @@ export default async function SharedDocumentPage({ params, searchParams }: PageP
         const wa = await effectiveWorkspaceAccessForDoc(
           adminClient,
           { workspace_id: wsDoc.workspace_id },
-          { userId: user.id, email: user.email ?? null },
+          {
+            userId: user.id,
+            email: user.email ?? null,
+            ssoProviderId: ssoProviderId(user),
+          },
         )
         if (wa.canEdit) collaboratorRole = 'editor'
         else if (wa.canView) collaboratorRole = 'viewer'

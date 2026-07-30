@@ -27,6 +27,8 @@ export async function resolveDocumentRealtimeAccess(
     email?: string | null
     isSystemAdmin?: boolean
     shareCredential?: string | null
+    ssoProviderId?: string | null
+    allowServiceCredential?: boolean
   },
 ): Promise<DocumentRealtimeAccess> {
   const { data: document } = await admin
@@ -152,10 +154,40 @@ export async function resolveDocumentRealtimeAccess(
     const workspaceAccess = await effectiveWorkspaceAccessForDoc(
       admin,
       { workspace_id: workspaceId },
-      { userId: viewer.userId, email: viewer.email },
+      {
+        userId: viewer.userId,
+        email: viewer.email,
+        ssoProviderId: viewer.ssoProviderId,
+        allowServiceCredential: viewer.allowServiceCredential,
+      },
     )
-    canView ||= workspaceAccess.canView
-    canEdit ||= workspaceAccess.canEdit
+    const membershipWithoutSso = await effectiveWorkspaceAccessForDoc(
+      admin,
+      { workspace_id: workspaceId },
+      {
+        userId: viewer.userId,
+        email: viewer.email,
+        ssoProviderId: viewer.ssoProviderId,
+        allowServiceCredential: true,
+      },
+    )
+    const isWorkspaceIdentity =
+      document.owner_id === viewer.userId ||
+      rootDocument?.owner_id === viewer.userId ||
+      membershipWithoutSso.canView
+
+    if (
+      isWorkspaceIdentity &&
+      !workspaceAccess.canView &&
+      !viewer.isSystemAdmin &&
+      !viewer.allowServiceCredential
+    ) {
+      canView = false
+      canEdit = false
+    } else {
+      canView ||= workspaceAccess.canView
+      canEdit ||= workspaceAccess.canEdit
+    }
   }
 
   return {

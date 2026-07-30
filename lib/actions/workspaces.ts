@@ -1,6 +1,8 @@
 'use server'
 
 import { randomUUID } from 'crypto'
+import { resolveTxt } from 'dns/promises'
+import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCachedUser } from '@/lib/supabase/current-user'
@@ -13,6 +15,12 @@ import type {
   WorkspaceMember,
   WorkspaceDomain,
   WorkspaceRole,
+  WorkspaceTier,
+  WorkspaceAuditEvent,
+  WorkspaceExternalShare,
+  ExternalSharingPolicy,
+  PublicLinkPolicy,
+  WorkspaceSsoStatus,
 } from '@/lib/workspace-types'
 import type { Document } from '@/lib/types'
 
@@ -25,10 +33,59 @@ import type { Document } from '@/lib/types'
  * Business plan (org billing is a later phase).
  */
 
-const WORKSPACE_COLUMNS = 'id, name, slug, owner_id, created_at, updated_at'
+const WORKSPACE_COLUMNS =
+  'id, name, slug, owner_id, subscription_tier, status, external_sharing_policy, public_link_policy, link_editing_allowed, domain_auto_join_enabled, default_member_role, require_sso, sso_status, sso_domain, sso_provider_id, onboarding_completed_at, created_at, updated_at'
+const MEMBER_COLUMNS =
+  'id, workspace_id, email, user_id, role, invited_by, status, joined_at, suspended_at, created_at'
+const DOMAIN_COLUMNS =
+  'id, workspace_id, domain, verify_token, verified_at, auto_join, created_at'
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const DOMAIN_REGEX =
+  /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/
+const PERSONAL_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+  'me.com',
+  'yahoo.com',
+  'proton.me',
+  'protonmail.com',
+])
 
 async function currentUser() {
   return getCachedUser()
+}
+
+async function recordAuditEvent(
+  workspaceId: string,
+  actorUserId: string | null,
+  eventType: string,
+  target?: { type?: string; id?: string; label?: string },
+  metadata: Record<string, unknown> = {},
+) {
+  const admin = createAdminClient()
+  const { error } = await admin.from('workspace_audit_events').insert({
+    workspace_id: workspaceId,
+    actor_user_id: actorUserId,
+    event_type: eventType,
+    target_type: target?.type ?? null,
+    target_id: target?.id ?? null,
+    target_label: target?.label ?? null,
+    metadata,
+  })
+  if (error) console.error('[workspaces] audit event failed:', error.message)
+}
+
+function normalizedDomain(raw: string): string {
+  return raw.trim().toLowerCase().replace(/^@/, '').replace(/\.$/, '')
+}
+
+function ssoProviderIdFor(user: Awaited<ReturnType<typeof currentUser>>): string | null {
+  const value = user?.app_metadata?.sso_provider_id
+  return typeof value === 'string' ? value : null
 }
 
 /** Slug from a name + short random suffix (workspaces.slug is unique). */
@@ -52,7 +109,10 @@ export async function canUseWorkspaces(): Promise<boolean> {
 }
 
 /** Create a workspace owned by the caller (gated to the Business plan). */
-export async function createWorkspace(name: string): Promise<Workspace> {
+export async function createWorkspace(
+  name: string,
+  tier: WorkspaceTier = 'business',
+): Promise<Workspace> {
   const user = await currentUser()
   if (!user) throw new Error('Not signed in')
   if (!(await canUseWorkspaces())) {
@@ -60,11 +120,24 @@ export async function createWorkspace(name: string): Promise<Workspace> {
   }
   const title = name.trim()
   if (!title) throw new Error('Workspace name is required')
+  if (title.length > 80) throw new Error('Workspace name must be 80 characters or fewer')
+  if (tier === 'enterprise' && !isAdmin(user)) {
+    throw new Error('Enterprise workspaces are provisioned by HTML Docs')
+  }
 
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('workspaces')
-    .insert({ name: title, slug: slugify(title), owner_id: user.id })
+    .insert({
+      name: title,
+      slug: slugify(title),
+      owner_id: user.id,
+      subscription_tier: tier,
+      external_sharing_policy: tier === 'enterprise' ? 'admins_only' : 'allowed',
+      public_link_policy: tier === 'enterprise' ? 'blocked' : 'allowed',
+      link_editing_allowed: false,
+      domain_auto_join_enabled: false,
+    })
     .select(WORKSPACE_COLUMNS)
     .single()
   if (error || !data) throw new Error(error?.message || 'Failed to create workspace')
@@ -76,9 +149,17 @@ export async function createWorkspace(name: string): Promise<Workspace> {
     user_id: user.id,
     role: 'owner',
     invited_by: user.id,
+    status: 'active',
+    joined_at: new Date().toISOString(),
   })
 
+  await recordAuditEvent(data.id, user.id, 'workspace.created', {
+    type: 'workspace',
+    id: data.id,
+    label: title,
+  }, { subscription_tier: tier })
   revalidatePath('/documents')
+  revalidatePath('/settings/workspaces')
   return data as Workspace
 }
 
@@ -95,6 +176,7 @@ export async function listMyWorkspaces(): Promise<Workspace[]> {
     .from('workspace_members')
     .select('workspace_id')
     .eq('user_id', user.id)
+    .neq('status', 'suspended')
   for (const r of byUser ?? []) ids.add(r.workspace_id)
 
   if (email) {
@@ -102,6 +184,8 @@ export async function listMyWorkspaces(): Promise<Workspace[]> {
       .from('workspace_members')
       .select('workspace_id')
       .eq('email', email)
+      .is('user_id', null)
+      .neq('status', 'suspended')
     for (const r of byEmail ?? []) ids.add(r.workspace_id)
 
     const domain = email.slice(email.lastIndexOf('@') + 1)
@@ -110,6 +194,7 @@ export async function listMyWorkspaces(): Promise<Workspace[]> {
         .from('workspace_domains')
         .select('workspace_id')
         .eq('domain', domain)
+        .eq('auto_join', true)
         .not('verified_at', 'is', null)
       for (const r of byDomain ?? []) ids.add(r.workspace_id)
     }
@@ -120,6 +205,7 @@ export async function listMyWorkspaces(): Promise<Workspace[]> {
     .from('workspaces')
     .select(WORKSPACE_COLUMNS)
     .in('id', Array.from(ids))
+    .neq('status', 'suspended')
     .order('created_at', { ascending: true })
   return (data ?? []) as Workspace[]
 }
@@ -137,6 +223,7 @@ async function requireMember(workspaceId: string): Promise<{
     userId: user.id,
     email: user.email,
     workspaceId,
+    ssoProviderId: ssoProviderIdFor(user),
   })
   if (!role) throw new Error('Not a member of this workspace')
   return { userId: user.id, email: user.email ?? null, role }
@@ -154,24 +241,74 @@ async function requireManage(workspaceId: string) {
 export async function addWorkspaceMember(
   workspaceId: string,
   email: string,
-  role: WorkspaceRole = 'member',
+  role: Exclude<WorkspaceRole, 'owner'> = 'member',
 ): Promise<WorkspaceMember> {
   const ctx = await requireManage(workspaceId)
+  const normalizedEmail = email.trim().toLowerCase()
+  if (!EMAIL_REGEX.test(normalizedEmail)) {
+    throw new Error('Enter a valid work email address')
+  }
+  if (role === 'admin' && ctx.role !== 'owner') {
+    throw new Error('Only the workspace owner can add an admin')
+  }
   const admin = createAdminClient()
+  const { data: account } = await admin
+    .from('users')
+    .select('id')
+    .eq('email', normalizedEmail)
+    .maybeSingle()
+
+  let invitedUserId = account?.id ?? null
+  if (!invitedUserId) {
+    const requestHeaders = await headers()
+    const origin =
+      requestHeaders.get('origin') ||
+      process.env.NEXT_PUBLIC_SHARE_BASE_URL ||
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
+    const invite = await admin.auth.admin.inviteUserByEmail(normalizedEmail, {
+      ...(origin
+        ? {
+            redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(
+              `/settings/workspaces`,
+            )}`,
+          }
+        : {}),
+      data: { workspace_id: workspaceId },
+    })
+    if (!invite.error) invitedUserId = invite.data.user?.id ?? null
+    if (
+      invite.error &&
+      !/already|registered|exists/i.test(invite.error.message)
+    ) {
+      console.error('[workspaces] invite delivery failed:', invite.error.message)
+    }
+  }
+
+  const now = new Date().toISOString()
   const { data, error } = await admin
     .from('workspace_members')
     .upsert(
       {
         workspace_id: workspaceId,
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
+        user_id: invitedUserId,
         role,
         invited_by: ctx.userId,
+        status: account ? 'active' : 'invited',
+        joined_at: account ? now : null,
+        suspended_at: null,
       },
       { onConflict: 'workspace_id,email' },
     )
-    .select('id, workspace_id, email, user_id, role, invited_by, created_at')
+    .select(MEMBER_COLUMNS)
     .single()
   if (error || !data) throw new Error(error?.message || 'Failed to add member')
+  await recordAuditEvent(workspaceId, ctx.userId, 'member.invited', {
+    type: 'member',
+    id: data.id,
+    label: normalizedEmail,
+  }, { role, account_exists: !!account })
+  revalidatePath('/settings/workspaces')
   return data as WorkspaceMember
 }
 
@@ -183,7 +320,7 @@ export async function listWorkspaceMembers(
   const admin = createAdminClient()
   const { data } = await admin
     .from('workspace_members')
-    .select('id, workspace_id, email, user_id, role, invited_by, created_at')
+    .select(MEMBER_COLUMNS)
     .eq('workspace_id', workspaceId)
     .order('created_at', { ascending: true })
   return (data ?? []) as WorkspaceMember[]
@@ -194,13 +331,65 @@ export async function removeWorkspaceMember(
   workspaceId: string,
   memberId: string,
 ): Promise<void> {
-  await requireManage(workspaceId)
+  const ctx = await requireManage(workspaceId)
   const admin = createAdminClient()
-  await admin
+  const { data: member } = await admin
+    .from('workspace_members')
+    .select('id, email, user_id, role')
+    .eq('id', memberId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  if (!member) throw new Error('Member not found')
+  if (member.role === 'owner') throw new Error('The workspace owner cannot be removed')
+  if (member.role === 'admin' && ctx.role !== 'owner') {
+    throw new Error('Only the workspace owner can remove an admin')
+  }
+  const { error } = await admin
     .from('workspace_members')
     .delete()
     .eq('id', memberId)
     .eq('workspace_id', workspaceId)
+  if (error) throw new Error('Failed to remove member')
+  await recordAuditEvent(workspaceId, ctx.userId, 'member.removed', {
+    type: 'member',
+    id: member.id,
+    label: member.email,
+  }, { previous_role: member.role })
+  revalidatePath('/settings/workspaces')
+}
+
+export async function updateWorkspaceMemberRole(
+  workspaceId: string,
+  memberId: string,
+  role: Exclude<WorkspaceRole, 'owner'>,
+): Promise<WorkspaceMember> {
+  const ctx = await requireManage(workspaceId)
+  if (ctx.role !== 'owner') throw new Error('Only the workspace owner can change roles')
+  if (role !== 'member' && role !== 'admin') throw new Error('Invalid role')
+  const admin = createAdminClient()
+  const { data: member } = await admin
+    .from('workspace_members')
+    .select('id, email, role')
+    .eq('id', memberId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  if (!member) throw new Error('Member not found')
+  if (member.role === 'owner') throw new Error('The owner role cannot be changed')
+  const { data, error } = await admin
+    .from('workspace_members')
+    .update({ role })
+    .eq('id', memberId)
+    .eq('workspace_id', workspaceId)
+    .select(MEMBER_COLUMNS)
+    .single()
+  if (error || !data) throw new Error('Failed to update role')
+  await recordAuditEvent(workspaceId, ctx.userId, 'member.role_changed', {
+    type: 'member',
+    id: memberId,
+    label: member.email,
+  }, { previous_role: member.role, role })
+  revalidatePath('/settings/workspaces')
+  return data as WorkspaceMember
 }
 
 /** Register a domain for auto-join; starts unverified (admin/owner only). */
@@ -208,19 +397,216 @@ export async function addWorkspaceDomain(
   workspaceId: string,
   domain: string,
 ): Promise<WorkspaceDomain> {
-  await requireManage(workspaceId)
+  const ctx = await requireManage(workspaceId)
+  const normalized = normalizedDomain(domain)
+  if (!DOMAIN_REGEX.test(normalized)) {
+    throw new Error('Enter a valid company domain, such as acme.com')
+  }
+  if (PERSONAL_EMAIL_DOMAINS.has(normalized)) {
+    throw new Error('Use a domain owned by your company')
+  }
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('workspace_domains')
     .insert({
       workspace_id: workspaceId,
-      domain: domain.trim().toLowerCase(),
-      verify_token: `htmldocs-verify-${randomUUID().slice(0, 12)}`,
+      domain: normalized,
+      verify_token: `html-docs-verification=${randomUUID()}`,
+      auto_join: false,
     })
-    .select('id, workspace_id, domain, verify_token, verified_at, created_at')
+    .select(DOMAIN_COLUMNS)
     .single()
   if (error || !data) throw new Error(error?.message || 'Failed to add domain')
+  await recordAuditEvent(workspaceId, ctx.userId, 'domain.added', {
+    type: 'domain',
+    id: data.id,
+    label: normalized,
+  })
+  revalidatePath('/settings/workspaces')
   return data as WorkspaceDomain
+}
+
+export async function listWorkspaceDomains(
+  workspaceId: string,
+): Promise<WorkspaceDomain[]> {
+  await requireMember(workspaceId)
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('workspace_domains')
+    .select(DOMAIN_COLUMNS)
+    .eq('workspace_id', workspaceId)
+    .order('created_at', { ascending: true })
+  return (data ?? []) as WorkspaceDomain[]
+}
+
+export async function verifyWorkspaceDomain(
+  workspaceId: string,
+  domainId: string,
+): Promise<WorkspaceDomain> {
+  const ctx = await requireManage(workspaceId)
+  const admin = createAdminClient()
+  const { data: domain } = await admin
+    .from('workspace_domains')
+    .select(DOMAIN_COLUMNS)
+    .eq('id', domainId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  if (!domain) throw new Error('Domain not found')
+  if (!domain.verify_token) throw new Error('Domain verification token is missing')
+
+  let records: string[][] = []
+  try {
+    records = await resolveTxt(`_html-docs.${domain.domain}`)
+  } catch {
+    throw new Error(
+      `TXT record not found. Add the record at _html-docs.${domain.domain}, then try again.`,
+    )
+  }
+  const verified = records.some((parts) => parts.join('') === domain.verify_token)
+  if (!verified) {
+    throw new Error('The TXT record is present but the verification value does not match')
+  }
+
+  const { data, error } = await admin
+    .from('workspace_domains')
+    .update({ verified_at: new Date().toISOString() })
+    .eq('id', domainId)
+    .eq('workspace_id', workspaceId)
+    .select(DOMAIN_COLUMNS)
+    .single()
+  if (error || !data) throw new Error('Failed to verify domain')
+  await recordAuditEvent(workspaceId, ctx.userId, 'domain.verified', {
+    type: 'domain',
+    id: domainId,
+    label: domain.domain,
+  })
+  revalidatePath('/settings/workspaces')
+  return data as WorkspaceDomain
+}
+
+export async function setWorkspaceDomainAutoJoin(
+  workspaceId: string,
+  domainId: string,
+  enabled: boolean,
+): Promise<WorkspaceDomain> {
+  const ctx = await requireManage(workspaceId)
+  const admin = createAdminClient()
+  const { data: domain } = await admin
+    .from('workspace_domains')
+    .select('verified_at, domain')
+    .eq('id', domainId)
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+  if (!domain) throw new Error('Domain not found')
+  if (enabled && !domain.verified_at) {
+    throw new Error('Verify the domain before enabling auto-join')
+  }
+  const { data, error } = await admin
+    .from('workspace_domains')
+    .update({ auto_join: enabled })
+    .eq('id', domainId)
+    .eq('workspace_id', workspaceId)
+    .select(DOMAIN_COLUMNS)
+    .single()
+  if (error || !data) throw new Error('Failed to update auto-join')
+  await admin
+    .from('workspaces')
+    .update({ domain_auto_join_enabled: enabled, updated_at: new Date().toISOString() })
+    .eq('id', workspaceId)
+  await recordAuditEvent(workspaceId, ctx.userId, 'domain.auto_join_changed', {
+    type: 'domain',
+    id: domainId,
+    label: domain.domain,
+  }, { enabled })
+  revalidatePath('/settings/workspaces')
+  return data as WorkspaceDomain
+}
+
+export async function updateWorkspacePolicies(
+  workspaceId: string,
+  input: {
+    externalSharingPolicy: ExternalSharingPolicy
+    publicLinkPolicy: PublicLinkPolicy
+    linkEditingAllowed: boolean
+  },
+): Promise<Workspace> {
+  const ctx = await requireManage(workspaceId)
+  if (
+    !['blocked', 'verified_domains', 'admins_only', 'allowed'].includes(
+      input.externalSharingPolicy,
+    )
+  ) {
+    throw new Error('Invalid external sharing policy')
+  }
+  if (!['blocked', 'admins_only', 'allowed'].includes(input.publicLinkPolicy)) {
+    throw new Error('Invalid public link policy')
+  }
+  const admin = createAdminClient()
+  const { data: previous } = await admin
+    .from('workspaces')
+    .select('external_sharing_policy, public_link_policy, link_editing_allowed')
+    .eq('id', workspaceId)
+    .single()
+  const { data, error } = await admin
+    .from('workspaces')
+    .update({
+      external_sharing_policy: input.externalSharingPolicy,
+      public_link_policy: input.publicLinkPolicy,
+      link_editing_allowed: input.linkEditingAllowed,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', workspaceId)
+    .select(WORKSPACE_COLUMNS)
+    .single()
+  if (error || !data) throw new Error('Failed to update sharing policies')
+  await recordAuditEvent(workspaceId, ctx.userId, 'policy.sharing_updated', {
+    type: 'workspace',
+    id: workspaceId,
+    label: data.name,
+  }, { previous, current: input })
+  revalidatePath('/settings/workspaces')
+  return data as Workspace
+}
+
+export async function saveWorkspaceSsoConfiguration(
+  workspaceId: string,
+  input: {
+    domain: string
+    providerId?: string | null
+    status?: Extract<WorkspaceSsoStatus, 'configuring' | 'configured' | 'active'>
+    requireSso?: boolean
+  },
+): Promise<Workspace> {
+  const ctx = await requireManage(workspaceId)
+  if (ctx.role !== 'owner') throw new Error('Only the workspace owner can configure SSO')
+  const domain = normalizedDomain(input.domain)
+  if (!DOMAIN_REGEX.test(domain)) throw new Error('Enter a valid SSO email domain')
+  const providerId = input.providerId?.trim() || null
+  const status = input.status ?? (providerId ? 'configured' : 'configuring')
+  if (input.requireSso && status !== 'active') {
+    throw new Error('Test and activate the SSO connection before requiring it')
+  }
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('workspaces')
+    .update({
+      sso_domain: domain,
+      sso_provider_id: providerId,
+      sso_status: status,
+      require_sso: Boolean(input.requireSso),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', workspaceId)
+    .select(WORKSPACE_COLUMNS)
+    .single()
+  if (error || !data) throw new Error('Failed to save SSO configuration')
+  await recordAuditEvent(workspaceId, ctx.userId, 'sso.configuration_updated', {
+    type: 'workspace',
+    id: workspaceId,
+    label: data.name,
+  }, { domain, status, require_sso: Boolean(input.requireSso) })
+  revalidatePath('/settings/workspaces')
+  return data as Workspace
 }
 
 /**
@@ -258,6 +644,12 @@ export async function setDocumentWorkspace(
     .update({ workspace_id: workspaceId })
     .eq('id', documentId)
 
+  if (workspaceId) {
+    await recordAuditEvent(workspaceId, user.id, 'document.added', {
+      type: 'document',
+      id: documentId,
+    })
+  }
   revalidatePath('/documents')
 }
 
@@ -278,6 +670,7 @@ export async function getWorkspaceBySlug(
     userId: user.id,
     email: user.email,
     workspaceId: ws.id,
+    ssoProviderId: ssoProviderIdFor(user),
   })
   if (!role) return null
   return { workspace: ws as Workspace, role }
@@ -332,4 +725,99 @@ export async function searchMyWorkspace(
 > {
   await requireMember(workspaceId)
   return retrieve({ kind: 'workspace-org', workspaceId }, query, 12)
+}
+
+export async function listWorkspaceAuditEvents(
+  workspaceId: string,
+  limit = 50,
+): Promise<WorkspaceAuditEvent[]> {
+  const ctx = await requireMember(workspaceId)
+  if (ctx.role === 'member') throw new Error('Requires workspace admin')
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from('workspace_audit_events')
+    .select(
+      'id, workspace_id, actor_user_id, event_type, target_type, target_id, target_label, metadata, created_at',
+    )
+    .eq('workspace_id', workspaceId)
+    .order('created_at', { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 200))
+  return (data ?? []) as WorkspaceAuditEvent[]
+}
+
+export async function listWorkspaceExternalShares(
+  workspaceId: string,
+): Promise<WorkspaceExternalShare[]> {
+  const ctx = await requireMember(workspaceId)
+  if (ctx.role === 'member') throw new Error('Requires workspace admin')
+  const admin = createAdminClient()
+  const [{ data: domains }, { data: docs }] = await Promise.all([
+    admin
+      .from('workspace_domains')
+      .select('domain')
+      .eq('workspace_id', workspaceId)
+      .not('verified_at', 'is', null),
+    admin
+      .from('documents')
+      .select('id, title, visibility, share_can_edit, created_at')
+      .eq('workspace_id', workspaceId),
+  ])
+  const verifiedDomains = new Set((domains ?? []).map((row) => row.domain))
+  const workspaceDocs = docs ?? []
+  if (workspaceDocs.length === 0) return []
+
+  const ids = workspaceDocs.map((doc) => doc.id)
+  const { data: collaborators } = await admin
+    .from('document_collaborators')
+    .select('id, document_id, email, role, created_at')
+    .in('document_id', ids)
+
+  const titleById = new Map(workspaceDocs.map((doc) => [doc.id, doc.title || 'Untitled']))
+  const rows: WorkspaceExternalShare[] = []
+  for (const collab of collaborators ?? []) {
+    const email = collab.email?.toLowerCase() ?? null
+    const domain = email?.split('@')[1] ?? null
+    if (domain && verifiedDomains.has(domain)) continue
+    rows.push({
+      id: collab.id,
+      document_id: collab.document_id,
+      document_title: titleById.get(collab.document_id) ?? 'Untitled',
+      email,
+      role: collab.role,
+      kind: 'person',
+      created_at: collab.created_at,
+    })
+  }
+  for (const doc of workspaceDocs) {
+    if (doc.visibility === 'private') continue
+    rows.push({
+      id: `link:${doc.id}`,
+      document_id: doc.id,
+      document_title: doc.title || 'Untitled',
+      email: null,
+      role: doc.share_can_edit ? 'editor' : 'viewer',
+      kind: 'link',
+      created_at: doc.created_at,
+    })
+  }
+  return rows.sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
+export async function completeWorkspaceOnboarding(
+  workspaceId: string,
+): Promise<void> {
+  const ctx = await requireManage(workspaceId)
+  const admin = createAdminClient()
+  await admin
+    .from('workspaces')
+    .update({
+      onboarding_completed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', workspaceId)
+  await recordAuditEvent(workspaceId, ctx.userId, 'workspace.onboarding_completed', {
+    type: 'workspace',
+    id: workspaceId,
+  })
+  revalidatePath('/settings/workspaces')
 }

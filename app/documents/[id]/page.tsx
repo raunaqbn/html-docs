@@ -7,7 +7,7 @@ import { RequestAccessPage } from '@/components/request-access-page'
 import { effectiveFolderAccessForDoc } from '@/lib/access/folder-access'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 
 // Print-edition PDF export (an in-page server action) runs an LLM
 // re-typeset + headless-Chromium render that can take minutes; server
@@ -61,6 +61,35 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
   }
 
   const isOwner = !!user?.id && document.owner_id === user.id
+  if (user && document.workspace_id && !isAdmin(user)) {
+    const adminClient = createAdminClient()
+    const [workspaceAccess, membershipWithoutSso] = await Promise.all([
+      effectiveWorkspaceAccessForDoc(
+        adminClient,
+        { workspace_id: document.workspace_id },
+        {
+          userId: user.id,
+          email: user.email,
+          ssoProviderId: ssoProviderId(user),
+        },
+      ),
+      effectiveWorkspaceAccessForDoc(
+        adminClient,
+        { workspace_id: document.workspace_id },
+        {
+          userId: user.id,
+          email: user.email,
+          ssoProviderId: ssoProviderId(user),
+          allowServiceCredential: true,
+        },
+      ),
+    ])
+    if (membershipWithoutSso.canView && !workspaceAccess.canView) {
+      redirect(
+        `/auth/login?redirect=${encodeURIComponent(`/documents/${id}`)}&sso=required`,
+      )
+    }
+  }
 
   // For private docs, check if the user is an invited collaborator
   if (document.visibility === 'private' && !isOwner) {
@@ -107,7 +136,11 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
         const wa = await effectiveWorkspaceAccessForDoc(
           adminClient,
           { workspace_id: wsDoc.workspace_id },
-          { userId: user.id, email: user.email ?? null },
+          {
+            userId: user.id,
+            email: user.email ?? null,
+            ssoProviderId: ssoProviderId(user),
+          },
         )
         workspaceGrantsAccess = wa.canView
       }
@@ -120,6 +153,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps) 
         userId: user.id,
         email: user.email,
         isSystemAdmin: isAdmin(user),
+        ssoProviderId: ssoProviderId(user),
       })
       tabRootGrantsAccess = inherited.canView
     }

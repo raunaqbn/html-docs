@@ -3,21 +3,13 @@ import Link from 'next/link'
 import { FileText } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { AdminTabs } from '@/components/admin/admin-tabs'
+import { isAdmin } from '@/lib/auth/admin'
 
 export const metadata = {
   robots: { index: false, follow: false },
 }
 
 export const dynamic = 'force-dynamic'
-
-function isAdminEmail(email: string | null | undefined): boolean {
-  if (!email) return false
-  const fromEnv = (process.env.ADMIN_EMAILS || 'raunaq.naidu@gmail.com')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean)
-  return fromEnv.includes(email.toLowerCase())
-}
 
 export default async function AdminLayout({
   children,
@@ -29,7 +21,7 @@ export default async function AdminLayout({
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!isAdminEmail(user?.email)) {
+  if (!isAdmin(user)) {
     notFound()
   }
 

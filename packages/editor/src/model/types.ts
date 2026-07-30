@@ -72,6 +72,9 @@ export interface Document {
   // access to its documents (enforced in lib/access/folder-access.ts).
   // See scripts/sql/folders.sql.
   folder_id?: string | null
+  // Company workspace boundary. Workspace identity and sharing policy apply
+  // whenever this is set.
+  workspace_id?: string | null
   // Original script-generated HTML for auto-snapshotted SPA documents.
   // NULL for normal docs. When set, html_content holds the headless-rendered
   // snapshot (with editable regions) and source_html preserves the

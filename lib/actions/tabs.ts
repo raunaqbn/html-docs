@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import {
   createInitialStructuredProjection,
@@ -61,6 +61,7 @@ async function getEditAccess(documentId: string) {
       userId: user.id,
       email: user.email,
       isSystemAdmin: isAdmin(user),
+      ssoProviderId: ssoProviderId(user),
     },
   )
   if (!realtimeAccess.canEdit) {
@@ -110,6 +111,7 @@ export async function getDocumentTabs(documentId: string): Promise<DocumentTab[]
     userId: user?.id,
     email: user?.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
   })
   if (!access.canView) return []
 

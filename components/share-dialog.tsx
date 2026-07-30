@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useCallback, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth-context'
 import {
   Dialog,
@@ -30,10 +30,16 @@ import {
   Loader2,
   Mail,
   Pencil,
+  ShieldCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ShareSocial } from '@/components/share-social'
-import { getShareBaseUrl, getShortShareUrl, generateShareCode } from '@/lib/share-url'
+import { getShareBaseUrl, getShortShareUrl } from '@/lib/share-url'
+import {
+  getDocumentShareSettings,
+  updateDocumentSharing,
+  type DocumentShareSettings,
+} from '@/lib/actions/document-sharing'
 import {
   getCollaborators,
   addCollaborator,
@@ -61,13 +67,9 @@ type Visibility = 'private' | 'unlisted' | 'public'
 
 export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: ShareDialogProps) {
   const { user } = useAuth()
-  const supabase = createClient()
   
   const [visibility, setVisibility] = useState<Visibility>('private')
   const [shareLink, setShareLink] = useState('')
-  // Short, unguessable code backing the clean /s/<code> share link.
-  // Stays stable once minted so links already handed out keep working.
-  const [shareCode, setShareCode] = useState<string | null>(null)
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [newEmail, setNewEmail] = useState('')
   const [newRole, setNewRole] = useState<'viewer' | 'commenter' | 'editor'>('viewer')
@@ -75,7 +77,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   const [loading, setLoading] = useState(true)
   const [inviting, setInviting] = useState(false)
   const [inviteError, setInviteError] = useState('')
-  const [isOwner, setIsOwner] = useState(false)
+  const [canManage, setCanManage] = useState(false)
   // When true, anyone who can VIEW the share link also gets EDIT
   // access. Only meaningful when visibility != 'private'. Toggle
   // hidden for private docs.
@@ -83,48 +85,29 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
   // People the owner has shared with before, for one-click invites.
   const [knownPeople, setKnownPeople] = useState<KnownPerson[]>([])
   const [savingCanEdit, setSavingCanEdit] = useState(false)
+  const [workspacePolicy, setWorkspacePolicy] =
+    useState<DocumentShareSettings['workspacePolicy']>(null)
 
-  useEffect(() => {
-    if (open && documentId) {
-      loadDocumentSettings()
-    }
-  }, [open, documentId])
-
-  const loadDocumentSettings = async () => {
-    setLoading(true)
-    
-    // Load document visibility
-    const { data: doc } = await supabase
-      .from('documents')
-      .select('visibility, share_token, owner_id, share_can_edit, share_code')
-      .eq('id', documentId)
-      .single()
-
-    if (doc) {
-      setVisibility(doc.visibility as Visibility)
-      setIsOwner(doc.owner_id === user?.id)
-      setShareCanEdit(!!doc.share_can_edit)
-
-      // Prefer the clean short link (/s/<code>). Mint a code lazily for
-      // any non-private doc that predates this feature so the owner
-      // always sees the short form.
-      let code: string | null = doc.share_code ?? null
-      if (doc.visibility !== 'private' && !code) {
-        code = generateShareCode()
-        await supabase
-          .from('documents')
-          .update({ share_code: code })
-          .eq('id', documentId)
-      }
-      setShareCode(code)
-
-      if (code) {
-        setShareLink(getShortShareUrl(code))
-      } else if (doc.share_token) {
-        setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${doc.share_token}`)
+  const loadDocumentSettings = useCallback(async () => {
+    try {
+      const settings = await getDocumentShareSettings(documentId)
+      setVisibility(settings.visibility)
+      setCanManage(settings.canManage)
+      setShareCanEdit(settings.shareCanEdit)
+      setWorkspacePolicy(settings.workspacePolicy)
+      if (settings.shareCode) {
+        setShareLink(getShortShareUrl(settings.shareCode))
+      } else if (settings.shareToken) {
+        setShareLink(
+          `${getShareBaseUrl()}/d/${documentId}?token=${settings.shareToken}`,
+        )
       } else {
         setShareLink(`${getShareBaseUrl()}/d/${documentId}`)
       }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not load sharing')
+      setLoading(false)
+      return
     }
     
     // Load collaborators via server action (bypasses RLS)
@@ -141,43 +124,33 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
       .catch(() => setKnownPeople([]))
     
     setLoading(false)
-  }
+  }, [documentId])
+
+  useEffect(() => {
+    if (!open || !documentId) return
+    const timer = window.setTimeout(() => void loadDocumentSettings(), 0)
+    return () => window.clearTimeout(timer)
+  }, [open, documentId, loadDocumentSettings])
 
   const handleVisibilityChange = async (newVisibility: Visibility) => {
-    setVisibility(newVisibility)
-
-    // Keep generating share_token so the legacy /d/<id>?token=... links
-    // (already handed out) keep resolving.
-    let shareToken = null
-    if (newVisibility === 'unlisted') {
-      shareToken = crypto.randomUUID().slice(0, 8)
-    }
-
-    // Mint a short code the first time the doc becomes non-private and
-    // reuse it forever after — short links already shared stay valid.
-    let code = shareCode
-    if (newVisibility !== 'private' && !code) {
-      code = generateShareCode()
-      setShareCode(code)
-    }
-
-    const update: {
-      visibility: Visibility
-      share_token: string | null
-      share_code?: string
-    } = { visibility: newVisibility, share_token: shareToken }
-    if (code && code !== shareCode) {
-      update.share_code = code
-    }
-
-    await supabase.from('documents').update(update).eq('id', documentId)
-
-    if (newVisibility !== 'private' && code) {
-      setShareLink(getShortShareUrl(code))
-    } else if (shareToken) {
-      setShareLink(`${getShareBaseUrl()}/d/${documentId}?token=${shareToken}`)
-    } else {
-      setShareLink(`${getShareBaseUrl()}/d/${documentId}`)
+    try {
+      const settings = await updateDocumentSharing(documentId, {
+        visibility: newVisibility,
+        shareCanEdit,
+      })
+      setVisibility(settings.visibility)
+      setShareCanEdit(settings.shareCanEdit)
+      if (settings.shareCode && newVisibility !== 'private') {
+        setShareLink(getShortShareUrl(settings.shareCode))
+      } else if (settings.shareToken) {
+        setShareLink(
+          `${getShareBaseUrl()}/d/${documentId}?token=${settings.shareToken}`,
+        )
+      } else {
+        setShareLink(`${getShareBaseUrl()}/d/${documentId}`)
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update sharing')
     }
   }
 
@@ -194,14 +167,17 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     // server roundtrip takes a beat. On failure, revert + log.
     setShareCanEdit(next)
     setSavingCanEdit(true)
-    const { error } = await supabase
-      .from('documents')
-      .update({ share_can_edit: next, updated_at: new Date().toISOString() })
-      .eq('id', documentId)
-    setSavingCanEdit(false)
-    if (error) {
-      console.error('[share-dialog] update share_can_edit failed:', error)
+    try {
+      const settings = await updateDocumentSharing(documentId, {
+        visibility,
+        shareCanEdit: next,
+      })
+      setShareCanEdit(settings.shareCanEdit)
+    } catch (error) {
       setShareCanEdit(!next)
+      toast.error(error instanceof Error ? error.message : 'Could not update link access')
+    } finally {
+      setSavingCanEdit(false)
     }
   }
 
@@ -253,6 +229,11 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
     { value: 'unlisted', label: 'Anyone with link', icon: Link2, description: 'Anyone with the link can view' },
     { value: 'public', label: 'Public', icon: Globe, description: 'Anyone can find and view' },
   ]
+  const linksBlocked =
+    workspacePolicy?.publicLinks === 'blocked' ||
+    workspacePolicy?.externalSharing === 'blocked' ||
+    (workspacePolicy?.publicLinks === 'admins_only' &&
+      !workspacePolicy.canApproveSharing)
 
   if (loading) {
     return (
@@ -277,8 +258,31 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
         </DialogHeader>
 
         <div className="space-y-6">
+          {workspacePolicy && (
+            <div className="flex gap-3 rounded-xl bg-accent-soft px-4 py-3">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+              <div>
+                <p className="text-sm font-medium">Workspace policy is active</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {workspacePolicy.externalSharing === 'blocked'
+                    ? 'Sharing outside the company is blocked.'
+                    : workspacePolicy.externalSharing === 'verified_domains'
+                      ? 'People must use an email on a verified company domain.'
+                      : workspacePolicy.externalSharing === 'admins_only'
+                        ? workspacePolicy.canApproveSharing
+                          ? 'You can approve named external collaborators as a workspace admin.'
+                          : 'A workspace admin must approve named external collaborators.'
+                      : 'External collaborators are allowed.'}{' '}
+                  {linksBlocked
+                    ? 'Public and anyone-with-link access are disabled.'
+                    : 'Link sharing is available.'}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Visibility */}
-          {isOwner && (
+          {canManage && (
             <div className="space-y-3">
               <Label>General access</Label>
               <div className="space-y-2">
@@ -286,11 +290,13 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                   <button
                     key={option.value}
                     onClick={() => handleVisibilityChange(option.value as Visibility)}
+                    disabled={option.value !== 'private' && linksBlocked}
                     className={cn(
                       "w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors",
                       visibility === option.value 
                         ? "border-primary bg-primary/5" 
-                        : "border-border hover:bg-muted/50"
+                        : "border-border hover:bg-muted/50",
+                      option.value !== 'private' && linksBlocked && 'cursor-not-allowed opacity-50'
                     )}
                   >
                     <div className={cn(
@@ -328,7 +334,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
               </div>
               {visibility === 'private' && (
                 <p className="text-xs text-muted-foreground -mt-1">
-                  Only people invited below can open it — they'll be asked to sign in.
+                  Only people invited below can open it — they&apos;ll be asked to sign in.
                 </p>
               )}
               <div className="flex gap-2">
@@ -353,10 +359,14 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
               {/* Anyone-with-link can edit. Owner-only control.
                   Only meaningful when visibility != private (already
                   gated by the outer conditional). */}
-              {isOwner && (
+              {canManage && (
                 <button
                   onClick={() => handleToggleShareCanEdit(!shareCanEdit)}
-                  disabled={savingCanEdit}
+                  disabled={
+                    savingCanEdit ||
+                    visibility === 'private' ||
+                    workspacePolicy?.linkEditingAllowed === false
+                  }
                   className={cn(
                     'mt-3 w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors',
                     shareCanEdit
@@ -385,7 +395,9 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                     <div className="text-xs text-muted-foreground">
                       {shareCanEdit
                         ? 'Visitors who open the link see the editor, not the read-only viewer.'
-                        : 'Visitors see a read-only view. Toggle on to grant edit access.'}
+                        : workspacePolicy?.linkEditingAllowed === false
+                          ? 'Your workspace requires link visitors to remain read-only.'
+                          : 'Visitors see a read-only view. Toggle on to grant edit access.'}
                     </div>
                   </div>
                   {shareCanEdit ? (
@@ -398,7 +410,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
 
 
           {/* Divider between link sharing and email invitations */}
-          {isOwner && visibility !== 'private' && (
+          {canManage && visibility !== 'private' && (
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-border" />
@@ -410,7 +422,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
           )}
 
           {/* Invite collaborators by email */}
-          {isOwner && (
+          {canManage && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-muted-foreground" />
@@ -437,7 +449,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                   return (
                     <div className="mt-2">
                       <p className="mb-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">
-                        People you've shared with
+                        People you&apos;ve shared with
                       </p>
                       <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
                         {suggestions.slice(0, 8).map((person) => (
@@ -498,7 +510,7 @@ export function ShareDialog({ open, onOpenChange, documentId, documentTitle }: S
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{collab.email}</div>
                     </div>
-                    {isOwner ? (
+                    {canManage ? (
                       <>
                         <Select 
                           value={collab.role} 

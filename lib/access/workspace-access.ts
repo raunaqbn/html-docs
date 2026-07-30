@@ -2,12 +2,9 @@
  * Workspace membership resolver — the single source of truth for "is this user
  * a member of this workspace, and at what role?".
  *
- * Because RLS is disabled app-wide (see CLAUDE.md), workspace access is enforced
- * HERE, in application code, and this module MUST be the one chokepoint every
- * workspace-scoped path calls — the agent API auth (app/api/v1/_auth.ts), the
- * page gates (app/d/[id], app/s/[code], app/documents/[id]), the workspace API
- * routes, and the search endpoint. A forgotten membership check on any
- * workspace query is a cross-tenant data leak.
+ * Enterprise tables also enforce access through RLS, but server-side code uses
+ * the service-role client and therefore still needs this chokepoint. Every
+ * workspace-scoped page, action, and API path must resolve membership here.
  *
  * Plain module (NOT 'use server') so both server actions and API route handlers
  * can import it, mirroring lib/access/folder-access.ts. Always takes an admin
@@ -15,6 +12,7 @@
  */
 
 import type { createAdminClient } from '@/lib/supabase/admin'
+import type { User } from '@supabase/supabase-js'
 import type { WorkspaceRole } from '@/lib/workspace-types'
 
 type AdminClient = ReturnType<typeof createAdminClient>
@@ -54,10 +52,29 @@ export async function workspaceRoleForUser(
     userId?: string | null
     email?: string | null
     workspaceId: string
+    ssoProviderId?: string | null
+    /** User-scoped API keys remain valid after SSO enforcement. */
+    allowServiceCredential?: boolean
   },
 ): Promise<WorkspaceRole | null> {
   const { userId, email, workspaceId } = opts
   if (!userId && !email) return null
+
+  const { data: workspace } = await admin
+    .from('workspaces')
+    .select('owner_id, status, require_sso, sso_status, sso_provider_id')
+    .eq('id', workspaceId)
+    .maybeSingle()
+  if (!workspace || workspace.status === 'suspended') return null
+  if (
+    workspace.require_sso &&
+    workspace.sso_status === 'active' &&
+    userId !== workspace.owner_id &&
+    !opts.allowServiceCredential &&
+    (!opts.ssoProviderId || opts.ssoProviderId !== workspace.sso_provider_id)
+  ) {
+    return null
+  }
 
   let best: WorkspaceRole | null = null
 
@@ -68,6 +85,7 @@ export async function workspaceRoleForUser(
       .select('role')
       .eq('workspace_id', workspaceId)
       .eq('user_id', userId)
+      .neq('status', 'suspended')
     for (const row of data ?? []) best = higherRole(best, row.role as WorkspaceRole)
   }
 
@@ -77,6 +95,8 @@ export async function workspaceRoleForUser(
       .select('role')
       .eq('workspace_id', workspaceId)
       .eq('email', email.toLowerCase())
+      .is('user_id', null)
+      .neq('status', 'suspended')
     for (const row of data ?? []) best = higherRole(best, row.role as WorkspaceRole)
   }
 
@@ -88,6 +108,7 @@ export async function workspaceRoleForUser(
       .select('id')
       .eq('workspace_id', workspaceId)
       .eq('domain', domain)
+      .eq('auto_join', true)
       .not('verified_at', 'is', null)
       .maybeSingle()
     if (data) best = higherRole(best, 'member')
@@ -123,7 +144,12 @@ export interface EffectiveWorkspaceAccess {
 export async function effectiveWorkspaceAccessForDoc(
   admin: AdminClient,
   doc: { workspace_id?: string | null },
-  viewer: { userId?: string | null; email?: string | null },
+  viewer: {
+    userId?: string | null
+    email?: string | null
+    ssoProviderId?: string | null
+    allowServiceCredential?: boolean
+  },
 ): Promise<EffectiveWorkspaceAccess> {
   if (!doc.workspace_id) {
     return { canView: false, canEdit: false, workspaceRole: null }
@@ -132,6 +158,8 @@ export async function effectiveWorkspaceAccessForDoc(
     userId: viewer.userId,
     email: viewer.email,
     workspaceId: doc.workspace_id,
+    ssoProviderId: viewer.ssoProviderId,
+    allowServiceCredential: viewer.allowServiceCredential,
   })
   if (!role) return { canView: false, canEdit: false, workspaceRole: null }
   return {
@@ -139,4 +167,22 @@ export async function effectiveWorkspaceAccessForDoc(
     canEdit: role === 'admin' || role === 'owner',
     workspaceRole: role,
   }
+}
+
+/** Validate a client-supplied workspace_id before creating a document. */
+export async function assertWorkspaceDocumentTarget(
+  admin: AdminClient,
+  workspaceId: string | null | undefined,
+  user: User | null,
+): Promise<void> {
+  if (!workspaceId) return
+  if (!user) throw new Error('Sign in to create a workspace document')
+  const rawProviderId = user.app_metadata?.sso_provider_id
+  const role = await workspaceRoleForUser(admin, {
+    userId: user.id,
+    email: user.email,
+    workspaceId,
+    ssoProviderId: typeof rawProviderId === 'string' ? rawProviderId : null,
+  })
+  if (!role) throw new Error('You do not have access to this workspace')
 }

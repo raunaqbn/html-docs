@@ -119,6 +119,7 @@ export async function GET(req: NextRequest) {
       userId: wsAuth.userId,
       email: keyUser?.email ?? null,
       workspaceId: ws.id,
+      allowServiceCredential: true,
     })
     if (!role) return jsonError(403, 'Not a member of this workspace.')
 

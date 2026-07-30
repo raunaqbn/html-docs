@@ -23,6 +23,21 @@ async function linkPendingInvites(userId: string, email: string | undefined) {
       .update({ user_id: userId })
       .eq('email', email.toLowerCase())
       .is('user_id', null)
+    await admin
+      .from('workspace_members')
+      .update({
+        user_id: userId,
+      })
+      .eq('email', email.toLowerCase())
+      .is('user_id', null)
+    await admin
+      .from('workspace_members')
+      .update({
+        status: 'active',
+        joined_at: new Date().toISOString(),
+        suspended_at: null,
+      })
+      .eq('user_id', userId)
   } catch (e) {
     console.error('[auth/callback] invite linking failed:', e)
   }
