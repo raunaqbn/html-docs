@@ -47,10 +47,10 @@
       "destination": "punkpeye/awesome-mcp-servers",
       "url": "https://github.com/punkpeye/awesome-mcp-servers/pull/11189",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "awaiting-glama-indexing",
+      "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "next_action": "Wait for Glama review/indexing, then add the Glama score badge and update PR #11189."
+      "next_action": "Glama listing is live and the required score badge was added in commit 7be5118; monitor maintainer review."
     },
     {
       "destination": "heilcheng/awesome-agent-skills",
@@ -90,12 +90,13 @@
     },
     {
       "destination": "Glama",
-      "url": "https://glama.ai/mcp/servers",
+      "url": "https://glama.ai/mcp/servers/raunaqbn/html-docs-skill",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "submitted",
-      "type": "mcp-directory-submission",
+      "status": "live",
+      "type": "mcp-directory-listing",
       "submitted_at": "2026-07-29",
-      "next_action": "Monitor review and indexing; once the public profile exists, add its score badge to punkpeye/awesome-mcp-servers PR #11189."
+      "verified_at": "2026-07-30",
+      "next_action": "Monitor Glama quality checks and claim the server only if no new permissions or secrets are required."
     },
     {
       "destination": "MCP Servers",
@@ -119,10 +120,10 @@
   "prospects": [
     {
       "name": "Glama",
-      "url": "https://glama.ai/mcp/servers",
+      "url": "https://glama.ai/mcp/servers/raunaqbn/html-docs-skill",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "submitted",
+      "status": "live",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Required by punkpeye/awesome-mcp-servers PR check."
     },
@@ -353,8 +354,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-07-29T23:42:00-07:00",
-    "summary": "Submitted HTML Docs to Glama, MCP Servers, and ListAi; sent three personalized editorial pitches to Documentation.AI, Pushpen, and Docsio; added an admin campaign dashboard and logged every action."
+    "at": "2026-07-30T09:03:21-07:00",
+    "summary": "Verified the approved public Glama listing, replaced its submission URL with the live profile, and added the required Glama score badge to punkpeye/awesome-mcp-servers PR #11189 in commit 7be5118. No editorial replies or other directory approvals were found."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
