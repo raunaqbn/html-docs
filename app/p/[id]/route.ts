@@ -94,6 +94,7 @@ export async function GET(
       'Content-Type': 'text/html; charset=utf-8',
       // Don't cache — the doc may have just been edited a moment ago.
       'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
     },
   })
 }

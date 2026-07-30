@@ -61,7 +61,7 @@ interface PublishInnerProps {
   statsLoading: boolean
   submitting: boolean
   canSubmit: boolean
-  handlePublish: () => Promise<void>
+  handlePublish: () => Promise<boolean>
   handleUnpublish: () => void
   setConfirmOpen: (v: boolean) => void
   publishedSlug: string | null | undefined
@@ -198,12 +198,16 @@ function PublishInner({
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium">
-              {togglingArticles ? 'Updating…' : sharedToArticles ? 'Shared to Artifacts' : 'Share to Artifacts'}
+              {togglingArticles
+                ? 'Updating…'
+                : sharedToArticles
+                  ? 'Listed in Artifacts & search'
+                  : 'List in Artifacts & search'}
             </div>
             <div className="text-xs text-muted-foreground">
               {sharedToArticles
-                ? 'Visible on the public Artifacts feed.'
-                : 'Show this page on the /artifacts feed.'}
+                ? 'Publicly listed and indexable by search engines.'
+                : 'Published pages are noindex until you explicitly list them.'}
             </div>
           </div>
           <div
@@ -449,8 +453,8 @@ export function PublishPopover({
   useEffect(() => {
     if (!open || (!editing && isPublished)) return
     if (debounceRef.current) clearTimeout(debounceRef.current)
-    setChecking(true)
     debounceRef.current = setTimeout(async () => {
+      setChecking(true)
       const validation = await validateSlug(slugInput)
       if (!validation.ok) {
         setValidationError(validation.error)
@@ -481,19 +485,20 @@ export function PublishPopover({
   // right after publish/unpublish flips the published state. Cheap
   // enough to refetch every open — no caching needed.
   useEffect(() => {
-    if (!open || !isPublished) {
-      setStats(null)
-      return
-    }
+    if (!open || !isPublished) return
     let cancelled = false
-    setStatsLoading(true)
-    getPublishedDocStats(documentId)
-      .then((s) => {
-        if (!cancelled) setStats(s)
-      })
-      .finally(() => {
-        if (!cancelled) setStatsLoading(false)
-      })
+    async function loadStats() {
+      // Yield once so state changes happen in the async synchronization
+      // phase rather than directly in the effect body.
+      await Promise.resolve()
+      if (cancelled) return
+      setStatsLoading(true)
+      const nextStats = await getPublishedDocStats(documentId)
+      if (cancelled) return
+      setStats(nextStats)
+      setStatsLoading(false)
+    }
+    void loadStats()
     return () => {
       cancelled = true
     }
@@ -501,11 +506,7 @@ export function PublishPopover({
 
   // Load articles sharing state when popover opens on a published doc.
   useEffect(() => {
-    if (!open || !isPublished) {
-      setSharedToArticles(false)
-      setArticleTagsLocal([])
-      return
-    }
+    if (!open || !isPublished) return
     let cancelled = false
     getArticleSharingState(documentId).then((enabled) => {
       if (!cancelled) setSharedToArticles(enabled)
@@ -546,7 +547,11 @@ export function PublishPopover({
         setArticleTags(suggested)
       }
     }
-    toast.success(next ? 'Added to Articles feed.' : 'Removed from Articles feed.')
+    toast.success(
+      next
+        ? 'Listed publicly and opened to search indexing.'
+        : 'Removed from public discovery and set to noindex.',
+    )
   }
 
   async function handlePublish() {

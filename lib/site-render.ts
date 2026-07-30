@@ -60,7 +60,9 @@ export function injectOpenGraphTags(
   ogSlug: string,
   title: string,
   requestUrl: URL,
+  options: { indexable?: boolean } = {},
 ): string {
+  const indexable = options.indexable ?? true
   const origin = requestUrl.origin
   const canonicalUrl = `${origin}${pagePath}`
   const ogImageUrl =
@@ -69,8 +71,28 @@ export function injectOpenGraphTags(
   const description = extractDescription(html, title)
   const safeTitle = escapeHtml(title)
   const safeDesc = escapeHtml(description)
+  const robots = indexable
+    ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    : 'noindex, nofollow, noarchive'
+  const structuredData = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    mainEntityOfPage: canonicalUrl,
+    url: canonicalUrl,
+    publisher: {
+      '@type': 'Organization',
+      name: 'HTML Docs',
+      url: origin,
+    },
+    inLanguage: 'en-US',
+  }).replace(/</g, '\\u003c')
 
   const ogTags = `
+    <title>${safeTitle}</title>
+    <link rel="canonical" href="${canonicalUrl}" />
+    <meta name="robots" content="${robots}" />
     <meta property="og:title" content="${safeTitle}" />
     <meta property="og:description" content="${safeDesc}" />
     <meta property="og:type" content="article" />
@@ -84,16 +106,26 @@ export function injectOpenGraphTags(
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDesc}" />
     <meta name="twitter:image" content="${ogImageUrl}" />
+    <meta name="twitter:image:alt" content="${safeTitle} — HTML Docs" />
     <meta name="description" content="${safeDesc}" />
+    <script type="application/ld+json">${structuredData}<\/script>
   `
 
-  if (/<head[^>]*>/i.test(html)) {
-    return html.replace(/<head([^>]*)>/i, `<head$1>${ogTags}`)
+  // User-authored HTML may already contain metadata. Replace the fields we
+  // own so crawlers see one canonical, one description, and one social card.
+  let normalized = html
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
+    .replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, '')
+    .replace(/<meta\b[^>]*\bname=["'](?:description|robots|twitter:[^"']+)["'][^>]*>/gi, '')
+    .replace(/<meta\b[^>]*\bproperty=["']og:[^"']+["'][^>]*>/gi, '')
+
+  if (/<head[^>]*>/i.test(normalized)) {
+    return normalized.replace(/<head([^>]*)>/i, `<head$1>${ogTags}`)
   }
-  if (/<html[^>]*>/i.test(html)) {
-    return html.replace(/<html([^>]*)>/i, `<html$1><head>${ogTags}</head>`)
+  if (/<html[^>]*>/i.test(normalized)) {
+    return normalized.replace(/<html([^>]*)>/i, `<html$1><head>${ogTags}</head>`)
   }
-  return `<head>${ogTags}</head>\n${html}`
+  return `<head>${ogTags}</head>\n${normalized}`
 }
 
 /**
@@ -186,12 +218,26 @@ export function buildPdfViewerPage(
   pdfUrl: string,
   slug: string,
   requestUrl: URL,
+  options: { indexable?: boolean } = {},
 ): string {
   const safeTitle = escapeHtml(title)
   const origin = requestUrl.origin
   const canonicalUrl = `${origin}/site/${encodeURIComponent(slug)}`
   const ogImageUrl =
     `${origin}/api/og/site/${encodeURIComponent(slug)}?v=${OG_IMAGE_VERSION}`
+  const description = `${title} — a PDF published with HTML Docs.`
+  const robots = options.indexable
+    ? 'index, follow, max-image-preview:large'
+    : 'noindex, nofollow, noarchive'
+  const structuredData = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'DigitalDocument',
+    name: title,
+    description,
+    url: canonicalUrl,
+    encodingFormat: 'application/pdf',
+    publisher: { '@type': 'Organization', name: 'HTML Docs' },
+  }).replace(/</g, '\\u003c')
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -199,6 +245,9 @@ export function buildPdfViewerPage(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${safeTitle} — HTML Docs</title>
+  <meta name="description" content="${escapeHtml(description)}" />
+  <meta name="robots" content="${robots}" />
+  <link rel="canonical" href="${canonicalUrl}" />
   <meta property="og:title" content="${safeTitle}" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="${canonicalUrl}" />
@@ -207,6 +256,7 @@ export function buildPdfViewerPage(
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${safeTitle}" />
   <meta name="twitter:image" content="${ogImageUrl}" />
+  <script type="application/ld+json">${structuredData}<\/script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; background: #525659; font-family: system-ui, -apple-system, sans-serif; }

@@ -55,7 +55,7 @@ async function lookupCustomDomain(host: string): Promise<string | null> {
   return slug
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const host = request.headers.get('host') ?? ''
 
   if (host && !isOwnHost(host)) {

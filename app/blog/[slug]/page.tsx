@@ -10,6 +10,7 @@ import {
   getBlogArticle,
   getRelatedArticles,
 } from '@/lib/blog'
+import { createPageMetadata } from '@/lib/seo'
 
 type BlogArticlePageProps = {
   params: Promise<{ slug: string }>
@@ -26,19 +27,13 @@ export async function generateMetadata({
   const article = getBlogArticle(slug)
   if (!article) return {}
 
-  return {
+  return createPageMetadata({
     title: `${article.title} — HTML Docs`,
     description: article.description,
-    alternates: { canonical: `/blog/${article.slug}` },
-    openGraph: {
-      title: article.title,
-      description: article.description,
-      type: 'article',
-      url: `/blog/${article.slug}`,
-      publishedTime: article.publishedAt,
-      modifiedTime: article.updatedAt,
-    },
-  }
+    path: `/blog/${article.slug}`,
+    keywords: [article.category, article.title],
+    type: 'article',
+  })
 }
 
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {

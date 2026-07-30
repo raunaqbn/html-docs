@@ -470,6 +470,10 @@ export async function toggleArticleSharing(
   }
 
   revalidatePath('/artifacts')
+  revalidatePath('/sitemap.xml')
+  if (doc.published_slug) {
+    revalidatePath(`/site/${doc.published_slug}`)
+  }
   return { ok: true }
 }
 

@@ -6,6 +6,14 @@ import { Toaster } from '@/components/ui/sonner'
 import { PageViewTracker } from '@/components/page-view-tracker'
 import { WebMcpPublisher } from '@/components/webmcp-publisher'
 import { getShareBaseUrl } from '@/lib/share-url'
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_TITLE,
+  PRODUCT_KEYWORDS,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/seo'
 import './globals.css'
 
 const inter = Inter({
@@ -37,10 +45,60 @@ const workSans = Work_Sans({
 export const metadata: Metadata = {
   // Resolves relative OpenGraph / Twitter image URLs (e.g. `/api/og/<id>`)
   // to absolute URLs that link unfurlers can fetch.
-  metadataBase: new URL(getShareBaseUrl() || 'https://www.html-docs.com'),
-  title: 'HTML Docs - Edit AI-Generated HTML Like Google Docs',
-  description: 'Turn AI artifacts — HTML, documents, decks, web pages — into live, editable pages. Publish from the terminal, edit collaboratively in the browser, update over the API.',
-  generator: 'v0.app',
+  metadataBase: new URL(getShareBaseUrl() || SITE_URL),
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: PRODUCT_KEYWORDS,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: 'technology',
+  referrer: 'origin-when-cross-origin',
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  openGraph: {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    type: 'website',
+    url: '/',
+    siteName: SITE_NAME,
+    locale: 'en_US',
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: 'HTML Docs — publish and review AI-generated HTML',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+      : undefined,
+  },
   icons: {
     // SVG only — drops the legacy v0-branded PNG variants. The SVG renders
     // crisp at every size and matches the in-app document mark (ink + citron).

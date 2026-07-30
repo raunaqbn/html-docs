@@ -1048,9 +1048,9 @@ export function CreateContent() {
 
           <div className="border-b py-10" style={{ borderColor: 'var(--border)' }}>
             <p className="eyebrow mb-2">For humans</p>
-            <h1 className="mb-3 font-serif text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
+            <h2 className="mb-3 font-serif text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
               Create docs your way.
-            </h1>
+            </h2>
             <p className="max-w-2xl text-base text-muted-foreground">
               Generate with AI, import from anywhere, or start blank. Pick your path.
             </p>

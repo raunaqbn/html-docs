@@ -1,24 +1,18 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Check, FileCode2, Sparkles } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { ArticleCard } from '@/components/blog/article-card'
 import { SiteFooter } from '@/components/site-footer'
 import { BLOG_ARTICLES, BLOG_CATEGORIES } from '@/lib/blog'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: 'HTML Guides and Best Practices — HTML Docs',
   description:
     '24 practical HTML guides covering semantic structure, accessibility, performance, publishing, and collaborative review.',
-  alternates: { canonical: '/blog' },
-  openGraph: {
-    title: '24 HTML Best Practices for Fast, Accessible Pages',
-    description:
-      'Practical guides for building HTML that is clear, fast, accessible, portable, and easy to review.',
-    type: 'website',
-    url: '/blog',
-  },
-}
+  path: '/blog',
+  keywords: ['HTML best practices', 'HTML accessibility guide', 'HTML performance guide'],
+})
 
 export const revalidate = 3600
 

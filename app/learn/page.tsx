@@ -1,11 +1,13 @@
 import { LearnContent } from '@/components/learn/learn-content'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata = {
+export const metadata = createPageMetadata({
   title: 'Learn — HTML Docs',
   description:
     'See HTML Docs in action. Slash commands, inline comments, real-time collaboration, and one-click publishing — all in a curated demo doc you can poke at without signing up.',
-  alternates: { canonical: '/learn' },
-}
+  path: '/learn',
+  keywords: ['HTML collaboration demo', 'HTML editor demo'],
+})
 
 // /learn is pure marketing — no per-user state, no DB reads. Render
 // once an hour and let Vercel's edge serve it for ~zero TTFB on every

@@ -1,4 +1,24 @@
 import { LandingPage } from '@/components/landing-page'
+import { JsonLd } from '@/components/seo/json-ld'
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  createPageMetadata,
+} from '@/lib/seo'
+
+export const metadata = createPageMetadata({
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  path: '/',
+  keywords: [
+    'publish AI HTML',
+    'share HTML artifact',
+    'collaborative HTML editor',
+  ],
+})
 
 /**
  * Root route — renders the marketing landing page.
@@ -14,5 +34,63 @@ import { LandingPage } from '@/components/landing-page'
 export const revalidate = 60
 
 export default function HomePage() {
-  return <LandingPage />
+  return (
+    <>
+      <JsonLd
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            '@id': `${SITE_URL}/#organization`,
+            name: SITE_NAME,
+            url: SITE_URL,
+            logo: absoluteUrl('/icon.svg'),
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            '@id': `${SITE_URL}/#website`,
+            url: SITE_URL,
+            name: SITE_NAME,
+            description: DEFAULT_DESCRIPTION,
+            publisher: { '@id': `${SITE_URL}/#organization` },
+            inLanguage: 'en-US',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareApplication',
+            name: SITE_NAME,
+            url: SITE_URL,
+            applicationCategory: 'BusinessApplication',
+            operatingSystem: 'Web, macOS',
+            description: DEFAULT_DESCRIPTION,
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+              description: 'Free plan available',
+            },
+            featureList: [
+              'One-command HTML publishing',
+              'Inline comments',
+              'Real-time collaboration',
+              'Version history',
+              'Agent API and CLI',
+            ],
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: DEFAULT_TITLE,
+            description: DEFAULT_DESCRIPTION,
+            url: SITE_URL,
+            isPartOf: { '@id': `${SITE_URL}/#website` },
+            about: { '@type': 'Thing', name: 'AI-generated HTML collaboration' },
+            inLanguage: 'en-US',
+          },
+        ]}
+      />
+      <LandingPage />
+    </>
+  )
 }

@@ -1,16 +1,17 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, ChevronDown, CircleHelp, MessageSquareText } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { FAQ_CATEGORIES, FAQS } from '@/lib/faqs'
+import { createPageMetadata } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: 'Frequently Asked Questions — HTML Docs',
   description:
     'Answers about creating, publishing, editing, sharing, collaborating on, and automating HTML Docs.',
-  alternates: { canonical: '/faq' },
-}
+  path: '/faq',
+  keywords: ['HTML Docs FAQ', 'AI HTML publishing questions'],
+})
 
 export const revalidate = 3600
 
