@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0",
+  "title": "Review Document product plan — source manifest",
+  "created_at": "2026-07-30T00:54:22Z",
+  "repository": {
+    "root": "/Users/raunaqnaidu/projects/html-docs",
+    "commit": "8b2366bb8296cc5a94c126cbb3a232c8dd882681"
+  },
+  "privacy": {
+    "raw_sources": "private",
+    "published_material": "used excerpts and design inferences only",
+    "credentials_included": false
+  },
+  "sources": [
+    {
+      "id": "HD-COLLAB-01",
+      "type": "repository",
+      "title": "Document collaborator roles and email invitations",
+      "canonical_uri": "repo://lib/actions/collaborators.ts",
+      "locator": "lines 12-17, 31-129",
+      "sha256": "cf6f24d361c2871b53ceaebced4c823a193d052643cb668c46dbe80af90c455d",
+      "passage": "Collaborators are invited by email and assigned viewer, commenter, or editor access. Existing accounts are linked immediately and new accounts link after sign-in.",
+      "supports": [
+        "Named reviewer invitations can reuse the current collaborator and workspace-sharing boundary.",
+        "Review assignment should remain separate from access role."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-COMMENT-01",
+      "type": "repository",
+      "title": "Anchored, threaded comments",
+      "canonical_uri": "repo://lib/actions/comments.ts",
+      "locator": "lines 17-83, 90-213, 258-280",
+      "sha256": "8bdd65060f328ecf0c8eb216737a1cdb02e8cab94b7cc1c80aa6b81b880d8268",
+      "passage": "HTML Docs stores document and region identifiers, parent threads, selected text, anchor offsets, and structured-editor range metadata. Comments can be resolved and are synchronized through the existing UI.",
+      "supports": [
+        "Review threads can be added without replacing the current commenting model.",
+        "Review rounds need extra scope metadata so threads can become outdated when the reviewed version changes."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-VERSION-01",
+      "type": "repository",
+      "title": "Document version snapshots",
+      "canonical_uri": "repo://lib/actions/versions.ts",
+      "locator": "lines 27-64, 71-207",
+      "sha256": "013124fc918e979c28f36798909289d54027badac6b53ddb3dc8adb605deb790",
+      "passage": "Owners and editors can create immutable version snapshots for both region-based and structured documents. Snapshots include title, compiled HTML, regions or structured content, theme, author identity, and version number.",
+      "supports": [
+        "A review round can pin a base version and a head version.",
+        "Approvals can sign a specific version snapshot rather than a mutable live document."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-SUGGEST-01",
+      "type": "repository",
+      "title": "Suggestion feature placeholder",
+      "canonical_uri": "repo://lib/actions/suggestions.ts",
+      "locator": "lines 5-81",
+      "sha256": "ac936f003dce36a7b6b8fb9edae1077b19e70d578712e42748281becdcaed924",
+      "passage": "The suggestion interface and panel shape exist, but the server actions are explicit placeholders and return no data.",
+      "supports": [
+        "Inline suggested edits are not an existing capability and should not be represented as MVP-ready.",
+        "The first review release should ship decisions and comments before one-click textual suggestions."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-ACCESS-01",
+      "type": "repository",
+      "title": "Direct document access policy",
+      "canonical_uri": "repo://lib/access/document-access-policy.ts",
+      "locator": "lines 1-63",
+      "sha256": "224026084cf91d52a9a829b8c6eb9f67610a7450ee46f8421002423b5da01d17",
+      "passage": "Owners and administrators have full access; collaborators can view; editors and administrators can edit; public, unlisted, and token-based access are resolved separately.",
+      "supports": [
+        "Reviewer capability must be checked independently from edit capability.",
+        "Approval actions require an authenticated, named identity even when a document can be viewed by link."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-EVENTS-01",
+      "type": "repository",
+      "title": "Append-only document activity log",
+      "canonical_uri": "repo://scripts/sql/document_events.sql",
+      "locator": "lines 1-44, 56-163",
+      "sha256": "155f48f89de4cc77ae7b9acff84eaa0288797292b9498bb505037c3ae6d8fed9",
+      "passage": "Database triggers append comment, version, and document-change events to a document activity log that powers activity feeds and webhooks.",
+      "supports": [
+        "Review decision events can extend the existing activity stream.",
+        "Approval auditability should be trigger-backed or transactionally written."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-VIEWER-01",
+      "type": "repository",
+      "title": "Document viewer review-mode seam",
+      "canonical_uri": "repo://components/document-viewer.tsx",
+      "locator": "lines 240-245, 743-757, 1097-1137, 3845-3849",
+      "sha256": "438f17a417cd3997cfb637b7a9b107a9ea48f5fa1bc7181fb5c6c716c25aa550",
+      "passage": "The viewer already derives read-only behavior from an isReviewing flag, although the flag is currently hard-coded false. Comments synchronize through Supabase Realtime.",
+      "supports": [
+        "Review mode can be introduced as an additive viewer state.",
+        "The first implementation can reuse the document canvas and comments panel instead of creating a second editor."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-MODEL-01",
+      "type": "repository",
+      "title": "Document and collaborator model",
+      "canonical_uri": "repo://packages/editor/src/model/types.ts",
+      "locator": "lines 3-64, 126-148",
+      "sha256": "475fa1d10de52b087efe41087228d72ace661226dd503b297716a4fe84603ef7",
+      "passage": "The shared document type carries visibility, edit engine, revision, publishing, link access, folders, workspaces, and collaborator roles. It does not currently carry a review workflow discriminator.",
+      "supports": [
+        "Add workflow_mode as a backward-compatible document discriminator with standard as the default.",
+        "Keep the rendering engine orthogonal to workflow mode."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "HD-API-01",
+      "type": "local_reference",
+      "title": "HTML Docs API reference",
+      "canonical_uri": "local://html-docs-skill/references/api.md",
+      "locator": "comments, versions, activity, and webhook endpoints",
+      "sha256": "5cef9df399232d844bac26e1b729459909ac2281649d3e8a4d3df6f0169a1461",
+      "passage": "The public API already exposes targeted region edits, comment threads, resolution, version capture and restore, activity, and webhooks.",
+      "supports": [
+        "Review APIs can extend an established resource style.",
+        "Agent-assisted review can be added without a new transport."
+      ],
+      "publication": "safe excerpt"
+    },
+    {
+      "id": "GH-REVIEWS-01",
+      "type": "official_documentation",
+      "title": "Pull request reviews",
+      "canonical_uri": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/about-pull-request-reviews",
+      "retrieved_at": "2026-07-30T00:54:22Z",
+      "sha256": "cb5042bcd6577a9611e0a0bae50c685c8321409780b8805c968f68a5168785fb",
+      "passage": "GitHub reviews support three decisions—comment, approve, and request changes—along with named requests, required approvals, resolved conversations, and re-requested reviews.",
+      "supports": [
+        "Use a small, explicit review decision vocabulary.",
+        "Separate feedback threads from the overall review decision."
+      ],
+      "publication": "public citation"
+    },
+    {
+      "id": "GH-DIFF-01",
+      "type": "official_documentation",
+      "title": "Reviewing proposed changes in a pull request",
+      "canonical_uri": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request",
+      "retrieved_at": "2026-07-30T00:54:22Z",
+      "sha256": "1ba30a34263ec637211d90e914c9b0c14fb9da66b78371909a5c8f9e1db92649",
+      "passage": "Reviewers examine changes, comment on specific lines, mark work as viewed, and submit a summary decision after reviewing the diff.",
+      "supports": [
+        "The review workspace should provide both rendered-document and changes-only views.",
+        "Reviewer progress should be visible without forcing a file-oriented metaphor."
+      ],
+      "publication": "public citation"
+    },
+    {
+      "id": "GH-PROTECTION-01",
+      "type": "official_documentation",
+      "title": "About protected branches",
+      "canonical_uri": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches",
+      "retrieved_at": "2026-07-30T00:54:22Z",
+      "sha256": "5fe5903bf498e57530329065c3c98457880aee67378334a31dd2f6f493d93be6",
+      "passage": "GitHub can require a number of approvals, require specific ownership, block merging after requested changes, and dismiss stale approvals when the approved diff changes.",
+      "supports": [
+        "A review policy can require all named reviewers or a numeric threshold.",
+        "Approval staleness must be tied to a specific reviewed version."
+      ],
+      "publication": "public citation"
+    },
+    {
+      "id": "GDRIVE-APPROVAL-01",
+      "type": "official_documentation",
+      "title": "Get approvals on files in Google Drive",
+      "canonical_uri": "https://support.google.com/drive/answer/9387535?hl=en",
+      "retrieved_at": "2026-07-30T00:54:22Z",
+      "sha256": "5c840bc8fa151375cc477f93751463b19f93c9f040d58df92463a1ab5ca2b499",
+      "passage": "Google Drive approval requests can include named approvers and due dates. Editing resets recorded approvals; files may optionally be locked during approval.",
+      "supports": [
+        "Review requests should carry a due date and an optional editing lock.",
+        "Changes after approval must either stale or reset approval decisions."
+      ],
+      "publication": "public citation"
+    }
+  ],
+  "inferences": [
+    {
+      "id": "INF-01",
+      "claim": "Review Document should be a workflow_mode on the existing document, not a new renderer or document type.",
+      "depends_on": ["HD-MODEL-01", "HD-VIEWER-01", "HD-COMMENT-01", "HD-VERSION-01"]
+    },
+    {
+      "id": "INF-02",
+      "claim": "Access and review assignment must remain separate concepts.",
+      "depends_on": ["HD-COLLAB-01", "HD-ACCESS-01", "GH-REVIEWS-01"]
+    },
+    {
+      "id": "INF-03",
+      "claim": "Every decision must sign an immutable version and become stale after a material change.",
+      "depends_on": ["HD-VERSION-01", "GH-PROTECTION-01", "GDRIVE-APPROVAL-01"]
+    },
+    {
+      "id": "INF-04",
+      "claim": "Comments and approvals should ship before one-click suggested edits.",
+      "depends_on": ["HD-COMMENT-01", "HD-SUGGEST-01", "GH-DIFF-01"]
+    }
+  ]
+}
