@@ -3,6 +3,7 @@
     "name": "HTML Docs backlink acquisition",
     "started_at": "2026-07-29",
     "domain": "https://www.html-docs.com",
+    "target_referring_domains": 30,
     "canonical_targets": [
       "https://www.html-docs.com/",
       "https://www.html-docs.com/agents",
@@ -46,10 +47,10 @@
       "destination": "punkpeye/awesome-mcp-servers",
       "url": "https://github.com/punkpeye/awesome-mcp-servers/pull/11189",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "pending-glama",
+      "status": "awaiting-glama-indexing",
       "type": "editorial-pull-request",
       "submitted_at": "2026-07-29",
-      "next_action": "Submit the MCP server to Glama, wait for indexing, add the Glama score badge, and update the PR."
+      "next_action": "Wait for Glama review/indexing, then add the Glama score badge and update PR #11189."
     },
     {
       "destination": "heilcheng/awesome-agent-skills",
@@ -86,6 +87,33 @@
       "type": "indexed-directory-pull-request",
       "submitted_at": "2026-07-29",
       "next_action": "Monitor review; after merge, verify the public TensorBlock MCP profile and add that profile URL to this tracker."
+    },
+    {
+      "destination": "Glama",
+      "url": "https://glama.ai/mcp/servers",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "submitted",
+      "type": "mcp-directory-submission",
+      "submitted_at": "2026-07-29",
+      "next_action": "Monitor review and indexing; once the public profile exists, add its score badge to punkpeye/awesome-mcp-servers PR #11189."
+    },
+    {
+      "destination": "MCP Servers",
+      "url": "https://mcpservers.org/submit",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "submitted",
+      "type": "mcp-directory-submission",
+      "submitted_at": "2026-07-29",
+      "next_action": "Check the approval email and replace the submission URL with the public HTML Docs listing once published."
+    },
+    {
+      "destination": "ListAi.cc",
+      "url": "https://listai.cc/submit",
+      "target": "https://www.html-docs.com/",
+      "status": "submitted",
+      "type": "ai-tool-directory-submission",
+      "submitted_at": "2026-07-29",
+      "next_action": "Check the approval email in 24-48 hours and verify that the public listing links to the canonical homepage."
     }
   ],
   "prospects": [
@@ -94,7 +122,7 @@
       "url": "https://glama.ai/mcp/servers",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "ready-needs-browser-confirmation",
+      "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Required by punkpeye/awesome-mcp-servers PR check."
     },
@@ -103,7 +131,7 @@
       "url": "https://mcpservers.org/submit",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "ready-needs-browser-confirmation",
+      "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Submission route for wong2/awesome-mcp-servers; that repository does not accept pull requests."
     },
@@ -168,7 +196,7 @@
       "url": "https://listai.cc/submit",
       "channel": "ai-tool-directory",
       "priority": 2,
-      "status": "ready-needs-browser-confirmation",
+      "status": "submitted",
       "target": "https://www.html-docs.com/"
     },
     {
@@ -208,7 +236,7 @@
       "url": "https://documentation.ai/blog/ai-tools-for-documentation",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "qualify-author",
+      "status": "outreach-sent",
       "target": "https://www.html-docs.com/"
     },
     {
@@ -216,7 +244,7 @@
       "url": "https://pushpen.dev/blog/ai-code-documentation-tools-2026",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "qualify-author",
+      "status": "outreach-sent",
       "target": "https://www.html-docs.com/developers"
     },
     {
@@ -240,7 +268,7 @@
       "url": "https://docsio.co/blog/ai-documentation-tools",
       "channel": "editorial-outreach",
       "priority": 2,
-      "status": "qualify-author",
+      "status": "outreach-sent",
       "target": "https://www.html-docs.com/developers"
     },
     {
@@ -292,9 +320,41 @@
       "target": "https://www.html-docs.com/"
     }
   ],
+  "outreach": [
+    {
+      "recipient": "hello@documentation.ai",
+      "organization": "Documentation.AI",
+      "channel": "email",
+      "subject": "Suggestion for your 2026 AI documentation tools guide",
+      "status": "sent",
+      "sent_at": "2026-07-29",
+      "follow_up_on": "2026-08-05",
+      "target": "https://www.html-docs.com/"
+    },
+    {
+      "recipient": "info@pushpen.dev",
+      "organization": "Pushpen",
+      "channel": "email",
+      "subject": "A missing workflow for your AI documentation tools comparison",
+      "status": "sent",
+      "sent_at": "2026-07-29",
+      "follow_up_on": "2026-08-05",
+      "target": "https://www.html-docs.com/agents"
+    },
+    {
+      "recipient": "support@docsio.co",
+      "organization": "Docsio",
+      "channel": "email",
+      "subject": "A fourth workflow for your AI documentation tools taxonomy",
+      "status": "sent",
+      "sent_at": "2026-07-29",
+      "follow_up_on": "2026-08-05",
+      "target": "https://www.html-docs.com/developers"
+    }
+  ],
   "last_run": {
-    "at": "2026-07-29",
-    "summary": "Audited the site and backlink baseline; opened four curated-list PRs; published one additional submission branch; improved public repository discovery metadata; prepared strategy, outreach, prospect queue, and recurring execution."
+    "at": "2026-07-29T23:42:00-07:00",
+    "summary": "Submitted HTML Docs to Glama, MCP Servers, and ListAi; sent three personalized editorial pitches to Documentation.AI, Pushpen, and Docsio; added an admin campaign dashboard and logged every action."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
