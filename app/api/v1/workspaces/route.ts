@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
     .from('workspace_members')
     .select('workspace_id')
     .eq('user_id', auth.userId)
+    .neq('status', 'suspended')
   for (const r of byUser ?? []) ids.add(r.workspace_id)
 
   if (email) {
@@ -41,6 +42,8 @@ export async function GET(req: NextRequest) {
       .from('workspace_members')
       .select('workspace_id')
       .eq('email', email)
+      .is('user_id', null)
+      .neq('status', 'suspended')
     for (const r of byEmail ?? []) ids.add(r.workspace_id)
 
     const domain = email.slice(email.lastIndexOf('@') + 1)
@@ -49,6 +52,7 @@ export async function GET(req: NextRequest) {
         .from('workspace_domains')
         .select('workspace_id')
         .eq('domain', domain)
+        .eq('auto_join', true)
         .not('verified_at', 'is', null)
       for (const r of byDomain ?? []) ids.add(r.workspace_id)
     }

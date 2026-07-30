@@ -15,10 +15,10 @@ import { PLAN_LIMITS, type PlanId } from '@/lib/billing/plans'
 export interface Tier {
   name: string
   /** Billing plan id — keys checkout links and limit lookups. */
-  plan: PlanId
+  plan: PlanId | null
   blurb: string
-  /** Monthly price in USD; 0 for the free tier. */
-  monthly: number
+  /** Monthly price in USD; null for a sales-assisted plan. */
+  monthly: number | null
   badge?: string
   cta: string
   href: string
@@ -90,18 +90,37 @@ export const TIERS: Tier[] = [
   {
     name: 'Business',
     plan: 'business',
-    blurb: 'For teams and agencies.',
+    blurb: 'For small teams and agencies.',
     monthly: 49,
     cta: 'Get Business',
     href: '/auth/sign-up',
-    summary: 'For teams — shared folders, 5 domains.',
+    summary: 'Shared workspaces and team publishing.',
     features: [
       'Everything in Pro, plus:',
-      'CLI + API + shared folders for the team',
+      'CLI + API + shared workspaces for the team',
       `${L.business.maxPublishedPages} pages · 5 custom domains`,
       '10 GB storage · unlimited assets · 2 blogs',
       '6-month analytics retention',
       `${n(L.business.monthlyCredits)} AI credits / month`,
+    ],
+  },
+  {
+    name: 'Enterprise',
+    plan: null,
+    blurb: 'For companies that need identity and sharing controls.',
+    monthly: null,
+    badge: 'Company-wide',
+    cta: 'Contact us',
+    href: '/enterprise#contact',
+    summary: 'SAML SSO, governed sharing, and guided rollout.',
+    features: [
+      'Everything in Business, plus:',
+      'Enterprise workspace with admin roles',
+      'SAML SSO integration and domain onboarding',
+      'External sharing and public-link policies',
+      'Workspace audit events and access reviews',
+      'Guided pilot, rollout plan, and priority support',
+      'Custom usage, retention, and commercial terms',
     ],
   },
 ]

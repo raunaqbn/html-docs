@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
+import type { User } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
 import { FileText, Lock } from 'lucide-react'
 import { RequestAccessPage } from '@/components/request-access-page'
@@ -8,7 +9,7 @@ import { DocumentViewer } from '@/components/document-viewer'
 import { getDocumentByShareCode } from '@/lib/actions/documents'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
 import { OG_IMAGE_VERSION } from '@/lib/og/constants'
 
@@ -97,7 +98,7 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
   let isAdminViewer = false
   let isOwner = false
   let collaboratorRole: string | null = null
-  let user: { id: string; email?: string | null | undefined } | null = null
+  let user: User | null = null
 
   if (hasSupabaseSession) {
     const supabase = await createClient()
@@ -108,11 +109,39 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
     // Admins (per ADMIN_USER_EMAILS / ADMIN_USER_IDS) bypass visibility
     // checks entirely so they can support users on private docs.
     isAdminViewer = isAdmin(user)
-    isOwner = !!user?.id && document.owner_id === user.id
+    let workspaceIdentityDenied = false
+    if (user && document.workspace_id && !isAdminViewer) {
+      const adminClient = createAdminClient()
+      const [workspaceAccess, membershipWithoutSso] = await Promise.all([
+        effectiveWorkspaceAccessForDoc(
+          adminClient,
+          { workspace_id: document.workspace_id },
+          {
+            userId: user.id,
+            email: user.email,
+            ssoProviderId: ssoProviderId(user),
+          },
+        ),
+        effectiveWorkspaceAccessForDoc(
+          adminClient,
+          { workspace_id: document.workspace_id },
+          {
+            userId: user.id,
+            email: user.email,
+            ssoProviderId: ssoProviderId(user),
+            allowServiceCredential: true,
+          },
+        ),
+      ])
+      workspaceIdentityDenied =
+        membershipWithoutSso.canView && !workspaceAccess.canView
+    }
+    isOwner =
+      !workspaceIdentityDenied && !!user?.id && document.owner_id === user.id
 
     // Look up collaborator role — gates private-doc access AND
     // determines edit permissions for invited collaborators.
-    if (user && !isOwner && !isAdminViewer) {
+    if (user && !isOwner && !isAdminViewer && !workspaceIdentityDenied) {
       const adminClient = createAdminClient()
       // Check by user_id first
       let { data: collab } = await adminClient
@@ -145,7 +174,11 @@ export default async function ShortShareDocumentPage({ params }: PageProps) {
           const wa = await effectiveWorkspaceAccessForDoc(
             adminClient,
             { workspace_id: wsDoc.workspace_id },
-            { userId: user.id, email: user.email ?? null },
+            {
+              userId: user.id,
+              email: user.email ?? null,
+              ssoProviderId: ssoProviderId(user),
+            },
           )
           if (wa.canEdit) collaboratorRole = 'editor'
           else if (wa.canView) collaboratorRole = 'viewer'

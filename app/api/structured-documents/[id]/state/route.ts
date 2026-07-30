@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import {
   getStructuredProjection,
@@ -40,6 +40,7 @@ async function requestAccess(request: NextRequest, documentId: string) {
     userId: user?.id,
     email: user?.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
     shareCredential: credential,
   })
   return { access, admin, user }

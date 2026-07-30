@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import {
   recordStructuredEditorEvent,
@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
     userId: user?.id,
     email: user?.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
   })
   if (!access.canView || access.editorEngine !== 'structured') {
     return NextResponse.json({ error: 'Access denied.' }, { status: 403 })

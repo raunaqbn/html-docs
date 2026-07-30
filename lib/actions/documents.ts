@@ -71,6 +71,7 @@ import {
   reconcileRegionYjsOrDowngrade,
 } from '@/lib/region-yjs'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
+import { assertWorkspaceDocumentTarget } from '@/lib/access/workspace-access'
 
 /**
  * Cache tag for a single document's data. Used by `getDocumentCached`
@@ -1804,6 +1805,7 @@ export async function importDocument(
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
+    await assertWorkspaceDocumentTarget(createAdminClient(), workspaceId, user)
     const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
     if (isPlainTextPaste && !user) {
       throw new Error(AI_IMPORT_AUTH_ERROR)
@@ -1986,6 +1988,7 @@ export async function createBlankDocument(
   if (!user) {
     throw new Error('Must be signed in to create a blank document')
   }
+  await assertWorkspaceDocumentTarget(createAdminClient(), workspaceId, user)
 
   const editorEngine = blankDocumentEditorEngine(
     canvasStyle,
@@ -2515,6 +2518,7 @@ export async function generateDocumentWithAi(
   if (!user) {
     throw new Error('Sign in to generate documents with AI.')
   }
+  await assertWorkspaceDocumentTarget(createAdminClient(), workspaceId, user)
 
   const creditGate = await checkAndDebitCredits(createAdminClient(), user.id, 'generate')
   if (!creditGate.ok) {
@@ -5609,6 +5613,7 @@ export async function importPdfAsNative(
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('Sign in to import documents')
+    await assertWorkspaceDocumentTarget(createAdminClient(), workspaceId, user)
 
     const { storagePath, title: inputTitle } = input
     if (!storagePath) throw new Error('No storage path provided.')

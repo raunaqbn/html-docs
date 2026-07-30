@@ -51,8 +51,8 @@ export function PricingContent() {
   const [copied, setCopied] = useState(false)
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
-  const price = (m: number) =>
-    m === 0 ? 0 : billing === 'annual' ? Math.round(m * 10) : m
+  const price = (m: number | null) =>
+    m === null ? null : m === 0 ? 0 : billing === 'annual' ? Math.round(m * 10) : m
 
   const copyCmd = async () => {
     await navigator.clipboard.writeText('npx @html-docs/cli publish page.html')
@@ -111,7 +111,7 @@ export function PricingContent() {
       </section>
 
       {/* Tiers */}
-      <section className="mx-auto grid max-w-6xl gap-5 px-6 pb-16 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mx-auto grid max-w-7xl gap-5 px-6 pb-16 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {TIERS.map((tier) => (
           <div
             key={tier.name}
@@ -130,12 +130,27 @@ export function PricingContent() {
             <h3 className="font-serif text-xl">{tier.name}</h3>
             <p className="mt-1 min-h-10 text-sm text-muted-foreground">{tier.blurb}</p>
             <div className="mt-4 flex items-baseline gap-1">
-              <span className="font-serif text-4xl font-semibold">${price(tier.monthly)}</span>
+              <span className="font-serif text-4xl font-semibold">
+                {tier.monthly === null ? 'Custom' : `$${price(tier.monthly)}`}
+              </span>
               <span className="text-sm text-muted-foreground">
-                {tier.monthly === 0 ? 'forever' : billing === 'annual' ? '/year' : '/month'}
+                {tier.monthly === null
+                  ? ''
+                  : tier.monthly === 0
+                    ? 'forever'
+                    : billing === 'annual'
+                      ? '/year'
+                      : '/month'}
               </span>
             </div>
-            {tier.monthly === 0 ? (
+            {tier.plan === null ? (
+              <Link
+                href={tier.href}
+                className="mt-5 block rounded-lg bg-accent px-4 py-2.5 text-center text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-deep"
+              >
+                {tier.cta}
+              </Link>
+            ) : tier.monthly === 0 ? (
               <Link
                 href={tier.href}
                 className={`mt-5 block rounded-lg px-4 py-2.5 text-center text-sm font-medium transition-colors ${

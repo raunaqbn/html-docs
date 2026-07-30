@@ -27,7 +27,18 @@ let cachedEmails: Set<string> | null = null
 let cachedIds: Set<string> | null = null
 
 function adminEmails(): Set<string> {
-  if (!cachedEmails) cachedEmails = readList('ADMIN_USER_EMAILS')
+  if (!cachedEmails) {
+    cachedEmails = new Set([
+      ...readList('ADMIN_USER_EMAILS'),
+      ...readList('ADMIN_EMAILS'),
+    ])
+    // Preserve the administrator that the legacy /admin layout allowed when
+    // no environment variable was configured. New deployments should set
+    // ADMIN_USER_EMAILS or ADMIN_USER_IDS explicitly.
+    if (cachedEmails.size === 0) {
+      cachedEmails.add('raunaq.naidu@gmail.com')
+    }
+  }
   return cachedEmails
 }
 
@@ -41,4 +52,11 @@ export function isAdmin(user: Pick<User, 'id' | 'email'> | null | undefined): bo
   if (user.id && adminIds().has(user.id.toLowerCase())) return true
   if (user.email && adminEmails().has(user.email.toLowerCase())) return true
   return false
+}
+
+export function ssoProviderId(
+  user: Pick<User, 'app_metadata'> | null | undefined,
+): string | null {
+  const value = user?.app_metadata?.sso_provider_id
+  return typeof value === 'string' ? value : null
 }

@@ -12,6 +12,7 @@ import {
   X as XIcon,
   Loader2,
   Sparkles,
+  Settings2,
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -106,6 +107,15 @@ export function WorkspaceSidebar({
             <ArrowLeft className="size-[18px] shrink-0" />
             <span className="flex-1 truncate">Personal Library</span>
           </Link>
+          {canManage && (
+            <Link
+              href="/settings/workspaces"
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+            >
+              <Settings2 className="size-[18px] shrink-0" />
+              <span className="flex-1 truncate">Workspace settings</span>
+            </Link>
+          )}
         </div>
 
         {/* Docsmith chat link */}

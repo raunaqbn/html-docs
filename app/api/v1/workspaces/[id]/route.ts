@@ -42,6 +42,7 @@ export async function GET(
     userId: auth.userId,
     email: keyUser?.email ?? null,
     workspaceId: ws.id,
+    allowServiceCredential: true,
   })
   // 404 (not 403) for non-members — don't leak that the workspace exists.
   if (!role) return jsonError(404, 'Workspace not found.')

@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import type {
   StructuredCommand,
@@ -26,6 +26,7 @@ async function getAccess(documentId: string) {
     userId: user.id,
     email: user.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
   })
   if (!access.exists) return { ok: false as const, error: 'Document not found.' }
   if (!access.canEdit) {

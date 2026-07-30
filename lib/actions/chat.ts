@@ -2,7 +2,7 @@
 
 import * as cheerio from 'cheerio'
 import { randomUUID } from 'crypto'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -294,6 +294,7 @@ export async function applyChatEdit(
     userId: user.id,
     email: user.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
   })
   if (!access.exists) {
     return { ok: false, error: 'Document not found.' }
@@ -809,6 +810,7 @@ export async function insertChatBlocks(
     userId: user.id,
     email: user.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
   })
   if (!access.exists) {
     return { ok: false, error: 'Document not found.' }

@@ -296,7 +296,11 @@ export async function resolveDocAuth(
       const wa = await effectiveWorkspaceAccessForDoc(
         admin,
         { workspace_id: document.workspace_id },
-        { userId: principal.userId, email: keyUser?.email ?? null },
+        {
+          userId: principal.userId,
+          email: keyUser?.email ?? null,
+          allowServiceCredential: true,
+        },
       )
       authorized = need === 'read' ? wa.canView : wa.canEdit
     }

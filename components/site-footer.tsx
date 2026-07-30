@@ -19,6 +19,7 @@ export function SiteFooter() {
         <Link href="/showcase" className="hover:text-foreground">Showcase</Link>
         <Link href="/developers" className="hover:text-foreground">Developers</Link>
         <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
+        <Link href="/enterprise" className="hover:text-foreground">Enterprise</Link>
         <a href="/llms.txt" className="hover:text-foreground">llms.txt</a>
         <a href="/api/v1/help" className="ml-auto hover:text-foreground">API reference · v1</a>
       </div>

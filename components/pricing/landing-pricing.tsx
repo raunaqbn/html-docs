@@ -22,7 +22,7 @@ export function LandingPricing() {
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {TIERS.map((tier) => (
             <div
               key={tier.name}
@@ -40,9 +40,11 @@ export function LandingPricing() {
               )}
               <h3 className="font-serif text-lg">{tier.name}</h3>
               <div className="mt-2 flex items-baseline gap-1">
-                <span className="font-serif text-3xl font-semibold">${tier.monthly}</span>
+                <span className="font-serif text-3xl font-semibold">
+                  {tier.monthly === null ? 'Custom' : `$${tier.monthly}`}
+                </span>
                 <span className="text-xs text-muted-foreground">
-                  {tier.monthly === 0 ? 'forever' : '/mo'}
+                  {tier.monthly === null ? '' : tier.monthly === 0 ? 'forever' : '/mo'}
                 </span>
               </div>
               <p className="mt-2 flex items-start gap-1.5 text-sm text-muted-foreground">

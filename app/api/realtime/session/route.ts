@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import { isAdmin } from '@/lib/auth/admin'
+import { isAdmin, ssoProviderId } from '@/lib/auth/admin'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 import { checkAndDebitCredits } from '@/lib/billing-ops'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     userId: user.id,
     email: user.email,
     isSystemAdmin: isAdmin(user),
+    ssoProviderId: ssoProviderId(user),
   })
   if (!access.exists) {
     return Response.json({ error: 'Document not found.' }, { status: 404 })

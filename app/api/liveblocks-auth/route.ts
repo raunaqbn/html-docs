@@ -2,7 +2,7 @@ import { Liveblocks } from "@liveblocks/node"
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { isAdmin } from "@/lib/auth/admin"
+import { isAdmin, ssoProviderId } from "@/lib/auth/admin"
 import { resolveDocumentRealtimeAccess } from "@/lib/access/document-access"
 
 // Stable color palette. Each user always gets the same color (derived from
@@ -126,6 +126,7 @@ export async function POST(request: NextRequest) {
       userId: user?.id,
       email: user?.email,
       isSystemAdmin: isAdmin(user),
+      ssoProviderId: ssoProviderId(user),
       shareCredential: credential,
     },
   )
