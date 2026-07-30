@@ -15,6 +15,9 @@ HTML Docs turns HTML or Markdown into a live hosted page. Pages can then be edit
 - Full API reference: ${baseUrl}/developers
 - Agent skill: ${baseUrl}/agents/skill.md
 - Agent installation guide: ${baseUrl}/agents
+- HTML how-to library: ${baseUrl}/blog
+- Customer stories: ${baseUrl}/customers
+- Product FAQ: ${baseUrl}/faq
 
 ## Fastest publish workflow
 

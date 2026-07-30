@@ -17,6 +17,9 @@ export function SiteFooter() {
         <Link href="/artifacts" className="hover:text-foreground">Artifacts</Link>
         <Link href="/agents" className="hover:text-foreground">Agent skill</Link>
         <Link href="/showcase" className="hover:text-foreground">Showcase</Link>
+        <Link href="/blog" className="hover:text-foreground">Blog</Link>
+        <Link href="/customers" className="hover:text-foreground">Customer stories</Link>
+        <Link href="/faq" className="hover:text-foreground">FAQ</Link>
         <Link href="/developers" className="hover:text-foreground">Developers</Link>
         <Link href="/pricing" className="hover:text-foreground">Pricing</Link>
         <Link href="/enterprise" className="hover:text-foreground">Enterprise</Link>
