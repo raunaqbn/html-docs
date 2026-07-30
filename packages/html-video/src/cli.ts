@@ -663,7 +663,12 @@ async function uploadCourseProject(root: string, courseId: string, version: numb
   const files: Array<{ path: string; absolute: string; sha256: string; bytes: number; content_type: string }> = []
   async function walk(directory: string) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
-      if (entry.name === '.git' || entry.name === 'node_modules' || entry.name.startsWith('.env')) continue
+      if (
+        entry.name === '.git' ||
+        entry.name === 'node_modules' ||
+        entry.name === '.html-video-cache' ||
+        entry.name.startsWith('.env')
+      ) continue
       const absolute = join(directory, entry.name)
       if (entry.isDirectory()) {
         await walk(absolute)
@@ -744,17 +749,22 @@ async function publishLocalVideo(loaded: LoadedVideoInput, args: string[]) {
     if (!determinism[0]?.png.equals(determinism[1]?.png)) {
       throw new Error('Browser validation failed: repeated seeks to the same timestamp produced different pixels.')
     }
-    const result = await renderComposition(composition, {
-      outputPath,
-      audioPath: option(args, '--voiceover') || loaded.voiceoverPath,
-      quality: (option(args, '--quality') as 'draft' | 'standard' | 'high' | undefined) ?? 'standard',
-      onProgress({ frame, totalFrames }) {
-        if (frame === 1 || frame === totalFrames || frame % 30 === 0) {
-          process.stderr.write(`Rendering ${frame}/${totalFrames} frames\r`)
-        }
-      },
-    })
-    process.stderr.write('\n')
+    const reuseOutput = args.includes('--reuse-output') && requestedOutput
+      ? await stat(outputPath).then(() => true).catch(() => false)
+      : false
+    const result = reuseOutput
+      ? { frameCount: Math.ceil(composition.durationMs * composition.fps / 1000) }
+      : await renderComposition(composition, {
+        outputPath,
+        audioPath: option(args, '--voiceover') || loaded.voiceoverPath,
+        quality: (option(args, '--quality') as 'draft' | 'standard' | 'high' | undefined) ?? 'standard',
+        onProgress({ frame, totalFrames }) {
+          if (frame === 1 || frame === totalFrames || frame % 30 === 0) {
+            process.stderr.write(`Rendering ${frame}/${totalFrames} frames\r`)
+          }
+        },
+      })
+    if (!reuseOutput) process.stderr.write('\n')
     await writeFile(posterPath, determinism[0].png)
 
     const preparePath = documentId

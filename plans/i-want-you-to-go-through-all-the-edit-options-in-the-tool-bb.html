@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head>
+<meta charset="utf-8">
+<meta name="htmldocs-id" content="20946b66-8f97-4a59-937b-2ccb816c2524">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I want you to go through all the edit options in the tool bbar for qui editing experience in the web app of html-docs.com nd fix issues: especially with text disappearing and the vursor jumping. can you mak  sure we don't have bloclks UI in the gdocs option</title>
+<style>
+  body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
+    font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
+    background: #faf9f5; line-height: 1.6; }
+  body.blank-doc h1, body.blank-doc h2 { font-family: Georgia, serif; }
+  body.blank-doc h1 { font-size: 2rem; }
+</style>
+</head>
+<body class="blank-doc">
+<h1 data-editable-region="region-79f765b8">I want you to go through all the edit options in the tool bbar for qui editing experience in the web app of html-docs.com nd fix issues: especially with text disappearing and the vursor jumping. can you mak  sure we don't have bloclks UI in the gdocs option</h1>
+
+<p data-editable-region="region-a6c39e4f"><em>Status: drafting — iterate with the agent in the chat panel, then Submit.</em></p>
+<h2 data-editable-region="region-f1e289e6">Goal</h2>
+<p data-editable-region="region-535cade1">Go through every edit option in the web app's toolbar (bold/italic/underline/strike, headings, font family/size, colors, alignment, indent/outdent, lists, link, clear formatting, undo/redo — plus the mobile "More" drawer and the floating selection toolbar), root-cause and fix the recurring cursor-jump and text-disappearing bugs, and fix the "blocky" rectangle artifacts that show up in the Google Docs export/paste path.</p>
+<h2 data-editable-region="region-1bb68e1f">Approach</h2>
+<p data-editable-region="region-8f19824a">Git history shows this area has been a whack-a-mole spot for a while (separate prior fixes for caret jumping to block start, block-type change dropping text, heading change making a block un-editable, typing blocked in an empty block, region edits reverting on exit, undo removing too much after paste). Rather than another one-off patch, go option-by-option through the toolbar and test each control against the two fragile mechanisms already in the code: (1) the remote-sync DOM patcher in <code>shadow-dom-viewer.tsx</code> that's supposed to avoid overwriting a region you're actively typing in, and (2) the <code>execCommand</code>-based formatting commands that rely on manual selection save/restore and timing-based refocus retries. Where a bug reproduces, replace the heuristic/timer-based guard with a deterministic fix instead of adding another special case. Separately, "blocky UI in the gdocs option" refers to the "Export for Google Docs" feature (an LLM re-authoring step in <code>app/api/convert/route.ts</code>) — its prompt already tells the model not to emit <code>background-color</code> on text elements because Google Docs renders that as visible rectangles, but that's a prompt-only guardrail with no code-level enforcement, so the fix is a deterministic sanitization pass plus a real paste-into-Google-Docs check.</p>
+<h2 data-editable-region="region-28137b3b">Steps</h2>
+<ul>
+<li data-editable-region="region-52404eaa">Inventory every toolbar control in <code>document-toolbar.tsx</code>, <code>floating-toolbar.tsx</code>, and the mobile "More" drawer, and manually exercise each one in a live doc to find which reproduce cursor jump or text loss, and under what conditions (e.g. right after a remote update, right after a dropdown-driven block-type change, on mobile vs desktop).</li>
+<li>Cross-reference each repro against the known trouble spots: <code>handleSetBlockType</code>'s optimistic shell-rewrite + refocus retry-timers, <code>convertBlock</code>'s execCommand fallback, and the remote DOM-patch guards (composing/IME check, activeElement check, caret-in-region check, 2s "recently edited" window) in <code>shadow-dom-viewer.tsx</code>.</li>
+<li>For each confirmed bug, ship a deterministic fix (proper selection save/restore around the shell rewrite, or closing the specific gap in the caret guard) rather than another timer or special case.</li>
+<li>Where feasible, add a lightweight regression check for each repro so these don't quietly come back — this exact bug class has already been "fixed" close to a dozen times in git history.</li>
+<li>Audit the Google Docs export path: check whether the LLM output actually complies with the "no background-color" instruction, and add a deterministic post-process step that strips background-color/box styling from inline text elements rather than relying on the prompt alone.</li>
+<li>Verify the fix by checking both the in-app preview iframe and an actual paste into a real Google Doc — no visible rectangles in either.</li>
+</ul>
+<h2 data-editable-region="region-f5aa8294">Open questions</h2>
+<ul>
+<li data-editable-region="region-e59a664e">Priority: tackle the cursor-jump/text-loss bugs and the Google Docs export blockiness together, or as separate passes?</li>
+<li>Do you already have specific repro steps (which toolbar action, which browser/OS) for the disappearing text and cursor jump, or should these be rediscovered by testing each control fresh?</li>
+<li>By "gdocs option" do you mean specifically the "Export for Google Docs" menu action, or is there another Google-Docs-styled surface in the app I should also check?</li>
+</ul>
+
+
+
+</body></html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head>
+<meta charset="utf-8">
+<meta name="htmldocs-id" content="ea8a7e3a-cf43-46dd-8b79-1af41d96df53">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add keyboard shortcuts to the editor</title>
+<style>
+  body.blank-doc { max-width: 720px; margin: 0 auto; padding: 48px 24px;
+    font-family: Inter, system-ui, -apple-system, sans-serif; color: #1a1915;
+    background: #faf9f5; line-height: 1.6; }
+  body.blank-doc h1, body.blank-doc h2 { font-family: Georgia, serif; }
+  body.blank-doc h1 { font-size: 2rem; }
+</style>
+<style>
+  body.blank-doc{max-width:none;margin:0;padding:40px 48px;background:#fff;color:#4A4540;
+    font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.65;font-size:14.5px}
+  body.blank-doc h1{font-family:Georgia,serif;font-weight:400;font-size:34px;color:#1E1B16;
+    line-height:1.15;margin:0 0 6px;max-width:720px}
+  body.blank-doc h1::before{content:"IMPLEMENTATION PLAN";display:block;
+    font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.16em;color:#BC5B3C;margin-bottom:14px}
+  body.blank-doc h2{font-family:Georgia,serif;font-weight:400;font-size:21px;color:#1E1B16;
+    margin:26px 0 8px;max-width:720px}
+  body.blank-doc p,body.blank-doc li{max-width:720px}
+  .plan-status{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;
+    color:#BC5B3C;background:#F4E8E3;border-radius:20px;padding:5px 13px;margin:6px 0 20px}
+  .plan-status::before{content:"";width:7px;height:7px;border-radius:50%;background:#BC5B3C;
+    animation:hd-plan-pulse 1.1s ease-in-out infinite}
+  @keyframes hd-plan-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.55)}}
+  .plan-ph{color:#8A857C;font-style:italic}
+  .plan-diagram{max-width:720px;border:1px dashed #D8D3C7;border-radius:8px;background:#FAF8F3;
+    padding:30px;text-align:center;color:#8A857C;font-size:13px;margin:16px 0}
+  .plan-actions{max-width:720px;margin:30px 0 8px;padding-top:22px;border-top:1px solid #E8E3D8}
+  .plan-actions button{background:#BC5B3C;color:#fff;border:none;border-radius:6px;padding:9px 16px;
+    font:inherit;font-weight:600;cursor:pointer;margin:4px 8px 4px 0}
+  .plan-actions button[data-hd-action="message"]{background:#fff;color:#4A4540;border:1px solid #D8D3C7}
+</style>
+</head>
+<body class="blank-doc">
+<h1 data-editable-region="region-b52ccdee">Add keyboard shortcuts to the editor</h1>
+
+<p class="plan-status" data-editable-region="region-c73a22f9">Drafting — the agent is designing this plan</p>
+<h2 data-editable-region="region-2ed6aa92">Goal</h2>
+<p data-editable-region="region-b7eafd5c">Add keyboard shortcuts to the editor</p>
+<h2 data-editable-region="region-18d24f4b">Approach</h2>
+<p class="plan-ph" data-editable-region="region-490b9f31">A phased approach appears here as the agent maps the work.</p>
+<div class="plan-diagram" data-editable-region="region-11fc92a0">◇ Architecture diagram — sketched here once the agent maps the code</div>
+<h2 data-editable-region="region-aca3fe60">Steps</h2>
+<ul><li class="plan-ph" data-editable-region="region-010b8341">Steps appear here as the plan takes shape…</li></ul>
+<div class="plan-actions" data-editable-region="region-df8b3e4a"><button data-hd-action="approve">Approve &amp; run this plan</button>
+<button data-hd-action="message" data-hd-text="Keep refining the plan — add more detail on the trickiest phase before I approve">Keep refining</button></div>
+
+
+
+</body></html>

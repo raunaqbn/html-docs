@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta name="htmldocs-id" content="ca5888a1-6355-49e9-9917-bb9269043c16">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing ZSH</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #FAFAF7; --card: #FFFFFF;
+    --ink: #171B20; --soft: #4B535C; --faint: #7E868F;
+    --hair: rgba(23,27,32,.10); --hair-d: rgba(23,27,32,.22);
+    --acc: #35618E; --acc-soft: #E4EBF4; --acc-deep: #24466A;
+    --code-bg: #1C2128; --code-ink: #DDE4EC;
+    --serif: "Source Serif 4", "Iowan Old Style", Charter, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: var(--sans); background: var(--bg); color: var(--ink);
+    line-height: 1.62; font-size: 16px; max-width: 880px; margin: 0 auto;
+    padding: 56px 32px 110px; -webkit-font-smoothing: antialiased;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); font-weight: 700; margin-bottom: 12px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 42px; letter-spacing: -.01em; line-height: 1.1; margin-bottom: 10px; }
+  .dek { color: var(--soft); max-width: 62ch; }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 46px 0 8px; }
+  h2 .n { font-family: var(--mono); font-size: 13px; color: var(--acc); margin-right: 10px; }
+  p { color: var(--soft); margin-bottom: 12px; max-width: 68ch; }
+  a { color: var(--acc); text-underline-offset: 3px; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--acc-soft); color: var(--acc-deep); border-radius: 4px; padding: .14em .4em; }
+  pre { background: var(--code-bg); color: var(--code-ink); border-radius: 8px; padding: 12px 16px; font-family: var(--mono); font-size: 13px; overflow-x: auto; margin: 8px 0 0; }
+  pre code { background: none; color: inherit; padding: 0; }
+
+  /* Preflight checks */
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 4px; }
+  .check { background: var(--card); border: 1px solid var(--hair); border-radius: 10px; padding: 14px 16px; }
+  .check .q { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .check .mono-line { font-family: var(--mono); font-size: 12.5px; color: var(--acc-deep); background: var(--acc-soft); border-radius: 5px; padding: 3px 9px; display: inline-block; }
+  .check .want { font-size: 12px; color: var(--faint); margin-top: 7px; }
+  @media (max-width: 640px) { .checks { grid-template-columns: 1fr; } body { padding: 36px 18px 80px; } h1 { font-size: 32px; } }
+
+  /* Setup steps */
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 18px 0 4px; max-width: 720px; }
+  ol.steps > li {
+    counter-increment: s; position: relative; padding: 0 0 18px 52px;
+    border-left: 1px solid var(--hair-d); margin-left: 17px;
+  }
+  ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: -18px; top: -2px;
+    width: 34px; height: 34px; border-radius: 50%; background: var(--acc);
+    color: #fff; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  ol.steps b { color: var(--ink); }
+  ol.steps .note { font-size: 13px; color: var(--faint); margin-top: 6px; }
+
+  /* Platform matrix */
+  .platforms { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 10px; margin-top: 16px; }
+  .plat { background: var(--card); border: 1px solid var(--hair); border-radius: 10px; padding: 13px 15px; }
+  .plat .name { font-weight: 600; font-size: 13.5px; margin-bottom: 8px; }
+  .plat .name span { font-weight: 400; color: var(--faint); font-size: 12px; }
+  .plat pre { margin: 0; padding: 9px 12px; font-size: 12px; }
+  .plat .extra { font-size: 12px; color: var(--faint); margin: 8px 0 0; line-height: 1.5; }
+  .plat.wide { grid-column: 1 / -1; }
+  .srcnote { font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--hair); margin-top: 44px; padding-top: 12px; }
+  .contribute { border-left: 3px solid var(--acc); background: var(--acc-soft); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 13.5px; color: var(--soft); margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<p class="eyebrow" data-editable-region="region-1fa81a8f">Guide · prerequisites</p>
+<h1 data-editable-region="region-2fa934b1">Installing ZSH</h1>
+<p class="dek" data-editable-region="region-68daa172"><b>Oh My Zsh</b> is a framework for <a href="https://www.zsh.org">Zsh</a>, the Z shell — so Zsh must be installed and set as your default shell before anything else.</p>
+
+<h2 data-editable-region="region-a569071c"><span class="n">01</span>Am I already set up?</h2>
+<div class="checks">
+  <div class="check">
+    <div class="q" data-editable-region="region-bf1d64c5">Is Zsh installed?</div>
+    <span class="mono-line">zsh --version</span>
+    <div class="want" data-editable-region="region-08835b65">Expected: <code>zsh 5.0.8</code> or more recent</div>
+  </div>
+  <div class="check">
+    <div class="q" data-editable-region="region-f8051396">Is Zsh my default shell?</div>
+    <span class="mono-line">echo $SHELL</span>
+    <div class="want" data-editable-region="region-08cd26b0">Expected (from a new terminal): <code>/usr/bin/zsh</code> or similar</div>
+  </div>
+</div>
+
+<h2 data-editable-region="region-9da726ee"><span class="n">02</span>Install and set Zsh as default</h2>
+<ol class="steps">
+  <li data-editable-region="region-92dc0ded"><b>Install Zsh</b> — with your package manager (<code>sudo apt install zsh</code> — see the <a href="#platforms">platform matrix below</a>), or from <a href="https://zsh.sourceforge.io/Arc/source.html">source</a> following <a href="https://zsh.sourceforge.io/FAQ/zshfaq01.html#l7">the Zsh FAQ instructions</a>.</li>
+  <li data-editable-region="region-1675dee4"><b>Verify</b> with <code>zsh --version</code> — expect <code>zsh 5.0.8</code> or newer.</li>
+  <li><b>Make it your default shell:</b> <code>chsh -s $(which zsh)</code>
+    <div class="note" data-editable-region="region-3fb1f599">On Fedora: <code>sudo chsh $USER</code> (recent) or <code>sudo lchsh $USER</code> (older). This fails if Zsh isn't in <code>/etc/shells</code> or you lack <code>chsh</code> permission — in that case <a href="https://www.google.com/search?q=zsh+default+without+chsh">use a different procedure</a>. The new shell takes effect after you restart — or run <code>/bin/zsh</code>.</div></li>
+  <li data-editable-region="region-f5923fbe"><b>Log out and back in</b> to use your new default shell.</li>
+  <li data-editable-region="region-e0501172"><b>Confirm:</b> <code>echo $SHELL</code> → <code>/bin/zsh</code> or similar.</li>
+  <li data-editable-region="region-6e10b886"><b>Double-check:</b> <code>$SHELL --version</code> → <code>zsh 5.8</code> or similar.</li>
+</ol>
+
+<h2 id="platforms" data-editable-region="region-03e80074"><span class="n">03</span>Installing Zsh, platform by platform</h2>
+<div class="platforms">
+  <div class="plat wide">
+    <div class="name" data-editable-region="region-8e232c06">macOS <span>· try <code>zsh --version</code> first — most versions ship Zsh (often older); want ≥ 5.0.8</span></div>
+    <pre data-editable-region="region-b6e42bac"><code>brew install zsh</code></pre>
+    <p class="extra" data-editable-region="region-ecc33d2a">Set as default (Homebrew installs): M1 Macs <code>chsh -s $(which zsh)</code> · Intel <code>chsh -s /usr/local/bin/zsh</code> · High Sierra and older <code>chsh -s /bin/zsh</code>. Non-standard-shell error? First run <code>sudo sh -c "echo $(which zsh) &gt;&gt; /etc/shells"</code>. No <a href="https://brew.sh/">Homebrew</a>? <a href="https://www.macports.org/">MacPorts</a> works too: <code>sudo port install zsh zsh-completions</code>.</p>
+  </div>
+  <div class="plat">
+    <div class="name" data-editable-region="region-d27caf9f">Ubuntu / Debian &amp; derivatives <span>· incl. WSL</span></div>
+    <pre data-editable-region="region-e7eb5a6a"><code>apt install zsh</code></pre>
+    <p class="extra" data-editable-region="region-16f70d09">No <code>apt</code>? Try <code>apt-get</code> or <code>aptitude</code> <a href="https://askubuntu.com/a/446484">[1]</a><a href="https://askubuntu.com/a/775264">[2]</a><a href="https://help.ubuntu.com/lts/serverguide/apt.html">[3]</a><a href="https://www.howtogeek.com/234583/simplify-command-line-package-management-with-apt-instead-of-apt-get/">[4]</a>. Also covers <a href="https://en.wikipedia.org/wiki/List_of_Linux_distributions#Debian-based">Mint, elementary, Zorin, Raspbian, MX, Deepin</a>.</p>
+  </div>
+  <div class="plat"><div class="name" data-editable-region="region-558d2c5e">OpenSUSE</div><pre data-editable-region="region-f183658c"><code>zypper install zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-0a666873">Arch / Manjaro</div><pre data-editable-region="region-19ef4522"><code>pacman -S zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-8fd2427f">Void Linux</div><pre data-editable-region="region-f44eae6c"><code>xbps-install zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-4c06b7dd">Fedora</div><pre data-editable-region="region-30724743"><code>dnf install zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-d67e5bc6">OpenBSD</div><pre data-editable-region="region-f7669f79"><code>pkg_add zsh</code></pre></div>
+  <div class="plat">
+    <div class="name" data-editable-region="region-e3eabacb">FreeBSD</div>
+    <pre data-editable-region="region-2775dde1"><code>pkg install zsh</code></pre>
+    <p class="extra" data-editable-region="region-aa7a19cd">Or the port: <code>cd /usr/ports/shells/zsh/ &amp;&amp; make install clean</code>. To reduce memory usage, optionally enable the <a href="https://i.imgur.com/l4id6Ek.png">zsh-mem options</a> with <code>make config</code> before <code>make install</code>.</p>
+  </div>
+  <div class="plat"><div class="name" data-editable-region="region-ad6b9f1b">CentOS / RHEL</div><pre data-editable-region="region-19272d72"><code>sudo yum update &amp;&amp; sudo yum -y install zsh</code></pre></div>
+  <div class="plat wide">
+    <div class="name" data-editable-region="region-0b37b5dc">Cygwin</div>
+    <pre data-editable-region="region-7f19137a"><code>apt-cyg install zsh</code></pre>
+    <p class="extra" data-editable-region="region-6a98b328">Cygwin has no standard CLI installer — set up <a href="https://github.com/kou1okada/apt-cyg">apt-cyg</a> first, or use the graphical installer. Easiest default-shell switch: create a <code>SHELL</code> user environment variable with value <code>/usr/bin/zsh/</code> ("Edit environment variables for your account"). Alternatively open Cygwin in Bash, <code>sudo nano ~/.bashrc</code>, add <code>exec zsh</code> as the very first line, save, and reopen Cygwin — it will run Zsh on every launch.</p>
+  </div>
+  <div class="plat"><div class="name" data-editable-region="region-3c4ca20b">Solus</div><pre data-editable-region="region-1f1ce85c"><code>eopkg it zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-6be6cc37">Funtoo / Gentoo</div><pre data-editable-region="region-eefbd1e3"><code>emerge app-shells/zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-7af72cf3">Alpine Linux</div><pre data-editable-region="region-accc71d1"><code>apk add zsh</code></pre></div>
+  <div class="plat"><div class="name" data-editable-region="region-f2595c17">MSYS2</div><pre data-editable-region="region-c66b2dc0"><code>pacman -S zsh</code></pre></div>
+  <div class="plat wide">
+    <div class="name" data-editable-region="region-231c671f">Termux <span>· Android</span></div>
+    <pre data-editable-region="region-c0761732"><code>pkg install zsh</code></pre>
+    <p class="extra" data-editable-region="region-f1eacc31">Termux is a terminal emulator for Android with Debian/Ubuntu-style tooling (Bash + Busybox, APT package manager). The <code>pkg</code> command mirrors FreeBSD's — or use <code>apt update &amp;&amp; apt upgrade &amp;&amp; apt install zsh</code>. Set default with <code>chsh -s zsh</code>.</p>
+  </div>
+  <div class="plat">
+    <div class="name" data-editable-region="region-b936a1dd">KISS Linux</div>
+    <pre data-editable-region="region-95cf7e5e"><code>kiss b zsh &amp;&amp; kiss i zsh</code></pre>
+    <p class="extra" data-editable-region="region-2a18c0ab">Requires the <a href="https://github.com/kiss-community/repo-community/">community</a> repo on your <code>$KISS_PATH</code>.</p>
+  </div>
+  <div class="plat"><div class="name" data-editable-region="region-6b6e761a">Slackware Linux</div><pre data-editable-region="region-58b3602e"><code>slackpkg install zsh</code></pre></div>
+</div>
+
+<div class="contribute" data-editable-region="region-191d3a5e"><b>Add yours</b> — if you know a platform that is not covered, edit this page and add it!</div>
+
+<p class="srcnote" data-editable-region="region-4ef4fbf0">This wiki is automatically published from <a href="https://github.com/ohmyzsh/wiki">ohmyzsh/wiki</a> — to edit this page, make your changes there and submit a Pull Request.</p>
+
+
+
+</body></html>

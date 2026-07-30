@@ -175,10 +175,30 @@ export async function materializeCourseSite(
   const previousSettings = course.website_settings && typeof course.website_settings === 'object'
     ? course.website_settings as Record<string, unknown>
     : {}
+  const { data: attachedSite } = course.site_id
+    ? await admin
+        .from('sites')
+        .select('id, index_document_id')
+        .eq('id', course.site_id)
+        .maybeSingle()
+    : { data: null }
+  const { data: attachedPages } = course.site_id
+    ? await admin
+        .from('documents')
+        .select('id, page_slug')
+        .eq('site_id', course.site_id)
+        .not('page_slug', 'is', null)
+        .is('parent_document_id', null)
+    : { data: [] }
+  const attachedPageBySlug = new Map(
+    (attachedPages ?? []).map((page: { id: string; page_slug: string }) => [page.page_slug, page.id]),
+  )
   const homepageHtml = files['index.html'] ?? buildCourseHomepage(project)
-  const existingHomeId = typeof previousSettings.home_document_id === 'string'
-    ? previousSettings.home_document_id
-    : null
+  const existingHomeId = typeof attachedSite?.index_document_id === 'string'
+    ? attachedSite.index_document_id
+    : typeof previousSettings.home_document_id === 'string'
+      ? previousSettings.home_document_id
+      : null
   const homeDocument = existingHomeId
     ? (await replaceDocumentContent(admin, existingHomeId, homepageHtml, project.title), { id: existingHomeId })
     : await createDocumentFromApi(admin, homepageHtml, project.title, ownerId)
@@ -226,8 +246,9 @@ export async function materializeCourseSite(
           .eq('logical_id', lesson.id)
           .single()
         if (!existingLesson) throw new Error(`Course lesson record is missing: ${lesson.id}.`)
-        const document = existingLesson.document_id
-          ? (await replaceDocumentContent(admin, existingLesson.document_id, html, lesson.title), { id: existingLesson.document_id })
+        const existingDocumentId = attachedPageBySlug.get(lesson.slug) ?? existingLesson.document_id
+        const document = existingDocumentId
+          ? (await replaceDocumentContent(admin, existingDocumentId, html, lesson.title), { id: existingDocumentId })
           : await createDocumentFromApi(admin, html, lesson.title, ownerId)
         await admin.from('documents').update({
           folder_id: resolvedFolderId,
