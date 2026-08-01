@@ -263,8 +263,9 @@
       "url": "https://dupple.com/learn/best-ai-documentation-generators",
       "channel": "editorial-outreach",
       "priority": 2,
-      "status": "qualify-author",
-      "target": "https://www.html-docs.com/"
+      "status": "outreach-sent",
+      "target": "https://www.html-docs.com/agents",
+      "notes": "Louis Corneloup authors the comparison and Dupple's official privacy page publishes hello@dupple.com. A personalized pitch was sent on 2026-08-01; no blocker. Follow up once on 2026-08-08 if there is no reply."
     },
     {
       "name": "Docsio AI documentation tools",
@@ -365,11 +366,23 @@
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://www.processreel.com/blog/ai-documentation-tools-2026",
       "contact_source": "https://www.processreel.com/privacy"
+    },
+    {
+      "recipient": "hello@dupple.com",
+      "organization": "Dupple",
+      "channel": "email",
+      "subject": "A missing category in your AI documentation generators guide",
+      "status": "sent",
+      "sent_at": "2026-08-01",
+      "follow_up_on": "2026-08-08",
+      "target": "https://www.html-docs.com/agents",
+      "article_url": "https://dupple.com/learn/best-ai-documentation-generators",
+      "contact_source": "https://dupple.com/privacy"
     }
   ],
   "last_run": {
-    "at": "2026-07-31T16:06:24-07:00",
-    "summary": "Sent one personalized editorial pitch to support@processreel.com about the missing agent-native HTML publishing and collaboration category in https://www.processreel.com/blog/ai-documentation-tools-2026. The address is published on ProcessReel's official privacy page. ListAi.cc remains pending; four open GitHub submissions have no new maintainer replies, the three earlier editorial pitches have no replies, and no additional indexed brand mentions were found."
+    "at": "2026-08-01T09:13:25-07:00",
+    "summary": "Sent one personalized editorial pitch to hello@dupple.com for Louis Corneloup's https://dupple.com/learn/best-ai-documentation-generators, proposing the missing agent-native HTML artifacts category. The address is published on Dupple's official privacy page. ListAi.cc remains pending; four open GitHub submissions have no new maintainer replies, the four earlier editorial pitches have no replies, and no additional indexed brand mentions were found."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
