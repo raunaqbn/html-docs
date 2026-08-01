@@ -254,8 +254,9 @@
       "url": "https://www.processreel.com/blog/ai-documentation-tools-2026",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "qualify-author",
-      "target": "https://www.html-docs.com/"
+      "status": "outreach-sent",
+      "target": "https://www.html-docs.com/agents",
+      "notes": "ProcessReel Team bylines the comparison and the official privacy page publishes support@processreel.com. A personalized pitch was sent on 2026-07-31; no blocker. Follow up once on 2026-08-07 if there is no reply."
     },
     {
       "name": "Dupple AI documentation generators",
@@ -352,11 +353,23 @@
       "sent_at": "2026-07-29",
       "follow_up_on": "2026-08-05",
       "target": "https://www.html-docs.com/developers"
+    },
+    {
+      "recipient": "support@processreel.com",
+      "organization": "ProcessReel",
+      "channel": "email",
+      "subject": "A missing workflow in your 2026 AI documentation tools comparison",
+      "status": "sent",
+      "sent_at": "2026-07-31",
+      "follow_up_on": "2026-08-07",
+      "target": "https://www.html-docs.com/agents",
+      "article_url": "https://www.processreel.com/blog/ai-documentation-tools-2026",
+      "contact_source": "https://www.processreel.com/privacy"
     }
   ],
   "last_run": {
-    "at": "2026-07-30T16:01:53-07:00",
-    "summary": "Verified the approved MCP Servers profile at https://mcpservers.org/servers/raunaqbn/html-docs-skill and replaced the submission URL with the live listing. The page links to the HTML Docs showcase and agent guide. ListAi.cc remains pending; four open GitHub submissions have no new maintainer replies, and no additional indexed brand mentions were found."
+    "at": "2026-07-31T16:06:24-07:00",
+    "summary": "Sent one personalized editorial pitch to support@processreel.com about the missing agent-native HTML publishing and collaboration category in https://www.processreel.com/blog/ai-documentation-tools-2026. The address is published on ProcessReel's official privacy page. ListAi.cc remains pending; four open GitHub submissions have no new maintainer replies, the three earlier editorial pitches have no replies, and no additional indexed brand mentions were found."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
