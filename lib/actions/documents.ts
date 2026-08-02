@@ -1866,13 +1866,16 @@ export async function importDocument(
       }
     }
 
-    // Create the document (with or without owner)
+    // Create the document (with or without owner).
+    // Anonymous inserts use the admin client to bypass RLS, matching the
+    // API-route path. Authenticated inserts stay on the user client.
+    const insertClient = user ? supabase : createAdminClient()
     const {
       data: document,
       error: docError,
       droppedColumns,
     } = await insertRowWithFallback<Document>(
-      supabase,
+      insertClient,
       'documents',
       {
         owner_id: user?.id || null,
@@ -1889,7 +1892,7 @@ export async function importDocument(
         ...(folderId ? { folder_id: folderId } : {}),
         ...(workspaceId ? { workspace_id: workspaceId } : {}),
       },
-      ['source_html', 'source_artifact_html', 'source_html_sha256'],
+      ['source', 'source_html', 'source_artifact_html', 'source_html_sha256'],
     )
     
     if (docError || !document) {
@@ -1911,7 +1914,7 @@ export async function importDocument(
     
     if (regionInserts.length > 0) {
       try {
-        await insertRegionsBatched(supabase, regionInserts)
+        await insertRegionsBatched(insertClient, regionInserts)
       } catch (regionsError) {
         console.error('[v0] Regions insert error:', regionsError)
         // A shell whose placeholders have no rows is not a usable document.
@@ -2579,7 +2582,7 @@ export async function generateDocumentWithAi(
       ...(folderId ? { folder_id: folderId } : {}),
       ...(workspaceId ? { workspace_id: workspaceId } : {}),
     },
-    ['source_html', 'source_artifact_html', 'source_html_sha256'],
+    ['source', 'source_html', 'source_artifact_html', 'source_html_sha256'],
   )
 
   if (docError || !document) {
