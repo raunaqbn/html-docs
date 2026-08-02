@@ -116,6 +116,17 @@
       "type": "ai-tool-directory-submission",
       "submitted_at": "2026-07-29",
       "next_action": "Check the approval email in 24-48 hours and verify that the public listing links to the canonical homepage."
+    },
+    {
+      "destination": "MCP Find",
+      "url": "https://github.com/MCPFind/mcp-find/pull/119",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "open",
+      "type": "mcp-directory-pull-request",
+      "submitted_at": "2026-08-01",
+      "follow_up_on": "2026-08-04",
+      "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
+      "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile."
     }
   ],
   "prospects": [
@@ -139,11 +150,12 @@
     },
     {
       "name": "MCP Find",
-      "url": "https://github.com/MCPFind/mcp-find",
+      "url": "https://github.com/MCPFind/mcp-find/pull/119",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "research",
-      "target": "https://github.com/raunaqbn/html-docs-skill"
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution."
     },
     {
       "name": "Smithery",
@@ -381,8 +393,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-01T09:13:25-07:00",
-    "summary": "Sent one personalized editorial pitch to hello@dupple.com for Louis Corneloup's https://dupple.com/learn/best-ai-documentation-generators, proposing the missing agent-native HTML artifacts category. The address is published on Dupple's official privacy page. ListAi.cc remains pending; four open GitHub submissions have no new maintainer replies, the four earlier editorial pitches have no replies, and no additional indexed brand mentions were found."
+    "at": "2026-08-01T16:06:35-07:00",
+    "summary": "Submitted the policy-compliant HTML Docs listing to MCP Find at https://github.com/MCPFind/mcp-find/pull/119 after confirming there was no duplicate. The repository's local structural and liveness checks passed without warnings; its unrelated Vercel preview requires external team authorization and will not be authorized. No approval or reply emails arrived, ListAi.cc and five GitHub submissions remain pending, the five editorial pitches have no replies, and no additional indexed brand mentions were found."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
