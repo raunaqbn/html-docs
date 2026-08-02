@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from 'next/server'
  * Everything else gets a fast pass-through — the page itself can call
  * getUser() if it needs auth, but we don't block TTFB for it.
  */
-const AUTH_REQUIRED_PREFIXES = ['/documents', '/settings', '/chat']
+const AUTH_REQUIRED_PREFIXES = ['/documents', '/settings', '/chat', '/create', '/convert']
 
 function needsAuth(pathname: string): boolean {
   // Homepage needs auth check for the redirect to /documents
@@ -22,7 +22,7 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
   // Public routes: skip the ~200ms getUser() call entirely.
-  // Pages like /site/*, /create, /artifacts, /learn, /agents, /developers
+  // Pages like /site/*, /artifacts, /learn, /agents, /developers
   // don't need auth to render. If they need the user on the client side,
   // the lazy AuthProvider handles it after hydration.
   if (!needsAuth(pathname)) {
