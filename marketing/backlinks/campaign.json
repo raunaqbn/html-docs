@@ -80,13 +80,16 @@
       "next_action": "Retry upstream PR creation only after checking repository permissions; do not duplicate the branch."
     },
     {
-      "destination": "TensorBlock/awesome-mcp-servers",
-      "url": "https://github.com/TensorBlock/awesome-mcp-servers/pull/1466",
+      "destination": "TensorBlock MCP Index",
+      "url": "https://www.tensorblock.co/mcp/servers/github-raunaqbn-html-docs-skill-b88efffc",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "open",
-      "type": "indexed-directory-pull-request",
+      "status": "live",
+      "type": "mcp-directory-listing",
       "submitted_at": "2026-07-29",
-      "next_action": "Monitor review; after merge, verify the public TensorBlock MCP profile and add that profile URL to this tracker."
+      "verified_at": "2026-08-03",
+      "follow_up_on": "2026-08-10",
+      "blocker": "none",
+      "next_action": "Monitor the public profile and its repository/documentation links; do not claim it if claiming requires a password, OTP, OAuth grant, or new broad permission."
     },
     {
       "destination": "Glama",
@@ -393,8 +396,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-01T16:06:35-07:00",
-    "summary": "Submitted the policy-compliant HTML Docs listing to MCP Find at https://github.com/MCPFind/mcp-find/pull/119 after confirming there was no duplicate. The repository's local structural and liveness checks passed without warnings; its unrelated Vercel preview requires external team authorization and will not be authorized. No approval or reply emails arrived, ListAi.cc and five GitHub submissions remain pending, the five editorial pitches have no replies, and no additional indexed brand mentions were found."
+    "at": "2026-08-03T16:00:31-07:00",
+    "summary": "Verified that TensorBlock merged pull request #1466 and published the live HTML Docs MCP profile at https://www.tensorblock.co/mcp/servers/github-raunaqbn-html-docs-skill-b88efffc; the tracker now uses the public profile instead of the submission URL. The profile links to the HTML Docs developer documentation and public repository. No approval or reply emails arrived, ListAi.cc, four GitHub pull requests, and the appcypher fork branch remain pending, and the five editorial pitches still have no replies. Search also surfaced a current Clauday brand mention of the HTML Docs skill, but no additional verified direct html-docs.com backlink."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
