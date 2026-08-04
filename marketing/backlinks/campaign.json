@@ -214,6 +214,18 @@
       "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, and citation text."
     },
     {
+      "name": "HTML Capsule F22 research update",
+      "url": "https://htmlcapsule.org/research#f22-independent-convergence-on-the-live-editing-layer-html-docs--workplane",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "outreach-sent",
+      "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "follow_up_on": "2026-08-11",
+      "blocker": "none",
+      "next_action": "Check for a reply and follow up once on 2026-08-11 only if the F22 comparison still lacks the current public implementation and checklist sources.",
+      "notes": "F22 already analyzes HTML Docs and Workplane but its repository/open-source rows predate the public MIT-licensed HTML Docs skill, CLI/MCP implementation, renderer, Player, and Studio. A concise factual update and the collaboration-checklist methodology were sent to the maintainer's published address."
+    },
+    {
       "name": "ToolScout",
       "url": "https://toolscout.ai/submit",
       "channel": "ai-tool-directory",
@@ -406,11 +418,23 @@
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://dupple.com/learn/best-ai-documentation-generators",
       "contact_source": "https://dupple.com/privacy"
+    },
+    {
+      "recipient": "luke@lukeschuss.com",
+      "organization": "HTML Capsule",
+      "channel": "email",
+      "subject": "Two source updates for HTML Capsule F22",
+      "status": "sent",
+      "sent_at": "2026-08-04",
+      "follow_up_on": "2026-08-11",
+      "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "article_url": "https://htmlcapsule.org/research#f22-independent-convergence-on-the-live-editing-layer-html-docs--workplane",
+      "contact_source": "https://lukeschuss.com"
     }
   ],
   "last_run": {
-    "at": "2026-08-04T09:00:09-07:00",
-    "summary": "Published the HTML Artifact Collaboration Checklist 2026 at https://www.html-docs.com/guides/html-artifact-collaboration-checklist as a durable linkable asset with a reproducible 13-point method, primary standards sources, downloadable CSV, and ready-to-use citation text. No approval or reply emails arrived; ListAi.cc, four GitHub pull requests, and the appcypher fork branch remain pending without maintainer requests, and the five editorial pitches still have no replies. Current mention checks surfaced HTML Capsule's substantive but unlinked comparison and the existing Clauday mention, with no additional verified external html-docs.com backlink."
+    "at": "2026-08-04T16:03:49-07:00",
+    "summary": "Sent one personalized factual-update pitch to HTML Capsule maintainer Luke Schuss at luke@lukeschuss.com with subject ‘Two source updates for HTML Capsule F22’. The note explains that F22's repository and open-source rows predate the public MIT-licensed HTML Docs implementation and offers the new collaboration checklist and downloadable CSV as reproducible research sources; no paid placement or reciprocal link was requested. No approval or reply emails arrived, ListAi.cc, four GitHub pull requests, and the appcypher fork branch remain pending without maintainer requests, the six editorial pitches have no replies, and no additional verified external html-docs.com backlink was found."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
