@@ -85,6 +85,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     {
+      url: `${baseUrl}/guides/html-artifact-collaboration-checklist`,
+      lastModified: new Date('2026-08-04'),
+      changeFrequency: 'monthly' as const,
+      priority: 0.85,
+    },
+    {
       url: `${baseUrl}/blog`,
       lastModified: contentUpdatedAt,
       changeFrequency: 'weekly' as const,

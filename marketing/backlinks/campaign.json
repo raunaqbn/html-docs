@@ -201,6 +201,19 @@
       "target": "https://www.html-docs.com/developers"
     },
     {
+      "name": "HTML Artifact Collaboration Checklist 2026",
+      "url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "channel": "linkable-asset",
+      "priority": 1,
+      "status": "live",
+      "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "published_at": "2026-08-04",
+      "follow_up_on": "2026-08-05",
+      "blocker": "none",
+      "next_action": "Use the checklist and downloadable CSV as proof in one relevant editorial pitch after confirming the production URL remains live.",
+      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, and citation text."
+    },
+    {
       "name": "ToolScout",
       "url": "https://toolscout.ai/submit",
       "channel": "ai-tool-directory",
@@ -396,8 +409,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-03T16:00:31-07:00",
-    "summary": "Verified that TensorBlock merged pull request #1466 and published the live HTML Docs MCP profile at https://www.tensorblock.co/mcp/servers/github-raunaqbn-html-docs-skill-b88efffc; the tracker now uses the public profile instead of the submission URL. The profile links to the HTML Docs developer documentation and public repository. No approval or reply emails arrived, ListAi.cc, four GitHub pull requests, and the appcypher fork branch remain pending, and the five editorial pitches still have no replies. Search also surfaced a current Clauday brand mention of the HTML Docs skill, but no additional verified direct html-docs.com backlink."
+    "at": "2026-08-04T09:00:09-07:00",
+    "summary": "Published the HTML Artifact Collaboration Checklist 2026 at https://www.html-docs.com/guides/html-artifact-collaboration-checklist as a durable linkable asset with a reproducible 13-point method, primary standards sources, downloadable CSV, and ready-to-use citation text. No approval or reply emails arrived; ListAi.cc, four GitHub pull requests, and the appcypher fork branch remain pending without maintainer requests, and the five editorial pitches still have no replies. Current mention checks surfaced HTML Capsule's substantive but unlinked comparison and the existing Clauday mention, with no additional verified external html-docs.com backlink."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
