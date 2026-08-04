@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, BookOpen, MessageSquare, Terminal } from 'lucide-react'
+import { ArrowRight, BookOpen, Download, MessageSquare, Terminal } from 'lucide-react'
 import { AppNav } from '@/components/app-nav'
 import { SiteFooter } from '@/components/site-footer'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -29,12 +29,20 @@ export default function GuidesPage() {
           name: title,
           description,
           url: `${SITE_URL}/guides`,
-          hasPart: SEO_GUIDES.map((guide, index) => ({
-            '@type': 'Article',
-            position: index + 1,
-            headline: guide.heading,
-            url: `${SITE_URL}/guides/${guide.slug}`,
-          })),
+          hasPart: [
+            {
+              '@type': 'Article',
+              position: 1,
+              headline: 'HTML Artifact Collaboration Checklist 2026',
+              url: `${SITE_URL}/guides/html-artifact-collaboration-checklist`,
+            },
+            ...SEO_GUIDES.map((guide, index) => ({
+              '@type': 'Article',
+              position: index + 2,
+              headline: guide.heading,
+              url: `${SITE_URL}/guides/${guide.slug}`,
+            })),
+          ],
         }}
       />
       <AppNav />
@@ -56,6 +64,30 @@ export default function GuidesPage() {
 
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-6xl gap-5 px-6 py-14 sm:px-8 md:grid-cols-2 lg:grid-cols-3 md:py-20">
+          <article className="flex flex-col rounded-2xl border border-accent/40 bg-[#f4f2e8] p-6 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-[.15em] text-accent">
+              Open research checklist
+            </p>
+            <h2 className="mt-3 font-serif text-2xl font-semibold leading-tight">
+              <Link
+                href="/guides/html-artifact-collaboration-checklist"
+                className="hover:text-accent"
+              >
+                HTML Artifact Collaboration Checklist 2026
+              </Link>
+            </h2>
+            <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">
+              Thirteen reproducible checks for artifact access, review, versions,
+              agent continuity, discovery, accessibility, and security—with a
+              downloadable CSV and citation text.
+            </p>
+            <Link
+              href="/guides/html-artifact-collaboration-checklist"
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-deep"
+            >
+              Open the checklist <Download className="size-4" aria-hidden="true" />
+            </Link>
+          </article>
           {SEO_GUIDES.map((guide) => (
             <article
               key={guide.slug}
