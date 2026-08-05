@@ -73,11 +73,15 @@
     {
       "destination": "appcypher/awesome-mcp-servers",
       "url": "https://github.com/raunaqbn/awesome-mcp-servers-1/tree/add-html-docs-mcp",
+      "compare_url": "https://github.com/appcypher/awesome-mcp-servers/compare/main...raunaqbn:awesome-mcp-servers-1:add-html-docs-mcp?expand=1",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "fork-branch-live",
+      "status": "blocked-archived",
       "type": "editorial-submission-branch",
       "submitted_at": "2026-07-29",
-      "next_action": "Retry upstream PR creation only after checking repository permissions; do not duplicate the branch."
+      "verified_at": "2026-08-05",
+      "follow_up_on": null,
+      "blocker": "The upstream repository was archived by its owner on 2026-08-01, is read-only, and has new pull requests disabled.",
+      "next_action": "Do not retry this submission; retain the public fork branch as evidence and qualify a maintained non-duplicate list instead."
     },
     {
       "destination": "TensorBlock MCP Index",
@@ -278,8 +282,13 @@
       "url": "https://documentation.ai/blog/ai-tools-for-documentation",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "outreach-sent",
-      "target": "https://www.html-docs.com/"
+      "status": "follow-up-sent",
+      "target": "https://www.html-docs.com/",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "followed_up_at": "2026-08-05",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless the editor responds."
     },
     {
       "name": "PushPen developer documentation comparison",
@@ -370,10 +379,14 @@
       "organization": "Documentation.AI",
       "channel": "email",
       "subject": "Suggestion for your 2026 AI documentation tools guide",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-07-29",
-      "follow_up_on": "2026-08-05",
-      "target": "https://www.html-docs.com/"
+      "followed_up_at": "2026-08-05",
+      "follow_up_on": null,
+      "target": "https://www.html-docs.com/",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "blocker": "none",
+      "next_action": "Await reply; no further follow-up unless the editor responds."
     },
     {
       "recipient": "info@pushpen.dev",
@@ -433,8 +446,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-04T16:03:49-07:00",
-    "summary": "Sent one personalized factual-update pitch to HTML Capsule maintainer Luke Schuss at luke@lukeschuss.com with subject ‘Two source updates for HTML Capsule F22’. The note explains that F22's repository and open-source rows predate the public MIT-licensed HTML Docs implementation and offers the new collaboration checklist and downloadable CSV as reproducible research sources; no paid placement or reciprocal link was requested. No approval or reply emails arrived, ListAi.cc, four GitHub pull requests, and the appcypher fork branch remain pending without maintainer requests, the six editorial pitches have no replies, and no additional verified external html-docs.com backlink was found."
+    "at": "2026-08-05T09:11:41-07:00",
+    "summary": "Sent one personalized follow-up in the existing Documentation.AI thread to hello@documentation.ai with subject ‘Re: Suggestion for your 2026 AI documentation tools guide’. The follow-up supplied the new 13-point HTML Artifact Collaboration Checklist, reproducible methodology, primary-source links, downloadable CSV, and citation text, and explicitly said there would be no further follow-up if it is not a fit. Gmail confirmed the message was sent. No approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. The appcypher contribution cannot become a pull request because the upstream repository was archived on 2026-08-01 and disabled new pull requests. Current search still shows HTML Capsule's substantive unlinked F22 mention but no additional verified external html-docs.com backlink."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
