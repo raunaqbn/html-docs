@@ -119,6 +119,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -5966,24 +5967,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 </DropdownMenuItem>
                 {!isShared && (
                   <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="gap-2">
+                    <DropdownMenuSubTrigger className="cursor-pointer gap-2">
                       <Settings className="size-4" />
                       Advanced
                     </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent className="w-44">
-                      <DropdownMenuItem
-                        className="gap-2"
-                        onClick={() => {
-                          setTimeout(() => {
-                            if (user) setPublishOpen(true)
-                            else setShowSignInPrompt(true)
-                          }, 100)
-                        }}
-                      >
-                        <Globe className="size-4" />
-                        <span>Publish</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuSubContent>
+                    <DropdownMenuPortal>
+                      <DropdownMenuSubContent sideOffset={6} className="w-44">
+                        <DropdownMenuItem
+                          className="cursor-pointer gap-2"
+                          onClick={() => {
+                            setTimeout(() => {
+                              if (user) setPublishOpen(true)
+                              else setShowSignInPrompt(true)
+                            }, 100)
+                          }}
+                        >
+                          <Globe className="size-4" />
+                          <span>Publish</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
                   </DropdownMenuSub>
                 )}
                 {canDelete && (
