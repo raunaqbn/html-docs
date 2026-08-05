@@ -1805,7 +1805,13 @@ export async function importDocument(
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    await assertWorkspaceDocumentTarget(createAdminClient(), workspaceId, user)
+    // Authentication still comes from the request-scoped client, but document
+    // creation must use the trusted server client. Production enables RLS on
+    // documents/editable_regions, so writing through the session client makes
+    // both anonymous HTML imports and some signed-in imports fail before the
+    // document can be created.
+    const admin = createAdminClient()
+    await assertWorkspaceDocumentTarget(admin, workspaceId, user)
     const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
     if (isPlainTextPaste && !user) {
       throw new Error(AI_IMPORT_AUTH_ERROR)
@@ -1867,15 +1873,12 @@ export async function importDocument(
     }
 
     // Create the document (with or without owner).
-    // Anonymous inserts use the admin client to bypass RLS, matching the
-    // API-route path. Authenticated inserts stay on the user client.
-    const insertClient = user ? supabase : createAdminClient()
     const {
       data: document,
       error: docError,
       droppedColumns,
     } = await insertRowWithFallback<Document>(
-      insertClient,
+      admin,
       'documents',
       {
         owner_id: user?.id || null,
@@ -1914,13 +1917,13 @@ export async function importDocument(
     
     if (regionInserts.length > 0) {
       try {
-        await insertRegionsBatched(insertClient, regionInserts)
+        await insertRegionsBatched(admin, regionInserts)
       } catch (regionsError) {
         console.error('[v0] Regions insert error:', regionsError)
         // A shell whose placeholders have no rows is not a usable document.
         // Roll back the just-created parent instead of returning a partially
         // imported artifact that cannot be edited or reviewed.
-        await createAdminClient()
+        await admin
           .from('documents')
           .delete()
           .eq('id', document.id)
@@ -1936,7 +1939,7 @@ export async function importDocument(
       try {
         regionYjsEnabled = Boolean(
           await initializeRegionYjsDocument({
-            admin: createAdminClient(),
+            admin,
             documentId: document.id,
             regions,
           }),
