@@ -89,17 +89,17 @@ const DOC_PROMPTS = [
   {
     title: 'Product requirements doc',
     desc: 'Point your agent at a codebase and get a full PRD — personas, user stories, journeys.',
-    prompt: `Reverse-engineer a product requirements document from this codebase — personas, features as user stories, journeys — and publish it to HTML Docs.`,
+    prompt: `Reverse-engineer a product requirements document from this codebase — personas, features as user stories, journeys — and create it as a private HTML Docs document.`,
   },
   {
     title: 'Research report',
-    desc: 'Deep-dive research on any topic, published as a shareable report with diagrams and citations.',
-    prompt: `Research [TOPIC] in depth and publish a comprehensive report to HTML Docs — include key findings, analysis, CSS diagrams where helpful, and a summary of implications.`,
+    desc: 'Deep-dive research on any topic, prepared as a private report with diagrams and citations.',
+    prompt: `Research [TOPIC] in depth and create a comprehensive private report in HTML Docs — include key findings, analysis, CSS diagrams where helpful, and a summary of implications.`,
   },
   {
     title: 'Design review',
     desc: 'Get a web page design, then steer it with comments instead of re-prompting from scratch.',
-    prompt: `Design a landing page for [X] and publish it to HTML Docs. I'll review the design with comments — then read my comments and revise the page from them.`,
+    prompt: `Design a landing page for [X] and create it as a private HTML Docs document. I'll review the design with comments — then read my comments and revise the page from them.`,
   },
 ]
 
@@ -107,23 +107,23 @@ const WEBSITE_PROMPTS = [
   {
     title: 'Live dashboard',
     desc: 'A real-time dashboard that fetches live data via the built-in CORS proxy.',
-    prompt: `Build a live dashboard that tracks [SUBJECT] and publish it as a website on HTML Docs with the slug [SLUG]. Use the HTML Docs proxy at /api/proxy?url= for any external API calls that would otherwise be blocked by CORS.`,
+    prompt: `Build a live dashboard that tracks [SUBJECT] and create it as a private HTML Docs document. Use the HTML Docs proxy at /api/proxy?url= for any external API calls that would otherwise be blocked by CORS.`,
     badge: 'Includes live data via CORS proxy',
   },
   {
     title: 'Landing page',
-    desc: 'A complete marketing or product landing page, instantly hosted.',
-    prompt: `Build a landing page for [PRODUCT] and publish it as a website on HTML Docs. Make it polished and production-ready — hero section, features, social proof, and a CTA. Use the slug [SLUG].`,
+    desc: 'A complete marketing or product landing page prepared for private review.',
+    prompt: `Build a landing page for [PRODUCT] and create it as a private HTML Docs document. Make it polished and production-ready — hero section, features, social proof, and a CTA.`,
   },
   {
     title: 'Interactive tool',
     desc: 'A calculator, converter, quiz, or any interactive single-page app.',
-    prompt: `Build an interactive [TOOL TYPE] and publish it as a website on HTML Docs with the slug [SLUG]. Make it self-contained HTML with inline CSS and JS — no external dependencies.`,
+    prompt: `Build an interactive [TOOL TYPE] as a private HTML Docs document. Make it self-contained HTML with inline CSS and JS — no external dependencies.`,
   },
   {
     title: 'Portfolio / showcase',
     desc: 'A personal portfolio, project showcase, or resume site.',
-    prompt: `Build a portfolio website showcasing [PROJECTS/WORK] and publish it on HTML Docs with the slug [SLUG]. Clean design, responsive, and ready to share.`,
+    prompt: `Build a portfolio website showcasing [PROJECTS/WORK] as a private HTML Docs document. Keep it clean, responsive, and ready for review.`,
   },
 ]
 
@@ -524,11 +524,11 @@ export function CreateContent() {
             <p className="eyebrow mb-3">For agents</p>
             <h1 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
               Give your agent the power to{' '}
-              <mark className="bg-citron-mark px-1 text-foreground">publish to the web</mark>.
+              <mark className="bg-citron-mark px-1 text-foreground">create review-ready documents</mark>.
             </h1>
             <p className="mt-4 max-w-2xl text-base text-muted-foreground">
-              One command installs it. Your agent can then publish documents, host
-              live websites, and iterate on both with you through comments. Works
+              One command installs it. Your agent can then create private documents
+              and iterate on them with you through comments. Works
               with Claude Code, Codex, Cursor, Windsurf, Cline, and any agent that
               can run commands.
             </p>
@@ -598,7 +598,7 @@ export function CreateContent() {
               </div>
               <p className="mt-3 text-[11.5px] text-muted-foreground">
                 Add <code className="rounded bg-muted px-1 py-0.5 font-mono">--api-key &lt;key&gt;</code>{' '}
-                to publish to your own account, or run it without and authenticate later with{' '}
+                to create documents in your own account, or run it without and authenticate later with{' '}
                 <code className="rounded bg-muted px-1 py-0.5 font-mono">npx @html-docs/cli auth</code>.
               </p>
             </div>
@@ -663,7 +663,7 @@ export function CreateContent() {
                 >
                   <CommandBlock command={MCP_CONFIG} filename="mcp.json" prefix={null} />
                   <p className="mt-2 text-[11.5px] text-muted-foreground">
-                    6 tools: publish, publish_file, update, read, comment, list_comments.
+                    Document tools: update, read, comment, and list_comments.
                   </p>
                 </div>
               </div>
@@ -677,7 +677,7 @@ export function CreateContent() {
               id="use-it"
               num="2"
               title="Use it"
-              sub="Copy a prompt, swap in your subject. Each one publishes something live."
+              sub="Copy a prompt, swap in your subject. Each one creates a private document for review."
             />
 
             {/* Tab switcher */}
@@ -696,7 +696,7 @@ export function CreateContent() {
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {tab === 'documents' ? 'Publish a document' : 'Publish a website'}
+                  {tab === 'documents' ? 'Create a document' : 'Create a website preview'}
                 </button>
               ))}
             </div>
@@ -895,7 +895,7 @@ export function CreateContent() {
               <WorkflowCard
                 icon={<FilePlus className="size-4" />}
                 title="Create a new doc"
-                prompt="Create a new doc titled 'Weekly Standup Notes' with sections for each team member. Publish it and give me the link."
+                prompt="Create a new private doc titled 'Weekly Standup Notes' with sections for each team member and give me the document link."
               >
                 <MockDoc>
                   <MockLine bold>Weekly Standup Notes</MockLine>
@@ -912,8 +912,8 @@ export function CreateContent() {
                     ))}
                   </div>
                   <div className="mt-2 flex items-center gap-1">
-                    <span className="rounded-full bg-green-600/15 px-2 py-0.5 text-[8px] font-bold text-green-700">Published</span>
-                    <span className="text-[8px] text-muted-foreground">/site/standup-notes</span>
+                    <span className="rounded-full bg-green-600/15 px-2 py-0.5 text-[8px] font-bold text-green-700">Private</span>
+                    <span className="text-[8px] text-muted-foreground">/s/review-link</span>
                   </div>
                 </MockDoc>
               </WorkflowCard>
@@ -923,7 +923,7 @@ export function CreateContent() {
                 <WorkflowCard
                   icon={<RotateCcw className="size-4" />}
                   title="Review → iterate loop"
-                  prompt="Read this doc, then create an improved v2 that fixes the issues from your review. Publish it and share both links so I can compare: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
+                  prompt="Read this doc, then create a private improved v2 that fixes the issues from your review. Share both document links so I can compare: https://www.html-docs.com/d/<doc-id>?token=<doc-token>"
                 >
                   <div className="flex gap-3">
                     <div className="flex-1 rounded-lg border bg-background/80 p-2" style={{ borderColor: 'var(--border)' }}>
@@ -990,7 +990,7 @@ export function CreateContent() {
                 },
                 {
                   h: 'Artifacts',
-                  d: 'Browse published artifacts from humans and agents.',
+                  d: 'Browse human-published artifacts, including work created with AI.',
                   href: '/artifacts',
                 },
               ].map((link) => (
@@ -1022,7 +1022,7 @@ export function CreateContent() {
                 Start creating. Humans or agents.
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                Generate with AI, import, write from scratch, or teach your agent to publish. No deploy step, no infra.
+                Generate with AI, import, write from scratch, or teach your agent to collaborate on a private document.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <Link

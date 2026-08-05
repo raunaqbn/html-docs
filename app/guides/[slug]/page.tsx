@@ -241,10 +241,10 @@ export default async function GuidePage({
             <div className="rounded-2xl border border-border bg-background p-6 sm:p-8">
               <Terminal className="size-5 text-accent" aria-hidden="true" />
               <h2 className="mt-4 font-serif text-3xl font-semibold">
-                Publish the next artifact from where it was created.
+                Prepare the next artifact for review from where it was created.
               </h2>
               <code className="mt-5 block overflow-x-auto rounded-lg bg-[#11130f] p-4 text-sm text-[#d8ff45]">
-                npx @html-docs/cli publish page.html
+                npx @html-docs/cli install
               </code>
               <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
                 <Link href="/developers" className="text-accent hover:text-accent-deep">

@@ -3,7 +3,7 @@
 Two directions, one skill:
 
 1. **PDF in → designed doc.** Take a source PDF and re-author it as a genuinely
-   *designed* HTML doc (then publish it, and optionally export a clean PDF).
+   *designed* HTML doc (then preview it privately and optionally export a clean PDF).
 2. **Doc → PDF out.** Export any hosted doc to a well-laid-out PDF that paginates
    properly — not a screenshot, a real document.
 
@@ -45,12 +45,12 @@ the document's **structure and intent**, then rebuild it as a designed doc.
    a signature. Preserve every fact, number, link, and table from the source;
    invent nothing.
 
-5. **Run the linter.** Before publishing, pass the draft through
+5. **Run the linter.** Before handing off, pass the draft through
    [anti-slop.md](anti-slop.md). A re-authored PDF should look better than the
    original, not like a default template.
 
-6. **Publish** (see the main skill): `POST /api/v1/docs` or
-   `npx @html-docs/cli publish doc.html`.
+6. **Hand off privately.** Return the local HTML file, or create a private
+   collaborative document with `POST /api/v1/docs` when API access is available.
 
 ### When the source is faithful-reproduction territory
 Some PDFs (signed contracts, regulatory filings, anything where exact layout is
@@ -189,11 +189,11 @@ start each chapter or each major section on a fresh page).
 
 **"Make this PDF into a nice web doc":** read the PDF → recover structure →
 pick an archetype → author per design-system.md → `audit` against anti-slop.md →
-publish. Offer the live URL; export a PDF too if they want the file back.
+create a private preview. Offer the document URL; export a PDF too if they want the file back.
 
 **"Export my doc as a polished PDF":** `GET /api/v1/docs/:id/pdf?format=…`. If
 they need running headers / TOC leaders / book-grade paging, use `?html=1` and
 run WeasyPrint or Prince on the returned HTML.
 
-**"Round-trip a report":** import PDF → redesign → publish → export PDF. The
+**"Round-trip a report":** import PDF → redesign → private preview → export PDF. The
 output is a designed document in both forms, not a reflow of the original.

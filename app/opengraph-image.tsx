@@ -58,9 +58,9 @@ export default function OpenGraphImage() {
               color: '#d8ff45',
             }}
           >
-            npx @html-docs/cli publish page.html
+            npx @html-docs/cli install
           </span>
-          <span style={{ color: '#8f9483' }}>→ live review link</span>
+          <span style={{ color: '#8f9483' }}>→ agent review workflow</span>
         </div>
       </div>
     ),

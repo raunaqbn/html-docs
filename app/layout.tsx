@@ -4,7 +4,6 @@ import { Analytics } from '@vercel/analytics/next'
 import { LazyAuthProvider } from '@/lib/lazy-auth-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { PageViewTracker } from '@/components/page-view-tracker'
-import { WebMcpPublisher } from '@/components/webmcp-publisher'
 import { getShareBaseUrl } from '@/lib/share-url'
 import {
   DEFAULT_DESCRIPTION,
@@ -127,7 +126,6 @@ export default function RootLayout({
           {children}
           <Toaster />
           <PageViewTracker />
-          <WebMcpPublisher />
         </LazyAuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

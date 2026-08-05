@@ -27,11 +27,9 @@ export const USAGE = {
   },
   endpoints: {
     'POST   /api/v1/docs':
-      'Create and publish a doc from HTML/markdown. Returns { id, url, slug, editUrl, token }. ' +
-      'The `url` is the hosted page at /site/<slug> (raw HTML, no editor). ' +
-      'The `editUrl` is the editor view for converting to a collaborative doc. ' +
-      'No auth = anonymous (random slug). Agent key = owned (slug from title). ' +
-      'Pass ?slug=custom-slug or X-Slug header to choose your own slug. ' +
+      'Create a collaborative doc from HTML/markdown. Returns { id, url, editUrl, token }. ' +
+      '`url` and `editUrl` point to the document; this endpoint does not publish a public page. ' +
+      'No auth = anonymous and unlisted. Agent key = private and owned. ' +
       'Inline scripts are preserved for interactive content (dashboards, charts, SPAs).',
     'GET    /api/v1/docs/:id': 'Read a doc: title, editor_engine, html_content, regions, metadata.',
     'GET    /api/v1/docs/:id/editor':
@@ -175,7 +173,7 @@ export const USAGE = {
       'for targeted edits. Every API write snapshots the pre-update state to ' +
       'version history, so it stays restorable.',
     'Block API writes use the same structural mutation engine as human edits. ' +
-      'Region changes and shell changes are published through Supabase Realtime, ' +
+      'Region changes and shell changes are synchronized through Supabase Realtime, ' +
       'so open editors receive agent edits without a manual refresh.',
     'Comments and versions created via the API are attributed to the agent and ' +
       'rendered distinctly from human contributions in the editor.',
@@ -187,9 +185,8 @@ export const USAGE = {
       'only for deliberate emphasis, not spacing or layout tricks.',
   ],
   examples: [
-    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html  →  { id, url: '/site/<slug>', slug, editUrl, token }",
-    "curl -X POST <host>/api/v1/docs?slug=my-dashboard -H 'Authorization: Bearer hdk_…' -H 'Content-Type: text/html' --data-binary @dashboard.html",
-    "curl -X POST <host>/api/v1/docs -H 'X-Slug: quarterly-report' -H 'Content-Type: text/html' --data-binary @report.html",
+    "curl -X POST <host>/api/v1/docs -H 'Content-Type: text/html' --data-binary @page.html  →  { id, url, editUrl, token }",
+    "curl -X POST <host>/api/v1/docs -H 'Authorization: Bearer hdk_…' -H 'Content-Type: text/html' --data-binary @dashboard.html",
     "curl <host>/api/v1/docs/<id> -H 'x-doc-token: <token>'",
     "curl <host>/api/v1/docs/<id>/blocks -H 'Authorization: Bearer hdk_…'",
     "curl <host>/api/v1/docs/<id>/editor -H 'Authorization: Bearer hdk_…'",
@@ -200,8 +197,6 @@ export const USAGE = {
     "curl -X POST <host>/api/v1/docs/<id>/comments -H 'Authorization: Bearer hdk_…' -H 'Content-Type: application/json' -d '{\"content\":\"Looks great\",\"region_key\":\"region-abc\"}'",
     "curl <host>/api/v1/docs/<id>/pdf -H 'x-doc-token: <token>' -o document.pdf",
     "curl '<host>/api/v1/docs/<id>/pdf?format=a4&landscape=1' -H 'Authorization: Bearer hdk_…' -o report.pdf",
-    "html-docs-video publish composition.json --document <id> --prompt 'Animate the three key ideas' --provider codex",
-    "html-docs-video publish composition.json --prompt 'Teach the central mechanism' --provider codex",
     "html-docs project init ./source --mode document-video --output ./explanation",
     "html-docs-video course init ./source --output ./course-project --title 'Course title'",
     'html-docs-video course build ./course-project && html-docs-video course audit ./course-project',
