@@ -4,9 +4,9 @@ description: >
   Turn a folder, codebase, website, HTML Docs link, PDF, document, pasted
   material, or research topic into a polished HTML document, deterministic
   narrated explainer video, combined document-and-video explanation, or
-  source-grounded learning course. Also publish, edit, review, comment on, and
+  source-grounded learning course. Also create, edit, review, comment on, and
   share HTML pages at html-docs.com. Use when asked to explain, teach, document,
-  visualize, publish, host, create a course, generate an HTML video, or work
+  visualize, create a course, generate an HTML video, or work
   with an html-docs.com URL.
 ---
 
@@ -15,7 +15,7 @@ description: >
 Create the clearest useful explanation of the user’s source. Use the active
 Codex or Claude session to research, write, design, and author the artifacts.
 Use the local CLI only to normalize sources, compile, validate, render,
-synchronize, and publish. Never invoke a hidden authoring model.
+synchronize, and preview. Never invoke a hidden authoring model.
 
 ## Choose the output
 
@@ -31,8 +31,9 @@ Resolve an explicit user request first. Otherwise use `auto`:
 
 State the chosen mode in one short working update, then continue. Do not stop
 for storyboard or voice approval unless the user requests an approval gate.
-Finish automatic work as a private preview. Publish publicly or unlisted only
-after explicit instruction.
+Finish automatic work as a local artifact or private collaborative preview.
+This skill must not publish public or unlisted pages; publication is a human-only
+action in the document editor.
 
 ## Start from any source
 
@@ -72,8 +73,9 @@ normalization, research, privacy, evidence IDs, and refresh rules.
    accessibility, visual quality, narration coverage, cue ownership, captions,
    deterministic seeking, and contact sheets.
 8. **Refine until clean.** Fix every failing audit and every visibly weak scene.
-9. **Publish privately.** Return the private document/course link and the stable
-   video player link. Mention raw MP4 only as a fallback or requested download.
+9. **Hand off privately.** Return the local artifact or private document/course
+   preview and the stable video player link when one already exists. Mention raw
+   MP4 only as a fallback or requested download.
 
 ## Document workflow
 
@@ -81,11 +83,13 @@ Read [references/design-system.md](references/design-system.md) before any
 substantial document. Use [references/anti-slop.md](references/anti-slop.md) as
 the final visual linter. Use inline CSS and inline SVG; freeze assets locally.
 
-Publish:
+Create a collaborative document without publishing it:
 
 ```bash
-npx @html-docs/cli publish page.html
-npx @html-docs/cli publish ./site --slug my-site
+curl -X POST https://www.html-docs.com/api/v1/docs \
+  -H 'Authorization: Bearer <HTMLDOCS_API_KEY>' \
+  -H 'Content-Type: text/html' \
+  --data-binary @page.html
 ```
 
 Authenticate owned work once:
@@ -108,7 +112,7 @@ ETag in `If-Match`; never overwrite a newer human review revision blindly.
 Read both:
 
 - [references/html-video.md](references/html-video.md) for project format,
-  narration, timing, captions, compilation, rendering, and publication.
+  narration, timing, captions, compilation, rendering, and private handoff.
 - [references/video-scene-craft.md](references/video-scene-craft.md) for
   explanatory scene grammar, layout rhythm, cue choreography, and visual review.
 
@@ -126,25 +130,16 @@ For a narrated explainer:
 <skill-root>/scripts/video.sh render ./video-project --output ./final.mp4
 ```
 
-For a document-linked video:
-
-```bash
-<skill-root>/scripts/video.sh publish ./video-project \
-  --document <document-id> \
-  --prompt "Teach the central mechanism clearly" \
-  --provider codex
-```
-
-For a standalone video, omit `--document` after the standalone video API is
-available in the installed CLI release. Always prefer the stable `/v/<code>`
-player link over the raw storage URL.
+Return the rendered MP4 locally. Do not invoke the publication subcommand from
+this skill. If the project already has a stable `/v/<code>` player link, prefer
+it over the raw storage URL.
 
 ## Course workflow
 
 Read all three:
 
 - [references/html-course.md](references/html-course.md) for portable course
-  artifacts, paired pages/videos, checks, publication, and refresh.
+  artifacts, paired pages/videos, checks, private previews, and refresh.
 - [references/learning-design.md](references/learning-design.md) for the learner
   contract, mastery evidence, retrieval, feedback, adaptation, and reusable
   teaching components.
@@ -160,7 +155,6 @@ Then:
 <skill-root>/scripts/video.sh course build ./course-project
 <skill-root>/scripts/video.sh course audit ./course-project
 <skill-root>/scripts/video.sh course preview ./course-project
-<skill-root>/scripts/video.sh course publish ./course-project
 ```
 
 The scaffold is not the course. Replace it with a real evidence graph, course
@@ -176,8 +170,7 @@ For changed sources:
 ```
 
 Regenerate only affected lessons, preserve surviving semantic overrides, audit
-again, and create a new private version. Never replace the published version
-automatically.
+again, and create a new local preview. Never replace a remote version.
 
 ## Guided Studio
 
@@ -194,15 +187,16 @@ Apply direct layout/text/color changes as structured overrides. Apply narration,
 voice, evidence, or generative scene changes in the local project, audit, then
 push a new immutable version.
 
-## Publication and authentication
+## Privacy and authentication
 
-- Anonymous documents can be published with `curl` or the CLI.
-- Owned videos, courses, edits, and durable publication require
+- The skill must not call document, site, course, or video publication endpoints.
+- Creating owned collaborative documents and making authenticated edits require
   `HTMLDOCS_API_KEY` or credentials saved by `npx @html-docs/cli auth`.
+- If publication is requested, return the completed private artifact and direct
+  the user to **Settings → Advanced → Publish** in the document editor.
 - Keep provider keys local. Never upload TTS keys or put them in a project
   bundle.
-- Keep source projects and diagnostics private. Only published runtime bundles,
-  posters, and media should be public.
+- Keep source projects, diagnostics, runtime bundles, posters, and media private.
 
 Machine-readable API:
 

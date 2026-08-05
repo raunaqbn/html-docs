@@ -474,8 +474,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }
   }, [document.id, isStructured])
 
-  // Dashboard / Learn deep-links land here with ?publish=1 / ?share=1
-  // OR ?tip=<name> (slash | comments | collab | publish). The tip
+  // Dashboard / Learn deep-links land here with ?share=1
+  // OR ?tip=<name> (slash | comments | collab). The tip
   // variant also pops a small toast explaining how to use the feature
   // — so a visitor arriving from /learn doesn't just see the doc, they
   // see the doc *with the relevant surface open* and instructions.
@@ -483,11 +483,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // a refresh doesn't re-trigger.
   const initialTip = useMemo(
     () => searchParams?.get('tip') ?? null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
-  const autoOpenPublish = useMemo(
-    () => searchParams?.get('publish') === '1' || initialTip === 'publish',
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
@@ -536,10 +531,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   const [isSavingShared, setIsSavingShared] = useState(false)
   const [isBeautifying, setIsBeautifying] = useState(false)
   const [showPresentDialog, setShowPresentDialog] = useState(false)
-  // Publishing — opened from the Tools menu (and the `?publish=1` deep link).
-  // slug/published-at mirror the document so the popover and the Tools-menu
-  // label reflect a publish/unpublish without needing a reload.
-  const [publishOpen, setPublishOpen] = useState(autoOpenPublish)
+  // Publishing is intentionally kept under Settings > Advanced. Slug and
+  // published-at mirror the document so the control updates without a reload.
+  const [publishOpen, setPublishOpen] = useState(false)
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
   const [publishedSlug, setPublishedSlug] = useState<string | null>(
     document.published_slug ?? null,
@@ -716,16 +710,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         'Open a doc in another browser to see live cursors and presence.',
         toastOpts,
       )
-    } else if (initialTip === 'publish') {
-      toast.info(
-        user
-          ? 'Pick a memorable slug and your doc goes live at /site/<slug>.'
-          : 'Sign up to publish your own pages at /site/<slug>.',
-        toastOpts,
-      )
     }
 
-    if (autoOpenPublish || autoOpenShare || autoOpenPresent || initialTip) {
+    if (autoOpenShare || autoOpenPresent || initialTip || searchParams?.has('publish')) {
       const url = new URL(window.location.href)
       url.searchParams.delete('publish')
       url.searchParams.delete('share')
@@ -5423,24 +5410,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     </button>
                   )}
 
-                  {/* Publish */}
-                  <button
-                    className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left disabled:opacity-50 disabled:pointer-events-none"
-                    disabled={isShared}
-                    onClick={() => {
-                      setMobileToolsOpen(false)
-                      setTimeout(() => {
-                        if (user) setPublishOpen(true)
-                        else setShowSignInPrompt(true)
-                      }, 150)
-                    }}
-                  >
-                    <Globe className="size-4 text-muted-foreground shrink-0" />
-                    <span>{publishedSlug ? 'Published page settings' : 'Publish to the web'}</span>
-                  </button>
-
-                  <div className="h-px bg-border my-1" />
-
                   {/* Present */}
                   <button
                     className="flex items-center gap-3 w-full px-3 py-3 rounded-lg text-sm text-foreground hover:bg-secondary transition-colors text-left"
@@ -5542,6 +5511,33 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                     <FileText className="size-4 text-muted-foreground shrink-0" />
                     <span>Google Docs</span>
                   </button>
+
+                  {!isShared && (
+                    <details className="group mt-1 border-t border-border pt-1">
+                      <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary">
+                        <Settings className="size-4 shrink-0" />
+                        <span>Settings</span>
+                      </summary>
+                      <details className="group/advanced ml-4 border-l border-border pl-2">
+                        <summary className="cursor-pointer list-none rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary">
+                          Advanced
+                        </summary>
+                        <button
+                          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-secondary"
+                          onClick={() => {
+                            setMobileToolsOpen(false)
+                            setTimeout(() => {
+                              if (user) setPublishOpen(true)
+                              else setShowSignInPrompt(true)
+                            }, 150)
+                          }}
+                        >
+                          <Globe className="size-4 shrink-0 text-muted-foreground" />
+                          <span>Publish</span>
+                        </button>
+                      </details>
+                    </details>
+                  )}
 
                   {/* Delete document — mobile only; mirrors Settings > Delete on desktop */}
                   {canDelete && (
@@ -5657,35 +5653,23 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             {/* Meeting transcription — DEPRECATED, hidden from UI.
                 To re-enable: uncomment this block and the imports above. */}
 
-            {/* Publish to web — hidden on mobile; accessible via Tools drawer */}
+            {/* The trigger is intentionally hidden. Publishing is opened only
+                from Settings > Advanced > Publish. */}
             {!isShared && (
-              <>
-                <button
-                  onClick={() => setPublishOpen(true)}
-                  className={`hidden md:block p-2 rounded-full transition-colors ${
-                    publishedSlug
-                      ? 'text-emerald-600 hover:bg-emerald-50'
-                      : 'hover:bg-secondary text-muted-foreground'
-                  }`}
-                  title={publishedSlug ? 'Published — manage' : 'Publish to the web'}
-                >
-                  <Globe className="size-4" />
-                </button>
-                <PublishPopover
-                  hideTrigger
-                  open={publishOpen}
-                  onOpenChange={setPublishOpen}
-                  documentId={document.id}
-                  documentTitle={document.title}
-                  documentContent={document.html_content}
-                  publishedSlug={publishedSlug}
-                  publishedAt={publishedAt}
-                  onPublishedChange={(slug, at) => {
-                    setPublishedSlug(slug)
-                    setPublishedAt(at)
-                  }}
-                />
-              </>
+              <PublishPopover
+                hideTrigger
+                open={publishOpen}
+                onOpenChange={setPublishOpen}
+                documentId={document.id}
+                documentTitle={document.title}
+                documentContent={document.html_content}
+                publishedSlug={publishedSlug}
+                publishedAt={publishedAt}
+                onPublishedChange={(slug, at) => {
+                  setPublishedSlug(slug)
+                  setPublishedAt(at)
+                }}
+              />
             )}
 
             {/* Present — hidden on mobile; accessible via Tools drawer */}
@@ -5836,6 +5820,28 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   <Clock className="size-4" />
                   <span>Version history</span>
                 </DropdownMenuItem>
+                {!isShared && (
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className="gap-2">
+                      <Settings className="size-4" />
+                      Advanced
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="w-44">
+                      <DropdownMenuItem
+                        className="gap-2"
+                        onClick={() => {
+                          setTimeout(() => {
+                            if (user) setPublishOpen(true)
+                            else setShowSignInPrompt(true)
+                          }, 100)
+                        }}
+                      >
+                        <Globe className="size-4" />
+                        <span>Publish</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                )}
                 {canDelete && (
                   <>
                     <DropdownMenuSeparator />

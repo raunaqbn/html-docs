@@ -88,10 +88,10 @@ export default function GuidesPage() {
           <div className="rounded-2xl border border-border bg-background p-6">
             <Terminal className="size-5 text-accent" aria-hidden="true" />
             <h2 className="mt-4 font-serif text-2xl font-semibold">
-              Ready to publish from your terminal?
+              Ready to create review documents with your agent?
             </h2>
             <code className="mt-4 block overflow-x-auto rounded-lg bg-[#11130f] p-4 text-sm text-[#d8ff45]">
-              npx @html-docs/cli publish page.html
+              npx @html-docs/cli install
             </code>
             <Link href="/developers" className="mt-4 inline-flex text-sm font-semibold text-accent">
               Read the CLI and API reference →

@@ -141,11 +141,10 @@ Replace the scaffold completely. Then:
 <skill-root>/scripts/video.sh course build ./course-project
 <skill-root>/scripts/video.sh course audit ./course-project
 <skill-root>/scripts/video.sh course preview ./course-project
-<skill-root>/scripts/video.sh course publish ./course-project
 ```
 
-`publish` creates a private preview unless an explicit visibility is provided.
-Do not use `--visibility unlisted` or `public` without user authorization.
+Return the local course preview. Do not call a course publication endpoint from
+this skill.
 
 ## Course audit
 
@@ -180,4 +179,4 @@ Generate the trailer only after all lesson audits pass.
 Use stored dependencies to mark lessons unchanged, stale, or conflicted.
 Regenerate only stale pages, narration segments, scenes, and checks. Preserve
 overrides with surviving semantic IDs. Resolve removed-target conflicts in
-Studio. Produce a new private version and require explicit publication.
+Studio. Produce a new local version and leave publication to the human editor.

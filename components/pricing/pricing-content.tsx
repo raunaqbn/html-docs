@@ -9,10 +9,9 @@ import { TIERS } from '@/components/pricing/tiers'
 import { SiteFooter } from '@/components/site-footer'
 
 /**
- * Pricing page. The headline, first-tier feature, and every plan lead with the
- * command-line publish flow — CLI publishing is positioned as the flagship
- * capability, not a buried extra. Tier data lives in ./tiers so the landing
- * preview and this page stay in sync.
+ * Pricing page for collaborative documents, AI credits, and human-controlled
+ * publication. Tier data lives in ./tiers so the landing preview and this page
+ * stay in sync.
  */
 
 type Billing = 'monthly' | 'annual'
@@ -27,20 +26,20 @@ const TOPUPS = [
 
 const FAQS: { q: string; a: string }[] = [
   {
-    q: 'Can I really publish from the command line?',
-    a: "Yes — that's the whole point. `npx @html-docs/cli publish page.html` returns a live URL in seconds. No account, no config, no hosting to set up. Every plan (including Free) leads with it.",
+    q: 'Can I create documents from the command line?',
+    a: 'Yes. The collaboration API creates a private or unlisted review document from HTML or Markdown. Public publishing stays an explicit human action in the editor.',
   },
   {
-    q: 'Do I need an account to publish?',
-    a: 'No. Anonymous CLI/curl publishing works on the Free tier and returns an editable URL + token. Sign in when you want your pages tied to your account, custom slugs, or a custom domain.',
+    q: 'Do I need an account to create a document?',
+    a: 'No. Anonymous API creation returns an unlisted document URL and update token. Sign in when you want documents tied to your account or when you are ready to publish.',
   },
   {
     q: 'What are AI credits?',
     a: 'Credits power Docsmith — generating, converting, and beautifying docs with AI. Each plan includes a monthly allotment; you can top up any time and topup credits never expire.',
   },
   {
-    q: 'Can agents publish for me?',
-    a: 'Yes. The MCP server and keyless agent API let Claude Code, Cursor, Windsurf, and Cline publish and edit docs directly — same first-class CLI flow, driven by your agent.',
+    q: 'Can agents create and edit for me?',
+    a: 'Yes. The skill and collaboration API let Claude Code, Cursor, Windsurf, and Cline create private documents and edit them directly. Agents cannot publish them publicly.',
   },
   { q: 'Can I change plans later?', a: 'Anytime — upgrade or downgrade and the change is prorated.' },
 ]
@@ -55,7 +54,7 @@ export function PricingContent() {
     m === null ? null : m === 0 ? 0 : billing === 'annual' ? Math.round(m * 10) : m
 
   const copyCmd = async () => {
-    await navigator.clipboard.writeText('npx @html-docs/cli publish page.html')
+    await navigator.clipboard.writeText('npx @html-docs/cli install')
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
@@ -64,15 +63,15 @@ export function PricingContent() {
     <main className="min-h-screen bg-background">
       <AppNav active="pricing" />
 
-      {/* Hero — CLI publishing front and center */}
+      {/* Hero */}
       <section className="mx-auto max-w-4xl px-6 pt-16 pb-10 text-center">
         <p className="eyebrow mb-3">Pricing</p>
         <h1 className="font-serif text-4xl sm:text-5xl leading-tight tracking-tight">
-          Publish HTML from your <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>command line.</mark>
+          Bring AI work into <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>collaborative review.</mark>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-          One command, a live URL in seconds — no hosting, no setup. Start free,
-          upgrade when you&apos;re ready.
+          Create private review documents, collect feedback, and publish only
+          when a human explicitly chooses to. Start free and upgrade when ready.
         </p>
 
         <button
@@ -81,7 +80,7 @@ export function PricingContent() {
           title="Copy"
         >
           <Terminal className="size-4 shrink-0 text-accent" />
-          <span className="flex-1 truncate">npx @html-docs/cli publish page.html</span>
+          <span className="flex-1 truncate">npx @html-docs/cli install</span>
           {copied ? (
             <Check className="size-4 shrink-0" style={{ color: 'var(--callout-green)' }} />
           ) : (
@@ -254,9 +253,9 @@ export function PricingContent() {
           className="mt-12 rounded-2xl p-6 sm:flex sm:items-center sm:justify-between sm:gap-4"
           style={{ background: 'var(--code-bg)', color: 'var(--code-ink)' }}
         >
-          <p className="font-serif text-lg">Your next page is one command away.</p>
+          <p className="font-serif text-lg">Your next review workflow is one command away.</p>
           <code className="mt-3 block font-mono text-sm opacity-70 sm:mt-0">
-            $ npx @html-docs/cli publish page.html
+            $ npx @html-docs/cli install
           </code>
         </div>
       </section>

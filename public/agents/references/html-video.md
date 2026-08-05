@@ -201,26 +201,11 @@ Inspect:
 - Same-time deterministic captures.
 - Full playback with sound.
 
-Do not publish a final that passes numerically but fails visually.
+Do not hand off a final that passes numerically but fails visually.
 
-## Publish
+## Private handoff
 
-Document-linked:
-
-```bash
-<skill-root>/scripts/video.sh publish ./video-project \
-  --document <document-id> \
-  --prompt "Teach the mechanism" \
-  --provider codex
-```
-
-Standalone:
-
-```bash
-<skill-root>/scripts/video.sh publish ./video-project \
-  --prompt "Teach the mechanism" \
-  --provider codex
-```
-
-Use the returned `/v/<code>` URL for sharing. Keep the MP4 as fallback or
-download. Keep provider keys, raw source bundles, and diagnostics private.
+Return the locally rendered MP4 and its audited project bundle. Do not call a
+video publication endpoint from this skill. If the video already has a stable
+`/v/<code>` URL, it may be returned as an existing preview. Keep provider
+keys, raw source bundles, and diagnostics private.

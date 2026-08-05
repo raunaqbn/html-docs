@@ -6,7 +6,7 @@ export const metadata = createPageMetadata({
   description:
     'Install the HTML Docs skill in Codex or Claude Code to create responsive documents, narrated HTML explainer videos, and source-grounded learning sites.',
   path: '/agents',
-  keywords: ['Codex HTML skill', 'Claude Code HTML skill', 'agent publishing skill'],
+  keywords: ['Codex HTML skill', 'Claude Code HTML skill', 'agent document skill'],
 })
 
 // /agents is pure marketing — no per-user state, no DB reads. Render

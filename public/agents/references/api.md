@@ -10,26 +10,24 @@ Base URL: `https://www.html-docs.com/api/v1`
 
 ## Endpoints
 
-### POST /api/v1/docs — Create and publish
+### POST /api/v1/docs — Create a document
 
-Publish HTML or Markdown to a live URL at `/site/<slug>`.
+Create an HTML or Markdown document for collaborative editing. This endpoint
+does not publish a public `/site/<slug>` page.
 
 **Headers:**
 - `Content-Type: text/html` or `text/markdown` (required)
-- `Authorization: Bearer hdk_…` (optional — makes it permanent)
-- `X-Slug: custom-slug` (optional — choose your URL)
+- `Authorization: Bearer hdk_…` (optional — makes it owned and private)
 - `x-agent-name: Claude Code` (optional — attribution)
 
 **Query params:**
-- `?slug=custom-slug` — alternative to X-Slug header
 - `?title=My Page` — alternative to inferring from HTML
 
 **Response (201):**
 ```json
 {
   "id": "uuid",
-  "url": "https://www.html-docs.com/site/<slug>",
-  "slug": "<slug>",
+  "url": "https://www.html-docs.com/s/<code>?present=1",
   "editUrl": "https://www.html-docs.com/s/<code>?present=1",
   "token": "<token>",
   "revision": 42,
@@ -41,6 +39,9 @@ The response also carries `ETag: "42"`. Static HTML documents use the
 compatibility-safe Yjs region transport when available. Script-rendered apps,
 rich HTML regions, tables, embeds, and custom visuals remain on the canonical
 HTML-region persistence path automatically.
+
+Public publication is available only as an explicit human action in the
+document editor under **Settings → Advanced → Publish**.
 
 ### GET /api/v1/docs/:id — Read a document
 
@@ -155,7 +156,7 @@ the HTML-block sanitizer and updates the live document atomically.
 
 Every block write snapshots the prior document version and is attributed
 using the API key/device identity and optional `x-agent-name`. Region content
-and structural shell changes publish through the collaboration backend, so
+and structural shell changes synchronize through the collaboration backend, so
 open editors see agent edits without manually refreshing.
 
 ### PATCH /api/v1/docs/:id/regions/:key — Edit one region
