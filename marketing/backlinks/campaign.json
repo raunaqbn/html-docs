@@ -212,9 +212,10 @@
       "status": "live",
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
-      "follow_up_on": "2026-08-05",
+      "verified_at": "2026-08-05",
+      "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the checklist and downloadable CSV as proof in one relevant editorial pitch after confirming the production URL remains live.",
+      "next_action": "Keep the checklist, CSV, and citation text available for relevant editor replies; do not reuse it for indiscriminate outreach.",
       "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, and citation text."
     },
     {
@@ -295,8 +296,13 @@
       "url": "https://pushpen.dev/blog/ai-code-documentation-tools-2026",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "outreach-sent",
-      "target": "https://www.html-docs.com/developers"
+      "status": "follow-up-sent",
+      "target": "https://www.html-docs.com/developers",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "followed_up_at": "2026-08-05",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless David responds."
     },
     {
       "name": "ProcessReel comparison",
@@ -393,10 +399,16 @@
       "organization": "Pushpen",
       "channel": "email",
       "subject": "A missing workflow for your AI documentation tools comparison",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-07-29",
-      "follow_up_on": "2026-08-05",
-      "target": "https://www.html-docs.com/agents"
+      "followed_up_at": "2026-08-05",
+      "follow_up_on": null,
+      "target": "https://www.html-docs.com/agents",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "article_url": "https://pushpen.dev/blog/ai-code-documentation-tools-2026",
+      "contact_source": "https://pushpen.dev/",
+      "blocker": "none",
+      "next_action": "Await reply; no further follow-up unless David responds."
     },
     {
       "recipient": "support@docsio.co",
@@ -446,8 +458,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-05T09:11:41-07:00",
-    "summary": "Sent one personalized follow-up in the existing Documentation.AI thread to hello@documentation.ai with subject ‘Re: Suggestion for your 2026 AI documentation tools guide’. The follow-up supplied the new 13-point HTML Artifact Collaboration Checklist, reproducible methodology, primary-source links, downloadable CSV, and citation text, and explicitly said there would be no further follow-up if it is not a fit. Gmail confirmed the message was sent. No approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. The appcypher contribution cannot become a pull request because the upstream repository was archived on 2026-08-01 and disabled new pull requests. Current search still shows HTML Capsule's substantive unlinked F22 mention but no additional verified external html-docs.com backlink."
+    "at": "2026-08-05T16:31:14-07:00",
+    "summary": "Sent one personalized follow-up in the existing PushPen thread to info@pushpen.dev with subject ‘Re: A missing workflow for your AI documentation tools comparison’. PushPen's live May 24 comparison still omits HTML Docs and identifies hosted presentation as a limitation after documentation generation, so the follow-up supplied the verified 13-point HTML Artifact Collaboration Checklist, reproducible methodology, primary-source links, downloadable CSV, and citation text as a way to evaluate that post-generation layer. It explicitly said there would be no further follow-up if it is not a fit, and Gmail confirmed the message was sent. No approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. Current search still shows HTML Capsule's substantive unlinked F22 mention but no additional verified external html-docs.com backlink."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
