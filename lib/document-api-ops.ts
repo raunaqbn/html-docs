@@ -496,7 +496,7 @@ export interface CreateDocumentFromApiResult {
  * session cookies), this uses the admin client directly, accepts an explicit
  * `userId` for ownership, and ALWAYS preserves inline scripts.
  *
- * This is the right path for agent-published content: agents building
+ * This is the right path for agent-created content: agents building
  * dashboards, interactive sites, and JS-driven apps need their scripts to
  * survive the import pipeline. The shadow DOM isolation in the editor is the
  * security boundary — not script stripping.
@@ -585,7 +585,7 @@ export async function createDocumentFromApi(
   if (droppedColumns.length > 0) {
     console.warn(
       `[document-api-ops] documents is missing column(s): ${droppedColumns.join(', ')} — ` +
-        'agent publishing remains on the legacy preservation path until migrations are applied.',
+        'agent document creation remains on the legacy preservation path until migrations are applied.',
     )
   }
 

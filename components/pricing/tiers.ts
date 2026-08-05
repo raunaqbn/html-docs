@@ -7,7 +7,7 @@
  * lib/billing/plans.ts so the marketing copy can never drift from
  * what the billing gates actually enforce.
  *
- * CLI publish is deliberately the FIRST feature row on every tier.
+ * Human-controlled publishing and collaborative creation are kept distinct.
  */
 
 import { PLAN_LIMITS, type PlanId } from '@/lib/billing/plans'
@@ -35,16 +35,16 @@ export const TIERS: Tier[] = [
   {
     name: 'Free',
     plan: 'free',
-    blurb: 'Publish from your terminal, no account needed.',
+    blurb: 'Create private review documents, no account needed.',
     monthly: 0,
-    cta: 'Start publishing',
-    href: '/developers',
-    summary: 'Publish from the CLI, free forever.',
+    cta: 'Start creating',
+    href: '/create',
+    summary: 'Private collaboration, free forever.',
     features: [
-      'Publish from the command line — one command, live URL',
-      'MCP server + agent API (keyless)',
+      'Create private or unlisted review documents',
+      'Agent skill + collaboration API (keyless)',
       `${L.free.maxPublishedPages} published pages, kept live`,
-      'Random slug URLs',
+      'Human-controlled publishing from the editor',
       '100 MB storage · 15 assets/page',
       'Basic analytics (7 days)',
       `${n(L.free.oneTimeCredits)} AI credits to start`,
@@ -61,7 +61,7 @@ export const TIERS: Tier[] = [
     summary: 'Custom slugs + your own domain.',
     features: [
       'Everything in Free, plus:',
-      'CLI publish to a custom slug + 1 custom domain',
+      'Custom publishing slug + 1 custom domain',
       `${L.starter.maxPublishedPages} pages · live while subscribed`,
       '1 GB storage · 50 assets/page',
       'Full analytics (30 days) + CSV export',
@@ -80,7 +80,7 @@ export const TIERS: Tier[] = [
     summary: 'API access, five domains, and shared workspaces.',
     features: [
       'Everything in Starter, plus:',
-      'CLI + full REST API + webhooks + shared workspaces',
+      'Full collaboration API access + webhooks + shared workspaces',
       `${L.pro.maxPublishedPages} pages · 5 custom domains`,
       '10 GB storage · unlimited assets · 2 blogs',
       '6-month analytics retention + UTM tracking',

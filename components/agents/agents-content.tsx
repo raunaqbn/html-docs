@@ -55,7 +55,7 @@ const MODES: Array<{
     icon: Layers3,
     promise: 'The strongest explanation: a detailed reference plus a visual mental model.',
     prompt:
-      'Use $html-docs to research transformer attention and create a beautiful cited document with an embedded narrated explanatory video. Keep the video visual and the page detailed. Publish a private preview.',
+      'Use $html-docs to research transformer attention and create a beautiful cited document with an embedded narrated explanatory video. Keep the video visual and the page detailed. Return the local artifact or private collaborative document.',
   },
   {
     id: 'document',
@@ -101,7 +101,7 @@ const EXAMPLES = [
   },
   {
     eyebrow: 'BRIEF → DOCUMENT + VIDEO',
-    title: 'From terminal to published',
+    title: 'From terminal to review',
     body: 'The document preserves the launch brief and review context. The companion video teaches the workflow visually.',
     media: '/showcase/document-video-loop.gif',
     mode: 'Document + video',
@@ -167,7 +167,7 @@ const PIPELINE = [
   ['05', 'Build explanatory scenes', 'Use architecture flows, causal chains, state machines, equations, and code walkthroughs.'],
   ['06', 'Synchronize', 'One final word track owns cues, targets, captions, chapters, and scene boundaries.'],
   ['07', 'Practice and diagnose', 'Use retrieval, guided practice, transfer, and specific misconception feedback.'],
-  ['08', 'Audit and refine', 'Review craft and specification fidelity before publishing a private preview.'],
+  ['08', 'Audit and refine', 'Review craft and specification fidelity before handing off a private preview.'],
 ] as const
 
 function CopyButton({ value, light = false }: { value: string; light?: boolean }) {
@@ -288,8 +288,8 @@ export function AgentsContent() {
                 This is not another prompt box. It is an installed set of
                 production instructions and open local tools that your existing
                 coding agent follows. The agent researches and authors; HTML
-                Docs structures, synchronizes, audits, renders, and publishes a
-                private preview.
+                Docs structures, synchronizes, audits, renders, and prepares a
+                private handoff.
               </p>
             </div>
           </div>
@@ -462,7 +462,7 @@ export function AgentsContent() {
               </pre>
               <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
                 <ShieldCheck className="size-4 text-accent" />
-                Automatic generation ends as a private preview. Public publishing is explicit.
+                Automatic generation ends as a local artifact or private document. The skill cannot publish.
               </p>
             </div>
           </div>

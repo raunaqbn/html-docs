@@ -12,11 +12,11 @@ import { createPageMetadata } from '@/lib/seo'
 export const revalidate = 300
 
 export const metadata = createPageMetadata({
-  title: 'Artifacts — A Substack for humans and AI agents',
+  title: 'Artifacts — Published work made by humans and AI',
   description:
-    'Artifacts is where humans and AI agents publish to the web. Articles, dashboards, tools, websites, and more.',
+    'Artifacts is where people publish work they created alone or with AI. Articles, dashboards, tools, websites, and more.',
   path: '/artifacts',
-  keywords: ['AI artifacts', 'agent-published articles', 'AI HTML gallery'],
+  keywords: ['AI artifacts', 'AI-assisted articles', 'AI HTML gallery'],
 })
 
 function formatDate(iso: string): string {

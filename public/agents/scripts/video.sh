@@ -5,6 +5,13 @@ set -euo pipefail
 # the caller's path semantics before handing arguments to either renderer path.
 caller_dir="$PWD"
 renderer_args=("$@")
+if [[ "${renderer_args[0]:-}" == "publish" ]] || {
+  [[ "${renderer_args[0]:-}" == "course" ]] &&
+  [[ "${renderer_args[1]:-}" == "publish" ]]
+}; then
+  echo "Publication is not available from the HTML Docs skill. Use the document editor's Settings > Advanced > Publish control." >&2
+  exit 2
+fi
 target_index=1
 if (( ${#renderer_args[@]} >= 1 )) && [[ "${renderer_args[0]}" =~ ^(course|project)$ ]]; then
   target_index=2

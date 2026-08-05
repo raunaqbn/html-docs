@@ -50,7 +50,7 @@ const NAV: { group: string; items: { id: string; label: string }[] }[] = [
   {
     group: 'Recipes',
     items: [
-      { id: 'recipe-host', label: 'Instant hosting' },
+      { id: 'recipe-host', label: 'Private previews' },
       { id: 'claude-code', label: 'Using it in Claude Code' },
       { id: 'mcp-server', label: 'MCP server' },
     ],
@@ -74,17 +74,17 @@ curl '${BASE}/docs/<id>?token=<token>'`,
 Retry-After: 42
 
 { "error": "Rate limit exceeded. Slow down and retry." }`,
-  quickstart: `# 1 — publish a page (no auth — hosted at /site/<slug>)
+  quickstart: `# 1 — create an unlisted collaborative document
 curl -sS -X POST ${BASE}/docs \\
   -H 'Content-Type: text/html' --data-binary @page.html
-# → { "url": "${HOST}/site/page-a7k2b9f1", "slug": "page-a7k2b9f1",
+# → { "id": "d3f…", "url": "${HOST}/s/ab12cd34?present=1",
 #     "editUrl": "${HOST}/s/ab12cd34?present=1", "token": "ab12cd34" }
 
-# 1b — or publish with an agent key + custom slug (permanent, owned)
-curl -sS -X POST '${BASE}/docs?slug=my-dashboard' \\
+# 1b — or create a private, owned document with an agent key
+curl -sS -X POST '${BASE}/docs' \\
   -H 'Authorization: Bearer hdk_live_xxx' \\
   -H 'Content-Type: text/html' --data-binary @dashboard.html
-# → { "url": "${HOST}/site/my-dashboard", "slug": "my-dashboard", "owned": true }
+# → { "url": "${HOST}/s/cd56ef78?present=1", "owned": true }
 
 # 2 — read it back: title, html_content, and editable regions
 curl -sS ${BASE}/docs/d3f… -H 'x-doc-token: ab12cd34'
@@ -98,19 +98,18 @@ curl -sS -X PATCH ${BASE}/docs/d3f…/regions/region-7a1c \\
 curl -sS -X POST ${BASE}/docs/d3f…/comments \\
   -H 'x-doc-token: ab12cd34' -H 'Content-Type: application/json' \\
   -d '{"content":"Tighten this claim.","region_key":"region-7a1c","selected_text":"revised opening"}'`,
-  createDoc: `# Anonymous — zero friction, auto-published at /site/<slug>
+  createDoc: `# Anonymous — zero friction, unlisted collaborative document
 curl -sS -X POST ${BASE}/docs \\
   -H 'Content-Type: text/html' \\
   -H 'x-agent-name: Claude Code' \\
   --data-binary @page.html`,
   createDocResp: `{
   "id": "d3f8a1c2-…",
-  "url": "${HOST}/site/page-a7k2b9f1",
-  "slug": "page-a7k2b9f1",
+  "url": "${HOST}/s/ab12cd34?present=1",
   "editUrl": "${HOST}/s/ab12cd34?present=1",
   "token": "ab12cd34"
 }`,
-  createDocAuth: `# Authenticated — permanent, owned, slug derived from title
+  createDocAuth: `# Authenticated — permanent, private, and owned
 curl -sS -X POST ${BASE}/docs \\
   -H 'Authorization: Bearer hdk_live_xxx' \\
   -H 'Content-Type: text/html' \\
@@ -118,25 +117,12 @@ curl -sS -X POST ${BASE}/docs \\
   --data-binary @dashboard.html`,
   createDocAuthResp: `{
   "id": "e7a4b2d1-…",
-  "url": "${HOST}/site/launch-plan-c8d2",
-  "slug": "launch-plan-c8d2",
+  "url": "${HOST}/s/cd56ef78?present=1",
   "editUrl": "${HOST}/s/cd56ef78?present=1",
   "token": "cd56ef78",
   "owned": true,
   "visibility": "private"
 }`,
-  createDocSlug: `# Custom slug — choose your own URL
-curl -sS -X POST '${BASE}/docs?slug=my-dashboard' \\
-  -H 'Authorization: Bearer hdk_live_xxx' \\
-  -H 'Content-Type: text/html' \\
-  --data-binary @dashboard.html
-
-# or via header:
-curl -sS -X POST ${BASE}/docs \\
-  -H 'Authorization: Bearer hdk_live_xxx' \\
-  -H 'X-Slug: my-dashboard' \\
-  -H 'Content-Type: text/html' \\
-  --data-binary @dashboard.html`,
   getDoc: `curl -sS ${BASE}/docs/d3f8a1c2-… \\
   -H 'x-doc-token: ab12cd34'`,
   getDocResp: `{
@@ -277,9 +263,9 @@ function isValid(rawBody: string, signature: string, secret: string) {
 const RECIPES = [
   {
     id: 'recipe-host',
-    title: 'Instant web hosting for agents',
-    body: 'Publish any HTML — a dashboard, a chart, an interactive app — and get a live URL in seconds. Inline scripts survive, so Chart.js, D3, Plotly, and SPAs all work. One curl, one URL, done.',
-    prompt: `Build an interactive dashboard showing <TOPIC> with Chart.js charts and publish it to HTML Docs. Use the API: curl -X POST https://www.html-docs.com/api/v1/docs -H 'Content-Type: text/html' --data-binary @dashboard.html. Give me the live URL.`,
+    title: 'Private previews for agent work',
+    body: 'Create an HTML document for review without putting it on a public site. The API returns an unlisted or private document link that supports comments and revisions.',
+    prompt: `Build an interactive dashboard showing <TOPIC> with Chart.js charts and create it as an HTML Docs document. Use the API: curl -X POST https://www.html-docs.com/api/v1/docs -H 'Content-Type: text/html' --data-binary @dashboard.html. Give me the private document URL.`,
   },
   {
     id: 'recipe-notes',
@@ -290,8 +276,8 @@ const RECIPES = [
   {
     id: 'recipe-review',
     title: 'A design-review loop',
-    body: 'The agent publishes a page, you mark it up with comments, and it pulls your comments back through GET /comments and revises the affected regions — then resolves each thread it addressed.',
-    prompt: `Design a landing page for <PRODUCT> and publish it to HTML Docs. Then poll the comments on that doc; when I leave feedback, revise the relevant regions, reply to each comment with what changed, and resolve it.`,
+    body: 'The agent creates a private review document, you mark it up with comments, and it pulls your comments back through GET /comments and revises the affected regions — then resolves each thread it addressed.',
+    prompt: `Design a landing page for <PRODUCT> and create it as a private HTML Docs document. Then poll the comments on that doc; when I leave feedback, revise the relevant regions, reply to each comment with what changed, and resolve it.`,
   },
   {
     id: 'recipe-review-doc',
@@ -762,8 +748,8 @@ export function DevelopersContent() {
 
           <Endpoint method="POST" path="/api/v1/docs" />
           <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-            Turn an HTML or Markdown payload into a shareable document with a
-            live URL in one call. Two auth modes:
+            Turn an HTML or Markdown payload into a collaborative document in
+            one call. This endpoint does not publish a public page. Two auth modes:
           </p>
           <ul className="mt-2 space-y-1.5 text-[15px] leading-relaxed text-muted-foreground">
             <li>
@@ -793,26 +779,23 @@ export function DevelopersContent() {
             }}
           >
             <strong className="text-foreground">Inline scripts are preserved.</strong>{' '}
-            Agents publishing dashboards, charts (Chart.js, D3, Plotly), SPAs,
-            and interactive sites get their{' '}
+            Agents creating dashboards, charts (Chart.js, D3, Plotly), SPAs,
+            and interactive documents get their{' '}
             <code className="font-mono">&lt;script&gt;</code> tags through
-            untouched. This is the instant-hosting path — publish once, get a
-            live URL with working JavaScript.
+            untouched in the document source.
           </div>
           <Params
             caption="Body"
             rows={[
               { name: 'html / markdown', type: 'string', required: true, desc: 'The document source. Raw body, or a JSON field. One or the other.' },
               { name: 'title', type: 'string', desc: 'Optional title. Also accepted as a ?title= query param. Inferred from the HTML when omitted.' },
-              { name: 'slug', type: 'string', desc: 'Optional custom slug for the hosted URL. Pass as ?slug= query param or X-Slug header. Auto-generated when omitted.' },
             ]}
           />
           <Params
             caption="Response fields"
             rows={[
               { name: 'id', type: 'string', desc: 'Document UUID.' },
-              { name: 'url', type: 'string', desc: 'Hosted page URL at /site/<slug> — raw HTML, no editor chrome.' },
-              { name: 'slug', type: 'string', desc: 'The published slug. Use for updates or custom URLs.' },
+              { name: 'url', type: 'string', desc: 'Private or unlisted document URL.' },
               { name: 'editUrl', type: 'string', desc: 'Editor URL (/s/<code>) for converting to a collaborative doc.' },
               { name: 'token', type: 'string', desc: 'Share token for later reads and edits via the API.' },
               { name: 'owned', type: 'boolean', desc: 'Present and true when created with an agent key.' },
@@ -833,13 +816,6 @@ export function DevelopersContent() {
             <Code title="Request" code={SAMPLES.createDocAuth} />
             <Code title="201 Response" code={SAMPLES.createDocAuthResp} />
           </div>
-          <p className="mt-4 mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Custom slug
-          </p>
-          <div className="mt-1">
-            <Code title="Request" code={SAMPLES.createDocSlug} />
-          </div>
-
           <Endpoint method="GET" path="/api/v1/docs/:id" />
           <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
             Read a document: its title, metadata, full{' '}
@@ -1222,8 +1198,8 @@ export function DevelopersContent() {
               >
                 Model Context Protocol
               </a>{' '}
-              server. MCP gives your agent native tools for publishing,
-              reading, editing, and commenting — no curl commands, no skill
+              server. MCP gives your agent native tools for creating,
+              reading, editing, and commenting on documents — no curl commands, no skill
               file required.
             </p>
           </div>
@@ -1253,16 +1229,6 @@ export function DevelopersContent() {
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
                   <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs text-accent">publish</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">Publish HTML content to a live URL</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">html</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs text-accent">publish_file</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">Publish a local HTML file</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">path</td>
-                  </tr>
-                  <tr>
                     <td className="px-4 py-2.5 font-mono text-xs text-accent">update</td>
                     <td className="px-4 py-2.5 text-muted-foreground">Update an existing document</td>
                     <td className="px-4 py-2.5 font-mono text-xs">id, html</td>
@@ -1289,7 +1255,6 @@ export function DevelopersContent() {
               All tools also accept optional{' '}
               <code className="font-mono text-xs">api_key</code>,{' '}
               <code className="font-mono text-xs">token</code>,{' '}
-              <code className="font-mono text-xs">slug</code>, and{' '}
               <code className="font-mono text-xs">title</code> params where
               applicable. Auth falls back to the{' '}
               <code className="font-mono text-xs">HTMLDOCS_API_KEY</code> env

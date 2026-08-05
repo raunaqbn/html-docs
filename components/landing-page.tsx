@@ -359,8 +359,8 @@ export function LandingPage() {
         <div className="mx-auto max-w-6xl px-8 py-10 md:py-14">
           <div className="grid md:grid-cols-[0.9fr_1.1fr] gap-10 items-center">
             {/* Left: Copy + the terminal as the primary CTA. The CLI
-                session is the product's brand gesture — publish, get a
-                URL, update. The link input is the secondary path;
+                session creates a review document that humans and agents can
+                update. The link input is the secondary path;
                 document paste + .html upload tuck behind a disclosure. */}
             <div>
               <p className="eyebrow mb-3">Collaborative review for AI-generated HTML</p>
@@ -369,8 +369,8 @@ export function LandingPage() {
                 <mark className="bg-citron-mark px-1.5 text-foreground rounded-sm" style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>Share it in 1 command.</mark>
               </h1>
               <p className="text-base leading-relaxed text-muted-foreground mb-6 max-w-lg">
-                Publish HTML from Claude, Codex, ChatGPT, or Cursor as a live
-                review link. Collect comments on the rendered page, keep every
+                Create a private HTML review link from Claude, Codex, ChatGPT,
+                or Cursor. Collect comments on the rendered page, keep every
                 version, and let a human or agent revise the same URL.
               </p>
 
@@ -406,7 +406,7 @@ export function LandingPage() {
                 </div>
                 <div className="flex items-center gap-3 text-xs">
                   <span className="text-muted-foreground">
-                    Or publish yourself: <code className="font-semibold" style={{ color: 'var(--foreground)' }}>npx @html-docs/cli publish page.html</code>
+                    Or import HTML yourself from the Create page.
                   </span>
                   <Link href="/developers" className="shrink-0 font-medium text-accent hover:text-accent-deep hover:underline">
                     CLI &amp; API docs →
@@ -700,7 +700,7 @@ export function LandingPage() {
       </section>
 
       {/* Agent path — the terminal isn't just for you. One skill install
-          and a coding agent publishes, edits, and reviews docs itself. */}
+          and a coding agent creates, edits, and reviews docs itself. */}
       <section className="border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="mx-auto max-w-6xl px-8 py-10">
           <div
@@ -717,8 +717,8 @@ export function LandingPage() {
                   Your agent already knows how to use this.
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Claude Code or Codex can research and publish a document,
-                  narrated video, or complete source-grounded course.
+                  Claude Code or Codex can research and create a document,
+                  narrated video, or complete source-grounded course for review.
                 </p>
               </div>
             </div>

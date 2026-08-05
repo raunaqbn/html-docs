@@ -2,30 +2,26 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { resolveBearerPrincipal } from '../_auth'
 import { createDocumentFromApi } from '@/lib/document-api-ops'
-import { canPublishNewPage } from '@/lib/billing-ops'
 import { parseDocPayload, buildDocUrl } from './_shared'
 import { USAGE } from '../_usage'
-import { validateSlug, suggestSlugFromTitle } from '@/lib/actions/publish'
 import { getShareBaseUrl } from '@/lib/share-url'
 
 /**
  * Agent-facing document API — create endpoint.
  *
- * `POST /api/v1/docs` turns an HTML or markdown payload into a hosted page
- * with a live URL at `/site/<slug>` in one call.
+ * `POST /api/v1/docs` turns an HTML or markdown payload into a collaborative
+ * document. It does not publish the document to a public `/site/<slug>` URL.
  *
  * The response returns:
- *   - `url`     — the hosted page URL (`/site/<slug>`), raw HTML, no editor chrome
- *   - `editUrl` — the editor URL (`/d/<id>?token=...`) for converting to editable doc
- *   - `slug`    — the published slug
+ *   - `url`     — the document URL (`/s/<code>` or `/d/<id>?token=...`)
+ *   - `editUrl` — compatibility alias for `url`
  *   - `token`   — share token for later API updates
  *
  * Auth modes:
- *   1. **No auth** — anonymous publish. Creates an unlisted doc, auto-publishes
- *      at a random slug. Returns a `token` for later updates.
+ *   1. **No auth** — creates an anonymous, unlisted collaborative document and
+ *      returns a `token` for later updates.
  *   2. **Agent API key** — `Authorization: Bearer hdk_…` (or `x-api-key`).
- *      Creates a private doc owned by the key's account. Publishes at a slug
- *      derived from the title (or custom via `?slug=` / `X-Slug` header).
+ *      Creates a private document owned by the key's account.
  *
  * Inline `<script>` tags are PRESERVED — agents building dashboards,
  * interactive sites, and JS-driven apps need their scripts to survive.
@@ -122,6 +118,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: payload.error }, { status: payload.status })
     }
 
+    if (
+      req.nextUrl.searchParams.has('slug') ||
+      req.headers.has('x-slug') ||
+      payload.artifactMeta.shareToArtifacts ||
+      payload.artifactMeta.authorName ||
+      payload.artifactMeta.tags.length > 0
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Public publishing is not available through the API. Create the document without a slug or publication metadata, then use the document settings if publication is required.',
+        },
+        { status: 400 },
+      )
+    }
+
     const admin = createAdminClient()
 
     // ── Resolve optional account auth (agent key or device session) ──
@@ -138,23 +150,6 @@ export async function POST(req: NextRequest) {
       userId = principal.userId
     }
 
-    // ── Plan gate (before creation — no orphan docs) ───────────────
-    // Keyless/anonymous publishes have no account to count against and
-    // stay behind rate limits only.
-    if (userId) {
-      const gate = await canPublishNewPage(admin, userId)
-      if (!gate.ok) {
-        return NextResponse.json(
-          {
-            error: `Published page limit reached (${gate.used}/${gate.limit}). Upgrade to publish more pages.`,
-            code: 'page_limit_reached',
-            upgrade_url: `${req.nextUrl.origin}/pricing`,
-          },
-          { status: 402 },
-        )
-      }
-    }
-
     // ── Create the document ────────────────────────────────────────
     const doc = await createDocumentFromApi(
       admin,
@@ -162,18 +157,6 @@ export async function POST(req: NextRequest) {
       payload.title,
       userId,
     )
-
-    // ── Auto-publish at /site/<slug> ───────────────────────────────
-    // Resolve the slug: explicit ?slug= / X-Slug header wins, then
-    // derive from title (authenticated) or generate random (anonymous).
-    const slug = await resolveSlug(req, admin, payload.title, doc.id)
-
-    const now = new Date().toISOString()
-    const publishFields: Record<string, unknown> = {
-      published_slug: slug,
-      published_at: now,
-      updated_at: now,
-    }
 
     // Optional: file the new doc directly into a folder (agents only). The
     // caller must own the target folder. Accepts an `X-Folder-Id` header
@@ -189,75 +172,21 @@ export async function POST(req: NextRequest) {
         .eq('id', folderId)
         .maybeSingle()
       if (folder && folder.owner_id === userId) {
-        publishFields.folder_id = folderId
+        await admin.from('documents').update({ folder_id: folderId }).eq('id', doc.id)
       }
     }
 
-    // Apply artifact metadata if provided
-    const { artifactMeta } = payload
-    if (artifactMeta.shareToArtifacts) {
-      publishFields.shared_to_articles = true
-    }
-    if (artifactMeta.authorName) {
-      publishFields.custom_author_name = artifactMeta.authorName
-    }
-    if (artifactMeta.tags.length > 0) {
-      publishFields.article_tags = artifactMeta.tags
-    }
-
-    const { error: publishError } = await admin
-      .from('documents')
-      .update(publishFields)
-      .eq('id', doc.id)
-
-    if (publishError) {
-      // If publishing fails (e.g. slug conflict), the doc is still
-      // created — return the edit URL so the agent can still use it.
-      // Don't fail the whole request over a slug issue.
-      console.error('[v1/docs] auto-publish failed:', publishError)
-
-      const editUrl = buildDocUrl(req, doc.id, doc.shareCode, doc.shareToken)
-      const response: Record<string, unknown> = {
-        id: doc.id,
-        url: editUrl,
-        editUrl,
-        token: doc.shareToken,
-        revision: doc.contentRevision,
-        region_sync_engine: doc.regionSyncEngine,
-        publish_error: 'Failed to auto-publish. The document was created but not hosted. Try updating with a different slug.',
-      }
-      if (userId) {
-        response.owned = true
-        response.visibility = doc.visibility
-      }
-      return NextResponse.json(response, {
-        status: 201,
-        headers:
-          doc.contentRevision !== null
-            ? { ETag: `"${doc.contentRevision}"` }
-            : undefined,
-      })
-    }
-
-    // Build response URLs
-    const base = getShareBaseUrl() || inferBaseUrl(req)
-    const siteUrl = `${base}/site/${slug}`
+    // Return the collaborative document URL. Public publishing is a human-only
+    // action available from the document's advanced settings.
     const editUrl = buildDocUrl(req, doc.id, doc.shareCode, doc.shareToken)
 
     const response: Record<string, unknown> = {
       id: doc.id,
-      url: siteUrl,
-      slug,
+      url: editUrl,
       editUrl,
       token: doc.shareToken,
       revision: doc.contentRevision,
       region_sync_engine: doc.regionSyncEngine,
-    }
-
-    if (artifactMeta.shareToArtifacts) {
-      response.shared_to_artifacts = true
-      response.artifacts_url = `${base}/artifacts`
-      if (artifactMeta.authorName) response.author_name = artifactMeta.authorName
     }
 
     if (userId) {
@@ -296,86 +225,6 @@ function inferBaseUrl(req: NextRequest): string {
 }
 
 /**
- * Resolve the publish slug for a new document.
- *
- * Priority:
- *   1. Explicit `?slug=` query param or `X-Slug` header (agent's choice)
- *   2. Derived from the document title (authenticated publishes)
- *   3. Random slug (anonymous publishes or when title derivation fails)
- *
- * For derived/random slugs, appends a short random suffix to avoid
- * collisions. For explicit slugs, validates and returns as-is (the DB
- * unique constraint catches any remaining conflicts).
- */
-async function resolveSlug(
-  req: NextRequest,
-  admin: ReturnType<typeof createAdminClient>,
-  title: string,
-  docId: string,
-): Promise<string> {
-  // 1. Explicit slug from query param or header
-  const explicitSlug =
-    req.nextUrl.searchParams.get('slug')?.trim() ||
-    req.headers.get('x-slug')?.trim() ||
-    ''
-
-  if (explicitSlug) {
-    const validation = await validateSlug(explicitSlug)
-    if (validation.ok) {
-      // Check availability — if taken, fall through to suffix logic
-      const { data: existing } = await admin
-        .from('documents')
-        .select('id')
-        .eq('published_slug', validation.slug)
-        .maybeSingle()
-      if (!existing || existing.id === docId) {
-        return validation.slug
-      }
-      // Slug taken — fall through to append suffix
-      return await findAvailableSlug(admin, validation.slug)
-    }
-    // Invalid explicit slug — fall through to derived
-  }
-
-  // 2. Derive from title
-  const suggested = await suggestSlugFromTitle(title || 'untitled')
-  return await findAvailableSlug(admin, suggested)
-}
-
-/**
- * Append a short random suffix to a base slug and verify it's available.
- * Tries up to 5 times with increasing suffix length before falling back
- * to a fully random slug.
- */
-async function findAvailableSlug(
-  admin: ReturnType<typeof createAdminClient>,
-  base: string,
-): Promise<string> {
-  // First try: base + 4-char hex suffix
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const suffixLen = 4 + attempt // 4, 5, 6, 7, 8 chars
-    const suffix = crypto.randomUUID().replace(/-/g, '').slice(0, suffixLen)
-    const candidate = `${base}-${suffix}`.slice(0, 60) // respect max length
-
-    const validation = await validateSlug(candidate)
-    if (!validation.ok) continue
-
-    const { data: existing } = await admin
-      .from('documents')
-      .select('id')
-      .eq('published_slug', validation.slug)
-      .maybeSingle()
-
-    if (!existing) return validation.slug
-  }
-
-  // Fallback: fully random slug
-  const fallback = `page-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`
-  return fallback
-}
-
-
-/**
  * PUT /api/v1/docs?slug=<slug>
  *
  * Update a published document by its slug. Agents know slugs — they're the
@@ -383,7 +232,6 @@ async function findAvailableSlug(
  * and performs the same content replacement as PUT /api/v1/docs/:id.
  *
  * Requires auth: agent API key (Authorization: Bearer) or doc token (x-doc-token).
- * Supports all the same artifact headers: X-Share-To-Artifacts, X-Author-Name, X-Article-Tags.
  */
 export async function PUT(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get('slug')?.trim()
@@ -433,6 +281,19 @@ export async function PUT(req: NextRequest) {
     if (!payload.ok) {
       return NextResponse.json({ error: payload.error }, { status: payload.status })
     }
+    if (
+      payload.artifactMeta.shareToArtifacts ||
+      payload.artifactMeta.authorName ||
+      payload.artifactMeta.tags.length > 0
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Publication metadata is not available through the API. Manage publication from the document settings.',
+        },
+        { status: 400 },
+      )
+    }
 
     // Update the document content
     const { error: updateError } = await admin
@@ -449,17 +310,6 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to update document content.' }, { status: 500 })
     }
 
-    // Apply artifact metadata
-    const { artifactMeta } = payload
-    const artifactFields: Record<string, unknown> = {}
-    if (artifactMeta.shareToArtifacts) artifactFields.shared_to_articles = true
-    if (artifactMeta.authorName) artifactFields.custom_author_name = artifactMeta.authorName
-    if (artifactMeta.tags.length > 0) artifactFields.article_tags = artifactMeta.tags
-
-    if (Object.keys(artifactFields).length > 0) {
-      await admin.from('documents').update(artifactFields).eq('id', doc.id)
-    }
-
     // Revalidate the site page cache
     const { revalidatePath } = await import('next/cache')
     revalidatePath(`/site/${slug}`)
@@ -473,11 +323,6 @@ export async function PUT(req: NextRequest) {
       editUrl: buildDocUrl(req, doc.id, doc.share_code, doc.share_token),
       token: doc.share_token,
       updated: true,
-    }
-
-    if (artifactMeta.shareToArtifacts) {
-      response.shared_to_artifacts = true
-      response.artifacts_url = `${base}/artifacts`
     }
 
     return NextResponse.json(response, { status: 200 })

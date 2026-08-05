@@ -6,8 +6,8 @@ import { SITE_URL, createPageMetadata } from '@/lib/seo'
 export const metadata = createPageMetadata({
   title: 'Pricing — HTML Docs',
   description:
-    'Publish HTML from your command line — one command, a live URL in seconds. ' +
-    'Start free, upgrade for custom domains, more pages, API access, and AI credits.',
+    'Create collaborative HTML review documents with AI, comments, and version history. ' +
+    'Start free, then upgrade for more pages, API access, and AI credits.',
   path: '/pricing',
   keywords: ['HTML hosting pricing', 'AI artifact hosting pricing'],
 })
@@ -16,7 +16,7 @@ export const metadata = createPageMetadata({
 // PricingContent uses useAuth (client). Same posture as /developers.
 export const revalidate = 3600
 
-/** Public pricing page — CLI publishing positioned as the flagship feature. */
+/** Public pricing page. */
 export default function PricingPage() {
   return (
     <>

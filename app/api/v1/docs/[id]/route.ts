@@ -117,6 +117,16 @@ export async function PUT(
 
     const payload = await parseDocPayload(req)
     if (!payload.ok) return jsonError(payload.status, payload.error)
+    if (
+      payload.artifactMeta.shareToArtifacts ||
+      payload.artifactMeta.authorName ||
+      payload.artifactMeta.tags.length > 0
+    ) {
+      return jsonError(
+        400,
+        'Publication metadata is not available through the API. Manage publication from the document settings.',
+      )
+    }
 
     // Snapshot the PRE-update state so the change is restorable from the
     // version history panel. Best-effort — a snapshot failure is logged
@@ -130,17 +140,6 @@ export async function PUT(
       payload.title,
       { expectedRevision },
     )
-
-    // Apply artifact metadata if provided via headers or JSON body
-    const { artifactMeta } = payload
-    const artifactFields: Record<string, unknown> = {}
-    if (artifactMeta.shareToArtifacts) artifactFields.shared_to_articles = true
-    if (artifactMeta.authorName) artifactFields.custom_author_name = artifactMeta.authorName
-    if (artifactMeta.tags.length > 0) artifactFields.article_tags = artifactMeta.tags
-
-    if (Object.keys(artifactFields).length > 0) {
-      await admin.from('documents').update(artifactFields).eq('id', id)
-    }
 
     // If the doc is published, revalidate the /site/<slug> edge cache
     // so the updated content appears immediately (not after 60s TTL).

@@ -352,15 +352,8 @@ interface PublishPopoverProps {
   publishedAt: string | null | undefined
   onPublishedChange: (slug: string | null, publishedAt: string | null) => void
   /**
-   * If true, force the popover open on mount. Used by the dashboard
-   * "Publish your page" tip which deep-links here with `?publish=1`.
-   * Fired once per mount; subsequent open/close is user-controlled.
-   */
-  autoOpen?: boolean
-  /**
    * Controlled open state. When provided, the parent owns open/close — used
-   * by the editor's Tools menu, which opens publishing from a menu item
-   * rather than the built-in pill trigger.
+   * by the editor's advanced settings, which open publishing from a menu item.
    */
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -392,7 +385,6 @@ export function PublishPopover({
   publishedSlug,
   publishedAt,
   onPublishedChange,
-  autoOpen,
   open: controlledOpen,
   onOpenChange,
   hideTrigger,
@@ -400,7 +392,7 @@ export function PublishPopover({
   const isPublished = !!publishedSlug && !!publishedAt
   const isMobile = useIsMobile()
   const isControlled = controlledOpen !== undefined
-  const [internalOpen, setInternalOpen] = useState(!!autoOpen)
+  const [internalOpen, setInternalOpen] = useState(false)
   const open = isControlled ? controlledOpen : internalOpen
   const setOpen = (next: boolean) => {
     if (!isControlled) setInternalOpen(next)
