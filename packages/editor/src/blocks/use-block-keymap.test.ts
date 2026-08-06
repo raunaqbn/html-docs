@@ -3,7 +3,10 @@ import test from 'node:test'
 
 import { JSDOM } from 'jsdom'
 
-import { normalizeRangeToRegion } from './use-block-keymap'
+import {
+  normalizeRangeToRegion,
+  textFromHtmlFragment,
+} from './use-block-keymap'
 
 test('normalizes an ancestor boundary caret to the end of its list item', () => {
   const dom = new JSDOM(
@@ -53,4 +56,13 @@ test('keeps a caret that is already inside the list item unchanged', () => {
   caret.collapse(true)
 
   assert.equal(normalizeRangeToRegion(caret, item), caret)
+})
+
+test('decodes HTML entities before validating an Enter split', () => {
+  const dom = new JSDOM('')
+
+  assert.equal(
+    textFromHtmlFragment('Alpha&nbsp;&amp;&nbsp;Beta', dom.window.document),
+    'Alpha\u00a0&\u00a0Beta',
+  )
 })

@@ -237,10 +237,9 @@ export function useBlockKeymap({
       const headHtml = htmlBeforeCaret(regionEl, workingRange)
       const tailHtml = htmlAfterCaret(regionEl, workingRange)
 
-      const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
       const regionTextRaw = regionEl.textContent ?? ''
-      const headTextRaw = stripTags(headHtml)
-      const tailTextRaw = stripTags(tailHtml)
+      const headTextRaw = textFromHtmlFragment(headHtml, regionEl.ownerDocument)
+      const tailTextRaw = textFromHtmlFragment(tailHtml, regionEl.ownerDocument)
 
       // Both head and tail empty while the region has content → extraction
       // definitely failed. Let the browser handle Enter natively.
@@ -421,6 +420,21 @@ export function useBlockKeymap({
     shadowRoot.addEventListener('keydown', onKeyDown as EventListener)
     return () => shadowRoot.removeEventListener('keydown', onKeyDown as EventListener)
   }, [shadowRoot, enabled, onSplit, onDeleteEmptyBlock, onMergeWithPrevious, onExitListOnEnter, onIndent, onExitCodeOnEnter, onMarkdownTransform])
+}
+
+/**
+ * Read the rendered text of an HTML fragment. A regex-only tag strip leaves
+ * entities such as `&nbsp;` encoded, while HTMLElement.textContent contains
+ * their decoded characters. Smart Enter compares the two to detect lossy
+ * caret extraction, so both sides must use the same rendered representation.
+ */
+export function textFromHtmlFragment(
+  html: string,
+  ownerDocument: Document,
+): string {
+  const template = ownerDocument.createElement('template')
+  template.innerHTML = html
+  return template.content.textContent ?? ''
 }
 
 // Whether arrow nav / backspace-prev should consider this region as
