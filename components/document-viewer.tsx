@@ -3362,9 +3362,25 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           }
           reloadDoc(result.newRegionKey, {
             newHtml: result.newHtml,
-            newRegions: result.newRegionKey
-              ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
-              : [],
+            // insertBlockAfter creates TWO rows for an image: the figure
+            // itself and a trailing paragraph used as the focus target.
+            // Seed both rows locally. Omitting the figure leaves its shell
+            // placeholder without content, so the image stays blank until a
+            // full refresh fetches the missing row from the database.
+            newRegions: [
+              ...(result.mediaRegionKey
+                ? [{
+                    region_key: result.mediaRegionKey,
+                    content: result.mediaRegionContent ?? `<img src="${dataUrl}" alt="" />`,
+                  }]
+                : []),
+              ...(result.newRegionKey
+                ? [{
+                    region_key: result.newRegionKey,
+                    content: result.newRegionContent ?? '',
+                  }]
+                : []),
+            ],
           })
           if (result.mediaRegionKey) {
             uploadImageInBackground(result.mediaRegionKey, file)
@@ -3414,9 +3430,24 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         // trail paragraph added. Focus the trail.
         reloadDoc(result.newRegionKey, {
           newHtml: result.newHtml,
-          newRegions: result.newRegionKey
-            ? [{ region_key: result.newRegionKey, content: result.newRegionContent ?? '' }]
-            : [],
+          // The image and its trailing focus paragraph are separate regions.
+          // Include the image row in the optimistic patch so Cmd/Ctrl+V
+          // renders it as soon as the insert action returns, without a page
+          // refresh to hydrate the missing content.
+          newRegions: [
+            ...(result.mediaRegionKey
+              ? [{
+                  region_key: result.mediaRegionKey,
+                  content: result.mediaRegionContent ?? `<img src="${dataUrl}" alt="" />`,
+                }]
+              : []),
+            ...(result.newRegionKey
+              ? [{
+                  region_key: result.newRegionKey,
+                  content: result.newRegionContent ?? '',
+                }]
+              : []),
+          ],
         })
         // Fire background upload targeting the figure (mediaRegionKey).
         if (result.mediaRegionKey) {
