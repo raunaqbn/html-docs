@@ -103,6 +103,13 @@ export function setupImageResize(
   // pass a no-op.
   onBeforeStructuralChange?: () => void,
 ): () => void {
+  // Selection is editor UI state, never document content. Older saves could
+  // persist this class while a resize was active, leaving a permanent blue
+  // outline after reload. Clear it whenever the editor wires a fresh tree.
+  shadowRoot
+    .querySelectorAll('img.hdocs-img-selected')
+    .forEach((img) => img.classList.remove('hdocs-img-selected'))
+
   let selectedImg: HTMLImageElement | null = null
   let overlay: HTMLElement | null = null
   let handles: Handle[] = []
@@ -132,6 +139,16 @@ export function setupImageResize(
     const key = region.getAttribute('data-editable-region')
     if (!key) return null
     return { key, el: region }
+  }
+
+  /** Serialize document content without transient resize-selection UI. */
+  function persistedRegionHtml(region: HTMLElement): string {
+    const clone = region.cloneNode(true) as HTMLElement
+    clone.querySelectorAll('img.hdocs-img-selected').forEach((img) => {
+      img.classList.remove('hdocs-img-selected')
+      if (!img.getAttribute('class')) img.removeAttribute('class')
+    })
+    return clone.innerHTML
   }
 
   function createOverlay() {
@@ -345,7 +362,7 @@ export function setupImageResize(
         selectedImg.style.height = 'auto'
         selectedImg.style.maxWidth = ''
       }
-      onSave(region.key, region.el.innerHTML)
+      onSave(region.key, persistedRegionHtml(region.el))
     }
 
     positionOverlay()
@@ -449,7 +466,7 @@ export function setupImageResize(
       selectedImg.remove()
       deselectImage()
       if (region) {
-        onSave(region.key, region.el.innerHTML)
+        onSave(region.key, persistedRegionHtml(region.el))
       }
     }
   }

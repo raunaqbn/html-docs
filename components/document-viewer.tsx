@@ -2882,10 +2882,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             return
           }
           const publicUrl = result.url
-          // Pre-load to warm cache; swap on load (or error fallback).
+          // Pre-load to warm cache; only swap after a successful load. If the
+          // public URL is temporarily unavailable, the valid data URL remains
+          // visible instead of being replaced by a broken image.
           const preload = new Image()
           const swap = () => {
-            const newContent = `<img src="${publicUrl}" alt="" />`
+            // Patch the live DOM as well as React state. A focused/resizing
+            // region is deliberately skipped by the remote-region patcher;
+            // without this direct src swap it can keep the old data URL and a
+            // later resize save writes that stale value back to the database.
+            const liveRegion = shadowRootRef.current?.querySelector<HTMLElement>(
+              `[data-editable-region="${CSS.escape(regionKey)}"]`,
+            )
+            const liveImage = liveRegion?.querySelector<HTMLImageElement>('img')
+            if (liveImage) liveImage.src = publicUrl
+
+            // Preserve any resize dimensions already applied in the DOM, but
+            // never persist the editor-only selection class.
+            const persistedImage = liveImage?.cloneNode(true) as HTMLImageElement | undefined
+            persistedImage?.classList.remove('hdocs-img-selected')
+            if (persistedImage && !persistedImage.getAttribute('class')) {
+              persistedImage.removeAttribute('class')
+            }
+            const newContent = persistedImage?.outerHTML ?? `<img src="${publicUrl}" alt="" />`
             setDocument((prev) => ({
               ...prev,
               regions: prev.regions.map((r) =>
@@ -2895,10 +2914,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             // Persist with flush so the heavy data URL doesn't sit in
             // the row (next reload would re-fetch it as a giant
             // base64 blob otherwise).
-            void updateRegion(document.id, regionKey, newContent, { flush: true })
+            void updateRegion(document.id, regionKey, newContent, { flush: true }).catch((e) => {
+              console.error('[document-viewer] public image URL persist failed:', e)
+              toast.error('Image uploaded, but its document link could not be saved')
+            })
           }
           preload.addEventListener('load', swap, { once: true })
-          preload.addEventListener('error', swap, { once: true })
+          preload.addEventListener('error', () => {
+            console.error('[document-viewer] uploaded image URL failed to load:', publicUrl)
+            toast.error('Image uploaded, but its public URL could not be loaded')
+          }, { once: true })
           preload.src = publicUrl
         })
         .catch((e) => {
