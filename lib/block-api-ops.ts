@@ -140,8 +140,6 @@ export async function persistBlockMutationEffects(
   expectedHtml: string,
   effects: MutationEffects,
 ): Promise<void> {
-  const now = new Date().toISOString()
-
   const { data: applied, error: rpcError } = await admin.rpc(
     'apply_region_mutation',
     {
@@ -163,61 +161,14 @@ export async function persistBlockMutationEffects(
   }
   const rpcUnavailable =
     rpcError.code === 'PGRST202' ||
-    /apply_region_mutation/i.test(rpcError.message || '') &&
+    (/apply_region_mutation/i.test(rpcError.message || '') &&
       /schema cache|could not find|does not exist/i.test(
         rpcError.message || '',
-      )
+      ))
   if (!rpcUnavailable) throw rpcError
-  console.warn(
-    '[block-api-ops] atomic mutation RPC unavailable; using compatibility writes',
+  throw new Error(
+    'Safe document editing is temporarily unavailable. Apply scripts/sql/region_editor_reliability.sql and retry.',
   )
-
-  for (const [regionKey, content] of Object.entries(effects.updateRegions)) {
-    const { error } = await admin
-      .from('editable_regions')
-      .update({ content, updated_at: now })
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (error) throw error
-  }
-
-  if (effects.shellChanged) {
-    const { error } = await admin
-      .from('documents')
-      .update({ html_content: effects.newHtml })
-      .eq('id', documentId)
-    if (error) throw error
-  }
-
-  const inserts = Object.entries(effects.insertRegions).map(
-    ([region_key, content]) => ({
-      document_id: documentId,
-      region_key,
-      content,
-    }),
-  )
-  if (inserts.length > 0) {
-    const { error } = await admin.from('editable_regions').insert(inserts)
-    if (error) throw error
-  }
-
-  if (effects.deleteRegionKeys.length > 0) {
-    const { error } = await admin
-      .from('editable_regions')
-      .delete()
-      .eq('document_id', documentId)
-      .in('region_key', effects.deleteRegionKeys)
-    if (error) throw error
-  }
-
-  // Always touch at the end: content-only mutations feed region realtime,
-  // while structural mutations additionally use this as an "all effects are
-  // committed" signal before peers refetch shell + rows.
-  const { error: touchError } = await admin
-    .from('documents')
-    .update({ updated_at: now })
-    .eq('id', documentId)
-  if (touchError) throw touchError
 }
 
 /**

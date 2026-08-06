@@ -1,8 +1,8 @@
 -- Atomic persistence primitives for the shell + editable_regions editor.
 --
--- Apply in Supabase before enabling the hardened region editor in production.
--- The web action detects an older database and temporarily falls back to the
--- legacy writes, but this migration is what removes partial structural edits.
+-- Required before enabling structural editing in any environment. The app
+-- intentionally fails closed when these functions are missing because the
+-- former multi-statement fallback could lose blocks under concurrent edits.
 
 create or replace function public.apply_region_mutation(
   p_document_id uuid,

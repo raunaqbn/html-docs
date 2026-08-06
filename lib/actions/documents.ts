@@ -4461,25 +4461,10 @@ async function loadShellAsOwner(documentId: string) {
   }
 }
 
-async function saveShellAdmin(
-  admin: ReturnType<typeof createAdminClient>,
-  documentId: string,
-  html: string,
-) {
-  const { error } = await admin
-    .from('documents')
-    .update({ html_content: html, updated_at: new Date().toISOString() })
-    .eq('id', documentId)
-  if (error) throw error
-}
-
 /**
  * Persist the row/shell effects computed by the shared mutation engine
- * (@html-docs/editor/mutations). Order — updates, shell, inserts, deletes —
- * matches what the inlined actions did before the extraction: split/slash
- * wrote the existing region first, inserts always followed the shell save
- * (so an insert-collision error never leaves a dangling shell reference
- * without its row), deletes came last.
+ * (@html-docs/editor/mutations) in one compare-and-swap transaction. The
+ * shell and all affected region rows either commit together or not at all.
  */
 async function persistMutationEffects(
   admin: ReturnType<typeof createAdminClient>,
@@ -4516,52 +4501,18 @@ async function persistMutationEffects(
     return
   }
 
-  // Rollout compatibility: an environment that has not applied the migration
-  // yet keeps working. Any real RPC/database error still fails closed.
+  // Never fall back to separate row + shell writes. Structural operations can
+  // overlap (paste image -> Enter -> markdown list is a common sequence), and
+  // the legacy multi-statement path lets a later stale shell overwrite a
+  // freshly inserted figure. Failing this one action is recoverable; silently
+  // dropping document structure is not.
   const rpcUnavailable =
     rpcError.code === 'PGRST202' ||
-    /apply_region_mutation/i.test(rpcError.message || '') &&
-      /schema cache|could not find|does not exist/i.test(rpcError.message || '')
+    (/apply_region_mutation/i.test(rpcError.message || '') &&
+      /schema cache|could not find|does not exist/i.test(rpcError.message || ''))
   if (!rpcUnavailable) throw rpcError
-  console.warn(
-    '[region-editor] atomic mutation RPC unavailable; apply scripts/sql/region_editor_reliability.sql',
-  )
-
-  for (const [regionKey, content] of Object.entries(effects.updateRegions)) {
-    const { error } = await admin
-      .from('editable_regions')
-      .update({ content, updated_at: new Date().toISOString() })
-      .eq('document_id', documentId)
-      .eq('region_key', regionKey)
-    if (error) throw error
-  }
-
-  if (effects.shellChanged) {
-    await saveShellAdmin(admin, documentId, effects.newHtml)
-  }
-
-  const inserts = Object.entries(effects.insertRegions).map(([region_key, content]) => ({
-    document_id: documentId,
-    region_key,
-    content,
-  }))
-  if (inserts.length > 0) {
-    const { error } = await admin.from('editable_regions').insert(inserts)
-    if (error) throw error
-  }
-
-  if (effects.deleteRegionKeys.length > 0) {
-    const { error } = await admin
-      .from('editable_regions')
-      .delete()
-      .eq('document_id', documentId)
-      .in('region_key', effects.deleteRegionKeys)
-    if (error) throw error
-  }
-  await reconcileRegionYjsOrDowngrade(
-    admin,
-    documentId,
-    'legacy structural mutation',
+  throw new Error(
+    'Safe document editing is temporarily unavailable. Apply scripts/sql/region_editor_reliability.sql and retry.',
   )
 }
 
@@ -5538,58 +5489,12 @@ export async function restoreDocumentSnapshot(
     }
     const rpcUnavailable =
       rpcError.code === 'PGRST202' ||
-      /restore_region_snapshot/i.test(rpcError.message || '') &&
-        /schema cache|could not find|does not exist/i.test(rpcError.message || '')
+      (/restore_region_snapshot/i.test(rpcError.message || '') &&
+        /schema cache|could not find|does not exist/i.test(rpcError.message || ''))
     if (!rpcUnavailable) throw rpcError
-    console.warn(
-      '[region-editor] atomic snapshot RPC unavailable; apply scripts/sql/region_editor_reliability.sql',
+    throw new Error(
+      'Safe document recovery is temporarily unavailable. Apply scripts/sql/region_editor_reliability.sql and retry.',
     )
-
-    // Save shell HTML
-    await saveShellAdmin(admin, documentId, htmlContent)
-
-    // Upsert all regions: delete any that aren't in the snapshot, then
-    // upsert the ones that are.
-    const { data: existing } = await admin
-      .from('editable_regions')
-      .select('region_key')
-      .eq('document_id', documentId)
-    const existingKeys = new Set((existing ?? []).map((r) => r.region_key))
-    const snapshotKeys = new Set(regions.map((r) => r.region_key))
-
-    // Delete regions not in snapshot
-    const toDelete = [...existingKeys].filter((k) => !snapshotKeys.has(k))
-    if (toDelete.length > 0) {
-      await admin
-        .from('editable_regions')
-        .delete()
-        .eq('document_id', documentId)
-        .in('region_key', toDelete)
-    }
-
-    // Upsert snapshot regions
-    if (regions.length > 0) {
-      const now = new Date().toISOString()
-      const rows = regions.map((r) => ({
-        document_id: documentId,
-        region_key: r.region_key,
-        content: r.content,
-        updated_at: now,
-      }))
-      // Use upsert with onConflict to handle both insert and update
-      const { error: upsertError } = await admin
-        .from('editable_regions')
-        .upsert(rows, { onConflict: 'document_id,region_key' })
-      if (upsertError) throw upsertError
-    }
-
-    await reconcileRegionYjsOrDowngrade(
-      admin,
-      documentId,
-      'legacy snapshot restore',
-    )
-    await bustDocumentCache(documentId)
-    return { ok: true }
   } catch (error) {
     console.error('[v0] restoreDocumentSnapshot error:', error)
     return { ok: false, error: (error as Error).message ?? 'Restore failed' }
