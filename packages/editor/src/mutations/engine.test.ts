@@ -172,7 +172,7 @@ test('split: paragraph → same tag; head goes to update, tail to insert', () =>
   assert.ok(r.newHtml.includes(`<p data-editable-region="${key}">{{${key}}}</p>`))
 })
 
-test('split: heading → new block is a <p> (Notion behavior)', () => {
+test('split: heading after visible content creates a <p> tail', () => {
   const r = expectOk(
     applyStructuralOp(SHELL, {
       kind: 'split',
@@ -648,6 +648,52 @@ test('split: indented todo items inherit their indent level', () => {
   assert.match(
     r.newHtml,
     /data-editable-region="region-dddd4444" class="todo" data-indent="3"/,
+  )
+})
+
+test('split: heading at offset zero keeps the moved text and source styling as a heading', () => {
+  const html =
+    '<html><body><h2 data-editable-region="region-heading" class="section-title" style="color: red">{{region-heading}}</h2></body></html>'
+  const r = expectOk(
+    applyStructuralOp(html, {
+      kind: 'split',
+      regionKey: 'region-heading',
+      headHtml: '',
+      tailHtml: '<strong>Hash Maps</strong>',
+      newKey: 'region-tail',
+    }),
+  )
+
+  assert.match(
+    r.newHtml,
+    /<p data-editable-region="region-heading">\{\{region-heading\}\}<\/p>/,
+  )
+  assert.match(
+    r.newHtml,
+    /<h2 data-editable-region="region-tail" class="section-title" style="color: red">\{\{region-tail\}\}<\/h2>/,
+  )
+  assert.deepEqual(r.updateRegions, { 'region-heading': '' })
+  assert.deepEqual(r.insertRegions, {
+    'region-tail': '<strong>Hash Maps</strong>',
+  })
+})
+
+test('split: heading after visible content still creates a paragraph tail', () => {
+  const html =
+    '<html><body><h2 data-editable-region="region-heading">{{region-heading}}</h2></body></html>'
+  const r = expectOk(
+    applyStructuralOp(html, {
+      kind: 'split',
+      regionKey: 'region-heading',
+      headHtml: 'Hash',
+      tailHtml: ' Maps',
+      newKey: 'region-tail',
+    }),
+  )
+
+  assert.match(
+    r.newHtml,
+    /<h2 data-editable-region="region-heading">\{\{region-heading\}\}<\/h2><p data-editable-region="region-tail">\{\{region-tail\}\}<\/p>/,
   )
 })
 

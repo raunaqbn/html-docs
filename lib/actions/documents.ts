@@ -5154,9 +5154,10 @@ export async function moveRegionToSibling(
  * region; creates a new region directly after with `tailHtml`. Used by
  * the smart-Enter handler in the editor.
  *
- * The new region inherits the same tag as the original (so pressing
- * Enter in a heading creates another heading) — except for headings,
- * where we drop down to <p> on Enter to match Notion behavior.
+ * The new region inherits the same tag as the original, except headings and
+ * blockquotes normally continue as paragraphs. When a heading is split at
+ * offset zero, the blank head becomes a paragraph and the moved text keeps
+ * its original heading tag and styling.
  */
 export async function splitRegion(
   documentId: string,

@@ -18,7 +18,9 @@
  */
 
 import * as cheerio from 'cheerio'
+import type { Element } from 'domhandler'
 import { BLOCK_TYPES, type BlockTypeId } from '../blocks/block-types'
+import { resolveSplitBlockTags } from '../runtime/split-block'
 
 export function newRegionKey(): string {
   return `region-${globalThis.crypto.randomUUID().slice(0, 8)}`
@@ -931,12 +933,11 @@ function applySplit(
     else target.attr('data-indent', String(suppliedIndent))
   }
   const inheritedIndent = target.attr('data-indent')
-  // Notion-style: Enter from a heading/blockquote creates a paragraph
-  // below; list items and todos continue their own kind.
-  let newTag = originalTag
-  if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(originalTag)) {
-    newTag = 'p'
-  }
+  const { headTag, tailTag } = resolveSplitBlockTags(
+    originalTag,
+    op.headHtml,
+    op.tailHtml,
+  )
 
   const newKey = op.newKey ?? newRegionKey()
   let tailContent = op.tailHtml
@@ -953,8 +954,20 @@ function applySplit(
       (todoBlock?.initialContent ?? '') +
       (op.tailHtml ? `<span>${stripWrappingSpan(op.tailHtml)}</span>` : '')
     tailContent = tailContent.replace(/<span><\/span><span>/, '<span>')
+  } else if (headTag !== originalTag) {
+    // Offset-zero heading split: the blank head becomes a paragraph while
+    // the tail keeps the source heading tag and its class/style attributes.
+    const headingTail = target.clone()
+    headingTail.attr('data-editable-region', newKey)
+    headingTail.html(`{{${newKey}}}`)
+
+    for (const attribute of Object.keys(target.attr() ?? {})) {
+      if (attribute !== 'data-editable-region') target.removeAttr(attribute)
+    }
+    ;(target.get(0) as Element).tagName = headTag
+    target.after(headingTail)
   } else {
-    target.after(`<${newTag} data-editable-region="${newKey}">{{${newKey}}}</${newTag}>`)
+    target.after(`<${tailTag} data-editable-region="${newKey}">{{${newKey}}}</${tailTag}>`)
   }
 
   return ok({

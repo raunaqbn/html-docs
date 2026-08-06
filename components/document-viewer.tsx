@@ -20,6 +20,7 @@ import type {
   TableCommandChange,
   TableContext,
 } from '@html-docs/editor/runtime/table-operations'
+import { resolveSplitBlockTags } from '@html-docs/editor/runtime/split-block'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Room } from '@/components/collaboration/room'
@@ -4095,12 +4096,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         ) as HTMLElement | null
         if (target) {
           const tag = target.tagName.toLowerCase()
-          // Notion-style new-block tag: heading / quote → paragraph;
-          // li → li; todo (div.todo) → todo; everything else → same.
-          let newTag = tag
-          if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'].includes(tag)) {
-            newTag = 'p'
-          }
+          const { headTag, tailTag } = resolveSplitBlockTags(
+            tag,
+            parts.headHtml,
+            parts.tailHtml,
+          )
           const isTodo = tag === 'div' && target.classList.contains('todo')
           let newEl: HTMLElement
           if (isTodo) {
@@ -4118,8 +4118,20 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               /<span><\/span><span>/,
               '<span>',
             )
+          } else if (headTag !== tag) {
+            // Offset-zero heading split: make the blank head a paragraph and
+            // clone the source heading so the moved text keeps its semantic
+            // level plus any imported class/style attributes.
+            newEl = target.cloneNode(false) as HTMLElement
+            newEl.setAttribute('data-editable-region', newKey)
+            newEl.innerHTML = `{{${newKey}}}`
+
+            const blankHead = parsed.createElement(headTag)
+            blankHead.setAttribute('data-editable-region', regionKey)
+            target.replaceWith(blankHead)
+            blankHead.after(newEl)
           } else {
-            newEl = parsed.createElement(newTag)
+            newEl = parsed.createElement(tailTag)
             newEl.setAttribute('data-editable-region', newKey)
             newEl.innerHTML = `{{${newKey}}}`
           }
@@ -4136,7 +4148,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               newEl.removeAttribute('data-indent')
             }
           }
-          target.after(newEl)
+          if (headTag === tag) target.after(newEl)
           newHtml = parsed.documentElement.outerHTML
         }
       } catch (e) {

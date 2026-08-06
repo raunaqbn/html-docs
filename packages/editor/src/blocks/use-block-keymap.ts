@@ -72,9 +72,10 @@ interface UseBlockKeymapOpts {
 // through to browser-default contenteditable (which inserts <br>/<div>
 // inside the same region — the failure mode the user kept hitting).
 //
-// Heading split → splitRegion server-side downgrades to <p> (Notion
-// behavior); blockquote split → also downgrades to <p>; paragraph
-// split → another <p>; li → another li; todo (div.todo) → another todo.
+// A heading split after visible content continues as <p>; at offset zero the
+// blank head becomes <p> and the moved text keeps its heading level.
+// Blockquote → <p>; paragraph → another <p>; li → another li; todo
+// (div.todo) → another todo.
 const SPLIT_TAGS = new Set([
   'P',
   'H1',
