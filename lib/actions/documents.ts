@@ -1994,7 +1994,12 @@ export async function createBlankDocument(
   if (!user) {
     throw new Error('Must be signed in to create a blank document')
   }
-  await assertWorkspaceDocumentTarget(createAdminClient(), workspaceId, user)
+  // Authentication comes from the request-scoped client, but production RLS
+  // blocks document and region creation through that client. Validate the
+  // caller first, then perform the authorized writes with the trusted server
+  // client, matching the HTML import path.
+  const admin = createAdminClient()
+  await assertWorkspaceDocumentTarget(admin, workspaceId, user)
 
   const editorEngine = blankDocumentEditorEngine(
     canvasStyle,
@@ -2004,7 +2009,7 @@ export async function createBlankDocument(
   const title = customTitle?.trim() || 'Untitled'
 
   if (useStructuredEngine) {
-    const { data: document, error: docError } = await supabase
+    const { data: document, error: docError } = await admin
       .from('documents')
       .insert({
         owner_id: user.id,
@@ -2025,7 +2030,6 @@ export async function createBlankDocument(
       throw docError ?? new Error('Failed to create structured blank document')
     }
 
-    const admin = createAdminClient()
     try {
       await createInitialStructuredProjection({
         documentId: document.id,
@@ -2063,7 +2067,7 @@ export async function createBlankDocument(
     `<p data-editable-region="${regionKey}">{{${regionKey}}}</p>` +
     `</article>`
 
-  const { data: document, error: docError } = await supabase
+  const { data: document, error: docError } = await admin
     .from('documents')
     .insert({
       owner_id: user.id,
@@ -2084,7 +2088,7 @@ export async function createBlankDocument(
     throw docError ?? new Error('Failed to create blank document')
   }
 
-  const { error: regionError } = await supabase
+  const { error: regionError } = await admin
     .from('editable_regions')
     .insert({
       document_id: document.id,
@@ -2094,7 +2098,7 @@ export async function createBlankDocument(
 
   if (regionError) {
     // Best-effort cleanup so we don't leave a doc with no regions.
-    await supabase.from('documents').delete().eq('id', document.id)
+    await admin.from('documents').delete().eq('id', document.id)
     console.error('[v0] createBlankDocument region error:', regionError)
     throw regionError
   }
