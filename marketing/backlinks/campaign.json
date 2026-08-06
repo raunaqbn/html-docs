@@ -134,6 +134,17 @@
       "follow_up_on": "2026-08-04",
       "blocker": "The unrelated Vercel preview requires authorization from MCP Find's external team; no new OAuth permission will be granted.",
       "next_action": "Monitor repository validation and maintainer review; after merge, replace this pull request URL with the public MCP Find profile."
+    },
+    {
+      "destination": "Agent Almanac",
+      "url": "https://almanac.metavert.io/submit",
+      "target": "https://www.html-docs.com/agents",
+      "status": "submission-failed",
+      "type": "agent-directory-submission",
+      "attempted_at": "2026-08-06",
+      "follow_up_on": "2026-08-08",
+      "blocker": "The free moderated submission form returned HTTP 500 after waiting for its response. No success receipt or public entry was created, and the form was not retried to avoid a duplicate.",
+      "next_action": "Before retrying, check the public directory and raunaq.naidu@gmail.com for evidence that the request was accepted; retry once only if no entry or receipt exists and the form is healthy."
     }
   ],
   "prospects": [
@@ -182,11 +193,16 @@
     },
     {
       "name": "Agent Almanac",
-      "url": "https://almanac.metavert.io/",
+      "url": "https://almanac.metavert.io/submit",
       "channel": "agent-directory",
       "priority": 1,
-      "status": "research",
-      "target": "https://www.html-docs.com/agents"
+      "status": "submission-failed",
+      "target": "https://www.html-docs.com/agents",
+      "attempted_at": "2026-08-06",
+      "follow_up_on": "2026-08-08",
+      "blocker": "The public submission request ended with HTTP 500 and no success receipt after the form accepted all fields.",
+      "next_action": "Check for a public entry or confirmation email before one controlled retry; do not resubmit if either exists.",
+      "notes": "Qualified as a free, moderated, community-driven agent directory. Indexed exact-name, exact-domain, and repository searches found no existing HTML Docs entry; the live semantic search remained stuck on Searching. The attempted entry used HTML Docs, https://www.html-docs.com/agents, https://github.com/raunaqbn/html-docs-skill, Raunaq Naidu, raunaq.naidu@gmail.com, and seven relevant tags."
     },
     {
       "name": "DeepYard",
@@ -469,8 +485,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-06T09:04:43-07:00",
-    "summary": "Sent one personalized follow-up in the existing Docsio thread to support@docsio.co with subject ‘Re: A fourth workflow for your AI documentation tools taxonomy’. Docsio's live comparison still omits HTML Docs and has no collaboration category, so the follow-up supplied the verified 13-point HTML Artifact Collaboration Checklist, reproducible methodology, primary-source links, downloadable CSV, and citation text as a testable post-generation collaboration layer. It explicitly said there would be no further follow-up if it is not a fit; Gmail showed the sent follow-up in the thread and closed the composer. No approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. Current search still shows HTML Capsule's substantive unlinked F22 mention but no additional verified external html-docs.com backlink."
+    "at": "2026-08-06T16:09:26-07:00",
+    "summary": "Attempted one free moderated Agent Almanac submission for HTML Docs with the exact primary target https://www.html-docs.com/agents, repository https://github.com/raunaqbn/html-docs-skill, public contact Raunaq Naidu and raunaq.naidu@gmail.com, a 171-character factual description, and seven relevant tags. The form required no payment, login, CAPTCHA, password, OTP, or OAuth permission, but its request waited roughly 50 seconds and then returned HTTP 500 with no receipt; it was not retried to avoid a duplicate. Indexed exact-name, exact-domain, and repository searches found no existing entry, while the live semantic search remained stuck. No new approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. HTML Capsule's substantive F22 mention remains unlinked, and no additional verified external html-docs.com backlink appeared."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
