@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type {
   AgentUiEvent,
+  AiProviderConfig,
   DiscoveredSessionSummary,
   SessionSummary,
 } from '../../../shared/ipc-contract'
@@ -47,6 +48,7 @@ export function ChatPanel({
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [discovered, setDiscovered] = useState<DiscoveredSessionSummary[]>([])
   const [adapters, setAdapters] = useState<Record<string, { available: boolean; version?: string }>>({})
+  const [provider, setProvider] = useState<AiProviderConfig | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [view, setView] = useState<'chat' | 'agents'>('chat')
   const [showPicker, setShowPicker] = useState(false)
@@ -60,6 +62,8 @@ export function ChatPanel({
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const claudeAvailable = adapters.claude?.available ?? null
+  const defaultAdapter = provider?.id === 'claude' ? 'claude' : 'openai-compatible'
+  const defaultAgentAvailable = adapters[defaultAdapter]?.available ?? null
   const active = sessions.find((s) => s.localId === activeId) ?? null
 
   const refresh = useCallback(async () => {
@@ -76,15 +80,21 @@ export function ChatPanel({
 
   useEffect(() => {
     void refresh()
+    void window.htmldocs.agents.providerConfig().then(setProvider)
   }, [refresh])
 
   // Docsmith: activate (or create) the doc-bound session for the request.
   useEffect(() => {
     if (!docsmithRequest) return
     void (async () => {
-      const list = await window.htmldocs.agents.list()
+      const [list, currentProvider] = await Promise.all([
+        window.htmldocs.agents.list(),
+        window.htmldocs.agents.providerConfig(),
+      ])
+      setProvider(currentProvider)
+      const desiredAdapter = currentProvider.id === 'claude' ? 'claude' : 'openai-compatible'
       const existing = list.find(
-        (s) => s.kind === 'doc' && s.planDocId === docsmithRequest.docId,
+        (s) => s.kind === 'doc' && s.planDocId === docsmithRequest.docId && s.adapter === desiredAdapter,
       )
       if (existing) {
         setActiveId(existing.localId)
@@ -94,7 +104,10 @@ export function ChatPanel({
       }
       setStarting(true)
       try {
-        const s = await window.htmldocs.agents.startDocChat(docsmithRequest.docId, model)
+        const s = await window.htmldocs.agents.startDocChat(
+          docsmithRequest.docId,
+          currentProvider.id === 'claude' ? model : null,
+        )
         setActiveId(s.localId)
         setView('chat')
         await refresh()
@@ -159,9 +172,9 @@ export function ChatPanel({
     setStarting(true)
     try {
       const s = await window.htmldocs.agents.start({
-        adapter: 'claude',
+        adapter: defaultAdapter,
         permissionMode: 'default',
-        model,
+        model: defaultAdapter === 'claude' ? model : null,
       })
       setShowPicker(false)
       setActiveId(s.localId)
@@ -170,7 +183,7 @@ export function ChatPanel({
     } finally {
       setStarting(false)
     }
-  }, [refresh, model])
+  }, [defaultAdapter, refresh, model])
 
   const modelSelect = (
     <select
@@ -232,11 +245,11 @@ export function ChatPanel({
         <Sparkles size={13} /> New plan — iterate on a plan doc, then submit
       </button>
       <button
-        disabled={!claudeAvailable || starting}
+        disabled={!defaultAgentAvailable || starting}
         className="flex items-center justify-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-40"
         onClick={() => void startChat()}
       >
-        <Plus size={13} /> {starting ? 'Starting…' : 'New chat'}
+        <Plus size={13} /> {starting ? 'Starting…' : `New ${provider?.id === 'meta-muse' ? 'Muse' : ''} chat`}
       </button>
       <div className="flex justify-center">{modelSelect}</div>
     </div>
@@ -282,7 +295,7 @@ export function ChatPanel({
               <Sparkles size={12} /> New plan
             </button>
             <button
-              disabled={!claudeAvailable || starting}
+              disabled={!defaultAgentAvailable || starting}
               className="flex flex-1 items-center justify-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-40"
               onClick={() => void startChat()}
             >
@@ -395,14 +408,15 @@ export function ChatPanel({
             {!active && (
               <div className="px-2 py-6">
                 <p className="mb-4 text-center text-xs text-muted-foreground">
-                  Talk to Claude Code about the documents in this vault — it
-                  uses the <code>claude</code> CLI already installed on this
-                  Mac.
+                  {provider?.id === 'meta-muse'
+                    ? 'Muse Spark is the default assistant. Open a document and choose Docsmith to give it document-scoped read and edit tools.'
+                    : 'Start a conversation with the configured agent, or open a document to use Docsmith.'}
                 </p>
-                {claudeAvailable === false && (
+                {defaultAgentAvailable === false && (
                   <p className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-center text-[11px] text-red-700">
-                    claude CLI not found — install Claude Code first, then
-                    reopen this panel.
+                    {defaultAdapter === 'openai-compatible'
+                      ? 'API key not found — add it in Settings, then reopen this panel.'
+                      : 'claude CLI not found — install Claude Code first, then reopen this panel.'}
                   </p>
                 )}
                 {planTitle === null ? startButtons : planTitleInput}

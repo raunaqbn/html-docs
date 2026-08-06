@@ -55,6 +55,9 @@ export interface SessionRecord {
   disallowedTools?: string[]
   /** Vault docId this session is bound to (plan doc or Docsmith target). */
   planDocId: string | null
+  /** Vault-relative HTML path for the one file an API-backed Docsmith
+   * session may access. Persisted so a restarted session keeps its scope. */
+  documentRelPath?: string | null
   planSubmitted: boolean
   /** Terminal session this record was forked from via --resume; keeps the
    *  original out of the discovered list (the CLI mints a new session id
@@ -229,7 +232,7 @@ export class AgentManager {
   private async prepareAdapter(id: SessionRecord['adapter']): Promise<void> {
     if (id !== 'openai-compatible') return
     const settings = await getSettings()
-    if (settings.aiProvider.id !== 'openai-compatible') {
+    if (settings.aiProvider.id === 'claude') {
       throw new Error('Choose an API provider in Settings before starting an API session')
     }
     const apiKey = await getProviderApiKey()
@@ -246,6 +249,7 @@ export class AgentManager {
     kind?: 'plan' | 'doc' | 'chat'
     model?: string | null
     planDocId?: string | null
+    documentRelPath?: string | null
     resumeSessionId?: string
     systemPromptAppend?: string
     disallowedTools?: string[]
@@ -254,6 +258,9 @@ export class AgentManager {
     await this.prepareAdapter(opts.adapter)
     const root = this.vault.rootPath
     if (!root) throw new Error('No vault open')
+    const resolvedModel = opts.model ?? (
+      opts.adapter === 'openai-compatible' ? (await getSettings()).aiProvider.model : null
+    )
 
     const record: SessionRecord = {
       localId: randomUUID().slice(0, 8),
@@ -262,9 +269,10 @@ export class AgentManager {
       title: opts.title ?? (opts.planDocId ? 'Plan session' : 'Chat'),
       permissionMode: opts.permissionMode,
       kind: opts.kind ?? (opts.planDocId ? 'plan' : 'chat'),
-      model: opts.model ?? null,
+      model: resolvedModel,
       ...(opts.disallowedTools?.length ? { disallowedTools: opts.disallowedTools } : {}),
       planDocId: opts.planDocId ?? null,
+      documentRelPath: opts.documentRelPath ?? null,
       planSubmitted: false,
       forkedFromSessionId: opts.resumeSessionId ?? null,
       sentCommentIds: [],
@@ -306,6 +314,9 @@ export class AgentManager {
       model: record.model ?? undefined,
       systemPromptAppend: opts.systemPromptAppend,
       disallowedTools: record.disallowedTools,
+      documentPath: record.documentRelPath
+        ? path.join(root, record.documentRelPath)
+        : undefined,
     })
     this.processes.set(record.localId, proc)
     record.running = true
@@ -608,6 +619,14 @@ export class AgentManager {
       } catch {
         // plan doc gone — fall through to the base prompt only
       }
+    } else if (record.kind === 'doc' && record.planDocId) {
+      try {
+        const doc = await this.vault.readDoc(record.planDocId)
+        record.documentRelPath = doc.relPath
+        parts.push(this.docsmithSystemPrompt(doc.title, path.join(this.vault.rootPath!, doc.relPath)))
+      } catch {
+        // document gone — the eventual read tool will return a visible error
+      }
     }
     parts.push(deliverablePrompt())
     if (!record.planDocId) parts.push(canvasPrompt())
@@ -868,20 +887,29 @@ export class AgentManager {
     const doc = await this.vault.readDoc(docId)
     const docAbs = path.join(root, doc.relPath)
 
+    const settings = await getSettings()
+    const adapter = settings.aiProvider.id === 'claude' ? 'claude' : 'openai-compatible'
+
     return this.start({
-      adapter: 'claude',
+      adapter,
       permissionMode: 'acceptEdits',
       title: `Docsmith: ${doc.title}`,
       kind: 'doc',
       model: model ?? null,
       planDocId: docId,
-      systemPromptAppend: [
-        `You are Docsmith, the document assistant for "${doc.title}" — a self-contained HTML document at ${docAbs} inside the user's HTML-Docs vault.`,
-        `Answer questions about the document, suggest improvements, and when the user asks for changes, edit the file directly.`,
-        `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements.`,
-        `The user sees your edits live in their editor. Do not modify other files unless explicitly asked.`,
-      ].join(' '),
+      documentRelPath: doc.relPath,
+      systemPromptAppend: this.docsmithSystemPrompt(doc.title, docAbs),
     })
+  }
+
+  private docsmithSystemPrompt(title: string, docAbs: string): string {
+    return [
+      `You are Docsmith, the document assistant for "${title}" — a self-contained HTML document at ${docAbs} inside the user's HTML-Docs vault.`,
+      `Answer questions about the document, suggest improvements, and when the user asks for changes, edit the document with the available document tools.`,
+      `Always read the latest document before making claims or edits.`,
+      `Edit text INSIDE elements that carry data-editable-region attributes and preserve those attributes exactly; add new sections as sibling block elements.`,
+      `The user sees your edits live in their editor. Do not modify other files.`,
+    ].join(' ')
   }
 
   /**

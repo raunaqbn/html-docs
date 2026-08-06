@@ -60,11 +60,14 @@ export interface PullRequestInfo { number: number; title: string; url: string; s
 export interface PluginInfo { id: string; version: string; scope: string; enabled: boolean; installPath: string }
 export interface ScheduledTask { id: string; title: string; goal: string; time: string; /** JS weekday numbers (0 = Sunday); empty = every day. */ days: number[]; enabled: boolean; lastRunOn?: string }
 
-export type AiProviderId = 'claude' | 'openai-compatible'
+export type AiProviderId = 'claude' | 'meta-muse' | 'openai-compatible'
+
+export const META_MUSE_ENDPOINT = 'https://api.meta.ai/v1/chat/completions'
+export const META_MUSE_MODEL = 'muse-spark-1.2'
 
 export interface AiProviderConfig {
   id: AiProviderId
-  /** Full chat-completions endpoint; works with OpenRouter and compatible APIs. */
+  /** Full chat-completions endpoint; works with Meta, OpenRouter, and compatible APIs. */
   endpoint: string
   model: string
 }
