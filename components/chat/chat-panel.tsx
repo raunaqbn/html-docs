@@ -66,6 +66,10 @@ import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
 import { DocsmithCharacter } from '@/components/docsmith/docsmith-character'
+import {
+  DEFAULT_DOCSMITH_MODEL,
+  DOCSMITH_MODELS,
+} from '@/lib/ai/docsmith-models'
 import { createComment } from '@/lib/actions/comments'
 import {
   prepareStructuredProposalAcceptance,
@@ -236,21 +240,13 @@ export function ChatPanel({
   )
 
   // ── Model selector ──────────────────────────────────────────────────
-  const AI_MODELS = [
-    { id: 'gpt-5.5', label: 'GPT-5.5', provider: 'OpenAI' },
-    { id: 'gpt-4.1', label: 'GPT-4.1', provider: 'OpenAI' },
-    { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini', provider: 'OpenAI', tag: 'fast' },
-    { id: 'o3', label: 'o3', provider: 'OpenAI', tag: 'reasoning' },
-    { id: 'o4-mini', label: 'o4 Mini', provider: 'OpenAI', tag: 'reasoning' },
-    { id: '@oi/beta', label: 'OpenInfer Beta', provider: 'OpenInfer' },
-  ] as const
-  const [selectedModel, setSelectedModel] = useState(AI_MODELS[0].id)
+  const [selectedModel, setSelectedModel] = useState<string>(DEFAULT_DOCSMITH_MODEL)
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false)
   // Track whether the header settings dropdown is open so we can close
   // it on unmount — Radix portals the content to document.body and
   // won't clean it up if the parent tree is torn down while open.
   const [settingsDropdownOpen, setSettingsDropdownOpen] = useState(false)
-  const selectedModelInfo = AI_MODELS.find((m) => m.id === selectedModel) ?? AI_MODELS[0]
+  const selectedModelInfo = DOCSMITH_MODELS.find((m) => m.id === selectedModel) ?? DOCSMITH_MODELS[0]
 
   // Pinned selection — the last non-empty selection we saw from the
   // editor. We don't bind directly to `currentSelection` because the
@@ -1010,7 +1006,7 @@ export function ChatPanel({
                 onClick={() => setModelDropdownOpen(false)}
               />
               <div className="absolute bottom-full left-0 right-0 mb-1 z-[9999] rounded-lg border bg-card shadow-lg overflow-hidden" style={{ borderColor: 'var(--border)' }}>
-                {AI_MODELS.map((m) => (
+                {DOCSMITH_MODELS.map((m) => (
                   <button
                     key={m.id}
                     onClick={() => {

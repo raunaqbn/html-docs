@@ -36,6 +36,10 @@ import {
 } from '@/lib/actions/knowledge'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
 import { persistStructuredProposal } from '@/lib/structured-proposal-ops'
+import {
+  DEFAULT_DOCSMITH_MODEL,
+  docsmithProviderForModel,
+} from '@/lib/ai/docsmith-models'
 import type { StructuredCommand } from '@html-docs/editor/structured/types'
 
 export const runtime = 'nodejs'
@@ -78,12 +82,6 @@ type ChatRequestBody = {
   >
   // Optional: override the AI model (from the model dropdown).
   model?: string
-}
-
-// OpenInfer exposes an OpenAI-compatible Responses API. Model ids it serves
-// are namespaced with `@oi/` (e.g. `@oi/beta`); anything else routes to OpenAI.
-function isOpenInferModel(model: string): boolean {
-  return model.startsWith('@oi/')
 }
 
 const structuredInlineMarkSchema = z.object({
@@ -626,14 +624,27 @@ export async function POST(req: Request) {
     '- Ground every claim in the document. If the answer isn\'t there, say so plainly in one sentence.',
         ].join('\n')
 
-  const defaultModel = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
+  const defaultModel = process.env.DOCSMITH_MODEL?.trim() || DEFAULT_DOCSMITH_MODEL
   const model = body.model?.trim() || defaultModel
 
-  // Resolve the language model for the selected provider. OpenInfer reuses the
-  // OpenAI-compatible client pointed at its own base URL + Responses API.
-  const useOpenInfer = isOpenInferModel(model)
+  // Resolve the model selected in the editor-window Docsmith panel. Muse uses
+  // Chat Completions because its Responses endpoint currently rejects the AI
+  // SDK's follow-up function_call_output item references; Chat Completions
+  // preserves the same multi-step proposal-tool behavior used by this route.
+  const provider = docsmithProviderForModel(model)
+  const useMetaMuse = provider === 'meta'
+  const useOpenInfer = provider === 'openinfer'
   let languageModel
-  if (useOpenInfer) {
+  if (useMetaMuse) {
+    if (!process.env.MODEL_API_KEY) {
+      return new Response('MODEL_API_KEY is not configured.', { status: 500 })
+    }
+    const meta = createOpenAI({
+      baseURL: 'https://api.meta.ai/v1',
+      apiKey: process.env.MODEL_API_KEY,
+    })
+    languageModel = meta.chat(model)
+  } else if (useOpenInfer) {
     if (!process.env.OPENINFER_API_KEY) {
       return new Response('OPENINFER_API_KEY is not configured.', { status: 500 })
     }
@@ -693,10 +704,10 @@ export async function POST(req: Request) {
       // the Responses API (which `openai(model)` uses by default in
       // @ai-sdk/openai v2). Unlike proposeEdits/insertBlocks this one
       // executes and returns a real result, so backfillToolResults
-      // never has to synthesize an output for it. Only available on
-      // OpenAI — OpenInfer doesn't expose this server-side tool, so we
-      // omit it there (the function tools below still work).
-      ...(useOpenInfer ? {} : { webSearch: openai.tools.webSearch({}) }),
+      // never has to synthesize an output for it. This OpenAI-native tool is
+      // omitted for Meta and OpenInfer; the Docsmith proposal tools below
+      // remain available on every provider.
+      ...(provider === 'openai' ? { webSearch: openai.tools.webSearch({}) } : {}),
       ...(editorEngine === 'structured'
         ? {
             proposeStructuredCommands: tool({
