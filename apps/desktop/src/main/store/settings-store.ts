@@ -6,19 +6,15 @@
 import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import {
-  META_MUSE_ENDPOINT,
-  META_MUSE_MODEL,
-  type AppSettings,
-} from '../../shared/ipc-contract'
+import type { AppSettings } from '../../shared/ipc-contract'
 
 const DEFAULTS: AppSettings = {
   lastVaultPath: null,
   projects: [],
   aiProvider: {
-    id: 'meta-muse',
-    endpoint: META_MUSE_ENDPOINT,
-    model: META_MUSE_MODEL,
+    id: 'claude',
+    endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+    model: 'openai/gpt-4o-mini',
   },
 }
 

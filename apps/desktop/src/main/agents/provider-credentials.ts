@@ -30,8 +30,6 @@ export async function getProviderApiKey(): Promise<string | null> {
       ? safeStorage.decryptString(bytes)
       : bytes.toString('utf8')
   } catch {
-    // Meta's official SDK/quickstart variable. This also keeps local
-    // development secrets in an ignored .env.local instead of source.
-    return process.env.MODEL_API_KEY?.trim() || null
+    return null
   }
 }

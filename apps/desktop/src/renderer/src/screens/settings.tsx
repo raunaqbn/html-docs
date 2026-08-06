@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BarChart3, KeyRound, RefreshCw, Sparkles } from 'lucide-react'
-import {
-  META_MUSE_ENDPOINT,
-  META_MUSE_MODEL,
-  type AiProviderConfig,
-  type FleetSessionSummary,
-  type UsageReport,
-} from '../../../shared/ipc-contract'
+import type { AiProviderConfig, FleetSessionSummary, UsageReport } from '../../../shared/ipc-contract'
 
 /** 1234 → "1.2k", 12_345_678 → "12.3M" — token counts at a glance. */
 export function fmtTokens(n: number): string {
@@ -61,22 +55,6 @@ export function SettingsScreen({ vaultPath }: { vaultPath: string }) {
   const titleFor = (sessionId: string): string =>
     fleet.find((f) => f.sessionId === sessionId)?.title ?? sessionId.slice(0, 8)
 
-  const selectProvider = (id: AiProviderConfig['id']) => {
-    if (!provider) return
-    if (id === 'meta-muse') {
-      setProvider({ id, endpoint: META_MUSE_ENDPOINT, model: META_MUSE_MODEL })
-    } else if (id === 'openai-compatible' && provider.id !== 'openai-compatible') {
-      setProvider({
-        id,
-        endpoint: 'https://openrouter.ai/api/v1/chat/completions',
-        model: 'openai/gpt-4o-mini',
-      })
-    } else {
-      setProvider({ ...provider, id })
-    }
-    setProviderState('idle')
-  }
-
   // Last N calendar days, zero-filled so quiet days still show.
   const chart = useMemo(() => {
     if (!report) return []
@@ -119,28 +97,27 @@ export function SettingsScreen({ vaultPath }: { vaultPath: string }) {
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-clay"><Sparkles size={13} /> Agent provider</div>
-              <p className="mt-1 text-[12px] text-ink-3">Muse is the default for Docsmith. API sessions stay conversational elsewhere; document chats receive read and edit tools scoped to the open document.</p>
+              <p className="mt-1 text-[12px] text-ink-3">Use a local coding agent, or connect any OpenAI-compatible API. API sessions are conversational; local agents can use workspace tools.</p>
             </div>
             <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${hasProviderKey ? 'bg-moss-soft text-moss' : 'bg-muted text-ink-3'}`}>{hasProviderKey ? 'key stored' : 'no key'}</span>
           </div>
           {provider && <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-[11px] font-semibold text-ink-2">Mode
-              <select value={provider.id} onChange={(e) => selectProvider(e.target.value as AiProviderConfig['id'])} className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 text-xs font-normal text-ink outline-none focus:border-accent">
-                <option value="meta-muse">Meta Muse Spark (default)</option>
+              <select value={provider.id} onChange={(e) => setProvider({ ...provider, id: e.target.value as AiProviderConfig['id'] })} className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 text-xs font-normal text-ink outline-none focus:border-accent">
                 <option value="claude">Existing local agent (Claude Code)</option>
                 <option value="openai-compatible">OpenAI-compatible API / OpenRouter</option>
               </select>
             </label>
             <label className="text-[11px] font-semibold text-ink-2">Model
-              <input value={provider.model} onChange={(e) => setProvider({ ...provider, model: e.target.value })} placeholder={META_MUSE_MODEL} className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 text-xs font-normal text-ink outline-none focus:border-accent" />
+              <input value={provider.model} onChange={(e) => setProvider({ ...provider, model: e.target.value })} placeholder="openai/gpt-4o-mini" className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 text-xs font-normal text-ink outline-none focus:border-accent" />
             </label>
             <label className="sm:col-span-2 text-[11px] font-semibold text-ink-2">Chat Completions endpoint
-              <input value={provider.endpoint} onChange={(e) => setProvider({ ...provider, endpoint: e.target.value })} placeholder={META_MUSE_ENDPOINT} className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 font-mono text-xs font-normal text-ink outline-none focus:border-accent" />
+              <input value={provider.endpoint} onChange={(e) => setProvider({ ...provider, endpoint: e.target.value })} placeholder="https://openrouter.ai/api/v1/chat/completions" className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 font-mono text-xs font-normal text-ink outline-none focus:border-accent" />
             </label>
             <label className="sm:col-span-2 text-[11px] font-semibold text-ink-2"><span className="flex items-center gap-1"><KeyRound size={11} /> API key {hasProviderKey ? '(leave blank to keep saved key)' : ''}</span>
               <input value={providerKey} onChange={(e) => setProviderKey(e.target.value)} type="password" placeholder="Stored encrypted on this machine" className="mt-1 block w-full rounded-md border border-hairline bg-surface px-2.5 py-2 font-mono text-xs font-normal text-ink outline-none focus:border-accent" />
             </label>
-            <div className="sm:col-span-2 flex items-center justify-between gap-3"><p className={`text-[11px] ${providerState === 'error' ? 'text-clay' : 'text-ink-3'}`}>{providerState === 'error' ? 'Could not save provider settings.' : provider.id === 'meta-muse' ? 'Uses Meta Model API with Muse Spark 1.2.' : 'Replace the endpoint and model for another compatible API.'}</p><button onClick={saveProvider} disabled={providerState === 'saving'} className="rounded-md bg-accent px-3 py-2 text-[11px] font-bold text-accent-foreground disabled:opacity-40">{providerState === 'saving' ? 'Saving…' : providerState === 'saved' ? 'Saved ✓' : 'Save provider'}</button></div>
+            <div className="sm:col-span-2 flex items-center justify-between gap-3"><p className={`text-[11px] ${providerState === 'error' ? 'text-clay' : 'text-ink-3'}`}>{providerState === 'error' ? 'Could not save provider settings.' : 'OpenRouter is prefilled; replace the endpoint for another compatible API.'}</p><button onClick={saveProvider} disabled={providerState === 'saving'} className="rounded-md bg-accent px-3 py-2 text-[11px] font-bold text-accent-foreground disabled:opacity-40">{providerState === 'saving' ? 'Saving…' : providerState === 'saved' ? 'Saved ✓' : 'Save provider'}</button></div>
           </div>}
         </section>
         <div className="mb-3 mt-2 flex items-center gap-2">

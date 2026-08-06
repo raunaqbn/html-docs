@@ -187,7 +187,7 @@ export function MissionControl({
   useEffect(() => {
     void window.htmldocs.agents.providerConfig().then((config) => {
       setProvider(config)
-      setAgentChoice(config.id === 'claude' ? 'claude' : 'openai-compatible')
+      setAgentChoice(config.id)
     })
   }, [])
 
@@ -297,9 +297,9 @@ export function MissionControl({
           >
             <Sparkles size={12} /> New session
           </button>
-          <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${agentChoice === 'openai-compatible' ? 'bg-clay-soft text-clay' : 'bg-moss-soft text-moss'}`}>
+          <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${provider?.id === 'openai-compatible' ? 'bg-clay-soft text-clay' : 'bg-moss-soft text-moss'}`}>
             {agentChoice === 'openai-compatible'
-              ? `${provider?.id === 'meta-muse' ? 'Muse' : 'API'} · ${provider?.model ?? 'configure'}`
+              ? `API · ${provider?.model ?? 'configure'}`
               : agentChoice === 'codex'
                 ? 'Codex'
                 : agentChoice === 'pi'
@@ -373,7 +373,7 @@ export function MissionControl({
                 <option value="claude">Claude Code · local tools</option>
                 <option value="codex">Codex · local tools</option>
                 <option value="pi">Pi · local tools</option>
-                <option value="openai-compatible">{`${provider?.id === 'meta-muse' ? 'Meta Muse' : 'API provider'} · ${provider?.model ?? 'configure'}`}</option>
+                <option value="openai-compatible">{`API provider · ${provider?.model ?? 'configure'}`}</option>
               </select>
               {agentChoice === 'openai-compatible' ? (
                 <span className="rounded-md border border-hairline bg-surface px-2 py-1 text-[11px] text-ink-3">

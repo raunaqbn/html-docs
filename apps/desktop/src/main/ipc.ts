@@ -324,9 +324,7 @@ export function registerIpcHandlers(): void {
   )
   ipcMain.handle('agents:providerConfig', async () => (await getSettings()).aiProvider)
   ipcMain.handle('agents:setProviderConfig', async (_e, config: AiProviderConfig) => {
-    if (config.id !== 'claude' && config.id !== 'meta-muse' && config.id !== 'openai-compatible') {
-      throw new Error('Unsupported provider')
-    }
+    if (config.id !== 'claude' && config.id !== 'openai-compatible') throw new Error('Unsupported provider')
     if (!config.endpoint.trim() || !config.model.trim()) throw new Error('Endpoint and model are required')
     return (await patchSettings({ aiProvider: config })).aiProvider
   })

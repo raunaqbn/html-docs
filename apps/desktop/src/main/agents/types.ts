@@ -14,9 +14,6 @@ export interface AgentStartOpts {
   model?: string
   /** Extra system prompt (plan-doc conventions etc.). */
   systemPromptAppend?: string
-  /** Absolute path to the one document an API-backed Docsmith session may
-   * read and edit. Omitted for ordinary conversational API sessions. */
-  documentPath?: string
   /** Restrict/expand the tool surface (→ --allowedTools/--disallowedTools). */
   allowedTools?: string[]
   disallowedTools?: string[]
