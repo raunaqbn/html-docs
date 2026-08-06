@@ -28,6 +28,19 @@ export function buildRegionSnapshot(
   }))
 }
 
+/** Browsers serialize an empty contenteditable as either "" or one/more
+ * placeholder wrappers such as `<br>` / `<div><br></div>`. Treat those as
+ * the same undo state so exhausted native history can hand off to the
+ * structural stack. */
+function normalizeUndoComparableHtml(html: string): string {
+  const visibleResidue = html
+    .replace(/<br\s*\/?\s*>/gi, '')
+    .replace(/<\/?(?:div|p|span)(?:\s[^>]*)?>/gi, '')
+    .replace(/&nbsp;|&#160;|\u00a0|\u200b/gi, '')
+    .trim()
+  return visibleResidue === '' ? '' : html
+}
+
 /**
  * Track whether native browser history still has character edits newer than
  * the latest structural boundary. Once historyUndo returns a region to its
@@ -43,7 +56,10 @@ export function updateCharacterUndoTracking(
     baselines.set(activity.regionKey, persistedContent)
   }
 
-  if (activity.content === baselines.get(activity.regionKey)) {
+  if (
+    normalizeUndoComparableHtml(activity.content) ===
+    normalizeUndoComparableHtml(baselines.get(activity.regionKey) ?? '')
+  ) {
     activeRegions.delete(activity.regionKey)
   } else {
     activeRegions.add(activity.regionKey)
@@ -51,4 +67,3 @@ export function updateCharacterUndoTracking(
 
   return activeRegions.size > 0
 }
-

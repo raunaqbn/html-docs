@@ -66,6 +66,31 @@ test('native undo hands control back after restoring the structural baseline', (
   )
 })
 
+test('browser placeholder markup counts as an empty native-undo baseline', () => {
+  const baselines = new Map<string, string>()
+  const active = new Set<string>()
+
+  updateCharacterUndoTracking(
+    baselines,
+    active,
+    { regionKey: 'region-a', content: 'typed', inputType: 'insertText' },
+    '',
+  )
+  assert.equal(
+    updateCharacterUndoTracking(
+      baselines,
+      active,
+      {
+        regionKey: 'region-a',
+        content: '<div><br></div>',
+        inputType: 'historyUndo',
+      },
+      'typed',
+    ),
+    false,
+  )
+})
+
 test('native undo remains active until every edited region reaches baseline', () => {
   const baselines = new Map<string, string>()
   const active = new Set<string>()
