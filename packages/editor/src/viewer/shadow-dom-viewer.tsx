@@ -2359,31 +2359,29 @@ export function ShadowDomViewer({
       const reconcileNativeHistory = (
         inputType: 'historyUndo' | 'historyRedo',
       ) => {
-        // Some Chromium contenteditable paths mutate native history without
-        // dispatching a usable `input` event on the region/wrapper. Re-read
-        // the live regions after the key event so the host can still detect
-        // when native history has reached its structural baseline.
-        setTimeout(() => {
-          shadowRoot
-            .querySelectorAll<HTMLElement>('[data-editable-region]')
-            .forEach((element) => {
-              const regionKey = element.getAttribute('data-editable-region')
-              if (!regionKey) return
-              onInputActivityRef.current?.({
-                regionKey,
-                content: stripEditorHighlights(element.innerHTML),
-                inputType,
-              })
+        shadowRoot
+          .querySelectorAll<HTMLElement>('[data-editable-region]')
+          .forEach((element) => {
+            const regionKey = element.getAttribute('data-editable-region')
+            if (!regionKey) return
+            onInputActivityRef.current?.({
+              regionKey,
+              content: stripEditorHighlights(element.innerHTML),
+              inputType,
             })
-        }, 0)
+          })
       }
+      // Reconcile BEFORE routing. On the second Cmd+Z, the live DOM already
+      // contains the result of the first native undo even if Chromium omitted
+      // its input event, so structural undo can take over synchronously.
+      reconcileNativeHistory(e.shiftKey ? 'historyRedo' : 'historyUndo')
       if (e.shiftKey) {
         if (onStructuralRedoRef.current?.()) {
           console.debug('[undo/redo] structural redo handled')
           e.preventDefault()
           e.stopPropagation()
         } else {
-          reconcileNativeHistory('historyRedo')
+          setTimeout(() => reconcileNativeHistory('historyRedo'), 0)
         }
       } else {
         if (onStructuralUndoRef.current?.()) {
@@ -2391,7 +2389,7 @@ export function ShadowDomViewer({
           e.preventDefault()
           e.stopPropagation()
         } else {
-          reconcileNativeHistory('historyUndo')
+          setTimeout(() => reconcileNativeHistory('historyUndo'), 0)
         }
       }
     }
