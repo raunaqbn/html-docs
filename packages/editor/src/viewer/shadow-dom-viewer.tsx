@@ -2356,17 +2356,42 @@ export function ShadowDomViewer({
     const handleUndoRedo = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'z') return
       console.debug('[undo/redo] key=%s shift=%s hasUndo=%s hasRedo=%s', e.key, e.shiftKey, !!onStructuralUndoRef.current, !!onStructuralRedoRef.current)
+      const reconcileNativeHistory = (
+        inputType: 'historyUndo' | 'historyRedo',
+      ) => {
+        // Some Chromium contenteditable paths mutate native history without
+        // dispatching a usable `input` event on the region/wrapper. Re-read
+        // the live regions after the key event so the host can still detect
+        // when native history has reached its structural baseline.
+        setTimeout(() => {
+          shadowRoot
+            .querySelectorAll<HTMLElement>('[data-editable-region]')
+            .forEach((element) => {
+              const regionKey = element.getAttribute('data-editable-region')
+              if (!regionKey) return
+              onInputActivityRef.current?.({
+                regionKey,
+                content: stripEditorHighlights(element.innerHTML),
+                inputType,
+              })
+            })
+        }, 0)
+      }
       if (e.shiftKey) {
         if (onStructuralRedoRef.current?.()) {
           console.debug('[undo/redo] structural redo handled')
           e.preventDefault()
           e.stopPropagation()
+        } else {
+          reconcileNativeHistory('historyRedo')
         }
       } else {
         if (onStructuralUndoRef.current?.()) {
           console.debug('[undo/redo] structural undo handled')
           e.preventDefault()
           e.stopPropagation()
+        } else {
+          reconcileNativeHistory('historyUndo')
         }
       }
     }
