@@ -327,8 +327,13 @@
       "url": "https://docsio.co/blog/ai-documentation-tools",
       "channel": "editorial-outreach",
       "priority": 2,
-      "status": "outreach-sent",
-      "target": "https://www.html-docs.com/developers"
+      "status": "follow-up-sent",
+      "target": "https://www.html-docs.com/developers",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "followed_up_at": "2026-08-06",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless the Docsio team responds."
     },
     {
       "name": "Product Hunt",
@@ -415,10 +420,16 @@
       "organization": "Docsio",
       "channel": "email",
       "subject": "A fourth workflow for your AI documentation tools taxonomy",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-07-29",
-      "follow_up_on": "2026-08-05",
-      "target": "https://www.html-docs.com/developers"
+      "followed_up_at": "2026-08-06",
+      "follow_up_on": null,
+      "target": "https://www.html-docs.com/developers",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "article_url": "https://docsio.co/blog/ai-documentation-tools",
+      "contact_source": "https://docsio.co/",
+      "blocker": "none",
+      "next_action": "Await reply; no further follow-up unless the Docsio team responds."
     },
     {
       "recipient": "support@processreel.com",
@@ -458,8 +469,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-05T16:31:14-07:00",
-    "summary": "Sent one personalized follow-up in the existing PushPen thread to info@pushpen.dev with subject ‘Re: A missing workflow for your AI documentation tools comparison’. PushPen's live May 24 comparison still omits HTML Docs and identifies hosted presentation as a limitation after documentation generation, so the follow-up supplied the verified 13-point HTML Artifact Collaboration Checklist, reproducible methodology, primary-source links, downloadable CSV, and citation text as a way to evaluate that post-generation layer. It explicitly said there would be no further follow-up if it is not a fit, and Gmail confirmed the message was sent. No approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. Current search still shows HTML Capsule's substantive unlinked F22 mention but no additional verified external html-docs.com backlink."
+    "at": "2026-08-06T09:04:43-07:00",
+    "summary": "Sent one personalized follow-up in the existing Docsio thread to support@docsio.co with subject ‘Re: A fourth workflow for your AI documentation tools taxonomy’. Docsio's live comparison still omits HTML Docs and has no collaboration category, so the follow-up supplied the verified 13-point HTML Artifact Collaboration Checklist, reproducible methodology, primary-source links, downloadable CSV, and citation text as a testable post-generation collaboration layer. It explicitly said there would be no further follow-up if it is not a fit; Gmail showed the sent follow-up in the thread and closed the composer. No approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. Current search still shows HTML Capsule's substantive unlinked F22 mention but no additional verified external html-docs.com backlink."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
