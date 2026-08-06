@@ -18,6 +18,7 @@
  */
 
 import * as cheerio from 'cheerio'
+import { stripEditorHighlights } from '../runtime/highlight-sanitize'
 import type { Element } from 'domhandler'
 import { BLOCK_TYPES, type BlockTypeId } from '../blocks/block-types'
 import { resolveSplitBlockTags } from '../runtime/split-block'
@@ -181,15 +182,12 @@ export function sanitizeHtmlBlockContent(input: string): string {
 }
 
 /**
- * Remove `<mark class="comment-highlight">…</mark>` wrappers, preserving
- * inner content. Comment highlights are a UI-only annotation painted by
- * the editor at runtime — they should never be in persisted region content.
+ * Remove editor-only highlight wrappers while preserving their inner content.
+ * Both comment and standalone line highlights are painted into the live DOM
+ * at runtime and must never leak into persisted region HTML.
  */
 export function stripCommentHighlights(html: string): string {
-  return html.replace(
-    /<mark\b[^>]*\bclass\s*=\s*["'][^"']*\bcomment-highlight\b[^"']*["'][^>]*>([\s\S]*?)<\/mark>/gi,
-    '$1',
-  )
+  return stripEditorHighlights(html)
 }
 
 /**
@@ -364,6 +362,11 @@ export type StructuralOp =
   | { kind: 'indent'; regionKey: string; direction: 'in' | 'out' }
   | { kind: 'setIndentLevel'; regionKey: string; level: number }
   | { kind: 'delete'; regionKey: string }
+  | {
+      kind: 'deleteMany'
+      regionKeys: string[]
+      truncateRegions: Array<{ regionKey: string; newContent: string }>
+    }
 
 export interface MutationEffects {
   ok: true
@@ -456,6 +459,8 @@ export function applyStructuralOp(shellHtml: string, op: StructuralOp): Mutation
         return applySetIndentLevel(shellHtml, op)
       case 'delete':
         return applyDelete(shellHtml, op)
+      case 'deleteMany':
+        return applyDeleteMany(shellHtml, op)
     }
   } catch (error) {
     return { ok: false, error: (error as Error).message ?? 'Mutation failed' }
@@ -1090,5 +1095,54 @@ function applyDelete(
     newHtml: nextHtml,
     shellChanged: true,
     deleteRegionKeys: [op.regionKey],
+  })
+}
+
+function applyDeleteMany(
+  shellHtml: string,
+  op: Extract<StructuralOp, { kind: 'deleteMany' }>,
+): MutationResult {
+  const $ = cheerio.load(shellHtml, { xml: false })
+  const deleteRegionKeys = [...new Set(op.regionKeys)]
+  const deleted = new Set(deleteRegionKeys)
+  let shellChanged = false
+
+  for (const regionKey of deleteRegionKeys) {
+    const target = $(`[data-editable-region="${regionKey}"]`).first()
+    if (target.length > 0) {
+      const parent = target.parent()
+      target.remove()
+      shellChanged = true
+      const parentTag = parent.prop('tagName')?.toLowerCase()
+      if (
+        (parentTag === 'ul' || parentTag === 'ol') &&
+        parent.children().length === 0
+      ) {
+        parent.remove()
+      }
+    }
+  }
+
+  let newHtml = shellChanged ? $.html() : shellHtml
+  for (const regionKey of deleteRegionKeys) {
+    const withoutOrphan = newHtml.replaceAll(`{{${regionKey}}}`, '')
+    if (withoutOrphan !== newHtml) shellChanged = true
+    newHtml = withoutOrphan
+  }
+
+  const updateRegions = Object.fromEntries(
+    op.truncateRegions
+      .filter(({ regionKey }) => !deleted.has(regionKey))
+      .map(({ regionKey, newContent }) => [
+        regionKey,
+        stripCommentHighlights(newContent),
+      ]),
+  )
+
+  return ok({
+    newHtml,
+    shellChanged,
+    updateRegions,
+    deleteRegionKeys,
   })
 }

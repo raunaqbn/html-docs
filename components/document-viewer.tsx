@@ -6,7 +6,10 @@ import { Download, History, MessageSquare, Clock, FileText, Menu, Share2, LogOut
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { ShadowDomViewer } from '@/components/shadow-dom-viewer'
+import {
+  ShadowDomViewer,
+  type RegionInputActivity,
+} from '@/components/shadow-dom-viewer'
 import { PdfViewer } from '@/components/pdf-viewer'
 import { BlockControls } from '@/components/block-controls'
 import { BlockMenu } from '@/components/blocks/block-menu'
@@ -65,6 +68,7 @@ import {
   commitMergeRegionWithPrevious,
   commitMarkdownTransform,
   commitExitCodeOnEnter,
+  commitMultiRegionDelete,
   convertRegionType,
   setRegionStyle,
   updateNotionPageSettings,
@@ -96,6 +100,10 @@ import type { BeautifyTemplateId } from '@/lib/beautify-templates'
 import type { BeautifyProviderId } from '@/lib/beautify-providers'
 import { perf } from '@/lib/perf'
 import { validateRegionSplit } from '@/lib/region-split-safety'
+import {
+  buildRegionSnapshot,
+  updateCharacterUndoTracking,
+} from '@/lib/editor-undo'
 import { htmlToMarkdown } from '@/lib/export/markdown'
 import { buildHtmlForGoogleDocsPaste } from '@/lib/export/google-docs-html'
 import { buildPrintEditionPdf } from '@/lib/export/print-edition-pdf'
@@ -591,6 +599,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     flush: () => Promise<void>
     retry: () => void
     discard: (regionKeys: string[]) => void
+    getPending: () => Record<string, string>
   } | null>(null)
   const [regionSaveStatus, setRegionSaveStatus] = useState<RegionSaveStatus>({
     state: 'saved',
@@ -629,6 +638,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // snapshots before those operations so Cmd+Z can restore them.
   const undoStackRef = useRef<UndoEntry[]>([])
   const redoStackRef = useRef<UndoEntry[]>([])
+  const structuralRestoreRequestRef = useRef(0)
   const lastStructuralOpRef = useRef<number>(0)
   // Tracks whether character-level edits (typing, paste) have occurred
   // since the last structural op. When true, Cmd+Z routes to the
@@ -636,6 +646,36 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // instead of popping the structural stack (which would undo far more
   // than the user expects — the "paste then undo removes too much" bug).
   const charEditsSinceStructuralRef = useRef(false)
+  const characterUndoBaselinesRef = useRef(new Map<string, string>())
+  const activeCharacterUndoRegionsRef = useRef(new Set<string>())
+
+  const resetCharacterUndoTracking = useCallback(() => {
+    charEditsSinceStructuralRef.current = false
+    characterUndoBaselinesRef.current.clear()
+    activeCharacterUndoRegionsRef.current.clear()
+  }, [])
+
+  const getRegionSnapshot = useCallback(
+    (
+      regions: Array<{ region_key: string; content: string }>,
+      overrides: Record<string, string> = {},
+    ) =>
+      buildRegionSnapshot(
+        regions,
+        regionSaveControllerRef.current?.getPending() ?? {},
+        overrides,
+      ),
+    [],
+  )
+
+  const captureUndoEntry = useCallback(
+    (htmlContent = documentRef.current.html_content): UndoEntry => ({
+      htmlContent,
+      regions: getRegionSnapshot(documentRef.current.regions),
+      focusRegionKey: activeRegionRef.current ?? undefined,
+    }),
+    [getRegionSnapshot],
+  )
 
   const pushUndo = useCallback((regionOverride?: {
     regionKey: string
@@ -644,27 +684,35 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     const currentDocument = documentRef.current
     undoStackRef.current.push({
       htmlContent: currentDocument.html_content,
-      regions: currentDocument.regions.map((r) => ({
-        region_key: r.region_key,
-        content:
-          regionOverride?.regionKey === r.region_key
-            ? regionOverride.content
-            : r.content,
-      })),
+      regions: getRegionSnapshot(
+        currentDocument.regions,
+        regionOverride
+          ? { [regionOverride.regionKey]: regionOverride.content }
+          : {},
+      ),
       focusRegionKey: activeRegionRef.current ?? undefined,
     })
     redoStackRef.current = [] // clear redo on new action
     if (undoStackRef.current.length > 30) undoStackRef.current.shift()
     lastStructuralOpRef.current = Date.now()
-    charEditsSinceStructuralRef.current = false
-  }, [])
+    resetCharacterUndoTracking()
+  }, [getRegionSnapshot, resetCharacterUndoTracking])
 
   // Immediate (non-debounced) signal from ShadowDomViewer that the user
-  // performed a character-level edit (typing, paste, delete — but NOT
-  // historyUndo/historyRedo). Tells handleStructuralUndo to step aside
-  // and let the browser's native undo handle Cmd+Z.
-  const handleInputActivity = useCallback(() => {
-    charEditsSinceStructuralRef.current = true
+  // performed a character-level edit. Native undo/redo events carry the
+  // resulting live HTML as well, allowing structural undo to resume once all
+  // regions have returned to the last structural baseline.
+  const handleInputActivity = useCallback((activity: RegionInputActivity) => {
+    const persistedContent =
+      documentRef.current.regions.find(
+        (region) => region.region_key === activity.regionKey,
+      )?.content ?? ''
+    charEditsSinceStructuralRef.current = updateCharacterUndoTracking(
+      characterUndoBaselinesRef.current,
+      activeCharacterUndoRegionsRef.current,
+      activity,
+      persistedContent,
+    )
   }, [])
   const flushPendingRegionSaves = useCallback(async () => {
     await regionSaveControllerRef.current?.flush()
@@ -1291,21 +1339,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       if (!fresh || requestId !== remoteStructureRequestRef.current) return
 
       setDocument((prev) => {
-        // Preserve only the actively edited region so a shell refresh cannot
-        // erase keystrokes still inside the viewer's debounce window. Every
-        // other block uses the fresh DB row; new/removed blocks follow the
-        // fresh shell. Region realtime applies concurrent content updates.
-        const activelyEditedKey = activeRegionRef.current
-        const activeLocalContent = activelyEditedKey
-          ? prev.regions.find((region) => region.region_key === activelyEditedKey)
-              ?.content
-          : undefined
+        // Preserve every queued/failed local edit, not only the focused one.
+        // A user can type, click elsewhere, and receive a structural refresh
+        // before the debounce is acknowledged; replacing those rows with the
+        // fetched values makes whole sentences appear to disappear.
+        const pending = regionSaveControllerRef.current?.getPending() ?? {}
         return {
           ...fresh,
           regions: fresh.regions.map((region) => {
-            return region.region_key === activelyEditedKey &&
-              activeLocalContent !== undefined
-              ? { ...region, content: activeLocalContent }
+            return Object.prototype.hasOwnProperty.call(
+              pending,
+              region.region_key,
+            )
+              ? { ...region, content: pending[region.region_key] }
               : region
           }),
         }
@@ -1712,18 +1758,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           region.content,
         ]),
       )
-      const snapshotRegions = currentDocument.regions
+      const pending = regionSaveControllerRef.current?.getPending() ?? {}
+      const snapshotRegions = buildRegionSnapshot(
+        currentDocument.regions,
+        pending,
+        Object.fromEntries(previousRegionContents),
+      )
         .filter(
           (region) =>
             !newKeys.has(region.region_key) ||
             previousRegionContents.has(region.region_key),
         )
-        .map((region) => ({
-          region_key: region.region_key,
-          content:
-            previousRegionContents.get(region.region_key) ??
-            region.content,
-        }))
       const snapshotKeys = new Set(
         snapshotRegions.map((region) => region.region_key),
       )
@@ -1740,7 +1785,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       redoStackRef.current = []
       if (undoStackRef.current.length > 30) undoStackRef.current.shift()
       lastStructuralOpRef.current = Date.now()
-      charEditsSinceStructuralRef.current = false
+      resetCharacterUndoTracking()
       // A whole-block Docsmith replacement can reuse the anchor region key.
       // Discard any queued/local crash draft for those authoritative rows
       // before rebuilding, otherwise stale text can repaint over the accepted
@@ -1776,7 +1821,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         ),
       })
     },
-    [refreshDocumentAfterEdit, scheduleAutoVersion],
+    [refreshDocumentAfterEdit, resetCharacterUndoTracking, scheduleAutoVersion],
   )
 
   const applyReplacedDocument = useCallback(
@@ -2377,7 +2422,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // AWAY from, corrupting the stack. Every other caller gets an
       // automatic undo entry; individual mutation handlers must NOT call
       // pushUndo() themselves anymore (that would double-push).
-      opts?: { skipUndoPush?: boolean },
+      opts?: { skipUndoPush?: boolean; undoEntry?: UndoEntry },
     ) => {
       try {
         // Stash focus FIRST so the deferred-focus effect has it ready
@@ -2403,17 +2448,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             // of each one having to remember to call pushUndo() itself
             // (which is exactly how most of them ended up NOT undo-safe).
             if (!opts?.skipUndoPush) {
-              undoStackRef.current.push({
-                htmlContent: prev.html_content,
-                regions: prev.regions.map((r) => ({
-                  region_key: r.region_key,
-                  content: r.content,
-                })),
-                focusRegionKey: activeRegionRef.current ?? undefined,
-              })
+              undoStackRef.current.push(
+                opts?.undoEntry ?? {
+                  htmlContent: prev.html_content,
+                  regions: getRegionSnapshot(prev.regions),
+                  focusRegionKey: activeRegionRef.current ?? undefined,
+                },
+              )
               redoStackRef.current = []
               if (undoStackRef.current.length > 30) undoStackRef.current.shift()
-              charEditsSinceStructuralRef.current = false
+              resetCharacterUndoTracking()
             }
             const removed = new Set(optimistic.removedRegionKeys ?? [])
             const newKeys = new Set(
@@ -2479,7 +2523,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     // fetchCommentData accessed via fetchCommentDataRef so it doesn't
     // affect reloadDoc's identity (and therefore doesn't churn every
     // downstream useCallback that depends on reloadDoc).
-    [document.id, router],
+    [document.id, getRegionSnapshot, resetCharacterUndoTracking, router],
   )
 
   // Deferred focus — runs after document.html_content updates AND
@@ -2654,16 +2698,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }
     const entry = undoStackRef.current.pop()
     if (!entry) return false
+    const expectedCurrentHtml = document.html_content
 
     // Push current state to redo before restoring
     redoStackRef.current.push({
       htmlContent: document.html_content,
-      regions: document.regions.map((r) => ({
-        region_key: r.region_key,
-        content: r.content,
-      })),
+      regions: getRegionSnapshot(document.regions),
       focusRegionKey: activeRegion ?? undefined,
     })
+    regionSaveControllerRef.current?.discard([
+      ...new Set([
+        ...document.regions.map((region) => region.region_key),
+        ...entry.regions.map((region) => region.region_key),
+      ]),
+    ])
+    lastStructuralOpRef.current = Date.now()
+    resetCharacterUndoTracking()
 
     // Optimistically restore local state. skipUndoPush: this IS the undo
     // stack's own pop — recording it again would push the state we're
@@ -2674,33 +2724,64 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }, 'end', { skipUndoPush: true })
     setDocumentRefreshKey((key) => key + 1)
 
-    // Background server sync
-    restoreDocumentSnapshot(document.id, entry.htmlContent, entry.regions).catch((e) => {
-      console.error('[document-viewer] structural undo server sync failed:', e)
-      toast.error('Undo sync failed — refreshing')
-      void getDocument(document.id).then((fresh) => {
+    // Background server sync. The caller's current shell is the compare-and-
+    // swap precondition; loading the latest shell inside the action would
+    // otherwise let a stale client overwrite a collaborator's block change.
+    const requestId = ++structuralRestoreRequestRef.current
+    void restoreDocumentSnapshot(
+      document.id,
+      expectedCurrentHtml,
+      entry.htmlContent,
+      entry.regions,
+    )
+      .then(async (result) => {
+        if (result.ok || requestId !== structuralRestoreRequestRef.current) {
+          return
+        }
+        redoStackRef.current.pop()
+        undoStackRef.current.push(entry)
+        toast.error(`Undo couldn't be saved: ${result.error}`)
+        const fresh = await getDocument(document.id)
         if (fresh) setDocument(fresh)
       })
-    })
+      .catch(async (error) => {
+        if (requestId !== structuralRestoreRequestRef.current) return
+        console.error('[document-viewer] structural undo server sync failed:', error)
+        redoStackRef.current.pop()
+        undoStackRef.current.push(entry)
+        toast.error('Undo sync failed — refreshing')
+        const fresh = await getDocument(document.id)
+        if (fresh) setDocument(fresh)
+      })
 
     return true
-  }, [document, activeRegion, reloadDoc])
+  }, [
+    activeRegion,
+    document,
+    getRegionSnapshot,
+    reloadDoc,
+    resetCharacterUndoTracking,
+  ])
 
   const handleStructuralRedo = useCallback((): boolean => {
     const entry = redoStackRef.current.pop()
     if (!entry) return false
+    const expectedCurrentHtml = document.html_content
 
     // Push current state to undo before restoring
     undoStackRef.current.push({
       htmlContent: document.html_content,
-      regions: document.regions.map((r) => ({
-        region_key: r.region_key,
-        content: r.content,
-      })),
+      regions: getRegionSnapshot(document.regions),
       focusRegionKey: activeRegion ?? undefined,
     })
+    regionSaveControllerRef.current?.discard([
+      ...new Set([
+        ...document.regions.map((region) => region.region_key),
+        ...entry.regions.map((region) => region.region_key),
+      ]),
+    ])
     lastStructuralOpRef.current = Date.now()
-    charEditsSinceStructuralRef.current = false
+    resetCharacterUndoTracking()
 
     // skipUndoPush: this is the redo stack's own pop, already re-recorded
     // onto undoStackRef above — reloadDoc must not push a second time.
@@ -2710,16 +2791,41 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }, 'end', { skipUndoPush: true })
     setDocumentRefreshKey((key) => key + 1)
 
-    restoreDocumentSnapshot(document.id, entry.htmlContent, entry.regions).catch((e) => {
-      console.error('[document-viewer] structural redo server sync failed:', e)
-      toast.error('Redo sync failed — refreshing')
-      void getDocument(document.id).then((fresh) => {
+    const requestId = ++structuralRestoreRequestRef.current
+    void restoreDocumentSnapshot(
+      document.id,
+      expectedCurrentHtml,
+      entry.htmlContent,
+      entry.regions,
+    )
+      .then(async (result) => {
+        if (result.ok || requestId !== structuralRestoreRequestRef.current) {
+          return
+        }
+        undoStackRef.current.pop()
+        redoStackRef.current.push(entry)
+        toast.error(`Redo couldn't be saved: ${result.error}`)
+        const fresh = await getDocument(document.id)
         if (fresh) setDocument(fresh)
       })
-    })
+      .catch(async (error) => {
+        if (requestId !== structuralRestoreRequestRef.current) return
+        console.error('[document-viewer] structural redo server sync failed:', error)
+        undoStackRef.current.pop()
+        redoStackRef.current.push(entry)
+        toast.error('Redo sync failed — refreshing')
+        const fresh = await getDocument(document.id)
+        if (fresh) setDocument(fresh)
+      })
 
     return true
-  }, [document, activeRegion, reloadDoc])
+  }, [
+    activeRegion,
+    document,
+    getRegionSnapshot,
+    reloadDoc,
+    resetCharacterUndoTracking,
+  ])
 
   const handleMenuOpen = useCallback(
     (regionKey: string) => {
@@ -3062,6 +3168,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               toast.error(`Couldn't save: ${result.error}`)
               const fresh = await getDocument(document.id)
               if (fresh) setDocument(fresh)
+            } else {
+              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
             }
           } catch (e) {
             console.error('[document-viewer] background turn-into threw:', e)
@@ -3184,6 +3292,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             if (!result.ok) {
               const fresh = await getDocument(document.id)
               if (fresh) setDocument(fresh)
+            } else {
+              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
             }
           } catch (e) {
             console.error('[document-viewer] toolbar block-type convert failed:', e)
@@ -3521,6 +3631,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // DOMParser is available in the browser; this code only ever runs
       // client-side (component is "use client").
       const currentHtml = document.html_content
+      const undoEntry = captureUndoEntry(currentHtml)
       let newHtml = currentHtml
       try {
         const parser = new window.DOMParser()
@@ -3556,7 +3667,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       reloadDoc(prevKey, {
         newHtml,
         removedRegionKeys: [regionKey],
-      })
+      }, 'end', { undoEntry })
 
       // Fire the server delete in the background. Don't await — the
       // user already sees the block gone. On failure, toast and refetch.
@@ -3571,6 +3682,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             void getDocument(document.id).then((fresh) => {
               if (fresh) setDocument(fresh)
             })
+          } else {
+            setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
           }
         })
         .catch((e) => {
@@ -3581,7 +3694,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           })
         })
     },
-    [document.id, document.html_content, reloadDoc],
+    [captureUndoEntry, document.id, document.html_content, reloadDoc],
   )
 
   const handleDeleteBlock = useCallback(() => {
@@ -3605,6 +3718,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Rewrite html_content client-side via DOMParser — same pattern
       // as optimisticDelete but for multiple regions at once.
       const currentHtml = document.html_content
+      const undoEntry = captureUndoEntry(currentHtml)
       let newHtml = currentHtml
       try {
         const parser = new window.DOMParser()
@@ -3637,25 +3751,54 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         content: t.newContent,
       }))
 
-      reloadDoc(focusRegionKey, {
-        newHtml,
-        newRegions,
-        removedRegionKeys: deleteRegionKeys,
-      })
+      const affectedRegionKeys = [
+        ...new Set([
+          ...deleteRegionKeys,
+          ...truncateRegions.map(({ regionKey }) => regionKey),
+        ]),
+      ]
+      regionSaveControllerRef.current?.discard(affectedRegionKeys)
+      reloadDoc(
+        focusRegionKey,
+        {
+          newHtml,
+          newRegions,
+          removedRegionKeys: deleteRegionKeys,
+        },
+        'end',
+        { undoEntry },
+      )
 
-      // Background server sync: delete removed regions, update truncated ones
-      for (const key of deleteRegionKeys) {
-        deleteRegion(document.id, key).catch((e) => {
-          console.error('[document-viewer] multi-block deleteRegion failed:', key, e)
+      // Persist the entire selection edit in one shell/rows transaction.
+      // Separate deleteRegion calls compete on the same shell CAS, leaving
+      // all but one block undeleted even though the optimistic UI hid them.
+      void (async () => {
+        await regionSaveControllerRef.current?.flush()
+        return commitMultiRegionDelete(
+          document.id,
+          deleteRegionKeys,
+          truncateRegions,
+        )
+      })()
+        .then((result) => {
+          if (!result.ok) {
+            toast.error(`Couldn't delete selection: ${result.error}`)
+            void getDocument(document.id).then((fresh) => {
+              if (fresh) setDocument(fresh)
+            })
+            return
+          }
+          setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
         })
-      }
-      for (const t of truncateRegions) {
-        updateRegion(document.id, t.regionKey, t.newContent).catch((e) => {
-          console.error('[document-viewer] multi-block updateRegion failed:', t.regionKey, e)
+        .catch((error) => {
+          console.error('[document-viewer] multi-block delete failed:', error)
+          toast.error('Selection delete failed — refreshing')
+          void getDocument(document.id).then((fresh) => {
+            if (fresh) setDocument(fresh)
+          })
         })
-      }
     },
-    [document.id, document.html_content, reloadDoc],
+    [captureUndoEntry, document.id, document.html_content, reloadDoc],
   )
 
   // Rewrite the shell client-side so a reorder lands instantly; the server
@@ -3956,6 +4099,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 toast.error(`Couldn't save: ${result.error}`)
                 const fresh = await getDocument(document.id)
                 if (fresh) setDocument(fresh)
+              } else {
+                setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
               }
             } catch (e) {
               console.error('[document-viewer] background convert threw:', e)
@@ -4128,6 +4273,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // Compute new html_content client-side using DOMParser. Same
       // pattern as the optimistic delete: parse, mutate, serialize.
       const currentHtml = document.html_content
+      const undoEntry = captureUndoEntry(currentHtml)
       let newHtml: string | null = null
       let tailContent = parts.tailHtml
       // Tab changes data-indent on the live element immediately and persists
@@ -4227,6 +4373,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           // Land the caret at the START of the tail block (before the tail
           // text) — Notion behavior for a mid-sentence Enter — not the end.
           'start',
+          { undoEntry },
         )
         perf.mark('enter', 'optimistic-applied')
 
@@ -4251,6 +4398,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               void getDocument(document.id).then((fresh) => {
                 if (fresh) setDocument(fresh)
               })
+            } else {
+              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
             }
             perf.mark('enter', 'server-confirmed')
           })
@@ -4292,7 +4441,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })
       perf.mark('enter', 'reload-dispatched')
     },
-    [document.id, document.html_content, document.regions, reloadDoc],
+    [captureUndoEntry, document.id, document.html_content, document.regions, reloadDoc],
   )
 
   // Backspace on an empty block deletes it AND moves cursor to the
@@ -4472,6 +4621,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               void getDocument(document.id).then((fresh) => {
                 if (fresh) setDocument(fresh)
               })
+            } else {
+              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
             }
           })
           .catch((e) => {
@@ -4579,6 +4730,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // computes successfully — no entry is pushed for a no-op abort)
       const newKey = `region-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8)}`
       const currentHtml = document.html_content
+      const undoEntry = captureUndoEntry(currentHtml)
       let newHtml: string | null = null
       try {
         const parsed = new window.DOMParser().parseFromString(currentHtml, 'text/html')
@@ -4604,7 +4756,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           { region_key: regionKey, content: trimmedContent },
           { region_key: newKey, content: '' },
         ],
-      })
+      }, 'end', { undoEntry })
 
       void (async () => {
         await regionSaveControllerRef.current?.flush()
@@ -4619,10 +4771,12 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           toast.error(`Couldn't exit code block: ${result.error}`)
           const fresh = await getDocument(document.id)
           if (fresh) setDocument(fresh)
+        } else {
+          setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
         }
       })()
     },
-    [document.id, document.html_content, reloadDoc],
+    [captureUndoEntry, document.id, document.html_content, reloadDoc],
   )
 
   const handleMarkdownTransform = useCallback(

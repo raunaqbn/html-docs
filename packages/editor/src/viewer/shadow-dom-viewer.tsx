@@ -29,6 +29,13 @@ import {
   storeRegionDraft,
   type RegionSaveStatus,
 } from '../runtime/region-save-queue'
+import { stripEditorHighlights } from '../runtime/highlight-sanitize'
+
+export interface RegionInputActivity {
+  regionKey: string
+  content: string
+  inputType: string
+}
 
 interface CommentHighlight {
   regionKey: string
@@ -128,11 +135,11 @@ interface ShadowDomViewerProps {
   onStructuralUndo?: () => boolean
   /** Structural redo (Cmd+Shift+Z). Same return convention. */
   onStructuralRedo?: () => boolean
-  /** Fires immediately (not debounced) on every character-level input
-   *  (typing, paste, delete, etc.) — but NOT on historyUndo/historyRedo.
-   *  Used by document-viewer to track whether character-level edits have
-   *  occurred since the last structural op so Cmd+Z routes correctly. */
-  onInputActivity?: () => void
+  /** Fires immediately (not debounced) on every character-level input,
+   *  including historyUndo/historyRedo. The host uses the live content to
+   *  hand Cmd+Z back to structural undo once native history reaches its
+   *  structural baseline. */
+  onInputActivity?: (activity: RegionInputActivity) => void
   /** Returns true when the PARENT will place the caret after this html
    *  change (e.g. a structural split/insert sets a pending focus target).
    *  When true, the viewer skips its own offset-based caret restore so the
@@ -164,6 +171,7 @@ interface ShadowDomViewerProps {
       flush: () => Promise<void>
       retry: () => void
       discard: (regionKeys: string[]) => void
+      getPending: () => Record<string, string>
     } | null,
   ) => void
   /** Reports crash-recovered local drafts after the first client render. */
@@ -372,6 +380,7 @@ export function ShadowDomViewer({
           }
         }
       },
+      getPending: () => ({ ...pendingEditsRef.current }),
     })
     const onOnline = () => queue.retryAll()
     const onVisibilityChange = () => {
@@ -408,9 +417,6 @@ export function ShadowDomViewer({
     const queue = saveQueueRef.current
     if (!queue) return
     for (const [regionKey, content] of Object.entries(regions)) {
-      if (!(regionKey in pendingEditsRef.current)) {
-        lastSavedContentRef.current[regionKey] = content
-      }
       queue.reconcilePersisted(regionKey, content)
     }
   }, [regions])
@@ -437,6 +443,7 @@ export function ShadowDomViewer({
 
   // Immediate save through the same serialized queue used for typing.
   const saveRegion = useCallback(async (regionKey: string, content: string) => {
+    content = stripEditorHighlights(content)
     pendingEditsRef.current[regionKey] = content
     if (typeof window !== 'undefined') {
       storeRegionDraft(window.localStorage, documentId, regionKey, {
@@ -459,6 +466,7 @@ export function ShadowDomViewer({
 
   // Schedule a debounced save
   const scheduleSave = useCallback((regionKey: string, content: string) => {
+    content = stripEditorHighlights(content)
     // Record synchronously, ahead of the debounce, so a shadow-DOM rebuild
     // triggered in the meantime (e.g. toggling readOnly) reads this instead
     // of the not-yet-updated `regions` prop.
@@ -1412,11 +1420,11 @@ export function ShadowDomViewer({
               onRegionFocusRef.current?.(regionKey)
             })
             cell.addEventListener('input', () => {
-              const content = element.innerHTML
+              const content = stripEditorHighlights(element.innerHTML)
               scheduleSave(regionKey, content)
             })
             cell.addEventListener('blur', () => {
-              const content = element.innerHTML
+              const content = stripEditorHighlights(element.innerHTML)
               if (lastSavedContentRef.current[regionKey] !== content) {
                 saveRegion(regionKey, content)
               }
@@ -1535,7 +1543,7 @@ export function ShadowDomViewer({
         // into real links before snapshotting the content. Blur is a
         // safe moment — the caret is leaving the region anyway.
         if (!readOnly) linkifyElement(element)
-        const content = element.innerHTML
+        const content = stripEditorHighlights(element.innerHTML)
         if (lastSavedContentRef.current[regionKey] !== content) {
           // saveRegion is async — record synchronously first so a
           // shadow-DOM rebuild that lands before the await resolves
@@ -1560,8 +1568,13 @@ export function ShadowDomViewer({
         isComposingRef.current = false
         recentlyEditedRef.current[regionKey] = Date.now()
         // Persist the finished composed text now that it's committed.
-        onInputActivityRef.current?.()
-        scheduleSave(regionKey, element.innerHTML)
+        const content = stripEditorHighlights(element.innerHTML)
+        onInputActivityRef.current?.({
+          regionKey,
+          content,
+          inputType: 'insertCompositionText',
+        })
+        scheduleSave(regionKey, content)
       })
 
       // Handle input - schedule debounced save
@@ -1574,20 +1587,17 @@ export function ShadowDomViewer({
           recentlyEditedRef.current[regionKey] = Date.now()
           return
         }
-        const content = element.innerHTML
+        const content = stripEditorHighlights(element.innerHTML)
         // Mark this region as recently edited so the remote-sync effect
         // doesn't clobber it with stale/echoed content. The timestamp
         // is checked against a 2s window (longer than the save debounce).
         recentlyEditedRef.current[regionKey] = Date.now()
-        // Signal document-viewer immediately (not debounced) that a
-        // character-level edit occurred so Cmd+Z routes to the browser's
-        // native undo instead of the structural undo stack. Skip
-        // historyUndo/historyRedo — those are the browser undoing a
-        // previous edit, not a new edit.
+        // Signal document-viewer immediately (not debounced) so Cmd+Z routes
+        // to native history while character edits remain. historyUndo and
+        // historyRedo are included so the host can detect when the region
+        // has returned to its structural baseline.
         const inputType = (evt as InputEvent).inputType
-        if (inputType !== 'historyUndo' && inputType !== 'historyRedo') {
-          onInputActivityRef.current?.()
-        }
+        onInputActivityRef.current?.({ regionKey, content, inputType })
         scheduleSave(regionKey, content)
       })
       
@@ -2017,7 +2027,10 @@ export function ShadowDomViewer({
 
             const key = startRegion.getAttribute('data-editable-region')
             if (key) {
-              truncateRegions.push({ regionKey: key, newContent: wrap.innerHTML })
+              truncateRegions.push({
+                regionKey: key,
+                newContent: stripEditorHighlights(wrap.innerHTML),
+              })
             }
           } else {
             // Start region: keep everything before selection
@@ -2042,7 +2055,9 @@ export function ShadowDomViewer({
             if (startKey) {
               truncateRegions.push({
                 regionKey: startKey,
-                newContent: beforeWrap.innerHTML + afterWrap.innerHTML,
+                newContent: stripEditorHighlights(
+                  beforeWrap.innerHTML + afterWrap.innerHTML,
+                ),
               })
             }
             // Delete the end region entirely (its surviving content merged into start)
@@ -2124,7 +2139,22 @@ export function ShadowDomViewer({
         if (ie.inputType === 'historyUndo' || ie.inputType === 'historyRedo') {
           shadowRoot.querySelectorAll('[data-editable-region]').forEach((el) => {
             const key = el.getAttribute('data-editable-region')
-            if (key) scheduleSave(key, (el as HTMLElement).innerHTML)
+            if (!key) return
+            const content = stripEditorHighlights(
+              (el as HTMLElement).innerHTML,
+            )
+            const previous =
+              pendingEditsRef.current[key] ??
+              lastSavedContentRef.current[key] ??
+              regions[key] ??
+              ''
+            if (content === previous) return
+            onInputActivityRef.current?.({
+              regionKey: key,
+              content,
+              inputType: ie.inputType,
+            })
+            scheduleSave(key, content)
           })
           return
         }
@@ -2136,8 +2166,13 @@ export function ShadowDomViewer({
           : regionElFor(sel?.anchorNode ?? null)
         const regionKey = region?.getAttribute('data-editable-region')
         if (region && regionKey) {
-          onInputActivityRef.current?.()
-          scheduleSave(regionKey, region.innerHTML)
+          const content = stripEditorHighlights(region.innerHTML)
+          onInputActivityRef.current?.({
+            regionKey,
+            content,
+            inputType: ie.inputType,
+          })
+          scheduleSave(regionKey, content)
         }
       })
     }
@@ -2639,6 +2674,15 @@ export function ShadowDomViewer({
       // Region content didn't change since last sync — DOM is already correct
       // and may contain <mark> highlights we must not strip.
       if (prev === content) return
+
+      // A queued or failed local edit is authoritative until persistence
+      // acknowledges it. A remote/stale row must never repaint over text the
+      // user can still see, even after focus moves or the 2s typing guard
+      // expires. Keep the old snapshot so this remote value is retried later.
+      if (Object.prototype.hasOwnProperty.call(pendingEditsRef.current, regionKey)) {
+        skipped.add(regionKey)
+        return
+      }
 
       // Local echo: this is content the local user just saved themselves;
       // the DOM already reflects it.

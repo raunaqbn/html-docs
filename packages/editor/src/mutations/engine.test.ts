@@ -728,6 +728,46 @@ test('delete: key missing from shell still deletes the row (shell drift)', () =>
   assert.deepEqual(r.deleteRegionKeys, ['region-gone9999'])
 })
 
+test('deleteMany: removes blocks, empty list wrappers, and updates truncated rows atomically', () => {
+  const r = expectOk(
+    applyStructuralOp(
+      '<body><ul><li data-editable-region="region-list">{{region-list}}</li></ul><p data-editable-region="region-tail">{{region-tail}}</p></body>',
+      {
+        kind: 'deleteMany',
+        regionKeys: ['region-list'],
+        truncateRegions: [
+          {
+            regionKey: 'region-tail',
+            newContent:
+              'kept <mark class="line-highlight" data-highlight-id="h1">text</mark>',
+          },
+        ],
+      },
+    ),
+  )
+
+  assert.doesNotMatch(r.newHtml, /region-list|<ul>/)
+  assert.deepEqual(r.deleteRegionKeys, ['region-list'])
+  assert.deepEqual(r.updateRegions, { 'region-tail': 'kept text' })
+})
+
+test('deleteMany: missing shell keys are still deleted from region storage', () => {
+  const r = expectOk(
+    applyStructuralOp(SHELL, {
+      kind: 'deleteMany',
+      regionKeys: ['region-missing-a', 'region-missing-b'],
+      truncateRegions: [],
+    }),
+  )
+
+  assert.equal(r.shellChanged, false)
+  assert.equal(r.newHtml, SHELL)
+  assert.deepEqual(r.deleteRegionKeys, [
+    'region-missing-a',
+    'region-missing-b',
+  ])
+})
+
 test('upgradeToDivWrapper: p → div keeps attrs/content; non-p no-ops', () => {
   const r = expectOk(applyStructuralOp(SHELL, { kind: 'upgradeToDivWrapper', regionKey: 'region-bbbb2222' }))
   assert.ok(r.newHtml.includes('<div data-editable-region="region-bbbb2222">{{region-bbbb2222}}</div>'))
@@ -737,8 +777,12 @@ test('upgradeToDivWrapper: p → div keeps attrs/content; non-p no-ops', () => {
 })
 
 test('stripCommentHighlights leaves nested non-comment marks alone', () => {
-  const html = 'a <mark class="other">keep</mark> b <mark class="x comment-highlight y">strip</mark>'
-  assert.equal(stripCommentHighlights(html), 'a <mark class="other">keep</mark> b strip')
+  const html =
+    'a <mark class="other">keep</mark> b <mark class="x comment-highlight y">strip</mark> c <mark class="line-highlight">standalone</mark>'
+  assert.equal(
+    stripCommentHighlights(html),
+    'a <mark class="other">keep</mark> b strip c standalone',
+  )
 })
 
 test('parser round-trip: reconstruct → reparse preserves region keys and content', async () => {

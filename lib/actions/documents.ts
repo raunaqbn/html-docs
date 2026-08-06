@@ -5439,6 +5439,41 @@ export async function deleteRegion(
   }
 }
 
+/**
+ * Apply a cross-region selection deletion as one compare-and-swap mutation.
+ * Deleting rows one at a time races each call against the same shell and can
+ * leave the client showing blocks that still exist in storage.
+ */
+export async function commitMultiRegionDelete(
+  documentId: string,
+  deleteRegionKeys: string[],
+  truncateRegions: Array<{ regionKey: string; newContent: string }>,
+): Promise<RegionMutationResult> {
+  try {
+    const loaded = await loadShellAsOwner(documentId)
+    if (!loaded.ok) return loaded
+    const { admin, html } = loaded
+
+    const result = applyStructuralOp(html, {
+      kind: 'deleteMany',
+      regionKeys: deleteRegionKeys,
+      truncateRegions,
+    })
+    if (!result.ok) return result
+
+    await persistMutationEffects(admin, documentId, html, result)
+    await bustDocumentCache(documentId)
+    return { ok: true, newHtml: result.newHtml }
+  } catch (error) {
+    console.error('[commitMultiRegionDelete]', error)
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message : 'Multi-block delete failed',
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Restore a full document snapshot (structural undo/redo support)
 // ---------------------------------------------------------------------------
@@ -5451,13 +5486,14 @@ export async function deleteRegion(
  */
 export async function restoreDocumentSnapshot(
   documentId: string,
+  expectedCurrentHtml: string,
   htmlContent: string,
   regions: Array<{ region_key: string; content: string }>,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const loaded = await loadShellAsOwner(documentId)
     if (!loaded.ok) return loaded
-    const { admin, html: expectedHtml } = loaded
+    const { admin } = loaded
 
     const snapshot = Object.fromEntries(
       regions.map((region) => [region.region_key, region.content]),
@@ -5466,7 +5502,7 @@ export async function restoreDocumentSnapshot(
       'restore_region_snapshot',
       {
         p_document_id: documentId,
-        p_expected_html: expectedHtml,
+        p_expected_html: expectedCurrentHtml,
         p_new_html: htmlContent,
         p_regions: snapshot,
       },
