@@ -125,6 +125,29 @@ export function useBlockKeymap({
       return null
     }
 
+    const regionAtBoundary = (container: Node, offset: number): HTMLElement | null => {
+      if (container.nodeType !== Node.ELEMENT_NODE) return null
+      const children = container.childNodes
+      const next = children[offset] ?? null
+      const previous = children[offset - 1] ?? null
+      const firstRegionIn = (node: Node | null): HTMLElement | null => {
+        if (!node) return null
+        const direct = findRegion(node)
+        if (direct) return direct
+        if (node.nodeType !== Node.ELEMENT_NODE) return null
+        return (node as Element).querySelector?.('[data-editable-region]') as HTMLElement | null
+      }
+      const lastRegionIn = (node: Node | null): HTMLElement | null => {
+        if (!node) return null
+        const direct = findRegion(node)
+        if (direct) return direct
+        if (node.nodeType !== Node.ELEMENT_NODE) return null
+        const matches = (node as Element).querySelectorAll?.('[data-editable-region]')
+        return (matches?.[matches.length - 1] as HTMLElement | undefined) ?? null
+      }
+      return firstRegionIn(next) ?? lastRegionIn(previous)
+    }
+
     const isTodo = (el: HTMLElement | null): boolean =>
       !!el && el.tagName === 'DIV' && el.classList.contains('todo')
 
@@ -135,8 +158,25 @@ export function useBlockKeymap({
       // Shift+Enter is the canonical "soft line break" — browser inserts <br>.
       if (e.shiftKey) return
 
+      // With the shared contenteditable host, Chrome can report a collapsed
+      // caret at the host/list boundary instead of inside the focused <li>.
+      // The key event still carries the real editable region in its composed
+      // path. Recover it and move a cloned range to the matching edge so Enter
+      // never falls through to Chrome's destructive native list rewrite.
+      const eventRegion = e
+        .composedPath()
+        .map((entry) => (entry instanceof Node ? findRegion(entry) : null))
+        .find((entry): entry is HTMLElement => entry !== null) ?? null
+      const resolvedRegion =
+        findRegion(range.startContainer) ??
+        eventRegion ??
+        regionAtBoundary(range.startContainer, range.startOffset)
+      const workingRange = resolvedRegion
+        ? normalizeRangeToRegion(range, resolvedRegion)
+        : range
+
       // Walk up to find the nearest split-eligible block + region.
-      let node: Node | null = range.startContainer
+      let node: Node | null = workingRange.startContainer
       let splitEl: HTMLElement | null = null
       let regionEl: HTMLElement | null = null
       while (node && node !== shadowRoot) {
@@ -154,7 +194,7 @@ export function useBlockKeymap({
       // a paragraph below (Notion behavior). <pre> isn't a SPLIT_TAG, so
       // without this it would just accumulate newlines forever.
       if (regionEl && regionEl.tagName === 'PRE') {
-        const after = htmlAfterCaret(regionEl, range).replace(/<[^>]+>/g, '')
+        const after = htmlAfterCaret(regionEl, workingRange).replace(/<[^>]+>/g, '')
         const full = regionEl.textContent ?? ''
         const caretAtEnd = after.length === 0
         if (caretAtEnd && /\n[ \t]*$/.test(full)) {
@@ -190,14 +230,12 @@ export function useBlockKeymap({
         }
       }
 
-      // Compute the split BEFORE preventing default. A failed or
-      // ambiguous caret extraction must fall back to the browser's
-      // native Enter (lossless) rather than commit a lossy custom split
-      // — this is the fix for "occasional text loss on Enter in
-      // headings with inline formatting" (the extraction is unreliable
-      // when the caret sits between/inside nested inline tags).
-      const headHtml = htmlBeforeCaret(regionEl, range)
-      const tailHtml = htmlAfterCaret(regionEl, range)
+      // Compute the split BEFORE preventing default. A failed or ambiguous
+      // extraction must never commit a lossy custom split. Most blocks can
+      // fall back to native Enter; list items are blocked instead because
+      // native Enter under the shared editing host can erase the item.
+      const headHtml = htmlBeforeCaret(regionEl, workingRange)
+      const tailHtml = htmlAfterCaret(regionEl, workingRange)
 
       const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
       const regionTextRaw = regionEl.textContent ?? ''
@@ -211,7 +249,11 @@ export function useBlockKeymap({
         headTextRaw.trim().length === 0 &&
         tailTextRaw.trim().length === 0
       ) {
-        return // no preventDefault → native Enter, no data loss
+        if (regionEl.tagName === 'LI') {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+        return
       }
 
       // Reconstruction check (collapsed caret only): head + tail must
@@ -221,10 +263,17 @@ export function useBlockKeymap({
       // text on Enter, so we skip the check there and keep prior behavior.)
       const norm = (s: string) => s.replace(/\s+/g, '')
       if (
-        range.collapsed &&
+        workingRange.collapsed &&
         norm(headTextRaw + tailTextRaw) !== norm(regionTextRaw)
       ) {
-        return // unreliable extraction → native Enter, no data loss
+        // Native Enter is not lossless for a list item under the shared
+        // editing host: Chrome may replace the whole item with an empty one.
+        // Preserve the content and make this keystroke a no-op instead.
+        if (regionEl.tagName === 'LI') {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+        return
       }
 
       e.preventDefault()
@@ -385,6 +434,48 @@ export function isNavigable(el: HTMLElement): boolean {
   if (tag === 'IFRAME') return false
   if (el.getAttribute('data-html-block') === 'true') return false
   return true
+}
+
+/**
+ * Chrome occasionally exposes a collapsed caret at an ancestor editing-host
+ * boundary even though the keyboard event came from a nested editable block.
+ * Convert that boundary back into an equivalent caret at the start/end of the
+ * resolved region. A range that is already inside the region is returned as-is.
+ */
+export function normalizeRangeToRegion(
+  range: Range,
+  regionEl: HTMLElement,
+): Range {
+  if (
+    regionEl.contains(range.startContainer) ||
+    range.startContainer === regionEl
+  ) {
+    return range
+  }
+
+  const container = range.startContainer
+  if (
+    container.nodeType !== 1 ||
+    !(container as Element).contains(regionEl)
+  ) {
+    return range
+  }
+
+  let branch: Node = regionEl
+  while (branch.parentNode && branch.parentNode !== container) {
+    branch = branch.parentNode
+  }
+  if (branch.parentNode !== container) return range
+
+  const branchIndex = Array.prototype.indexOf.call(container.childNodes, branch)
+  if (branchIndex < 0) return range
+
+  const normalized = regionEl.ownerDocument.createRange()
+  normalized.selectNodeContents(regionEl)
+  // Offset at/before the branch means the caret is on the region's leading
+  // edge; an offset after it means the trailing edge.
+  normalized.collapse(range.startOffset <= branchIndex)
+  return normalized
 }
 
 // True when the caret is at the very start of the region's content —
