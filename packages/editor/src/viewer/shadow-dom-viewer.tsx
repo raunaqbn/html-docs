@@ -66,6 +66,10 @@ interface ShadowDomViewerProps {
   saveRegion: (regionKey: string, content: string) => Promise<void>
   onRegionChange?: (regionKey: string, content: string) => void
   activeRegion?: string | null
+  /** Optional copy shown beside the persistent insertion marker when focus
+   *  leaves the editor. The marker itself remains visible without a label so
+   *  the active block never becomes ambiguous while using adjacent tools. */
+  persistentInsertionLabel?: string
   onRegionFocus?: (regionKey: string | null) => void
   regionsWithComments?: Set<string>
   commentHighlights?: CommentHighlight[]
@@ -189,6 +193,7 @@ export function ShadowDomViewer({
   saveRegion: persistRegion,
   onRegionChange,
   activeRegion,
+  persistentInsertionLabel,
   onRegionFocus,
   regionsWithComments = new Set(),
   commentHighlights = [],
@@ -3209,6 +3214,120 @@ export function ShadowDomViewer({
     }
   }, [activeRegion, html])
 
+  // Native browser carets only render in the focused editing surface. Keep a
+  // block-level insertion marker visible when focus moves to Docsmith, the
+  // toolbar, or another side panel so the next inserted block has an obvious
+  // anchor. This is an overlay rather than DOM inside the region, so it cannot
+  // leak into saved HTML or disturb the user's text selection.
+  useEffect(() => {
+    const shadowRoot = shadowRootRef.current
+    const host = containerRef.current
+    if (!shadowRoot || !host || readOnly || !activeRegion) return
+
+    const marker = document.createElement('div')
+    marker.setAttribute('data-html-docs-insertion-marker', '')
+    marker.setAttribute('contenteditable', 'false')
+    marker.setAttribute('aria-hidden', 'true')
+
+    const label = document.createElement('span')
+    label.textContent = persistentInsertionLabel || ''
+    marker.appendChild(label)
+    shadowRoot.appendChild(marker)
+
+    const important = (
+      element: HTMLElement,
+      property: string,
+      value: string,
+    ) => element.style.setProperty(property, value, 'important')
+
+    important(marker, 'position', 'fixed')
+    important(marker, 'display', 'none')
+    important(marker, 'height', '3px')
+    important(marker, 'min-width', '24px')
+    important(marker, 'border-radius', '9999px')
+    important(marker, 'background', 'hsl(217 91% 60%)')
+    important(marker, 'box-shadow', '0 1px 3px rgba(37, 99, 235, 0.28)')
+    important(marker, 'pointer-events', 'none')
+    important(marker, 'user-select', 'none')
+    important(marker, 'z-index', '2147483000')
+
+    important(label, 'position', 'absolute')
+    important(label, 'right', '0')
+    important(label, 'bottom', '7px')
+    important(label, 'display', persistentInsertionLabel ? 'block' : 'none')
+    important(label, 'max-width', 'min(240px, 80vw)')
+    important(label, 'padding', '4px 8px')
+    important(label, 'border-radius', '9999px')
+    important(label, 'background', 'hsl(217 91% 50%)')
+    important(label, 'color', 'white')
+    important(label, 'font', '600 11px/1.2 Inter, system-ui, sans-serif')
+    important(label, 'letter-spacing', '0')
+    important(label, 'white-space', 'nowrap')
+    important(label, 'box-shadow', '0 4px 12px rgba(37, 99, 235, 0.24)')
+    important(label, 'pointer-events', 'none')
+    important(label, 'user-select', 'none')
+
+    const editorHasFocus = () =>
+      Boolean(
+        (shadowRoot as unknown as { activeElement?: Element | null })
+          .activeElement || document.activeElement === host,
+      )
+
+    const positionMarker = () => {
+      const region = shadowRoot.querySelector<HTMLElement>(
+        `[data-editable-region="${CSS.escape(activeRegion)}"]`,
+      )
+      if (!region || !region.isConnected || editorHasFocus()) {
+        important(marker, 'display', 'none')
+        return
+      }
+
+      const hostRect = host.getBoundingClientRect()
+      const regionRect = region.getBoundingClientRect()
+      const scaleX = host.offsetWidth > 0 ? hostRect.width / host.offsetWidth : 1
+      const scaleY = host.offsetHeight > 0 ? hostRect.height / host.offsetHeight : 1
+      const safeScaleX = Number.isFinite(scaleX) && scaleX > 0 ? scaleX : 1
+      const safeScaleY = Number.isFinite(scaleY) && scaleY > 0 ? scaleY : 1
+
+      important(marker, 'left', `${(regionRect.left - hostRect.left) / safeScaleX}px`)
+      // Keep the rail just inside the block edge so the host's overflow
+      // clipping cannot hide it on the final block in a document.
+      important(marker, 'top', `${(regionRect.bottom - hostRect.top) / safeScaleY - 2}px`)
+      important(marker, 'width', `${Math.max(24, regionRect.width / safeScaleX)}px`)
+      important(marker, 'display', 'block')
+    }
+
+    let focusFrame: number | null = null
+    const schedulePosition = () => {
+      if (focusFrame !== null) cancelAnimationFrame(focusFrame)
+      focusFrame = requestAnimationFrame(() => {
+        focusFrame = null
+        positionMarker()
+      })
+    }
+
+    const resizeObserver = new ResizeObserver(schedulePosition)
+    const activeElement = shadowRoot.querySelector<HTMLElement>(
+      `[data-editable-region="${CSS.escape(activeRegion)}"]`,
+    )
+    if (activeElement) resizeObserver.observe(activeElement)
+    resizeObserver.observe(host)
+
+    shadowRoot.addEventListener('focusin', schedulePosition)
+    shadowRoot.addEventListener('focusout', schedulePosition)
+    window.addEventListener('resize', schedulePosition)
+    schedulePosition()
+
+    return () => {
+      if (focusFrame !== null) cancelAnimationFrame(focusFrame)
+      resizeObserver.disconnect()
+      shadowRoot.removeEventListener('focusin', schedulePosition)
+      shadowRoot.removeEventListener('focusout', schedulePosition)
+      window.removeEventListener('resize', schedulePosition)
+      marker.remove()
+    }
+  }, [activeRegion, html, persistentInsertionLabel, readOnly])
+
   // Update saving indicator. Same ref-based pattern as activeRegion.
   const prevSavingRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
@@ -3351,7 +3470,9 @@ export function ShadowDomViewer({
     }
 
     const update = () => {
-      const { text } = readSelection()
+      const { text, anchor, focus } = readSelection()
+      const activeKey = regionKeyForNode(anchor) || regionKeyForNode(focus)
+      if (activeKey) onRegionFocusRef.current?.(activeKey)
       // Only overwrite when there's actually a selection — preserve the last
       // non-empty value across the brief gap between mousedown and the
       // contextmenu event firing.
@@ -3360,7 +3481,13 @@ export function ShadowDomViewer({
     }
 
     const clearOnCollapse = () => {
-      const { text } = readSelection()
+      const { text, anchor, focus } = readSelection()
+      // The single editing host receives browser focus for ordinary blocks,
+      // so their individual `focus` listeners do not reliably fire. Resolve
+      // the caret's real region from the selection instead and retain it when
+      // selection later moves into adjacent UI.
+      const activeKey = regionKeyForNode(anchor) || regionKeyForNode(focus)
+      if (activeKey) onRegionFocusRef.current?.(activeKey)
       if (text) currentSelectionRef.current = text
       broadcastSelection()
     }
