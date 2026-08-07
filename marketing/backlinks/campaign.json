@@ -325,9 +325,14 @@
       "url": "https://www.processreel.com/blog/ai-documentation-tools-2026",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "outreach-sent",
+      "status": "follow-up-sent",
       "target": "https://www.html-docs.com/agents",
-      "notes": "ProcessReel Team bylines the comparison and the official privacy page publishes support@processreel.com. A personalized pitch was sent on 2026-07-31; no blocker. Follow up once on 2026-08-07 if there is no reply."
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+      "followed_up_at": "2026-08-07",
+      "follow_up_on": null,
+      "blocker": "none",
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless the ProcessReel team responds.",
+      "notes": "ProcessReel Team bylines the comparison and the official privacy page publishes support@processreel.com. The live article still compares five generation and capture tools by input, output, training video, and related features but does not cover post-generation collaboration. The one-time follow-up supplied a reproducible 13-point checklist and a compact fact-checkable row."
     },
     {
       "name": "Dupple AI documentation generators",
@@ -452,12 +457,16 @@
       "organization": "ProcessReel",
       "channel": "email",
       "subject": "A missing workflow in your 2026 AI documentation tools comparison",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-07-31",
-      "follow_up_on": "2026-08-07",
+      "followed_up_at": "2026-08-07",
+      "follow_up_on": null,
       "target": "https://www.html-docs.com/agents",
+      "follow_up_target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "article_url": "https://www.processreel.com/blog/ai-documentation-tools-2026",
-      "contact_source": "https://www.processreel.com/privacy"
+      "contact_source": "https://www.processreel.com/privacy",
+      "blocker": "none",
+      "next_action": "Await reply; no further follow-up unless the ProcessReel team responds."
     },
     {
       "recipient": "hello@dupple.com",
@@ -485,8 +494,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-06T16:09:26-07:00",
-    "summary": "Attempted one free moderated Agent Almanac submission for HTML Docs with the exact primary target https://www.html-docs.com/agents, repository https://github.com/raunaqbn/html-docs-skill, public contact Raunaq Naidu and raunaq.naidu@gmail.com, a 171-character factual description, and seven relevant tags. The form required no payment, login, CAPTCHA, password, OTP, or OAuth permission, but its request waited roughly 50 seconds and then returned HTTP 500 with no receipt; it was not retried to avoid a duplicate. Indexed exact-name, exact-domain, and repository searches found no existing entry, while the live semantic search remained stuck. No new approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. HTML Capsule's substantive F22 mention remains unlinked, and no additional verified external html-docs.com backlink appeared."
+    "at": "2026-08-07T15:06:03-07:00",
+    "summary": "Sent the single scheduled one-time ProcessReel follow-up in the existing Gmail thread to support@processreel.com with subject ‘Re: A missing workflow in your 2026 AI documentation tools comparison’. The live comparison still distinguishes five tools by input, output, training video, and other generation features but has no post-generation collaboration criterion. The follow-up supplied the reproducible 13-point HTML Artifact Collaboration Checklist, methodology, primary-source links, downloadable CSV, citation text, and a compact fact-checkable HTML Docs row, and explicitly said there would be no further follow-up if the category is not a fit. Gmail showed the sent reply in the thread. No new approval or reply emails arrived; ListAi.cc and four GitHub pull requests remain pending without maintainer requests. Current exact-domain, brand, and repository searches found no additional verified external html-docs.com backlink."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
