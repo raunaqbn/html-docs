@@ -2643,8 +2643,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       }
 
       if (optimisticHtml) {
+        const optimisticShell = optimisticHtml
         reloadDoc(newKey, {
-          newHtml: optimisticHtml,
+          newHtml: optimisticShell,
           newRegions: [{ region_key: newKey, content: '' }],
         })
         // Background persist. Pass our client-generated newKey so the
@@ -2660,7 +2661,39 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               toast.error(`Couldn't add block: ${result.error}`)
               const fresh = await getDocument(document.id)
               if (fresh) setDocument(fresh)
+              return
             }
+            // DOMParser and Cheerio do not always serialize imported HTML
+            // identically. Reconcile the optimistic shell to the exact
+            // committed result instead of waiting for a realtime echo; keep
+            // any text already typed into the new block authoritative via
+            // the viewer's pending-edit map. This also guarantees the shell
+            // and region map stay paired, so a raw {{region-...}} token can
+            // never flash in the document.
+            setDocument((current) => {
+              // A later structural edit owns the visible shell. Applying
+              // this older response over it would erase that newer block.
+              if (current.html_content !== optimisticShell) return current
+              return {
+                ...current,
+                html_content: result.newHtml,
+                regions: current.regions.some(
+                  (region) => region.region_key === newKey,
+                )
+                  ? current.regions
+                  : [
+                      ...current.regions,
+                      {
+                        id: `optimistic-${newKey}`,
+                        document_id: current.id,
+                        region_key: newKey,
+                        content: result.newRegionContent ?? '',
+                        created_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString(),
+                      },
+                    ],
+              }
+            })
           } catch (e) {
             console.error('[document-viewer] background add-below threw:', e)
             const fresh = await getDocument(document.id)
@@ -6521,6 +6554,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               onRegionChange={readOnly ? undefined : handleRegionChange}
               onRegionFocus={handleRegionFocus}
               activeRegion={showRegionOutlines ? activeRegion : null}
+              persistentInsertionLabel={
+                activePanel === 'chat' || voiceModeOpen
+                  ? 'Docsmith inserts after this block'
+                  : undefined
+              }
               readOnly={readOnly}
               regionsWithComments={regionsWithComments}
               commentHighlights={commentHighlights}

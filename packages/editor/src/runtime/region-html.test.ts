@@ -47,3 +47,25 @@ test('pending table edits win over synchronized region content', () => {
     />Draft</,
   )
 })
+
+test('never renders an orphan region placeholder as document text', () => {
+  const html =
+    '<h3 data-editable-region="region-heading1">{{region-heading1}}</h3>' +
+    '<p data-editable-region="region-missing1">{{region-missing1}}</p>'
+  const orphans: string[] = []
+
+  const restored = reconstructRegionHtml(
+    html,
+    { 'region-heading1': 'Heading' },
+    {},
+    (key) => orphans.push(key),
+  )
+
+  assert.equal(
+    restored,
+    '<h3 data-editable-region="region-heading1">Heading</h3>' +
+      '<p data-editable-region="region-missing1"></p>',
+  )
+  assert.deepEqual(orphans, ['region-missing1'])
+  assert.doesNotMatch(restored, /\{\{region-/)
+})

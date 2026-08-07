@@ -898,48 +898,31 @@ export async function insertChatBlocks(
     }
   }
 
-  const { data: updatedDocuments, error: shellErr } = await admin
-    .from('documents')
-    .update({ html_content: newHtml, updated_at: new Date().toISOString() })
-    .eq('id', documentId)
-    .eq('html_content', doc.html_content)
-    .select('id')
-  if (shellErr) {
-    console.error('[chat] insertChatBlocks shell update failed:', shellErr)
-    return { ok: false, error: 'Could not save document shell.' }
-  }
-  if (!updatedDocuments?.length) {
+  try {
+    // Keep the compare-and-swap value in the RPC request body. The old
+    // PostgREST `.eq('html_content', doc.html_content)` encoded the entire
+    // shell into the request URL; large documents crossed Cloudflare's URL
+    // limit and failed with 414. The RPC also commits the shell and region
+    // rows in one transaction, so the renderer can never observe a new
+    // {{region-...}} placeholder without its matching content row.
+    await persistBlockMutationEffects(admin, documentId, doc.html_content, {
+      ok: true,
+      newHtml,
+      shellChanged: newHtml !== doc.html_content,
+      updateRegions: {},
+      insertRegions: Object.fromEntries(
+        rows.map((row) => [row.region_key, row.content]),
+      ),
+      deleteRegionKeys: [],
+    })
+  } catch (error) {
+    console.error('[chat] insertChatBlocks atomic mutation failed:', error)
     return {
       ok: false,
-      error: 'The document structure changed while inserting. Please try again.',
-    }
-  }
-
-  if (rows.length) {
-    const { error: rowsErr } = await admin
-      .from('editable_regions')
-      .insert(rows)
-    if (rowsErr) {
-      console.error('[chat] insertChatBlocks rows insert failed:', rowsErr)
-      // The shell write succeeded but its new rows did not. Roll the shell
-      // back only if nobody changed it after us; the recovery version remains
-      // available even if that compare-and-swap rollback cannot run.
-      const { data: rolledBack, error: rollbackError } = await admin
-        .from('documents')
-        .update({
-          html_content: doc.html_content,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', documentId)
-        .eq('html_content', newHtml)
-        .select('id')
-      if (rollbackError || !rolledBack?.length) {
-        console.error(
-          '[chat] insertChatBlocks shell rollback failed:',
-          rollbackError,
-        )
-      }
-      return { ok: false, error: 'Could not save block content.' }
+      error:
+        error instanceof Error && /changed in another session/i.test(error.message)
+          ? 'The document structure changed while inserting. Please try again.'
+          : 'Could not save the inserted blocks.',
     }
   }
 
