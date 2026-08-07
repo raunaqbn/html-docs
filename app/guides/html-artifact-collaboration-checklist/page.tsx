@@ -181,8 +181,9 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-04',
+            dateModified: '2026-08-07',
             inLanguage: 'en-US',
+            citation,
           },
           {
             '@context': 'https://schema.org',
@@ -195,6 +196,29 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 position: 3,
                 name: 'HTML Artifact Collaboration Checklist 2026',
                 item: `${SITE_URL}${path}`,
+              },
+            ],
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Dataset',
+            name: 'HTML Artifact Collaboration Checklist 2026',
+            description,
+            url: `${SITE_URL}${path}`,
+            creator: { '@type': 'Person', name: 'Raunaq Naidu' },
+            publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
+            datePublished: '2026-08-04',
+            dateModified: '2026-08-07',
+            distribution: [
+              {
+                '@type': 'DataDownload',
+                encodingFormat: 'text/csv',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-checklist-2026.csv`,
+              },
+              {
+                '@type': 'DataDownload',
+                encodingFormat: 'application/x-bibtex',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-checklist-2026.bib`,
               },
             ],
           },
@@ -225,7 +249,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.0</span>
+              <span>Version 1.1 · updated August 7</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -328,6 +352,13 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             <h2 className="mt-3 font-serif text-3xl font-semibold">Reuse the framework with attribution.</h2>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-white/60">The checklist and CSV may be quoted, adapted, or used in evaluations. Link to this page so readers can inspect the current method and source notes.</p>
             <code className="mt-6 block overflow-x-auto rounded-xl border border-white/15 bg-black/30 p-5 text-sm leading-7 text-[#d8ff45]">{citation}</code>
+            <a
+              href="/research/html-artifact-collaboration-checklist-2026.bib"
+              download
+              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10"
+            >
+              <Download className="size-4" aria-hidden="true" /> Download BibTeX
+            </a>
           </div>
         </section>
 
