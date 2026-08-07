@@ -25,6 +25,14 @@ apps/desktop/dist/
 .claude/canvas/state/
 .claude/settings.local.json
 .claude/canvas/fleet.json
+
+# Local HTML Docs CLI/session state
+.htmldocs/
+
+# Local release-harness checkouts and build artifacts
+.release-harness-build/
+.release-harness-build-v2/
+
 .env*
 .merged_document-api-ops.ts
 .merged_documents.ts
