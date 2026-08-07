@@ -780,6 +780,34 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     if (isShared) return false
     return document.is_blank ?? false
   })
+  const [isFinishingEditing, setIsFinishingEditing] = useState(false)
+
+  const handleDoneEditing = useCallback(async () => {
+    if (isFinishingEditing) return
+    setIsFinishingEditing(true)
+    try {
+      // Clicking Done first blurs the active contenteditable region. Its blur
+      // handler snapshots the latest DOM into the save queue synchronously,
+      // so flushing here is a reliable save barrier before read-only mode
+      // rebuilds the Shadow DOM.
+      await regionSaveControllerRef.current?.flush()
+      const pending = regionSaveControllerRef.current?.getPending() ?? {}
+      if (Object.keys(pending).length > 0) {
+        regionSaveControllerRef.current?.retry()
+        toast.error(
+          'Your changes are still saving. Please wait for Saved, then try Done again.',
+        )
+        return
+      }
+      await touchDocumentTimestamp(document.id)
+      setIsEditing(false)
+    } catch (error) {
+      console.error('[document-viewer] done save barrier failed:', error)
+      toast.error('Could not finish saving. Your draft is still preserved locally.')
+    } finally {
+      setIsFinishingEditing(false)
+    }
+  }, [document.id, isFinishingEditing])
 
   // Derived read-only flag — true when the user shouldn't be able to
   // edit content (shared viewer, reviewing, or view-mode).
@@ -2615,96 +2643,18 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const handleAddBlockBelow = useCallback(
     async (regionKey: string) => {
-      // Optimistic insert: client generates the new region key, splices
-      // an empty <p> into the shell after the anchor via DOMParser, and
-      // patches local state so the new block + caret appear instantly.
-      // Server insertEmptyRegion fires in the background to persist.
-      // The server picks its own key — local + server keys diverge,
-      // but on next refetch the server's key replaces ours. The brief
-      // mismatch is invisible because both sides hold equivalent
-      // "empty paragraph" content; the keys are just identifiers.
+      // Do not expose an editable optimistic block before its database row
+      // exists. Typing and then clicking Done could race the background
+      // structural insert: the local-only block looked real, but a failed or
+      // delayed insert made it disappear on the next rebuild. The atomic
+      // server mutation is the visibility boundary for a new block.
       const newKey = `region-${(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8)}`
-      let optimisticHtml: string | null = null
-      try {
-        const parser = new window.DOMParser()
-        const parsed = parser.parseFromString(document.html_content, 'text/html')
-        const anchor = parsed.querySelector(
-          `[data-editable-region="${CSS.escape(regionKey)}"]`,
-        ) as HTMLElement | null
-        if (anchor) {
-          const newP = parsed.createElement('p')
-          newP.setAttribute('data-editable-region', newKey)
-          newP.innerHTML = `{{${newKey}}}`
-          anchor.after(newP)
-          optimisticHtml = parsed.documentElement.outerHTML
-        }
-      } catch (e) {
-        console.warn('[document-viewer] optimistic add-below shell rewrite failed:', e)
-      }
-
-      if (optimisticHtml) {
-        const optimisticShell = optimisticHtml
-        reloadDoc(newKey, {
-          newHtml: optimisticShell,
-          newRegions: [{ region_key: newKey, content: '' }],
-        })
-        // Background persist. Pass our client-generated newKey so the
-        // server inserts the row with the same key — keeps client and
-        // server identities in sync. Without this, the user's typing
-        // into the optimistic block would write to a key that doesn't
-        // exist server-side and silently fail to persist.
-        void (async () => {
-          try {
-            const result = await insertEmptyRegion(document.id, regionKey, 'p', newKey)
-            if (!result.ok) {
-              console.error('[document-viewer] background add-below failed:', result.error)
-              toast.error(`Couldn't add block: ${result.error}`)
-              const fresh = await getDocument(document.id)
-              if (fresh) setDocument(fresh)
-              return
-            }
-            // DOMParser and Cheerio do not always serialize imported HTML
-            // identically. Reconcile the optimistic shell to the exact
-            // committed result instead of waiting for a realtime echo; keep
-            // any text already typed into the new block authoritative via
-            // the viewer's pending-edit map. This also guarantees the shell
-            // and region map stay paired, so a raw {{region-...}} token can
-            // never flash in the document.
-            setDocument((current) => {
-              // A later structural edit owns the visible shell. Applying
-              // this older response over it would erase that newer block.
-              if (current.html_content !== optimisticShell) return current
-              return {
-                ...current,
-                html_content: result.newHtml,
-                regions: current.regions.some(
-                  (region) => region.region_key === newKey,
-                )
-                  ? current.regions
-                  : [
-                      ...current.regions,
-                      {
-                        id: `optimistic-${newKey}`,
-                        document_id: current.id,
-                        region_key: newKey,
-                        content: result.newRegionContent ?? '',
-                        created_at: new Date().toISOString(),
-                        updated_at: new Date().toISOString(),
-                      },
-                    ],
-              }
-            })
-          } catch (e) {
-            console.error('[document-viewer] background add-below threw:', e)
-            const fresh = await getDocument(document.id)
-            if (fresh) setDocument(fresh)
-          }
-        })()
-        return
-      }
-
-      // Fallback: synchronous server insert when client rewrite fails.
-      const result = await insertEmptyRegion(document.id, regionKey, 'p')
+      const result = await insertEmptyRegion(
+        document.id,
+        regionKey,
+        'p',
+        newKey,
+      )
       if (!result.ok) {
         toast.error(`Couldn't add block: ${result.error}`)
         return
@@ -2716,7 +2666,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           : [],
       })
     },
-    [document.id, document.html_content, reloadDoc],
+    [document.id, reloadDoc],
   )
 
   // ── Structural undo/redo handlers ─────────────────────────────────
@@ -5788,12 +5738,17 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             {!isShared && isEditing && !document.is_blank && (
               <Button
                 variant="outline"
-                onClick={() => setIsEditing(false)}
+                onClick={() => void handleDoneEditing()}
+                disabled={isFinishingEditing}
                 size="sm"
                 className="gap-2"
               >
-                <Eye className="size-4" />
-                Done
+                {isFinishingEditing ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+                {isFinishingEditing ? 'Saving…' : 'Done'}
               </Button>
             )}
 

@@ -81,6 +81,24 @@ test('flush drains content queued while an older request is in flight', async ()
   assert.equal(queue.getStatus().state, 'saved')
 })
 
+test('flush keeps a failed save pending for an explicit Done barrier', async () => {
+  const queue = new RegionSaveQueue({
+    initialContent: { 'region-one': '' },
+    retryBaseMs: 60_000,
+    retryMaxMs: 60_000,
+    save: async () => {
+      throw new Error('row is not available')
+    },
+  })
+
+  queue.enqueue('region-one', 'typed before Done')
+  await queue.flushAll()
+
+  assert.equal(queue.getStatus().state, 'error')
+  assert.equal(queue.getStatus().pendingCount, 1)
+  queue.dispose()
+})
+
 test('discard cancels a failed value before an atomic structural write', async () => {
   let attempts = 0
   const queue = new RegionSaveQueue({
