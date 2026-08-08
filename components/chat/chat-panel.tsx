@@ -986,6 +986,7 @@ export function ChatPanel({
         <div className="mb-2 relative">
           <button
             onClick={() => setModelDropdownOpen(!modelDropdownOpen)}
+            title={selectedModelInfo.description}
             className="flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors w-full justify-between"
           >
             <span className="flex items-center gap-1.5">
@@ -1014,19 +1015,26 @@ export function ChatPanel({
                       setModelDropdownOpen(false)
                     }}
                     className={cn(
-                      'flex w-full items-center justify-between px-3 py-2 text-xs transition-colors hover:bg-muted/60',
+                      'flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/60',
                       m.id === selectedModel && 'bg-accent/10',
                     )}
                   >
-                    <span className="flex items-center gap-2">
-                      <span className="font-medium">{m.label}</span>
-                      {m.tag && (
-                        <span className="rounded-full bg-muted px-1.5 py-0 text-[9px] text-muted-foreground">
-                          {m.tag}
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2">
+                        <span className="font-medium">{m.label}</span>
+                        {m.tag && (
+                          <span className="rounded-full bg-muted px-1.5 py-0 text-[9px] text-muted-foreground">
+                            {m.tag}
+                          </span>
+                        )}
+                      </span>
+                      {m.description && (
+                        <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">
+                          {m.description}
                         </span>
                       )}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">{m.provider}</span>
+                    <span className="shrink-0 text-[10px] text-muted-foreground">{m.provider}</span>
                   </button>
                 ))}
               </div>
