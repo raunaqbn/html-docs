@@ -146,6 +146,18 @@
       "follow_up_on": "2026-08-15",
       "blocker": "The free moderated submission form returned HTTP 500 on 2026-08-06. On 2026-08-08, https://almanac.metavert.io/api/v1/search and https://almanac.metavert.io/api/v1/entries both timed out without a response, so no retry was sent while the backend was unhealthy.",
       "next_action": "On 2026-08-15, check the public directory and raunaq.naidu@gmail.com again; retry once only if no entry or receipt exists and the public APIs respond normally."
+    },
+    {
+      "destination": "DeepYard",
+      "url": "https://deepyard.dev/submit",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "submitted",
+      "type": "mcp-directory-submission",
+      "submitted_at": "2026-08-08",
+      "follow_up_on": "2026-08-15",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "blocker": "none",
+      "next_action": "Check the approval email and https://deepyard.dev/mcp-servers on 2026-08-15; after approval, replace this submission URL with the exact public HTML Docs listing URL."
     }
   ],
   "prospects": [
@@ -208,11 +220,17 @@
     },
     {
       "name": "DeepYard",
-      "url": "https://deepyard.dev/",
-      "channel": "agent-directory",
+      "url": "https://deepyard.dev/submit",
+      "channel": "mcp-directory",
       "priority": 1,
-      "status": "research",
-      "target": "https://www.html-docs.com/agents"
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "submitted_at": "2026-08-08",
+      "follow_up_on": "2026-08-15",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "blocker": "none",
+      "next_action": "Check the approval email and public MCP Servers category on 2026-08-15; if approved, replace the submission URL with the exact public profile.",
+      "notes": "DeepYard is a free, OSS-first, manually reviewed AI agent ecosystem directory. Exact-name, domain, and repository searches found no duplicate before submission. The accepted form payload was: name HTML Docs MCP Server; URL https://github.com/raunaqbn/html-docs-skill; category MCP Servers; email raunaq.naidu@gmail.com; description Open-source MCP server and agent skill for publishing HTML as collaborative pages, reading and updating document regions, managing inline comments, and producing narrated videos or courses. Includes a CLI, examples, and MIT-licensed source. The site displayed an explicit successful-submission receipt."
     },
     {
       "name": "Quiver",
@@ -231,14 +249,14 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-08-07",
-      "version": "1.1",
+      "updated_at": "2026-08-08",
+      "version": "1.2",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the checklist, CSV, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, and citation text. Version 1.1 adds a downloadable BibTeX record, Dataset structured data with CSV and BibTeX distributions, an explicit modification date, and a visible version marker so editors and researchers can cite it more reliably."
+      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.2 makes the canonical citation link easier for editors and researchers to reuse."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -509,8 +527,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-08T09:01:08-07:00",
-    "summary": "Improved the HTML Artifact Collaboration Checklist to version 1.2 with ready-to-copy Markdown and HTML attribution snippets that point to its canonical URL, making editorial citation easier without sending another pitch. Gmail review uncovered that the original Dupple outreach permanently bounced with 550 5.1.1 Address not found; the published privacy contact remains the same dead address, so the prospect is closed without guessing a replacement. No new approval or reply emails arrived, and ListAi.cc still has no confirmation receipt. Agent Almanac has no confirmation receipt and was not retried because its public search and entries APIs timed out on 2026-08-08 after the prior HTTP 500 submission failure; its next health check is 2026-08-15. Four GitHub pull requests remain open and mergeable without maintainer requests. Exact-domain, brand, and repository searches found no additional verified external html-docs.com backlink; HTML Capsule's substantive F22 mention remains unlinked."
+    "at": "2026-08-08T16:01:06-07:00",
+    "summary": "Submitted HTML Docs MCP Server to the free, OSS-first, manually reviewed DeepYard directory at https://deepyard.dev/submit after exact-name, domain, repository, site search, and ledger checks found no duplicate. DeepYard accepted the MCP Servers-category form and displayed an explicit success receipt; the submission used https://github.com/raunaqbn/html-docs-skill and raunaq.naidu@gmail.com, with follow-up scheduled for 2026-08-15. No new approval or reply emails arrived, ListAi.cc remains pending without a receipt, and all four GitHub pull requests remain open and mergeable without maintainer requests. Current exact-domain, brand, and repository searches found no additional verified external html-docs.com backlink; HTML Capsule's substantive F22 mention remains unlinked. Agent Almanac remains deferred until its 2026-08-15 backend health check."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
