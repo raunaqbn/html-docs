@@ -166,6 +166,10 @@ const sourceLinks = [
 
 const citation =
   'Naidu, Raunaq. “HTML Artifact Collaboration Checklist 2026.” HTML Docs, 4 Aug. 2026, https://www.html-docs.com/guides/html-artifact-collaboration-checklist.'
+const markdownCitation =
+  '[HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) — Raunaq Naidu, HTML Docs.'
+const htmlCitation =
+  '<cite><a href="https://www.html-docs.com/guides/html-artifact-collaboration-checklist">HTML Artifact Collaboration Checklist 2026</a></cite> — Raunaq Naidu, HTML Docs.'
 
 export default function HtmlArtifactCollaborationChecklistPage() {
   return (
@@ -181,7 +185,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-07',
+            dateModified: '2026-08-08',
             inLanguage: 'en-US',
             citation,
           },
@@ -208,7 +212,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-07',
+            dateModified: '2026-08-08',
             distribution: [
               {
                 '@type': 'DataDownload',
@@ -249,7 +253,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.1 · updated August 7</span>
+              <span>Version 1.2 · updated August 8</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -352,6 +356,16 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             <h2 className="mt-3 font-serif text-3xl font-semibold">Reuse the framework with attribution.</h2>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-white/60">The checklist and CSV may be quoted, adapted, or used in evaluations. Link to this page so readers can inspect the current method and source notes.</p>
             <code className="mt-6 block overflow-x-auto rounded-xl border border-white/15 bg-black/30 p-5 text-sm leading-7 text-[#d8ff45]">{citation}</code>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              <article className="rounded-xl border border-white/15 bg-black/20 p-5">
+                <h3 className="text-sm font-semibold text-white">Markdown attribution</h3>
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words text-xs leading-6 text-white/65"><code>{markdownCitation}</code></pre>
+              </article>
+              <article className="rounded-xl border border-white/15 bg-black/20 p-5">
+                <h3 className="text-sm font-semibold text-white">HTML attribution</h3>
+                <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words text-xs leading-6 text-white/65"><code>{htmlCitation}</code></pre>
+              </article>
+            </div>
             <a
               href="/research/html-artifact-collaboration-checklist-2026.bib"
               download

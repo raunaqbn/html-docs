@@ -137,7 +137,7 @@ function statusStyle(status: string) {
         'bg-[var(--callout-blue-bg)] text-[var(--callout-blue)] border-[color:var(--callout-blue)]/20',
     }
   }
-  if (status.includes('blocked')) {
+  if (status.includes('blocked') || status.includes('failed') || status === 'bounced') {
     return {
       icon: CircleAlert,
       className:

@@ -142,9 +142,10 @@
       "status": "submission-failed",
       "type": "agent-directory-submission",
       "attempted_at": "2026-08-06",
-      "follow_up_on": "2026-08-08",
-      "blocker": "The free moderated submission form returned HTTP 500 after waiting for its response. No success receipt or public entry was created, and the form was not retried to avoid a duplicate.",
-      "next_action": "Before retrying, check the public directory and raunaq.naidu@gmail.com for evidence that the request was accepted; retry once only if no entry or receipt exists and the form is healthy."
+      "checked_at": "2026-08-08",
+      "follow_up_on": "2026-08-15",
+      "blocker": "The free moderated submission form returned HTTP 500 on 2026-08-06. On 2026-08-08, https://almanac.metavert.io/api/v1/search and https://almanac.metavert.io/api/v1/entries both timed out without a response, so no retry was sent while the backend was unhealthy.",
+      "next_action": "On 2026-08-15, check the public directory and raunaq.naidu@gmail.com again; retry once only if no entry or receipt exists and the public APIs respond normally."
     }
   ],
   "prospects": [
@@ -199,10 +200,11 @@
       "status": "submission-failed",
       "target": "https://www.html-docs.com/agents",
       "attempted_at": "2026-08-06",
-      "follow_up_on": "2026-08-08",
-      "blocker": "The public submission request ended with HTTP 500 and no success receipt after the form accepted all fields.",
-      "next_action": "Check for a public entry or confirmation email before one controlled retry; do not resubmit if either exists.",
-      "notes": "Qualified as a free, moderated, community-driven agent directory. Indexed exact-name, exact-domain, and repository searches found no existing HTML Docs entry; the live semantic search remained stuck on Searching. The attempted entry used HTML Docs, https://www.html-docs.com/agents, https://github.com/raunaqbn/html-docs-skill, Raunaq Naidu, raunaq.naidu@gmail.com, and seven relevant tags."
+      "checked_at": "2026-08-08",
+      "follow_up_on": "2026-08-15",
+      "blocker": "The public submission request returned HTTP 500 on 2026-08-06. On 2026-08-08, the public search and entries APIs each timed out without returning headers or a response body, so the form was not retried while its backend was unhealthy.",
+      "next_action": "Recheck the public directory and confirmation email on 2026-08-15; retry once only if no entry or receipt exists and both public API reads respond normally.",
+      "notes": "Qualified as a free, moderated, community-driven agent directory. Indexed exact-name, exact-domain, and repository searches found no existing HTML Docs entry; the live semantic search remained stuck on Searching. The attempted entry used HTML Docs, https://www.html-docs.com/agents, https://github.com/raunaqbn/html-docs-skill, Raunaq Naidu, raunaq.naidu@gmail.com, and seven relevant tags. No Agent Almanac or ListAi confirmation email was present on 2026-08-08."
     },
     {
       "name": "DeepYard",
@@ -343,9 +345,14 @@
       "url": "https://dupple.com/learn/best-ai-documentation-generators",
       "channel": "editorial-outreach",
       "priority": 2,
-      "status": "outreach-sent",
+      "status": "bounced",
       "target": "https://www.html-docs.com/agents",
-      "notes": "Louis Corneloup authors the comparison and Dupple's official privacy page publishes hello@dupple.com. A personalized pitch was sent on 2026-08-01; no blocker. Follow up once on 2026-08-08 if there is no reply."
+      "bounced_at": "2026-08-01",
+      "checked_at": "2026-08-08",
+      "follow_up_on": null,
+      "blocker": "Gmail received a permanent 550 5.1.1 Address not found response for hello@dupple.com. Dupple's privacy page still publishes that address on 2026-08-08, while the article and public site expose no verified editorial email.",
+      "next_action": "Do not follow up or guess another address. Reopen only if Dupple publishes a working editorial contact or the author responds through an existing channel.",
+      "notes": "Louis Corneloup authors the comparison. The personalized pitch sent to Dupple's published privacy contact on 2026-08-01 was not delivered."
     },
     {
       "name": "Docsio AI documentation tools",
@@ -477,12 +484,16 @@
       "organization": "Dupple",
       "channel": "email",
       "subject": "A missing category in your AI documentation generators guide",
-      "status": "sent",
+      "status": "bounced",
       "sent_at": "2026-08-01",
-      "follow_up_on": "2026-08-08",
+      "bounced_at": "2026-08-01",
+      "checked_at": "2026-08-08",
+      "follow_up_on": null,
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://dupple.com/learn/best-ai-documentation-generators",
-      "contact_source": "https://dupple.com/privacy"
+      "contact_source": "https://dupple.com/privacy",
+      "blocker": "Gmail received a permanent 550 5.1.1 Address not found response for hello@dupple.com. The Dupple privacy page still publishes that address on 2026-08-08, while the article and public site expose no verified editorial email.",
+      "next_action": "Do not follow up or guess another address. Reopen only if Dupple publishes a working editorial contact or the author responds through an existing channel."
     },
     {
       "recipient": "luke@lukeschuss.com",
@@ -498,8 +509,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-07T16:01:35-07:00",
-    "summary": "Improved the existing HTML Artifact Collaboration Checklist linkable asset to version 1.1 rather than sending outreach before its due date. The page now exposes Dataset structured data for its CSV and new BibTeX distributions, carries a 2026-08-07 modification date and visible version marker, and offers a direct BibTeX download at https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib alongside the existing CSV and citation text. No new approval or reply emails arrived; Agent Almanac and ListAi.cc had no confirmation receipts, and four GitHub pull requests remain open without maintainer requests. Current exact-domain, brand, and repository searches found no additional verified external html-docs.com backlink; HTML Capsule's substantive F22 mention remains unlinked. Dupple and Agent Almanac are next due on 2026-08-08."
+    "at": "2026-08-08T09:01:08-07:00",
+    "summary": "Improved the HTML Artifact Collaboration Checklist to version 1.2 with ready-to-copy Markdown and HTML attribution snippets that point to its canonical URL, making editorial citation easier without sending another pitch. Gmail review uncovered that the original Dupple outreach permanently bounced with 550 5.1.1 Address not found; the published privacy contact remains the same dead address, so the prospect is closed without guessing a replacement. No new approval or reply emails arrived, and ListAi.cc still has no confirmation receipt. Agent Almanac has no confirmation receipt and was not retried because its public search and entries APIs timed out on 2026-08-08 after the prior HTTP 500 submission failure; its next health check is 2026-08-15. Four GitHub pull requests remain open and mergeable without maintainer requests. Exact-domain, brand, and repository searches found no additional verified external html-docs.com backlink; HTML Capsule's substantive F22 mention remains unlinked."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
