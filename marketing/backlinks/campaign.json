@@ -158,6 +158,18 @@
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
       "next_action": "Check the approval email and https://deepyard.dev/mcp-servers on 2026-08-15; after approval, replace this submission URL with the exact public HTML Docs listing URL."
+    },
+    {
+      "destination": "ToolWise",
+      "url": "https://toolwise.ai/submit-tool",
+      "target": "https://www.html-docs.com/",
+      "status": "submitted",
+      "type": "ai-tool-directory-submission",
+      "submitted_at": "2026-08-09",
+      "follow_up_on": "2026-08-11",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "blocker": "none",
+      "next_action": "Check raunaq.naidu@gmail.com and the ToolWise directory on 2026-08-11; after approval, replace this submission URL with the exact public HTML Docs profile."
     }
   ],
   "prospects": [
@@ -198,11 +210,16 @@
     },
     {
       "name": "PulseMCP",
-      "url": "https://www.pulsemcp.com/",
+      "url": "https://www.pulsemcp.com/submit",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "research",
-      "target": "https://github.com/raunaqbn/html-docs-skill"
+      "status": "blocked-authorization",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "checked_at": "2026-08-09",
+      "follow_up_on": null,
+      "blocker": "PulseMCP no longer accepts direct server submissions. It imports the Official MCP Registry, whose publishing flow requires an npm package metadata change and release plus GitHub device authorization for mcp-publisher; the campaign will not grant new OAuth permissions or publish a package release without separate product authorization.",
+      "next_action": "Reopen only after HTML Docs is intentionally published to the Official MCP Registry through the product release workflow, then verify PulseMCP's imported public profile.",
+      "notes": "Exact-name, repository, and domain searches found no existing PulseMCP listing on 2026-08-09. The live server-submission path directed publishers to the Official MCP Registry and stated that PulseMCP ingests registry entries daily and processes them weekly."
     },
     {
       "name": "Agent Almanac",
@@ -291,24 +308,38 @@
       "url": "https://www.thenextai.com/submit-ai-tool/",
       "channel": "ai-tool-directory",
       "priority": 2,
-      "status": "research",
-      "target": "https://www.html-docs.com/"
+      "status": "blocked-captcha",
+      "target": "https://www.html-docs.com/",
+      "checked_at": "2026-08-09",
+      "follow_up_on": null,
+      "blocker": "The free submission form requires a human-verification arithmetic challenge. Campaign policy prohibits solving CAPTCHAs, so no form data was submitted.",
+      "next_action": "Do not retry unless The Next AI offers a free moderated submission path without CAPTCHA or account requirements."
     },
     {
       "name": "AIToolSync",
       "url": "https://aitoolsync.com/submit-a-tool",
       "channel": "ai-tool-directory",
       "priority": 2,
-      "status": "research",
-      "target": "https://www.html-docs.com/"
+      "status": "blocked-payment",
+      "target": "https://www.html-docs.com/",
+      "checked_at": "2026-08-09",
+      "follow_up_on": null,
+      "blocker": "AIToolSync states that it has no free listing and requires a paid plan starting at $29. Campaign policy prohibits spending money or buying backlinks.",
+      "next_action": "Do not submit unless AIToolSync adds a genuinely free moderated listing path."
     },
     {
       "name": "ToolWise",
       "url": "https://toolwise.ai/submit-tool",
       "channel": "ai-tool-directory",
       "priority": 2,
-      "status": "research",
-      "target": "https://www.html-docs.com/"
+      "status": "submitted",
+      "target": "https://www.html-docs.com/",
+      "submitted_at": "2026-08-09",
+      "follow_up_on": "2026-08-11",
+      "contact_email": "raunaq.naidu@gmail.com",
+      "blocker": "none",
+      "next_action": "Check the approval email and public ToolWise directory on 2026-08-11; if approved, replace the submission URL with the exact public profile.",
+      "notes": "ToolWise offers free submissions with manual review and an AI-researched public profile within 48 hours. Ledger, exact-brand, domain, repository, external site-search, and ToolWise search checks found no duplicate before submission. The accepted payload used name HTML Docs; website https://www.html-docs.com; category Writing & Content; pricing Freemium with a $10 monthly starting price; tagline AI-native workspace for publishing, collaborating on, and explaining HTML documents; a factual two-sentence product description; five feature lines; five best-for audiences; and raunaq.naidu@gmail.com. The site displayed the explicit receipt: Tool submitted!"
     },
     {
       "name": "AllThingsAI.work",
@@ -527,8 +558,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-08T16:01:06-07:00",
-    "summary": "Submitted HTML Docs MCP Server to the free, OSS-first, manually reviewed DeepYard directory at https://deepyard.dev/submit after exact-name, domain, repository, site search, and ledger checks found no duplicate. DeepYard accepted the MCP Servers-category form and displayed an explicit success receipt; the submission used https://github.com/raunaqbn/html-docs-skill and raunaq.naidu@gmail.com, with follow-up scheduled for 2026-08-15. No new approval or reply emails arrived, ListAi.cc remains pending without a receipt, and all four GitHub pull requests remain open and mergeable without maintainer requests. Current exact-domain, brand, and repository searches found no additional verified external html-docs.com backlink; HTML Capsule's substantive F22 mention remains unlinked. Agent Almanac remains deferred until its 2026-08-15 backend health check."
+    "at": "2026-08-09T09:01:37-07:00",
+    "summary": "Submitted HTML Docs to ToolWise's free, manually reviewed AI-tool directory at https://toolwise.ai/submit-tool after ledger, exact-brand, domain, repository, external site-search, and ToolWise search checks found no duplicate. ToolWise displayed an explicit successful-submission receipt and promises review within 48 hours; the follow-up is scheduled for 2026-08-11. No new approval or reply emails arrived, no new external html-docs.com backlink was verified, DeepYard and ListAi.cc remain pending, and all four GitHub pull requests remain open and mergeable without maintainer requests. PulseMCP was not attempted because its current flow requires an Official MCP Registry package release and new GitHub device authorization; The Next AI was skipped because its form requires human verification; and AIToolSync was skipped because all listings are paid. The next best action is to verify ToolWise or another pending approval, then check HTML Capsule's due editorial follow-up on 2026-08-11."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
