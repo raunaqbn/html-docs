@@ -218,8 +218,12 @@
       "url": "https://smithery.ai/",
       "channel": "mcp-directory",
       "priority": 1,
-      "status": "research",
-      "target": "https://github.com/raunaqbn/html-docs-skill"
+      "status": "blocked-authorization",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "checked_at": "2026-08-10",
+      "follow_up_on": null,
+      "blocker": "Smithery publishing requires account authentication and an API key, plus either a hosted Streamable HTTP MCP endpoint or an MCPB bundle. HTML Docs currently ships a local stdio npm CLI, so no supported publication artifact is available and the campaign did not grant new account permissions.",
+      "next_action": "Reopen only if the product intentionally publishes a Streamable HTTP endpoint or MCPB bundle and separately authorizes the Smithery account workflow."
     },
     {
       "name": "PulseMCP",
@@ -279,14 +283,15 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-08-08",
-      "version": "1.2",
+      "updated_at": "2026-08-10",
+      "version": "1.3",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
+      "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
       "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the checklist, CSV, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.2 makes the canonical citation link easier for editors and researchers to reuse."
+      "next_action": "Use the checklist, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
+      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.3 adds a synchronized machine-readable JSON distribution with the scoring method and all 13 criteria, exposes it in Dataset structured data, and fixes the BibTeX version drift."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -605,8 +610,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-09T16:00:30-07:00",
-    "summary": "Sent one policy-compliant free directory submission to AllThingsAI.work at its published address, info@allthingsai.work, with subject Free directory submission: HTML Docs. The publication promises manual review within five business days; the email requested only the free listing and supplied the exact homepage, category, freemium pricing, $10 monthly starting price, founded year, factual description, and pricing, agent/MCP, and API verification links. No new approval or editorial reply emails arrived, ToolWise, DeepYard, ListAi.cc, and AllThingsAI.work remain pending, and all four GitHub pull requests remain open and mergeable without maintainer requests. Current brand research found a substantive Clauday article that mentions the html-docs skill but links only to the source X post; no published editorial contact was found, so no address was guessed. No new live html-docs.com backlink was verified. The next best action is to verify ToolWise or another pending approval, then check the HTML Capsule follow-up due on 2026-08-11."
+    "at": "2026-08-10T09:01:48-07:00",
+    "summary": "Improved the HTML Artifact Collaboration Checklist to version 1.3 by adding a synchronized machine-readable JSON download with the methodology, scoring model, and all 13 criteria; exposing that distribution in Dataset structured data; and correcting the downloadable BibTeX record from version 1.1 to 1.3. No new approval or editorial reply emails arrived. ToolWise, DeepYard, ListAi.cc, and AllThingsAI.work remain pending, and all four GitHub pull requests remain open without maintainer requests; MCP Find's mergeability was temporarily reported as unknown during this check. Exact-name, domain, and repository searches found no new public listing or external html-docs.com backlink beyond the previously recorded Clauday mention. The TensorBlock profile route returned HTTP 200, but its client-rendered shell did not expose enough content for a fresh link verification, so no live status was inferred. Smithery was marked blocked because its supported publication paths require new account authorization and either a hosted Streamable HTTP endpoint or MCPB bundle, neither of which is currently available in campaign scope. The next best action is to check ToolWise and the HTML Capsule reply or one-time follow-up due on 2026-08-11."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

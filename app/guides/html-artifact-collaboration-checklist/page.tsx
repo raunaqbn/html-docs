@@ -185,7 +185,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-08',
+            dateModified: '2026-08-10',
             inLanguage: 'en-US',
             citation,
           },
@@ -212,12 +212,17 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-08',
+            dateModified: '2026-08-10',
             distribution: [
               {
                 '@type': 'DataDownload',
                 encodingFormat: 'text/csv',
                 contentUrl: `${SITE_URL}/research/html-artifact-collaboration-checklist-2026.csv`,
+              },
+              {
+                '@type': 'DataDownload',
+                encodingFormat: 'application/json',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-checklist-2026.json`,
               },
               {
                 '@type': 'DataDownload',
@@ -253,7 +258,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.2 · updated August 8</span>
+              <span>Version 1.3 · updated August 10</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -262,6 +267,13 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 className="inline-flex items-center gap-2 rounded-lg bg-[#d8ff45] px-5 py-3 text-sm font-bold text-[#11130f] hover:bg-[#e5ff7c]"
               >
                 <Download className="size-4" aria-hidden="true" /> Download the CSV
+              </a>
+              <a
+                href="/research/html-artifact-collaboration-checklist-2026.json"
+                download
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold hover:bg-white/10"
+              >
+                <Download className="size-4" aria-hidden="true" /> Download JSON
               </a>
               <a
                 href="#methodology"
@@ -354,7 +366,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
           <div className="mx-auto max-w-5xl px-6 py-14 sm:px-8 md:py-20">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-[#d8ff45]">Citation</p>
             <h2 className="mt-3 font-serif text-3xl font-semibold">Reuse the framework with attribution.</h2>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-white/60">The checklist and CSV may be quoted, adapted, or used in evaluations. Link to this page so readers can inspect the current method and source notes.</p>
+            <p className="mt-4 max-w-3xl text-sm leading-7 text-white/60">The checklist, CSV, and JSON may be quoted, adapted, or used in evaluations. Link to this page so readers can inspect the current method and source notes.</p>
             <code className="mt-6 block overflow-x-auto rounded-xl border border-white/15 bg-black/30 p-5 text-sm leading-7 text-[#d8ff45]">{citation}</code>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <article className="rounded-xl border border-white/15 bg-black/20 p-5">
