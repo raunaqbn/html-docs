@@ -166,10 +166,11 @@
       "status": "submitted",
       "type": "ai-tool-directory-submission",
       "submitted_at": "2026-08-09",
-      "follow_up_on": "2026-08-11",
+      "checked_at": "2026-08-11",
+      "follow_up_on": "2026-08-16",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
-      "next_action": "Check raunaq.naidu@gmail.com and the ToolWise directory on 2026-08-11; after approval, replace this submission URL with the exact public HTML Docs profile."
+      "next_action": "Recheck raunaq.naidu@gmail.com and the ToolWise directory once on 2026-08-16; after approval, replace this submission URL with the exact public HTML Docs profile."
     },
     {
       "destination": "AllThingsAI.work",
@@ -323,12 +324,13 @@
       "url": "https://htmlcapsule.org/research#f22-independent-convergence-on-the-live-editing-layer-html-docs--workplane",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "outreach-sent",
+      "status": "follow-up-sent",
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
-      "follow_up_on": "2026-08-11",
+      "followed_up_at": "2026-08-11",
+      "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Check for a reply and follow up once on 2026-08-11 only if the F22 comparison still lacks the current public implementation and checklist sources.",
-      "notes": "F22 already analyzes HTML Docs and Workplane but its repository/open-source rows predate the public MIT-licensed HTML Docs skill, CLI/MCP implementation, renderer, Player, and Studio. A concise factual update and the collaboration-checklist methodology were sent to the maintainer's published address."
+      "next_action": "Await Luke's reply or an F22 source update; do not send another follow-up unless he responds.",
+      "notes": "F22 already analyzes HTML Docs and Workplane but its repository/open-source rows predate the public MIT-licensed HTML Docs skill, CLI/MCP implementation, renderer, Player, and Studio. After verifying on 2026-08-11 that the live table still said Repo: Not public and Open source: No, a one-time reply supplied compact replacement text, the canonical repository and checklist URLs, and clarified that the public tooling is MIT-licensed while the hosted collaboration service remains SaaS. The reply said no action was needed if F22 is intentionally a point-in-time snapshot and promised no further follow-up."
     },
     {
       "name": "ToolScout",
@@ -378,10 +380,11 @@
       "status": "submitted",
       "target": "https://www.html-docs.com/",
       "submitted_at": "2026-08-09",
-      "follow_up_on": "2026-08-11",
+      "checked_at": "2026-08-11",
+      "follow_up_on": "2026-08-16",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
-      "next_action": "Check the approval email and public ToolWise directory on 2026-08-11; if approved, replace the submission URL with the exact public profile.",
+      "next_action": "Recheck the approval email and public ToolWise directory once on 2026-08-16; if approved, replace the submission URL with the exact public profile.",
       "notes": "ToolWise offers free submissions with manual review and an AI-researched public profile within 48 hours. Ledger, exact-brand, domain, repository, external site-search, and ToolWise search checks found no duplicate before submission. The accepted payload used name HTML Docs; website https://www.html-docs.com; category Writing & Content; pricing Freemium with a $10 monthly starting price; tagline AI-native workspace for publishing, collaborating on, and explaining HTML documents; a factual two-sentence product description; five feature lines; five best-for audiences; and raunaq.naidu@gmail.com. The site displayed the explicit receipt: Tool submitted!"
     },
     {
@@ -612,12 +615,16 @@
       "organization": "HTML Capsule",
       "channel": "email",
       "subject": "Two source updates for HTML Capsule F22",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-08-04",
-      "follow_up_on": "2026-08-11",
+      "followed_up_at": "2026-08-11",
+      "follow_up_on": null,
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "article_url": "https://htmlcapsule.org/research#f22-independent-convergence-on-the-live-editing-layer-html-docs--workplane",
-      "contact_source": "https://lukeschuss.com"
+      "contact_source": "https://lukeschuss.com",
+      "blocker": "none",
+      "next_action": "Await reply or source update; no further follow-up unless Luke responds.",
+      "notes": "Sent one concise reply in the existing thread after confirming the live F22 table still contained the outdated repository and open-source rows. Subject remained Re: Two source updates for HTML Capsule F22; recipient remained luke@lukeschuss.com. The reply supplied exact replacement text, linked the public MIT repository and collaboration checklist, distinguished the open tooling from the hosted SaaS, and explicitly closed further follow-ups."
     },
     {
       "recipient": "info@allthingsai.work",
@@ -635,8 +642,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-10T16:01:37-07:00",
-    "summary": "Submitted one policy-compliant curated-list contribution at https://github.com/Ezeafk/awesome-agent-skills/issues/17 after verifying the active repository's published requirements, Documents category, evaluation rubric, and absence of an existing HTML Docs entry in its code, open issues, open pull requests, or the campaign ledger. The submission links the canonical public skill repository, gives a factual use case and platform inventory, scores the project 9/10 against the maintainer's rubric, assigns Medium risk, records concrete credential and publication safety boundaries, and discloses agent assistance. A first API attempt that included the repository's maintainer-only label was rejected without creating an issue; the same contribution was then accepted without that label. No new approval or editorial reply emails arrived, and the morning checklist deployment was confirmed successful by Vercel email. ToolWise, DeepYard, ListAi.cc, and AllThingsAI.work remain pending. The four existing GitHub pull requests remain open without maintainer requests; three are mergeable and MCP Find's mergeability remains temporarily unknown. Exact listing and current brand searches found no new live external html-docs.com backlink. The next best action is to check ToolWise and the HTML Capsule reply or one-time follow-up due on 2026-08-11, then answer any new maintainer request on issue 17."
+    "at": "2026-08-11T16:00:45-07:00",
+    "summary": "Sent the single scheduled follow-up in the existing HTML Capsule thread to luke@lukeschuss.com with subject Re: Two source updates for HTML Capsule F22. Before replying, the current F22 page was verified to still say Repo: Not public and Open source: No for HTML Docs, and Gmail showed no reply to the original 2026-08-04 message. The concise follow-up supplied fact-checkable replacement text, linked https://github.com/raunaqbn/html-docs-skill and https://www.html-docs.com/guides/html-artifact-collaboration-checklist, distinguished the MIT-licensed public tooling from the hosted SaaS, and explicitly closed further follow-ups unless Luke responds. No new approval or editorial reply emails arrived. ToolWise was checked at its promised 48-hour point; no public HTML Docs profile or approval email was found, so it remains pending for one recheck on 2026-08-16. DeepYard, ListAi.cc, AllThingsAI.work, Ezeafk issue 17, and all four GitHub pull requests remain pending without maintainer requests; all four pull requests currently report mergeable. Current exact listing and brand searches found no new live external html-docs.com backlink. The next best action is to respond to any HTML Capsule or maintainer reply, otherwise verify DeepYard on 2026-08-15 and ToolWise on 2026-08-16."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
