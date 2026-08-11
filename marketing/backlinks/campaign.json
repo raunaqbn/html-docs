@@ -183,6 +183,18 @@
       "outreach_subject": "Free directory submission: HTML Docs",
       "blocker": "none",
       "next_action": "Check the submission thread and public AllThingsAI.work directory on 2026-08-17; after approval, replace this submission URL with the exact public HTML Docs directory card."
+    },
+    {
+      "destination": "Ezeafk/awesome-agent-skills",
+      "url": "https://github.com/Ezeafk/awesome-agent-skills/issues/17",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "open",
+      "type": "editorial-issue-submission",
+      "submitted_at": "2026-08-10",
+      "follow_up_on": "2026-08-17",
+      "blocker": "none",
+      "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
+      "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission."
     }
   ],
   "prospects": [
@@ -212,6 +224,19 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "notes": "Submitted under MCP Find's published community policy after confirming no duplicate in the directory or open pull requests. Public repository, MIT license, README, npm package, and owner-match liveness checks all passed locally without warnings; the external Vercel preview authorization is not required for the listing contribution."
+    },
+    {
+      "name": "Ezeafk Awesome Agent Skills",
+      "url": "https://github.com/Ezeafk/awesome-agent-skills/issues/17",
+      "channel": "agent-skill-curated-list",
+      "priority": 1,
+      "status": "submitted",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "submitted_at": "2026-08-10",
+      "follow_up_on": "2026-08-17",
+      "blocker": "none",
+      "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
+      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed."
     },
     {
       "name": "Smithery",
@@ -610,8 +635,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-10T09:01:48-07:00",
-    "summary": "Improved the HTML Artifact Collaboration Checklist to version 1.3 by adding a synchronized machine-readable JSON download with the methodology, scoring model, and all 13 criteria; exposing that distribution in Dataset structured data; and correcting the downloadable BibTeX record from version 1.1 to 1.3. No new approval or editorial reply emails arrived. ToolWise, DeepYard, ListAi.cc, and AllThingsAI.work remain pending, and all four GitHub pull requests remain open without maintainer requests; MCP Find's mergeability was temporarily reported as unknown during this check. Exact-name, domain, and repository searches found no new public listing or external html-docs.com backlink beyond the previously recorded Clauday mention. The TensorBlock profile route returned HTTP 200, but its client-rendered shell did not expose enough content for a fresh link verification, so no live status was inferred. Smithery was marked blocked because its supported publication paths require new account authorization and either a hosted Streamable HTTP endpoint or MCPB bundle, neither of which is currently available in campaign scope. The next best action is to check ToolWise and the HTML Capsule reply or one-time follow-up due on 2026-08-11."
+    "at": "2026-08-10T16:01:37-07:00",
+    "summary": "Submitted one policy-compliant curated-list contribution at https://github.com/Ezeafk/awesome-agent-skills/issues/17 after verifying the active repository's published requirements, Documents category, evaluation rubric, and absence of an existing HTML Docs entry in its code, open issues, open pull requests, or the campaign ledger. The submission links the canonical public skill repository, gives a factual use case and platform inventory, scores the project 9/10 against the maintainer's rubric, assigns Medium risk, records concrete credential and publication safety boundaries, and discloses agent assistance. A first API attempt that included the repository's maintainer-only label was rejected without creating an issue; the same contribution was then accepted without that label. No new approval or editorial reply emails arrived, and the morning checklist deployment was confirmed successful by Vercel email. ToolWise, DeepYard, ListAi.cc, and AllThingsAI.work remain pending. The four existing GitHub pull requests remain open without maintainer requests; three are mergeable and MCP Find's mergeability remains temporarily unknown. Exact listing and current brand searches found no new live external html-docs.com backlink. The next best action is to check ToolWise and the HTML Capsule reply or one-time follow-up due on 2026-08-11, then answer any new maintainer request on issue 17."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
