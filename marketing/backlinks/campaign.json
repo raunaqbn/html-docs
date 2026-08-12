@@ -309,15 +309,16 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-08-10",
-      "version": "1.3",
+      "updated_at": "2026-08-12",
+      "version": "1.4",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
+      "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
       "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the checklist, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.3 adds a synchronized machine-readable JSON distribution with the scoring method and all 13 criteria, exposes it in Dataset structured data, and fixes the BibTeX version drift."
+      "next_action": "Use the checklist, audit template, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
+      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.4 adds a reusable Markdown audit worksheet with metadata, evidence, scoring, reproduction, safety, and summary fields; exposes it in Dataset structured data; and synchronizes the JSON and BibTeX metadata."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -642,8 +643,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-11T16:00:45-07:00",
-    "summary": "Sent the single scheduled follow-up in the existing HTML Capsule thread to luke@lukeschuss.com with subject Re: Two source updates for HTML Capsule F22. Before replying, the current F22 page was verified to still say Repo: Not public and Open source: No for HTML Docs, and Gmail showed no reply to the original 2026-08-04 message. The concise follow-up supplied fact-checkable replacement text, linked https://github.com/raunaqbn/html-docs-skill and https://www.html-docs.com/guides/html-artifact-collaboration-checklist, distinguished the MIT-licensed public tooling from the hosted SaaS, and explicitly closed further follow-ups unless Luke responds. No new approval or editorial reply emails arrived. ToolWise was checked at its promised 48-hour point; no public HTML Docs profile or approval email was found, so it remains pending for one recheck on 2026-08-16. DeepYard, ListAi.cc, AllThingsAI.work, Ezeafk issue 17, and all four GitHub pull requests remain pending without maintainer requests; all four pull requests currently report mergeable. Current exact listing and brand searches found no new live external html-docs.com backlink. The next best action is to respond to any HTML Capsule or maintainer reply, otherwise verify DeepYard on 2026-08-15 and ToolWise on 2026-08-16."
+    "at": "2026-08-12T09:03:41-07:00",
+    "summary": "Improved the HTML Artifact Collaboration Checklist to version 1.4 by publishing a reusable Markdown audit worksheet at https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md with audit metadata, all 13 scoring rows, evidence and limitation fields, score interpretation, reproducibility instructions, secret and privacy safeguards, a summary block, and canonical attribution. The guide now exposes the template as a visible download and a Dataset structured-data distribution; JSON and BibTeX version metadata were synchronized. No new approval or editorial reply emails arrived. ToolWise, DeepYard, ListAi.cc, AllThingsAI.work, Ezeafk issue 17, and all four GitHub pull requests remain pending without maintainer requests; every pull request currently reports mergeable. Exact listing, domain, repository, and current brand searches found no new live external html-docs.com backlink. The next best action is to respond to any editor or maintainer reply; otherwise verify DeepYard and Agent Almanac on 2026-08-15, ToolWise on 2026-08-16, and AllThingsAI.work plus issue 17 on 2026-08-17."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
