@@ -1,0 +1,58 @@
+# HTML Docs connectors
+
+HTML Docs exposes a first-party remote MCP server at:
+
+```text
+https://www.html-docs.com/mcp
+```
+
+It uses the MCP Streamable HTTP transport and OAuth 2.1. Each user signs into
+HTML Docs in the browser. The server also accepts existing `hdk_` agent keys for
+developer and automated testing, but no tool accepts a credential as input.
+
+## Client setup
+
+Claude desktop/web: Settings → Connectors → Add custom connector, paste the MCP
+URL, and authenticate. Claude Code:
+
+```bash
+claude mcp add html-docs --transport http https://www.html-docs.com/mcp
+```
+
+ChatGPT: Settings → Apps & Connectors → Advanced settings → Create connector,
+then paste the MCP URL and authenticate. Organization admins may need to enable
+developer mode or approve the connector.
+
+## Meeting imports
+
+Granola can be connected at `/settings/integrations` with a personal or
+enterprise API key. HTML Docs polls completed notes every five minutes and
+imports summaries and transcripts. Granola’s Zapier trigger can alternatively
+POST its fields to `/api/v1/meeting-imports` with an HTML Docs agent key.
+
+Zoom is connected with OAuth at `/settings/integrations`. Configure its webhook
+receiver as `/api/integrations/zoom/webhook` and subscribe to:
+
+- `meeting.summary_completed`
+- `meeting.summary_recovered`
+- `recording.transcript_completed`
+- `meeting.aic_transcript_completed`
+- `app_deauthorized`
+
+Every provider/external-ID pair maps to exactly one private document. Summary
+and transcript events merge; retries with identical data do nothing; changed
+data creates a recovery version before updating. Zoom deauthorization removes
+the stored OAuth connection and imported Zoom source documents.
+
+## Deployment configuration
+
+1. Apply `scripts/sql/meeting_integrations.sql`.
+2. Set `NEXT_PUBLIC_APP_URL`, `INTEGRATION_ENCRYPTION_KEY`, and the Zoom values
+   documented in `.env.example`.
+3. HTML Docs serves its own OAuth 2.1 authorization server and dynamic client
+   registration endpoints; no Supabase dashboard OAuth toggle is required.
+4. Add the Zoom callback URL
+   `https://www.html-docs.com/api/integrations/zoom/callback`.
+5. Protected-resource and authorization-server metadata live at
+   `/.well-known/oauth-protected-resource` and
+   `/.well-known/oauth-authorization-server`.

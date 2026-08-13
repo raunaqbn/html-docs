@@ -1188,8 +1188,7 @@ export function DevelopersContent() {
           />
           <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-muted-foreground">
             <p>
-              The <code className="font-mono">@html-docs/cli</code> package
-              includes a built-in{' '}
+              HTML Docs exposes a hosted{' '}
               <a
                 href="https://modelcontextprotocol.io"
                 className="font-medium text-accent hover:text-accent-deep"
@@ -1198,23 +1197,29 @@ export function DevelopersContent() {
               >
                 Model Context Protocol
               </a>{' '}
-              server. MCP gives your agent native tools for creating,
-              reading, editing, and commenting on documents — no curl commands, no skill
-              file required.
+              server at <code className="font-mono text-foreground">{HOST}/mcp</code>.
+              It uses Streamable HTTP and browser OAuth, so the same connector works in
+              Claude, ChatGPT, Claude Code, Codex, and other current MCP clients. Every
+              user signs into their own HTML Docs account; credentials are never tool arguments.
             </p>
           </div>
 
           <Code
-            title="Add to your MCP config (~/.claude/mcp.json, .cursor/mcp.json, etc.)"
-            code={`{
-  "mcpServers": {
-    "html-docs": {
-      "command": "npx",
-      "args": ["@html-docs/cli", "--mcp"]
-    }
-  }
-}`}
+            title="Claude Code"
+            code={`claude mcp add html-docs --transport http ${HOST}/mcp
+# Then run /mcp and choose Authenticate.`}
           />
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border bg-card p-4" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="font-semibold">Claude</h3>
+              <p className="mt-2 text-sm text-muted-foreground">Open Settings → Connectors → Add custom connector. Paste <code className="font-mono text-xs">{HOST}/mcp</code>, then authenticate.</p>
+            </div>
+            <div className="rounded-xl border bg-card p-4" style={{ borderColor: 'var(--border)' }}>
+              <h3 className="font-semibold">ChatGPT</h3>
+              <p className="mt-2 text-sm text-muted-foreground">Open Settings → Apps &amp; Connectors → Advanced settings. Create a connector with <code className="font-mono text-xs">{HOST}/mcp</code>, then authenticate.</p>
+            </div>
+          </div>
 
           <div className="mt-6 space-y-3">
             <h3 className="font-serif text-lg font-semibold">Available tools</h3>
@@ -1228,39 +1233,27 @@ export function DevelopersContent() {
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">search / fetch</td><td className="px-4 py-2.5 text-muted-foreground">Find and read accessible documents</td><td className="px-4 py-2.5 font-mono text-xs">query / id</td></tr>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">list_documents</td><td className="px-4 py-2.5 text-muted-foreground">Browse private documents</td><td className="px-4 py-2.5 font-mono text-xs">limit, offset</td></tr>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">create_document</td><td className="px-4 py-2.5 text-muted-foreground">Create a private document</td><td className="px-4 py-2.5 font-mono text-xs">title, html</td></tr>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">update_block</td><td className="px-4 py-2.5 text-muted-foreground">Precisely replace one editable region</td><td className="px-4 py-2.5 font-mono text-xs">document_id, region_key, content</td></tr>
                   <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs text-accent">update</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">Update an existing document</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">id, html</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs text-accent">read</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">Read document content and regions</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">id</td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-2.5 font-mono text-xs text-accent">comment</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-accent">add_comment</td>
                     <td className="px-4 py-2.5 text-muted-foreground">Add a comment anchored to text</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">id, content, region_key, selected_text</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">document_id, content</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-2.5 font-mono text-xs text-accent">list_comments</td>
                     <td className="px-4 py-2.5 text-muted-foreground">List all comments on a document</td>
-                    <td className="px-4 py-2.5 font-mono text-xs">id</td>
+                    <td className="px-4 py-2.5 font-mono text-xs">document_id</td>
                   </tr>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">list_versions / restore_version</td><td className="px-4 py-2.5 text-muted-foreground">Inspect or restore recovery versions</td><td className="px-4 py-2.5 font-mono text-xs">document_id</td></tr>
+                  <tr><td className="px-4 py-2.5 font-mono text-xs text-accent">create_meeting_document</td><td className="px-4 py-2.5 text-muted-foreground">Idempotently import meeting notes</td><td className="px-4 py-2.5 font-mono text-xs">external_id, title</td></tr>
                 </tbody>
               </table>
             </div>
-            <p className="text-sm text-muted-foreground">
-              All tools also accept optional{' '}
-              <code className="font-mono text-xs">api_key</code>,{' '}
-              <code className="font-mono text-xs">token</code>,{' '}
-              <code className="font-mono text-xs">title</code> params where
-              applicable. Auth falls back to the{' '}
-              <code className="font-mono text-xs">HTMLDOCS_API_KEY</code> env
-              var or <code className="font-mono text-xs">~/.htmldocs/credentials</code>{' '}
-              (saved via <code className="font-mono text-xs">npx @html-docs/cli auth</code>).
-            </p>
+            <p className="text-sm text-muted-foreground">Read-only, mutating, and destructive tools carry MCP annotations. Clients can therefore show approval UI before a block update or version restore. New documents and imported meetings are private by default.</p>
+            <p className="text-sm text-muted-foreground">For local stdio workflows, <code className="font-mono text-xs">npx @html-docs/cli --mcp</code> remains available and authenticates with an agent key. The hosted connector is recommended for consumer apps.</p>
           </div>
 
           <div
@@ -1272,8 +1265,7 @@ export function DevelopersContent() {
             }}
           >
             <strong className="text-foreground">Three ways to integrate:</strong>{' '}
-            <strong>MCP</strong> for native tool support in Claude Code, Cursor,
-            Windsurf, and Cline. <strong>Skill file</strong> for agents that
+            <strong>Hosted MCP</strong> for Claude, ChatGPT, Codex, and other connector clients. <strong>Skill file</strong> for agents that
             read instructions and use curl. <strong>Direct API</strong> for
             anything that can make HTTP requests. Same API underneath — pick
             whatever fits your agent.

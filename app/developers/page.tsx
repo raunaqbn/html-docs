@@ -5,7 +5,7 @@ export const metadata = createPageMetadata({
   title: 'API reference — HTML Docs',
   description:
     'The HTML Docs v1 API for collaborative documents, standalone videos, ' +
-    'source-grounded courses, versioned Studio projects, and agent workflows.',
+    'source-grounded courses, meeting-note imports, a hosted MCP connector, and agent workflows.',
   path: '/developers',
   keywords: ['HTML publishing API', 'HTML collaboration API', 'HTML Docs CLI', 'HTML MCP server'],
 })

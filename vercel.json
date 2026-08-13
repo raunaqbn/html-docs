@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/workspace-index",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/meeting-imports",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

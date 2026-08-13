@@ -15,7 +15,9 @@
  *     USER persona: actions are attributed to the account's own display
  *     name (`actorType: 'user'`), so desktop sync doesn't read like an
  *     agent or guest touched the doc.
- *  3. Per-doc share token — `x-doc-token` header or `?token=`. Grants
+ *  3. OAuth access token — a Supabase-issued user JWT presented as a bearer
+ *     token. This is the credential used by remote MCP clients.
+ *  4. Per-doc share token — `x-doc-token` header or `?token=`. Grants
  *     access to the single doc whose share_token / share_code matches.
  *
  * This is a plain module — not 'use server'. It is imported only by API
@@ -36,6 +38,7 @@ import {
   folderChainGrantsLinkAccess,
 } from '@/lib/access/folder-access'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
+import { hashOAuthSecret } from '@/lib/oauth-server'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -60,7 +63,7 @@ export type ApiAuthContext =
       ok: true
       /** 'doc-token' = per-doc share token; 'agent-key' = account key;
        *  'device-session' = login-derived desktop credential. */
-      mode: 'doc-token' | 'agent-key' | 'device-session'
+      mode: 'doc-token' | 'agent-key' | 'device-session' | 'oauth'
       admin: AdminClient
       document: ApiDocument
       /** The credential owner's user id, or null for token auth. */
@@ -127,9 +130,8 @@ export type BearerPrincipal =
   | { ok: false; status: number; error: string }
 
 /**
- * Resolve a bearer credential (`hdk_…` agent key or `hds_…` device
- * session) to its account-level principal. Shared by every resolver so
- * both credential kinds work anywhere a key used to.
+ * Resolve a bearer credential (`hdk_…` agent key, `hds_…` device session,
+ * or a Supabase OAuth/JWT access token) to its account-level principal.
  *
  * For device sessions the display identity is the account's own name
  * (users.display_name, falling back to the email local-part) and the
@@ -183,28 +185,93 @@ export async function resolveBearerPrincipal(
     }
   }
 
-  const { data: keyRow } = await admin
-    .from('agent_api_keys')
-    .select('id, user_id, agent_name, revoked_at')
-    .eq('key_hash', hashApiKey(key))
-    .maybeSingle()
+  if (key.startsWith('hdk_')) {
+    const { data: keyRow } = await admin
+      .from('agent_api_keys')
+      .select('id, user_id, agent_name, revoked_at')
+      .eq('key_hash', hashApiKey(key))
+      .maybeSingle()
 
-  if (!keyRow || keyRow.revoked_at) {
-    return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
+    if (!keyRow || keyRow.revoked_at) {
+      return { ok: false, status: 403, error: 'Invalid or revoked agent key.' }
+    }
+
+    // Best-effort usage timestamp — never blocks the request.
+    void admin
+      .from('agent_api_keys')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', keyRow.id)
+
+    return {
+      ok: true,
+      userId: keyRow.user_id,
+      agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
+      actorType: 'agent',
+      credentialId: `key:${keyRow.id}`,
+    }
   }
 
-  // Best-effort usage timestamp — never blocks the request.
-  void admin
-    .from('agent_api_keys')
-    .update({ last_used_at: new Date().toISOString() })
-    .eq('id', keyRow.id)
+  if (key.startsWith('hdoa_')) {
+    const { data: tokenRow } = await admin
+      .from('oauth_tokens')
+      .select('id, user_id, access_expires_at, revoked_at')
+      .eq('access_token_hash', hashOAuthSecret(key))
+      .maybeSingle()
+    if (
+      !tokenRow ||
+      tokenRow.revoked_at ||
+      new Date(tokenRow.access_expires_at).getTime() <= Date.now()
+    ) {
+      return { ok: false, status: 403, error: 'Invalid or expired OAuth access token.' }
+    }
+    void admin
+      .from('oauth_tokens')
+      .update({ last_used_at: new Date().toISOString() })
+      .eq('id', tokenRow.id)
+    const { data: profile } = await admin
+      .from('users')
+      .select('display_name, email')
+      .eq('id', tokenRow.user_id)
+      .maybeSingle()
+    return {
+      ok: true,
+      userId: tokenRow.user_id,
+      agentName: (
+        profile?.display_name?.trim() ||
+        profile?.email?.split('@')[0] ||
+        'User'
+      ).slice(0, MAX_AGENT_NAME_LEN),
+      actorType: 'user',
+      credentialId: `oauth:${tokenRow.id}`,
+    }
+  }
+
+  // Supabase session/OAuth access tokens are regular user JWTs. getUser
+  // validates the token with the Auth server instead of trusting decoded
+  // claims, which also makes revocation and deleted users take effect.
+  const { data: oauthData, error: oauthError } = await admin.auth.getUser(key)
+  const oauthUser = oauthData.user
+  if (oauthError || !oauthUser) {
+    return { ok: false, status: 403, error: 'Invalid or expired bearer credential.' }
+  }
+
+  const { data: profile } = await admin
+    .from('users')
+    .select('display_name, email')
+    .eq('id', oauthUser.id)
+    .maybeSingle()
+  const displayName =
+    profile?.display_name?.trim() ||
+    profile?.email?.split('@')[0] ||
+    oauthUser.email?.split('@')[0] ||
+    'User'
 
   return {
     ok: true,
-    userId: keyRow.user_id,
-    agentName: cleanAgentName(headerAgentName, keyRow.agent_name || 'Agent'),
-    actorType: 'agent',
-    credentialId: `key:${keyRow.id}`,
+    userId: oauthUser.id,
+    agentName: displayName.slice(0, MAX_AGENT_NAME_LEN),
+    actorType: 'user',
+    credentialId: `oauth:${oauthUser.id}`,
   }
 }
 
@@ -311,7 +378,12 @@ export async function resolveDocAuth(
 
     return {
       ok: true,
-      mode: principal.actorType === 'user' ? 'device-session' : 'agent-key',
+      mode:
+        principal.actorType === 'agent'
+          ? 'agent-key'
+          : principal.credentialId.startsWith('oauth:')
+            ? 'oauth'
+            : 'device-session',
       admin,
       document,
       userId: principal.userId,
@@ -428,7 +500,7 @@ export interface ApiFolder {
 export type FolderAuthContext =
   | {
       ok: true
-      mode: 'folder-token' | 'agent-key' | 'device-session'
+      mode: 'folder-token' | 'agent-key' | 'device-session' | 'oauth'
       admin: AdminClient
       folder: ApiFolder
       userId: string | null
@@ -497,7 +569,12 @@ export async function resolveFolderAuth(
 
     return {
       ok: true,
-      mode: principal.actorType === 'user' ? 'device-session' : 'agent-key',
+      mode:
+        principal.actorType === 'agent'
+          ? 'agent-key'
+          : principal.credentialId.startsWith('oauth:')
+            ? 'oauth'
+            : 'device-session',
       admin,
       folder,
       userId: principal.userId,
