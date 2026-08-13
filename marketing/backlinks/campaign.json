@@ -196,6 +196,18 @@
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
       "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission."
+    },
+    {
+      "destination": "Agent Skill Exchange",
+      "url": "https://github.com/agentskillexchange/skills/pull/40",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "status": "open",
+      "type": "editorial-pull-request",
+      "submitted_at": "2026-08-13",
+      "follow_up_on": "2026-08-20",
+      "blocker": "none",
+      "next_action": "Monitor the repository's validation and security-scan checks and answer factual maintainer questions; after merge and catalog publication, replace this pull request URL with the exact public Agent Skill Exchange profile.",
+      "notes": "Submitted through the repository's published pull-request workflow as a Multi-Framework skill in Content Writing & SEO. The entry links the canonical MIT-licensed repository, documents source-grounded documents, narrated videos, courses, collaboration, CLI, REST API, and MCP workflows, uses pinned and manual install paths, and states the public-publication and credential boundaries. The repository validator reported 2,893/2,893 skills passed with 0 failures and 0 warnings. Repository code, issues, pull requests, the public catalog, exact-brand searches, and campaign ledger contained no existing HTML Docs or html-docs entry before submission. The pull request discloses agent assistance and requests only the normal free, moderated listing."
     }
   ],
   "prospects": [
@@ -530,6 +542,19 @@
       "priority": 3,
       "status": "research",
       "target": "https://www.html-docs.com/"
+    },
+    {
+      "name": "Agent Skill Exchange",
+      "url": "https://github.com/agentskillexchange/skills/pull/40",
+      "channel": "agent-skill-directory",
+      "priority": 1,
+      "status": "open",
+      "target": "https://github.com/raunaqbn/html-docs-skill",
+      "submitted_at": "2026-08-13",
+      "follow_up_on": "2026-08-20",
+      "blocker": "none",
+      "next_action": "Monitor automated validation and maintainer review; if accepted, verify https://agentskillexchange.com/skills/html-docs/ and replace the pull request URL with that public profile.",
+      "notes": "Agent Skill Exchange is an active, human-reviewed open catalog with published contribution rules, parser-backed validation, security scanning, canonical JSON endpoints, and explicit support for Codex, Claude Code, MCP, and other frameworks. The submitted entry met its real-tool, original-use-case, working-install, and 100-plus-word technical-content requirements and passed the full repository validator before submission."
     }
   ],
   "outreach": [
@@ -643,8 +668,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-12T09:03:41-07:00",
-    "summary": "Improved the HTML Artifact Collaboration Checklist to version 1.4 by publishing a reusable Markdown audit worksheet at https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md with audit metadata, all 13 scoring rows, evidence and limitation fields, score interpretation, reproducibility instructions, secret and privacy safeguards, a summary block, and canonical attribution. The guide now exposes the template as a visible download and a Dataset structured-data distribution; JSON and BibTeX version metadata were synchronized. No new approval or editorial reply emails arrived. ToolWise, DeepYard, ListAi.cc, AllThingsAI.work, Ezeafk issue 17, and all four GitHub pull requests remain pending without maintainer requests; every pull request currently reports mergeable. Exact listing, domain, repository, and current brand searches found no new live external html-docs.com backlink. The next best action is to respond to any editor or maintainer reply; otherwise verify DeepYard and Agent Almanac on 2026-08-15, ToolWise on 2026-08-16, and AllThingsAI.work plus issue 17 on 2026-08-17."
+    "at": "2026-08-13T09:00:27-07:00",
+    "summary": "Opened the policy-compliant Agent Skill Exchange contribution at https://github.com/agentskillexchange/skills/pull/40 after confirming that its active, human-reviewed catalog explicitly supports Codex, Claude Code, MCP, and other agent frameworks; its published rules accept original, tool-backed skills with working install commands; and repository code, issues, pull requests, public catalog results, exact-brand searches, and this ledger contained no existing HTML Docs or html-docs entry. The submitted Multi-Framework entry links the canonical MIT repository, documents source-grounded documents, narrated videos, courses, collaboration, CLI, REST API, and MCP workflows, uses pinned and manual install paths, discloses agent assistance, and requests only the normal free listing. The catalog's parser-backed validator reported 2,893/2,893 skills passed with 0 failures and 0 warnings before submission. No new campaign approval or editorial reply email arrived; Gmail contained only the prior HTML Docs deployment notification plus an unrelated account message. Ezeafk issue 17 remains open without comments, and the four earlier GitHub pull requests remain open, mergeable, and without maintainer requests. Exact domain, repository, listing, and current-brand searches found no new live external html-docs.com backlink. Pending submissions are ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, Ezeafk issue 17, Agent Skill Exchange pull request 40, and the four earlier GitHub pull requests. The next best action is to respond to any editor or maintainer reply; otherwise verify DeepYard and Agent Almanac on 2026-08-15, ToolWise on 2026-08-16, and AllThingsAI.work plus issue 17 on 2026-08-17."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
