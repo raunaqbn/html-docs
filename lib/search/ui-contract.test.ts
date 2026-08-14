@@ -23,6 +23,23 @@ test('Workspace Ask surface includes answers, citations, history, status, and fe
   }
 })
 
+test('primary documents dashboard exposes personal Ask HTML Docs', async () => {
+  const dashboard = await readFile(path.join(root, 'app/documents/page.tsx'), 'utf8')
+  const surface = await readFile(
+    path.join(root, 'components/workspace-search.tsx'),
+    'utf8',
+  )
+  const route = await readFile(
+    path.join(root, 'app/api/knowledge/ask/route.ts'),
+    'utf8',
+  )
+  assert.match(dashboard, /PersonalKnowledgeSearch/)
+  assert.match(dashboard, /getPersonalSearchStatus/)
+  assert.match(surface, /Ask your HTML Docs\./)
+  assert.match(surface, /\/api\/knowledge\/ask/)
+  assert.match(route, /ownerId: user\.id/)
+})
+
 test('Docsmith sends the selected knowledge scope and renders retrieved evidence', async () => {
   const panel = await readFile(
     path.join(root, 'components/chat/chat-panel.tsx'),
@@ -59,6 +76,7 @@ test('index migrations cover region, structured, personal, and workspace documen
   assert.match(search, /search_workspace_chunks/)
   assert.match(search, /search_owner_chunks/)
   assert.match(search, /workspace_search_status/)
+  assert.match(search, /owner_search_status/)
   assert.match(search, /count\(distinct c\.document_id\)/)
   assert.match(search, /list_unindexed_knowledge_documents/)
   assert.match(enqueue, /on conflict \(document_id\) where state = 'pending'/)

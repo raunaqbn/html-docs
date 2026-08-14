@@ -23,6 +23,11 @@ import { FolderBrowser } from '@/components/folders/folder-browser'
 import { AppNav } from '@/components/app-nav'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CoursesList, VideosList } from '@/components/dashboard/creation-lists'
+import { PersonalKnowledgeSearch } from '@/components/workspace-search'
+import {
+  getPersonalSearchStatus,
+  listPersonalAskHistory,
+} from '@/lib/actions/workspaces'
 
 export const metadata = {
   title: 'My Documents',
@@ -219,11 +224,19 @@ async function TabBody({ tab }: { tab: Tab }) {
     return <section className="mx-auto max-w-6xl px-6 py-8 sm:px-8"><VideosList videos={data ?? []} /></section>
   }
 
-  const root = await getRootItems()
+  const [root, searchStatus, askHistory] = await Promise.all([
+    getRootItems(),
+    getPersonalSearchStatus(),
+    listPersonalAskHistory(),
+  ])
   return (
     <>
       <HeroSection />
       <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8" style={{ borderColor: 'var(--border)' }}>
+        <PersonalKnowledgeSearch
+          initialStatus={searchStatus}
+          initialHistory={askHistory}
+        />
         <FolderBrowser breadcrumb={[]} currentFolderId={null} subfolders={root.folders} />
         <DocumentsList initialDocuments={root.documents} enableMove />
       </section>

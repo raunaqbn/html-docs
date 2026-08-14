@@ -31,6 +31,8 @@ import {
   setDocumentWorkspace,
   listUserDocsNotInWorkspace,
   setWorkspaceAskFeedback,
+  searchMyDocuments,
+  setPersonalAskFeedback,
 } from '@/lib/actions/workspaces'
 import type {
   Workspace,
@@ -81,7 +83,7 @@ function citedAnswer(answer: string, sources: WorkspaceAskSource[]) {
   })
 }
 
-/** Workspace-wide grounded answers plus the existing direct result search. */
+/** Workspace-wide grounded answers plus direct source search. */
 export function WorkspaceSearch({
   workspace,
   initialStatus,
@@ -91,7 +93,48 @@ export function WorkspaceSearch({
   initialStatus: WorkspaceSearchStatus
   initialHistory: WorkspaceAskEntry[]
 }) {
+  return (
+    <KnowledgeSearchSurface
+      scope={{ kind: 'workspace', workspace }}
+      initialStatus={initialStatus}
+      initialHistory={initialHistory}
+    />
+  )
+}
+
+/** Personal second-brain entry point shown on the primary documents dashboard. */
+export function PersonalKnowledgeSearch({
+  initialStatus,
+  initialHistory,
+}: {
+  initialStatus: WorkspaceSearchStatus
+  initialHistory: WorkspaceAskEntry[]
+}) {
+  return (
+    <KnowledgeSearchSurface
+      scope={{ kind: 'personal' }}
+      initialStatus={initialStatus}
+      initialHistory={initialHistory}
+    />
+  )
+}
+
+type KnowledgeScope =
+  | { kind: 'workspace'; workspace: Workspace }
+  | { kind: 'personal' }
+
+function KnowledgeSearchSurface({
+  scope,
+  initialStatus,
+  initialHistory,
+}: {
+  scope: KnowledgeScope
+  initialStatus: WorkspaceSearchStatus
+  initialHistory: WorkspaceAskEntry[]
+}) {
   const router = useRouter()
+  const workspace = scope.kind === 'workspace' ? scope.workspace : null
+  const scopeLabel = workspace?.name ?? 'My HTML Docs'
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [searching, setSearching] = useState(false)
@@ -108,7 +151,11 @@ export function WorkspaceSearch({
     if (q.length < 2) return
     setSearching(true)
     try {
-      setHits(await searchMyWorkspace(workspace.id, q))
+      setHits(
+        workspace
+          ? await searchMyWorkspace(workspace.id, q)
+          : await searchMyDocuments(q),
+      )
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Search failed')
     } finally {
@@ -116,14 +163,17 @@ export function WorkspaceSearch({
     }
   }
 
-  const askWorkspace = async () => {
+  const askKnowledge = async () => {
     const question = query.trim()
     if (question.length < 2) return
     setAsking(true)
     setError(null)
     setHits(null)
     try {
-      const response = await fetch(`/api/workspaces/${workspace.id}/ask`, {
+      const endpoint = workspace
+        ? `/api/workspaces/${workspace.id}/ask`
+        : '/api/knowledge/ask'
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
@@ -160,7 +210,11 @@ export function WorkspaceSearch({
     setAnswer(next)
     setHistory((items) => items.map((item) => item.id === next.id ? next : item))
     try {
-      await setWorkspaceAskFeedback(workspace.id, answer.id, feedback)
+      if (workspace) {
+        await setWorkspaceAskFeedback(workspace.id, answer.id, feedback)
+      } else {
+        await setPersonalAskFeedback(answer.id, feedback)
+      }
     } catch {
       setAnswer(previous)
       setHistory((items) => items.map((item) => item.id === previous.id ? previous : item))
@@ -174,18 +228,20 @@ export function WorkspaceSearch({
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="workspace-ask-heading" className="overflow-hidden rounded-xl border border-border bg-card">
+      <section aria-labelledby="knowledge-ask-heading" className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:p-8">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <Sparkles className="size-3.5 text-foreground" />
               Ask HTML Docs
             </div>
-            <h2 id="workspace-ask-heading" className="mt-3 max-w-2xl font-serif text-3xl font-semibold tracking-[-0.025em] text-balance">
-              Ask your workspace&apos;s memory.
+            <h2 id="knowledge-ask-heading" className="mt-3 max-w-2xl font-serif text-3xl font-semibold tracking-[-0.025em] text-balance">
+              {workspace ? 'Ask your workspace\'s memory.' : 'Ask your HTML Docs.'}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Get a direct answer grounded in documents every member is allowed to access.
+              {workspace
+                ? 'Get a direct answer grounded in documents every member is allowed to access.'
+                : 'Get a direct answer grounded in your indexed documents, with links back to every source.'}
             </p>
 
             <div className="mt-6 flex flex-col gap-2 sm:flex-row">
@@ -200,15 +256,15 @@ export function WorkspaceSearch({
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault()
-                      void askWorkspace()
+                      void askKnowledge()
                     }
                   }}
-                  aria-label={`Ask ${workspace.name}'s documents`}
+                  aria-label={`Ask ${scopeLabel}`}
                 />
               </div>
               <Button
                 className="h-11 min-w-24"
-                onClick={() => void askWorkspace()}
+                onClick={() => void askKnowledge()}
                 disabled={asking || query.trim().length < 2}
               >
                 {asking ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
@@ -218,7 +274,7 @@ export function WorkspaceSearch({
 
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-citron-wash px-2.5 py-1 font-semibold text-foreground">
-                <Database className="size-3" /> {workspace.name}
+                <Database className="size-3" /> {scopeLabel}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 {initialStatus.isStale ? <AlertTriangle className="size-3.5 text-callout-amber" /> : <CheckCircle2 className="size-3.5 text-callout-green" />}
@@ -352,9 +408,11 @@ export function WorkspaceSearch({
             {searching ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
             Search sources
           </Button>
-          <Button variant="outline" onClick={() => setAddOpen(true)}>
-            <Plus className="size-4" /> Add doc
-          </Button>
+          {workspace && (
+            <Button variant="outline" onClick={() => setAddOpen(true)}>
+              <Plus className="size-4" /> Add doc
+            </Button>
+          )}
         </div>
       </div>
 
@@ -381,13 +439,14 @@ export function WorkspaceSearch({
         </div>
       )}
 
-      {/* Add doc dialog */}
-      <AddDocDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        workspaceId={workspace.id}
-        onAdded={() => router.refresh()}
-      />
+      {workspace && (
+        <AddDocDialog
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          workspaceId={workspace.id}
+          onAdded={() => router.refresh()}
+        />
+      )}
     </div>
   )
 }

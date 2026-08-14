@@ -16,10 +16,17 @@ create table if not exists workspace_ask_queries (
   feedback_at   timestamptz
 );
 
+-- Personal-library questions use the same bounded history table with a null
+-- workspace scope. Existing deployments created this column as NOT NULL.
+alter table workspace_ask_queries
+  alter column workspace_id drop not null;
+
 create index if not exists workspace_ask_queries_workspace_time_idx
   on workspace_ask_queries (workspace_id, created_at desc);
 create index if not exists workspace_ask_queries_user_time_idx
   on workspace_ask_queries (user_id, created_at desc);
+create index if not exists workspace_ask_queries_user_scope_time_idx
+  on workspace_ask_queries (user_id, workspace_id, created_at desc);
 
 -- History is read through membership-checked server actions using the service
 -- role. With no browser policies, private answers cannot be queried directly.

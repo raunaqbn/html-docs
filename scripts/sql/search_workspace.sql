@@ -227,6 +227,57 @@ $$;
 comment on function workspace_search_status is
   'Aggregate search-index readiness for a workspace without transferring chunk rows.';
 
+create or replace function owner_search_status(
+  p_owner_id uuid
+) returns table (
+  document_count bigint,
+  indexed_document_count bigint,
+  pending_document_count bigint,
+  failed_document_count bigint,
+  last_indexed_at timestamptz
+) language sql stable as $$
+  select
+    (
+      select count(*)
+      from documents d
+      where d.owner_id = p_owner_id
+        and d.parent_document_id is null
+    ) as document_count,
+    (
+      select count(distinct c.document_id)
+      from document_chunks c
+      join documents d on d.id = c.document_id
+      where d.owner_id = p_owner_id
+        and d.parent_document_id is null
+    ) as indexed_document_count,
+    (
+      select count(distinct j.document_id)
+      from workspace_index_jobs j
+      join documents d on d.id = j.document_id
+      where d.owner_id = p_owner_id
+        and d.parent_document_id is null
+        and j.state = 'pending'
+    ) as pending_document_count,
+    (
+      select count(distinct j.document_id)
+      from workspace_index_jobs j
+      join documents d on d.id = j.document_id
+      where d.owner_id = p_owner_id
+        and d.parent_document_id is null
+        and j.state = 'error'
+    ) as failed_document_count,
+    (
+      select max(c.updated_at)
+      from document_chunks c
+      join documents d on d.id = c.document_id
+      where d.owner_id = p_owner_id
+        and d.parent_document_id is null
+    ) as last_indexed_at;
+$$;
+
+comment on function owner_search_status is
+  'Aggregate search-index readiness for one authenticated account library.';
+
 -- Exact reconciliation input for the asynchronous indexer. A SQL anti-join
 -- advances through the complete library instead of repeatedly sampling the
 -- first client-side page of documents.
@@ -261,6 +312,8 @@ revoke execute on function search_knowledge_chunks_keyword(text, uuid, uuid, int
   from public, anon, authenticated;
 revoke execute on function workspace_search_status(uuid)
   from public, anon, authenticated;
+revoke execute on function owner_search_status(uuid)
+  from public, anon, authenticated;
 revoke execute on function list_unindexed_knowledge_documents(int)
   from public, anon, authenticated;
 
@@ -271,6 +324,8 @@ grant execute on function search_owner_chunks(uuid, vector, text, int)
 grant execute on function search_knowledge_chunks_keyword(text, uuid, uuid, int)
   to service_role;
 grant execute on function workspace_search_status(uuid)
+  to service_role;
+grant execute on function owner_search_status(uuid)
   to service_role;
 grant execute on function list_unindexed_knowledge_documents(int)
   to service_role;

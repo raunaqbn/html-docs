@@ -730,6 +730,131 @@ export async function searchMyWorkspace(
   return retrieve({ kind: 'workspace-org', workspaceId }, query, 12)
 }
 
+/** Search every root document owned by the signed-in account. */
+export async function searchMyDocuments(
+  query: string,
+): Promise<
+  { documentId: string; title: string; url: string; snippet: string; score: number }[]
+> {
+  const user = await currentUser()
+  if (!user) throw new Error('Not signed in')
+  return retrieve({ kind: 'workspace', ownerId: user.id }, query, 12)
+}
+
+/** Search-index readiness for the primary personal-documents dashboard. */
+export async function getPersonalSearchStatus(): Promise<WorkspaceSearchStatus> {
+  const user = await currentUser()
+  if (!user) {
+    return {
+      documentCount: 0,
+      indexedDocumentCount: 0,
+      pendingDocumentCount: 0,
+      failedDocumentCount: 0,
+      lastIndexedAt: null,
+      isReady: true,
+      isStale: false,
+    }
+  }
+  const admin = createAdminClient()
+  const { data: rows, error } = await admin.rpc('owner_search_status', {
+    p_owner_id: user.id,
+  })
+  if (!error && Array.isArray(rows) && rows[0]) {
+    const row = rows[0] as {
+      document_count: number | string | null
+      indexed_document_count: number | string | null
+      pending_document_count: number | string | null
+      failed_document_count: number | string | null
+      last_indexed_at: string | null
+    }
+    const total = Number(row.document_count ?? 0)
+    const indexed = Number(row.indexed_document_count ?? 0)
+    const pending = Number(row.pending_document_count ?? 0)
+    const failed = Number(row.failed_document_count ?? 0)
+    return {
+      documentCount: total,
+      indexedDocumentCount: indexed,
+      pendingDocumentCount: pending,
+      failedDocumentCount: failed,
+      lastIndexedAt: row.last_indexed_at,
+      isReady: total === 0 || indexed >= total,
+      isStale: pending > 0 || failed > 0 || indexed < total,
+    }
+  }
+
+  // Compatibility fallback while the aggregate RPC rolls out.
+  const { data: documents, count } = await admin
+    .from('documents')
+    .select('id', { count: 'exact' })
+    .eq('owner_id', user.id)
+    .is('parent_document_id', null)
+    .limit(200)
+  const documentIds = (documents ?? []).map((document) => document.id)
+  const { data: chunks } = documentIds.length
+    ? await admin
+        .from('document_chunks')
+        .select('document_id, updated_at')
+        .in('document_id', documentIds)
+        .order('updated_at', { ascending: false })
+    : { data: [] as { document_id: string; updated_at: string }[] }
+  const indexed = new Set((chunks ?? []).map((row) => row.document_id)).size
+  const total = count ?? documentIds.length
+  return {
+    documentCount: total,
+    indexedDocumentCount: indexed,
+    pendingDocumentCount: 0,
+    failedDocumentCount: 0,
+    lastIndexedAt: chunks?.[0]?.updated_at ?? null,
+    isReady: total === 0 || indexed >= total,
+    isStale: indexed < total,
+  }
+}
+
+/** Saved personal-library questions for the signed-in user. */
+export async function listPersonalAskHistory(
+  limit = 8,
+): Promise<WorkspaceAskEntry[]> {
+  const user = await currentUser()
+  if (!user) return []
+  const { data, error } = await createAdminClient()
+    .from('workspace_ask_queries')
+    .select('id, question, answer, sources, answer_mode, feedback, created_at')
+    .eq('user_id', user.id)
+    .is('workspace_id', null)
+    .order('created_at', { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 20))
+  if (error) return []
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    question: row.question,
+    answer: row.answer,
+    sources: Array.isArray(row.sources)
+      ? (row.sources as WorkspaceAskSource[])
+      : [],
+    mode: row.answer_mode === 'extractive' ? 'extractive' : 'generated',
+    feedback:
+      row.feedback === 'helpful' || row.feedback === 'not_helpful'
+        ? row.feedback
+        : null,
+    createdAt: row.created_at,
+  }))
+}
+
+export async function setPersonalAskFeedback(
+  queryId: string,
+  feedback: 'helpful' | 'not_helpful',
+): Promise<void> {
+  const user = await currentUser()
+  if (!user) throw new Error('Not signed in')
+  const { error } = await createAdminClient()
+    .from('workspace_ask_queries')
+    .update({ feedback, feedback_at: new Date().toISOString() })
+    .eq('id', queryId)
+    .eq('user_id', user.id)
+    .is('workspace_id', null)
+  if (error) throw new Error('Could not save feedback')
+}
+
 /** Search-index readiness for the Workspace Ask surface. */
 export async function getWorkspaceSearchStatus(
   workspaceId: string,
