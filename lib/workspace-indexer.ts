@@ -14,18 +14,24 @@
 import 'server-only'
 import type { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
-import { embedTexts, chunkText, toVectorLiteral } from '@/lib/ai/embeddings'
-import { retryDelaySeconds } from '@/lib/search/indexing'
+import { embedTexts, toVectorLiteral } from '@/lib/ai/embeddings'
+import {
+  chunkText,
+  repairUnpairedSurrogates,
+  retryDelaySeconds,
+} from '@/lib/search/indexing'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
 // Bounds keep a single serverless run inside the memory/time budget.
 const MAX_DOCS_PER_RUN = 20
-const MAX_CHUNKS_PER_DOC = 50
+// 200 overlapping ~500-token chunks cover roughly 100k tokens per document.
+// Embedding requests are batched in lib/ai/embeddings.ts.
+const MAX_CHUNKS_PER_DOC = 200
 
 /** Strip HTML to plain text for embedding (mirrors the SQL strip, in TS). */
 function stripHtml(html: string): string {
-  return html
+  return repairUnpairedSurrogates(html
     .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ')
@@ -35,7 +41,7 @@ function stripHtml(html: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ')
-    .trim()
+    .trim())
 }
 
 /**

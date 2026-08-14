@@ -290,6 +290,7 @@ create or replace function list_unindexed_knowledge_documents(
   select d.id, d.workspace_id
   from documents d
   where d.parent_document_id is null
+    and (d.owner_id is not null or d.workspace_id is not null)
     and not exists (
       select 1
       from document_chunks c
@@ -300,7 +301,7 @@ create or replace function list_unindexed_knowledge_documents(
 $$;
 
 comment on function list_unindexed_knowledge_documents is
-  'Returns root documents missing semantic chunks for the service-role indexer.';
+  'Returns owned or workspace root documents missing semantic chunks for the service-role indexer.';
 
 -- Every search call is permission-checked in application code and executed by
 -- the service role. Do not expose caller-supplied scope IDs as public RPCs.

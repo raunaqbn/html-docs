@@ -71,6 +71,10 @@ test('index migrations cover region, structured, personal, and workspace documen
     path.join(root, 'scripts/sql/search_workspace.sql'),
     'utf8',
   )
+  const backfill = await readFile(
+    path.join(root, 'scripts/sql/knowledge_backfill.sql'),
+    'utf8',
+  )
   assert.match(enqueue, /editable_regions_reindex_trigger/)
   assert.match(enqueue, /structured_projection_reindex_trigger/)
   assert.match(search, /search_workspace_chunks/)
@@ -79,5 +83,8 @@ test('index migrations cover region, structured, personal, and workspace documen
   assert.match(search, /owner_search_status/)
   assert.match(search, /count\(distinct c\.document_id\)/)
   assert.match(search, /list_unindexed_knowledge_documents/)
+  assert.match(search, /d\.owner_id is not null or d\.workspace_id is not null/)
   assert.match(enqueue, /on conflict \(document_id\) where state = 'pending'/)
+  assert.match(backfill, /not exists[\s\S]+document_chunks/)
+  assert.match(backfill, /on conflict \(document_id\) where state = 'pending'/)
 })
