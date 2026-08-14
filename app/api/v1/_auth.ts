@@ -38,7 +38,7 @@ import {
   folderChainGrantsLinkAccess,
 } from '@/lib/access/folder-access'
 import { effectiveWorkspaceAccessForDoc } from '@/lib/access/workspace-access'
-import { hashOAuthSecret } from '@/lib/oauth-server'
+import { hashOAuthSecret, oauthResource } from '@/lib/oauth-server'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -126,6 +126,8 @@ export type BearerPrincipal =
       agentName: string
       actorType: 'agent' | 'user'
       credentialId: string
+      /** Present only for first-party MCP OAuth tokens. */
+      oauthScopes?: string[]
     }
   | { ok: false; status: number; error: string }
 
@@ -214,12 +216,13 @@ export async function resolveBearerPrincipal(
   if (key.startsWith('hdoa_')) {
     const { data: tokenRow } = await admin
       .from('oauth_tokens')
-      .select('id, user_id, access_expires_at, revoked_at')
+      .select('id, user_id, resource, scope, access_expires_at, revoked_at')
       .eq('access_token_hash', hashOAuthSecret(key))
       .maybeSingle()
     if (
       !tokenRow ||
       tokenRow.revoked_at ||
+      tokenRow.resource !== oauthResource() ||
       new Date(tokenRow.access_expires_at).getTime() <= Date.now()
     ) {
       return { ok: false, status: 403, error: 'Invalid or expired OAuth access token.' }
@@ -243,6 +246,7 @@ export async function resolveBearerPrincipal(
       ).slice(0, MAX_AGENT_NAME_LEN),
       actorType: 'user',
       credentialId: `oauth:${tokenRow.id}`,
+      oauthScopes: String(tokenRow.scope || '').split(/\s+/).filter(Boolean),
     }
   }
 

@@ -1,12 +1,14 @@
 {
   "name": "html-docs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Search and read permission-scoped HTML Docs knowledge from Codex and ChatGPT.",
   "author": {
     "name": "HTML Docs",
+    "email": "support@html-docs.com",
     "url": "https://html-docs.com"
   },
   "homepage": "https://html-docs.com/developers",
+  "repository": "https://github.com/raunaqbn/html-docs",
   "keywords": ["documents", "knowledge", "rag", "search", "mcp"],
   "skills": "./skills/",
   "interface": {
@@ -17,12 +19,16 @@
     "category": "Productivity",
     "capabilities": ["Search", "Read", "Write"],
     "websiteURL": "https://html-docs.com",
+    "privacyPolicyURL": "https://html-docs.com/privacy",
+    "termsOfServiceURL": "https://html-docs.com/terms",
     "defaultPrompt": [
       "Find our prior decisions before I draft this plan.",
       "Search my HTML Docs for relevant customer research.",
       "Summarize what our workspace knows about this topic."
     ],
-    "brandColor": "#F0DC55"
+    "brandColor": "#F0DC55",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
   },
   "mcpServers": "./.mcp.json"
 }

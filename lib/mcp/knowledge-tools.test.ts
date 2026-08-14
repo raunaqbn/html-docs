@@ -13,13 +13,34 @@ test('MCP server exposes the second-brain knowledge tools', async () => {
   assert.match(source, /workspaceRoleForUser/)
 })
 
+test('every MCP tool declares OAuth security and all review annotations', async () => {
+  const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
+  const registrations = source.split('server.registerTool(').slice(1)
+  assert.equal(registrations.length, 13)
+  for (const registration of registrations) {
+    const tool = registration.match(/^\s*['"]([^'"]+)['"]/)?.[1] || 'unknown'
+    assert.match(registration, /_meta:\s*\{ securitySchemes:\s*(READ_SECURITY|WRITE_SECURITY) \}/, `${tool} security`)
+    assert.match(registration, /readOnlyHint:\s*(true|false)/, `${tool} readOnlyHint`)
+    assert.match(registration, /openWorldHint:\s*(true|false)/, `${tool} openWorldHint`)
+    assert.match(registration, /destructiveHint:\s*(true|false)/, `${tool} destructiveHint`)
+  }
+})
+
+test('MCP comment and version responses omit internal identities and snapshots', async () => {
+  const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
+  assert.match(source, /function publicComment/)
+  assert.doesNotMatch(source, /return result\(\{ comment \}\)/)
+  assert.match(source, /author_name: version\.created_by_name/)
+  assert.doesNotMatch(source, /versions\.map\(\(\{ snapshot:/)
+})
+
 test('Codex plugin connects to the hosted MCP with environment-backed auth', async () => {
   const config = JSON.parse(
     await readFile(path.join(root, 'plugins/html-docs/.mcp.json'), 'utf8'),
   ) as {
     mcpServers: Record<string, { url: string; bearer_token_env_var: string }>
   }
-  assert.equal(config.mcpServers['html-docs'].url, 'https://html-docs.com/mcp')
+  assert.equal(config.mcpServers['html-docs'].url, 'https://www.html-docs.com/mcp')
   assert.equal(
     config.mcpServers['html-docs'].bearer_token_env_var,
     'HTML_DOCS_API_KEY',

@@ -20,7 +20,7 @@ export function LegalPage({
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{description}</p>
-        <p className="mt-3 text-xs text-muted-foreground">Effective August 13, 2026</p>
+        <p className="mt-3 text-xs text-muted-foreground">Effective August 14, 2026</p>
         <div className="prose prose-neutral mt-10 max-w-none dark:prose-invert prose-headings:font-serif prose-a:text-accent">
           {children}
         </div>

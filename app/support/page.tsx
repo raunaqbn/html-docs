@@ -12,6 +12,7 @@ export default function SupportPage() {
         <p className="eyebrow">Help</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold">HTML Docs support</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">Help with documents, connectors, meeting imports, account access, privacy, or security.</p>
+        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">We acknowledge support and privacy requests within two business days. Include the affected account email and do not send passwords, API keys, or OAuth tokens.</p>
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
           <a href="mailto:support@html-docs.com" className="rounded-xl border bg-card p-6 hover:bg-muted/40" style={{ borderColor: 'var(--border)' }}><h2 className="font-semibold">Email support</h2><p className="mt-2 text-sm text-muted-foreground">support@html-docs.com</p></a>
           <Link href="/developers#mcp-server" className="rounded-xl border bg-card p-6 hover:bg-muted/40" style={{ borderColor: 'var(--border)' }}><h2 className="font-semibold">Connector setup</h2><p className="mt-2 text-sm text-muted-foreground">Claude, ChatGPT, Codex, OAuth, and MCP instructions.</p></Link>

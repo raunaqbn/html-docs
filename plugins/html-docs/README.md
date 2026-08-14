@@ -1,7 +1,8 @@
 # HTML Docs plugin
 
-This plugin connects Codex and supported ChatGPT plugin surfaces to the hosted
-HTML Docs MCP endpoint.
+This plugin connects ChatGPT and Codex to the production HTML Docs MCP endpoint.
+The public plugin uses HTML Docs OAuth. The local `.mcp.json` supports an agent
+API key so maintainers can test the same tools from Codex before submission.
 
 ## Authentication
 
@@ -20,3 +21,11 @@ results never cross workspace membership boundaries.
 
 The existing document creation, comment, region-edit, and version tools remain
 available for explicit write workflows.
+
+## Public URLs
+
+- MCP: <https://www.html-docs.com/mcp>
+- Setup: <https://www.html-docs.com/developers#mcp-server>
+- Support: <https://www.html-docs.com/support>
+- Privacy: <https://www.html-docs.com/privacy>
+- Terms: <https://www.html-docs.com/terms>

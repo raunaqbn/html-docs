@@ -62,6 +62,20 @@ function unauthorized(req: NextRequest, detail = 'Bearer authentication is requi
   )
 }
 
+function insufficientScope(req: NextRequest, scope: string) {
+  const metadataUrl = `${publicBase(req)}/.well-known/oauth-protected-resource`
+  return NextResponse.json(
+    { error: 'insufficient_scope', error_description: `The ${scope} scope is required.` },
+    {
+      status: 403,
+      headers: {
+        ...corsHeaders(req),
+        'WWW-Authenticate': `Bearer resource_metadata="${metadataUrl}", error="insufficient_scope", scope="${scope}"`,
+      },
+    },
+  )
+}
+
 async function handle(req: NextRequest): Promise<Response> {
   if (!allowedOrigin(req)) {
     return NextResponse.json(
@@ -93,6 +107,10 @@ async function handle(req: NextRequest): Promise<Response> {
     if (rpc?.method === 'tools/call' && rpc.params?.name && writeTools.has(rpc.params.name)) {
       kind = 'write'
     }
+  }
+  const requiredScope = kind === 'write' ? 'documents:write' : 'documents:read'
+  if (principal.oauthScopes && !principal.oauthScopes.includes(requiredScope)) {
+    return insufficientScope(req, requiredScope)
   }
   const limited = checkRateLimit(`mcp:${principal.credentialId}`, kind)
   if (!limited.ok) {
