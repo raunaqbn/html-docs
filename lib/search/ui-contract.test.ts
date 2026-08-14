@@ -75,6 +75,10 @@ test('index migrations cover region, structured, personal, and workspace documen
     path.join(root, 'scripts/sql/knowledge_backfill.sql'),
     'utf8',
   )
+  const expansionBackfill = await readFile(
+    path.join(root, 'scripts/sql/knowledge_chunk_expansion_backfill.sql'),
+    'utf8',
+  )
   assert.match(enqueue, /editable_regions_reindex_trigger/)
   assert.match(enqueue, /structured_projection_reindex_trigger/)
   assert.match(search, /search_workspace_chunks/)
@@ -88,4 +92,6 @@ test('index migrations cover region, structured, personal, and workspace documen
   assert.match(enqueue, /on conflict \(document_id\) where state = 'pending'/)
   assert.match(backfill, /not exists[\s\S]+document_chunks/)
   assert.match(backfill, /on conflict \(document_id\) where state = 'pending'/)
+  assert.match(expansionBackfill, /having count\(\*\) = 50/)
+  assert.match(expansionBackfill, /max\(c\.updated_at\) < timestamptz/)
 })
