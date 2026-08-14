@@ -45,6 +45,7 @@ test('personal Ask and Docsmith creation share one persistent chat surface', asy
   assert.match(surface, /KnowledgeSearchCard/)
   assert.match(surface, /tool-searchMyDocuments/)
   assert.match(surface, /tool-createDocument/)
+  assert.match(surface, /router\.replace\(`\/chat\?session=/)
   assert.match(history, /Search chats/)
   assert.match(history, /updateChatSessionTitle/)
   assert.match(history, /Delete this chat/)

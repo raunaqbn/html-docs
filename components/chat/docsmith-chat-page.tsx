@@ -282,6 +282,7 @@ export function DocsmithChatPage({
       }
       activeSessionId = session.id
       setSessionId(activeSessionId)
+      router.replace(`/chat?session=${activeSessionId}`, { scroll: false })
       setSidebarRefreshKey((k) => k + 1)
     }
 
@@ -328,7 +329,7 @@ export function DocsmithChatPage({
       console.error('[docsmith-chat] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles])
+  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles, router])
 
   const handleNewChat = useCallback(() => {
     setMessages([])
@@ -336,7 +337,8 @@ export function DocsmithChatPage({
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
     setSessionId(null)
-  }, [setMessages])
+    router.replace('/chat', { scroll: false })
+  }, [router, setMessages])
 
   // Session switching from sidebar
   const handleSelectSession = useCallback((id: string) => {
@@ -346,7 +348,8 @@ export function DocsmithChatPage({
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
     setSessionId(id)
-  }, [sessionId, setMessages])
+    router.replace(`/chat?session=${id}`, { scroll: false })
+  }, [router, sessionId, setMessages])
 
   // ── Create document handler (from tool card) ─────────────────────
 
