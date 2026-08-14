@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { openai } from '@ai-sdk/openai'
+import { createOpenAI, openai } from '@ai-sdk/openai'
 import { generateText } from 'ai'
 import type { RetrievedChunk } from '@/lib/search/retrieve'
 import {
@@ -19,18 +19,33 @@ export interface KnowledgeAnswer {
   mode: 'generated' | 'extractive'
 }
 
+function configuredAnswerModel() {
+  if (process.env.OPENAI_API_KEY) {
+    return openai(process.env.OPENAI_WORKSPACE_ASK_MODEL || 'gpt-4o-mini')
+  }
+  if (process.env.MODEL_API_KEY) {
+    const meta = createOpenAI({
+      baseURL: 'https://api.meta.ai/v1',
+      apiKey: process.env.MODEL_API_KEY,
+    })
+    return meta.chat(process.env.WORKSPACE_ASK_MODEL || 'muse-spark-1.2')
+  }
+  return null
+}
+
 export async function answerFromKnowledge(
   question: string,
   hits: RetrievedChunk[],
 ): Promise<KnowledgeAnswer> {
   const sources = prepareKnowledgeSources(hits)
-  if (!sources.length || !process.env.OPENAI_API_KEY) {
+  const model = configuredAnswerModel()
+  if (!sources.length || !model) {
     return { answer: extractiveKnowledgeAnswer(sources), sources, mode: 'extractive' }
   }
 
   try {
     const result = await generateText({
-      model: openai(process.env.OPENAI_WORKSPACE_ASK_MODEL || 'gpt-4o-mini'),
+      model,
       temperature: 0.1,
       maxOutputTokens: 900,
       prompt: buildKnowledgePrompt(question, sources),

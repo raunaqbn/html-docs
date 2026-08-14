@@ -37,6 +37,14 @@ test('Docsmith sends the selected knowledge scope and renders retrieved evidence
   assert.match(route, /workspaceRoleForUser/)
 })
 
+test('Workspace Ask uses the repository AI provider with an extractive fallback', async () => {
+  const answer = await readFile(path.join(root, 'lib/search/answer.ts'), 'utf8')
+  assert.match(answer, /OPENAI_API_KEY/)
+  assert.match(answer, /MODEL_API_KEY/)
+  assert.match(answer, /muse-spark-1\.2/)
+  assert.match(answer, /extractiveKnowledgeAnswer/)
+})
+
 test('index migrations cover region, structured, personal, and workspace documents', async () => {
   const enqueue = await readFile(
     path.join(root, 'scripts/sql/workspace_index_enqueue.sql'),
