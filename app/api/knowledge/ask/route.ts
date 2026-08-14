@@ -18,8 +18,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Sign in to ask your HTML Docs.' }, { status: 401 })
   }
 
-  const body = (await req.json().catch(() => null)) as { question?: unknown } | null
+  const body = (await req.json().catch(() => null)) as {
+    question?: unknown
+    threadId?: unknown
+  } | null
   const question = typeof body?.question === 'string' ? body.question.trim() : ''
+  const requestedThreadId = typeof body?.threadId === 'string'
+    ? body.threadId.trim()
+    : ''
   if (question.length < 2) {
     return NextResponse.json(
       { error: 'Enter a question with at least two characters.' },
@@ -41,29 +47,137 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const hits = await retrieve({ kind: 'workspace', ownerId: user.id }, question, 12)
-  const result = await answerFromKnowledge(question, hits)
-  const { data: saved, error: saveError } = await createAdminClient()
-    .from('workspace_ask_queries')
-    .insert({
-      user_id: user.id,
-      question,
-      answer: result.answer,
-      sources: result.sources,
-      answer_mode: result.mode,
-    })
-    .select('id, created_at')
-    .single()
-  if (saveError) {
-    console.error('[personal-ask] history save failed:', saveError.message)
+  const admin = createAdminClient()
+  let thread: {
+    id: string
+    title: string
+    created_at: string
+    updated_at: string
+  } | null = null
+
+  if (requestedThreadId) {
+    const { data } = await admin
+      .from('knowledge_chat_threads')
+      .select('id, title, created_at, updated_at')
+      .eq('id', requestedThreadId)
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (!data) {
+      return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 })
+    }
+    thread = data
   }
+
+  const { data: historyRows, error: historyError } = thread
+    ? await admin
+        .from('knowledge_chat_messages')
+        .select('role, content')
+        .eq('thread_id', thread.id)
+        .order('created_at', { ascending: false })
+        .limit(10)
+    : { data: [], error: null }
+  if (historyError) {
+    return NextResponse.json({ error: 'Could not load this conversation.' }, { status: 500 })
+  }
+
+  const history = (historyRows ?? []).reverse()
+  const priorUserQuestions = history
+    .filter((message) => message.role === 'user')
+    .slice(-3)
+    .map((message) => message.content)
+  const retrievalQuestion = [...priorUserQuestions, question]
+    .join('\n')
+    .slice(-1_200)
+  const conversation = history
+    .map((message) => `${message.role === 'assistant' ? 'ASSISTANT' : 'USER'}: ${message.content}`)
+    .join('\n\n')
+    .slice(-6_000)
+
+  const hits = await retrieve(
+    { kind: 'workspace', ownerId: user.id },
+    retrievalQuestion,
+    12,
+  )
+  const result = await answerFromKnowledge(question, hits, { conversation })
+
+  if (!thread) {
+    const title = question.replace(/\s+/g, ' ').slice(0, 80)
+    const { data, error } = await admin
+      .from('knowledge_chat_threads')
+      .insert({ user_id: user.id, title })
+      .select('id, title, created_at, updated_at')
+      .single()
+    if (error || !data) {
+      console.error('[personal-ask] thread save failed:', error?.message)
+      return NextResponse.json({ error: 'Could not save this conversation.' }, { status: 500 })
+    }
+    thread = data
+  }
+
+  const userCreatedAt = new Date().toISOString()
+  const assistantCreatedAt = new Date(Date.now() + 1).toISOString()
+  const { data: savedMessages, error: saveError } = await admin
+    .from('knowledge_chat_messages')
+    .insert([
+      {
+        thread_id: thread.id,
+        role: 'user',
+        content: question,
+        created_at: userCreatedAt,
+      },
+      {
+        thread_id: thread.id,
+        role: 'assistant',
+        content: result.answer,
+        sources: result.sources,
+        answer_mode: result.mode,
+        created_at: assistantCreatedAt,
+      },
+    ])
+    .select('id, thread_id, role, content, sources, answer_mode, feedback, created_at')
+  if (saveError || !savedMessages || savedMessages.length !== 2) {
+    console.error('[personal-ask] message save failed:', saveError?.message)
+    return NextResponse.json({ error: 'Could not save this answer.' }, { status: 500 })
+  }
+
+  const updatedAt = assistantCreatedAt
+  await admin
+    .from('knowledge_chat_threads')
+    .update({ updated_at: updatedAt })
+    .eq('id', thread.id)
+    .eq('user_id', user.id)
+
+  const userMessage = savedMessages.find((message) => message.role === 'user')!
+  const assistantMessage = savedMessages.find((message) => message.role === 'assistant')!
 
   return NextResponse.json(
     {
-      id: saved?.id ?? null,
-      question,
-      ...result,
-      createdAt: saved?.created_at ?? new Date().toISOString(),
+      thread: {
+        id: thread.id,
+        title: thread.title,
+        createdAt: thread.created_at,
+        updatedAt,
+      },
+      userMessage: {
+        id: userMessage.id,
+        threadId: userMessage.thread_id,
+        role: 'user',
+        content: userMessage.content,
+        sources: [],
+        mode: null,
+        feedback: null,
+        createdAt: userMessage.created_at,
+      },
+      assistantMessage: {
+        id: assistantMessage.id,
+        threadId: assistantMessage.thread_id,
+        role: 'assistant',
+        content: assistantMessage.content,
+        sources: assistantMessage.sources ?? [],
+        mode: assistantMessage.answer_mode,
+        feedback: assistantMessage.feedback ?? null,
+        createdAt: assistantMessage.created_at,
+      },
     },
     { headers: { 'Cache-Control': 'private, no-store' } },
   )

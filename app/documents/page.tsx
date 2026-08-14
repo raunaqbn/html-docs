@@ -6,28 +6,22 @@ import { getCachedUser } from '@/lib/supabase/current-user'
 import {
   getSharedWithMeDocuments,
   getPublishedDocuments,
-  getPublishedDocumentsCount,
 } from '@/lib/actions/documents'
 import {
   getRootItems,
   getFolderContents,
   getBreadcrumb,
   getSharedWithMeFolders,
-  getRootDocumentsCount,
 } from '@/lib/actions/folders'
 import { DocumentsList } from '@/components/documents-list'
 import { PublishedSitesList } from '@/components/dashboard/published-sites'
 import { HeroSection } from '@/components/dashboard/hero-section'
 import { DashboardSidebar } from '@/components/dashboard/sidebar'
+import { DashboardSidebarWithCounts } from '@/components/dashboard/sidebar-with-counts'
 import { FolderBrowser } from '@/components/folders/folder-browser'
 import { AppNav } from '@/components/app-nav'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CoursesList, VideosList } from '@/components/dashboard/creation-lists'
-import { PersonalKnowledgeSearch } from '@/components/workspace-search'
-import {
-  getPersonalSearchStatus,
-  listPersonalAskHistory,
-} from '@/lib/actions/workspaces'
 
 export const metadata = {
   title: 'My Documents',
@@ -109,7 +103,7 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
 
       <div className="flex flex-1 min-h-0">
         <Suspense fallback={<DashboardSidebar counts={emptyCounts} />}>
-          <SidebarWithCounts userId={user.id} />
+          <DashboardSidebarWithCounts userId={user.id} />
         </Suspense>
 
         <div className="flex-1 overflow-y-auto">
@@ -119,31 +113,6 @@ export default async function DocumentsPage({ searchParams }: PageProps) {
         </div>
       </div>
     </main>
-  )
-}
-
-/** Sidebar badge counts — cheap head-only queries, own Suspense boundary
- *  so a slow count never blocks the tab content next to it. */
-async function SidebarWithCounts({ userId }: { userId: string }) {
-  const admin = createAdminClient()
-  const [all, sharedDocuments, sharedFolders, published, courses, videos] = await Promise.all([
-    getRootDocumentsCount(),
-    getSharedWithMeDocuments(),
-    getSharedWithMeFolders(),
-    getPublishedDocumentsCount(),
-    admin.from('courses').select('id', { count: 'exact', head: true }).eq('owner_id', userId).neq('status', 'archived'),
-    admin.from('video_compositions').select('id', { count: 'exact', head: true }).eq('owner_id', userId).neq('status', 'archived'),
-  ])
-  return (
-    <DashboardSidebar
-      counts={{
-        all,
-        shared: sharedDocuments.length + sharedFolders.length,
-        published,
-        courses: courses.count ?? 0,
-        videos: videos.count ?? 0,
-      }}
-    />
   )
 }
 
@@ -224,19 +193,11 @@ async function TabBody({ tab }: { tab: Tab }) {
     return <section className="mx-auto max-w-6xl px-6 py-8 sm:px-8"><VideosList videos={data ?? []} /></section>
   }
 
-  const [root, searchStatus, askHistory] = await Promise.all([
-    getRootItems(),
-    getPersonalSearchStatus(),
-    listPersonalAskHistory(),
-  ])
+  const root = await getRootItems()
   return (
     <>
       <HeroSection />
       <section className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8" style={{ borderColor: 'var(--border)' }}>
-        <PersonalKnowledgeSearch
-          initialStatus={searchStatus}
-          initialHistory={askHistory}
-        />
         <FolderBrowser breadcrumb={[]} currentFolderId={null} subfolders={root.folders} />
         <DocumentsList initialDocuments={root.documents} enableMove />
       </section>

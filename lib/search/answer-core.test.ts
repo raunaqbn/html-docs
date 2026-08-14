@@ -55,6 +55,24 @@ test('grounding prompt treats retrieved text as evidence, not instructions', () 
   assert.match(prompt, /What did we decide\?/)
 })
 
+test('follow-up context resolves references without becoming evidence', () => {
+  const prompt = buildKnowledgePrompt(
+    'What was the alternative?',
+    [{
+      citation: 1,
+      documentId: 'doc-1',
+      title: 'Decision',
+      url: '/d/doc-1',
+      snippet: 'The alternative was a self-serve launch.',
+      score: 1,
+    }],
+    'USER: What launch did we choose?\n\nASSISTANT: We chose a guided launch. [1]',
+  )
+  assert.match(prompt, /CONVERSATION/)
+  assert.match(prompt, /resolve follow-up references/)
+  assert.match(prompt, /What was the alternative\?/)
+})
+
 test('invalid model citations are removed', () => {
   assert.equal(
     stripInvalidCitations('Supported [1], invalid [9], supported [2].', 2),

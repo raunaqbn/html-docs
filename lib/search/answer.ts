@@ -36,6 +36,7 @@ function configuredAnswerModel() {
 export async function answerFromKnowledge(
   question: string,
   hits: RetrievedChunk[],
+  options: { conversation?: string } = {},
 ): Promise<KnowledgeAnswer> {
   const sources = prepareKnowledgeSources(hits)
   const model = configuredAnswerModel()
@@ -48,7 +49,7 @@ export async function answerFromKnowledge(
       model,
       temperature: 0.1,
       maxOutputTokens: 900,
-      prompt: buildKnowledgePrompt(question, sources),
+      prompt: buildKnowledgePrompt(question, sources, options.conversation),
     })
     const answer = stripInvalidCitations(result.text.trim(), sources.length)
     return {

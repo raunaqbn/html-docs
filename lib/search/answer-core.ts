@@ -47,6 +47,7 @@ export function prepareKnowledgeSources(
 export function buildKnowledgePrompt(
   question: string,
   sources: KnowledgeAnswerSource[],
+  conversation = '',
 ): string {
   const evidence = sources
     .map(
@@ -61,7 +62,11 @@ export function buildKnowledgePrompt(
     'Write a direct answer in 2–5 short paragraphs or a concise list.',
     'Cite every factual claim with one or more bracketed source numbers such as [1] or [1][3].',
     'Do not invent facts. If the evidence is incomplete or conflicting, say so explicitly.',
+    conversation
+      ? 'Use the conversation only to resolve follow-up references; factual claims must still come from the passages.'
+      : '',
     '',
+    ...(conversation ? [`CONVERSATION\n${conversation}`, ''] : []),
     `QUESTION\n${question}`,
     '',
     `PASSAGES\n${evidence}`,
