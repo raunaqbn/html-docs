@@ -5,14 +5,10 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   Loader2,
-  Download,
-  Sparkles,
-  Code2,
+  PackageOpen,
   Plus,
 } from 'lucide-react'
-import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
-import { GenerateAiDialog } from '@/components/generate-ai-dialog'
 import { CanvasStylePicker } from '@/components/dashboard/canvas-style-picker'
 import { createBlankDocument } from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
@@ -22,9 +18,7 @@ export function HeroSection({ folderId, workspaceId }: { folderId?: string | nul
   const router = useRouter()
   const [creatingBlank, setCreatingBlank] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
   const [artifactOpen, setArtifactOpen] = useState(false)
-  const [generateOpen, setGenerateOpen] = useState(false)
 
   async function handleCreateBlank(style: CanvasStyle) {
     if (creatingBlank) return
@@ -48,7 +42,13 @@ export function HeroSection({ folderId, workspaceId }: { folderId?: string | nul
       <div className="mx-auto max-w-6xl px-8 py-10">
         <p className="eyebrow mb-6">Start something new</p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+          <HeroCard
+            icon={<PackageOpen className="size-4" />}
+            title="Import artifact"
+            caption="upload or paste · format detected"
+            onClick={() => setArtifactOpen(true)}
+          />
           <CanvasStylePicker
             open={pickerOpen}
             onOpenChange={setPickerOpen}
@@ -57,54 +57,18 @@ export function HeroSection({ folderId, workspaceId }: { folderId?: string | nul
           >
             <HeroCard
               icon={<Plus className="size-4" />}
-              title="Empty page"
-              caption="start from scratch"
+              title="Blank document"
+              caption="start with an empty canvas"
               onClick={() => setPickerOpen(true)}
               loading={creatingBlank}
             />
           </CanvasStylePicker>
-          <HeroCard
-            icon={<Sparkles className="size-4" />}
-            title="Generate with AI"
-            caption="docsmith drafts it"
-            onClick={() => setGenerateOpen(true)}
-          />
-          <HeroCard
-            icon={<Download className="size-4" />}
-            title="Import a doc"
-            caption="gdocs · html · md"
-            onClick={() => setImportOpen(true)}
-          />
-          <HeroCard
-            icon={<Code2 className="size-4" />}
-            title="Import an artifact"
-            caption="from claude / chatgpt"
-            onClick={() => setArtifactOpen(true)}
-          />
         </div>
 
-        <ImportDialog
-          open={importOpen}
-          onOpenChange={setImportOpen}
-          onImport={() => router.refresh()}
-          hideTrigger
-          openInNewTab
-          initialMode="link"
-          folderId={folderId}
-          workspaceId={workspaceId}
-        />
         <ArtifactImportDialog
           open={artifactOpen}
           onOpenChange={setArtifactOpen}
           onImport={() => router.refresh()}
-          openInNewTab
-          folderId={folderId}
-          workspaceId={workspaceId}
-        />
-        <GenerateAiDialog
-          open={generateOpen}
-          onOpenChange={setGenerateOpen}
-          onGenerated={() => router.refresh()}
           openInNewTab
           folderId={folderId}
           workspaceId={workspaceId}
@@ -137,7 +101,7 @@ function HeroCard({
         {loading ? <Loader2 className="size-4 animate-spin" /> : icon}
       </div>
       <div className="text-sm font-semibold">{title}</div>
-      <div className="font-mono text-[11px] text-muted-foreground">{caption}</div>
+      <div className="font-mono text-xs text-muted-foreground">{caption}</div>
     </button>
   )
 }

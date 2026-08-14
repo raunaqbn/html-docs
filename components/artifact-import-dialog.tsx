@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Upload, Loader2, ClipboardPaste, FileCode2, X } from 'lucide-react'
+import { Upload, Loader2, ClipboardPaste, FileCode2, X, FileText, ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,16 +13,23 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { importDocument } from '@/lib/actions/documents'
+import {
+  getSignedPdfUploadUrl,
+  importDocument,
+  importPdfDocument,
+} from '@/lib/actions/documents'
 import { openDocumentAfterAsync } from '@/lib/open-document'
 import {
   buildClipboardImportHtml,
   extractRichPaste,
+  fileToDataUrl,
   getClipboardImageFiles,
   looksLikeHtmlMarkup,
   readClipboardImportHtml,
+  validateImageFiles,
   type ClipboardSource,
 } from '@/lib/clipboard-import'
+import { isOfficeFile, parseOfficeFile } from '@/lib/office-parser'
 
 interface ArtifactImportDialogProps {
   open: boolean
@@ -35,6 +42,55 @@ interface ArtifactImportDialogProps {
 }
 
 type ArtifactMode = 'paste' | 'upload'
+type ArtifactFormat = 'html' | 'markdown' | 'text' | 'pdf' | 'docx' | 'xlsx' | 'pptx' | 'image'
+
+const TEXT_FILE_PATTERN = /\.(html?|md|markdown|txt|csv|tsv|json|ya?ml|xml|svg|css|jsx?|tsx?)$/i
+
+function detectTextFormat(value: string, fileName = ''): ArtifactFormat {
+  if (/\.md(?:own)?$/i.test(fileName)) return 'markdown'
+  if (looksLikeHtmlMarkup(value) || /<svg\b[^>]*>/i.test(value)) return 'html'
+  if (
+    /^\s{0,3}#{1,6}\s+/m.test(value) ||
+    /\[[^\]]+\]\([^)]+\)/.test(value) ||
+    /(^|\s)(\*\*|__)[^\n]+\2/.test(value) ||
+    /^\s*[-*+]\s+/m.test(value)
+  ) return 'markdown'
+  return 'text'
+}
+
+function formatLabel(format: ArtifactFormat | null): string {
+  switch (format) {
+    case 'html': return 'HTML'
+    case 'markdown': return 'Markdown'
+    case 'text': return 'plain text'
+    case 'pdf': return 'PDF'
+    case 'docx': return 'Word document'
+    case 'xlsx': return 'Excel workbook'
+    case 'pptx': return 'PowerPoint deck'
+    case 'image': return 'image'
+    default: return 'artifact'
+  }
+}
+
+function fileStem(fileName: string): string {
+  return fileName.replace(/\.[^.]+$/, '')
+}
+
+function isPdfFile(file: File): boolean {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+}
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(file.name)
+}
+
+function escapeAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
 
 export function ArtifactImportDialog({
   open,
@@ -48,8 +104,11 @@ export function ArtifactImportDialog({
   const [mode, setMode] = useState<ArtifactMode>('paste')
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [detectedFormat, setDetectedFormat] = useState<ArtifactFormat | null>(null)
   const [fileName, setFileName] = useState('')
   const [isDragging, setIsDragging] = useState(false)
+  const [isParsing, setIsParsing] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [richSource, setRichSource] = useState<ClipboardSource | null>(null)
@@ -59,45 +118,90 @@ export function ArtifactImportDialog({
     onOpenChange(false)
     setTitle('')
     setHtmlContent('')
+    setPdfFile(null)
+    setDetectedFormat(null)
     setFileName('')
     setError('')
     setIsLoading(false)
+    setIsParsing(false)
     setMode('paste')
     setIsDragging(false)
     setRichSource(null)
   }
 
-  const handleFileSelected = useCallback((file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const content = e.target?.result as string
-      setHtmlContent(content)
-      setFileName(file.name)
-      if (!title) {
-        setTitle(file.name.replace(/\.html?$/i, ''))
+  const clearSource = useCallback(() => {
+    setHtmlContent('')
+    setPdfFile(null)
+    setDetectedFormat(null)
+    setFileName('')
+    setError('')
+    setRichSource(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }, [])
+
+  const handleFileSelected = useCallback(async (file: File) => {
+    clearSource()
+    setFileName(file.name)
+    setIsParsing(true)
+    if (!title) setTitle(fileStem(file.name))
+
+    try {
+      if (isPdfFile(file)) {
+        setPdfFile(file)
+        setDetectedFormat('pdf')
+        return
       }
+
+      if (isOfficeFile(file)) {
+        const parsed = await parseOfficeFile(file)
+        setHtmlContent(parsed.content)
+        setDetectedFormat(parsed.format)
+        return
+      }
+
+      if (isImageFile(file)) {
+        validateImageFiles([file])
+        const source = await fileToDataUrl(file)
+        setHtmlContent(`<figure><img src="${source}" alt="${escapeAttribute(file.name)}"></figure>`)
+        setDetectedFormat('image')
+        return
+      }
+
+      const isTextFile = TEXT_FILE_PATTERN.test(file.name) || file.type.startsWith('text/')
+      if (!isTextFile) {
+        throw new Error('This file type is not supported yet. Try HTML, Markdown, text, PDF, Word, Excel, PowerPoint, or an image.')
+      }
+
+      const content = await file.text()
+      setHtmlContent(content)
+      setDetectedFormat(detectTextFormat(content, file.name))
+    } catch (err) {
+      setFileName('')
+      setError(err instanceof Error ? err.message : 'Could not read that file.')
+    } finally {
+      setIsParsing(false)
     }
-    reader.readAsText(file)
-  }, [title])
+  }, [clearSource, title])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
     const file = e.dataTransfer.files[0]
-    if (file && (file.type === 'text/html' || /\.html?$/i.test(file.name))) {
-      handleFileSelected(file)
-    }
+    if (file) void handleFileSelected(file)
   }, [handleFileSelected])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) handleFileSelected(file)
+    if (file) void handleFileSelected(file)
   }, [handleFileSelected])
 
   const handlePaste = async () => {
     try {
       const content = await readClipboardImportHtml()
-      if (content) setHtmlContent(content)
+      if (content) {
+        setHtmlContent(content)
+        setDetectedFormat(detectTextFormat(content))
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read clipboard.')
     }
@@ -111,6 +215,7 @@ export function ArtifactImportDialog({
       e.stopPropagation()
       setError('')
       setHtmlContent(richResult.html)
+      setDetectedFormat('html')
       setRichSource(richResult.source)
       return
     }
@@ -119,6 +224,8 @@ export function ArtifactImportDialog({
     const imageFiles = getClipboardImageFiles(e.clipboardData)
     if (imageFiles.length === 0) {
       setRichSource(null)
+      const pastedText = e.clipboardData.getData('text') || ''
+      window.setTimeout(() => setDetectedFormat(detectTextFormat(pastedText)), 0)
       return
     }
     e.preventDefault()
@@ -129,17 +236,46 @@ export function ArtifactImportDialog({
       const text = e.clipboardData.getData('text') || ''
       const content = await buildClipboardImportHtml(text, imageFiles)
       setHtmlContent((current) => [current.trim(), content].filter(Boolean).join('\n'))
+      setDetectedFormat('image')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not import pasted image.')
     }
   }
 
   const handleSubmit = async () => {
-    if (!htmlContent) return
+    if (!htmlContent && !pdfFile) return
     setIsLoading(true)
     setError('')
     try {
-      const document = await importDocument(htmlContent, title || undefined, mode, folderId, workspaceId)
+      let document
+      if (pdfFile) {
+        const upload = await getSignedPdfUploadUrl(pdfFile.name)
+        if (!upload.ok) throw new Error(upload.error)
+        const response = await fetch(upload.signedUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/pdf' },
+          body: pdfFile,
+        })
+        if (!response.ok) throw new Error('The PDF upload failed. Please try again.')
+        const result = await importPdfDocument(
+          { storagePath: upload.path, title: title.trim() || undefined },
+          folderId,
+          workspaceId,
+        )
+        if (!result.ok) throw new Error(result.error)
+        document = result.document
+      } else {
+        const format = detectedFormat ?? detectTextFormat(htmlContent, fileName)
+        const source = format === 'text' ? 'paste' : mode
+        document = await importDocument(
+          htmlContent,
+          title || undefined,
+          source,
+          folderId,
+          workspaceId,
+          format === 'markdown' ? 'markdown' : 'html',
+        )
+      }
       localStorage.setItem('pendingClaimDocId', document.id)
       handleClose()
       onImport()
@@ -157,10 +293,10 @@ export function ArtifactImportDialog({
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); else onOpenChange(true) }}>
       <DialogContent className="sm:max-w-lg border-0 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader className="pb-3">
-          <p className="eyebrow mb-1">Import Artifact</p>
-          <DialogTitle className="font-serif text-2xl">Paste or upload HTML</DialogTitle>
+          <p className="eyebrow mb-1">New document</p>
+          <DialogTitle className="font-serif text-2xl">Import artifact</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Grab the HTML from Claude, ChatGPT, or any AI tool and bring it here.
+            Upload a file or paste content. We detect the format and import it appropriately.
           </DialogDescription>
         </DialogHeader>
 
@@ -168,7 +304,10 @@ export function ArtifactImportDialog({
           {/* Mode toggle */}
           <div className="grid grid-cols-2 gap-1 p-1 bg-muted rounded-lg">
             <button
-              onClick={() => setMode('paste')}
+              onClick={() => {
+                if (mode !== 'paste') clearSource()
+                setMode('paste')
+              }}
               className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
                 mode === 'paste'
                   ? 'bg-background shadow-sm text-foreground'
@@ -176,10 +315,13 @@ export function ArtifactImportDialog({
               }`}
             >
               <ClipboardPaste className="size-4" />
-              <span>Paste HTML</span>
+              <span>Paste</span>
             </button>
             <button
-              onClick={() => setMode('upload')}
+              onClick={() => {
+                if (mode !== 'upload') clearSource()
+                setMode('upload')
+              }}
               className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm font-medium transition-all ${
                 mode === 'upload'
                   ? 'bg-background shadow-sm text-foreground'
@@ -187,7 +329,7 @@ export function ArtifactImportDialog({
               }`}
             >
               <Upload className="size-4" />
-              <span>Upload .html</span>
+              <span>Upload</span>
             </button>
           </div>
 
@@ -198,7 +340,7 @@ export function ArtifactImportDialog({
             </label>
             <Input
               id="artifact-title"
-              placeholder="e.g. Claude analysis, ChatGPT report"
+              placeholder="Artifact title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -209,7 +351,7 @@ export function ArtifactImportDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label htmlFor="artifact-html" className="text-sm font-medium">
-                  HTML Content
+                  Artifact content
                 </label>
                 <button
                   onClick={handlePaste}
@@ -221,16 +363,19 @@ export function ArtifactImportDialog({
               </div>
               <Textarea
                 id="artifact-html"
-                placeholder={'Paste your artifact HTML here...\n\nIn Claude: click "Copy" on any artifact\nIn ChatGPT: click "Copy code" on the HTML block'}
+                placeholder={'Paste HTML, Markdown, plain text, rich document content, or an image…'}
                 value={htmlContent}
-                onChange={(e) => setHtmlContent(e.target.value)}
+                onChange={(e) => {
+                  setHtmlContent(e.target.value)
+                  setDetectedFormat(detectTextFormat(e.target.value))
+                }}
                 onPaste={handleTextareaPaste}
                 className="h-[180px] max-h-[180px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-muted-foreground">
-                    {(htmlContent.length / 1024).toFixed(1)} KB &middot; detected as {looksLikeHtmlMarkup(htmlContent) ? 'HTML' : 'plain text'}
+                    {(htmlContent.length / 1024).toFixed(1)} KB &middot; detected as {formatLabel(detectedFormat ?? detectTextFormat(htmlContent))}
                   </p>
                   {richSource && (
                     <div className="flex items-center gap-2 text-xs">
@@ -243,6 +388,7 @@ export function ArtifactImportDialog({
                           const tmp = document.createElement('div')
                           tmp.innerHTML = htmlContent
                           setHtmlContent(tmp.textContent || tmp.innerText || '')
+                          setDetectedFormat('text')
                           setRichSource(null)
                         }}
                         className="text-muted-foreground hover:text-foreground underline underline-offset-2"
@@ -259,18 +405,26 @@ export function ArtifactImportDialog({
           {/* Upload mode */}
           {mode === 'upload' && (
             <div className="space-y-2">
-              <label className="text-sm font-medium">HTML File</label>
+              <label className="text-sm font-medium">Artifact file</label>
               {fileName ? (
                 <div className="flex items-center gap-3 rounded-lg border bg-muted/50 px-4 py-3">
-                  <FileCode2 className="size-5 text-accent shrink-0" />
+                  {detectedFormat === 'image' ? (
+                    <ImageIcon className="size-5 shrink-0 text-accent" />
+                  ) : detectedFormat === 'pdf' ? (
+                    <FileText className="size-5 shrink-0 text-accent" />
+                  ) : (
+                    <FileCode2 className="size-5 shrink-0 text-accent" />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{fileName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {(htmlContent.length / 1024).toFixed(1)} KB
+                      {isParsing ? 'Detecting format…' : `Detected as ${formatLabel(detectedFormat)}`}
                     </p>
                   </div>
                   <button
-                    onClick={() => { setFileName(''); setHtmlContent('') }}
+                    onClick={clearSource}
+                    disabled={isParsing || isLoading}
+                    aria-label="Remove selected file"
                     className="p-1 rounded hover:bg-muted transition-colors"
                   >
                     <X className="size-4 text-muted-foreground" />
@@ -290,12 +444,15 @@ export function ArtifactImportDialog({
                 >
                   <Upload className="size-6 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    Drop an <span className="font-medium text-foreground">.html</span> file here or click to browse
+                    Drop an artifact here or click to browse
+                  </p>
+                  <p className="text-center text-xs text-muted-foreground">
+                    HTML, Markdown, text, PDF, Word, Excel, PowerPoint, or image
                   </p>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".html,.htm,text/html"
+                    accept=".html,.htm,.md,.markdown,.txt,.csv,.tsv,.json,.yaml,.yml,.xml,.svg,.css,.js,.jsx,.ts,.tsx,.pdf,.docx,.xlsx,.pptx,image/*"
                     onChange={handleFileInput}
                     className="hidden"
                   />
@@ -315,13 +472,13 @@ export function ArtifactImportDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!htmlContent || isLoading}
+            disabled={(!htmlContent && !pdfFile) || isLoading || isParsing}
             className="gap-2"
           >
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Importing…
+                {detectedFormat === 'pdf' ? 'Converting PDF…' : 'Importing…'}
               </>
             ) : (
               'Import artifact'
