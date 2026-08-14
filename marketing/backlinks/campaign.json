@@ -508,6 +508,22 @@
       "next_action": "Await an editorial reply or placement; do not send another follow-up unless the Docsio team responds."
     },
     {
+      "name": "DesignRevision Claude Code skills guide",
+      "url": "https://designrevision.com/blog/best-claude-code-skills",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "sent",
+      "target": "https://www.html-docs.com/agents",
+      "sent_at": "2026-08-14",
+      "follow_up_on": "2026-08-21",
+      "contact_email": "contact@designrevision.com",
+      "outreach_subject": "A missing publishing workflow in your Claude Code skills guide",
+      "contact_source": "https://designrevision.com/privacy-policy/",
+      "blocker": "none",
+      "next_action": "Check the existing email thread and live article once on 2026-08-21; send at most one concise follow-up only if no reply or placement exists, then close further outreach unless the editor responds.",
+      "notes": "The July 7, 2026 guide ranks 15 tested Claude Code skills, explicitly distinguishes skills from plugins, and uses breadth of use case as a selection signal. The pitch identified the unrepresented source-to-finished-artifact workflow, described HTML Docs without ranking claims, supplied a pinned installation command plus the canonical MIT repository and public agent guide, offered a fact-checked entry or matched test scenario, and stated that no paid placement or affiliate arrangement was requested. The article, source repository, agent guide, and published contact page returned HTTP 200; ledger and sent-mail checks found no prior DesignRevision outreach."
+    },
+    {
       "name": "Product Hunt",
       "url": "https://www.producthunt.com/",
       "channel": "launch-community",
@@ -690,11 +706,25 @@
       "contact_source": "https://allthingsai.work/directory/submit/",
       "blocker": "none",
       "next_action": "Await the promised review window; on 2026-08-17, check the thread and directory once, then record the exact public card URL if approved."
+    },
+    {
+      "recipient": "contact@designrevision.com",
+      "organization": "DesignRevision",
+      "channel": "email",
+      "subject": "A missing publishing workflow in your Claude Code skills guide",
+      "status": "sent",
+      "sent_at": "2026-08-14",
+      "follow_up_on": "2026-08-21",
+      "target": "https://www.html-docs.com/agents",
+      "article_url": "https://designrevision.com/blog/best-claude-code-skills",
+      "contact_source": "https://designrevision.com/privacy-policy/",
+      "blocker": "none",
+      "next_action": "Await reply; on 2026-08-21, verify the thread and live guide before deciding whether one final concise follow-up is useful."
     }
   ],
   "last_run": {
-    "at": "2026-08-13T16:01:24-07:00",
-    "summary": "Opened the policy-compliant curated-list contribution at https://github.com/BehiSecc/awesome-claude-skills/pull/566 after confirming that the active 9,953-star repository publishes a fork-and-pull-request workflow, maintains a specific Document Skills section, and contained no existing HTML Docs or html-docs entry in code, issues, open pull requests, exact-name searches, current brand searches, or this ledger. The submitted one-line entry links the canonical MIT-licensed repository and factually covers source-grounded HTML documents, narrated explainer videos, complete learning courses, publishing, collaboration, CLI, REST API, and MCP support. The source repository and public agent guide both returned HTTP 200, git diff validation passed, the pull request is mergeable, and agent assistance was disclosed with no paid placement or link exchange requested. No new campaign approval or editorial reply email arrived; Gmail contained only successful HTML Docs deployment notifications. Exact domain, repository, listing, and current-brand searches found no new live external html-docs.com backlink. Agent Skill Exchange pull request 40 and Ezeafk issue 17 remain open without maintainer comments; the four earlier GitHub pull requests also remain open and mergeable without new requests. Pending submissions are ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, Ezeafk issue 17, Agent Skill Exchange pull request 40, BehiSecc pull request 566, and the four earlier GitHub pull requests. The next best action is to respond to any editor or maintainer reply; otherwise verify DeepYard and Agent Almanac on 2026-08-15, ToolWise on 2026-08-16, and AllThingsAI.work plus issue 17 on 2026-08-17."
+    "at": "2026-08-14T09:06:08-07:00",
+    "summary": "Sent one personalized editorial pitch to DesignRevision at its published contact@designrevision.com address with subject A missing publishing workflow in your Claude Code skills guide. The July 7, 2026 article https://designrevision.com/blog/best-claude-code-skills ranks 15 tested Claude Code skills, explicitly distinguishes skills from plugins, and uses breadth of use case as a selection signal. The pitch identified the unrepresented source-to-finished-artifact workflow, described HTML Docs without making ranking or adoption claims, included the pinned command npm exec --package=skills@1.5.7 -- skills add raunaqbn/html-docs-skill --skill html-docs -g, linked the canonical MIT repository and https://www.html-docs.com/agents, offered a fact-checked entry or matched test scenario, and requested no paid placement or affiliate arrangement. Article, source, guide, and contact URLs returned HTTP 200; campaign-ledger and sent-mail checks found no prior DesignRevision outreach. No new campaign approval or editorial reply email arrived; Gmail contained only successful HTML Docs deployment notifications. Exact domain, repository, listing, and current-brand searches found no new live external html-docs.com backlink. BehiSecc pull request 566 remains open and mergeable without comments; Agent Skill Exchange pull request 40, Ezeafk issue 17, and the four earlier pull requests remain open without new maintainer requests. Pending submissions are ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, Ezeafk issue 17, Agent Skill Exchange pull request 40, BehiSecc pull request 566, and the four earlier pull requests. The next best action is to respond to any editor or maintainer reply; otherwise verify DeepYard and Agent Almanac on 2026-08-15, ToolWise on 2026-08-16, AllThingsAI.work plus issue 17 on 2026-08-17, and the DesignRevision thread on 2026-08-21."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
