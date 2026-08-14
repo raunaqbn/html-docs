@@ -4,6 +4,8 @@ import {
   getWorkspaceBySlug,
   listWorkspaceDocuments,
   listWorkspaceMembers,
+  getWorkspaceSearchStatus,
+  listWorkspaceAskHistory,
 } from '@/lib/actions/workspaces'
 import { DocumentsList } from '@/components/documents-list'
 import { HeroSection } from '@/components/dashboard/hero-section'
@@ -33,9 +35,11 @@ export default async function WorkspacePage({
   const ctx = await getWorkspaceBySlug(slug)
   if (!ctx) notFound()
 
-  const [documents, members] = await Promise.all([
+  const [documents, members, searchStatus, askHistory] = await Promise.all([
     listWorkspaceDocuments(ctx.workspace.id),
     listWorkspaceMembers(ctx.workspace.id),
+    getWorkspaceSearchStatus(ctx.workspace.id),
+    listWorkspaceAskHistory(ctx.workspace.id),
   ])
 
   return (
@@ -57,7 +61,11 @@ export default async function WorkspacePage({
             className="mx-auto max-w-6xl px-6 sm:px-8 py-8 border-t space-y-8"
             style={{ borderColor: 'var(--border)' }}
           >
-            <WorkspaceSearch workspace={ctx.workspace} />
+            <WorkspaceSearch
+              workspace={ctx.workspace}
+              initialStatus={searchStatus}
+              initialHistory={askHistory}
+            />
             <DocumentsList
               initialDocuments={documents}
               enableMove

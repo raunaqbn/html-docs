@@ -22,7 +22,21 @@ create index if not exists workspace_index_jobs_state_idx
 create index if not exists workspace_index_jobs_doc_idx
   on workspace_index_jobs (document_id);
 
-alter table workspace_index_jobs disable row level security;
+-- A burst of collaborative edits should still produce one outstanding job.
+-- Older deployments may already have duplicates, so discard only redundant
+-- pending rows before adding the invariant.
+delete from workspace_index_jobs newer
+using workspace_index_jobs older
+where newer.state = 'pending'
+  and older.state = 'pending'
+  and newer.document_id = older.document_id
+  and (newer.created_at, newer.id) > (older.created_at, older.id);
+
+create unique index if not exists workspace_index_jobs_one_pending_per_doc_idx
+  on workspace_index_jobs (document_id)
+  where state = 'pending';
+
+alter table workspace_index_jobs enable row level security;
 
 comment on table workspace_index_jobs is
   'Reindex queue for the workspace semantic indexer (drained by app/api/cron/workspace-index).';

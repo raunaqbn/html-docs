@@ -87,3 +87,32 @@ export interface WorkspaceExternalShare {
   kind: 'person' | 'link'
   created_at: string
 }
+
+export interface WorkspaceSearchStatus {
+  documentCount: number
+  indexedDocumentCount: number
+  pendingDocumentCount: number
+  failedDocumentCount: number
+  lastIndexedAt: string | null
+  isReady: boolean
+  isStale: boolean
+}
+
+export interface WorkspaceAskSource {
+  citation: number
+  documentId: string
+  title: string
+  url: string
+  snippet: string
+  score: number
+}
+
+export interface WorkspaceAskEntry {
+  id: string | null
+  question: string
+  answer: string
+  sources: WorkspaceAskSource[]
+  mode: 'generated' | 'extractive'
+  feedback: 'helpful' | 'not_helpful' | null
+  createdAt: string
+}

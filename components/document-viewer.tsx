@@ -6686,6 +6686,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             <ChatPanel
               documentId={document.id}
               documentTitle={document.title}
+              workspaceId={document.workspace_id}
               editorEngine={isStructured ? 'structured' : 'regions'}
               currentSelection={currentSelection}
               activeRegionKey={activeRegion}

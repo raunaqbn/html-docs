@@ -1,0 +1,28 @@
+{
+  "name": "html-docs",
+  "version": "1.0.0",
+  "description": "Search and read permission-scoped HTML Docs knowledge from Codex and ChatGPT.",
+  "author": {
+    "name": "HTML Docs",
+    "url": "https://html-docs.com"
+  },
+  "homepage": "https://html-docs.com/developers",
+  "keywords": ["documents", "knowledge", "rag", "search", "mcp"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "HTML Docs",
+    "shortDescription": "Use your HTML Docs as agent context.",
+    "longDescription": "Search personal or workspace HTML Docs with hybrid semantic retrieval, inspect cited passages, and read the live document state when a task needs deeper context.",
+    "developerName": "HTML Docs",
+    "category": "Productivity",
+    "capabilities": ["Search", "Read", "Write"],
+    "websiteURL": "https://html-docs.com",
+    "defaultPrompt": [
+      "Find our prior decisions before I draft this plan.",
+      "Search my HTML Docs for relevant customer research.",
+      "Summarize what our workspace knows about this topic."
+    ],
+    "brandColor": "#F0DC55"
+  },
+  "mcpServers": "./.mcp.json"
+}

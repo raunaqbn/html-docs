@@ -6,20 +6,24 @@
 --
 -- Pure DB triggers — no shared application code touched. Idempotent.
 
--- Enqueue when a workspace doc's content changes.
+-- Enqueue when a document's region content changes. Personal documents are
+-- included because account-level agent search is semantic too.
 create or replace function enqueue_workspace_reindex() returns trigger as $$
 declare
   ws uuid;
+  doc_id uuid;
 begin
-  select workspace_id into ws from documents where id = new.document_id;
-  if ws is not null then
-    if not exists (
-      select 1 from workspace_index_jobs
-      where document_id = new.document_id and state = 'pending'
-    ) then
-      insert into workspace_index_jobs (document_id, workspace_id, state)
-      values (new.document_id, ws, 'pending');
-    end if;
+  doc_id := coalesce(new.document_id, old.document_id);
+  select workspace_id into ws from documents where id = doc_id;
+  insert into workspace_index_jobs (document_id, workspace_id, state)
+  values (doc_id, ws, 'pending')
+  on conflict (document_id) where state = 'pending'
+  do update set
+    workspace_id = excluded.workspace_id,
+    attempts = 0,
+    run_after = least(workspace_index_jobs.run_after, now());
+  if tg_op = 'DELETE' then
+    return old;
   end if;
   return new;
 end;
@@ -27,21 +31,44 @@ $$ language plpgsql;
 
 drop trigger if exists editable_regions_reindex_trigger on editable_regions;
 create trigger editable_regions_reindex_trigger
-  after insert or update of content on editable_regions
+  after insert or delete or update of content on editable_regions
   for each row execute function enqueue_workspace_reindex();
+
+-- Structured/Yjs documents write their searchable projection here rather than
+-- editable_regions. Reindex whenever the durable plain-text projection moves.
+create or replace function enqueue_structured_workspace_reindex() returns trigger as $$
+declare
+  ws uuid;
+begin
+  select workspace_id into ws from documents where id = new.document_id;
+  insert into workspace_index_jobs (document_id, workspace_id, state)
+  values (new.document_id, ws, 'pending')
+  on conflict (document_id) where state = 'pending'
+  do update set
+    workspace_id = excluded.workspace_id,
+    attempts = 0,
+    run_after = least(workspace_index_jobs.run_after, now());
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists structured_projection_reindex_trigger
+  on structured_document_projections;
+create trigger structured_projection_reindex_trigger
+  after insert or update of plain_text on structured_document_projections
+  for each row execute function enqueue_structured_workspace_reindex();
 
 -- Enqueue when a document is (re)assigned to a workspace.
 create or replace function enqueue_workspace_reindex_on_doc() returns trigger as $$
 begin
-  if new.workspace_id is not null
-     and new.workspace_id is distinct from old.workspace_id then
-    if not exists (
-      select 1 from workspace_index_jobs
-      where document_id = new.id and state = 'pending'
-    ) then
-      insert into workspace_index_jobs (document_id, workspace_id, state)
-      values (new.id, new.workspace_id, 'pending');
-    end if;
+  if new.workspace_id is distinct from old.workspace_id then
+    insert into workspace_index_jobs (document_id, workspace_id, state)
+    values (new.id, new.workspace_id, 'pending')
+    on conflict (document_id) where state = 'pending'
+    do update set
+      workspace_id = excluded.workspace_id,
+      attempts = 0,
+      run_after = least(workspace_index_jobs.run_after, now());
   end if;
   return new;
 end;

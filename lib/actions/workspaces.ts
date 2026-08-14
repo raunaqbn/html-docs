@@ -21,6 +21,9 @@ import type {
   ExternalSharingPolicy,
   PublicLinkPolicy,
   WorkspaceSsoStatus,
+  WorkspaceSearchStatus,
+  WorkspaceAskEntry,
+  WorkspaceAskSource,
 } from '@/lib/workspace-types'
 import type { Document } from '@/lib/types'
 
@@ -725,6 +728,135 @@ export async function searchMyWorkspace(
 > {
   await requireMember(workspaceId)
   return retrieve({ kind: 'workspace-org', workspaceId }, query, 12)
+}
+
+/** Search-index readiness for the Workspace Ask surface. */
+export async function getWorkspaceSearchStatus(
+  workspaceId: string,
+): Promise<WorkspaceSearchStatus> {
+  await requireMember(workspaceId)
+  const admin = createAdminClient()
+  const { data: statusRows, error: statusError } = await admin.rpc(
+    'workspace_search_status',
+    { p_workspace_id: workspaceId },
+  )
+
+  if (!statusError && Array.isArray(statusRows) && statusRows[0]) {
+    const row = statusRows[0] as {
+      document_count: number | string | null
+      indexed_document_count: number | string | null
+      pending_document_count: number | string | null
+      failed_document_count: number | string | null
+      last_indexed_at: string | null
+    }
+    const total = Number(row.document_count ?? 0)
+    const indexed = Number(row.indexed_document_count ?? 0)
+    const pending = Number(row.pending_document_count ?? 0)
+    const failed = Number(row.failed_document_count ?? 0)
+    return {
+      documentCount: total,
+      indexedDocumentCount: indexed,
+      pendingDocumentCount: pending,
+      failedDocumentCount: failed,
+      lastIndexedAt: row.last_indexed_at,
+      isReady: total === 0 || indexed >= total,
+      isStale: pending > 0 || failed > 0 || indexed < total,
+    }
+  }
+
+  // Compatibility fallback while the aggregate RPC migration is rolling out.
+  // The UI remains available; the RPC above is the exact path for large sets.
+  const [{ count: documentCount }, { data: chunkRows }, { data: jobs }] =
+    await Promise.all([
+      admin
+        .from('documents')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', workspaceId)
+        .is('parent_document_id', null),
+      admin
+        .from('document_chunks')
+        .select('document_id, updated_at')
+        .eq('workspace_id', workspaceId)
+        .order('updated_at', { ascending: false }),
+      admin
+        .from('workspace_index_jobs')
+        .select('document_id, state')
+        .eq('workspace_id', workspaceId)
+        .in('state', ['pending', 'error']),
+    ])
+
+  const indexedDocs = new Set((chunkRows ?? []).map((row) => row.document_id))
+  const pendingDocs = new Set(
+    (jobs ?? [])
+      .filter((row) => row.state === 'pending')
+      .map((row) => row.document_id),
+  )
+  const failedDocs = new Set(
+    (jobs ?? [])
+      .filter((row) => row.state === 'error')
+      .map((row) => row.document_id),
+  )
+  const total = documentCount ?? 0
+  const indexed = indexedDocs.size
+  return {
+    documentCount: total,
+    indexedDocumentCount: indexed,
+    pendingDocumentCount: pendingDocs.size,
+    failedDocumentCount: failedDocs.size,
+    lastIndexedAt: chunkRows?.[0]?.updated_at ?? null,
+    isReady: total === 0 || indexed >= total,
+    isStale: pendingDocs.size > 0 || failedDocs.size > 0 || indexed < total,
+  }
+}
+
+/** Saved questions for the signed-in member, newest first. */
+export async function listWorkspaceAskHistory(
+  workspaceId: string,
+  limit = 8,
+): Promise<WorkspaceAskEntry[]> {
+  const ctx = await requireMember(workspaceId)
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('workspace_ask_queries')
+    .select('id, question, answer, sources, answer_mode, feedback, created_at')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', ctx.userId)
+    .order('created_at', { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 20))
+  if (error) {
+    console.error('[workspace-ask] history unavailable:', error.message)
+    return []
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    question: row.question,
+    answer: row.answer,
+    sources: Array.isArray(row.sources)
+      ? (row.sources as WorkspaceAskSource[])
+      : [],
+    mode: row.answer_mode === 'extractive' ? 'extractive' : 'generated',
+    feedback:
+      row.feedback === 'helpful' || row.feedback === 'not_helpful'
+        ? row.feedback
+        : null,
+    createdAt: row.created_at,
+  }))
+}
+
+export async function setWorkspaceAskFeedback(
+  workspaceId: string,
+  queryId: string,
+  feedback: 'helpful' | 'not_helpful',
+): Promise<void> {
+  const ctx = await requireMember(workspaceId)
+  const admin = createAdminClient()
+  const { error } = await admin
+    .from('workspace_ask_queries')
+    .update({ feedback, feedback_at: new Date().toISOString() })
+    .eq('id', queryId)
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', ctx.userId)
+  if (error) throw new Error('Could not save feedback')
 }
 
 export async function listWorkspaceAuditEvents(

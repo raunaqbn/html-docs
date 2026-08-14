@@ -11,7 +11,9 @@
 
 import * as cheerio from 'cheerio'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
+import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
 
 const MAX_DOC_CONTEXT_CHARS = 120_000
 const MAX_URL_CONTENT_CHARS = 15_000
@@ -92,6 +94,21 @@ export async function searchUserDocuments(
 export async function getDocumentContentForContext(
   documentId: string,
 ): Promise<string> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const admin = createAdminClient()
+  const access = await resolveDocumentRealtimeAccess(admin, documentId, {
+    userId: user?.id ?? null,
+    email: user?.email ?? null,
+    ssoProviderId:
+      typeof user?.app_metadata?.sso_provider_id === 'string'
+        ? user.app_metadata.sso_provider_id
+        : null,
+  })
+  if (!access.canView) return ''
+
   const html = await getRenderedHtml(documentId)
   if (!html) return ''
 

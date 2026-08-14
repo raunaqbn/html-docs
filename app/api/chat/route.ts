@@ -25,6 +25,8 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { retrieve } from '@/lib/search/retrieve'
 import { createClient } from '@/lib/supabase/server'
+import { workspaceRoleForUser } from '@/lib/access/workspace-access'
+import { workspaceRetrievalDenial } from '@/lib/search/authorization'
 import { checkAndDebitCredits } from '@/lib/billing-ops'
 import {
   getDocumentContentForContext,
@@ -82,6 +84,8 @@ type ChatRequestBody = {
   >
   // Optional: override the AI model (from the model dropdown).
   model?: string
+  /** Limits which retrieval tools Docsmith may use for this turn. */
+  knowledgeScope?: 'document' | 'workspace'
 }
 
 const structuredInlineMarkSchema = z.object({
@@ -375,6 +379,7 @@ export async function POST(req: Request) {
     selection,
     sources,
     activeRegionKey,
+    knowledgeScope = 'document',
   } = body
   if (!documentId || !Array.isArray(messages) || !messages.length) {
     return new Response('Missing documentId or messages.', { status: 400 })
@@ -383,12 +388,19 @@ export async function POST(req: Request) {
   // Auth is best-effort — public docs can be chatted with anonymously.
   // We just record the user_id when we have one for future analytics.
   let userId: string | null = null
+  let viewerEmail: string | null = null
+  let viewerSsoProviderId: string | null = null
   try {
     const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
     userId = user?.id ?? null
+    viewerEmail = user?.email ?? null
+    viewerSsoProviderId =
+      typeof user?.app_metadata?.sso_provider_id === 'string'
+        ? user.app_metadata.sso_provider_id
+        : null
   } catch {
     userId = null
   }
@@ -594,7 +606,9 @@ export async function POST(req: Request) {
     '  • proposeDocumentReplacement — REPLACE the complete document only when the user explicitly asks to transform, rebuild, or replace all of it. This is high impact: include every desired block, keep exactly one title, and rely on the recovery-backed accept card.',
     '  • webSearch — look something up on the internet. Use when the user asks about current events, recent facts, or anything the document does not contain and you are not certain of. Search BEFORE answering rather than guessing; do not claim a fact is unknowable if a search could find it. After searching, cite what you found in one short sentence, and offer to add it to the doc with insertBlocks when it makes sense.',
     '  • searchWiki — search the OTHER pages of this document\'s site/wiki. Use when the user asks about something likely covered elsewhere in the project docs (architecture, runbooks, decisions). Cite hits by page title and link.',
-    '  • searchWorkspace — search this document\'s shared TEAM WORKSPACE (every doc across all authors) with hybrid semantic search. Use when the answer likely lives in a teammate\'s doc or the org knowledge base, not this doc or its site. Cite hits by title and link.',
+    knowledgeScope === 'workspace'
+      ? '  • searchWorkspace — search this document\'s shared TEAM WORKSPACE (every doc across all authors) with hybrid semantic search. Use when the answer likely lives in a teammate\'s doc or the org knowledge base. Cite hits by title and link.'
+      : '  • Knowledge scope is THIS DOCUMENT. Do not call searchWorkspace; answer from the open document and explicitly attached sources only.',
     '  • addComments — ADD review comments that highlight specific text passages. Use when the user asks you to "review", "critique", "give feedback", "check", "proofread", or "comment on" the document. For each comment, pick a specific text passage (verbatim substring from a block) and write a constructive comment. Aim for 3-8 comments covering different aspects (clarity, accuracy, tone, structure, missing info). Each comment must reference a real regionKey and a real substring of that block\'s content.',
     '- When ATTACHED SOURCES are present above, use them to inform your responses and edits. Reference specific content from attached sources when relevant. If the user asks you to incorporate content from an attached source, use proposeEdits or insertBlocks to add it to the document.',
     '- For BOTH tools, identify the target regionKey yourself by reading the keyed document above. DO NOT ask the user to click or point — the user sees every suggestion as an accept/reject card before anything is applied, so guess confidently and let the card be the safety net.',
@@ -920,17 +934,39 @@ export async function POST(req: Request) {
         // via the seam (lib/search/retrieve.ts, kind: 'workspace-org').
         execute: async ({ query }) => {
           try {
+            const earlyDenial = workspaceRetrievalDenial({ knowledgeScope, userId })
+            if (earlyDenial) return { results: [], note: earlyDenial }
             const admin = createAdminClient()
             const { data: doc } = await admin
               .from('documents')
               .select('workspace_id')
               .eq('id', documentId)
               .maybeSingle()
-            if (!doc?.workspace_id) {
+            const documentDenial = workspaceRetrievalDenial({
+              knowledgeScope,
+              userId,
+              workspaceId: doc?.workspace_id ?? null,
+            })
+            if (documentDenial) return { results: [], note: documentDenial }
+            const workspaceId = doc?.workspace_id
+            if (!workspaceId) {
               return { results: [], note: 'This document is not part of a workspace.' }
             }
+            const role = await workspaceRoleForUser(admin, {
+              userId,
+              email: viewerEmail,
+              workspaceId,
+              ssoProviderId: viewerSsoProviderId,
+            })
+            const membershipDenial = workspaceRetrievalDenial({
+              knowledgeScope,
+              userId,
+              workspaceId,
+              role,
+            })
+            if (membershipDenial) return { results: [], note: membershipDenial }
             const hits = await retrieve(
-              { kind: 'workspace-org', workspaceId: doc.workspace_id },
+              { kind: 'workspace-org', workspaceId },
               query,
               8,
             )

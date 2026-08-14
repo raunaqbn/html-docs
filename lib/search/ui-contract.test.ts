@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+
+const root = process.cwd()
+
+test('Workspace Ask surface includes answers, citations, history, status, and feedback', async () => {
+  const source = await readFile(
+    path.join(root, 'components/workspace-search.tsx'),
+    'utf8',
+  )
+  for (const requirement of [
+    'Ask your workspace',
+    '/api/workspaces/${workspace.id}/ask',
+    'Recent questions',
+    'citedAnswer',
+    'setWorkspaceAskFeedback',
+    'lastIndexedAt',
+    'Search sources',
+  ]) {
+    assert.ok(source.includes(requirement), `missing Workspace Ask contract: ${requirement}`)
+  }
+})
+
+test('Docsmith sends the selected knowledge scope and renders retrieved evidence', async () => {
+  const panel = await readFile(
+    path.join(root, 'components/chat/chat-panel.tsx'),
+    'utf8',
+  )
+  const route = await readFile(path.join(root, 'app/api/chat/route.ts'), 'utf8')
+  assert.match(panel, /Knowledge scope/)
+  assert.match(panel, /Entire workspace/)
+  assert.match(panel, /knowledgeScope,/)
+  assert.match(panel, /tool-searchWorkspace/)
+  assert.match(route, /workspaceRetrievalDenial/)
+  assert.match(route, /workspaceRoleForUser/)
+})
+
+test('index migrations cover region, structured, personal, and workspace documents', async () => {
+  const enqueue = await readFile(
+    path.join(root, 'scripts/sql/workspace_index_enqueue.sql'),
+    'utf8',
+  )
+  const search = await readFile(
+    path.join(root, 'scripts/sql/search_workspace.sql'),
+    'utf8',
+  )
+  assert.match(enqueue, /editable_regions_reindex_trigger/)
+  assert.match(enqueue, /structured_projection_reindex_trigger/)
+  assert.match(search, /search_workspace_chunks/)
+  assert.match(search, /search_owner_chunks/)
+  assert.match(search, /workspace_search_status/)
+  assert.match(search, /count\(distinct c\.document_id\)/)
+  assert.match(search, /list_unindexed_knowledge_documents/)
+  assert.match(enqueue, /on conflict \(document_id\) where state = 'pending'/)
+})

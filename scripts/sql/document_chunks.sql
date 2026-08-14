@@ -30,7 +30,9 @@ create index if not exists document_chunks_tsv_idx on document_chunks using gin 
 create index if not exists document_chunks_embedding_idx
   on document_chunks using hnsw (embedding vector_cosine_ops);
 
-alter table document_chunks disable row level security;
+-- The app and indexer access this store only through the service role. Keep
+-- raw embeddings and private document passages unavailable to browser clients.
+alter table document_chunks enable row level security;
 
 comment on table document_chunks is
   'Per-document text chunks + pgvector embeddings + FTS for workspace hybrid search. Populated by the async workspace indexer.';

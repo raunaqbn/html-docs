@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
+import { DefaultChatTransport, type UIMessage } from 'ai'
 import {
   Sparkles,
   X,
@@ -39,6 +39,8 @@ import {
   Brain,
   MoreVertical,
   Mic,
+  Database,
+  ExternalLink,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -152,6 +154,7 @@ type AnyMessage = {
 interface ChatPanelProps {
   documentId: string
   documentTitle: string
+  workspaceId?: string | null
   editorEngine?: 'regions' | 'structured'
   /** The user's current text selection in the editor, fed up from
    *  ShadowDomViewer / IframeDocViewer. When non-null, the chat panel
@@ -215,6 +218,7 @@ interface ChatPanelProps {
 export function ChatPanel({
   documentId,
   documentTitle,
+  workspaceId,
   editorEngine = 'regions',
   currentSelection,
   onClose,
@@ -231,6 +235,9 @@ export function ChatPanel({
   onStructuredProposalAccept,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
+  const [knowledgeScope, setKnowledgeScope] = useState<'document' | 'workspace'>(
+    workspaceId ? 'workspace' : 'document',
+  )
   const [historyLoaded, setHistoryLoaded] = useState(false)
   const [acceptedToolIds, setAcceptedToolIds] = useState<Set<string>>(
     () => new Set(),
@@ -425,7 +432,7 @@ export function ChatPanel({
         ])
         if (cancelled) return
         const seeded = rowsToMessages(rows)
-        if (seeded.length) setMessages(seeded)
+        if (seeded.length) setMessages(seeded as unknown as UIMessage[])
         if (resolutions.accepted.length) {
           setAcceptedToolIds(new Set(resolutions.accepted))
         }
@@ -509,6 +516,7 @@ export function ChatPanel({
             activeRegionKey: activeRegionKey ?? undefined,
             sources: sourcesForSend,
             model: selectedModel,
+            knowledgeScope,
           },
         },
       )
@@ -528,6 +536,7 @@ export function ChatPanel({
     getContext,
     input,
     isStreaming,
+    knowledgeScope,
     messages.length,
     onContextSourcesChange,
     pendingFiles,
@@ -916,6 +925,21 @@ export function ChatPanel({
         </div>
       </div>
 
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/25 px-3 py-2">
+        <label htmlFor="docsmith-knowledge-scope" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <Database className="size-3" /> Knowledge scope
+        </label>
+        <select
+          id="docsmith-knowledge-scope"
+          value={knowledgeScope}
+          onChange={(event) => setKnowledgeScope(event.target.value as 'document' | 'workspace')}
+          className="h-7 rounded-md border border-border bg-background px-2 text-xs font-semibold outline-none focus:border-citron-signal focus:ring-2 focus:ring-citron-signal/20"
+        >
+          <option value="document">This document</option>
+          {workspaceId && <option value="workspace">Entire workspace</option>}
+        </select>
+      </div>
+
       {/* Knowledge editor — slides in below the header */}
       {showKnowledge && (
         <KnowledgeEditor
@@ -1231,6 +1255,7 @@ export function ChatPanel({
                       selection: activeSelection,
                       activeRegionKey: activeRegionKey ?? undefined,
                       model: selectedModel,
+                      knowledgeScope,
                     },
                   },
                 )
@@ -1517,6 +1542,24 @@ function MessageView({
               />
             )
           }
+          if (part.type === 'tool-searchWorkspace' || part.type === 'tool-searchWiki') {
+            const toolPart = part as ToolPart
+            const output = toolPart.output as
+              | {
+                  results?: Array<{ title: string; url: string; snippet: string }>
+                  note?: string
+                }
+              | undefined
+            if (!output) return null
+            return (
+              <KnowledgeSearchCard
+                key={i}
+                label={part.type === 'tool-searchWorkspace' ? 'Workspace evidence' : 'Site evidence'}
+                results={output.results ?? []}
+                note={output.note}
+              />
+            )
+          }
           return null
         })}
         {/* Sources used footer */}
@@ -1554,6 +1597,48 @@ function MessageView({
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function KnowledgeSearchCard({
+  label,
+  results,
+  note,
+}: {
+  label: string
+  results: Array<{ title: string; url: string; snippet: string }>
+  note?: string
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-muted/25 text-xs">
+      <div className="flex items-center gap-1.5 border-b border-border px-3 py-2 font-semibold">
+        <Database className="size-3" /> {label}
+      </div>
+      {results.length > 0 ? (
+        <div className="divide-y divide-border">
+          {results.map((source, index) => (
+            <a
+              key={`${source.url}-${index}`}
+              href={source.url}
+              className="group grid grid-cols-[20px_1fr_auto] gap-2 px-3 py-2.5 hover:bg-muted/60"
+            >
+              <span className="flex size-5 items-center justify-center rounded bg-citron-wash text-xs font-bold">
+                {index + 1}
+              </span>
+              <span className="min-w-0">
+                <strong className="block truncate">{source.title}</strong>
+                <span className="mt-0.5 line-clamp-2 block leading-4 text-muted-foreground">
+                  {source.snippet}
+                </span>
+              </span>
+              <ExternalLink className="mt-0.5 size-3 text-muted-foreground group-hover:text-foreground" />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p className="px-3 py-2.5 text-muted-foreground">{note || 'No matching passages found.'}</p>
+      )}
     </div>
   )
 }
