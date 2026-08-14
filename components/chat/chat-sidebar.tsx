@@ -1,9 +1,29 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Check, FileText, MessageSquare, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  FileText,
+  Loader2,
+  MessageSquare,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   listChatSessions,
   searchChatSessions,
@@ -16,227 +36,406 @@ interface ChatSidebarProps {
   activeSessionId: string | null
   onSelectSession: (sessionId: string) => void
   onNewChat: () => void
+  onActiveTitleChange?: (title: string | null) => void
   inSheet?: boolean
   /** Bumped by parent after session changes (create, rename, etc.) */
   refreshKey?: number
+}
+
+type SessionGroup = {
+  label: string
+  sessions: ChatSession[]
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function startOfDay(value: Date) {
+  return new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+}
+
+function groupSessions(sessions: ChatSession[]): SessionGroup[] {
+  const today = startOfDay(new Date())
+  const groups = new Map<string, ChatSession[]>()
+
+  for (const session of sessions) {
+    const updated = new Date(session.updated_at)
+    const ageInDays = Math.max(0, Math.floor((today - startOfDay(updated)) / DAY_MS))
+    const label =
+      ageInDays === 0
+        ? 'Today'
+        : ageInDays === 1
+          ? 'Yesterday'
+          : ageInDays < 7
+            ? 'Previous 7 days'
+            : ageInDays < 30
+              ? 'Previous 30 days'
+              : updated.getFullYear() === new Date().getFullYear()
+                ? updated.toLocaleDateString('en-US', { month: 'long' })
+                : updated.getFullYear().toString()
+
+    const existing = groups.get(label) ?? []
+    existing.push(session)
+    groups.set(label, existing)
+  }
+
+  return Array.from(groups, ([label, groupedSessions]) => ({
+    label,
+    sessions: groupedSessions,
+  }))
+}
+
+function SidebarLoading() {
+  return (
+    <div className="space-y-5 px-3 py-4" aria-label="Loading conversations">
+      {[0, 1, 2].map((group) => (
+        <div key={group} className="space-y-2.5">
+          <div className="h-2.5 w-16 animate-pulse rounded bg-muted" />
+          {[0, 1].map((row) => (
+            <div key={row} className="space-y-2 rounded-lg px-2 py-2.5">
+              <div className="h-3 w-4/5 animate-pulse rounded bg-muted" />
+              <div className="h-2.5 w-2/5 animate-pulse rounded bg-muted/70" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function ChatSidebar({
   activeSessionId,
   onSelectSession,
   onNewChat,
+  onActiveTitleChange,
   inSheet = false,
   refreshKey,
 }: ChatSidebarProps) {
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
   const [query, setQuery] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [titleDraft, setTitleDraft] = useState('')
-
-  const load = useCallback(async (search = '') => {
-    const data = search.trim()
-      ? await searchChatSessions(search)
-      : await listChatSessions()
-    setSessions(data)
-    setLoading(false)
-  }, [])
+  const [pendingActionId, setPendingActionId] = useState<string | null>(null)
+  const requestVersion = useRef(0)
+  const hasLoaded = useRef(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => load(query), query ? 220 : 0)
-    return () => window.clearTimeout(timer)
-  }, [load, query, refreshKey])
+    const version = ++requestVersion.current
+    const timer = window.setTimeout(
+      () => {
+        if (hasLoaded.current) setRefreshing(true)
+        else setLoading(true)
+        setLoadError(false)
 
-  const handleDelete = async (e: React.MouseEvent, sessionId: string) => {
-    e.stopPropagation()
-    if (!window.confirm('Delete this chat? This cannot be undone.')) return
-    await deleteChatSession(sessionId)
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId))
-    if (activeSessionId === sessionId) {
-      onNewChat()
+        void (async () => {
+          try {
+            const data = query.trim()
+              ? await searchChatSessions(query)
+              : await listChatSessions()
+            if (requestVersion.current !== version) return
+            setSessions(data)
+            hasLoaded.current = true
+          } catch (error) {
+            if (requestVersion.current !== version) return
+            console.error('[chat-sidebar] load failed:', error)
+            setLoadError(true)
+          } finally {
+            if (requestVersion.current === version) {
+              setLoading(false)
+              setRefreshing(false)
+            }
+          }
+        })()
+      },
+      query ? 220 : 0,
+    )
+
+    return () => window.clearTimeout(timer)
+  }, [query, refreshKey, retryKey])
+
+  useEffect(() => {
+    if (!activeSessionId) {
+      onActiveTitleChange?.(null)
+      return
+    }
+    const activeSession = sessions.find((session) => session.id === activeSessionId)
+    if (activeSession) onActiveTitleChange?.(activeSession.title)
+  }, [activeSessionId, onActiveTitleChange, sessions])
+
+  const handleDelete = async (session: ChatSession) => {
+    if (!window.confirm(`Delete “${session.title}”? This cannot be undone.`)) return
+    setPendingActionId(session.id)
+    try {
+      await deleteChatSession(session.id)
+      setSessions((current) => current.filter((item) => item.id !== session.id))
+      if (activeSessionId === session.id) onNewChat()
+      toast.success('Conversation deleted')
+    } catch (error) {
+      console.error('[chat-sidebar] delete failed:', error)
+      toast.error('Could not delete that conversation. Please try again.')
+    } finally {
+      setPendingActionId(null)
     }
   }
 
-  const beginRename = (e: React.MouseEvent, session: ChatSession) => {
-    e.stopPropagation()
+  const beginRename = (session: ChatSession) => {
     setEditingId(session.id)
     setTitleDraft(session.title)
   }
 
-  const saveRename = async (sessionId: string) => {
+  const saveRename = async (session: ChatSession) => {
     const cleanTitle = titleDraft.trim()
     if (!cleanTitle) return
-    await updateChatSessionTitle(sessionId, cleanTitle)
-    setSessions((current) =>
-      current.map((session) =>
-        session.id === sessionId ? { ...session, title: cleanTitle } : session,
-      ),
-    )
-    setEditingId(null)
-  }
-
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr)
-    const now = new Date()
-    const diffMs = now.getTime() - d.getTime()
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-    if (diffDays === 0) {
-      return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    setPendingActionId(session.id)
+    try {
+      await updateChatSessionTitle(session.id, cleanTitle)
+      setSessions((current) =>
+        current.map((item) =>
+          item.id === session.id ? { ...item, title: cleanTitle } : item,
+        ),
+      )
+      if (activeSessionId === session.id) onActiveTitleChange?.(cleanTitle)
+      setEditingId(null)
+    } catch (error) {
+      console.error('[chat-sidebar] rename failed:', error)
+      toast.error('Could not rename that conversation. Please try again.')
+    } finally {
+      setPendingActionId(null)
     }
-    if (diffDays === 1) return 'Yesterday'
-    if (diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short' })
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   }
+
+  const normalizedQuery = query.trim().toLocaleLowerCase()
+  const groupedSessions = groupSessions(sessions)
 
   return (
-    <div className="flex flex-col h-full bg-muted/30 border-r" style={{ borderColor: 'var(--border)' }}>
-      {/* Header */}
+    <aside className="flex h-full flex-col border-r border-border bg-background">
       <div
         className={cn(
-          'flex shrink-0 items-center justify-between border-b px-3 py-3',
-          inSheet && 'pr-12',
+          'shrink-0 border-b border-border px-4 pb-4 pt-5',
+          inSheet && 'pr-14',
         )}
-        style={{ borderColor: 'var(--border)' }}
       >
-        <span className="text-sm font-medium text-foreground">Docsmith</span>
-        <button
-          onClick={onNewChat}
-          className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-          title="New chat"
-        >
-          <Plus className="size-4 text-muted-foreground" />
-        </button>
-      </div>
+        <p className="eyebrow">Docsmith</p>
+        <h2 className="mt-1 font-serif text-xl leading-tight">Conversations</h2>
 
-      <div className="shrink-0 border-b border-border p-2">
-        <label className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-muted-foreground focus-within:border-accent">
-          <Search className="size-3.5 shrink-0" />
+        <button
+          type="button"
+          onClick={onNewChat}
+          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-foreground px-3 text-sm font-medium text-background transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2"
+        >
+          <Plus className="size-4" />
+          New chat
+        </button>
+
+        <label className="mt-2.5 flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-muted-foreground shadow-sm transition-colors focus-within:border-citron-mark focus-within:ring-2 focus-within:ring-citron-signal/30">
+          <span className="sr-only">Search chat history</span>
+          <Search className="size-4 shrink-0" />
           <input
             value={query}
-            onChange={(event) => {
-              setLoading(true)
-              setQuery(event.target.value)
-            }}
-            placeholder="Search chats"
-            className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search conversations"
+            aria-label="Search chat history"
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />
-          {query && (
+          {refreshing && <Loader2 className="size-3.5 animate-spin" aria-label="Searching" />}
+          {query && !refreshing && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="rounded p-0.5 hover:bg-muted"
+              className="-mr-1 flex size-8 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
               aria-label="Clear chat search"
             >
-              <X className="size-3" />
+              <X className="size-3.5" />
             </button>
           )}
         </label>
       </div>
 
-      {/* Session list */}
-      <div className="flex-1 overflow-y-auto py-1">
+      <nav
+        aria-label="Chat history"
+        className="min-h-0 flex-1 overflow-y-auto px-2 pb-5"
+      >
         {loading ? (
-          <div className="px-3 py-8 text-center text-xs text-muted-foreground">
-            Loading...
+          <SidebarLoading />
+        ) : loadError ? (
+          <div className="mx-2 mt-6 rounded-lg bg-muted/60 px-4 py-5 text-center" role="alert">
+            <p className="text-sm font-medium">Couldn’t load conversations</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              Check your connection and try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetryKey((value) => value + 1)}
+              className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+            >
+              <RotateCcw className="size-3.5" />
+              Try again
+            </button>
           </div>
         ) : sessions.length === 0 ? (
-          <div className="px-3 py-8 text-center text-xs text-muted-foreground">
-            No chats yet
+          <div className="px-5 py-10 text-center" aria-live="polite">
+            <MessageSquare className="mx-auto size-5 text-muted-foreground" />
+            <p className="mt-3 text-sm font-medium">
+              {normalizedQuery ? 'No matching conversations' : 'Your chat history starts here'}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              {normalizedQuery
+                ? `Nothing matched “${query.trim()}”.`
+                : 'Ask a question or create a document to begin.'}
+            </p>
+            {normalizedQuery && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="mt-3 text-xs font-medium underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+              >
+                Clear search
+              </button>
+            )}
           </div>
         ) : (
-          sessions.map((session) => (
-            <div
-              key={session.id}
-              className={cn(
-                'group flex w-full items-start gap-1 px-2 py-1.5 text-left transition-colors',
-                activeSessionId === session.id
-                  ? 'bg-accent-soft text-foreground'
-                  : 'text-foreground/80 hover:bg-muted/60',
-              )}
-            >
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => onSelectSession(session.id)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    onSelectSession(session.id)
-                  }
-                }}
-                className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-1 py-1 text-left"
-              >
-                {session.document_id ? (
-                  <FileText className="size-4 shrink-0 mt-0.5 text-muted-foreground" />
-                ) : (
-                  <MessageSquare className="size-4 shrink-0 mt-0.5 text-muted-foreground" />
-                )}
-                <div className="min-w-0 flex-1">
-                  {editingId === session.id ? (
-                    <input
-                      autoFocus
-                      value={titleDraft}
-                      onClick={(event) => event.stopPropagation()}
-                      onChange={(event) => setTitleDraft(event.target.value)}
-                      onKeyDown={(event) => {
-                        event.stopPropagation()
-                        if (event.key === 'Enter') void saveRename(session.id)
-                        if (event.key === 'Escape') setEditingId(null)
-                      }}
-                      className="w-full rounded border border-accent bg-background px-1.5 py-0.5 text-xs outline-none"
-                    />
-                  ) : (
-                    <div className="truncate text-sm">{session.title}</div>
-                  )}
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
-                    {formatDate(session.updated_at)}
-                  </div>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center pt-0.5 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
-                {editingId === session.id ? (
-                  <button
-                    type="button"
-                    onClick={() => void saveRename(session.id)}
-                    className="rounded p-1 hover:bg-muted"
-                    title="Save title"
-                  >
-                    <Check className="size-3 text-muted-foreground" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={(event) => beginRename(event, session)}
-                    className="rounded p-1 hover:bg-muted"
-                    title="Rename chat"
-                  >
-                    <Pencil className="size-3 text-muted-foreground" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={(event) => void handleDelete(event, session.id)}
-                  className="rounded p-1 hover:bg-destructive/10"
-                  title="Delete chat"
+          <div aria-live="polite">
+            {groupedSessions.map((group) => (
+              <section key={group.label} aria-labelledby={`chat-group-${group.label.replace(/\W+/g, '-').toLowerCase()}`}>
+                <h3
+                  id={`chat-group-${group.label.replace(/\W+/g, '-').toLowerCase()}`}
+                  className="px-2 pb-1.5 pt-5 font-sans text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"
                 >
-                  <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+                  {group.label}
+                </h3>
+                <ul className="space-y-0.5">
+                  {group.sessions.map((session) => {
+                    const active = activeSessionId === session.id
+                    const pending = pendingActionId === session.id
 
-      {/* Footer */}
-      <div className="shrink-0 px-3 py-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                    return (
+                      <li
+                        key={session.id}
+                        className={cn(
+                          'group relative flex min-h-12 items-stretch rounded-lg transition-colors',
+                          active
+                            ? 'bg-accent-soft text-foreground before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-citron-mark'
+                            : 'text-foreground/85 hover:bg-muted/70',
+                        )}
+                      >
+                        {editingId === session.id ? (
+                          <form
+                            className="flex min-w-0 flex-1 items-center gap-1.5 p-1.5"
+                            onSubmit={(event) => {
+                              event.preventDefault()
+                              void saveRename(session)
+                            }}
+                          >
+                            <label className="min-w-0 flex-1">
+                              <span className="sr-only">Conversation title</span>
+                              <input
+                                autoFocus
+                                value={titleDraft}
+                                maxLength={100}
+                                onChange={(event) => setTitleDraft(event.target.value)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Escape') setEditingId(null)
+                                }}
+                                className="h-9 w-full rounded-md border border-citron-mark bg-background px-2.5 text-sm outline-none ring-2 ring-citron-signal/25"
+                              />
+                            </label>
+                            <button
+                              type="submit"
+                              disabled={pending}
+                              className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+                              aria-label="Save conversation title"
+                            >
+                              {pending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+                              aria-label="Cancel renaming"
+                            >
+                              <X className="size-4" />
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onSelectSession(session.id)}
+                              aria-current={active ? 'page' : undefined}
+                              title={session.title}
+                              className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-citron-signal"
+                            >
+                              <span className="line-clamp-2 text-sm font-medium leading-[1.35]">
+                                {session.title}
+                              </span>
+                              {(session.match_preview || session.document_id) && (
+                                <span className="mt-1 flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+                                  {session.match_preview ? (
+                                    <>
+                                      <Search className="size-3 shrink-0" />
+                                      <span className="line-clamp-2">{session.match_preview}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <FileText className="size-3" />
+                                      Created document
+                                    </>
+                                  )}
+                                </span>
+                              )}
+                            </button>
+
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button
+                                  type="button"
+                                  disabled={pending}
+                                  className="mr-0.5 flex size-11 shrink-0 self-center items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-background/70 hover:text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal data-[state=open]:bg-background/70 data-[state=open]:text-foreground"
+                                  aria-label={`Actions for ${session.title}`}
+                                >
+                                  {pending ? (
+                                    <Loader2 className="size-4 animate-spin" />
+                                  ) : (
+                                    <MoreHorizontal className="size-4" />
+                                  )}
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-40">
+                                <DropdownMenuItem onSelect={() => beginRename(session)}>
+                                  <Pencil /> Rename
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() => void handleDelete(session)}
+                                >
+                                  <Trash2 /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+      </nav>
+
+      <div className="shrink-0 border-t border-border px-3 py-3">
         <Link
           href="/documents"
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
         >
-          &larr; Library
+          <ArrowLeft className="size-4" />
+          Back to library
         </Link>
       </div>
-    </div>
+    </aside>
   )
 }

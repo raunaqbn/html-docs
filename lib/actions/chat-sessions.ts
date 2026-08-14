@@ -2,6 +2,7 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
+import { chatSessionTitle, matchingChatPreview } from '@/lib/chat/session-display'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -12,6 +13,7 @@ export type ChatSession = {
   document_id: string | null
   created_at: string
   updated_at: string
+  match_preview?: string | null
 }
 
 export type ChatSessionMessage = {
@@ -50,7 +52,7 @@ export async function listChatSessions(
     .limit(limit)
   if (error) {
     console.error('[chat-sessions] listChatSessions failed:', error)
-    return []
+    throw new Error('Could not load conversations.')
   }
   return (data ?? []) as ChatSession[]
 }
@@ -76,26 +78,40 @@ export async function searchChatSessions(
     .eq('user_id', user.id)
     .order('updated_at', { ascending: false })
     .limit(100)
-  if (error || !sessions?.length) return []
+  if (error) {
+    console.error('[chat-sessions] searchChatSessions session query failed:', error)
+    throw new Error('Could not search conversations.')
+  }
+  if (!sessions?.length) return []
 
   const ids = sessions.map((session) => session.id)
-  const { data: messages } = await admin
+  const { data: messages, error: messageError } = await admin
     .from('chat_session_messages')
     .select('session_id, content')
     .in('session_id', ids)
+    .order('created_at', { ascending: false })
+  if (messageError) {
+    console.error('[chat-sessions] searchChatSessions message query failed:', messageError)
+    throw new Error('Could not search conversations.')
+  }
 
-  const matchingMessageSessions = new Set(
-    (messages ?? [])
-      .filter((message) => message.content.toLocaleLowerCase().includes(normalized))
-      .map((message) => message.session_id),
-  )
+  const previewsBySession = new Map<string, string>()
+  for (const message of messages ?? []) {
+    if (previewsBySession.has(message.session_id)) continue
+    const preview = matchingChatPreview(message.content, normalized)
+    if (preview) previewsBySession.set(message.session_id, preview)
+  }
 
   return (sessions as ChatSession[])
     .filter(
       (session) =>
         session.title.toLocaleLowerCase().includes(normalized) ||
-        matchingMessageSessions.has(session.id),
+        previewsBySession.has(session.id),
     )
+    .map((session) => ({
+      ...session,
+      match_preview: previewsBySession.get(session.id) ?? null,
+    }))
     .slice(0, limit)
 }
 
@@ -113,7 +129,7 @@ export async function createChatSession(
     .from('chat_sessions')
     .insert({
       user_id: user?.id ?? null,
-      title: title || 'New chat',
+      title: chatSessionTitle(title),
     })
     .select()
     .single()
@@ -188,6 +204,7 @@ export async function updateChatSessionTitle(
     .eq('user_id', user.id)
   if (error) {
     console.error('[chat-sessions] updateChatSessionTitle failed:', error)
+    throw new Error('Failed to rename conversation.')
   }
 }
 
@@ -272,6 +289,7 @@ export async function deleteChatSession(
     .eq('user_id', user.id)
   if (error) {
     console.error('[chat-sessions] deleteChatSession failed:', error)
+    throw new Error('Failed to delete conversation.')
   }
 }
 

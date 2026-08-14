@@ -41,7 +41,12 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { type AttachedSource } from '@/components/chat/source-picker'
@@ -144,6 +149,7 @@ export function DocsmithChatPage({
   const [sidebarRefreshKey, setSidebarRefreshKey] = useState(0)
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false)
+  const [activeSessionTitle, setActiveSessionTitle] = useState<string | null>(null)
 
   // Source attachment state
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
@@ -272,7 +278,7 @@ export function DocsmithChatPage({
   }, [sessionId])
 
   const openDocumentPreview = useCallback((document: CreateDocumentInput) => {
-    if (window.innerWidth < 768) {
+    if (window.innerWidth < 1024) {
       setMobilePreviewDoc(document)
       return
     }
@@ -329,6 +335,7 @@ export function DocsmithChatPage({
       activeSessionId = session.id
       locallyCreatedSessionId.current = activeSessionId
       setSessionId(activeSessionId)
+      setActiveSessionTitle(session.title)
       router.replace(`/chat?session=${activeSessionId}`, { scroll: false })
       setSidebarRefreshKey((k) => k + 1)
     }
@@ -389,6 +396,7 @@ export function DocsmithChatPage({
     historyLoadVersion.current += 1
     locallyCreatedSessionId.current = null
     setSessionId(null)
+    setActiveSessionTitle(null)
     router.replace('/chat', { scroll: false })
   }, [router, setMessages])
 
@@ -832,6 +840,7 @@ export function DocsmithChatPage({
         handleNewChat()
         if (closeMobile) setMobileHistoryOpen(false)
       }}
+      onActiveTitleChange={setActiveSessionTitle}
       inSheet={closeMobile}
       refreshKey={sidebarRefreshKey}
     />
@@ -842,42 +851,48 @@ export function DocsmithChatPage({
       <AppNav />
       <div className="relative flex flex-1 min-h-0">
         {desktopSidebarOpen && (
-          <div className="hidden h-full w-64 shrink-0 md:block">
+          <div className="hidden h-full w-[19rem] shrink-0 lg:block">
             {renderChatSidebar(false)}
           </div>
         )}
 
         {/* Main area -- splits into chat + preview when a doc is previewed */}
-        <div className={cn('flex min-w-0 flex-1 flex-col', previewDoc && 'md:flex-row')}>
+        <div className={cn('flex min-w-0 flex-1 flex-col', previewDoc && 'lg:flex-row')}>
           {/* Chat column */}
           <div className={cn(
             'flex min-w-0 flex-1 flex-col',
-            previewDoc && 'md:w-1/2 md:flex-none',
+            previewDoc && 'lg:w-1/2 lg:flex-none',
           )}>
             {/* Header */}
-            <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 768) {
-                    setMobileHistoryOpen(true)
-                  } else {
-                    setDesktopSidebarOpen((open) => !open)
-                  }
-                }}
-                className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-                title="Toggle chat history"
-              >
-                <PanelLeft className="size-4 text-muted-foreground md:hidden" />
-                {desktopSidebarOpen ? (
-                  <PanelLeftClose className="hidden size-4 text-muted-foreground md:block" />
-                ) : (
-                  <PanelLeft className="hidden size-4 text-muted-foreground md:block" />
-                )}
-              </button>
+            <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <button
+                  onClick={() => {
+                    if (window.innerWidth < 1024) {
+                      setMobileHistoryOpen(true)
+                    } else {
+                      setDesktopSidebarOpen((open) => !open)
+                    }
+                  }}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+                  title="Toggle chat history"
+                  aria-label="Toggle chat history"
+                >
+                  <PanelLeft className="size-4 lg:hidden" />
+                  {desktopSidebarOpen ? (
+                    <PanelLeftClose className="hidden size-4 lg:block" />
+                  ) : (
+                    <PanelLeft className="hidden size-4 lg:block" />
+                  )}
+                </button>
+                <p className="truncate text-sm font-medium text-foreground">
+                  {activeSessionTitle || 'New conversation'}
+                </p>
+              </div>
               {hasMessages && (
                 <button
                   onClick={handleNewChat}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
                 >
                   <Plus className="size-3" />
                   New chat
@@ -891,7 +906,7 @@ export function DocsmithChatPage({
 
           {/* Document preview pane */}
           {previewDoc && (
-            <div className="hidden h-full w-1/2 shrink-0 md:block">
+            <div className="hidden h-full w-1/2 shrink-0 lg:block">
               <DocPreviewPane
                 title={previewDoc.title}
                 html={previewDoc.html}
@@ -903,8 +918,11 @@ export function DocsmithChatPage({
       </div>
 
       <Sheet open={mobileHistoryOpen} onOpenChange={setMobileHistoryOpen}>
-        <SheetContent side="left" className="w-[min(88vw,18rem)] gap-0 p-0 sm:max-w-none">
+        <SheetContent side="left" className="w-[min(92vw,20rem)] gap-0 p-0 sm:max-w-none">
           <SheetTitle className="sr-only">Docsmith chat history</SheetTitle>
+          <SheetDescription className="sr-only">
+            Browse, search, rename, or delete your Docsmith conversations.
+          </SheetDescription>
           {renderChatSidebar(true)}
         </SheetContent>
       </Sheet>
@@ -919,6 +937,9 @@ export function DocsmithChatPage({
           <SheetTitle className="sr-only">
             {mobilePreviewDoc?.title || 'Document preview'}
           </SheetTitle>
+          <SheetDescription className="sr-only">
+            Preview the document Docsmith prepared before opening it in the editor.
+          </SheetDescription>
           {mobilePreviewDoc && (
             <DocPreviewPane
               title={mobilePreviewDoc.title}
