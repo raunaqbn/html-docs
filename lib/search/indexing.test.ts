@@ -38,3 +38,12 @@ test('knowledge indexing repairs malformed surrogate halves but preserves emoji'
     `before\ufffdmiddle\ufffdafter ${validEmoji}`,
   )
 })
+
+test('knowledge chunks never split a valid emoji surrogate pair', () => {
+  const chunks = chunkText('a\ud83d\ude80b', { maxChars: 2, overlap: 0 })
+  assert.deepEqual(chunks, ['a', '\ud83d\ude80', 'b'])
+  assert.equal(
+    chunks.every((chunk) => !/[\ud800-\udfff]/u.test(chunk.replace(/\ud83d\ude80/u, ''))),
+    true,
+  )
+})

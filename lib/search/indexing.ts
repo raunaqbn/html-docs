@@ -23,7 +23,7 @@ export function chunkText(
     throw new Error('overlap must be between 0 and maxChars - 1')
   }
 
-  const clean = text.replace(/\s+/g, ' ').trim()
+  const clean = repairUnpairedSurrogates(text).replace(/\s+/g, ' ').trim()
   if (!clean) return []
   if (clean.length <= maxChars) return [clean]
 
@@ -34,10 +34,34 @@ export function chunkText(
     if (end < clean.length) {
       const boundary = clean.lastIndexOf(' ', end)
       if (boundary > start + maxChars * 0.6) end = boundary
+      // JavaScript indexes strings as UTF-16 code units. Never put a chunk
+      // boundary between the high and low halves of an astral symbol.
+      const previousCode = clean.charCodeAt(end - 1)
+      const nextCode = clean.charCodeAt(end)
+      if (
+        previousCode >= 0xd800 &&
+        previousCode <= 0xdbff &&
+        nextCode >= 0xdc00 &&
+        nextCode <= 0xdfff
+      ) {
+        end -= 1
+      }
     }
     chunks.push(clean.slice(start, end).trim())
     if (end >= clean.length) break
-    start = Math.max(end - overlap, start + 1)
+    let nextStart = Math.max(end - overlap, start + 1)
+    const codeBeforeStart = clean.charCodeAt(nextStart - 1)
+    const codeAtStart = clean.charCodeAt(nextStart)
+    if (
+      nextStart > start + 1 &&
+      codeBeforeStart >= 0xd800 &&
+      codeBeforeStart <= 0xdbff &&
+      codeAtStart >= 0xdc00 &&
+      codeAtStart <= 0xdfff
+    ) {
+      nextStart -= 1
+    }
+    start = nextStart
   }
   return chunks
 }
