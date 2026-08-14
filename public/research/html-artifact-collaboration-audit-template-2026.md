@@ -2,6 +2,8 @@
 
 Use this worksheet with the [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist). Test one representative artifact as publisher, signed-out reviewer, and API, CLI, or MCP client. Save a URL, date, screenshot or response, and documentation link for every result.
 
+For automated audits, use the [JSON Schema](https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json) and start from the [valid example record](https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json).
+
 ## Audit metadata
 
 - Platform:
@@ -62,4 +64,4 @@ Record the exact steps another evaluator should follow, including any account st
 
 ## Attribution
 
-Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.4, updated 2026-08-12.
+Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.5, updated 2026-08-14.

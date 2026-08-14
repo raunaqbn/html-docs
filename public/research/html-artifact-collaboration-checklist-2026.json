@@ -1,12 +1,14 @@
 {
   "name": "HTML Artifact Collaboration Checklist 2026",
-  "version": "1.4",
+  "version": "1.5",
   "canonical_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-04",
-  "date_modified": "2026-08-12",
+  "date_modified": "2026-08-14",
   "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
+  "audit_schema_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
+  "audit_example_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json",
   "score": {
     "maximum": 26,
     "per_criterion": {

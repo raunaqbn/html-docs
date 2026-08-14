@@ -185,7 +185,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-12',
+            dateModified: '2026-08-14',
             inLanguage: 'en-US',
             citation,
           },
@@ -212,7 +212,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-12',
+            dateModified: '2026-08-14',
             distribution: [
               {
                 '@type': 'DataDownload',
@@ -233,6 +233,16 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 '@type': 'DataDownload',
                 encodingFormat: 'text/markdown',
                 contentUrl: `${SITE_URL}/research/html-artifact-collaboration-audit-template-2026.md`,
+              },
+              {
+                '@type': 'DataDownload',
+                encodingFormat: 'application/schema+json',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-audit-schema-2026.json`,
+              },
+              {
+                '@type': 'DataDownload',
+                encodingFormat: 'application/json',
+                contentUrl: `${SITE_URL}/research/html-artifact-collaboration-audit-example-2026.json`,
               },
             ],
           },
@@ -263,7 +273,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.4 · updated August 12</span>
+              <span>Version 1.5 · updated August 14</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -286,6 +296,13 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold hover:bg-white/10"
               >
                 <Download className="size-4" aria-hidden="true" /> Download audit template
+              </a>
+              <a
+                href="/research/html-artifact-collaboration-audit-schema-2026.json"
+                download
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-sm font-semibold hover:bg-white/10"
+              >
+                <Download className="size-4" aria-hidden="true" /> Download audit schema
               </a>
               <a
                 href="#methodology"
@@ -319,6 +336,13 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 <div><dt className="font-semibold">15–21 · Shareable with gaps</dt><dd className="mt-1 text-muted-foreground">The artifact works, but feedback or automation still depends on side channels.</dd></div>
                 <div><dt className="font-semibold">0–14 · Fragile handoff</dt><dd className="mt-1 text-muted-foreground">Treat the link as a preview, not a durable collaboration record.</dd></div>
               </dl>
+              <a
+                href="/research/html-artifact-collaboration-audit-example-2026.json"
+                download
+                className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-accent hover:text-accent-deep"
+              >
+                <Download className="size-4" aria-hidden="true" /> Start from a valid JSON audit
+              </a>
             </aside>
           </div>
         </section>

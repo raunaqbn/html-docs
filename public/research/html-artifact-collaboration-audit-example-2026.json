@@ -1,0 +1,38 @@
+{
+  "checklist_version": "1.5",
+  "canonical_checklist_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
+  "platform": "Example artifact workspace",
+  "artifact": {
+    "title": "Replace with the artifact title",
+    "url": "https://example.com/artifact",
+    "access_mode": "public"
+  },
+  "audit": {
+    "auditor": "Replace with the auditor name",
+    "tested_at": "2026-08-14",
+    "browser": "Replace with browser and version",
+    "agent_client": "Replace with API, CLI, or MCP client and version"
+  },
+  "results": [
+    { "id": "A1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "A2", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "A3", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "R1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "R2", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "R3", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "G1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "G2", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "G3", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "T1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "T2", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "T3", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "T4", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." }
+  ],
+  "summary": {
+    "total_score": 0,
+    "interpretation": "Fragile handoff",
+    "strongest_capability": "Not yet determined.",
+    "largest_gap": "All criteria remain unverified.",
+    "next_test": "Run A1 and save the stable URL before publishing a revision."
+  }
+}

@@ -333,16 +333,18 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-08-12",
-      "version": "1.4",
+      "updated_at": "2026-08-14",
+      "version": "1.5",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
       "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
+      "audit_schema_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
+      "audit_example_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json",
       "follow_up_on": null,
       "blocker": "none",
-      "next_action": "Use the checklist, audit template, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.4 adds a reusable Markdown audit worksheet with metadata, evidence, scoring, reproduction, safety, and summary fields; exposes it in Dataset structured data; and synchronizes the JSON and BibTeX metadata."
+      "next_action": "Use the checklist, audit template, JSON Schema, valid example, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
+      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.5 adds a draft 2020-12 JSON Schema that requires all 13 criterion results, constrains scores and status values, and defines audit metadata and summary fields; a valid zero-state example makes the schema immediately reusable. Both files are exposed in Dataset structured data, the Markdown worksheet links them, and the JSON and BibTeX metadata are synchronized."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -723,8 +725,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-14T09:06:08-07:00",
-    "summary": "Sent one personalized editorial pitch to DesignRevision at its published contact@designrevision.com address with subject A missing publishing workflow in your Claude Code skills guide. The July 7, 2026 article https://designrevision.com/blog/best-claude-code-skills ranks 15 tested Claude Code skills, explicitly distinguishes skills from plugins, and uses breadth of use case as a selection signal. The pitch identified the unrepresented source-to-finished-artifact workflow, described HTML Docs without making ranking or adoption claims, included the pinned command npm exec --package=skills@1.5.7 -- skills add raunaqbn/html-docs-skill --skill html-docs -g, linked the canonical MIT repository and https://www.html-docs.com/agents, offered a fact-checked entry or matched test scenario, and requested no paid placement or affiliate arrangement. Article, source, guide, and contact URLs returned HTTP 200; campaign-ledger and sent-mail checks found no prior DesignRevision outreach. No new campaign approval or editorial reply email arrived; Gmail contained only successful HTML Docs deployment notifications. Exact domain, repository, listing, and current-brand searches found no new live external html-docs.com backlink. BehiSecc pull request 566 remains open and mergeable without comments; Agent Skill Exchange pull request 40, Ezeafk issue 17, and the four earlier pull requests remain open without new maintainer requests. Pending submissions are ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, Ezeafk issue 17, Agent Skill Exchange pull request 40, BehiSecc pull request 566, and the four earlier pull requests. The next best action is to respond to any editor or maintainer reply; otherwise verify DeepYard and Agent Almanac on 2026-08-15, ToolWise on 2026-08-16, AllThingsAI.work plus issue 17 on 2026-08-17, and the DesignRevision thread on 2026-08-21."
+    "at": "2026-08-14T16:00:32-07:00",
+    "summary": "Improved the live HTML Artifact Collaboration Checklist 2026 at https://www.html-docs.com/guides/html-artifact-collaboration-checklist from version 1.4 to 1.5. Added the draft 2020-12 JSON Schema at https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json and a valid zero-state example at https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json so researchers and editors can exchange machine-validatable 13-criterion audit results; linked both from the guide and Markdown worksheet, exposed both in Dataset structured data, and synchronized the checklist JSON and BibTeX metadata. This run sent no outreach, so there was no recipient or subject. Gmail showed no campaign approval or editorial reply after the 09:06 run; the only new matching messages were successful HTML Docs Vercel deployment notifications and the already-recorded DesignRevision sent message. Exact-domain and current-brand searches found no newly live external backlink; the existing HTML Capsule mention remains live but still contains the previously reported outdated source rows. Pull requests 11189, 384, 119, 40, and 566 remain open and mergeable with no new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Pending submissions remain ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any editor or maintainer reply; otherwise verify DeepYard and retry or recheck Agent Almanac once on 2026-08-15, ToolWise on 2026-08-16, AllThingsAI.work plus issue 17 on 2026-08-17, and the DesignRevision thread on 2026-08-21."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
