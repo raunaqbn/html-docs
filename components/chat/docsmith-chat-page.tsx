@@ -41,6 +41,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { type AttachedSource } from '@/components/chat/source-picker'
@@ -50,6 +51,7 @@ import { openDocumentAfterAsync } from '@/lib/open-document'
 import { getLastCanvasStyle } from '@/lib/canvas-style'
 import {
   createChatSession,
+  getChatSession,
   getChatSessionMessages,
   migrateSessionToDocument,
   type ChatSessionMessage,
@@ -111,6 +113,15 @@ function rowsToUIMessages(rows: ChatSessionMessage[]): UIMessage[] {
   })
 }
 
+function createToolIds(messages: UIMessage[]): string[] {
+  return messages.flatMap((message) =>
+    message.parts
+      .filter((part) => part.type === 'tool-createDocument')
+      .map((part) => (part as ToolPart).toolCallId)
+      .filter((id): id is string => Boolean(id)),
+  )
+}
+
 // ── Main Component ─────────────────────────────────────────────────
 
 export function DocsmithChatPage({
@@ -127,12 +138,10 @@ export function DocsmithChatPage({
   const [sessionId, setSessionId] = useState<string | null>(
     searchParams.get('session'),
   )
+  const [sessionLoading, setSessionLoading] = useState(Boolean(searchParams.get('session')))
   const [sidebarRefreshKey, setSidebarRefreshKey] = useState(0)
-  // Default sidebar closed on mobile (< 768px), open on desktop
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    if (typeof window === 'undefined') return true
-    return window.innerWidth >= 768
-  })
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true)
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false)
 
   // Source attachment state
   const [attachedSources, setAttachedSources] = useState<AttachedSource[]>([])
@@ -154,9 +163,11 @@ export function DocsmithChatPage({
 
   // Document preview state (split pane)
   const [previewDoc, setPreviewDoc] = useState<{ title: string; html: string } | null>(null)
+  const [mobilePreviewDoc, setMobilePreviewDoc] = useState<{ title: string; html: string } | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const historyLoadVersion = useRef(0)
   const [pendingImages, setPendingImages] = useState<{ file: File; preview: string }[]>([])
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
 
@@ -225,17 +236,34 @@ export function DocsmithChatPage({
   // Load persisted chat history when switching sessions
   useEffect(() => {
     if (!sessionId) return
+    const loadVersion = ++historyLoadVersion.current
     let cancelled = false
     ;(async () => {
-      const rows = await getChatSessionMessages(sessionId)
-      if (cancelled) return
-      if (rows.length) {
-        setMessages(rowsToUIMessages(rows))
+      const [rows, session] = await Promise.all([
+        getChatSessionMessages(sessionId),
+        getChatSession(sessionId),
+      ])
+      if (cancelled || loadVersion !== historyLoadVersion.current) return
+      const loadedMessages = rowsToUIMessages(rows)
+      setMessages(loadedMessages)
+      if (session?.document_id) {
+        setAcceptedToolIds(new Set(createToolIds(loadedMessages)))
       }
+      setSessionLoading(false)
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId])
+
+  const openDocumentPreview = useCallback((document: CreateDocumentInput) => {
+    if (window.innerWidth < 768) {
+      setMobilePreviewDoc(document)
+      return
+    }
+    setPreviewDoc(document)
+  }, [])
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -257,20 +285,24 @@ export function DocsmithChatPage({
           // Only auto-open if not already accepted/rejected
           if (!acceptedToolIds.has(toolCallId) && !rejectedToolIds.has(toolCallId)) {
             const timer = window.setTimeout(() => {
-              setPreviewDoc({ title: input.title, html: input.html })
+              openDocumentPreview({ title: input.title, html: input.html })
             }, 0)
             return () => window.clearTimeout(timer)
           }
         }
       }
     }
-  }, [messages, acceptedToolIds, rejectedToolIds])
+  }, [messages, acceptedToolIds, rejectedToolIds, openDocumentPreview])
 
   // ── Send handler ─────────────────────────────────────────────────
 
   const handleSend = useCallback(async () => {
     const trimmed = input.trim()
-    if ((!trimmed && pendingImages.length === 0 && pendingFiles.length === 0) || isStreaming) return
+    if (
+      (!trimmed && pendingImages.length === 0 && pendingFiles.length === 0) ||
+      isStreaming ||
+      sessionLoading
+    ) return
 
     // Create a session on first message if we don't have one
     let activeSessionId = sessionId
@@ -329,13 +361,17 @@ export function DocsmithChatPage({
       console.error('[docsmith-chat] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles, router])
+  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles, router, sessionLoading])
 
   const handleNewChat = useCallback(() => {
     setMessages([])
     setAcceptedToolIds(new Set())
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
+    setPreviewDoc(null)
+    setMobilePreviewDoc(null)
+    setSessionLoading(false)
+    historyLoadVersion.current += 1
     setSessionId(null)
     router.replace('/chat', { scroll: false })
   }, [router, setMessages])
@@ -347,6 +383,9 @@ export function DocsmithChatPage({
     setAcceptedToolIds(new Set())
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
+    setPreviewDoc(null)
+    setMobilePreviewDoc(null)
+    setSessionLoading(true)
     setSessionId(id)
     router.replace(`/chat?session=${id}`, { scroll: false })
   }, [router, sessionId, setMessages])
@@ -354,11 +393,11 @@ export function DocsmithChatPage({
   // ── Create document handler (from tool card) ─────────────────────
 
   const handleAcceptCreate = useCallback(
-    async (toolCallId: string, docInput: CreateDocumentInput) => {
+    async (toolCallId: string, docInput: CreateDocumentInput): Promise<boolean> => {
       try {
         if (!docInput?.html) {
           toast.error('No document content found. The AI may still be generating.')
-          return
+          return false
         }
 
         // Wrap in a proper HTML document if the AI output is bare body content
@@ -375,15 +414,16 @@ export function DocsmithChatPage({
         setAcceptedToolIds((prev) => new Set(prev).add(toolCallId))
         localStorage.setItem('pendingClaimDocId', doc.id)
 
-        // Migrate chat history in the background — don't block navigation
+        // Persist the linked document before navigation so a reload cannot
+        // present the same creation tool as unresolved.
         if (sessionId) {
-          migrateSessionToDocument(sessionId, doc.id).then(() => {
-            setSidebarRefreshKey((k) => k + 1)
-          }).catch((e) => console.error('[docsmith-chat] migrate failed:', e))
+          await migrateSessionToDocument(sessionId, doc.id)
+          setSidebarRefreshKey((k) => k + 1)
         }
 
         toast.success('Document created! Opening in editor...')
         router.push(`/documents/${doc.id}`)
+        return true
       } catch (e) {
         console.error('[docsmith-chat] create failed:', e)
         toast.error(
@@ -391,6 +431,7 @@ export function DocsmithChatPage({
             ? `Failed to create document: ${e.message}`
             : 'Failed to create document. Please try again.',
         )
+        return false
       }
     },
     [router, sessionId],
@@ -545,10 +586,13 @@ export function DocsmithChatPage({
               }
             }}
             placeholder={
-              hasMessages
+              sessionLoading
+                ? 'Loading conversation...'
+                : hasMessages
                 ? 'Ask a follow-up or describe something to create...'
                 : 'Ask about your docs or describe something to create...'
             }
+            disabled={sessionLoading}
             rows={1}
             className={cn(
               'w-full resize-none text-sm rounded-xl px-4 py-3 pr-20 focus:outline-none transition-all',
@@ -582,7 +626,10 @@ export function DocsmithChatPage({
             ) : (
               <button
                 onClick={handleSend}
-                disabled={!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0}
+                disabled={
+                  sessionLoading ||
+                  (!input.trim() && pendingImages.length === 0 && pendingFiles.length === 0)
+                }
                 className="rounded-lg p-1.5 bg-accent text-accent-foreground hover:bg-accent-deep transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                 title="Send (Enter)"
               >
@@ -670,7 +717,12 @@ export function DocsmithChatPage({
 
   // ── Sidebar + main content layout ─────────────────────────────────
 
-  const chatContent = !hasMessages ? (
+  const chatContent = sessionLoading ? (
+    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      <Loader2 className="mr-2 size-4 animate-spin" />
+      Loading conversation&hellip;
+    </div>
+  ) : !hasMessages ? (
     // Empty state: centered vertically
     <div className="flex flex-col h-full">
       <div className="flex-1 flex items-center justify-center px-4 sm:px-6 -mt-12">
@@ -717,7 +769,7 @@ export function DocsmithChatPage({
                   rejectedToolIds={rejectedToolIds}
                   onAcceptCreate={handleAcceptCreate}
                   onRejectCreate={handleRejectCreate}
-                  onPreviewCreate={(input) => setPreviewDoc({ title: input.title, html: input.html })}
+                  onPreviewCreate={openDocumentPreview}
                   sourcesUsed={msgSources}
                 />
               )
@@ -744,62 +796,57 @@ export function DocsmithChatPage({
     </div>
   )
 
+  const renderChatSidebar = (closeMobile: boolean) => (
+    <ChatSidebar
+      activeSessionId={sessionId}
+      onSelectSession={(id) => {
+        handleSelectSession(id)
+        if (closeMobile) setMobileHistoryOpen(false)
+      }}
+      onNewChat={() => {
+        handleNewChat()
+        if (closeMobile) setMobileHistoryOpen(false)
+      }}
+      inSheet={closeMobile}
+      refreshKey={sidebarRefreshKey}
+    />
+  )
+
   return (
     <div className="flex h-screen flex-col bg-background">
       <AppNav />
       <div className="relative flex flex-1 min-h-0">
-        {/* Sidebar — overlay on mobile, inline on md+ */}
-        {sidebarOpen && (
-          <>
-            {/* Backdrop on mobile */}
-            <div
-              className="absolute inset-0 z-30 bg-black/30 md:hidden"
-              onClick={() => setSidebarOpen(false)}
-            />
-            <div className={cn(
-              'shrink-0 w-64 h-full z-40',
-              'absolute inset-y-0 left-0',
-              'md:relative md:inset-auto md:z-auto',
-            )}>
-              <ChatSidebar
-                activeSessionId={sessionId}
-                onSelectSession={(id) => {
-                  handleSelectSession(id)
-                  // Auto-close sidebar on mobile after selection
-                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                    setSidebarOpen(false)
-                  }
-                }}
-                onNewChat={() => {
-                  handleNewChat()
-                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                    setSidebarOpen(false)
-                  }
-                }}
-                refreshKey={sidebarRefreshKey}
-              />
-            </div>
-          </>
+        {desktopSidebarOpen && (
+          <div className="hidden h-full w-64 shrink-0 md:block">
+            {renderChatSidebar(false)}
+          </div>
         )}
 
         {/* Main area -- splits into chat + preview when a doc is previewed */}
-        <div className={cn('flex-1 flex min-w-0', previewDoc ? 'flex-row' : 'flex-col')}>
+        <div className={cn('flex min-w-0 flex-1 flex-col', previewDoc && 'md:flex-row')}>
           {/* Chat column */}
           <div className={cn(
-            'flex flex-col min-w-0',
-            previewDoc ? 'w-1/2 shrink-0' : 'flex-1',
+            'flex min-w-0 flex-1 flex-col',
+            previewDoc && 'md:w-1/2 md:flex-none',
           )}>
             {/* Header */}
             <header className="shrink-0 border-b px-4 py-3 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
               <button
-                onClick={() => setSidebarOpen((v) => !v)}
+                onClick={() => {
+                  if (window.innerWidth < 768) {
+                    setMobileHistoryOpen(true)
+                  } else {
+                    setDesktopSidebarOpen((open) => !open)
+                  }
+                }}
                 className="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-                title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+                title="Toggle chat history"
               >
-                {sidebarOpen ? (
-                  <PanelLeftClose className="size-4 text-muted-foreground" />
+                <PanelLeft className="size-4 text-muted-foreground md:hidden" />
+                {desktopSidebarOpen ? (
+                  <PanelLeftClose className="hidden size-4 text-muted-foreground md:block" />
                 ) : (
-                  <PanelLeft className="size-4 text-muted-foreground" />
+                  <PanelLeft className="hidden size-4 text-muted-foreground md:block" />
                 )}
               </button>
               {hasMessages && (
@@ -819,7 +866,7 @@ export function DocsmithChatPage({
 
           {/* Document preview pane */}
           {previewDoc && (
-            <div className="w-1/2 shrink-0 h-full">
+            <div className="hidden h-full w-1/2 shrink-0 md:block">
               <DocPreviewPane
                 title={previewDoc.title}
                 html={previewDoc.html}
@@ -829,6 +876,33 @@ export function DocsmithChatPage({
           )}
         </div>
       </div>
+
+      <Sheet open={mobileHistoryOpen} onOpenChange={setMobileHistoryOpen}>
+        <SheetContent side="left" className="w-[min(88vw,18rem)] gap-0 p-0 sm:max-w-none">
+          <SheetTitle className="sr-only">Docsmith chat history</SheetTitle>
+          {renderChatSidebar(true)}
+        </SheetContent>
+      </Sheet>
+
+      <Sheet
+        open={Boolean(mobilePreviewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setMobilePreviewDoc(null)
+        }}
+      >
+        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-none [&>button]:hidden">
+          <SheetTitle className="sr-only">
+            {mobilePreviewDoc?.title || 'Document preview'}
+          </SheetTitle>
+          {mobilePreviewDoc && (
+            <DocPreviewPane
+              title={mobilePreviewDoc.title}
+              html={mobilePreviewDoc.html}
+              onClose={() => setMobilePreviewDoc(null)}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
 
       {dialogs}
     </div>
@@ -874,7 +948,7 @@ function MessageView({
   message: AnyMessage
   acceptedToolIds: Set<string>
   rejectedToolIds: Set<string>
-  onAcceptCreate: (toolCallId: string, input: CreateDocumentInput) => void
+  onAcceptCreate: (toolCallId: string, input: CreateDocumentInput) => Promise<boolean>
   onRejectCreate: (toolCallId: string) => void
   onPreviewCreate: (input: CreateDocumentInput) => void
   sourcesUsed?: AttachedSource[]
@@ -1081,7 +1155,7 @@ function CreateDocumentCard({
   input: CreateDocumentInput
   accepted: boolean
   rejected: boolean
-  onAccept: () => void
+  onAccept: () => Promise<boolean>
   onReject: () => void
   onPreview: () => void
 }) {
@@ -1090,8 +1164,8 @@ function CreateDocumentCard({
 
   const handleAccept = async () => {
     setLoading(true)
-    await onAccept()
-    // If onAccept navigates away, loading stays true — that's fine
+    const succeeded = await onAccept()
+    if (!succeeded) setLoading(false)
   }
 
   return (

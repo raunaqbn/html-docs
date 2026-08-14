@@ -46,6 +46,11 @@ test('personal Ask and Docsmith creation share one persistent chat surface', asy
   assert.match(surface, /tool-searchMyDocuments/)
   assert.match(surface, /tool-createDocument/)
   assert.match(surface, /router\.replace\(`\/chat\?session=/)
+  assert.match(surface, /sessionLoading/)
+  assert.match(surface, /historyLoadVersion/)
+  assert.match(surface, /mobilePreviewDoc/)
+  assert.match(surface, /<Sheet open=\{mobileHistoryOpen\}/)
+  assert.match(surface, /Promise<boolean>/)
   assert.match(history, /Search chats/)
   assert.match(history, /updateChatSessionTitle/)
   assert.match(history, /Delete this chat/)
@@ -53,6 +58,7 @@ test('personal Ask and Docsmith creation share one persistent chat surface', asy
   assert.match(route, /createDocument: tool/)
   assert.match(route, /ownerId: userId/)
   assert.match(route, /stepCountIs\(5\)/)
+  assert.match(route, /Attach at most 8 sources/)
 })
 
 test('personal Ask migration preserves the existing one-question history', async () => {

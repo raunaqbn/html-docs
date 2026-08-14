@@ -58,6 +58,9 @@ export async function POST(req: Request) {
   if (!sessionId || !Array.isArray(messages) || !messages.length) {
     return new Response('Missing sessionId or messages.', { status: 400 })
   }
+  if (sources && (!Array.isArray(sources) || sources.length > 8)) {
+    return new Response('Attach at most 8 sources.', { status: 400 })
+  }
 
   // Auth — best-effort, same as editing route.
   let userId: string | null = null

@@ -16,6 +16,7 @@ interface ChatSidebarProps {
   activeSessionId: string | null
   onSelectSession: (sessionId: string) => void
   onNewChat: () => void
+  inSheet?: boolean
   /** Bumped by parent after session changes (create, rename, etc.) */
   refreshKey?: number
 }
@@ -24,6 +25,7 @@ export function ChatSidebar({
   activeSessionId,
   onSelectSession,
   onNewChat,
+  inSheet = false,
   refreshKey,
 }: ChatSidebarProps) {
   const [sessions, setSessions] = useState<ChatSession[]>([])
@@ -90,7 +92,13 @@ export function ChatSidebar({
   return (
     <div className="flex flex-col h-full bg-muted/30 border-r" style={{ borderColor: 'var(--border)' }}>
       {/* Header */}
-      <div className="shrink-0 px-3 py-3 flex items-center justify-between border-b" style={{ borderColor: 'var(--border)' }}>
+      <div
+        className={cn(
+          'flex shrink-0 items-center justify-between border-b px-3 py-3',
+          inSheet && 'pr-12',
+        )}
+        style={{ borderColor: 'var(--border)' }}
+      >
         <span className="text-sm font-medium text-foreground">Docsmith</span>
         <button
           onClick={onNewChat}
@@ -186,7 +194,7 @@ export function ChatSidebar({
                   </div>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center pt-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <div className="flex shrink-0 items-center pt-0.5 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
                 {editingId === session.id ? (
                   <button
                     type="button"

@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
+import { assertPublicHttpUrl } from '@/lib/security/public-http-url'
 
 const MAX_DOC_CONTEXT_CHARS = 120_000
 const MAX_URL_CONTENT_CHARS = 15_000
@@ -136,33 +137,44 @@ export type UrlFetchResult = {
  * avoid CORS. Returns extracted text + page title, or an error.
  */
 export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
-  // Basic validation
   let parsed: URL
   try {
-    parsed = new URL(url)
-  } catch {
-    return { title: '', content: '', error: 'Invalid URL.' }
-  }
-
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
-    return { title: '', content: '', error: 'Only http/https URLs are supported.' }
+    parsed = await assertPublicHttpUrl(url)
+  } catch (error) {
+    return {
+      title: '',
+      content: '',
+      error: error instanceof Error ? error.message : 'Invalid URL.',
+    }
   }
 
   try {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 10_000)
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        // Polite bot-like UA so sites don't block us
-        'User-Agent':
-          'Mozilla/5.0 (compatible; DocsmithBot/1.0; +https://html-docs.com)',
-        Accept: 'text/html, application/xhtml+xml, text/plain',
-      },
-      redirect: 'follow',
-    })
+    let currentUrl = parsed
+    let res: Response | null = null
+    for (let redirectCount = 0; redirectCount <= 3; redirectCount += 1) {
+      res = await fetch(currentUrl, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (compatible; DocsmithBot/1.0; +https://html-docs.com)',
+          Accept: 'text/html, application/xhtml+xml, text/plain',
+        },
+        redirect: 'manual',
+      })
+      if (![301, 302, 303, 307, 308].includes(res.status)) break
+      const location = res.headers.get('location')
+      if (!location || redirectCount === 3) {
+        clearTimeout(timeout)
+        return { title: '', content: '', error: 'Too many URL redirects.' }
+      }
+      currentUrl = await assertPublicHttpUrl(new URL(location, currentUrl).toString())
+    }
     clearTimeout(timeout)
+
+    if (!res) return { title: '', content: '', error: 'Could not fetch URL.' }
 
     if (!res.ok) {
       return {
@@ -181,7 +193,7 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
         body.length > MAX_URL_CONTENT_CHARS
           ? body.slice(0, MAX_URL_CONTENT_CHARS) + '\n…[truncated]'
           : body
-      return { title: parsed.hostname, content: trimmed }
+      return { title: currentUrl.hostname, content: trimmed }
     }
 
     // HTML — extract text
@@ -189,7 +201,7 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
     const title =
       $('title').first().text().trim() ||
       $('meta[property="og:title"]').attr('content')?.trim() ||
-      parsed.hostname
+      currentUrl.hostname
 
     // Remove non-content elements
     $(

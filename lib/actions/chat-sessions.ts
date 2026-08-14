@@ -119,6 +119,30 @@ export async function createChatSession(
   return data as ChatSession
 }
 
+/** Load one user-owned session, including its linked created document. */
+export async function getChatSession(
+  sessionId: string,
+): Promise<ChatSession | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('chat_sessions')
+    .select('*')
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+  if (error) {
+    console.error('[chat-sessions] getChatSession failed:', error)
+    return null
+  }
+  return data as ChatSession | null
+}
+
 /** Update session title. */
 export async function updateChatSessionTitle(
   sessionId: string,
@@ -148,16 +172,26 @@ export async function linkSessionToDocument(
   sessionId: string,
   documentId: string,
 ): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Sign in to link a chat to a document.')
+
   const admin = createAdminClient()
-  const { error } = await admin
+  const { data, error } = await admin
     .from('chat_sessions')
     .update({
       document_id: documentId,
       updated_at: new Date().toISOString(),
     })
     .eq('id', sessionId)
-  if (error) {
+    .eq('user_id', user.id)
+    .select('id')
+    .maybeSingle()
+  if (error || !data) {
     console.error('[chat-sessions] linkSessionToDocument failed:', error)
+    throw new Error('Failed to link chat to the created document.')
   }
 }
 
@@ -251,6 +285,10 @@ export async function migrateSessionToDocument(
 ): Promise<void> {
   const admin = createAdminClient()
 
+  // Persist the resolution first. Even if copying transcript rows fails, a
+  // reload must not offer to create the same document again.
+  await linkSessionToDocument(sessionId, documentId)
+
   // Get session messages
   const { data: msgs, error: fetchErr } = await admin
     .from('chat_session_messages')
@@ -272,8 +310,7 @@ export async function migrateSessionToDocument(
     .insert(rows)
   if (insertErr) {
     console.error('[chat-sessions] migrateSessionToDocument insert failed:', insertErr)
+    throw new Error('Failed to copy chat history into the document.')
   }
 
-  // Link session to document
-  await linkSessionToDocument(sessionId, documentId)
 }
