@@ -1,7 +1,8 @@
 'use client'
 
 /**
- * Full-page Docsmith chat for creating documents from scratch.
+ * Full-page Docsmith chat for asking across the user's library and creating
+ * documents from the same conversation.
  *
  * Layout: centered chat area (max-w-3xl), Docsmith branding at top,
  * scrollable message area in the middle, pinned composer at bottom
@@ -15,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
+import { DefaultChatTransport, type UIMessage } from 'ai'
 import {
   Sparkles,
   Send,
@@ -35,6 +36,8 @@ import {
   PanelLeftClose,
   PanelLeft,
   Paperclip,
+  Database,
+  Search,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -49,7 +52,6 @@ import {
   createChatSession,
   getChatSessionMessages,
   migrateSessionToDocument,
-  updateChatSessionTitle,
   type ChatSessionMessage,
 } from '@/lib/actions/chat-sessions'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
@@ -58,6 +60,7 @@ import { DocPreviewPane } from '@/components/chat/doc-preview-pane'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 import { precompileHtml } from '@/lib/actions/precompile'
+import type { WorkspaceSearchStatus } from '@/lib/workspace-types'
 
 // ── Types ──────────────────────────────────────────────────────────
 
@@ -80,13 +83,25 @@ type CreateDocumentInput = {
   html: string
 }
 
+type KnowledgeSearchOutput = {
+  query?: string
+  error?: string
+  sources?: Array<{
+    citation: number
+    documentId: string
+    title: string
+    url: string
+    snippet: string
+  }>
+}
+
 // ── Helpers ────────────────────────────────────────────────────────
 
 /** Convert persisted chat rows back to the shape useChat expects. */
-function rowsToUIMessages(rows: ChatSessionMessage[]): AnyMessage[] {
+function rowsToUIMessages(rows: ChatSessionMessage[]): UIMessage[] {
   return rows.map((r) => {
     const parts = Array.isArray(r.parts)
-      ? (r.parts as AnyMessage['parts'])
+      ? (r.parts as UIMessage['parts'])
       : [{ type: 'text' as const, text: r.content }]
     return {
       id: r.id,
@@ -98,7 +113,11 @@ function rowsToUIMessages(rows: ChatSessionMessage[]): AnyMessage[] {
 
 // ── Main Component ─────────────────────────────────────────────────
 
-export function DocsmithChatPage() {
+export function DocsmithChatPage({
+  knowledgeStatus = null,
+}: {
+  knowledgeStatus?: WorkspaceSearchStatus | null
+}) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [input, setInput] = useState('')
@@ -189,22 +208,12 @@ export function DocsmithChatPage() {
   }, [])
 
   // ── Chat transport ───────────────────────────────────────────────
-  // We need a stable sessionId for the transport. When sessionId is null
-  // (new chat), we use a placeholder that gets replaced on first send.
-  const transportSessionId = useRef<string>(sessionId ?? '')
-
-  useEffect(() => {
-    if (sessionId) transportSessionId.current = sessionId
-  }, [sessionId])
-
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
         api: '/api/chat/create',
-        body: { sessionId: transportSessionId.current },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sessionId],
+    [],
   )
 
   const { messages, sendMessage, setMessages, status, stop, error } = useChat({
@@ -247,7 +256,10 @@ export function DocsmithChatPage() {
           const toolCallId = (part as ToolPart).toolCallId ?? ''
           // Only auto-open if not already accepted/rejected
           if (!acceptedToolIds.has(toolCallId) && !rejectedToolIds.has(toolCallId)) {
-            setPreviewDoc({ title: input.title, html: input.html })
+            const timer = window.setTimeout(() => {
+              setPreviewDoc({ title: input.title, html: input.html })
+            }, 0)
+            return () => window.clearTimeout(timer)
           }
         }
       }
@@ -270,7 +282,6 @@ export function DocsmithChatPage() {
       }
       activeSessionId = session.id
       setSessionId(activeSessionId)
-      transportSessionId.current = activeSessionId
       setSidebarRefreshKey((k) => k + 1)
     }
 
@@ -325,7 +336,6 @@ export function DocsmithChatPage() {
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
     setSessionId(null)
-    transportSessionId.current = ''
   }, [setMessages])
 
   // Session switching from sidebar
@@ -336,7 +346,6 @@ export function DocsmithChatPage() {
     setRejectedToolIds(new Set())
     setSourcesUsed(new Map())
     setSessionId(id)
-    transportSessionId.current = id
   }, [sessionId, setMessages])
 
   // ── Create document handler (from tool card) ─────────────────────
@@ -534,8 +543,8 @@ export function DocsmithChatPage() {
             }}
             placeholder={
               hasMessages
-                ? 'Ask for changes or describe what else to add...'
-                : 'Describe the document you want to create... Type @ or + to attach context'
+                ? 'Ask a follow-up or describe something to create...'
+                : 'Ask about your docs or describe something to create...'
             }
             rows={1}
             className={cn(
@@ -586,7 +595,35 @@ export function DocsmithChatPage() {
         'flex items-center gap-2 mt-3 flex-wrap',
         !hasMessages && 'justify-center',
       )}>
-        <span className="text-[11px] text-muted-foreground mr-1">or</span>
+        {!hasMessages && knowledgeStatus && (
+          <button
+            type="button"
+            onClick={() => {
+              setInput('What are the most important themes across my documents?')
+              textareaRef.current?.focus()
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Database className="size-3" />
+            {knowledgeStatus.indexedDocumentCount} searchable docs
+          </button>
+        )}
+        <QuickAction
+          icon={<Search className="size-3" />}
+          label="Ask my docs"
+          onClick={() => {
+            setInput('What did I decide about ')
+            textareaRef.current?.focus()
+          }}
+        />
+        <QuickAction
+          icon={<Sparkles className="size-3" />}
+          label="Create a doc"
+          onClick={() => {
+            setInput('Create a polished document about ')
+            textareaRef.current?.focus()
+          }}
+        />
         <QuickAction
           icon={<Code2 className="size-3" />}
           label="Import artifact"
@@ -643,8 +680,8 @@ export function DocsmithChatPage() {
               Docsmith
             </h1>
             <p className="text-muted-foreground mt-2 text-sm max-w-md">
-              Describe the document you want to create. I&rsquo;ll draft it, you can
-              preview and refine, then open it in the editor.
+              Ask across your library or create a polished document. Docsmith
+              can move from finding the answer to drafting the deliverable in one chat.
             </p>
           </div>
           {composerJsx}
@@ -661,6 +698,7 @@ export function DocsmithChatPage() {
               <Sparkles className="size-4" />
             </div>
             <h1 className="font-serif text-lg">Docsmith</h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">Ask or create</p>
           </div>
           <div className="space-y-5 pb-6">
             {(messages as AnyMessage[]).map((m, idx) => {
@@ -906,6 +944,18 @@ function MessageView({
               </div>
             )
           }
+          if (typeof part.type === 'string' && part.type === 'tool-searchMyDocuments') {
+            const tp = part as ToolPart
+            const output = tp.output as KnowledgeSearchOutput | undefined
+            const searching = tp.state !== 'output-available' || !output
+            return (
+              <KnowledgeSearchCard
+                key={i}
+                output={output}
+                searching={searching}
+              />
+            )
+          }
           return null
         })}
         {/* Sources used indicator */}
@@ -932,6 +982,84 @@ function MessageView({
         )}
       </div>
     </div>
+  )
+}
+
+function KnowledgeSearchCard({
+  output,
+  searching,
+}: {
+  output?: KnowledgeSearchOutput
+  searching: boolean
+}) {
+  const sources = output?.sources ?? []
+
+  if (searching) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
+        <Loader2 className="size-3 animate-spin" />
+        Searching your HTML Docs&hellip;
+      </div>
+    )
+  }
+
+  if (output?.error) {
+    return (
+      <div className="rounded-lg border border-border bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
+        {output.error}
+      </div>
+    )
+  }
+
+  if (!sources.length) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
+        <Database className="size-3" />
+        No relevant passages found in your library.
+      </div>
+    )
+  }
+
+  return (
+    <details className="group rounded-xl border border-border bg-card shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-xs font-medium text-foreground marker:content-none">
+        <Database className="size-3.5 text-accent" />
+        Searched your HTML Docs
+        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+          {sources.length} {sources.length === 1 ? 'source' : 'sources'}
+        </span>
+        <span className="ml-auto text-[10px] font-normal text-muted-foreground group-open:hidden">
+          Show
+        </span>
+        <span className="ml-auto hidden text-[10px] font-normal text-muted-foreground group-open:inline">
+          Hide
+        </span>
+      </summary>
+      <div className="space-y-1 border-t border-border px-2 py-2">
+        {sources.map((source) => (
+          <a
+            key={`${source.documentId}-${source.citation}`}
+            href={source.url || `/documents/${source.documentId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60"
+          >
+            <span className="flex size-5 shrink-0 items-center justify-center rounded bg-accent-soft text-[10px] font-semibold text-foreground">
+              {source.citation}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-xs font-medium text-foreground">
+                {source.title}
+              </span>
+              <span className="mt-0.5 block line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                {source.snippet}
+              </span>
+            </span>
+            <ExternalLink className="ml-auto mt-0.5 size-3 shrink-0 text-muted-foreground" />
+          </a>
+        ))}
+      </div>
+    </details>
   )
 }
 

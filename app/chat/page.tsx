@@ -1,17 +1,22 @@
 import { Suspense } from 'react'
 import { DocsmithChatPage } from '@/components/chat/docsmith-chat-page'
+import { getCachedUser } from '@/lib/supabase/current-user'
+import { getPersonalSearchStatus } from '@/lib/actions/workspaces'
 
 export const metadata = {
-  title: 'Chat with Docsmith — HTML Docs',
+  title: 'Docsmith — Ask or Create | HTML Docs',
   description:
-    'Describe the document you want and let Docsmith create it for you through conversation.',
+    'Ask across your HTML Docs library or create a polished document in one conversation.',
   robots: { index: false, follow: false, noarchive: true },
 }
 
-export default function ChatPage() {
+export default async function ChatPage() {
+  const user = await getCachedUser()
+  const knowledgeStatus = user ? await getPersonalSearchStatus() : null
+
   return (
     <Suspense>
-      <DocsmithChatPage />
+      <DocsmithChatPage knowledgeStatus={knowledgeStatus} />
     </Suspense>
   )
 }

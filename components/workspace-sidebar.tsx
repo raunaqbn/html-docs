@@ -118,15 +118,15 @@ export function WorkspaceSidebar({
           )}
         </div>
 
-        {/* Docsmith chat link */}
+        {/* Unified Docsmith chat link */}
         <div className="mt-6">
-          <p className="eyebrow mb-3 px-2.5 text-[10px]">Create</p>
+          <p className="eyebrow mb-3 px-2.5 text-[10px]">Docsmith</p>
           <Link
             href="/chat"
             className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           >
             <Sparkles className="size-[18px]" />
-            <span className="flex-1 truncate">Chat with Docsmith</span>
+            <span className="flex-1 truncate">Ask or create</span>
           </Link>
         </div>
 

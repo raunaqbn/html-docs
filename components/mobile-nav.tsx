@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft, Tag, Presentation, LogIn, MessageSquare, MessageSquareText, BookOpen, Users, CircleHelp } from 'lucide-react'
+import { Menu, FileText, PenLine, Newspaper, Code, FolderOpen, ArrowRightLeft, Tag, Presentation, LogIn, MessageSquare, Sparkles, BookOpen, Users, CircleHelp } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -15,8 +15,7 @@ import { listChatSessions, type ChatSession } from '@/lib/actions/chat-sessions'
 
 const NAV_ITEMS = [
   { href: '/documents', label: 'My documents', icon: FolderOpen },
-  { href: '/ask', label: 'Ask HTML Docs', icon: MessageSquareText },
-  { href: '/chat', label: 'Chat', icon: MessageSquare },
+  { href: '/chat', label: 'Docsmith — ask or create', icon: Sparkles },
   { href: '/create', label: 'Create', icon: PenLine },
   { href: '/convert', label: 'Convert', icon: ArrowRightLeft },
   { href: '/slides', label: 'Slides', icon: Presentation },

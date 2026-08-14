@@ -23,33 +23,35 @@ test('Workspace Ask surface includes answers, citations, history, status, and fe
   }
 })
 
-test('personal Ask HTML Docs has a dedicated chat page and sidebar entry', async () => {
+test('personal Ask and Docsmith creation share one persistent chat surface', async () => {
   const dashboard = await readFile(path.join(root, 'app/documents/page.tsx'), 'utf8')
   const page = await readFile(path.join(root, 'app/ask/page.tsx'), 'utf8')
-  const surface = await readFile(path.join(root, 'components/knowledge-chat.tsx'), 'utf8')
+  const surface = await readFile(path.join(root, 'components/chat/docsmith-chat-page.tsx'), 'utf8')
+  const history = await readFile(path.join(root, 'components/chat/chat-sidebar.tsx'), 'utf8')
   const sidebar = await readFile(path.join(root, 'components/dashboard/sidebar.tsx'), 'utf8')
   const mobileNav = await readFile(path.join(root, 'components/mobile-nav.tsx'), 'utf8')
   const route = await readFile(
-    path.join(root, 'app/api/knowledge/ask/route.ts'),
+    path.join(root, 'app/api/chat/create/route.ts'),
     'utf8',
   )
   assert.doesNotMatch(dashboard, /PersonalKnowledgeSearch/)
-  assert.match(page, /KnowledgeChat/)
-  assert.match(sidebar, /href="\/ask"/)
-  assert.match(mobileNav, /href: '\/ask'/)
-  assert.match(surface, /New conversation/)
-  assert.match(surface, /Search conversations/)
-  assert.match(surface, /searchPersonalKnowledgeThreads/)
-  assert.match(surface, /Ask a follow-up/)
-  assert.match(surface, /Conversations save automatically/)
-  assert.match(surface, /setKnowledgeChatMessageFeedback/)
-  assert.match(surface, /\/api\/knowledge\/ask/)
-  assert.match(route, /knowledge_chat_threads/)
-  assert.match(route, /knowledge_chat_messages/)
-  assert.match(route, /sources: \[\]/)
-  assert.match(route, /empty thread cleanup failed/)
-  assert.match(route, /retrievalQuestion/)
-  assert.match(route, /ownerId: user\.id/)
+  assert.match(page, /redirect\(session \? `\/chat\?session=/)
+  assert.match(sidebar, /href="\/chat"/)
+  assert.match(sidebar, /Ask or create/)
+  assert.doesNotMatch(sidebar, /href="\/ask"/)
+  assert.match(mobileNav, /Docsmith — ask or create/)
+  assert.doesNotMatch(mobileNav, /href: '\/ask'/)
+  assert.match(surface, /Ask about your docs or describe something to create/)
+  assert.match(surface, /KnowledgeSearchCard/)
+  assert.match(surface, /tool-searchMyDocuments/)
+  assert.match(surface, /tool-createDocument/)
+  assert.match(history, /Search chats/)
+  assert.match(history, /updateChatSessionTitle/)
+  assert.match(history, /Delete this chat/)
+  assert.match(route, /searchMyDocuments: tool/)
+  assert.match(route, /createDocument: tool/)
+  assert.match(route, /ownerId: userId/)
+  assert.match(route, /stepCountIs\(5\)/)
 })
 
 test('personal Ask migration preserves the existing one-question history', async () => {
@@ -62,6 +64,15 @@ test('personal Ask migration preserves the existing one-question history', async
   assert.match(migration, /legacy_query_id/)
   assert.match(migration, /from workspace_ask_queries/)
   assert.match(migration, /on conflict \(legacy_query_id, role\) do nothing/)
+
+  const merge = await readFile(
+    path.join(root, 'scripts/sql/merge_knowledge_chat_into_docsmith.sql'),
+    'utf8',
+  )
+  assert.match(merge, /insert into chat_sessions/)
+  assert.match(merge, /insert into chat_session_messages/)
+  assert.match(merge, /tool-searchMyDocuments/)
+  assert.match(merge, /on conflict \(id\) do nothing/)
 })
 
 test('Docsmith sends the selected knowledge scope and renders retrieved evidence', async () => {

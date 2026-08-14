@@ -50,6 +50,50 @@ export async function listChatSessions(
   return (data ?? []) as ChatSession[]
 }
 
+/** Search the user's recent sessions by title or message content. */
+export async function searchChatSessions(
+  query: string,
+  limit = 50,
+): Promise<ChatSession[]> {
+  const normalized = query.trim().toLocaleLowerCase()
+  if (!normalized) return listChatSessions(limit)
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const admin = createAdminClient()
+  const { data: sessions, error } = await admin
+    .from('chat_sessions')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+    .limit(100)
+  if (error || !sessions?.length) return []
+
+  const ids = sessions.map((session) => session.id)
+  const { data: messages } = await admin
+    .from('chat_session_messages')
+    .select('session_id, content')
+    .in('session_id', ids)
+
+  const matchingMessageSessions = new Set(
+    (messages ?? [])
+      .filter((message) => message.content.toLocaleLowerCase().includes(normalized))
+      .map((message) => message.session_id),
+  )
+
+  return (sessions as ChatSession[])
+    .filter(
+      (session) =>
+        session.title.toLocaleLowerCase().includes(normalized) ||
+        matchingMessageSessions.has(session.id),
+    )
+    .slice(0, limit)
+}
+
 /** Create a new chat session. Returns the session. */
 export async function createChatSession(
   title?: string,
@@ -80,11 +124,20 @@ export async function updateChatSessionTitle(
   sessionId: string,
   title: string,
 ): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Sign in to rename chats.')
+
+  const cleanTitle = title.trim().replace(/\s+/g, ' ').slice(0, 100)
+  if (!cleanTitle) throw new Error('Chat title cannot be empty.')
   const admin = createAdminClient()
   const { error } = await admin
     .from('chat_sessions')
-    .update({ title, updated_at: new Date().toISOString() })
+    .update({ title: cleanTitle, updated_at: new Date().toISOString() })
     .eq('id', sessionId)
+    .eq('user_id', user.id)
   if (error) {
     console.error('[chat-sessions] updateChatSessionTitle failed:', error)
   }
@@ -112,11 +165,17 @@ export async function linkSessionToDocument(
 export async function deleteChatSession(
   sessionId: string,
 ): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Sign in to delete chats.')
   const admin = createAdminClient()
   const { error } = await admin
     .from('chat_sessions')
     .delete()
     .eq('id', sessionId)
+    .eq('user_id', user.id)
   if (error) {
     console.error('[chat-sessions] deleteChatSession failed:', error)
   }
@@ -128,7 +187,21 @@ export async function deleteChatSession(
 export async function getChatSessionMessages(
   sessionId: string,
 ): Promise<ChatSessionMessage[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return []
+
   const admin = createAdminClient()
+  const { data: session } = await admin
+    .from('chat_sessions')
+    .select('id')
+    .eq('id', sessionId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+  if (!session) return []
+
   const { data, error } = await admin
     .from('chat_session_messages')
     .select('*')
