@@ -84,6 +84,7 @@ test('index migrations cover region, structured, personal, and workspace documen
   assert.match(search, /count\(distinct c\.document_id\)/)
   assert.match(search, /list_unindexed_knowledge_documents/)
   assert.match(search, /d\.owner_id is not null or d\.workspace_id is not null/)
+  assert.match(search, /coalesce\(d\.parent_document_id, d\.id\)/)
   assert.match(enqueue, /on conflict \(document_id\) where state = 'pending'/)
   assert.match(backfill, /not exists[\s\S]+document_chunks/)
   assert.match(backfill, /on conflict \(document_id\) where state = 'pending'/)

@@ -86,14 +86,16 @@ create or replace function search_owner_chunks(
     select websearch_to_tsquery('english', p_query_text) as tsq
   ),
   eligible as (
-    select c.*
+    select c.*,
+           coalesce(d.parent_document_id, d.id) as result_document_id
     from document_chunks c
     join documents d on d.id = c.document_id
+    join documents root on root.id = coalesce(d.parent_document_id, d.id)
     where d.owner_id = p_owner_id
-      and d.parent_document_id is null
+      and root.owner_id = p_owner_id
   ),
   vec as (
-    select c.id, c.document_id, c.content,
+    select c.id, c.result_document_id, c.content,
            row_number() over (order by c.embedding <=> p_query_embedding asc) as rnk
     from eligible c
     where c.embedding is not null
@@ -101,7 +103,7 @@ create or replace function search_owner_chunks(
     limit 200
   ),
   kw as (
-    select c.id, c.document_id, c.content,
+    select c.id, c.result_document_id, c.content,
            row_number() over (order by ts_rank(c.tsv, q.tsq) desc) as rnk
     from eligible c, q
     where c.tsv @@ q.tsq
@@ -110,7 +112,7 @@ create or replace function search_owner_chunks(
   ),
   fused as (
     select coalesce(v.id, k.id) as chunk_id,
-           coalesce(v.document_id, k.document_id) as document_id,
+           coalesce(v.result_document_id, k.result_document_id) as document_id,
            coalesce(v.content, k.content) as content,
            coalesce(1.0 / (60 + v.rnk), 0) + coalesce(1.0 / (60 + k.rnk), 0) as rrf
     from vec v
@@ -151,20 +153,20 @@ create or replace function search_knowledge_chunks_keyword(
     select websearch_to_tsquery('english', p_query_text) as tsq
   ),
   ranked as (
-    select c.document_id,
+    select coalesce(d.parent_document_id, d.id) as document_id,
            c.content,
            ts_rank(c.tsv, q.tsq) as score,
            row_number() over (
-             partition by c.document_id
+             partition by coalesce(d.parent_document_id, d.id)
              order by ts_rank(c.tsv, q.tsq) desc
            ) as doc_rank
     from document_chunks c
     join documents d on d.id = c.document_id
+    join documents root on root.id = coalesce(d.parent_document_id, d.id)
     cross join q
     where c.tsv @@ q.tsq
-      and d.parent_document_id is null
-      and (p_workspace_id is null or c.workspace_id = p_workspace_id)
-      and (p_owner_id is null or d.owner_id = p_owner_id)
+      and (p_workspace_id is null or root.workspace_id = p_workspace_id)
+      and (p_owner_id is null or (d.owner_id = p_owner_id and root.owner_id = p_owner_id))
       and (p_workspace_id is not null or p_owner_id is not null)
   )
   select r.document_id,
@@ -289,8 +291,7 @@ create or replace function list_unindexed_knowledge_documents(
 ) language sql stable as $$
   select d.id, d.workspace_id
   from documents d
-  where d.parent_document_id is null
-    and (d.owner_id is not null or d.workspace_id is not null)
+  where (d.owner_id is not null or d.workspace_id is not null)
     and not exists (
       select 1
       from document_chunks c
@@ -301,7 +302,7 @@ create or replace function list_unindexed_knowledge_documents(
 $$;
 
 comment on function list_unindexed_knowledge_documents is
-  'Returns owned or workspace root documents missing semantic chunks for the service-role indexer.';
+  'Returns owned or workspace documents (including child tabs) missing semantic chunks for the service-role indexer.';
 
 -- Every search call is permission-checked in application code and executed by
 -- the service role. Do not expose caller-supplied scope IDs as public RPCs.

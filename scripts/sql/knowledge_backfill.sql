@@ -1,4 +1,5 @@
--- Queue every existing owned/workspace root document that does not yet have a
+-- Queue every existing owned/workspace document, including child tabs/pages,
+-- that does not yet have a
 -- semantic chunk. This is the one-time bridge for documents created before the
 -- knowledge index and is deliberately idempotent: re-running it only refreshes
 -- an existing pending job or creates a new one when a stale done/error job is
@@ -20,8 +21,7 @@ select
   0,
   now()
 from documents d
-where d.parent_document_id is null
-  and (d.owner_id is not null or d.workspace_id is not null)
+where (d.owner_id is not null or d.workspace_id is not null)
   and not exists (
     select 1
     from document_chunks c
