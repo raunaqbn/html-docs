@@ -46,6 +46,8 @@ test('personal Ask HTML Docs has a dedicated chat page and sidebar entry', async
   assert.match(surface, /\/api\/knowledge\/ask/)
   assert.match(route, /knowledge_chat_threads/)
   assert.match(route, /knowledge_chat_messages/)
+  assert.match(route, /sources: \[\]/)
+  assert.match(route, /empty thread cleanup failed/)
   assert.match(route, /retrievalQuestion/)
   assert.match(route, /ownerId: user\.id/)
 })

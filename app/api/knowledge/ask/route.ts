@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = createAdminClient()
+  let createdThread = false
   let thread: {
     id: string
     title: string
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Conversation not found.' }, { status: 404 })
     }
     thread = data
+    createdThread = true
   }
 
   const { data: historyRows, error: historyError } = thread
@@ -123,6 +125,8 @@ export async function POST(req: NextRequest) {
         thread_id: thread.id,
         role: 'user',
         content: question,
+        sources: [],
+        answer_mode: null,
         created_at: userCreatedAt,
       },
       {
@@ -137,6 +141,16 @@ export async function POST(req: NextRequest) {
     .select('id, thread_id, role, content, sources, answer_mode, feedback, created_at')
   if (saveError || !savedMessages || savedMessages.length !== 2) {
     console.error('[personal-ask] message save failed:', saveError?.message)
+    if (createdThread) {
+      const { error: cleanupError } = await admin
+        .from('knowledge_chat_threads')
+        .delete()
+        .eq('id', thread.id)
+        .eq('user_id', user.id)
+      if (cleanupError) {
+        console.error('[personal-ask] empty thread cleanup failed:', cleanupError.message)
+      }
+    }
     return NextResponse.json({ error: 'Could not save this answer.' }, { status: 500 })
   }
 
