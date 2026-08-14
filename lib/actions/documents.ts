@@ -62,7 +62,11 @@ import {
   getStructuredProjection,
   refreshStructuredProjection,
 } from '@/lib/structured-documents'
-import { structuredDocumentToMarkdown } from '@html-docs/editor/structured/serializer'
+import {
+  markdownDocumentTitle,
+  markdownToStructuredContent,
+  structuredContentToMarkdown,
+} from '@html-docs/editor/structured/markdown'
 import { STRUCTURED_PAGE_WIDTH } from '@html-docs/editor/structured/types'
 import {
   hashSourceHtml,
@@ -79,6 +83,7 @@ import { assertWorkspaceDocumentTarget } from '@/lib/access/workspace-access'
  * don't have to remember the prefix shape.
  */
 type ImportSource = 'url' | 'upload' | 'paste' | 'google-doc' | 'google-slides' | 'pdf'
+export type DocumentSourceFormat = 'html' | 'markdown'
 type GoogleDocImportResult =
   | { ok: true; document: Document }
   | { ok: false; error: string }
@@ -1801,6 +1806,7 @@ export async function importDocument(
   source?: ImportSource,
   folderId?: string | null,
   workspaceId?: string | null,
+  sourceFormat: DocumentSourceFormat = 'html',
 ) {
   try {
     const supabase = await createClient()
@@ -1812,6 +1818,73 @@ export async function importDocument(
     // document can be created.
     const admin = createAdminClient()
     await assertWorkspaceDocumentTarget(admin, workspaceId, user)
+
+    if (sourceFormat === 'markdown') {
+      if (!user) {
+        throw new Error('Sign in to import and edit Markdown files.')
+      }
+      const sourceMarkdown = rawHtml.replace(/^\uFEFF/, '')
+      const title =
+        customTitle?.trim() || markdownDocumentTitle(sourceMarkdown, 'Untitled')
+      const content = markdownToStructuredContent(sourceMarkdown)
+      const { data: document, error: docError, droppedColumns } =
+        await insertRowWithFallback<Document>(
+          admin,
+          'documents',
+          {
+            owner_id: user.id,
+            title,
+            html_content: '',
+            visibility: 'private',
+            is_blank: false,
+            editor_engine: 'structured',
+            source: source || 'upload',
+            source_format: 'markdown',
+            source_markdown: sourceMarkdown,
+            markdown_dialect: 'gfm',
+            ...(folderId ? { folder_id: folderId } : {}),
+            ...(workspaceId ? { workspace_id: workspaceId } : {}),
+          },
+          ['source', 'source_format', 'source_markdown', 'markdown_dialect'],
+        )
+
+      if (docError || !document) {
+        console.error('[markdown] document insert error:', docError)
+        throw docError ?? new Error('Failed to create Markdown document.')
+      }
+      if (
+        droppedColumns.includes('source_format') ||
+        droppedColumns.includes('source_markdown')
+      ) {
+        await admin.from('documents').delete().eq('id', document.id)
+        throw new Error(
+          'Markdown storage is not available yet. Apply scripts/sql/documents_markdown.sql and retry.',
+        )
+      }
+
+      try {
+        await createInitialStructuredProjection({
+          documentId: document.id,
+          title,
+          content,
+          admin,
+        })
+      } catch (projectionError) {
+        await admin.from('documents').delete().eq('id', document.id)
+        console.error('[markdown] initial projection error:', projectionError)
+        throw projectionError
+      }
+
+      console.log(`[markdown] importDocument → doc ${document.id}`)
+      return {
+        ...document,
+        editor_engine: 'structured',
+        source_format: 'markdown',
+        source_markdown: sourceMarkdown,
+        markdown_dialect: 'gfm',
+      } as Document
+    }
+
     const isPlainTextPaste = source === 'paste' && !looksLikeHtmlMarkup(rawHtml)
     if (isPlainTextPaste && !user) {
       throw new Error(AI_IMPORT_AUTH_ERROR)
@@ -3431,7 +3504,7 @@ export async function getRenderedStructuredMarkdown(
   const admin = createAdminClient()
   const { data: document } = await admin
     .from('documents')
-    .select('title, editor_engine')
+    .select('*')
     .eq('id', documentId)
     .maybeSingle()
   if (!document || document.editor_engine !== 'structured') return null
@@ -3441,7 +3514,11 @@ export async function getRenderedStructuredMarkdown(
     requireCurrent: true,
   })
   if (!projection) return null
-  const body = structuredDocumentToMarkdown(projection.content).trim()
+  const body = structuredContentToMarkdown(
+    projection.content,
+    document.source_format === 'markdown' ? document.source_markdown : null,
+  ).trim()
+  if (document.source_format === 'markdown') return `${body}\n`
   const title = String(document.title || 'Untitled').trim() || 'Untitled'
   if (/^#\s/.test(body)) return `${body}\n`
   return body ? `# ${title}\n\n${body}\n` : `# ${title}\n`

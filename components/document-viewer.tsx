@@ -5657,6 +5657,14 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                   placeholder="Untitled"
                   className="text-base sm:text-lg font-medium text-foreground truncate min-w-0 max-w-[420px]"
                 />
+                {document.source_format === 'markdown' && (
+                  <span
+                    className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-flex"
+                    title="This document is saved as GitHub Flavored Markdown"
+                  >
+                    .md
+                  </span>
+                )}
                 {!isShared && isEditing && (
                   <button
                     onClick={() => titleRef.current?.startEditing()}

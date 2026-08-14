@@ -35,6 +35,9 @@ export type StructuredVersionSnapshot = {
   schema_version: number
   content: JSONContent
   theme: StructuredDocumentTheme
+  source_format?: 'html' | 'markdown'
+  source_markdown?: string | null
+  markdown_dialect?: 'gfm' | null
 }
 
 export type VersionSnapshot =
@@ -74,7 +77,9 @@ export function snapshotsEqual(a: VersionSnapshot, b: VersionSnapshot): boolean 
       a.title === b.title &&
       a.schema_version === b.schema_version &&
       JSON.stringify(a.content) === JSON.stringify(b.content) &&
-      JSON.stringify(a.theme) === JSON.stringify(b.theme)
+      JSON.stringify(a.theme) === JSON.stringify(b.theme) &&
+      a.source_format === b.source_format &&
+      a.source_markdown === b.source_markdown
     )
   }
   if (a.title !== b.title || a.html_content !== b.html_content) return false

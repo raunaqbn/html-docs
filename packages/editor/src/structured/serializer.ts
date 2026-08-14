@@ -188,6 +188,19 @@ function renderNode(node: JSONContent): string {
       })}>${children}</ol>`
     case 'listItem':
       return `<li${renderAttributes(attrs)}>${children}</li>`
+    case 'taskList':
+      return `<ul${renderAttributes({
+        ...attrs,
+        'data-type': 'taskList',
+      })}>${children}</ul>`
+    case 'taskItem':
+      return `<li${renderAttributes({
+        ...attrs,
+        'data-checked': node.attrs?.checked ? 'true' : 'false',
+        'data-type': 'taskItem',
+      })}><input aria-hidden="true" disabled type="checkbox"${
+        node.attrs?.checked ? ' checked' : ''
+      }>${children}</li>`
     case 'blockquote':
       return `<blockquote${renderAttributes(attrs)}>${children}</blockquote>`
     case 'codeBlock':
@@ -302,7 +315,7 @@ function extractPlainText(node: JSONContent, blockSeparator = '\n'): string {
     .join('')
   const isBlock =
     node.type !== 'doc' &&
-    !['tableCell', 'tableHeader', 'tableRow', 'listItem'].includes(node.type || '')
+    !['tableCell', 'tableHeader', 'tableRow', 'listItem', 'taskItem'].includes(node.type || '')
   return isBlock && value ? `${value}${blockSeparator}` : value
 }
 

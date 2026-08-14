@@ -10,12 +10,20 @@ import { NextRequest } from 'next/server'
 import { extractTitle } from '@/lib/html-parser'
 import { markdownToHtmlDoc } from '@/lib/markdown-to-html'
 import { getShareBaseUrl } from '@/lib/share-url'
+import { markdownDocumentTitle } from '@html-docs/editor/structured/markdown'
 
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 // 2 MB
 
 /** Parsed, validated document payload ready to import or replace. */
 export type ParsedDocPayload =
-  | { ok: true; html: string; title: string; artifactMeta: ArtifactMeta }
+  | {
+      ok: true
+      html: string
+      title: string
+      sourceFormat: 'html' | 'markdown'
+      sourceMarkdown: string | null
+      artifactMeta: ArtifactMeta
+    }
   | { ok: false; status: number; error: string }
 
 /** Optional metadata for sharing to the Artifacts feed. */
@@ -95,7 +103,14 @@ export async function parseDocPayload(req: NextRequest): Promise<ParsedDocPayloa
 
   const html = isHtml ? rawContent : markdownToHtmlDoc(rawContent, title)
   const artifactMeta: ArtifactMeta = { shareToArtifacts, authorName, tags }
-  return { ok: true, html, title, artifactMeta }
+  return {
+    ok: true,
+    html,
+    title,
+    sourceFormat: isHtml ? 'html' : 'markdown',
+    sourceMarkdown: isHtml ? null : rawContent,
+    artifactMeta,
+  }
 }
 
 export function looksLikeHtmlMarkup(value: string): boolean {
@@ -108,13 +123,7 @@ export function looksLikeHtmlMarkup(value: string): boolean {
 }
 
 export function deriveMarkdownTitle(markdown: string): string {
-  const heading = markdown.match(/^\s{0,3}#{1,6}\s+(.+)$/m)
-  if (heading) return cleanTitle(heading[1])
-  const firstLine = markdown
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .find(Boolean)
-  return firstLine ? cleanTitle(firstLine) : 'Untitled Document'
+  return markdownDocumentTitle(markdown, 'Untitled Document')
 }
 
 export function cleanTitle(value: string): string {

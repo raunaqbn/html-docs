@@ -25,6 +25,7 @@ import {
   refreshStructuredProjection,
   restoreStructuredContent,
 } from '@/lib/structured-documents'
+import { structuredContentToMarkdown } from '@html-docs/editor/structured/markdown'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -120,7 +121,7 @@ async function buildSnapshot(
 ): Promise<VersionSnapshot | null> {
   const { data: document } = await admin
     .from('documents')
-    .select('title, html_content, editor_engine')
+    .select('*')
     .eq('id', documentId)
     .maybeSingle()
   if (!document) return null
@@ -140,6 +141,17 @@ async function buildSnapshot(
         schema_version: projection.schema_version,
         content: projection.content,
         theme: projection.theme,
+        source_format:
+          document.source_format === 'markdown' ? 'markdown' : 'html',
+        source_markdown:
+          document.source_format === 'markdown'
+            ? structuredContentToMarkdown(
+                projection.content,
+                document.source_markdown,
+              )
+            : null,
+        markdown_dialect:
+          document.source_format === 'markdown' ? 'gfm' : null,
       }
     } catch (error) {
       console.error('[versions-api-ops] structured projection error:', error)
@@ -312,6 +324,8 @@ export async function restoreVersionAdmin(
         content: snapshot.content,
         theme: snapshot.theme,
         title: snapshot.title,
+        sourceFormat: snapshot.source_format,
+        sourceMarkdown: snapshot.source_markdown,
         admin,
       })
       await bustDocumentCache(documentId)

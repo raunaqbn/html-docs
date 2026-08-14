@@ -81,6 +81,11 @@ export interface Document {
   // pre-render source for re-snapshotting. See lib/spa-snapshot.ts and
   // scripts/sql/documents_source_html.sql.
   source_html?: string | null
+  // Source format is independent from `type`: Markdown documents still render
+  // through the HTML/structured viewer while retaining a saveable .md source.
+  source_format?: 'html' | 'markdown'
+  source_markdown?: string | null
+  markdown_dialect?: 'gfm' | null
 }
 
 /** Roles on a folder (and, by cascade, its contents). Mirrors

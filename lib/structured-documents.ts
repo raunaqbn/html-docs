@@ -23,6 +23,7 @@ import {
   structuredSchema,
   validateStructuredContent,
 } from '@html-docs/editor/structured/schema'
+import { structuredContentToMarkdown } from '@html-docs/editor/structured/markdown'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordStructuredEditorEvent } from '@/lib/structured-events'
 
@@ -204,9 +205,12 @@ export async function createInitialStructuredProjection(options: {
   title: string
   admin?: AdminClient
   theme?: Partial<StructuredDocumentTheme>
+  content?: StructuredDocumentProjection['content']
 }): Promise<StructuredDocumentProjection> {
   const admin = options.admin || createAdminClient()
-  const content = validateStructuredContent(createInitialStructuredContent())
+  const content = validateStructuredContent(
+    options.content || createInitialStructuredContent(),
+  )
   const theme = normalizeStructuredTheme(options.theme)
   const now = new Date().toISOString()
   const ydoc = yDocFromContent(content)
@@ -325,6 +329,21 @@ export async function refreshStructuredProjection(
   }
 
   const existing = loaded.projection
+  const { data: sourceRow, error: sourceError } = await admin
+    .from('documents')
+    .select('source_format, source_markdown')
+    .eq('id', documentId)
+    .maybeSingle()
+  if (
+    sourceError &&
+    sourceError.code !== 'PGRST204' &&
+    !/source_format|source_markdown|schema cache|does not exist/i.test(
+      sourceError.message || '',
+    )
+  ) {
+    console.error('[structured] Markdown source metadata read failed:', sourceError)
+  }
+  const isMarkdownSource = sourceRow?.source_format === 'markdown'
   const theme = existing.theme || DEFAULT_STRUCTURED_THEME
   const now = new Date().toISOString()
   let compiledHtml: string
@@ -395,6 +414,17 @@ export async function refreshStructuredProjection(
     .update({
       html_content: projection.compiled_html,
       updated_at: now,
+      ...(isMarkdownSource
+        ? {
+            source_markdown: structuredContentToMarkdown(
+              projection.content,
+              typeof sourceRow.source_markdown === 'string'
+                ? sourceRow.source_markdown
+                : null,
+            ),
+            markdown_dialect: 'gfm',
+          }
+        : {}),
     })
     .eq('id', documentId)
   if (updateError) {
@@ -526,6 +556,8 @@ export async function restoreStructuredContent(options: {
   admin?: AdminClient
   /** Optimistic guard for agent/API writes; version restores intentionally omit it. */
   expectedContent?: StructuredDocumentProjection['content']
+  sourceFormat?: 'html' | 'markdown'
+  sourceMarkdown?: string | null
 }): Promise<StructuredDocumentProjection> {
   const admin = options.admin || createAdminClient()
   const content = validateStructuredContent(options.content)
@@ -564,7 +596,20 @@ export async function restoreStructuredContent(options: {
 
   const { error: titleError } = await admin
     .from('documents')
-    .update({ title: options.title })
+    .update({
+      title: options.title,
+      ...(options.sourceFormat
+        ? {
+            source_format: options.sourceFormat,
+            source_markdown:
+              options.sourceFormat === 'markdown'
+                ? options.sourceMarkdown || structuredContentToMarkdown(content)
+                : null,
+            markdown_dialect:
+              options.sourceFormat === 'markdown' ? 'gfm' : null,
+          }
+        : {}),
+    })
     .eq('id', options.documentId)
   if (titleError) throw titleError
 

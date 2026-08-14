@@ -5,6 +5,11 @@ import { createDocumentFromApi } from '@/lib/document-api-ops'
 import { parseDocPayload, buildDocUrl } from './_shared'
 import { USAGE } from '../_usage'
 import { getShareBaseUrl } from '@/lib/share-url'
+import {
+  refreshStructuredProjection,
+  restoreStructuredContent,
+} from '@/lib/structured-documents'
+import { markdownToStructuredContent } from '@html-docs/editor/structured/markdown'
 
 /**
  * Agent-facing document API — create endpoint.
@@ -156,6 +161,10 @@ export async function POST(req: NextRequest) {
       payload.html,
       payload.title,
       userId,
+      {
+        sourceFormat: payload.sourceFormat,
+        sourceMarkdown: payload.sourceMarkdown,
+      },
     )
 
     // Optional: file the new doc directly into a folder (agents only). The
@@ -187,6 +196,9 @@ export async function POST(req: NextRequest) {
       token: doc.shareToken,
       revision: doc.contentRevision,
       region_sync_engine: doc.regionSyncEngine,
+      editor_engine:
+        payload.sourceFormat === 'markdown' ? 'structured' : 'regions',
+      source_format: payload.sourceFormat,
     }
 
     if (userId) {
@@ -248,7 +260,7 @@ export async function PUT(req: NextRequest) {
     // Resolve slug → doc
     const { data: doc } = await admin
       .from('documents')
-      .select('id, title, owner_id, published_slug, share_token, share_code')
+      .select('id, title, owner_id, published_slug, share_token, share_code, editor_engine, source_format')
       .eq('published_slug', slug)
       .maybeSingle()
 
@@ -295,19 +307,49 @@ export async function PUT(req: NextRequest) {
       )
     }
 
-    // Update the document content
-    const { error: updateError } = await admin
-      .from('documents')
-      .update({
-        html_content: payload.html,
-        title: payload.title || doc.title,
-        updated_at: new Date().toISOString(),
+    if (doc.editor_engine === 'structured') {
+      if (payload.sourceFormat !== 'markdown' || !payload.sourceMarkdown) {
+        return NextResponse.json(
+          { error: 'Structured Markdown documents require a Markdown payload.' },
+          { status: 400 },
+        )
+      }
+      const projection = await refreshStructuredProjection(doc.id, {
+        admin,
+        requireCurrent: true,
       })
-      .eq('id', doc.id)
+      if (!projection) throw new Error('Structured projection unavailable.')
+      await restoreStructuredContent({
+        documentId: doc.id,
+        content: markdownToStructuredContent(payload.sourceMarkdown),
+        theme: projection.theme,
+        title: payload.title || doc.title,
+        sourceFormat: 'markdown',
+        sourceMarkdown: payload.sourceMarkdown,
+        expectedContent: projection.content,
+        admin,
+      })
+    } else {
+      if (payload.sourceFormat === 'markdown') {
+        return NextResponse.json(
+          { error: 'Create a new Markdown document instead of replacing an HTML document in place.' },
+          { status: 409 },
+        )
+      }
+      // Update the document content
+      const { error: updateError } = await admin
+        .from('documents')
+        .update({
+          html_content: payload.html,
+          title: payload.title || doc.title,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', doc.id)
 
-    if (updateError) {
-      console.error('[v1/docs] slug update content failed:', updateError)
-      return NextResponse.json({ error: 'Failed to update document content.' }, { status: 500 })
+      if (updateError) {
+        console.error('[v1/docs] slug update content failed:', updateError)
+        return NextResponse.json({ error: 'Failed to update document content.' }, { status: 500 })
+      }
     }
 
     // Revalidate the site page cache

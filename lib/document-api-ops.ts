@@ -20,6 +20,14 @@ import { bustDocumentCache } from '@/lib/document-cache'
 import { insertRowWithFallback } from '@/lib/db-insert-fallback'
 import { generateShareCode } from '@/lib/share-url'
 import {
+  createInitialStructuredProjection,
+  refreshStructuredProjection,
+} from '@/lib/structured-documents'
+import {
+  markdownToStructuredContent,
+  structuredContentToMarkdown,
+} from '@html-docs/editor/structured/markdown'
+import {
   hashSourceHtml,
   initializeRegionYjsDocument,
   persistRegionContentThroughYjs,
@@ -101,7 +109,7 @@ export async function snapshotDocumentVersion(
 ): Promise<number | null> {
   const { data: document, error: docError } = await admin
     .from('documents')
-    .select('id, title, html_content')
+    .select('*')
     .eq('id', documentId)
     .single()
 
@@ -110,12 +118,55 @@ export async function snapshotDocumentVersion(
     return null
   }
 
-  let regions: Array<{ region_key: string; content: string }> = []
-  try {
-    regions = await fetchAllRegionsAdmin(admin, documentId)
-  } catch (error) {
-    console.error('[document-api-ops] snapshot regions read error:', error)
-    return null
+  let snapshot: Record<string, unknown>
+  if (document.editor_engine === 'structured') {
+    try {
+      const projection = await refreshStructuredProjection(documentId, {
+        admin,
+        requireCurrent: true,
+      })
+      if (!projection) return null
+      snapshot = {
+        editor_engine: 'structured',
+        title: document.title,
+        html_content: projection.compiled_html,
+        regions: [],
+        schema_version: projection.schema_version,
+        content: projection.content,
+        theme: projection.theme,
+        source_format:
+          document.source_format === 'markdown' ? 'markdown' : 'html',
+        source_markdown:
+          document.source_format === 'markdown'
+            ? structuredContentToMarkdown(
+                projection.content,
+                document.source_markdown,
+              )
+            : null,
+        markdown_dialect:
+          document.source_format === 'markdown' ? 'gfm' : null,
+      }
+    } catch (error) {
+      console.error('[document-api-ops] structured snapshot error:', error)
+      return null
+    }
+  } else {
+    let regions: Array<{ region_key: string; content: string }> = []
+    try {
+      regions = await fetchAllRegionsAdmin(admin, documentId)
+    } catch (error) {
+      console.error('[document-api-ops] snapshot regions read error:', error)
+      return null
+    }
+    snapshot = {
+      editor_engine: 'regions',
+      title: document.title,
+      html_content: document.html_content,
+      regions: regions.map((region) => ({
+        region_key: region.region_key,
+        content: region.content,
+      })),
+    }
   }
 
   const { data: versionData, error: versionError } = await admin
@@ -139,20 +190,15 @@ export async function snapshotDocumentVersion(
     {
       document_id: documentId,
       version_number: nextVersion,
-      snapshot: {
-        title: document.title,
-        html_content: document.html_content,
-        regions: regions.map((region) => ({
-          region_key: region.region_key,
-          content: region.content,
-        })),
-      },
+      snapshot,
+      editor_engine:
+        document.editor_engine === 'structured' ? 'structured' : 'regions',
       name: null,
       created_by: author?.type === 'user' ? (author.userId ?? null) : null,
       author_type: author && author.type !== 'user' ? 'agent' : 'human',
       agent_name: author && author.type !== 'user' ? author.name : null,
     },
-    ['name', 'author_type', 'agent_name'],
+    ['name', 'author_type', 'agent_name', 'editor_engine'],
     'id',
   )
   if (droppedColumns.length > 0) {
@@ -489,6 +535,11 @@ export interface CreateDocumentFromApiResult {
   regionSyncEngine: 'legacy' | 'yjs'
 }
 
+export interface CreateDocumentFromApiOptions {
+  sourceFormat?: 'html' | 'markdown'
+  sourceMarkdown?: string | null
+}
+
 /**
  * Create a new document from the agent-facing API.
  *
@@ -510,7 +561,90 @@ export async function createDocumentFromApi(
   rawHtml: string,
   title: string,
   userId: string | null,
+  options: CreateDocumentFromApiOptions = {},
 ): Promise<CreateDocumentFromApiResult> {
+  if (options.sourceFormat === 'markdown') {
+    const sourceMarkdown = options.sourceMarkdown ?? rawHtml
+    const content = markdownToStructuredContent(sourceMarkdown)
+    const shareToken = randomUUID().slice(0, 8)
+    const shareCode = generateShareCode()
+    const {
+      data: document,
+      error: docError,
+      droppedColumns,
+    } = await insertRowWithFallback<{
+      id: string
+      owner_id: string | null
+      title: string
+      visibility: string
+      share_token: string
+      share_code: string
+    }>(
+      admin,
+      'documents',
+      {
+        owner_id: userId,
+        title: title || 'Untitled Document',
+        html_content: '',
+        visibility: userId ? 'private' : 'unlisted',
+        is_blank: false,
+        editor_engine: 'structured',
+        source: 'api',
+        source_format: 'markdown',
+        source_markdown: sourceMarkdown,
+        markdown_dialect: 'gfm',
+        share_token: shareToken,
+        share_code: shareCode,
+      },
+      ['source', 'source_format', 'source_markdown', 'markdown_dialect'],
+      'id, owner_id, title, visibility, share_token, share_code',
+    )
+
+    if (docError || !document) {
+      console.error('[document-api-ops] Markdown document insert error:', docError)
+      throw docError ?? new Error('Failed to create Markdown document.')
+    }
+    if (
+      droppedColumns.includes('source_format') ||
+      droppedColumns.includes('source_markdown')
+    ) {
+      await admin.from('documents').delete().eq('id', document.id)
+      throw new Error(
+        'Markdown storage is not available yet. Apply scripts/sql/documents_markdown.sql and retry.',
+      )
+    }
+
+    try {
+      await createInitialStructuredProjection({
+        documentId: document.id,
+        title: document.title,
+        content,
+        admin,
+      })
+    } catch (error) {
+      await admin.from('documents').delete().eq('id', document.id)
+      throw error
+    }
+
+    const { data: revisionRow } = await admin
+      .from('documents')
+      .select('content_revision')
+      .eq('id', document.id)
+      .maybeSingle()
+    const revisionValue = Number(revisionRow?.content_revision)
+
+    return {
+      id: document.id,
+      title: document.title,
+      shareToken: document.share_token,
+      shareCode: document.share_code,
+      ownerId: document.owner_id,
+      visibility: document.visibility,
+      contentRevision: Number.isSafeInteger(revisionValue) ? revisionValue : null,
+      regionSyncEngine: 'legacy',
+    }
+  }
+
   // Pre-render Mermaid diagrams to inline SVGs.
   const mermaidRendered = await preRenderMermaidForHtml(rawHtml)
   // Precompile Tailwind CDN → inline styles so shadow DOM renders correctly.

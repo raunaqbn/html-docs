@@ -13,6 +13,8 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { TableKit } from '@tiptap/extension-table'
 import TextAlign from '@tiptap/extension-text-align'
 import { TextStyleKit } from '@tiptap/extension-text-style'
+import TaskItem from '@tiptap/extension-task-item'
+import TaskList from '@tiptap/extension-task-list'
 import UniqueID from '@tiptap/extension-unique-id'
 import StarterKit from '@tiptap/starter-kit'
 import { STRUCTURED_SCHEMA_VERSION } from './types'
@@ -291,6 +293,8 @@ export function createStructuredExtensions(options?: {
       table: { resizable: true, allowTableNodeSelection: true },
     }),
     Image.configure({ allowBase64: true }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
     Callout,
     options?.todoExtension || Todo,
     Video,

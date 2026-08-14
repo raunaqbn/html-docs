@@ -22,6 +22,7 @@ import {
   importPdfDocument,
   importPdfAsNative,
   getSignedPdfUploadUrl,
+  type DocumentSourceFormat,
 } from '@/lib/actions/documents'
 import {
   buildClipboardImportHtml,
@@ -52,6 +53,15 @@ interface ImportDialogProps {
 
 type ImportMode = 'link' | 'upload' | 'paste'
 type DetectedLinkType = 'google-doc' | 'google-slides' | 'web-page'
+
+function looksLikeMarkdown(value: string): boolean {
+  return (
+    /^\s{0,3}#{1,6}\s+/m.test(value) ||
+    /^\s*[-*+]\s+/m.test(value) ||
+    /^\s*\d+\.\s+/m.test(value) ||
+    /```|\[[^\]]+\]\([^)]+\)|(?:\*\*|__)[^\n]+(?:\*\*|__)/.test(value)
+  )
+}
 
 const GOOGLE_DOC_IMPORT_STEPS = [
   'Checking sharing permissions and exporting the Google Doc.',
@@ -155,6 +165,7 @@ export function ImportDialog({
   const [mode, setMode] = useState<ImportMode>(initialMode)
   const [title, setTitle] = useState('')
   const [htmlContent, setHtmlContent] = useState('')
+  const [sourceFormat, setSourceFormat] = useState<DocumentSourceFormat>('html')
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [pdfImportMode, setPdfImportMode] = useState<'keep' | 'convert' | null>(null)
   const [url, setUrl] = useState('')
@@ -179,6 +190,7 @@ export function ImportDialog({
     if (prefillHtml && isOpen) {
       setMode('paste')
       setHtmlContent(prefillHtml)
+      setSourceFormat('html')
     }
   }, [prefillHtml, isOpen])
 
@@ -238,6 +250,7 @@ export function ImportDialog({
     if (isPdfFile(file)) {
       setPdfFile(file)
       setHtmlContent('')
+      setSourceFormat('html')
       setFileName(file.name)
       if (!title) {
         setTitle(file.name.replace(/\.pdf$/i, ''))
@@ -247,11 +260,13 @@ export function ImportDialog({
     const reader = new FileReader()
     reader.onload = (e) => {
       const content = e.target?.result as string
+      const markdown = /\.(?:md|markdown)$/i.test(file.name)
       setHtmlContent(content)
+      setSourceFormat(markdown ? 'markdown' : 'html')
       setPdfFile(null)
       setFileName(file.name)
       if (!title) {
-        setTitle(file.name.replace(/\.html?$/i, ''))
+        setTitle(file.name.replace(/\.(?:html?|md|markdown)$/i, ''))
       }
     }
     reader.readAsText(file)
@@ -265,8 +280,10 @@ export function ImportDialog({
     if (
       file &&
       (file.type === 'text/html' ||
+        file.type === 'text/markdown' ||
+        file.type === 'text/x-markdown' ||
         file.type === 'application/pdf' ||
-        /\.(html?|pdf)$/i.test(file.name))
+        /\.(html?|md|markdown|pdf)$/i.test(file.name))
     ) {
       handleFileSelected(file)
     }
@@ -324,7 +341,19 @@ export function ImportDialog({
         if (!result.ok) throw new Error(result.error)
         document = result.document
       } else {
-        document = await importDocument(htmlContent, title || undefined, mode, folderId, workspaceId)
+        const format =
+          sourceFormat === 'markdown' ||
+          (mode === 'paste' && !looksLikeHtmlMarkup(htmlContent) && looksLikeMarkdown(htmlContent))
+            ? 'markdown'
+            : 'html'
+        document = await importDocument(
+          htmlContent,
+          title || undefined,
+          mode,
+          folderId,
+          workspaceId,
+          format,
+        )
       }
       // Remember the doc so we can claim it after the user signs in.
       localStorage.setItem('pendingClaimDocId', document.id)
@@ -350,6 +379,7 @@ export function ImportDialog({
 
   const handleReset = () => {
     setHtmlContent('')
+    setSourceFormat('html')
     setPdfFile(null)
     setPdfImportMode(null)
     setFileName('')
@@ -376,6 +406,7 @@ export function ImportDialog({
     setIsOpen(false)
     setTitle('')
     setHtmlContent('')
+    setSourceFormat('html')
     setPdfFile(null)
     setPdfImportMode(null)
     setFileName('')
@@ -393,6 +424,11 @@ export function ImportDialog({
       const content = await readClipboardImportHtml()
       if (content) {
         setHtmlContent(content)
+        setSourceFormat(
+          !looksLikeHtmlMarkup(content) && looksLikeMarkdown(content)
+            ? 'markdown'
+            : 'html',
+        )
       }
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Could not read clipboard.')
@@ -410,6 +446,7 @@ export function ImportDialog({
       const text = e.clipboardData.getData('text') || ''
       const content = await buildClipboardImportHtml(text, imageFiles)
       setHtmlContent((current) => [current.trim(), content].filter(Boolean).join('\n'))
+      setSourceFormat('html')
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Could not import pasted image.')
     }
@@ -552,7 +589,7 @@ export function ImportDialog({
                   <input
                     id="file-upload"
                     type="file"
-                    accept=".html,.htm,.pdf,text/html,application/pdf"
+                    accept=".html,.htm,.md,.markdown,.pdf,text/html,text/markdown,application/pdf"
                     className="hidden"
                     onChange={handleFileInput}
                   />
@@ -560,7 +597,7 @@ export function ImportDialog({
                     <FileCode2 className="size-7 text-muted-foreground" />
                   </div>
                   <p className="text-sm font-medium mb-1">
-                    Drop your HTML or PDF file here
+                    Drop your HTML, Markdown, or PDF file here
                   </p>
                   <p className="text-xs text-muted-foreground">
                     or click to browse your files
@@ -674,13 +711,21 @@ Goals
 
 Or paste screenshots and full HTML markup."
                 value={htmlContent}
-                onChange={(e) => setHtmlContent(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    setHtmlContent(value)
+                    setSourceFormat(
+                      !looksLikeHtmlMarkup(value) && looksLikeMarkdown(value)
+                        ? 'markdown'
+                        : 'html',
+                    )
+                  }}
                 onPaste={handleTextareaPaste}
                 className="h-[200px] max-h-[200px] bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-citron-signal font-mono text-sm resize-none overflow-auto"
               />
               {htmlContent && (
                 <p className="text-xs text-muted-foreground">
-                  {(htmlContent.length / 1024).toFixed(1)} KB detected as {looksLikeHtmlMarkup(htmlContent) ? 'HTML' : 'plain text'}
+                  {(htmlContent.length / 1024).toFixed(1)} KB detected as {sourceFormat === 'markdown' ? 'Markdown' : looksLikeHtmlMarkup(htmlContent) ? 'HTML' : 'plain text'}
                 </p>
               )}
             </div>

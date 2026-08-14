@@ -9,6 +9,7 @@ import {
   refreshStructuredProjection,
   restoreStructuredContent,
 } from '@/lib/structured-documents'
+import { structuredContentToMarkdown } from '@html-docs/editor/structured/markdown'
 
 // Version shape + snapshot helpers live in a plain module so the
 // API-path version ops can share them without importing this
@@ -37,7 +38,7 @@ async function getVersionAccess(documentId: string) {
   const admin = createAdminClient()
   const { data: document, error } = await admin
     .from('documents')
-    .select('id, owner_id, title, html_content, editor_engine')
+    .select('*')
     .eq('id', documentId)
     .single()
 
@@ -182,6 +183,17 @@ export async function createVersion(
         schema_version: projection.schema_version,
         content: projection.content,
         theme: projection.theme,
+        source_format:
+          document.source_format === 'markdown' ? 'markdown' : 'html',
+        source_markdown:
+          document.source_format === 'markdown'
+            ? structuredContentToMarkdown(
+                projection.content,
+                document.source_markdown,
+              )
+            : null,
+        markdown_dialect:
+          document.source_format === 'markdown' ? 'gfm' : null,
       }
     } catch (error) {
       console.error('[structured] version projection refresh failed:', error)
@@ -375,6 +387,8 @@ export async function restoreVersion(documentId: string, versionId: string): Pro
         content: snapshot.content,
         theme: snapshot.theme,
         title: snapshot.title,
+        sourceFormat: snapshot.source_format,
+        sourceMarkdown: snapshot.source_markdown,
         admin,
       })
       revalidatePath(`/documents/${documentId}`)
