@@ -24,6 +24,11 @@ export type ChatSessionMessage = {
   created_at: string
 }
 
+export type ChatSessionCreation = {
+  tool_call_id: string
+  document_id: string
+}
+
 // ── Session CRUD ───────────────────────────────────────────────────
 
 /** List the user's chat sessions, most recent first. */
@@ -143,6 +148,25 @@ export async function getChatSession(
   return data as ChatSession | null
 }
 
+export async function getChatSessionCreations(
+  sessionId: string,
+): Promise<ChatSessionCreation[]> {
+  const session = await getChatSession(sessionId)
+  if (!session) return []
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('chat_session_creations')
+    .select('tool_call_id, document_id')
+    .eq('session_id', sessionId)
+    .order('created_at', { ascending: true })
+  if (error) {
+    console.error('[chat-sessions] getChatSessionCreations failed:', error)
+    return []
+  }
+  return (data ?? []) as ChatSessionCreation[]
+}
+
 /** Update session title. */
 export async function updateChatSessionTitle(
   sessionId: string,
@@ -179,6 +203,17 @@ export async function linkSessionToDocument(
   if (!user) throw new Error('Sign in to link a chat to a document.')
 
   const admin = createAdminClient()
+  const { data: ownedDocument, error: documentError } = await admin
+    .from('documents')
+    .select('id')
+    .eq('id', documentId)
+    .eq('owner_id', user.id)
+    .maybeSingle()
+  if (documentError || !ownedDocument) {
+    console.error('[chat-sessions] linkSessionToDocument document check failed:', documentError)
+    throw new Error('Created document was not found for this account.')
+  }
+
   const { data, error } = await admin
     .from('chat_sessions')
     .update({
@@ -192,6 +227,31 @@ export async function linkSessionToDocument(
   if (error || !data) {
     console.error('[chat-sessions] linkSessionToDocument failed:', error)
     throw new Error('Failed to link chat to the created document.')
+  }
+}
+
+/** Record exactly which create-document tool call produced a document. */
+export async function recordChatSessionCreation(
+  sessionId: string,
+  toolCallId: string,
+  documentId: string,
+): Promise<void> {
+  const cleanToolCallId = toolCallId.trim().slice(0, 200)
+  if (!cleanToolCallId) throw new Error('Missing creation tool call ID.')
+
+  await linkSessionToDocument(sessionId, documentId)
+  const admin = createAdminClient()
+  const { error } = await admin.from('chat_session_creations').upsert(
+    {
+      session_id: sessionId,
+      tool_call_id: cleanToolCallId,
+      document_id: documentId,
+    },
+    { onConflict: 'session_id,tool_call_id' },
+  )
+  if (error) {
+    console.error('[chat-sessions] recordChatSessionCreation failed:', error)
+    throw new Error('Failed to save the created-document state.')
   }
 }
 
@@ -278,16 +338,16 @@ export async function saveChatSessionMessages(
     .eq('id', sessionId)
 }
 
-/** Copy session messages into ai_chat_messages for a document. */
-export async function migrateSessionToDocument(
+/** Copy session messages into ai_chat_messages after the session is linked. */
+export async function copyChatSessionMessagesToDocument(
   sessionId: string,
   documentId: string,
 ): Promise<void> {
   const admin = createAdminClient()
-
-  // Persist the resolution first. Even if copying transcript rows fails, a
-  // reload must not offer to create the same document again.
-  await linkSessionToDocument(sessionId, documentId)
+  const session = await getChatSession(sessionId)
+  if (!session || session.document_id !== documentId) {
+    throw new Error('Chat is not linked to this document.')
+  }
 
   // Get session messages
   const { data: msgs, error: fetchErr } = await admin
@@ -309,8 +369,16 @@ export async function migrateSessionToDocument(
     .from('ai_chat_messages')
     .insert(rows)
   if (insertErr) {
-    console.error('[chat-sessions] migrateSessionToDocument insert failed:', insertErr)
+    console.error('[chat-sessions] copyChatSessionMessagesToDocument insert failed:', insertErr)
     throw new Error('Failed to copy chat history into the document.')
   }
+}
 
+/** Backward-compatible combined operation used by older callers. */
+export async function migrateSessionToDocument(
+  sessionId: string,
+  documentId: string,
+): Promise<void> {
+  await linkSessionToDocument(sessionId, documentId)
+  await copyChatSessionMessagesToDocument(sessionId, documentId)
 }

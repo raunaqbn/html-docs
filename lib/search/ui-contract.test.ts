@@ -48,6 +48,10 @@ test('personal Ask and Docsmith creation share one persistent chat surface', asy
   assert.match(surface, /router\.replace\(`\/chat\?session=/)
   assert.match(surface, /sessionLoading/)
   assert.match(surface, /historyLoadVersion/)
+  assert.match(surface, /locallyCreatedSessionId/)
+  assert.match(surface, /getChatSessionCreations/)
+  assert.match(surface, /recordChatSessionCreation/)
+  assert.match(surface, /copyChatSessionMessagesToDocument\(sessionId, doc\.id\)\.catch/)
   assert.match(surface, /mobilePreviewDoc/)
   assert.match(surface, /<Sheet open=\{mobileHistoryOpen\}/)
   assert.match(surface, /Promise<boolean>/)
@@ -80,6 +84,13 @@ test('personal Ask migration preserves the existing one-question history', async
   assert.match(merge, /insert into chat_session_messages/)
   assert.match(merge, /tool-searchMyDocuments/)
   assert.match(merge, /on conflict \(id\) do nothing/)
+
+  const creations = await readFile(
+    path.join(root, 'scripts/sql/chat_session_creations.sql'),
+    'utf8',
+  )
+  assert.match(creations, /create table if not exists chat_session_creations/)
+  assert.match(creations, /unique \(session_id, tool_call_id\)/)
 })
 
 test('Docsmith sends the selected knowledge scope and renders retrieved evidence', async () => {

@@ -51,9 +51,11 @@ import { openDocumentAfterAsync } from '@/lib/open-document'
 import { getLastCanvasStyle } from '@/lib/canvas-style'
 import {
   createChatSession,
+  copyChatSessionMessagesToDocument,
   getChatSession,
+  getChatSessionCreations,
   getChatSessionMessages,
-  migrateSessionToDocument,
+  recordChatSessionCreation,
   type ChatSessionMessage,
 } from '@/lib/actions/chat-sessions'
 import { ChatSidebar } from '@/components/chat/chat-sidebar'
@@ -168,6 +170,7 @@ export function DocsmithChatPage({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const historyLoadVersion = useRef(0)
+  const locallyCreatedSessionId = useRef<string | null>(null)
   const [pendingImages, setPendingImages] = useState<{ file: File; preview: string }[]>([])
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
 
@@ -236,18 +239,29 @@ export function DocsmithChatPage({
   // Load persisted chat history when switching sessions
   useEffect(() => {
     if (!sessionId) return
+    if (locallyCreatedSessionId.current === sessionId) {
+      locallyCreatedSessionId.current = null
+      return
+    }
     const loadVersion = ++historyLoadVersion.current
     let cancelled = false
     ;(async () => {
-      const [rows, session] = await Promise.all([
+      const [rows, session, creations] = await Promise.all([
         getChatSessionMessages(sessionId),
         getChatSession(sessionId),
+        getChatSessionCreations(sessionId),
       ])
       if (cancelled || loadVersion !== historyLoadVersion.current) return
       const loadedMessages = rowsToUIMessages(rows)
       setMessages(loadedMessages)
-      if (session?.document_id) {
-        setAcceptedToolIds(new Set(createToolIds(loadedMessages)))
+      const persistedAcceptedIds = creations.map((creation) => creation.tool_call_id)
+      if (persistedAcceptedIds.length) {
+        setAcceptedToolIds(new Set(persistedAcceptedIds))
+      } else if (session?.document_id) {
+        // Backward compatibility for sessions linked before per-tool-call
+        // acceptance existed: the latest creation produced the linked doc.
+        const legacyIds = createToolIds(loadedMessages)
+        setAcceptedToolIds(new Set(legacyIds.slice(-1)))
       }
       setSessionLoading(false)
     })()
@@ -313,6 +327,7 @@ export function DocsmithChatPage({
         return
       }
       activeSessionId = session.id
+      locallyCreatedSessionId.current = activeSessionId
       setSessionId(activeSessionId)
       router.replace(`/chat?session=${activeSessionId}`, { scroll: false })
       setSidebarRefreshKey((k) => k + 1)
@@ -372,6 +387,7 @@ export function DocsmithChatPage({
     setMobilePreviewDoc(null)
     setSessionLoading(false)
     historyLoadVersion.current += 1
+    locallyCreatedSessionId.current = null
     setSessionId(null)
     router.replace('/chat', { scroll: false })
   }, [router, setMessages])
@@ -386,6 +402,7 @@ export function DocsmithChatPage({
     setPreviewDoc(null)
     setMobilePreviewDoc(null)
     setSessionLoading(true)
+    locallyCreatedSessionId.current = null
     setSessionId(id)
     router.replace(`/chat?session=${id}`, { scroll: false })
   }, [router, sessionId, setMessages])
@@ -414,11 +431,19 @@ export function DocsmithChatPage({
         setAcceptedToolIds((prev) => new Set(prev).add(toolCallId))
         localStorage.setItem('pendingClaimDocId', doc.id)
 
-        // Persist the linked document before navigation so a reload cannot
-        // present the same creation tool as unresolved.
+        // Persist this exact accepted tool call. Transcript copying is useful
+        // in the editor, but must never strand an already-created document.
         if (sessionId) {
-          await migrateSessionToDocument(sessionId, doc.id)
-          setSidebarRefreshKey((k) => k + 1)
+          try {
+            await recordChatSessionCreation(sessionId, toolCallId, doc.id)
+            setSidebarRefreshKey((k) => k + 1)
+            void copyChatSessionMessagesToDocument(sessionId, doc.id).catch((error) => {
+              console.error('[docsmith-chat] transcript copy failed:', error)
+            })
+          } catch (error) {
+            console.error('[docsmith-chat] creation state save failed:', error)
+            toast.warning('Document created, but its chat link could not be saved.')
+          }
         }
 
         toast.success('Document created! Opening in editor...')

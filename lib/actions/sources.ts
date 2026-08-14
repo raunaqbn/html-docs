@@ -10,14 +10,20 @@
  */
 
 import * as cheerio from 'cheerio'
+import http from 'node:http'
+import https from 'node:https'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getRenderedHtml } from '@/lib/actions/documents'
 import { resolveDocumentRealtimeAccess } from '@/lib/access/document-access'
-import { assertPublicHttpUrl } from '@/lib/security/public-http-url'
+import {
+  assertPublicHttpUrl,
+  type ValidatedPublicHttpUrl,
+} from '@/lib/security/public-http-url'
 
 const MAX_DOC_CONTEXT_CHARS = 120_000
 const MAX_URL_CONTENT_CHARS = 15_000
+const MAX_URL_RESPONSE_BYTES = 2_000_000
 const MAX_ATTACHED_SOURCES = 8
 
 export type AttachedContextSource =
@@ -132,14 +138,70 @@ export type UrlFetchResult = {
   error?: string
 }
 
+type PinnedResponse = {
+  status: number
+  statusText: string
+  headers: http.IncomingHttpHeaders
+  body: string
+}
+
+function requestPinnedUrl(
+  target: ValidatedPublicHttpUrl,
+  signal: AbortSignal,
+): Promise<PinnedResponse> {
+  return new Promise((resolve, reject) => {
+    const transport = target.url.protocol === 'https:' ? https : http
+    const request = transport.request(
+      target.url,
+      {
+        method: 'GET',
+        signal,
+        servername: target.url.hostname,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (compatible; DocsmithBot/1.0; +https://html-docs.com)',
+          Accept: 'text/html, application/xhtml+xml, text/plain',
+          'Accept-Encoding': 'identity',
+        },
+        lookup: (_hostname, _options, callback) => {
+          callback(null, target.address, target.family)
+        },
+      },
+      (response) => {
+        const chunks: Buffer[] = []
+        let received = 0
+        response.on('data', (chunk: Buffer) => {
+          received += chunk.length
+          if (received > MAX_URL_RESPONSE_BYTES) {
+            response.destroy(new Error('URL response is too large.'))
+            return
+          }
+          chunks.push(chunk)
+        })
+        response.on('end', () => {
+          resolve({
+            status: response.statusCode ?? 0,
+            statusText: response.statusMessage ?? '',
+            headers: response.headers,
+            body: Buffer.concat(chunks).toString('utf8'),
+          })
+        })
+        response.on('error', reject)
+      },
+    )
+    request.on('error', reject)
+    request.end()
+  })
+}
+
 /**
  * Fetch a URL and extract its text content. Runs server-side to
  * avoid CORS. Returns extracted text + page title, or an error.
  */
 export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
-  let parsed: URL
+  let target: ValidatedPublicHttpUrl
   try {
-    parsed = await assertPublicHttpUrl(url)
+    target = await assertPublicHttpUrl(url)
   } catch (error) {
     return {
       title: '',
@@ -148,35 +210,27 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
     }
   }
 
+  let timeout: ReturnType<typeof setTimeout> | null = null
   try {
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 10_000)
+    timeout = setTimeout(() => controller.abort(), 10_000)
 
-    let currentUrl = parsed
-    let res: Response | null = null
+    let currentTarget = target
+    let res: PinnedResponse | null = null
     for (let redirectCount = 0; redirectCount <= 3; redirectCount += 1) {
-      res = await fetch(currentUrl, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (compatible; DocsmithBot/1.0; +https://html-docs.com)',
-          Accept: 'text/html, application/xhtml+xml, text/plain',
-        },
-        redirect: 'manual',
-      })
+      res = await requestPinnedUrl(currentTarget, controller.signal)
       if (![301, 302, 303, 307, 308].includes(res.status)) break
-      const location = res.headers.get('location')
+      const location = res.headers.location
       if (!location || redirectCount === 3) {
-        clearTimeout(timeout)
         return { title: '', content: '', error: 'Too many URL redirects.' }
       }
-      currentUrl = await assertPublicHttpUrl(new URL(location, currentUrl).toString())
+      currentTarget = await assertPublicHttpUrl(
+        new URL(location, currentTarget.url).toString(),
+      )
     }
-    clearTimeout(timeout)
-
     if (!res) return { title: '', content: '', error: 'Could not fetch URL.' }
 
-    if (!res.ok) {
+    if (res.status < 200 || res.status >= 300) {
       return {
         title: '',
         content: '',
@@ -184,8 +238,8 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
       }
     }
 
-    const contentType = res.headers.get('content-type') ?? ''
-    const body = await res.text()
+    const contentType = res.headers['content-type'] ?? ''
+    const body = res.body
 
     // If it's plain text (not HTML), return directly
     if (contentType.includes('text/plain')) {
@@ -193,7 +247,7 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
         body.length > MAX_URL_CONTENT_CHARS
           ? body.slice(0, MAX_URL_CONTENT_CHARS) + '\n…[truncated]'
           : body
-      return { title: currentUrl.hostname, content: trimmed }
+      return { title: currentTarget.url.hostname, content: trimmed }
     }
 
     // HTML — extract text
@@ -201,7 +255,7 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
     const title =
       $('title').first().text().trim() ||
       $('meta[property="og:title"]').attr('content')?.trim() ||
-      currentUrl.hostname
+      currentTarget.url.hostname
 
     // Remove non-content elements
     $(
@@ -229,8 +283,12 @@ export async function fetchUrlContent(url: string): Promise<UrlFetchResult> {
     const msg =
       err instanceof Error && err.name === 'AbortError'
         ? 'Request timed out (10s).'
-        : 'Could not fetch URL.'
+        : err instanceof Error && err.message === 'URL response is too large.'
+          ? err.message
+          : 'Could not fetch URL.'
     return { title: '', content: '', error: msg }
+  } finally {
+    if (timeout) clearTimeout(timeout)
   }
 }
 

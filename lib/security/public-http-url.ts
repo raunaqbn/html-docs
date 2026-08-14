@@ -3,6 +3,12 @@ import { isIP } from 'node:net'
 
 const BLOCKED_HOSTNAMES = new Set(['localhost', 'localhost.localdomain'])
 
+export type ValidatedPublicHttpUrl = {
+  url: URL
+  address: string
+  family: 4 | 6
+}
+
 function isBlockedIpv4(address: string): boolean {
   const parts = address.split('.').map(Number)
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
@@ -45,7 +51,7 @@ export function isBlockedNetworkAddress(address: string): boolean {
 }
 
 /** Validate scheme, hostname, and every DNS answer before a server-side fetch. */
-export async function assertPublicHttpUrl(value: string): Promise<URL> {
+export async function assertPublicHttpUrl(value: string): Promise<ValidatedPublicHttpUrl> {
   const parsed = new URL(value)
   if (!['http:', 'https:'].includes(parsed.protocol)) {
     throw new Error('Only http/https URLs are supported.')
@@ -54,7 +60,11 @@ export async function assertPublicHttpUrl(value: string): Promise<URL> {
     throw new Error('URLs with embedded credentials are not supported.')
   }
 
-  const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '')
+  const urlHostname = parsed.hostname.toLowerCase().replace(/\.$/, '')
+  const hostname =
+    urlHostname.startsWith('[') && urlHostname.endsWith(']')
+      ? urlHostname.slice(1, -1)
+      : urlHostname
   if (
     BLOCKED_HOSTNAMES.has(hostname) ||
     hostname.endsWith('.localhost') ||
@@ -69,12 +79,17 @@ export async function assertPublicHttpUrl(value: string): Promise<URL> {
     if (isBlockedNetworkAddress(hostname)) {
       throw new Error('Private network URLs are not supported.')
     }
-    return parsed
+    return { url: parsed, address: hostname, family: literalFamily === 6 ? 6 : 4 }
   }
 
   const addresses = await lookup(hostname, { all: true, verbatim: true })
   if (!addresses.length || addresses.some(({ address }) => isBlockedNetworkAddress(address))) {
     throw new Error('Private network URLs are not supported.')
   }
-  return parsed
+  const selected = addresses[0]
+  return {
+    url: parsed,
+    address: selected.address,
+    family: selected.family === 6 ? 6 : 4,
+  }
 }
