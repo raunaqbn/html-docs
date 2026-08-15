@@ -59,6 +59,12 @@ function yjsRequest(document, init = {}) {
   })
 }
 
+function assertRevisionEtag(response, revision) {
+  // Vercel may weaken an origin ETag while preserving its validator value.
+  // Both `"15"` and `W/"15"` identify the same application revision here.
+  assert.match(response.headers.get('etag') ?? '', new RegExp(`^(?:W/)?"${revision}"$`))
+}
+
 async function removeTestDocument(documentId) {
   // Comment and region deletion triggers can emit document_events. Delete
   // those children while the parent still exists, then clear emitted events.
@@ -94,7 +100,7 @@ async function verifyStaticDocument() {
   const document = await createDocument(source, 'Yjs P0 static')
   assert.equal(document.region_sync_engine, 'yjs')
   assert.ok(document.revision > 1)
-  assert.equal(document.etag, `"${document.revision}"`)
+  assert.match(document.etag ?? '', new RegExp(`^(?:W/)?"${document.revision}"$`))
 
   let getResponse = await documentRequest(document)
   let current = await responseJson(getResponse)
@@ -259,7 +265,7 @@ async function verifyStaticDocument() {
   })
   const replaced = await responseJson(replaceResponse)
   assert.equal(replaced.region_sync_engine, 'yjs')
-  assert.equal(replaceResponse.headers.get('etag'), `"${replaced.revision}"`)
+  assertRevisionEtag(replaceResponse, replaced.revision)
 
   const staleGenerationResponse = await yjsRequest(document, {
     method: 'POST',

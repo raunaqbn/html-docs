@@ -43,6 +43,17 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // `@sparticuz/chromium` is externalized below, so Next's tracer sees its
+  // launcher code but not the compressed serverless binary. Include the bin
+  // assets only in routes that launch Chromium; without them SPA imports,
+  // screenshots, thumbnails, and PDFs silently lose their browser fallback.
+  outputFileTracingIncludes: {
+    '/api/v1/docs': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/api/v1/docs/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/api/v1/docs/[id]/pdf': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/api/og/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/api/thumbnail/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
+  },
   experimental: {
     // PDF imports POST the raw file to the importPdfDocument server action.
     // The default body limit is 1MB — far too small for a PDF.
