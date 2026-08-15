@@ -6,9 +6,9 @@ import { NextResponse, type NextRequest } from 'next/server'
  *
  * When the Host header isn't one of our own hosts, look the domain up in
  * `sites` (verified domains only) and rewrite into the site's path
- * space. The lookup goes straight to Supabase REST with the service key
- * (middleware is server-side; the key never reaches the client) and is
- * memoized per instance for a minute — domain→slug mappings change
+ * space. The lookup uses a narrow SECURITY DEFINER RPC with the public key;
+ * the service-role credential never enters the edge middleware bundle. Results
+ * are memoized per instance for a minute — domain→slug mappings change
  * rarely and a stale mapping self-heals on the next window.
  */
 
@@ -33,19 +33,25 @@ async function lookupCustomDomain(host: string): Promise<string | null> {
   let slug: string | null = null
   try {
     const base = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     if (base && key) {
       const res = await fetch(
-        `${base}/rest/v1/sites?custom_domain=eq.${encodeURIComponent(host)}&domain_verified_at=not.is.null&select=slug&limit=1`,
+        `${base}/rest/v1/rpc/resolve_verified_site_slug`,
         {
-          headers: { apikey: key, Authorization: `Bearer ${key}` },
+          method: 'POST',
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ p_hostname: host }),
           // Middleware fetches must be quick; a miss just passes through.
           signal: AbortSignal.timeout(1500),
         },
       )
       if (res.ok) {
-        const rows = (await res.json()) as Array<{ slug: string }>
-        slug = rows[0]?.slug ?? null
+        const value = (await res.json()) as string | null
+        slug = typeof value === 'string' ? value : null
       }
     }
   } catch {

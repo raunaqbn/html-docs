@@ -6,7 +6,7 @@
 -- anchor_offset (Nth-occurrence disambiguation). Attribution is user_id +
 -- user_name (denormalized display name, matching the comments convention).
 --
--- RLS is disabled app-wide; access is enforced in the action layer.
+-- Server-only behind RLS; access is enforced in the action layer.
 -- Idempotent: safe to re-run.
 
 create table if not exists highlights (

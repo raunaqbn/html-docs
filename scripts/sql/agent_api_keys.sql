@@ -20,8 +20,8 @@
 -- with this key (e.g. "Claude Code"); a request may override it per
 -- call with the x-agent-name header.
 --
--- RLS is disabled project-wide; access is gated in the server-action /
--- route layer (lib/actions/agent-keys.ts, app/api/v1/_auth.ts).
+-- This table is server-only behind RLS. Access is additionally gated in the
+-- server-action / route layer (lib/actions/agent-keys.ts, app/api/v1/_auth.ts).
 --
 -- Idempotent: safe to re-run.
 
@@ -41,6 +41,8 @@ create table if not exists agent_api_keys (
   revoked_at   timestamptz,
   created_at   timestamptz not null default now()
 );
+
+alter table agent_api_keys enable row level security;
 
 -- Auth lookup is by key_hash; unique guards against the (vanishingly
 -- unlikely) collision and keeps the resolver lookup O(1).

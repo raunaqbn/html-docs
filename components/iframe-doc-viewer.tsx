@@ -7,7 +7,7 @@ import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
 /**
  * IframeDocViewer
  *
- * Renders the imported HTML inside a same-origin <iframe srcdoc=...>. The
+ * Renders imported HTML inside an opaque-origin sandboxed <iframe srcdoc=...>. The
  * iframe is a real document, so Tailwind CDN, Chart.js, and any other
  * doc-level script run exactly as they would in a standalone tab — same
  * behavior as our present mode. No shadow-DOM-vs-`<base href>` tax, no
@@ -22,10 +22,9 @@ import { BLANK_DOC_STYLESHEET } from '@/components/blocks/blank-doc-styles'
  *   - Liveblocks remote updates are pushed back into the iframe with
  *     complementary "set region" messages.
  *
- * The iframe is same-origin (srcdoc inherits the parent origin), which
- * means we have full access to its document/contentWindow and don't need
- * to worry about cross-origin postMessage origin mismatches. We still
- * filter messages by source for safety.
+ * Omitting allow-same-origin prevents document-authored scripts from reading
+ * the application DOM, cookies, or storage. Editing uses postMessage and
+ * validates the sending WindowProxy, which works across the opaque boundary.
  */
 
 interface CommentHighlight {
@@ -700,7 +699,8 @@ export function IframeDocViewer({
     const handler = (e: MessageEvent) => {
       const data = e.data as Record<string, unknown> | null
       if (!data || data.__token !== MSG_TOKEN) return
-      // Confirm origin: srcdoc is same-origin, so source must be our iframe's window.
+      // Opaque sandboxed srcdoc messages have origin "null". Bind them to the
+      // exact child WindowProxy instead of trusting an origin string or token.
       if (e.source !== iframeRef.current?.contentWindow) return
 
       const msg = data as IframeMsg
@@ -837,11 +837,10 @@ export function IframeDocViewer({
       <iframe
         ref={iframeRef}
         srcDoc={srcDoc}
-        // sandbox without allow-same-origin would block postMessage source
-        // checks and our region-content reads. We rely on doc-level
-        // sanitization (parseHtml) to keep the imported HTML safe.
-        // allow-scripts is required for the bootstrap to run.
-        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+        // Never combine allow-scripts with allow-same-origin for untrusted
+        // srcdoc content: that lets the child escape the sandbox and reach the
+        // application origin. The bootstrap communicates only via postMessage.
+        sandbox="allow-scripts allow-popups allow-forms"
         className="block h-[80vh] w-full border-0 bg-white"
         title="Document editor"
       />

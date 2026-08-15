@@ -15,4 +15,4 @@ create index if not exists transcription_segments_session_idx
   on public.transcription_segments (session_id, segment_index);
 
 -- Disabled to match the rest of the project's tables.
-alter table public.transcription_segments disable row level security;
+alter table public.transcription_segments enable row level security;

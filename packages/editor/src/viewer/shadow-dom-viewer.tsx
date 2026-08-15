@@ -974,21 +974,14 @@ export function ShadowDomViewer({
 
     shadowContent += `<div class="shadow-content ${bodyClass}" style="${bodyInlineStyle}">${bodyContent}</div>`
 
-    // If the document has inline scripts (no src), prepend a compatibility
-    // shim that patches Document.prototype so those scripts can use
-    // document.getElementById / querySelector and find elements inside this
-    // shadow root. Without this, every getElementById call returns null because
-    // scripts always operate on the light document, not the shadow root.
-    //
-    // Critically, the shim COLLECTS DOMContentLoaded/load listeners rather
-    // than calling them immediately. We fire them only after all external CDN
-    // scripts (Chart.js, Tailwind, etc.) have finished loading — otherwise
-    // initChart() runs before `Chart` is defined and throws.
-    const hasInlineScripts = /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i.test(fullHtml)
-    // Detect external CDN scripts that need shadow-root DOM access (e.g.
-    // Mermaid auto-init scans for .mermaid elements via querySelectorAll).
-    // The shim must be present even if there are no inline scripts.
-    const hasExternalCdnScripts = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*(?:mermaid|chart\.js|alpine)/i.test(fullHtml)
+    // Shadow DOM is a style boundary, not a security boundary. Running
+    // imported scripts here gives them the HTML Docs origin and access to the
+    // parent application. Block-edit mode is therefore deliberately script-
+    // inert; interactive scripts run only in the opaque sandboxed iframe view.
+    shadowContent = shadowContent.replace(
+      /<script\b[^>]*>[\s\S]*?<\/script>/gi,
+      '<!-- script disabled in block editor -->',
+    )
     // Legacy docs imported while Kroki pre-render was active had their
     // mermaid CDN <script> stripped AND failed renders became
     // <pre class="mermaid-fallback"><code>escaped def</code></pre>.
@@ -1007,7 +1000,9 @@ export function ShadowDomViewer({
         },
       )
     }
-    const hasMermaidBlocks = /class\s*=\s*["'][^"']*\bmermaid\b/i.test(shadowContent)
+    // Mermaid is pre-rendered during import. Do not execute a third-party CDN
+    // inside the application origin as a fallback for legacy rows.
+    const hasMermaidBlocks = false
     // Mermaid rendering in shadow DOM uses a hidden iframe approach (see
     // the fire() callback below), so we DON'T inject the mermaid CDN into
     // the shadow DOM. Instead, strip any mermaid scripts from shadowContent
@@ -1024,15 +1019,11 @@ export function ShadowDomViewer({
         '<!-- mermaid.initialize stripped (rendered via iframe) -->'
       )
     }
-    const needsShim = hasInlineScripts || hasExternalCdnScripts
-    // Detect the Tailwind Play CDN script. If it survived to render time,
-    // the server-side precompile didn't replace it (either it failed or the
-    // doc was imported before the precompile existed). The runtime fallback
-    // for this — a hidden iframe that loads the CDN against a copy of the
-    // shadow content — is set up by a separate effect below; here we only
-    // need to flag it so we can strip the inert script from the shadow tree.
-    const hasTailwindCdn = /<script\b[^>]*\bsrc\s*=\s*["'][^"']*tailwindcss[^"']*["']/i.test(fullHtml)
-    needsTailwindBridgeRef.current = hasTailwindCdn
+    const needsShim = false
+    // Runtime Tailwind compilation previously loaded a third-party script in
+    // a same-origin hidden iframe. Server-side precompilation is the only safe
+    // path; legacy documents fall back to their existing CSS.
+    needsTailwindBridgeRef.current = false
     if (needsShim) {
       ;(document as unknown as Record<string, unknown>).__currentShadowRoot__ = shadowRoot
 

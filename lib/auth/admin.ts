@@ -7,7 +7,9 @@ import type { User } from '@supabase/supabase-js'
  *   ADMIN_USER_IDS=uuid-1,uuid-2
  *
  * Either field can match. Matching is case-insensitive on email, exact on id.
- * Empty / unset means "no admins" — the default.
+ * The preferred source is the immutable, server-managed
+ * `app_metadata.system_role = "admin"` claim. Environment allowlists are a
+ * break-glass fallback. Empty / unset means "no admins" — the secure default.
  *
  * Lives in env (not the DB) so we can grant access without a migration and
  * without exposing an `is_admin` column to the browser via Supabase rows.
@@ -32,12 +34,6 @@ function adminEmails(): Set<string> {
       ...readList('ADMIN_USER_EMAILS'),
       ...readList('ADMIN_EMAILS'),
     ])
-    // Preserve the administrator that the legacy /admin layout allowed when
-    // no environment variable was configured. New deployments should set
-    // ADMIN_USER_EMAILS or ADMIN_USER_IDS explicitly.
-    if (cachedEmails.size === 0) {
-      cachedEmails.add('raunaq.naidu@gmail.com')
-    }
   }
   return cachedEmails
 }
@@ -47,8 +43,14 @@ function adminIds(): Set<string> {
   return cachedIds
 }
 
-export function isAdmin(user: Pick<User, 'id' | 'email'> | null | undefined): boolean {
+type AdminCandidate = Pick<User, 'id'> & {
+  email?: string | null
+  app_metadata?: User['app_metadata']
+}
+
+export function isAdmin(user: AdminCandidate | null | undefined): boolean {
   if (!user) return false
+  if (user.app_metadata?.system_role === 'admin') return true
   if (user.id && adminIds().has(user.id.toLowerCase())) return true
   if (user.email && adminEmails().has(user.email.toLowerCase())) return true
   return false

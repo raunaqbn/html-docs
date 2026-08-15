@@ -18,7 +18,7 @@ create table if not exists workspace_domains (
 create index if not exists workspace_domains_ws_idx on workspace_domains (workspace_id);
 create index if not exists workspace_domains_domain_idx on workspace_domains (domain);
 
-alter table workspace_domains disable row level security;
+alter table workspace_domains enable row level security;
 
 comment on table workspace_domains is
   'Verified email domains that auto-grant workspace membership (member role). Only counts once verified_at is set. Resolved in lib/access/workspace-access.ts.';

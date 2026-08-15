@@ -16,7 +16,6 @@ const ALLOWED_MIME = new Set([
   'image/jpeg',
   'image/webp',
   'image/gif',
-  'image/svg+xml',
 ])
 
 const EXT_FROM_MIME: Record<string, string> = {
@@ -24,7 +23,6 @@ const EXT_FROM_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
   'image/gif': 'gif',
-  'image/svg+xml': 'svg',
 }
 
 export type UploadDocImageResult =
@@ -87,7 +85,7 @@ export async function uploadDocImage(
   if (!ALLOWED_MIME.has(mime)) {
     return {
       ok: false,
-      error: `Unsupported image type ${file.type || '(unknown)'}. Use PNG/JPG/WEBP/GIF/SVG.`,
+      error: `Unsupported image type ${file.type || '(unknown)'}. Use PNG/JPG/WEBP/GIF.`,
     }
   }
   if (file.size > MAX_BYTES) {

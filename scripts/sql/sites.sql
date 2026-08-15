@@ -30,8 +30,8 @@ create table if not exists sites (
 create unique index if not exists sites_slug_key on sites (slug);
 create index if not exists sites_owner_idx on sites (owner_id);
 
--- Matches the app-wide posture (RLS disabled; access enforced in app code).
-alter table sites disable row level security;
+-- Server-only; public hostname resolution uses a narrow RPC.
+alter table sites enable row level security;
 
 -- ── Pages: slug + ordering on documents, scoped to a site ─────────────
 --

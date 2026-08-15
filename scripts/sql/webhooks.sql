@@ -22,7 +22,8 @@ create table if not exists webhooks (
   -- Null = account-wide (every doc user_id owns).
   document_id       uuid references documents (id) on delete cascade,
   url               text not null,
-  -- HMAC-SHA256 secret for signing deliveries (`whsec_` + 32 hex).
+  -- AES-256-GCM encrypted HMAC secret for signing deliveries. The plaintext
+  -- (`whsec_` + 32 hex) is returned once at creation and never stored.
   signing_secret    text not null,
   -- Event types to deliver; null / empty = all types.
   event_types       text[],

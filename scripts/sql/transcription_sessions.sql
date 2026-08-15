@@ -16,4 +16,4 @@ create index if not exists transcription_sessions_doc_idx
   on public.transcription_sessions (document_id, created_at desc);
 
 -- Disabled to match the rest of the project's tables.
-alter table public.transcription_sessions disable row level security;
+alter table public.transcription_sessions enable row level security;

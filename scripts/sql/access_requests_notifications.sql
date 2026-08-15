@@ -22,7 +22,8 @@ create unique index if not exists access_requests_unique_pending
 create index if not exists access_requests_doc_idx
   on public.access_requests (document_id, status);
 
-alter table public.access_requests disable row level security;
+-- Server-only until an explicit requester/owner policy is added.
+alter table public.access_requests enable row level security;
 
 -- Notifications — in-app notifications for access requests, shares, etc.
 
@@ -41,4 +42,4 @@ create table if not exists public.notifications (
 create index if not exists notifications_user_idx
   on public.notifications (user_id, read, created_at desc);
 
-alter table public.notifications disable row level security;
+alter table public.notifications enable row level security;

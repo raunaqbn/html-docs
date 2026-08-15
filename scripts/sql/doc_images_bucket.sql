@@ -1,7 +1,6 @@
 -- Image upload: a Supabase Storage bucket that backs the editor's
--- image block. Public-read so the rendered <img src> works for any
--- visitor (the doc's own access gating handles whether the visitor
--- can see the page that references the image). Owner-write so only
+-- image block. Known object URLs are public so rendered <img src> tags work
+-- for visitors, but object metadata/listing is not public. Owner-write means only
 -- the doc's owner can add/replace/delete images for that doc.
 --
 -- Path scheme: {document_id}/{uuid}.{ext}
@@ -16,13 +15,10 @@ insert into storage.buckets (id, name, public)
 values ('doc-images', 'doc-images', true)
 on conflict (id) do nothing;
 
--- 2) Read policy — fully public. Anyone can fetch a public URL.
---    (Required for /site/<slug> visitors who aren't signed in.)
+-- 2) Do not grant SELECT on storage.objects. A public bucket serves an object
+--    when its unguessable path is known; this policy is unnecessary for that
+--    download path and would let anonymous clients enumerate every object.
 drop policy if exists "doc-images public read" on storage.objects;
-create policy "doc-images public read"
-on storage.objects for select
-to public
-using (bucket_id = 'doc-images');
 
 -- Helper: extract the {document_id} prefix from the object name and
 -- look up the owner. The path is `{uuid}/{filename}` where the first
@@ -81,7 +77,5 @@ using (
   )
 );
 
-comment on policy "doc-images public read" on storage.objects is
-  'Anyone can fetch image objects via public URL. Doc-level access gating handles whether the page that references them is visible.';
 comment on policy "doc-images owner insert" on storage.objects is
   'Only the owner of the document the upload path is under can insert.';

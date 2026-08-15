@@ -9,8 +9,8 @@
 -- link access, `share_can_edit`, and a `folder_collaborators` table. The
 -- KEY behavior — cascade — is enforced in application code
 -- (lib/access/folder-access.ts): access to a folder grants access to
--- every document and subfolder inside it. RLS is disabled app-wide, so
--- the cascade check lives in the server, not the database.
+-- every document and subfolder inside it. The table is server-only behind
+-- RLS; the cascade check lives in the server.
 --
 -- Idempotent: safe to re-run.
 
@@ -40,7 +40,7 @@ create unique index if not exists folders_share_code_key
   on folders (share_code)
   where share_code is not null;
 
-alter table folders disable row level security;
+alter table folders enable row level security;
 
 -- A document belongs to at most one folder. ON DELETE SET NULL means a
 -- deleted folder does NOT delete its documents — they return to the root
@@ -52,6 +52,6 @@ create index if not exists documents_folder_idx
   on documents (folder_id);
 
 comment on table folders is
-  'Nestable folders for organizing documents. Sharing cascades to contents (enforced in lib/access/folder-access.ts). Not RLS-protected.';
+  'Nestable folders for organizing documents. Sharing cascades to contents (enforced in lib/access/folder-access.ts). Server-only behind RLS.';
 comment on column documents.folder_id is
   'The folder this document lives in; null = root. ON DELETE SET NULL so deleting a folder returns its docs to the root.';

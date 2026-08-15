@@ -13,6 +13,11 @@
 
 import { createHmac, randomBytes } from 'crypto'
 import type { createAdminClient } from '@/lib/supabase/admin'
+import {
+  decryptIntegrationSecret,
+  encryptIntegrationSecret,
+} from '@/lib/integrations/crypto'
+import { assertPublicHttpUrl } from '@/lib/security/public-http-url'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -62,14 +67,23 @@ export function signPayload(secret: string, body: string): string {
   return 'sha256=' + createHmac('sha256', secret).update(body).digest('hex')
 }
 
+function decryptWebhookSigningSecret(storedValue: string): string {
+  // Plaintext support is intentionally temporary for rolling deploys. The
+  // production security migration revokes legacy rows because their values
+  // were previously readable through the anonymous API role.
+  return storedValue.startsWith('v1.')
+    ? decryptIntegrationSecret(storedValue)
+    : storedValue
+}
+
 /**
  * Reject webhook URLs that could be used for SSRF. The server will POST
  * to whatever is registered, so anything resolving inward is dangerous.
  * https-only, and no loopback / private / link-local / metadata hosts.
  *
- * Note: this checks the literal host. A hostname that *resolves* to a
- * private address (DNS rebinding) is a residual risk left for a later
- * hardening pass.
+ * DNS answers are also checked at registration and immediately before every
+ * delivery. Redirects are disabled so a public callback cannot bounce the
+ * request into a private network.
  */
 export function assertSafeWebhookUrl(raw: string): void {
   let u: URL
@@ -137,6 +151,8 @@ export async function createWebhookAdmin(
   input: CreateWebhookInput,
 ): Promise<WebhookRow> {
   assertSafeWebhookUrl(input.url)
+  await assertPublicHttpUrl(input.url)
+  const signingSecret = generateSigningSecret()
 
   const { data, error } = await admin
     .from('webhooks')
@@ -144,7 +160,7 @@ export async function createWebhookAdmin(
       user_id: input.userId,
       document_id: input.documentId,
       url: input.url,
-      signing_secret: generateSigningSecret(),
+      signing_secret: encryptIntegrationSecret(signingSecret),
       event_types:
         input.eventTypes && input.eventTypes.length > 0 ? input.eventTypes : null,
       description: input.description || null,
@@ -155,7 +171,8 @@ export async function createWebhookAdmin(
   if (error || !data) {
     throw new Error(error?.message || 'Failed to create webhook.')
   }
-  return data as WebhookRow
+  // The plaintext is returned exactly once and is never persisted.
+  return { ...(data as WebhookRow), signing_secret: signingSecret }
 }
 
 /** List webhooks for an owner and/or a document. Secret-free. */
@@ -304,14 +321,19 @@ async function deliverOne(
   })
 
   try {
+    await assertPublicHttpUrl(webhook.url)
     const res = await fetch(webhook.url, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'HTMLDocs-Webhooks/1',
         'X-HtmlDocs-Event': event.type,
         'X-HtmlDocs-Delivery': deliveryId,
-        'X-HtmlDocs-Signature': signPayload(webhook.signing_secret, body),
+        'X-HtmlDocs-Signature': signPayload(
+          decryptWebhookSigningSecret(webhook.signing_secret),
+          body,
+        ),
       },
       body,
       signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),

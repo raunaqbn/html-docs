@@ -15,7 +15,7 @@ create table if not exists rate_limits (
 
 create index if not exists rate_limits_window_idx on rate_limits (window_start);
 
-alter table rate_limits disable row level security;
+alter table rate_limits enable row level security;
 
 -- Atomically record a hit and return whether the caller is still within p_limit
 -- for the current window (window_start floored to p_window_seconds).

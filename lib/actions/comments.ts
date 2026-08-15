@@ -11,26 +11,21 @@ import { revalidatePath } from 'next/cache'
 import type { Comment, DbCommentRow } from '@/lib/comment-shape'
 import { rowToComment, buildCommentTree } from '@/lib/comment-shape'
 import { notifyCommentActivity } from '@/lib/actions/mentions'
+import { resolveServerActionDocumentAccess } from '@/lib/access/server-action-document-access'
 
 export type { Comment } from '@/lib/comment-shape'
 
 /**
  * Get all comments for a document, structured as a tree.
  *
- * Uses the service-role admin client to bypass RLS — the comments_select
- * policy is restrictive enough that anonymous-then-claimed docs end up
- * with comments invisible to the now-rightful owner (the policy keys off
- * auth.uid() = owner_id, but anonymous-flow timing means comments can be
- * created against an owner_id that's about to change). For READS this is
- * fine — anyone with the route-level access to the doc page already passes
- * route-level auth — and the alternative (RLS that perfectly mirrors the
- * route auth) keeps biting us.
- *
- * For now, we trust the route. WRITES (createComment / update / delete)
- * keep using the user-session client so author identity is preserved.
+ * Re-authorizes the remotely callable server action, then uses the admin
+ * client for the tree and author-profile joins. Writes keep using the
+ * user-session client so RLS preserves author identity.
  */
 export async function getDocumentComments(documentId: string): Promise<Comment[]> {
-  const admin = createAdminClient()
+  const authorization = await resolveServerActionDocumentAccess(documentId)
+  if (!authorization.access.canView) return []
+  const { admin } = authorization
 
   const { data: comments, error } = await admin
     .from('document_comments')
@@ -258,28 +253,25 @@ export async function deleteComment(commentId: string): Promise<boolean> {
 /**
  * Resolve or unresolve a comment thread.
  *
- * Uses the admin client so ANY collaborator on the document can resolve
- * any comment — not just the comment's author. This mirrors Google Docs
- * behavior where the document owner or any editor can resolve threads.
- * Route-level auth already gates access to the document page, so this
- * is safe (same reasoning as getDocumentComments).
- *
- * Previously this used the user-session client, which meant RLS policies
- * blocked resolution of other users' comments — the auditor flagged this
- * as a bug.
+ * An explicit server-action authorization check allows document editors and
+ * managers to resolve any comment, mirroring collaborative document tools.
  */
 export async function toggleCommentResolved(commentId: string): Promise<boolean> {
   const admin = createAdminClient()
 
   const { data: comment } = await admin
     .from('document_comments')
-    .select('resolved')
+    .select('document_id, resolved')
     .eq('id', commentId)
     .single()
 
   if (!comment) return false
+  const authorization = await resolveServerActionDocumentAccess(
+    comment.document_id,
+  )
+  if (!authorization.access.canEdit) return false
 
-  const { error } = await admin
+  const { error } = await authorization.admin
     .from('document_comments')
     .update({
       resolved: !comment.resolved,
@@ -296,9 +288,9 @@ export async function toggleCommentResolved(commentId: string): Promise<boolean>
 export async function getCommentCountsByRegion(
   documentId: string,
 ): Promise<Record<string, number>> {
-  // Same reasoning as getDocumentComments — RLS hides comments from the
-  // doc owner in the anonymous-then-claimed flow, so use admin for reads.
-  const admin = createAdminClient()
+  const authorization = await resolveServerActionDocumentAccess(documentId)
+  if (!authorization.access.canView) return {}
+  const { admin } = authorization
 
   const { data: comments, error } = await admin
     .from('document_comments')

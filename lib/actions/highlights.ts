@@ -1,8 +1,8 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
+import { resolveServerActionDocumentAccess } from '@/lib/access/server-action-document-access'
 
 /**
  * Standalone highlights — mark a passage as notable (with author attribution)
@@ -49,7 +49,11 @@ export async function createHighlight(
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  const admin = createAdminClient()
+  const authorization = await resolveServerActionDocumentAccess(documentId)
+  if (!authorization.access.canView) {
+    return { ok: false, error: 'You do not have access to this document.' }
+  }
+  const { admin } = authorization
 
   const insert: Record<string, unknown> = {
     document_id: documentId,
@@ -91,7 +95,9 @@ export async function createHighlight(
 
 /** All highlights for a document, oldest first. */
 export async function getHighlights(documentId: string): Promise<Highlight[]> {
-  const admin = createAdminClient()
+  const authorization = await resolveServerActionDocumentAccess(documentId)
+  if (!authorization.access.canView) return []
+  const { admin } = authorization
   const { data, error } = await admin
     .from('highlights')
     .select('*')
@@ -105,14 +111,24 @@ export async function getHighlights(documentId: string): Promise<Highlight[]> {
   return (data ?? []) as Highlight[]
 }
 
-/** Remove a highlight (author or doc owner; enforced loosely — owner check is
- *  the doc-level gate the editor already applies before mounting). */
+/** Remove a highlight as its author or a document editor/manager. */
 export async function deleteHighlight(
   documentId: string,
   highlightId: string,
 ): Promise<boolean> {
-  const admin = createAdminClient()
-  const { error } = await admin
+  const authorization = await resolveServerActionDocumentAccess(documentId)
+  const { data: highlight } = await authorization.admin
+    .from('highlights')
+    .select('user_id')
+    .eq('id', highlightId)
+    .eq('document_id', documentId)
+    .maybeSingle()
+  const isAuthor =
+    Boolean(authorization.user?.id) &&
+    highlight?.user_id === authorization.user?.id
+  if (!isAuthor && !authorization.access.canEdit) return false
+
+  const { error } = await authorization.admin
     .from('highlights')
     .delete()
     .eq('id', highlightId)

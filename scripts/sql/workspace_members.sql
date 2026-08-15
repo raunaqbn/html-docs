@@ -22,7 +22,7 @@ create index if not exists workspace_members_ws_idx on workspace_members (worksp
 create index if not exists workspace_members_user_idx on workspace_members (user_id);
 create index if not exists workspace_members_email_idx on workspace_members (email);
 
-alter table workspace_members disable row level security;
+alter table workspace_members enable row level security;
 
 comment on table workspace_members is
   'Explicit workspace membership by email (user_id filled on signup). Verified-domain members are implicit via workspace_domains. Resolved in lib/access/workspace-access.ts.';

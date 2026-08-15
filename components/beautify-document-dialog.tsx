@@ -377,7 +377,7 @@ export function BeautifyDocumentDialog({
               // Live: written imperatively (write once, patch <body>) to avoid
               // reload flicker. Preview: the finalized full document.
               srcDoc={isLive ? undefined : (previewHtml ?? undefined)}
-              sandbox="allow-same-origin allow-scripts"
+              sandbox="allow-scripts"
             />
           )}
         </div>

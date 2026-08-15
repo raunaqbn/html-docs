@@ -2,7 +2,7 @@
 -- members. A new access "context" alongside the single-owner model: a document
 -- joins a workspace via documents.workspace_id and becomes readable by every
 -- member. Membership + roles are resolved in lib/access/workspace-access.ts
--- (RLS is disabled app-wide, so access is enforced there, not by the DB).
+-- (The table is server-only behind RLS; access is enforced there.)
 --
 -- Idempotent: safe to re-run.
 
@@ -17,7 +17,7 @@ create table if not exists workspaces (
 
 create index if not exists workspaces_owner_idx on workspaces (owner_id);
 
-alter table workspaces disable row level security;
+alter table workspaces enable row level security;
 
 comment on table workspaces is
   'Org-scoped shared document collections. Membership resolved in lib/access/workspace-access.ts; docs join via documents.workspace_id.';

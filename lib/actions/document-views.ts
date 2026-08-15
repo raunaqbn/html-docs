@@ -14,8 +14,8 @@ import { isAdmin } from '@/lib/auth/admin'
  *    unique viewers).
  *
  * Authorization: every entry point resolves the caller and their access
- * to the doc (RLS is disabled in this app, so each action enforces access
- * itself). A caller who can't view the doc can neither write a view row
+ * to the doc (the table is also server-only behind RLS). A caller who can't
+ * view the doc can neither write a view row
  * nor read its stats — closing the IDOR where any signed-in user could
  * probe a private doc's readership by id.
  *

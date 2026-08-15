@@ -4,7 +4,7 @@
 -- a comment but not the same emoji twice (unique constraint). Reactions are
 -- attributed (user_id + user_name) so the UI can show who reacted.
 --
--- RLS is disabled app-wide; access is enforced in the action layer.
+-- Server-only behind RLS; access is enforced in the action layer.
 -- Idempotent: safe to re-run.
 
 create table if not exists comment_reactions (

@@ -28,7 +28,7 @@ create index if not exists folder_collaborators_user_idx
 create index if not exists folder_collaborators_email_idx
   on folder_collaborators (email);
 
-alter table folder_collaborators disable row level security;
+alter table folder_collaborators enable row level security;
 
 comment on table folder_collaborators is
   'People invited to a folder by email. The role cascades to the folder''s documents and subfolders (enforced in lib/access/folder-access.ts).';

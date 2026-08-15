@@ -21,7 +21,7 @@
 --   the poll response that hands it to the desktop. `revoked_at` is a
 --   soft delete so a device can be signed out from Settings → Devices.
 --
--- RLS is disabled project-wide; access is gated in the route / server-
+-- Tables are server-only behind RLS; access is gated in the route / server-
 -- action layer (app/api/v1/auth/device/*, lib/actions/device-sessions.ts).
 --
 -- Idempotent: safe to re-run.

@@ -23,7 +23,7 @@ create table if not exists shared_folders (
 create index if not exists shared_folders_user_idx
   on shared_folders (user_id, last_opened_at desc);
 
-alter table shared_folders disable row level security;
+alter table shared_folders enable row level security;
 
 comment on table shared_folders is
   'Per-user list of folders the user has opened via someone else''s share. Powers the "Shared with me" section. Not an access grant.';
