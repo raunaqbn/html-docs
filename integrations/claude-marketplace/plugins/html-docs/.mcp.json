@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "html-docs": {
+      "type": "http",
+      "url": "https://www.html-docs.com/mcp"
+    }
+  }
+}

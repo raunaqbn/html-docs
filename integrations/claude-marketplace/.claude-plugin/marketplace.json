@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "html-docs",
+  "owner": {
+    "name": "HTML Docs"
+  },
+  "description": "Official HTML Docs plugins for Claude Code.",
+  "plugins": [
+    {
+      "name": "html-docs",
+      "source": "./plugins/html-docs",
+      "description": "Search company knowledge and publish lasting AI artifacts as collaborative HTML Docs.",
+      "version": "1.0.0",
+      "author": {
+        "name": "HTML Docs"
+      },
+      "homepage": "https://www.html-docs.com/plugins",
+      "repository": "https://github.com/raunaqbn/html-docs-claude-plugin",
+      "license": "MIT",
+      "keywords": [
+        "artifacts",
+        "documents",
+        "knowledge",
+        "mcp",
+        "collaboration"
+      ],
+      "category": "productivity",
+      "tags": [
+        "artifacts",
+        "documents",
+        "knowledge"
+      ],
+      "strict": true
+    }
+  ]
+}
