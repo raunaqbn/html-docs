@@ -25,6 +25,8 @@ const CLAUDE_INSTALL_URL =
 const CLAUDE_CODE_COMMAND =
   'claude mcp add html-docs --transport http https://www.html-docs.com/mcp'
 const AGENT_INSTALL_COMMAND = 'npx @html-docs/cli install'
+const SKILL_INSTALL_COMMAND =
+  'npx skills add raunaqbn/html-docs-skill --skill html-docs -g'
 
 async function copyText(value: string) {
   try {
@@ -134,7 +136,7 @@ export function PluginsContent() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-bold text-accent-foreground transition hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal focus-visible:ring-offset-2"
               >
-                Connect to Claude <ArrowUpRight className="size-4" />
+                Connect Claude + Claude Code <ArrowUpRight className="size-4" />
               </a>
               <a
                 href="#chatgpt"
@@ -144,8 +146,9 @@ export function PluginsContent() {
               </a>
             </div>
             <p className="mt-4 text-xs leading-5 text-muted-foreground">
-              Claude opens with the connector name and URL prefilled. You review
-              the connection and sign in to your own HTML Docs account.
+              Claude opens with the connector name and URL prefilled. If Claude
+              Code uses your Claude.ai subscription, the same connection appears
+              there automatically.
             </p>
           </div>
 
@@ -209,7 +212,7 @@ export function PluginsContent() {
             <div className="min-w-0 divide-y divide-border border-y border-border">
               <article className="grid min-w-0 gap-5 py-8 sm:grid-cols-[9rem_1fr]">
                 <div className="min-w-0">
-                  <p className="font-serif text-2xl font-semibold">Claude</p>
+                  <p className="font-serif text-2xl font-semibold">Claude + Claude Code</p>
                   <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--callout-green-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--callout-green)]">
                     <CheckCircle2 className="size-3.5" /> One-click setup
                   </span>
@@ -218,7 +221,8 @@ export function PluginsContent() {
                   <p className="max-w-2xl leading-7 text-muted-foreground">
                     Open Claude&apos;s official custom-connector dialog with HTML Docs
                     and the MCP URL already filled in. Review it, choose Add, then
-                    complete HTML Docs OAuth.
+                    complete HTML Docs OAuth. Claude Code picks it up automatically
+                    when it is signed in with the same Claude.ai subscription.
                   </p>
                   <a
                     href={CLAUDE_INSTALL_URL}
@@ -226,27 +230,29 @@ export function PluginsContent() {
                     rel="noopener noreferrer"
                     className="mt-5 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-accent-foreground hover:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
                   >
-                    Connect to Claude <ArrowUpRight className="size-4" />
+                    Connect Claude + Claude Code <ArrowUpRight className="size-4" />
                   </a>
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                    Free accounts can add one custom connector. Team and Enterprise
-                    workspaces require an owner to add it for the organization.
+                    In Claude Code, run <code className="font-mono">/mcp</code> to
+                    confirm it is available. API-key, Bedrock, and Vertex sessions
+                    do not inherit Claude.ai connectors; use the direct command below.
                   </p>
                 </div>
               </article>
 
               <article id="chatgpt" className="scroll-mt-24 grid min-w-0 gap-5 py-8 sm:grid-cols-[9rem_1fr]">
                 <div className="min-w-0">
-                  <p className="font-serif text-2xl font-semibold">ChatGPT</p>
+                  <p className="font-serif text-2xl font-semibold">ChatGPT + Codex</p>
                   <span className="mt-2 inline-flex rounded-full bg-citron-wash px-2.5 py-1 text-xs font-semibold text-foreground">
-                    Custom app
+                    Directory approval pending
                   </span>
                 </div>
                 <div className="min-w-0">
                   <p className="max-w-2xl leading-7 text-muted-foreground">
-                    Until HTML Docs is approved in the public Plugins Directory,
-                    add it as a custom MCP app. Your plan and workspace policy must
-                    allow custom apps.
+                    ChatGPT and Codex share one public Plugins Directory. After
+                    approval, one HTML Docs plugin install will cover both products.
+                    Until then, add the MCP to ChatGPT here and use the agent setup
+                    command below for Codex.
                   </p>
                   <ol className="mt-5 space-y-3 text-sm leading-6">
                     <li className="flex gap-3">
@@ -278,24 +284,54 @@ export function PluginsContent() {
 
               <article className="grid min-w-0 gap-5 py-8 sm:grid-cols-[9rem_1fr]">
                 <div className="min-w-0">
-                  <p className="font-serif text-2xl font-semibold">Coding agents</p>
+                  <p className="font-serif text-2xl font-semibold">Codex + Claude Code</p>
                   <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
-                    <Terminal className="size-3.5" /> Terminal
+                    <Terminal className="size-3.5" /> One command
                   </span>
                 </div>
                 <div className="min-w-0 space-y-5">
                   <div>
-                    <p className="mb-2 text-sm font-semibold">Claude Code remote connector</p>
-                    <Command command={CLAUDE_CODE_COMMAND} />
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Run <code className="font-mono">/mcp</code> afterward and choose Authenticate.
+                    <p className="max-w-2xl leading-7 text-muted-foreground">
+                      Run the HTML Docs installer once. It detects supported local
+                      agents and adds the hosted MCP connection; authenticate with
+                      your existing HTML Docs account when the client prompts you.
                     </p>
+                    <div className="mt-4">
+                      <Command command={AGENT_INSTALL_COMMAND} />
+                    </div>
                   </div>
-                  <div>
-                    <p className="mb-2 text-sm font-semibold">HTML Docs agent workflow for Codex and Claude Code</p>
-                    <Command command={AGENT_INSTALL_COMMAND} />
+                  <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
+                    <div className="min-w-0 bg-card p-4">
+                      <p className="text-sm font-semibold">Claude Code fallback</p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        Use this only when Claude Code is authenticated with an API
+                        key or cloud provider instead of Claude.ai.
+                      </p>
+                      <div className="mt-3">
+                        <Command command={CLAUDE_CODE_COMMAND} />
+                      </div>
+                    </div>
+                    <div className="min-w-0 bg-card p-4">
+                      <p className="text-sm font-semibold">Public plugin path</p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        After approval in each platform&apos;s directory, install HTML
+                        Docs from the built-in plugin browser in Codex or Claude
+                        Code—no separate skill command required.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="border-t border-border pt-5">
+                    <p className="text-sm font-semibold">Optional: richer artifact authoring</p>
+                    <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
+                      You do not need the skill to search, read, create, update, or
+                      comment on HTML Docs. Install it when you want the full
+                      source-grounded document, video, and course workflow.
+                    </p>
+                    <div className="mt-3">
+                      <Command command={SKILL_INSTALL_COMMAND} />
+                    </div>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Installs the fuller artifact-authoring workflow for supported local agents.
+                      Start a new Codex task or Claude Code session after installation.
                     </p>
                   </div>
                 </div>
@@ -367,7 +403,7 @@ export function PluginsContent() {
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#f0dc55] px-5 py-3 text-sm font-bold text-[#151513] transition hover:bg-[#ffe66e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              Connect to Claude <ArrowUpRight className="size-4" />
+              Connect Claude + Claude Code <ArrowUpRight className="size-4" />
             </a>
           </div>
         </div>
