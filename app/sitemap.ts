@@ -68,6 +68,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ['/convert', 0.85],
       ['/slides', 0.75],
       ['/artifacts', 0.85],
+      ['/plugins', 0.95],
       ['/enterprise', 0.75],
       ['/courses/create', 0.7],
       ['/guides', 0.9],

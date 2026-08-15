@@ -27,6 +27,7 @@ export type AppNavKey =
   | 'customers'
   | 'slides'
   | 'artifacts'
+  | 'plugins'
   | 'developers'
   | 'pricing'
   | 'documents'
@@ -39,6 +40,7 @@ export type AppNavKey =
 const LINKS: { key: AppNavKey; href: string; label: string }[] = [
   { key: 'create', href: '/create', label: 'Create' },
   { key: 'convert', href: '/convert', label: 'Convert' },
+  { key: 'plugins', href: '/plugins', label: 'Plugins' },
   { key: 'blog', href: '/blog', label: 'Blog' },
   { key: 'customers', href: '/customers', label: 'Stories' },
 ]

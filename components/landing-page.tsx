@@ -408,8 +408,8 @@ export function LandingPage() {
                   <span className="text-muted-foreground">
                     Or import HTML yourself from the Create page.
                   </span>
-                  <Link href="/developers" className="shrink-0 font-medium text-accent hover:text-accent-deep hover:underline">
-                    CLI &amp; API docs →
+                  <Link href="/plugins" className="shrink-0 font-medium text-accent hover:text-accent-deep hover:underline">
+                    Install plugins →
                   </Link>
                 </div>
 
