@@ -142,10 +142,10 @@
       "status": "submission-failed",
       "type": "agent-directory-submission",
       "attempted_at": "2026-08-06",
-      "checked_at": "2026-08-08",
-      "follow_up_on": "2026-08-15",
-      "blocker": "The free moderated submission form returned HTTP 500 on 2026-08-06. On 2026-08-08, https://almanac.metavert.io/api/v1/search and https://almanac.metavert.io/api/v1/entries both timed out without a response, so no retry was sent while the backend was unhealthy.",
-      "next_action": "On 2026-08-15, check the public directory and raunaq.naidu@gmail.com again; retry once only if no entry or receipt exists and the public APIs respond normally."
+      "checked_at": "2026-08-15",
+      "follow_up_on": null,
+      "blocker": "The free moderated submission request returned HTTP 500 on 2026-08-06. On 2026-08-15, the site shell and https://almanac.metavert.io/submit returned HTTP 200, but the current public endpoints https://almanac.metavert.io/api/projects?search=html%20docs&limit=50 and https://almanac.metavert.io/api/tags timed out without headers or response bodies. Gmail and indexed exact-name, domain, and repository searches found no entry or receipt, so the one allowed retry was withheld while the directory backend remained unhealthy.",
+      "next_action": "Do not retry on a schedule. Reopen only if the public projects and tags endpoints respond normally; then repeat exact duplicate and receipt checks before one final submission attempt."
     },
     {
       "destination": "DeepYard",
@@ -154,10 +154,12 @@
       "status": "submitted",
       "type": "mcp-directory-submission",
       "submitted_at": "2026-08-08",
-      "follow_up_on": "2026-08-15",
+      "checked_at": "2026-08-15",
+      "follow_up_on": "2026-08-22",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
-      "next_action": "Check the approval email and https://deepyard.dev/mcp-servers on 2026-08-15; after approval, replace this submission URL with the exact public HTML Docs listing URL."
+      "next_action": "Await manual review; on 2026-08-22, check raunaq.naidu@gmail.com and https://deepyard.dev/mcp-servers once more, then replace the submission URL with the exact public profile if approved or mark the submission stale if no receipt or listing exists.",
+      "notes": "The 2026-08-15 due check found no approval or rejection email. The public MCP Servers page returned HTTP 200 and its 30-item embedded directory data contained no HTML Docs, html-docs, or raunaqbn match; indexed exact-name, domain, and repository searches also found no public profile."
     },
     {
       "destination": "ToolWise",
@@ -296,11 +298,11 @@
       "status": "submission-failed",
       "target": "https://www.html-docs.com/agents",
       "attempted_at": "2026-08-06",
-      "checked_at": "2026-08-08",
-      "follow_up_on": "2026-08-15",
-      "blocker": "The public submission request returned HTTP 500 on 2026-08-06. On 2026-08-08, the public search and entries APIs each timed out without returning headers or a response body, so the form was not retried while its backend was unhealthy.",
-      "next_action": "Recheck the public directory and confirmation email on 2026-08-15; retry once only if no entry or receipt exists and both public API reads respond normally.",
-      "notes": "Qualified as a free, moderated, community-driven agent directory. Indexed exact-name, exact-domain, and repository searches found no existing HTML Docs entry; the live semantic search remained stuck on Searching. The attempted entry used HTML Docs, https://www.html-docs.com/agents, https://github.com/raunaqbn/html-docs-skill, Raunaq Naidu, raunaq.naidu@gmail.com, and seven relevant tags. No Agent Almanac or ListAi confirmation email was present on 2026-08-08."
+      "checked_at": "2026-08-15",
+      "follow_up_on": null,
+      "blocker": "The public submission request returned HTTP 500 on 2026-08-06. On 2026-08-15, the site shell and submit page returned HTTP 200, but https://almanac.metavert.io/api/projects?search=html%20docs&limit=50 and https://almanac.metavert.io/api/tags timed out without headers or response bodies. Gmail and indexed exact-name, exact-domain, and repository searches found no entry or receipt, so no retry was sent while the current backend remained unhealthy.",
+      "next_action": "Do not retry on a schedule. Reopen only after the public projects and tags endpoints respond normally, then repeat exact duplicate and receipt checks before one final attempt.",
+      "notes": "Qualified as a free, moderated, community-driven agent directory. The attempted entry used HTML Docs, https://www.html-docs.com/agents, https://github.com/raunaqbn/html-docs-skill, Raunaq Naidu, raunaq.naidu@gmail.com, and seven relevant tags. The 2026-08-15 recheck confirmed the current form accepts the same public fields and has no CAPTCHA, but the data APIs still failed, so retrying could create an invisible duplicate or another failed write."
     },
     {
       "name": "DeepYard",
@@ -310,11 +312,12 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-08",
-      "follow_up_on": "2026-08-15",
+      "checked_at": "2026-08-15",
+      "follow_up_on": "2026-08-22",
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
-      "next_action": "Check the approval email and public MCP Servers category on 2026-08-15; if approved, replace the submission URL with the exact public profile.",
-      "notes": "DeepYard is a free, OSS-first, manually reviewed AI agent ecosystem directory. Exact-name, domain, and repository searches found no duplicate before submission. The accepted form payload was: name HTML Docs MCP Server; URL https://github.com/raunaqbn/html-docs-skill; category MCP Servers; email raunaq.naidu@gmail.com; description Open-source MCP server and agent skill for publishing HTML as collaborative pages, reading and updating document regions, managing inline comments, and producing narrated videos or courses. Includes a CLI, examples, and MIT-licensed source. The site displayed an explicit successful-submission receipt."
+      "next_action": "Await manual review; on 2026-08-22, check the approval email and public MCP Servers category once more, then record the exact profile if approved or mark the submission stale if no receipt or listing exists.",
+      "notes": "DeepYard is a free, OSS-first, manually reviewed AI agent ecosystem directory. The accepted 2026-08-08 form payload used name HTML Docs MCP Server, repository URL https://github.com/raunaqbn/html-docs-skill, category MCP Servers, and raunaq.naidu@gmail.com. On 2026-08-15, Gmail contained no approval or rejection; https://deepyard.dev/mcp-servers returned HTTP 200, but its 30-item embedded data contained no HTML Docs, html-docs, or raunaqbn match, and indexed exact-name, domain, and repository searches found no public profile."
     },
     {
       "name": "Quiver",
@@ -526,6 +529,35 @@
       "notes": "The July 7, 2026 guide ranks 15 tested Claude Code skills, explicitly distinguishes skills from plugins, and uses breadth of use case as a selection signal. The pitch identified the unrepresented source-to-finished-artifact workflow, described HTML Docs without ranking claims, supplied a pinned installation command plus the canonical MIT repository and public agent guide, offered a fact-checked entry or matched test scenario, and stated that no paid placement or affiliate arrangement was requested. The article, source repository, agent guide, and published contact page returned HTTP 200; ledger and sent-mail checks found no prior DesignRevision outreach."
     },
     {
+      "name": "Nimbalyst Claude Code skills guide",
+      "url": "https://nimbalyst.com/blog/best-claude-code-skills-2026/",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "sent",
+      "target": "https://www.html-docs.com/agents",
+      "sent_at": "2026-08-15",
+      "follow_up_on": "2026-08-22",
+      "contact_email": "support@nimbalyst.com",
+      "outreach_subject": "A concrete skill + MCP example for your Claude Code guide",
+      "contact_source": "https://nimbalyst.com/terms-of-service/",
+      "blocker": "none",
+      "next_action": "Await reply; on 2026-08-22, verify the existing thread and live guide before deciding whether one final concise follow-up is useful, then close further outreach unless Karl or the Nimbalyst team responds.",
+      "notes": "Karl Wirth's May 30 guide was updated June 1 and ranks 12 repeatable Claude Code workflows. It explicitly defines three skill quality filters, distinguishes skill instructions from MCP tools, and highlights visual artifact workflows, but gives no public example that combines a narrowly scoped production skill with operational MCP publishing and review. The personalized pitch offered HTML Docs as that concrete example, used the pinned skills@1.5.7 install command, linked the canonical MIT repository and public agent guide, made no ranking or adoption claim, and requested no paid placement or affiliate arrangement. Article, source, guide, and Nimbalyst's published contact page returned HTTP 200; exact ledger, sent-mail, site, brand, domain, and repository searches found no prior outreach, entry, or backlink."
+    },
+    {
+      "name": "Toolhunt",
+      "url": "https://www.toolhunt.dev/submit",
+      "channel": "developer-tool-directory",
+      "priority": 2,
+      "status": "blocked-site-error",
+      "target": "https://www.html-docs.com/developers",
+      "checked_at": "2026-08-15",
+      "follow_up_on": null,
+      "contact_email": "hello@toolhunt.dev",
+      "blocker": "The published submission page returned HTTP 200 and requests emailed product assets, but the directory homepage and sitemap each returned HTTP 500 on 2026-08-15. No submission was sent to a directory whose public listings could not be verified.",
+      "next_action": "Reopen only if the public directory homepage and listing discovery surface return normally; then repeat exact-name, domain, repository, and ledger duplicate checks before submitting."
+    },
+    {
       "name": "Product Hunt",
       "url": "https://www.producthunt.com/",
       "channel": "launch-community",
@@ -722,11 +754,25 @@
       "contact_source": "https://designrevision.com/privacy-policy/",
       "blocker": "none",
       "next_action": "Await reply; on 2026-08-21, verify the thread and live guide before deciding whether one final concise follow-up is useful."
+    },
+    {
+      "recipient": "support@nimbalyst.com",
+      "organization": "Nimbalyst",
+      "channel": "email",
+      "subject": "A concrete skill + MCP example for your Claude Code guide",
+      "status": "sent",
+      "sent_at": "2026-08-15",
+      "follow_up_on": "2026-08-22",
+      "target": "https://www.html-docs.com/agents",
+      "article_url": "https://nimbalyst.com/blog/best-claude-code-skills-2026/",
+      "contact_source": "https://nimbalyst.com/terms-of-service/",
+      "blocker": "none",
+      "next_action": "Await reply; on 2026-08-22, verify the existing thread and live guide before deciding whether one final concise follow-up is useful."
     }
   ],
   "last_run": {
-    "at": "2026-08-14T16:00:32-07:00",
-    "summary": "Improved the live HTML Artifact Collaboration Checklist 2026 at https://www.html-docs.com/guides/html-artifact-collaboration-checklist from version 1.4 to 1.5. Added the draft 2020-12 JSON Schema at https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json and a valid zero-state example at https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json so researchers and editors can exchange machine-validatable 13-criterion audit results; linked both from the guide and Markdown worksheet, exposed both in Dataset structured data, and synchronized the checklist JSON and BibTeX metadata. This run sent no outreach, so there was no recipient or subject. Gmail showed no campaign approval or editorial reply after the 09:06 run; the only new matching messages were successful HTML Docs Vercel deployment notifications and the already-recorded DesignRevision sent message. Exact-domain and current-brand searches found no newly live external backlink; the existing HTML Capsule mention remains live but still contains the previously reported outdated source rows. Pull requests 11189, 384, 119, 40, and 566 remain open and mergeable with no new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Pending submissions remain ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any editor or maintainer reply; otherwise verify DeepYard and retry or recheck Agent Almanac once on 2026-08-15, ToolWise on 2026-08-16, AllThingsAI.work plus issue 17 on 2026-08-17, and the DesignRevision thread on 2026-08-21."
+    "at": "2026-08-15T09:12:33-07:00",
+    "summary": "Sent one personalized editorial pitch to Nimbalyst at its published support@nimbalyst.com address with subject A concrete skill + MCP example for your Claude Code guide. Karl Wirth's https://nimbalyst.com/blog/best-claude-code-skills-2026/ ranks repeatable workflows, defines three explicit skill quality filters, distinguishes skill instructions from MCP tools, and highlights visual artifacts. The pitch offered HTML Docs as a concrete public example where a narrowly scoped skill defines source-to-artifact production and the bundled CLI and MCP server perform publishing, region updates, and inline review; it supplied the pinned npm exec --package=skills@1.5.7 -- skills add raunaqbn/html-docs-skill --skill html-docs -g command, linked https://github.com/raunaqbn/html-docs-skill and https://www.html-docs.com/agents, made no ranking claim, and requested no paid placement or affiliate arrangement. Article, contact source, repository, guide, and checklist URLs returned HTTP 200; campaign-ledger and sent-mail checks found no prior Nimbalyst outreach. Gmail contained no new campaign approval, rejection, or editorial reply. The due DeepYard check found no email and no HTML Docs, html-docs, or raunaqbn match in the 30-item public directory data, so it remains pending until one final 2026-08-22 check. Agent Almanac's site shell and form returned HTTP 200, but its current public projects and tags APIs still timed out; no retry was sent and the failed target is closed until its backend recovers. Toolhunt's submission page was reachable, but its homepage and sitemap returned HTTP 500, so no submission was sent. Exact-domain and current-brand searches found no newly live external backlink; the HTML Capsule mention remains live with the previously reported outdated rows. Pull requests 11189, 384, 119, and 566 remain open and mergeable without new maintainer requests; pull request 40 remains open with mergeability temporarily unknown; pull request 67 remains open and conflicting; issue 17 remains open without comments. Pending submissions remain ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any editor or maintainer reply; otherwise verify ToolWise on 2026-08-16, AllThingsAI.work plus issue 17 on 2026-08-17, pull requests 40 and 566 on 2026-08-20, DesignRevision on 2026-08-21, and DeepYard plus Nimbalyst on 2026-08-22."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
