@@ -4,6 +4,17 @@ Use this worksheet with the [HTML Artifact Collaboration Checklist 2026](https:/
 
 For automated audits, use the [JSON Schema](https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json) and start from the [valid example record](https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json).
 
+Validate a completed JSON audit with the pinned AJV CLI:
+
+```bash
+curl -fsSLO https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json
+npx --yes ajv-cli@5.0.0 validate --spec=draft2020 \
+  -s html-artifact-collaboration-audit-schema-2026.json \
+  -d your-audit.json
+```
+
+The schema requires all 13 result IDs exactly once. A score of 2 must use `pass` and include evidence; a score of 1 must use `workaround` and include evidence; a score of 0 must use `unverified`.
+
 ## Audit metadata
 
 - Platform:
@@ -64,4 +75,4 @@ Record the exact steps another evaluator should follow, including any account st
 
 ## Attribution
 
-Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.5, updated 2026-08-14.
+Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.6, updated 2026-08-15.

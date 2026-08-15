@@ -1,5 +1,5 @@
 {
-  "checklist_version": "1.5",
+  "checklist_version": "1.6",
   "canonical_checklist_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
   "platform": "Example artifact workspace",
   "artifact": {
@@ -9,7 +9,7 @@
   },
   "audit": {
     "auditor": "Replace with the auditor name",
-    "tested_at": "2026-08-14",
+    "tested_at": "2026-08-15",
     "browser": "Replace with browser and version",
     "agent_client": "Replace with API, CLI, or MCP client and version"
   },

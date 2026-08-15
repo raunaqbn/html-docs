@@ -185,7 +185,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-14',
+            dateModified: '2026-08-15',
             inLanguage: 'en-US',
             citation,
           },
@@ -212,7 +212,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-14',
+            dateModified: '2026-08-15',
             distribution: [
               {
                 '@type': 'DataDownload',
@@ -273,7 +273,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.5 · updated August 14</span>
+              <span>Version 1.6 · updated August 15</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -343,6 +343,16 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               >
                 <Download className="size-4" aria-hidden="true" /> Start from a valid JSON audit
               </a>
+              <div className="mt-6 border-t border-border pt-5">
+                <h3 className="text-sm font-semibold">Validate a completed audit</h3>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                  The schema enforces every criterion ID plus consistent score, status, and evidence states.
+                </p>
+                <pre className="mt-3 overflow-x-auto rounded-lg bg-[#11130f] p-3 text-[11px] leading-5 text-[#d8ff45]"><code>{`npx --yes ajv-cli@5.0.0 validate \\
+  --spec=draft2020 \\
+  -s html-artifact-collaboration-audit-schema-2026.json \\
+  -d your-audit.json`}</code></pre>
+              </div>
             </aside>
           </div>
         </section>
