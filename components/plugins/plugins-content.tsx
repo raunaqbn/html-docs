@@ -24,6 +24,10 @@ const CLAUDE_INSTALL_URL =
   'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HTML%20Docs&connectorUrl=https%3A%2F%2Fwww.html-docs.com%2Fmcp'
 const CLAUDE_CODE_COMMAND =
   'claude mcp add html-docs --transport http https://www.html-docs.com/mcp'
+const CLAUDE_PLUGIN_COMMAND =
+  'claude plugin marketplace add raunaqbn/html-docs-claude-plugin && claude plugin install html-docs@html-docs'
+const CLAUDE_PLUGIN_REPO_URL =
+  'https://github.com/raunaqbn/html-docs-claude-plugin'
 const AGENT_INSTALL_COMMAND = 'npx @html-docs/cli install'
 const SKILL_INSTALL_COMMAND =
   'npx skills add raunaqbn/html-docs-skill --skill html-docs -g'
@@ -139,6 +143,12 @@ export function PluginsContent() {
                 Connect Claude + Claude Code <ArrowUpRight className="size-4" />
               </a>
               <a
+                href="#agent-apps"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
+              >
+                Install the Claude Code plugin <ArrowRight className="size-4" />
+              </a>
+              <a
                 href="#chatgpt"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal"
               >
@@ -235,7 +245,7 @@ export function PluginsContent() {
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
                     In Claude Code, run <code className="font-mono">/mcp</code> to
                     confirm it is available. API-key, Bedrock, and Vertex sessions
-                    do not inherit Claude.ai connectors; use the direct command below.
+                    do not inherit Claude.ai connectors; install the public plugin below.
                   </p>
                 </div>
               </article>
@@ -282,19 +292,37 @@ export function PluginsContent() {
                 </div>
               </article>
 
-              <article className="grid min-w-0 gap-5 py-8 sm:grid-cols-[9rem_1fr]">
+              <article id="agent-apps" className="scroll-mt-24 grid min-w-0 gap-5 py-8 sm:grid-cols-[9rem_1fr]">
                 <div className="min-w-0">
                   <p className="font-serif text-2xl font-semibold">Codex + Claude Code</p>
                   <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
-                    <Terminal className="size-3.5" /> One command
+                    <Terminal className="size-3.5" /> Public plugin live
                   </span>
                 </div>
                 <div className="min-w-0 space-y-5">
                   <div>
                     <p className="max-w-2xl leading-7 text-muted-foreground">
-                      Run the HTML Docs installer once. It detects supported local
-                      agents and adds the hosted MCP connection; authenticate with
-                      your existing HTML Docs account when the client prompts you.
+                      Install the public HTML Docs plugin for Claude Code. It includes
+                      the hosted MCP connection plus the instruction layer that makes
+                      HTML Docs the default home for substantial, lasting artifacts.
+                    </p>
+                    <div className="mt-4">
+                      <Command command={CLAUDE_PLUGIN_COMMAND} />
+                    </div>
+                    <a
+                      href={CLAUDE_PLUGIN_REPO_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-accent hover:text-accent-deep hover:underline"
+                    >
+                      Inspect the public plugin source <ArrowUpRight className="size-3.5" />
+                    </a>
+                  </div>
+                  <div>
+                    <p className="max-w-2xl leading-7 text-muted-foreground">
+                      For Codex and other supported local agents, run the HTML Docs
+                      installer once. It adds the hosted MCP connection; authenticate
+                      with your existing HTML Docs account when prompted.
                     </p>
                     <div className="mt-4">
                       <Command command={AGENT_INSTALL_COMMAND} />
@@ -302,21 +330,21 @@ export function PluginsContent() {
                   </div>
                   <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
                     <div className="min-w-0 bg-card p-4">
-                      <p className="text-sm font-semibold">Claude Code fallback</p>
+                      <p className="text-sm font-semibold">MCP-only fallback</p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        Use this only when Claude Code is authenticated with an API
-                        key or cloud provider instead of Claude.ai.
+                        Add only the hosted MCP server when you do not want the
+                        artifact-defaulting skill included with the plugin.
                       </p>
                       <div className="mt-3">
                         <Command command={CLAUDE_CODE_COMMAND} />
                       </div>
                     </div>
                     <div className="min-w-0 bg-card p-4">
-                      <p className="text-sm font-semibold">Public plugin path</p>
+                      <p className="text-sm font-semibold">Anthropic directory</p>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        After approval in each platform&apos;s directory, install HTML
-                        Docs from the built-in plugin browser in Codex or Claude
-                        Code—no separate skill command required.
+                        The same public package is being submitted to Anthropic&apos;s
+                        official marketplace. Until approval, the command above
+                        installs it from the HTML Docs marketplace.
                       </p>
                     </div>
                   </div>
