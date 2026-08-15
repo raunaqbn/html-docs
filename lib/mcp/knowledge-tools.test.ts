@@ -13,6 +13,13 @@ test('MCP server exposes the second-brain knowledge tools', async () => {
   assert.match(source, /workspaceRoleForUser/)
 })
 
+test('MCP server defaults lasting artifacts to private HTML Docs', async () => {
+  const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
+  assert.match(source, /durable artifact layer/)
+  assert.match(source, /create it privately by default/)
+  assert.match(source, /Do not create a document for a throwaway answer/)
+})
+
 test('every MCP tool declares OAuth security and all review annotations', async () => {
   const source = await readFile(path.join(root, 'lib/mcp/server.ts'), 'utf8')
   const registrations = source.split('server.registerTool(').slice(1)
