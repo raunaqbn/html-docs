@@ -68,6 +68,7 @@ import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
 import { KnowledgeScopeSelector } from '@/components/chat/knowledge-scope-selector'
+import { InlineChatVisual } from '@/components/chat/inline-chat-visual'
 import { DocsmithCharacter } from '@/components/docsmith/docsmith-character'
 import {
   DEFAULT_DOCSMITH_MODEL,
@@ -118,6 +119,10 @@ type VisualProposalInput = {
   anchorId: string
   spec: DocsmithVisualSpec
   rationale?: string
+}
+
+type ChatVisualInput = {
+  spec: DocsmithVisualSpec
 }
 
 type AddCommentsInput = {
@@ -1510,6 +1515,11 @@ function MessageView({
                 onReject={() => onReject(toolCallId, input)}
               />
             )
+          }
+          if (part.type === 'tool-showVisual') {
+            const input = (part as ToolPart).input as ChatVisualInput | undefined
+            if (!input?.spec) return null
+            return <InlineChatVisual key={i} spec={input.spec} />
           }
           if (part.type === 'tool-proposeVisual') {
             const tp = part as ToolPart

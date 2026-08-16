@@ -124,6 +124,23 @@ test('Docsmith sends the selected knowledge scope and renders retrieved evidence
   assert.match(route, /knowledgeScope === 'internet'/)
 })
 
+test('Docsmith can render safe visual explanations directly in chat', async () => {
+  const panel = await readFile(
+    path.join(root, 'components/chat/chat-panel.tsx'),
+    'utf8',
+  )
+  const inlineVisual = await readFile(
+    path.join(root, 'components/chat/inline-chat-visual.tsx'),
+    'utf8',
+  )
+  const route = await readFile(path.join(root, 'app/api/chat/route.ts'), 'utf8')
+  assert.match(route, /showVisual: tool/)
+  assert.match(route, /directly in the conversation without editing the document/)
+  assert.match(panel, /tool-showVisual/)
+  assert.match(inlineVisual, /renderDocsmithVisual\(spec\)/)
+  assert.match(inlineVisual, /Raw model HTML never reaches the chat/)
+})
+
 test('Workspace Ask uses the repository AI provider with an extractive fallback', async () => {
   const answer = await readFile(path.join(root, 'lib/search/answer.ts'), 'utf8')
   assert.match(answer, /OPENAI_API_KEY/)
