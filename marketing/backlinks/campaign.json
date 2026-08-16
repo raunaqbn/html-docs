@@ -208,10 +208,15 @@
       "status": "open",
       "type": "editorial-pull-request",
       "submitted_at": "2026-08-13",
+      "checked_at": "2026-08-16",
+      "responded_at": "2026-08-16",
       "follow_up_on": "2026-08-20",
       "blocker": "none",
-      "next_action": "Monitor the repository's validation and security-scan checks and answer factual maintainer questions; after merge and catalog publication, replace this pull request URL with the exact public Agent Skill Exchange profile.",
-      "notes": "Submitted through the repository's published pull-request workflow as a Multi-Framework skill in Content Writing & SEO. The entry links the canonical MIT-licensed repository, documents source-grounded documents, narrated videos, courses, collaboration, CLI, REST API, and MCP workflows, uses pinned and manual install paths, and states the public-publication and credential boundaries. The repository validator reported 2,893/2,893 skills passed with 0 failures and 0 warnings. Repository code, issues, pull requests, the public catalog, exact-brand searches, and campaign ledger contained no existing HTML Docs or html-docs entry before submission. The pull request discloses agent assistance and requests only the normal free, moderated listing."
+      "maintainer_request_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5308746874",
+      "response_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5310126817",
+      "fix_commit_url": "https://github.com/raunaqbn/skills/commit/8ec7520",
+      "next_action": "Monitor maintainer validation and merge review; after merge and catalog publication, verify https://agentskillexchange.com/skills/html-docs/ and replace this pull request URL with the exact public profile.",
+      "notes": "Submitted through the repository's published pull-request workflow as a Multi-Framework skill in Content Writing & SEO. On 2026-08-16 maintainer Gagan Chawla requested two provenance/install hardening changes: point source to the exact upstream html-docs/ directory and pin the standalone publish example to @html-docs/cli@0.7.0. Both changes were pushed in commit 8ec7520 and acknowledged in the existing pull-request thread. Targeted schema validation, GitHub source validation, body-quality gate, security scan, install-command check, and git diff --check passed; the exact source URL returned HTTP 200 and npm resolved version 0.7.0. The pull request remains open and mergeable without a blocker."
     },
     {
       "destination": "BehiSecc/awesome-claude-skills",
@@ -616,10 +621,15 @@
       "status": "open",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
+      "checked_at": "2026-08-16",
+      "responded_at": "2026-08-16",
       "follow_up_on": "2026-08-20",
       "blocker": "none",
-      "next_action": "Monitor automated validation and maintainer review; if accepted, verify https://agentskillexchange.com/skills/html-docs/ and replace the pull request URL with that public profile.",
-      "notes": "Agent Skill Exchange is an active, human-reviewed open catalog with published contribution rules, parser-backed validation, security scanning, canonical JSON endpoints, and explicit support for Codex, Claude Code, MCP, and other frameworks. The submitted entry met its real-tool, original-use-case, working-install, and 100-plus-word technical-content requirements and passed the full repository validator before submission."
+      "maintainer_request_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5308746874",
+      "response_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5310126817",
+      "fix_commit_url": "https://github.com/raunaqbn/skills/commit/8ec7520",
+      "next_action": "Monitor maintainer validation and merge review; if accepted, verify https://agentskillexchange.com/skills/html-docs/ and replace the pull request URL with that public profile.",
+      "notes": "Agent Skill Exchange is an active, human-reviewed open catalog with published contribution rules, parser-backed validation, security scanning, canonical JSON endpoints, and explicit support for Codex, Claude Code, MCP, and other frameworks. On 2026-08-16 the maintainer requested exact directory-level provenance and an @html-docs/cli@0.7.0 pin. Commit 8ec7520 implemented both changes; targeted schema, source, body-quality, security, install-command, and diff checks passed, and a factual response was posted in the existing PR. The pull request remains open and mergeable without a blocker."
     },
     {
       "name": "BehiSecc/awesome-claude-skills",
@@ -774,8 +784,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-16T09:08:19-07:00",
-    "summary": "Verified the approved ToolWise listing and replaced the submission URL with the exact public profile https://toolwise.ai/tools/html-docs. The profile returned HTTP 200, declared that URL as canonical, reproduced the submitted HTML Docs description and features, and contained two direct links to https://www.html-docs.com with rel=\"noopener noreferrer\" and no nofollow attribute. Gmail contained no ToolWise receipt or approval message and no new campaign approval, rejection, maintainer, or editorial reply; the live profile is the approval evidence. Exact ToolWise, brand, domain, repository, MCP, and agent-skill searches found no duplicate HTML Docs profile. Current brand search also surfaced a Digg aggregation containing the exact domain and a hosted document URL, but the direct Digg page returned HTTP 429, so it was not counted as a verified backlink. Pull requests 11189, 384, 119, and 566 remain open and mergeable without new requests; pull request 40 remains open with mergeability unknown; pull request 67 remains open and conflicting; issue 17 remains open without comments. Newly live: ToolWise. Pending submissions remain ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any editor or maintainer reply; otherwise verify AllThingsAI.work and issue 17 on 2026-08-17, pull requests 40 and 566 on 2026-08-20, DesignRevision on 2026-08-21, and DeepYard plus Nimbalyst on 2026-08-22."
+    "at": "2026-08-16T16:01:32-07:00",
+    "summary": "Responded to the new maintainer request on Agent Skill Exchange pull request https://github.com/agentskillexchange/skills/pull/40. Gagan Chawla asked for exact directory-level provenance and a pinned CLI example at https://github.com/agentskillexchange/skills/pull/40#issuecomment-5308746874. Commit https://github.com/raunaqbn/skills/commit/8ec7520 changed the source to https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs and pinned the command to npx @html-docs/cli@0.7.0 publish page.html. Targeted schema validation, GitHub source validation, body-quality gate, security scan, install-command check, and git diff --check passed; the source returned HTTP 200 and npm resolved @html-docs/cli@0.7.0. The factual response is at https://github.com/agentskillexchange/skills/pull/40#issuecomment-5310126817. Gmail contained no new approval, rejection, or editorial reply beyond this maintainer request. Current exact brand, domain, repository, MCP, agent-skill, Agent Skill Exchange, and AllThingsAI.work searches found no newly live external backlink; the previously observed Clauday mention and rate-limited Digg aggregation remain unchanged. Pull requests 11189, 384, 119, 40, and 566 are open and mergeable; pull request 67 is open and conflicting; issue 17 is open without comments. Newly live this afternoon: none; ToolWise remains the day's new live link. Pending submissions remain ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any new maintainer or editor reply; otherwise verify AllThingsAI.work and issue 17 on 2026-08-17, pull requests 40 and 566 on 2026-08-20, DesignRevision on 2026-08-21, and DeepYard plus Nimbalyst on 2026-08-22."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
