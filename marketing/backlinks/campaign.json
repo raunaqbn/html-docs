@@ -163,16 +163,18 @@
     },
     {
       "destination": "ToolWise",
-      "url": "https://toolwise.ai/submit-tool",
+      "url": "https://toolwise.ai/tools/html-docs",
       "target": "https://www.html-docs.com/",
-      "status": "submitted",
-      "type": "ai-tool-directory-submission",
+      "status": "live",
+      "type": "ai-tool-directory-listing",
       "submitted_at": "2026-08-09",
-      "checked_at": "2026-08-11",
-      "follow_up_on": "2026-08-16",
+      "verified_at": "2026-08-16",
+      "checked_at": "2026-08-16",
+      "follow_up_on": null,
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
-      "next_action": "Recheck raunaq.naidu@gmail.com and the ToolWise directory once on 2026-08-16; after approval, replace this submission URL with the exact public HTML Docs profile."
+      "next_action": "Monitor the public profile and its direct homepage links; revisit only if the listing is removed or materially inaccurate.",
+      "notes": "Verified the public profile at https://toolwise.ai/tools/html-docs on 2026-08-16. It returns HTTP 200, has a self-canonical URL, reproduces the submitted product description and features, and includes two direct https://www.html-docs.com links with rel=\"noopener noreferrer\" and no nofollow attribute. No approval email was received, so the live profile itself is the approval evidence."
     },
     {
       "destination": "AllThingsAI.work",
@@ -404,18 +406,19 @@
     },
     {
       "name": "ToolWise",
-      "url": "https://toolwise.ai/submit-tool",
+      "url": "https://toolwise.ai/tools/html-docs",
       "channel": "ai-tool-directory",
       "priority": 2,
-      "status": "submitted",
+      "status": "live",
       "target": "https://www.html-docs.com/",
       "submitted_at": "2026-08-09",
-      "checked_at": "2026-08-11",
-      "follow_up_on": "2026-08-16",
+      "verified_at": "2026-08-16",
+      "checked_at": "2026-08-16",
+      "follow_up_on": null,
       "contact_email": "raunaq.naidu@gmail.com",
       "blocker": "none",
-      "next_action": "Recheck the approval email and public ToolWise directory once on 2026-08-16; if approved, replace the submission URL with the exact public profile.",
-      "notes": "ToolWise offers free submissions with manual review and an AI-researched public profile within 48 hours. Ledger, exact-brand, domain, repository, external site-search, and ToolWise search checks found no duplicate before submission. The accepted payload used name HTML Docs; website https://www.html-docs.com; category Writing & Content; pricing Freemium with a $10 monthly starting price; tagline AI-native workspace for publishing, collaborating on, and explaining HTML documents; a factual two-sentence product description; five feature lines; five best-for audiences; and raunaq.naidu@gmail.com. The site displayed the explicit receipt: Tool submitted!"
+      "next_action": "Monitor the public profile and its direct homepage links; revisit only if the listing is removed or materially inaccurate.",
+      "notes": "ToolWise offers free submissions with manual review and an AI-researched public profile. The accepted 2026-08-09 payload used name HTML Docs; website https://www.html-docs.com; category Writing & Content; pricing Freemium with a $10 monthly starting price; the submitted tagline, description, five feature lines, five audiences, and raunaq.naidu@gmail.com. On 2026-08-16 the public profile returned HTTP 200, used https://toolwise.ai/tools/html-docs as its canonical URL, reproduced the submitted facts, and contained two direct https://www.html-docs.com links with no nofollow attribute. No approval email was received; the live profile is the approval evidence."
     },
     {
       "name": "AllThingsAI.work",
@@ -771,8 +774,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-15T16:00:06-07:00",
-    "summary": "Improved the live HTML Artifact Collaboration Checklist to version 1.6 at https://www.html-docs.com/guides/html-artifact-collaboration-checklist. Its draft 2020-12 schema at https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json now rejects contradictory score and status pairs and requires saved evidence for passes and documented workarounds. The public guide and Markdown worksheet include a pinned AJV CLI validation command, and the valid example, JSON dataset metadata, BibTeX record, Article metadata, and Dataset metadata were synchronized to 2026-08-15. The schema and example passed strict local AJV validation, including a negative test that intentionally paired score 2 with unverified and no evidence. Gmail contained no new campaign approval, rejection, maintainer, or editorial reply after the morning run. Exact-name, domain, repository, MCP, and agent-skill searches found no newly live external backlink. Pull requests 11189, 384, 119, and 566 remain open and mergeable without new requests; pull request 40 remains open with mergeability unknown; pull request 67 remains open and conflicting; issue 17 remains open without comments. No submission or outreach was duplicated. Pending submissions remain ListAi.cc, DeepYard, ToolWise, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any editor or maintainer reply; otherwise verify ToolWise on 2026-08-16, AllThingsAI.work plus issue 17 on 2026-08-17, pull requests 40 and 566 on 2026-08-20, DesignRevision on 2026-08-21, and DeepYard plus Nimbalyst on 2026-08-22."
+    "at": "2026-08-16T09:08:19-07:00",
+    "summary": "Verified the approved ToolWise listing and replaced the submission URL with the exact public profile https://toolwise.ai/tools/html-docs. The profile returned HTTP 200, declared that URL as canonical, reproduced the submitted HTML Docs description and features, and contained two direct links to https://www.html-docs.com with rel=\"noopener noreferrer\" and no nofollow attribute. Gmail contained no ToolWise receipt or approval message and no new campaign approval, rejection, maintainer, or editorial reply; the live profile is the approval evidence. Exact ToolWise, brand, domain, repository, MCP, and agent-skill searches found no duplicate HTML Docs profile. Current brand search also surfaced a Digg aggregation containing the exact domain and a hosted document URL, but the direct Digg page returned HTTP 429, so it was not counted as a verified backlink. Pull requests 11189, 384, 119, and 566 remain open and mergeable without new requests; pull request 40 remains open with mergeability unknown; pull request 67 remains open and conflicting; issue 17 remains open without comments. Newly live: ToolWise. Pending submissions remain ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any editor or maintainer reply; otherwise verify AllThingsAI.work and issue 17 on 2026-08-17, pull requests 40 and 566 on 2026-08-20, DesignRevision on 2026-08-21, and DeepYard plus Nimbalyst on 2026-08-22."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
