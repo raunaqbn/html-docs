@@ -73,6 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ['/courses/create', 0.7],
       ['/guides', 0.9],
       ['/security', 0.75],
+      ['/data-privacy', 0.75],
     ] as const).map(([path, priority]) => ({
       url: `${baseUrl}${path}`,
       lastModified: contentUpdatedAt,
