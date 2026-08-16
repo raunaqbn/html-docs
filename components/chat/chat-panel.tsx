@@ -67,11 +67,14 @@ import { renderChatMarkdown } from '@/lib/chat-markdown'
 import { type AttachedSource } from '@/components/chat/source-picker'
 import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
+import { KnowledgeScopeSelector } from '@/components/chat/knowledge-scope-selector'
 import { DocsmithCharacter } from '@/components/docsmith/docsmith-character'
 import {
   DEFAULT_DOCSMITH_MODEL,
   DOCSMITH_MODELS,
+  docsmithProviderForModel,
 } from '@/lib/ai/docsmith-models'
+import type { DocsmithKnowledgeScope } from '@/lib/search/knowledge-scope'
 import { createComment } from '@/lib/actions/comments'
 import {
   prepareStructuredProposalAcceptance,
@@ -235,7 +238,7 @@ export function ChatPanel({
   onStructuredProposalAccept,
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
-  const [knowledgeScope, setKnowledgeScope] = useState<'document' | 'workspace'>(
+  const [knowledgeScope, setKnowledgeScope] = useState<DocsmithKnowledgeScope>(
     workspaceId ? 'workspace' : 'document',
   )
   const [historyLoaded, setHistoryLoaded] = useState(false)
@@ -254,6 +257,34 @@ export function ChatPanel({
   // won't clean it up if the parent tree is torn down while open.
   const [settingsDropdownOpen, setSettingsDropdownOpen] = useState(false)
   const selectedModelInfo = DOCSMITH_MODELS.find((m) => m.id === selectedModel) ?? DOCSMITH_MODELS[0]
+  const handleKnowledgeScopeChange = useCallback(
+    (nextScope: DocsmithKnowledgeScope) => {
+      if (
+        nextScope === 'internet' &&
+        docsmithProviderForModel(selectedModel) !== 'openai'
+      ) {
+        setSelectedModel('gpt-4.1-mini')
+        toast.message('Internet search uses GPT-4.1 Mini.')
+      }
+      setKnowledgeScope(nextScope)
+    },
+    [selectedModel],
+  )
+
+  const handleModelChange = useCallback(
+    (nextModel: string) => {
+      setSelectedModel(nextModel)
+      setModelDropdownOpen(false)
+      if (
+        knowledgeScope === 'internet' &&
+        docsmithProviderForModel(nextModel) !== 'openai'
+      ) {
+        setKnowledgeScope('document')
+        toast.message('Internet search was turned off for this model.')
+      }
+    },
+    [knowledgeScope],
+  )
 
   // Pinned selection — the last non-empty selection we saw from the
   // editor. We don't bind directly to `currentSelection` because the
@@ -925,20 +956,11 @@ export function ChatPanel({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/25 px-3 py-2">
-        <label htmlFor="docsmith-knowledge-scope" className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Database className="size-3" /> Knowledge scope
-        </label>
-        <select
-          id="docsmith-knowledge-scope"
-          value={knowledgeScope}
-          onChange={(event) => setKnowledgeScope(event.target.value as 'document' | 'workspace')}
-          className="h-7 rounded-md border border-border bg-background px-2 text-xs font-semibold outline-none focus:border-citron-signal focus:ring-2 focus:ring-citron-signal/20"
-        >
-          <option value="document">This document</option>
-          {workspaceId && <option value="workspace">Entire workspace</option>}
-        </select>
-      </div>
+      <KnowledgeScopeSelector
+        value={knowledgeScope}
+        hasWorkspace={Boolean(workspaceId)}
+        onChange={handleKnowledgeScopeChange}
+      />
 
       {/* Knowledge editor — slides in below the header */}
       {showKnowledge && (
@@ -1034,10 +1056,7 @@ export function ChatPanel({
                 {DOCSMITH_MODELS.map((m) => (
                   <button
                     key={m.id}
-                    onClick={() => {
-                      setSelectedModel(m.id)
-                      setModelDropdownOpen(false)
-                    }}
+                    onClick={() => handleModelChange(m.id)}
                     className={cn(
                       'flex w-full items-start justify-between gap-3 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/60',
                       m.id === selectedModel && 'bg-accent/10',
@@ -1542,7 +1561,11 @@ function MessageView({
               />
             )
           }
-          if (part.type === 'tool-searchWorkspace' || part.type === 'tool-searchWiki') {
+          if (
+            part.type === 'tool-searchLibrary' ||
+            part.type === 'tool-searchWorkspace' ||
+            part.type === 'tool-searchWiki'
+          ) {
             const toolPart = part as ToolPart
             const output = toolPart.output as
               | {
@@ -1554,10 +1577,35 @@ function MessageView({
             return (
               <KnowledgeSearchCard
                 key={i}
-                label={part.type === 'tool-searchWorkspace' ? 'Workspace evidence' : 'Site evidence'}
+                label={
+                  part.type === 'tool-searchLibrary'
+                    ? 'Your documents'
+                    : part.type === 'tool-searchWorkspace'
+                      ? 'Workspace evidence'
+                      : 'Site evidence'
+                }
                 results={output.results ?? []}
                 note={output.note}
               />
+            )
+          }
+          if (part.type === 'source-url') {
+            const source = part as unknown as {
+              url?: string
+              title?: string
+            }
+            if (!source.url) return null
+            return (
+              <a
+                key={i}
+                href={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-muted/35 px-2 py-1 text-[11px] text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-citron-signal/30"
+              >
+                <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
+                <span className="truncate">{source.title || source.url}</span>
+              </a>
             )
           }
           return null

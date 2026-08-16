@@ -1,7 +1,21 @@
 import type { WorkspaceRole } from '@/lib/workspace-types'
+import type { DocsmithKnowledgeScope } from '@/lib/search/knowledge-scope'
+
+export function libraryRetrievalDenial(input: {
+  knowledgeScope: DocsmithKnowledgeScope
+  userId: string | null
+}): string | null {
+  if (input.knowledgeScope !== 'library') {
+    return 'Personal-library retrieval is disabled for this turn.'
+  }
+  if (!input.userId) {
+    return 'Sign in to search all of your documents.'
+  }
+  return null
+}
 
 export function workspaceRetrievalDenial(input: {
-  knowledgeScope: 'document' | 'workspace'
+  knowledgeScope: DocsmithKnowledgeScope
   userId: string | null
   workspaceId?: string | null
   role?: WorkspaceRole | null

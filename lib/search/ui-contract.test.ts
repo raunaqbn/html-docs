@@ -105,13 +105,23 @@ test('Docsmith sends the selected knowledge scope and renders retrieved evidence
     path.join(root, 'components/chat/chat-panel.tsx'),
     'utf8',
   )
+  const scopeSelector = await readFile(
+    path.join(root, 'components/chat/knowledge-scope-selector.tsx'),
+    'utf8',
+  )
   const route = await readFile(path.join(root, 'app/api/chat/route.ts'), 'utf8')
-  assert.match(panel, /Knowledge scope/)
-  assert.match(panel, /Entire workspace/)
+  assert.match(scopeSelector, /Knowledge scope/)
+  assert.match(scopeSelector, /All my documents/)
+  assert.match(scopeSelector, /Team workspace/)
+  assert.match(scopeSelector, /Internet \+ this doc/)
   assert.match(panel, /knowledgeScope,/)
+  assert.match(panel, /tool-searchLibrary/)
   assert.match(panel, /tool-searchWorkspace/)
+  assert.match(panel, /source-url/)
+  assert.match(route, /libraryRetrievalDenial/)
   assert.match(route, /workspaceRetrievalDenial/)
   assert.match(route, /workspaceRoleForUser/)
+  assert.match(route, /knowledgeScope === 'internet'/)
 })
 
 test('Workspace Ask uses the repository AI provider with an extractive fallback', async () => {
