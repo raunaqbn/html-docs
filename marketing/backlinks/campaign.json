@@ -183,11 +183,13 @@
       "status": "submitted",
       "type": "ai-tool-directory-email-submission",
       "submitted_at": "2026-08-09",
-      "follow_up_on": "2026-08-17",
+      "checked_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
       "contact_email": "info@allthingsai.work",
       "outreach_subject": "Free directory submission: HTML Docs",
       "blocker": "none",
-      "next_action": "Check the submission thread and public AllThingsAI.work directory on 2026-08-17; after approval, replace this submission URL with the exact public HTML Docs directory card."
+      "next_action": "Await manual review; on 2026-08-24, check the existing submission thread and public directory again, then replace this submission URL with the exact public HTML Docs card if approved or mark the submission stale if no reply or listing exists.",
+      "notes": "The 2026-08-17 due check found no approval, rejection, or editorial reply in the existing Gmail thread. The live directory returned HTTP 200 but contained no HTML Docs or html-docs.com match, and current indexed exact-name and domain searches found no public profile."
     },
     {
       "destination": "Ezeafk/awesome-agent-skills",
@@ -196,27 +198,33 @@
       "status": "open",
       "type": "editorial-issue-submission",
       "submitted_at": "2026-08-10",
-      "follow_up_on": "2026-08-17",
+      "checked_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
       "blocker": "none",
       "next_action": "Monitor maintainer triage and answer any factual or safety questions; after inclusion, replace the issue URL with the exact public list anchor.",
       "notes": "Submitted through the repository's published skill-submission workflow with title Add: HTML Docs. The issue links the canonical MIT-licensed repository, identifies Codex, Claude Code, MCP, CLI, and Generic Agent support, documents the included skill, references, scripts, MCP server, examples, tests, and CI, assigns a rubric-based 9/10 score and Medium risk, states concrete credential and publication safety boundaries, and discloses agent assistance. Repository code, open issues, and open pull requests contained no existing HTML Docs or html-docs-skill entry before submission."
     },
     {
       "destination": "Agent Skill Exchange",
-      "url": "https://github.com/agentskillexchange/skills/pull/40",
+      "url": "https://agentskillexchange.com/skills/html-docs/",
       "target": "https://github.com/raunaqbn/html-docs-skill",
-      "status": "open",
-      "type": "editorial-pull-request",
+      "status": "live",
+      "type": "agent-skill-directory-listing",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-16",
+      "checked_at": "2026-08-17",
       "responded_at": "2026-08-16",
-      "follow_up_on": "2026-08-20",
+      "merged_at": "2026-08-16T21:19:44-07:00",
+      "verified_at": "2026-08-17",
+      "follow_up_on": null,
       "blocker": "none",
+      "submission_url": "https://github.com/agentskillexchange/skills/pull/40",
+      "merge_commit_url": "https://github.com/agentskillexchange/skills/commit/550b1eab1b4cad497c4ccc07056bcae8cf6130aa",
+      "public_source_url": "https://github.com/agentskillexchange/skills/blob/main/skills/html-docs/SKILL.md",
       "maintainer_request_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5308746874",
       "response_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5310126817",
       "fix_commit_url": "https://github.com/raunaqbn/skills/commit/8ec7520",
-      "next_action": "Monitor maintainer validation and merge review; after merge and catalog publication, verify https://agentskillexchange.com/skills/html-docs/ and replace this pull request URL with the exact public profile.",
-      "notes": "Submitted through the repository's published pull-request workflow as a Multi-Framework skill in Content Writing & SEO. On 2026-08-16 maintainer Gagan Chawla requested two provenance/install hardening changes: point source to the exact upstream html-docs/ directory and pin the standalone publish example to @html-docs/cli@0.7.0. Both changes were pushed in commit 8ec7520 and acknowledged in the existing pull-request thread. Targeted schema validation, GitHub source validation, body-quality gate, security scan, install-command check, and git diff --check passed; the exact source URL returned HTTP 200 and npm resolved version 0.7.0. The pull request remains open and mergeable without a blocker."
+      "next_action": "Monitor the canonical public profile and source links; revisit only if the listing is removed or materially inaccurate.",
+      "notes": "Submitted through the repository's published pull-request workflow as a Multi-Framework skill in Content Writing & SEO. After the requested provenance and pinned-install hardening passed the repository's validation and security checks, maintainer Gagan Chawla merged pull request 40 at 2026-08-16T21:19:44-07:00. On 2026-08-17 the canonical public profile returned HTTP 200, displayed HTML Docs and https://www.html-docs.com/agents, and exposed two followed links to the precise canonical source directory with no nofollow attribute. The merged upstream skill file is also public at the recorded source URL."
     },
     {
       "destination": "BehiSecc/awesome-claude-skills",
@@ -267,10 +275,11 @@
       "status": "submitted",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-10",
-      "follow_up_on": "2026-08-17",
+      "checked_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
       "blocker": "none",
       "next_action": "Monitor issue 17 for maintainer questions or acceptance; after the entry is published, replace this issue URL with the exact README anchor.",
-      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed."
+      "notes": "The active, curated list has a Documents category and a published 10-point evaluation rubric. HTML Docs met the stated requirements with a valid SKILL.md, reusable workflows, scripts, references, examples, platform instructions, tests, CI, an MIT license, and explicit publication and credential safety notes. No code, issue, pull request, or ledger duplicate was present. The issue was submitted by the project owner with agent assistance disclosed. The 2026-08-17 due check found the issue still open without comments or a maintainer request, so no duplicate follow-up was posted."
     },
     {
       "name": "Smithery",
@@ -433,12 +442,13 @@
       "status": "submitted",
       "target": "https://www.html-docs.com/",
       "submitted_at": "2026-08-09",
-      "follow_up_on": "2026-08-17",
+      "checked_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
       "contact_email": "info@allthingsai.work",
       "outreach_subject": "Free directory submission: HTML Docs",
       "blocker": "none",
-      "next_action": "Check for a reply and public directory card on 2026-08-17; if approved, replace the submission URL with the exact public profile.",
-      "notes": "AllThingsAI.work publishes a free-submission policy with manual quality review and asks applicants to email tool name, homepage, category, pricing, starting price, description, and founded year. Exact-name, domain, repository, site, and ledger checks found no existing HTML Docs entry. The submission used the public homepage, AI document publishing and collaboration category, freemium pricing with a $10 monthly starting price, founded year 2026, a factual two-sentence description, and verification links for pricing, agent/MCP workflow, and the API. It explicitly requested the free directory listing only."
+      "next_action": "Await manual review; on 2026-08-24, check the existing submission thread and public directory again, then replace this submission URL with the exact public HTML Docs card if approved or mark the submission stale if no reply or listing exists.",
+      "notes": "AllThingsAI.work publishes a free-submission policy with manual quality review and asks applicants to email tool name, homepage, category, pricing, starting price, description, and founded year. The submission used the public homepage, AI document publishing and collaboration category, freemium pricing with a $10 monthly starting price, founded year 2026, a factual two-sentence description, and verification links for pricing, agent/MCP workflow, and the API. It explicitly requested the free directory listing only. The 2026-08-17 due check found no reply and no HTML Docs or html-docs.com match in the public directory or current indexed results."
     },
     {
       "name": "Clauday Super User Daily mention",
@@ -615,21 +625,26 @@
     },
     {
       "name": "Agent Skill Exchange",
-      "url": "https://github.com/agentskillexchange/skills/pull/40",
+      "url": "https://agentskillexchange.com/skills/html-docs/",
       "channel": "agent-skill-directory",
       "priority": 1,
-      "status": "open",
+      "status": "live",
       "target": "https://github.com/raunaqbn/html-docs-skill",
       "submitted_at": "2026-08-13",
-      "checked_at": "2026-08-16",
+      "checked_at": "2026-08-17",
       "responded_at": "2026-08-16",
-      "follow_up_on": "2026-08-20",
+      "merged_at": "2026-08-16T21:19:44-07:00",
+      "verified_at": "2026-08-17",
+      "follow_up_on": null,
       "blocker": "none",
+      "submission_url": "https://github.com/agentskillexchange/skills/pull/40",
+      "merge_commit_url": "https://github.com/agentskillexchange/skills/commit/550b1eab1b4cad497c4ccc07056bcae8cf6130aa",
+      "public_source_url": "https://github.com/agentskillexchange/skills/blob/main/skills/html-docs/SKILL.md",
       "maintainer_request_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5308746874",
       "response_url": "https://github.com/agentskillexchange/skills/pull/40#issuecomment-5310126817",
       "fix_commit_url": "https://github.com/raunaqbn/skills/commit/8ec7520",
-      "next_action": "Monitor maintainer validation and merge review; if accepted, verify https://agentskillexchange.com/skills/html-docs/ and replace the pull request URL with that public profile.",
-      "notes": "Agent Skill Exchange is an active, human-reviewed open catalog with published contribution rules, parser-backed validation, security scanning, canonical JSON endpoints, and explicit support for Codex, Claude Code, MCP, and other frameworks. On 2026-08-16 the maintainer requested exact directory-level provenance and an @html-docs/cli@0.7.0 pin. Commit 8ec7520 implemented both changes; targeted schema, source, body-quality, security, install-command, and diff checks passed, and a factual response was posted in the existing PR. The pull request remains open and mergeable without a blocker."
+      "next_action": "Monitor the canonical public profile and source links; revisit only if the listing is removed or materially inaccurate.",
+      "notes": "Agent Skill Exchange is an active, human-reviewed catalog with published contribution rules, parser-backed validation, security scanning, and explicit support for Codex, Claude Code, MCP, and other frameworks. Maintainer Gagan Chawla merged pull request 40 after commit 8ec7520 implemented the requested directory-level provenance and @html-docs/cli@0.7.0 pin. On 2026-08-17 the canonical public profile returned HTTP 200, displayed HTML Docs and the public agent-guide URL, and exposed two followed links to the precise canonical source directory with no nofollow attribute."
     },
     {
       "name": "BehiSecc/awesome-claude-skills",
@@ -784,8 +799,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-16T16:01:32-07:00",
-    "summary": "Responded to the new maintainer request on Agent Skill Exchange pull request https://github.com/agentskillexchange/skills/pull/40. Gagan Chawla asked for exact directory-level provenance and a pinned CLI example at https://github.com/agentskillexchange/skills/pull/40#issuecomment-5308746874. Commit https://github.com/raunaqbn/skills/commit/8ec7520 changed the source to https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs and pinned the command to npx @html-docs/cli@0.7.0 publish page.html. Targeted schema validation, GitHub source validation, body-quality gate, security scan, install-command check, and git diff --check passed; the source returned HTTP 200 and npm resolved @html-docs/cli@0.7.0. The factual response is at https://github.com/agentskillexchange/skills/pull/40#issuecomment-5310126817. Gmail contained no new approval, rejection, or editorial reply beyond this maintainer request. Current exact brand, domain, repository, MCP, agent-skill, Agent Skill Exchange, and AllThingsAI.work searches found no newly live external backlink; the previously observed Clauday mention and rate-limited Digg aggregation remain unchanged. Pull requests 11189, 384, 119, 40, and 566 are open and mergeable; pull request 67 is open and conflicting; issue 17 is open without comments. Newly live this afternoon: none; ToolWise remains the day's new live link. Pending submissions remain ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull requests 40 and 566, and the four earlier pull requests. The next best action is to respond immediately to any new maintainer or editor reply; otherwise verify AllThingsAI.work and issue 17 on 2026-08-17, pull requests 40 and 566 on 2026-08-20, DesignRevision on 2026-08-21, and DeepYard plus Nimbalyst on 2026-08-22."
+    "at": "2026-08-17T09:07:47-07:00",
+    "summary": "Verified a newly live, human-reviewed Agent Skill Exchange listing at https://agentskillexchange.com/skills/html-docs/ after maintainer Gagan Chawla merged https://github.com/agentskillexchange/skills/pull/40 at 2026-08-16T21:19:44-07:00 in merge commit https://github.com/agentskillexchange/skills/commit/550b1eab1b4cad497c4ccc07056bcae8cf6130aa. The canonical profile returned HTTP 200, displayed HTML Docs and https://www.html-docs.com/agents, and contained two followed links to https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs with no nofollow attribute; the accepted upstream file is public at https://github.com/agentskillexchange/skills/blob/main/skills/html-docs/SKILL.md. Gmail contained the merge notification but no new approval, rejection, or editorial reply for another target. The due AllThingsAI.work check found no reply and no public directory card; issue https://github.com/Ezeafk/awesome-agent-skills/issues/17 remains open without comments, so both move to 2026-08-24 without an extra outreach message. Current exact brand, domain, repository, directory, and agent-skill searches found no other newly live external backlink. Pull requests 11189, 384, 119, and 566 remain open; pull request 67 remains open and conflicting. Newly live: Agent Skill Exchange. Pending submissions are ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests. The next best action is to respond immediately to any maintainer or editor reply; otherwise verify pull request 566 on 2026-08-20, DesignRevision on 2026-08-21, DeepYard plus Nimbalyst on 2026-08-22, and AllThingsAI.work plus issue 17 on 2026-08-24."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
