@@ -563,6 +563,35 @@
       "notes": "Karl Wirth's May 30 guide was updated June 1 and ranks 12 repeatable Claude Code workflows. It explicitly defines three skill quality filters, distinguishes skill instructions from MCP tools, and highlights visual artifact workflows, but gives no public example that combines a narrowly scoped production skill with operational MCP publishing and review. The personalized pitch offered HTML Docs as that concrete example, used the pinned skills@1.5.7 install command, linked the canonical MIT repository and public agent guide, made no ranking or adoption claim, and requested no paid placement or affiliate arrangement. Article, source, guide, and Nimbalyst's published contact page returned HTTP 200; exact ledger, sent-mail, site, brand, domain, and repository searches found no prior outreach, entry, or backlink."
     },
     {
+      "name": "OpenAIToolsHub Claude Code skills guide",
+      "url": "https://www.openaitoolshub.org/en/blog/best-claude-code-skills-2026",
+      "channel": "editorial-outreach",
+      "priority": 1,
+      "status": "sent",
+      "target": "https://www.html-docs.com/agents",
+      "sent_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
+      "contact_email": "contact@openaitoolshub.org",
+      "outreach_subject": "A concrete skill + MCP example for your 349-skills guide",
+      "contact_source": "https://www.openaitoolshub.org/contact",
+      "blocker": "none",
+      "next_action": "Await reply; on 2026-08-24, check the existing thread and live guide once, then send at most one concise follow-up only if no reply or placement exists and close further outreach unless Jim or the editorial team responds.",
+      "notes": "Jim Liu's current guide says real workflows combine Skills, which define process, with MCP servers, which add runtime capability, and documents a hands-on test methodology covering 47 skills across three projects. The guide gives no concrete source-to-published-artifact example of that pairing. The personalized pitch offered HTML Docs as a fact-checkable example, linked the canonical MIT repository and public agent guide, described the explicit-publication and local-credential safety boundary, offered a compact entry or matched test scenario, and requested no paid placement or affiliate arrangement. The article, contact page, repository, and agent guide returned HTTP 200; exact ledger, Gmail, site, brand, domain, and repository checks found no prior OpenAIToolsHub outreach, entry, or backlink."
+    },
+    {
+      "name": "OpenAIToolsHub free AI tools directory",
+      "url": "https://www.openaitoolshub.org/submit",
+      "channel": "ai-tool-directory",
+      "priority": 2,
+      "status": "blocked-captcha",
+      "target": "https://www.html-docs.com/",
+      "checked_at": "2026-08-17",
+      "follow_up_on": null,
+      "blocker": "The published free, manually reviewed submission form is protected by reCAPTCHA. Campaign policy prohibits solving CAPTCHAs or bypassing the form through another channel, so no directory submission was attempted.",
+      "next_action": "Do not retry unless OpenAIToolsHub publishes a free moderated submission path without CAPTCHA or account requirements.",
+      "notes": "The directory publicly promises free manual review and a dedicated followed profile, but its required form invokes reCAPTCHA. Exact ledger, Gmail, directory, domain, and indexed searches found no existing HTML Docs entry before the blocked qualification check. The separate editorial pitch concerns a specific article and uses the site's published feedback address; it is not a directory-form bypass."
+    },
+    {
       "name": "Toolhunt",
       "url": "https://www.toolhunt.dev/submit",
       "channel": "developer-tool-directory",
@@ -762,12 +791,13 @@
       "subject": "Free directory submission: HTML Docs",
       "status": "sent",
       "sent_at": "2026-08-09",
-      "follow_up_on": "2026-08-17",
+      "checked_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
       "target": "https://www.html-docs.com/",
       "article_url": "https://allthingsai.work/directory/submit/",
       "contact_source": "https://allthingsai.work/directory/submit/",
       "blocker": "none",
-      "next_action": "Await the promised review window; on 2026-08-17, check the thread and directory once, then record the exact public card URL if approved."
+      "next_action": "Await manual review; on 2026-08-24, check the existing thread and public directory once more, then record the exact public card URL if approved or close the stale submission if no reply or listing exists."
     },
     {
       "recipient": "contact@designrevision.com",
@@ -796,11 +826,25 @@
       "contact_source": "https://nimbalyst.com/terms-of-service/",
       "blocker": "none",
       "next_action": "Await reply; on 2026-08-22, verify the existing thread and live guide before deciding whether one final concise follow-up is useful."
+    },
+    {
+      "recipient": "contact@openaitoolshub.org",
+      "organization": "OpenAIToolsHub",
+      "channel": "email",
+      "subject": "A concrete skill + MCP example for your 349-skills guide",
+      "status": "sent",
+      "sent_at": "2026-08-17",
+      "follow_up_on": "2026-08-24",
+      "target": "https://www.html-docs.com/agents",
+      "article_url": "https://www.openaitoolshub.org/en/blog/best-claude-code-skills-2026",
+      "contact_source": "https://www.openaitoolshub.org/contact",
+      "blocker": "none",
+      "next_action": "Await reply; on 2026-08-24, verify the existing thread and live guide before deciding whether one final concise follow-up is useful, then close further outreach unless Jim or the editorial team responds."
     }
   ],
   "last_run": {
-    "at": "2026-08-17T09:07:47-07:00",
-    "summary": "Verified a newly live, human-reviewed Agent Skill Exchange listing at https://agentskillexchange.com/skills/html-docs/ after maintainer Gagan Chawla merged https://github.com/agentskillexchange/skills/pull/40 at 2026-08-16T21:19:44-07:00 in merge commit https://github.com/agentskillexchange/skills/commit/550b1eab1b4cad497c4ccc07056bcae8cf6130aa. The canonical profile returned HTTP 200, displayed HTML Docs and https://www.html-docs.com/agents, and contained two followed links to https://github.com/raunaqbn/html-docs-skill/tree/main/html-docs with no nofollow attribute; the accepted upstream file is public at https://github.com/agentskillexchange/skills/blob/main/skills/html-docs/SKILL.md. Gmail contained the merge notification but no new approval, rejection, or editorial reply for another target. The due AllThingsAI.work check found no reply and no public directory card; issue https://github.com/Ezeafk/awesome-agent-skills/issues/17 remains open without comments, so both move to 2026-08-24 without an extra outreach message. Current exact brand, domain, repository, directory, and agent-skill searches found no other newly live external backlink. Pull requests 11189, 384, 119, and 566 remain open; pull request 67 remains open and conflicting. Newly live: Agent Skill Exchange. Pending submissions are ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests. The next best action is to respond immediately to any maintainer or editor reply; otherwise verify pull request 566 on 2026-08-20, DesignRevision on 2026-08-21, DeepYard plus Nimbalyst on 2026-08-22, and AllThingsAI.work plus issue 17 on 2026-08-24."
+    "at": "2026-08-17T16:00:54-07:00",
+    "summary": "Sent one personalized editorial pitch to contact@openaitoolshub.org with subject A concrete skill + MCP example for your 349-skills guide. Jim Liu's current article https://www.openaitoolshub.org/en/blog/best-claude-code-skills-2026 explains that Skills define process while MCP supplies runtime capability, says real workflows combine them, and documents hands-on testing of 47 skills, but gives no concrete source-to-published-artifact example. The pitch offered HTML Docs as a fact-checkable example, linked https://github.com/raunaqbn/html-docs-skill and https://www.html-docs.com/agents, described its explicit-publication and local-credential safety boundary, offered a compact entry or matched test scenario, and requested no paid placement or affiliate arrangement. The recipient is published at https://www.openaitoolshub.org/contact; exact ledger and Gmail searches found no duplicate outreach. The separate free directory form at https://www.openaitoolshub.org/submit requires reCAPTCHA, so it was recorded as blocked and not used or bypassed. Gmail contained no new campaign approval, rejection, or editorial reply. Pull requests 11189, 384, 119, and 566 remain open; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact brand, domain, repository, directory, and agent-skill searches found no newly live external backlink beyond this morning's Agent Skill Exchange listing. Newly live this afternoon: none. Pending submissions are ListAi.cc, DeepYard, AllThingsAI.work, issue 17, OpenAIToolsHub editorial outreach, pull request 566, and the four earlier pull requests. The next best action is to respond immediately to any maintainer or editor reply; otherwise verify pull request 566 on 2026-08-20, DesignRevision on 2026-08-21, DeepYard plus Nimbalyst on 2026-08-22, and OpenAIToolsHub plus AllThingsAI.work and issue 17 on 2026-08-24."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
