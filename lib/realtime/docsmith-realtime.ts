@@ -81,6 +81,7 @@ type RealtimeServerEvent = {
   type?: string
   event_id?: string
   item_id?: string
+  item?: Record<string, unknown>
   response_id?: string
   delta?: string
   transcript?: string
@@ -106,6 +107,16 @@ const NON_MUTATING_TOOL_NAMES = new Set([
   'get_editor_focus',
   'focus_region',
 ])
+
+/**
+ * Tools run the instant their call completes, rather than after the whole
+ * response finishes.
+ *
+ * Pointing is only convincing if it lands while Docsmith is still speaking.
+ * Restricted to tools that touch nothing but the cursor: running an edit
+ * early would apply it before the host has heard what it is.
+ */
+const EAGER_TOOL_NAMES = new Set(['focus_region'])
 
 const EMPTY_OBJECT_SCHEMA: JsonSchema = {
   type: 'object',
@@ -808,7 +819,7 @@ export function buildDocsmithTools(
       type: 'function',
       name: 'focus_region',
       description:
-        'Move your visible collaborator cursor to a region or structured node so the host can see what you are discussing. This does not edit the document.',
+        'Move your visible collaborator cursor to a region or structured node, optionally selecting an exact passage inside it, so the host can see what you are discussing. Call this freely and often while you talk — it does not edit the document, needs no approval, and is how the host follows along. Re-call it as you move through a section rather than pointing once.',
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -819,7 +830,19 @@ export function buildDocsmithTools(
           },
           reason: {
             type: 'string',
-            description: 'A few words describing what you are inspecting.',
+            description:
+              'A few words describing what you are looking at, shown on the cursor badge. For example "the concurrency caveat".',
+          },
+          from: {
+            type: 'integer',
+            minimum: 0,
+            description:
+              'Optional start of the passage to select, as a zero-based visible-character offset within this region. Omit to outline the whole block.',
+          },
+          to: {
+            type: 'integer',
+            minimum: 0,
+            description: 'Optional exclusive end offset of the selected passage.',
           },
         },
         required: ['regionKey', 'reason'],
@@ -909,7 +932,9 @@ Act like a sharp, warm coauthor seated beside the host. Be conversational, curio
 The live document is the shared source of truth:
 - Call read_document before making claims about its current contents and again before any edit.
 - Use get_editor_focus when the host says "this", "here", "the selected part", or otherwise refers to their cursor.
-- Use focus_region while inspecting or discussing a specific passage so your visible cursor shows where you are working.
+- You have a visible collaborator cursor in the document. Use focus_region to put it on whatever you are talking about, and keep it moving with you as you talk: point at a block before you start describing it, and re-point as you move to the next one. Pass from/to to select the exact sentence or phrase you are speaking about — a highlighted passage is far clearer than an outlined block. Get the offsets from read_document.
+- Point silently. Move the cursor and keep talking; never announce it. Say "this claim here is doing a lot of work", not "I'm going to pull up the section and point at it". The host can see the cursor, so narrating it wastes their time.
+- Walking the host through a section means pointing at each part as you reach it, not reading the whole thing and pointing once at the end.
 - Brainstorming, review, or a question does not authorize an edit. Edit only when the host explicitly requests a change or clearly agrees to a proposal.
 - Never claim a tool succeeded unless its result says it succeeded.
 - After an edit, briefly say what changed and invite the host to continue.
@@ -1161,6 +1186,8 @@ export class DocsmithRealtimeSession {
    */
   private responseInFlight = false
   private queuedResponse: Record<string, unknown> | null = null
+  /** Calls already executed mid-turn, so `response.done` does not repeat them. */
+  private eagerToolCallIds = new Set<string>()
 
   constructor(private readonly deps: DocsmithRealtimeDependencies) {}
 
@@ -1200,6 +1227,7 @@ export class DocsmithRealtimeSession {
     this.pendingEditTurn = null
     this.responseInFlight = false
     this.queuedResponse = null
+    this.eagerToolCallIds.clear()
     this.closeConnection()
     this.microphone?.getTracks().forEach((track) => track.stop())
     this.microphone = null
@@ -1275,6 +1303,7 @@ export class DocsmithRealtimeSession {
     // believed was in flight on the old one is gone.
     this.responseInFlight = false
     this.queuedResponse = null
+    this.eagerToolCallIds.clear()
     const credential = prefetchedCredential ?? (await this.createCredential())
     if (credential.editorEngine !== this.deps.editorEngine) {
       throw new Error('The document editor changed. Reload before starting voice mode.')
@@ -1518,6 +1547,9 @@ export class DocsmithRealtimeSession {
       case 'conversation.item.input_audio_transcription.completed':
         this.handleUserTranscript(event)
         break
+      case 'response.output_item.done':
+        void this.handleEagerToolCall(event)
+        break
       case 'response.done':
         // Free the slot before running tools: handleResponseDone awaits tool
         // execution and then raises the next response itself, so holding the
@@ -1584,15 +1616,83 @@ export class DocsmithRealtimeSession {
     this.beginUserTurn(text)
   }
 
+  /**
+   * Run a pointing tool as soon as its arguments are complete, while the
+   * response that requested it is still streaming audio.
+   *
+   * Waiting for `response.done` means the cursor only arrives after Docsmith
+   * has stopped speaking, which reads as narration followed by a delayed jump
+   * rather than someone pointing at what they are currently describing.
+   * `response.done` skips whatever was handled here.
+   */
+  private async handleEagerToolCall(event: RealtimeServerEvent) {
+    const item = event.item
+    if (!item || item.type !== 'function_call') return
+    const name = typeof item.name === 'string' ? item.name : null
+    const callId = typeof item.call_id === 'string' ? item.call_id : null
+    if (!name || !callId || !EAGER_TOOL_NAMES.has(name)) return
+    if (this.eagerToolCallIds.has(callId)) return
+    this.eagerToolCallIds.add(callId)
+
+    let parsedArguments: unknown = {}
+    let outputValue: unknown
+    try {
+      parsedArguments =
+        typeof item.arguments === 'string' && item.arguments
+          ? JSON.parse(item.arguments)
+          : {}
+      this.deps.onToolActivity(name, 'started', parsedArguments)
+      outputValue = await this.deps.executeTool(name, parsedArguments)
+      this.deps.onToolActivity(name, 'completed', parsedArguments)
+    } catch (error) {
+      outputValue = { ok: false, error: asError(error).message }
+      this.deps.onToolActivity(name, 'failed', parsedArguments)
+    }
+
+    // Deliberately no status change and no response creation: Docsmith is
+    // mid-sentence, and either would interrupt the turn we are decorating.
+    try {
+      this.sendEvent({
+        type: 'conversation.item.create',
+        item: {
+          type: 'function_call_output',
+          call_id: callId,
+          output: stringifyToolOutput(outputValue),
+        },
+      })
+    } catch {
+      // The channel closed mid-turn; response.done handles the fallout.
+    }
+  }
+
   private async handleResponseDone(event: RealtimeServerEvent) {
     const output = event.response?.output || []
-    const calls = output.filter(
+    const everyCall = output.filter(
       (item): item is RealtimeFunctionCall =>
         item.type === 'function_call' &&
         typeof item.name === 'string' &&
         typeof item.call_id === 'string' &&
         typeof item.arguments === 'string',
     )
+    // Anything already run (and answered) mid-turn must not run again here.
+    const calls = everyCall.filter(
+      (call) => !this.eagerToolCallIds.has(call.call_id),
+    )
+    for (const call of everyCall) this.eagerToolCallIds.delete(call.call_id)
+
+    // A turn where Docsmith spoke and only moved its cursor is already
+    // complete. Creating a follow-up response would make it say the same thing
+    // twice, so let the host reply instead.
+    if (
+      everyCall.length > 0 &&
+      calls.length === 0 &&
+      !this.pendingEditTurn &&
+      output.some((item) => item.type === 'message')
+    ) {
+      this.setStatus(this.muted ? 'muted' : 'listening')
+      return
+    }
+
     if (!calls.length) {
       if (this.pendingEditTurn) {
         if (this.pendingEditTurn.noCallRetries < 1) {

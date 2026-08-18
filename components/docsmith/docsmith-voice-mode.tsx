@@ -434,15 +434,24 @@ export function DocsmithVoiceMode({
         case 'focus_region': {
           const regionKey = asString(args.regionKey, 'regionKey')
           const reason = asString(args.reason, 'reason')
+          // An optional passage to select. Bad offsets resolve to no rects and
+          // fall back to outlining the block, so they never block the point.
+          const range =
+            typeof args.from === 'number' && typeof args.to === 'number'
+              ? { from: args.from, to: args.to }
+              : undefined
+          // Stay in 'reading' rather than settling to 'complete': Docsmith is
+          // talking over this passage, not finishing a job, and the green
+          // completion styling would read as "edit applied".
           const found = await moveAgentCursor(
             regionKey,
             reason,
             true,
-            'navigating',
+            'reading',
+            range,
           )
-          if (found) updateAgentCursor('Ready at this block', 'complete')
           return found
-            ? { ok: true, regionKey }
+            ? { ok: true, regionKey, selected: Boolean(range) }
             : { ok: false, error: `Region "${regionKey}" is not visible.` }
         }
         case 'replace_region': {

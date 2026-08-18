@@ -467,3 +467,84 @@ test('a rejected duplicate response does not surface as a session error', () => 
   assert.equal(errors.length, 1)
   assert.match(String(errors[0]?.message), /credential expired/)
 })
+
+test('focus_region can select an exact passage, not just a block', () => {
+  const focus = buildDocsmithTools('regions', false).find(
+    (tool) => tool.name === 'focus_region',
+  )
+  assert.ok(focus, 'pointing must be available even in read-only sessions')
+  const properties = (focus.parameters as Record<string, Record<string, unknown>>)
+    .properties
+  assert.ok(properties.from, 'focus_region needs a range start')
+  assert.ok(properties.to, 'focus_region needs a range end')
+  // The range stays optional so pointing at a whole block still works.
+  assert.deepEqual(focus.parameters.required, ['regionKey', 'reason'])
+})
+
+test('pointing runs while Docsmith is still speaking, and only once', async () => {
+  const sent: Array<Record<string, unknown>> = []
+  const executed: string[] = []
+  const dependencies: DocsmithRealtimeDependencies = {
+    documentId: 'document-test',
+    documentTitle: 'Realtime pointing test',
+    editorEngine: 'regions',
+    canEdit: true,
+    getDocumentContext: async () => '',
+    executeTool: async (name) => {
+      executed.push(name)
+      return { ok: true }
+    },
+    onStatus: () => {},
+    onTranscript: () => {},
+    onAssistantCaption: () => {},
+    onAudioLevel: () => {},
+    onToolActivity: () => {},
+    onError: () => {},
+  }
+  const session = new DocsmithRealtimeSession(dependencies)
+  const internals = session as unknown as {
+    dataChannel: { readyState: string; send: (payload: string) => void }
+    connectedCanEdit: boolean
+    handleServerEvent: (event: unknown) => void
+  }
+  internals.dataChannel = {
+    readyState: 'open',
+    send: (payload) => sent.push(JSON.parse(payload)),
+  }
+  internals.connectedCanEdit = true
+
+  const call = {
+    type: 'function_call',
+    name: 'focus_region',
+    call_id: 'focus-1',
+    arguments: '{"regionKey":"region-1","reason":"the concurrency caveat","from":10,"to":42}',
+  }
+
+  // The cursor must move mid-sentence, before the response finishes.
+  internals.handleServerEvent({ type: 'response.output_item.done', item: call })
+  await wait(10)
+  assert.deepEqual(executed, ['focus_region'])
+  assert.equal(
+    sent.filter((event) => event.type === 'response.create').length,
+    0,
+    'pointing must not interrupt the turn it decorates',
+  )
+  const output = sent.find(
+    (event) => event.type === 'conversation.item.create',
+  )?.item as Record<string, unknown> | undefined
+  assert.equal(output?.call_id, 'focus-1')
+
+  // The same call arriving in response.done must not run a second time, and a
+  // turn that already spoke must not be given a duplicate follow-up response.
+  internals.handleServerEvent({
+    type: 'response.done',
+    response: { output: [{ type: 'message' }, call] },
+  })
+  await wait(10)
+  assert.deepEqual(executed, ['focus_region'], 'the tool must not run twice')
+  assert.equal(
+    sent.filter((event) => event.type === 'response.create').length,
+    0,
+    'a spoken pointing turn is already complete',
+  )
+})
