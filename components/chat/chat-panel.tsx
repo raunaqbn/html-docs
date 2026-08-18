@@ -41,6 +41,7 @@ import {
   Mic,
   Database,
   ExternalLink,
+  MousePointer2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
@@ -1713,12 +1714,16 @@ function MessageView({
               | PointToRegionInput
               | undefined
             if (!input?.narration) return null
+            // A caption, not the answer. Rendering it as body prose made a
+            // pointed-at explanation look complete when the real reply had
+            // been truncated, so it is deliberately styled as an aside.
             return (
               <p
                 key={i}
-                className="text-sm leading-relaxed whitespace-pre-wrap break-words"
+                className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
               >
-                {input.narration}
+                <MousePointer2 className="size-3 shrink-0" />
+                <span className="truncate">{input.narration}</span>
               </p>
             )
           }
