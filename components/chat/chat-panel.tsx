@@ -71,6 +71,7 @@ import { AttachmentMenu } from '@/components/chat/attachment-menu'
 import { KnowledgeEditor } from '@/components/chat/knowledge-editor'
 import { KnowledgeScopeSelector } from '@/components/chat/knowledge-scope-selector'
 import { InlineChatVisual } from '@/components/chat/inline-chat-visual'
+import { ChatDiagram } from '@/components/chat/chat-diagram'
 import { DocsmithCharacter } from '@/components/docsmith/docsmith-character'
 import {
   DEFAULT_DOCSMITH_MODEL,
@@ -1742,20 +1743,7 @@ function MessageView({
               )
             }
             return (
-              <figure
-                key={i}
-                className="rounded-lg border border-border bg-card p-2"
-              >
-                <div
-                  className="overflow-x-auto"
-                  dangerouslySetInnerHTML={{ __html: output.svg }}
-                />
-                {output.caption && (
-                  <figcaption className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-                    {output.caption}
-                  </figcaption>
-                )}
-              </figure>
+              <ChatDiagram key={i} svg={output.svg} caption={output.caption} />
             )
           }
           if (part.type === 'tool-showVisual') {
