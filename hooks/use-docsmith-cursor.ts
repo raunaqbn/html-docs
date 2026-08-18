@@ -1,0 +1,495 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+  canCursorSourceTakeOver,
+  createCursorSequence,
+  cursorPointForPhase,
+  isBusyPhase,
+  normalizeCursorRange,
+  targetBoxFromRect,
+  unionRects,
+  visibleRects,
+  type CursorBox,
+  type DocsmithCursorPhase,
+  type DocsmithCursorSource,
+} from '@/lib/docsmith-cursor'
+
+/**
+ * The one Docsmith collaborator cursor, shared by voice mode and typed chat.
+ *
+ * This used to live privately inside `docsmith-voice-mode.tsx`. It is hoisted
+ * here so typed chat can point at passages too, and so both surfaces contend
+ * for a single cursor instead of drawing two.
+ *
+ * What this deliberately does NOT do: move the OS pointer, dispatch synthetic
+ * mouse events, or touch the user's DOM selection or caret. It draws a
+ * pointer-events-none overlay and broadcasts its position over presence.
+ */
+
+export type DocsmithCursorTarget = {
+  element: HTMLElement
+  container: HTMLElement
+  rects?: DOMRect[]
+}
+
+export type DocsmithCursorState = {
+  /** Pointer tip, in content space of `container`. */
+  x: number
+  y: number
+  /** Pointer tip, in content space of the shared scroll container (for peers). */
+  broadcastX: number
+  broadcastY: number
+  activity: string
+  phase: DocsmithCursorPhase
+  source: DocsmithCursorSource
+  /** Bumped on every write so overlay ping animations restart. */
+  pulse: number
+  target: CursorBox
+  broadcastTarget: CursorBox
+  selectionRects: CursorBox[]
+  broadcastSelectionRects: CursorBox[]
+}
+
+export type PointRequest = {
+  /** Region key (imported HTML) or structured node id. Null = first block. */
+  targetKey: string | null
+  activity: string
+  phase?: DocsmithCursorPhase
+  /** Target-local visible-character range to highlight. */
+  range?: { from?: number | null; to?: number | null } | null
+  /** Override auto-follow for this one move (e.g. never scroll on hover). */
+  scrollIntoView?: boolean
+}
+
+export type DocsmithCursorController = {
+  cursor: DocsmithCursorState | null
+  portalTarget: HTMLElement | null
+  /** Move the cursor. Resolves false if the source is outranked or no target. */
+  point: (source: DocsmithCursorSource, request: PointRequest) => Promise<boolean>
+  /** Re-label / re-phase in place, without re-resolving the target. */
+  update: (
+    source: DocsmithCursorSource,
+    activity: string,
+    phase: DocsmithCursorPhase,
+  ) => void
+  /** Hide the cursor, but only if `source` currently owns it. */
+  clear: (source: DocsmithCursorSource) => void
+  followEnabled: boolean
+  setFollowEnabled: (enabled: boolean) => void
+}
+
+type Options = {
+  editorEngine: 'regions' | 'structured'
+  shadowRoot: ShadowRoot | null
+  scrollRef: RefObject<HTMLDivElement | null>
+  resolveStructuredTarget?: (
+    nodeId: string | null,
+    range?: { from: number; to: number },
+  ) => DocsmithCursorTarget | null
+  presenceEnabled: boolean
+  presenceSelfId: string
+  broadcastAgentCursor?: (
+    agentId: string,
+    cursor: {
+      x: number
+      y: number
+      activity: string
+      phase: DocsmithCursorPhase
+      selectionRects?: CursorBox[]
+    } | null,
+  ) => void
+}
+
+const FOLLOW_STORAGE_KEY = 'html-docs:docsmith-follow'
+/** Smooth scrolling has no completion event; this is the settle window. */
+const SCROLL_SETTLE_MS = 180
+
+export function useDocsmithCursor({
+  editorEngine,
+  shadowRoot,
+  scrollRef,
+  resolveStructuredTarget,
+  presenceEnabled,
+  presenceSelfId,
+  broadcastAgentCursor,
+}: Options): DocsmithCursorController {
+  const [cursor, setCursor] = useState<DocsmithCursorState | null>(null)
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  // Auto-follow is a comfort setting, so it is remembered per browser rather
+  // than per document. It is read during the first client render instead of in
+  // an effect: the only thing rendered from it is the settings checkbox, which
+  // lives in a portal that is not mounted at hydration time, so there is no
+  // server markup to mismatch.
+  const [followEnabled, setFollowEnabledState] = useState(() => {
+    if (typeof window === 'undefined') return true
+    try {
+      return window.localStorage.getItem(FOLLOW_STORAGE_KEY) !== '0'
+    } catch {
+      // Private browsing can block storage; auto-follow just stays on.
+      return true
+    }
+  })
+
+  // Read through refs so `point` stays referentially stable — it is called from
+  // effects and event handlers all over the chat panel and voice dock.
+  const shadowRootRef = useRef(shadowRoot)
+  const resolveStructuredRef = useRef(resolveStructuredTarget)
+  const followRef = useRef(followEnabled)
+  const ownerRef = useRef<{
+    source: DocsmithCursorSource
+    phase: DocsmithCursorPhase
+  } | null>(null)
+  const sequenceRef = useRef(createCursorSequence())
+
+  useEffect(() => {
+    shadowRootRef.current = shadowRoot
+    resolveStructuredRef.current = resolveStructuredTarget
+  }, [resolveStructuredTarget, shadowRoot])
+
+  useEffect(() => {
+    followRef.current = followEnabled
+  }, [followEnabled])
+
+  const setFollowEnabled = useCallback((enabled: boolean) => {
+    setFollowEnabledState(enabled)
+    try {
+      window.localStorage.setItem(FOLLOW_STORAGE_KEY, enabled ? '1' : '0')
+    } catch {
+      // Non-fatal: the preference simply will not survive a reload.
+    }
+  }, [])
+
+  const agentId = useMemo(() => `docsmith:${presenceSelfId}`, [presenceSelfId])
+
+  const resolveTarget = useCallback(
+    (
+      targetKey: string | null,
+      range?: { from: number; to: number },
+    ): DocsmithCursorTarget | null => {
+      if (editorEngine === 'structured') {
+        const resolved = resolveStructuredRef.current?.(targetKey, range)
+        if (resolved) return resolved
+      }
+
+      const container = scrollRef.current
+      if (!container) return null
+      const escaped = targetKey ? CSS.escape(targetKey) : null
+
+      if (editorEngine === 'regions') {
+        const element = escaped
+          ? shadowRootRef.current?.querySelector<HTMLElement>(
+              `[data-editable-region="${escaped}"]`,
+            )
+          : shadowRootRef.current?.querySelector<HTMLElement>(
+              '[data-editable-region]',
+            )
+        if (!element) return null
+        return {
+          element,
+          container,
+          rects: range
+            ? visibleRangeRects(element, range.from, range.to)
+            : undefined,
+        }
+      }
+
+      // Structured fallback: the editor handle was not ready, so address the
+      // node through its rendered data attributes.
+      const element = escaped
+        ? container.querySelector<HTMLElement>(
+            `[data-id="${escaped}"], [data-node-id="${escaped}"], [data-structured-node-id="${escaped}"]`,
+          )
+        : container.querySelector<HTMLElement>(
+            '[data-id], [data-node-id], [data-structured-node-id]',
+          )
+      return element ? { element, container } : null
+    },
+    [editorEngine, scrollRef],
+  )
+
+  const point = useCallback(
+    async (
+      source: DocsmithCursorSource,
+      {
+        targetKey,
+        activity,
+        phase = 'navigating',
+        range,
+        scrollIntoView,
+      }: PointRequest,
+    ): Promise<boolean> => {
+      if (!canCursorSourceTakeOver(ownerRef.current, source)) return false
+
+      const token = sequenceRef.current.claim()
+      // Claim ownership immediately so a slower competing move cannot start
+      // while this one is awaiting its scroll.
+      ownerRef.current = { source, phase }
+
+      const requested = range ?? null
+      let resolved = resolveTarget(targetKey, toResolvedRange(requested))
+      if (!resolved) {
+        if (sequenceRef.current.isCurrent(token)) ownerRef.current = null
+        return false
+      }
+
+      const shouldScroll = scrollIntoView ?? followRef.current
+      if (shouldScroll && !isElementInView(resolved.element, resolved.container)) {
+        resolved.element.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'center',
+          inline: 'nearest',
+        })
+        await new Promise((done) => window.setTimeout(done, SCROLL_SETTLE_MS))
+        // A newer move superseded us mid-scroll; drop this one on the floor.
+        if (!sequenceRef.current.isCurrent(token)) return false
+        // Geometry moved under us, so re-measure rather than trusting the
+        // pre-scroll rects.
+        resolved = resolveTarget(targetKey, toResolvedRange(requested))
+        if (!resolved) {
+          ownerRef.current = null
+          return false
+        }
+      }
+
+      if (!sequenceRef.current.isCurrent(token)) return false
+
+      const { element, container } = resolved
+      const selectionClientRects = visibleRects(resolved.rects ?? [])
+      const anchor =
+        unionRects(selectionClientRects) ?? element.getBoundingClientRect()
+
+      const containerBounds = container.getBoundingClientRect()
+      const containerScroll = {
+        left: container.scrollLeft,
+        top: container.scrollTop,
+      }
+      // Peers position cursors against the shared scroll container, which is
+      // not always the container the local overlay portals into (the structured
+      // editor reports its own canvas). Compute both coordinate spaces.
+      const broadcastContainer = scrollRef.current ?? container
+      const broadcastBounds = broadcastContainer.getBoundingClientRect()
+      const broadcastScroll = {
+        left: broadcastContainer.scrollLeft,
+        top: broadcastContainer.scrollTop,
+      }
+
+      const target = targetBoxFromRect(anchor, containerBounds, containerScroll)
+      const broadcastTarget = targetBoxFromRect(
+        anchor,
+        broadcastBounds,
+        broadcastScroll,
+      )
+      const broadcastPoint = cursorPointForPhase(broadcastTarget, phase)
+
+      setPortalTarget(container)
+      setCursor({
+        ...cursorPointForPhase(target, phase),
+        broadcastX: broadcastPoint.x,
+        broadcastY: broadcastPoint.y,
+        activity,
+        phase,
+        source,
+        pulse: Date.now(),
+        target,
+        broadcastTarget,
+        selectionRects: selectionClientRects.map((rect) =>
+          targetBoxFromRect(rect, containerBounds, containerScroll),
+        ),
+        broadcastSelectionRects: selectionClientRects.map((rect) =>
+          targetBoxFromRect(rect, broadcastBounds, broadcastScroll),
+        ),
+      })
+      return true
+    },
+    [resolveTarget, scrollRef],
+  )
+
+  const update = useCallback(
+    (
+      source: DocsmithCursorSource,
+      activity: string,
+      phase: DocsmithCursorPhase,
+    ) => {
+      if (!canCursorSourceTakeOver(ownerRef.current, source)) return
+      ownerRef.current = { source, phase }
+      setCursor((current) => {
+        if (!current) return current
+        const broadcastPoint = cursorPointForPhase(current.broadcastTarget, phase)
+        return {
+          ...current,
+          ...cursorPointForPhase(current.target, phase),
+          broadcastX: broadcastPoint.x,
+          broadcastY: broadcastPoint.y,
+          activity,
+          phase,
+          source,
+          pulse: Date.now(),
+        }
+      })
+    },
+    [],
+  )
+
+  const clear = useCallback((source: DocsmithCursorSource) => {
+    const owner = ownerRef.current
+    // Never let one surface erase another's live cursor.
+    if (owner && owner.source !== source && isBusyPhase(owner.phase)) return
+    sequenceRef.current.cancel()
+    ownerRef.current = null
+    setCursor(null)
+  }, [])
+
+  useEffect(() => {
+    if (!presenceEnabled || !broadcastAgentCursor) return
+    broadcastAgentCursor(
+      agentId,
+      cursor
+        ? {
+            x: cursor.broadcastX,
+            y: cursor.broadcastY,
+            activity: cursor.activity,
+            phase: cursor.phase,
+            selectionRects: cursor.broadcastSelectionRects,
+          }
+        : null,
+    )
+  }, [agentId, broadcastAgentCursor, cursor, presenceEnabled])
+
+  // Leaving the document must not strand a Docsmith cursor in everyone's view.
+  useEffect(
+    () => () => {
+      broadcastAgentCursor?.(agentId, null)
+    },
+    [agentId, broadcastAgentCursor],
+  )
+
+  return {
+    cursor,
+    portalTarget,
+    point,
+    update,
+    clear,
+    followEnabled,
+    setFollowEnabled,
+  }
+}
+
+function toResolvedRange(
+  range: { from?: number | null; to?: number | null } | null,
+): { from: number; to: number } | undefined {
+  if (!range) return undefined
+  const { from, to } = range
+  if (typeof from !== 'number' || typeof to !== 'number') return undefined
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return undefined
+  if (to <= from) return undefined
+  return { from, to }
+}
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  )
+}
+
+/**
+ * Auto-follow centres *off-screen* targets only. Scrolling a block that is
+ * already comfortably visible would yank the page out from under a reader for
+ * no gain.
+ */
+function isElementInView(element: HTMLElement, container: HTMLElement) {
+  const rect = element.getBoundingClientRect()
+  const bounds = container.getBoundingClientRect()
+  const margin = Math.min(80, bounds.height * 0.15)
+  return (
+    rect.top >= bounds.top + margin && rect.bottom <= bounds.bottom - margin
+  )
+}
+
+/**
+ * Client rects for a visible-character range inside a region element.
+ *
+ * Region offsets count rendered characters (text nodes plus one per `<br>`),
+ * not HTML source offsets, so this walks the DOM to map an offset pair back
+ * onto a live DOM range.
+ */
+export function visibleRangeRects(
+  element: HTMLElement,
+  from: number,
+  to: number,
+): DOMRect[] {
+  type Boundary = { node: Node; offset: number }
+  type VisibleSegment =
+    | { kind: 'text'; node: Text; start: number; end: number }
+    | { kind: 'break'; parent: Node; index: number; start: number; end: number }
+
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        if (node instanceof Element && node.matches('script, style, template')) {
+          return NodeFilter.FILTER_REJECT
+        }
+        return node instanceof Text || node instanceof HTMLBRElement
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_SKIP
+      },
+    },
+  )
+
+  const segments: VisibleSegment[] = []
+  let textLength = 0
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    if (node instanceof Text) {
+      segments.push({
+        kind: 'text',
+        node,
+        start: textLength,
+        end: textLength + node.data.length,
+      })
+      textLength += node.data.length
+    } else if (node instanceof HTMLBRElement && node.parentNode) {
+      segments.push({
+        kind: 'break',
+        parent: node.parentNode,
+        index: Array.prototype.indexOf.call(node.parentNode.childNodes, node),
+        start: textLength,
+        end: textLength + 1,
+      })
+      textLength += 1
+    }
+  }
+
+  const normalized = normalizeCursorRange({ from, to }, textLength)
+  if (!normalized) return []
+
+  const boundaryAt = (offset: number): Boundary | null => {
+    for (const segment of segments) {
+      if (offset < segment.start || offset > segment.end) continue
+      if (segment.kind === 'text') {
+        return { node: segment.node, offset: offset - segment.start }
+      }
+      return {
+        node: segment.parent,
+        offset: segment.index + (offset === segment.end ? 1 : 0),
+      }
+    }
+    return offset === 0 ? { node: element, offset: 0 } : null
+  }
+
+  const startBoundary = boundaryAt(normalized.from)
+  const endBoundary = boundaryAt(normalized.to)
+  if (!startBoundary || !endBoundary) return []
+
+  try {
+    const range = document.createRange()
+    range.setStart(startBoundary.node, startBoundary.offset)
+    range.setEnd(endBoundary.node, endBoundary.offset)
+    return Array.from(range.getClientRects())
+  } catch {
+    return []
+  }
+}

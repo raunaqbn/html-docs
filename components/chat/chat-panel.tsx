@@ -46,6 +46,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -94,6 +95,8 @@ import {
   renderDocsmithVisual,
   type DocsmithVisualSpec,
 } from '@/lib/docsmith-visuals'
+import type { DocsmithCursorController } from '@/hooks/use-docsmith-cursor'
+import type { DocsmithCursorPhase } from '@/lib/docsmith-cursor'
 
 type ProposeEditsInput = {
   edits: Array<{
@@ -138,6 +141,15 @@ type AddCommentsInput = {
 type RegionProposalInput = {
   commands: RegionCommand[]
   explanation: string
+}
+
+type PointToRegionInput = {
+  regionKey: string
+  narration: string
+  activity: string
+  from?: number
+  to?: number
+  selectedText?: string
 }
 
 type StructuredProposalInput = {
@@ -205,6 +217,10 @@ interface ChatPanelProps {
    *  selection). Passed to the API so Docsmith knows where the cursor
    *  sits and can default insertBlocks placement accordingly. */
   activeRegionKey?: string | null
+  /** The shared Docsmith collaborator cursor, owned by the document viewer.
+   *  Typed chat points it at the passage it is discussing or editing; voice
+   *  mode drives the same cursor and outranks chat while it is working. */
+  cursor: DocsmithCursorController
   /** Opens Docsmith's Realtime voice mode and begins a voice session. */
   onStartVoice: () => void
   voiceOpen?: boolean
@@ -229,6 +245,7 @@ export function ChatPanel({
   workspaceId,
   editorEngine = 'regions',
   currentSelection,
+  cursor,
   onClose,
   onBeforeDocumentMutation,
   onEditApplied,
@@ -454,6 +471,9 @@ export function ChatPanel({
     error,
   } = useChat({ transport })
 
+  /** False until the user sends something, so seeded history never points. */
+  const liveSessionRef = useRef(false)
+
   // Seed history on mount — both the messages and the accept/reject
   // state of any suggested-edit cards. Without seeding the resolutions,
   // an already-applied edit rehydrates as a pending card with
@@ -502,6 +522,10 @@ export function ChatPanel({
     // Snapshot selection at send time so a stray selectionchange
     // between here and the network call doesn't drop it.
     const selectionForSend = activeSelection
+    // A new question retires the previous answer's cursor, and marks this as a
+    // live session so replies may point at the document.
+    liveSessionRef.current = true
+    cursor.clear('chat')
     // Snapshot and clear sources at send time
     const sourcesForSend = attachedSources.length > 0 ? [...attachedSources] : undefined
     if (sourcesForSend) onContextSourcesChange?.(sourcesForSend)
@@ -567,6 +591,7 @@ export function ChatPanel({
     activeRegionKey,
     activeSelection,
     attachedSources,
+    cursor,
     documentId,
     editorEngine,
     getContext,
@@ -592,20 +617,95 @@ export function ChatPanel({
     setRejectedToolIds(new Set())
   }, [documentId, setMessages])
 
+  // ── Shared Docsmith collaborator cursor ───────────────────────────────
+  // Typed chat points the cursor at whatever it is discussing or about to
+  // change. Voice mode drives the same cursor and outranks chat while a voice
+  // tool is in flight, so every call here can legitimately be refused — treat
+  // the return value as advisory and never block an edit on it.
+  const pointCursor = useCallback(
+    (
+      targetKey: string | null,
+      activity: string,
+      phase: DocsmithCursorPhase = 'navigating',
+      range?: { from?: number | null; to?: number | null } | null,
+    ) => cursor.point('chat', { targetKey, activity, phase, range }),
+    [cursor],
+  )
+
+  const updateCursor = useCallback(
+    (activity: string, phase: DocsmithCursorPhase) => {
+      cursor.update('chat', activity, phase)
+    },
+    [cursor],
+  )
+
+  /** Hovering or focusing a proposal row shows what that row would change. */
+  const handlePreviewTarget = useCallback(
+    (focus: CursorPreview) => {
+      void pointCursor(focus.targetKey, focus.activity, 'reading', focus.range)
+    },
+    [pointCursor],
+  )
+
+  const handlePointBeforeComment = useCallback(
+    (focus: CursorPreview) =>
+      pointCursor(focus.targetKey, focus.activity, 'editing', focus.range),
+    [pointCursor],
+  )
+
+  // Docsmith points at the subject of each new tool call as it arrives, so the
+  // human sees the block while they read the message about it. Only for calls
+  // produced in this session — replaying seeded history would scroll the
+  // document on every page load.
+  const pointedToolIdsRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!liveSessionRef.current) return
+    const last = messages[messages.length - 1] as AnyMessage | undefined
+    if (!last || last.role !== 'assistant') return
+    const parts = last.parts || []
+    for (let i = parts.length - 1; i >= 0; i -= 1) {
+      const part = parts[i] as ToolPart
+      if (!part?.type?.startsWith('tool-')) continue
+      // Arguments stream in token by token; acting early would point at a
+      // half-written region key.
+      if (part.state === 'input-streaming') return
+      const toolCallId = part.toolCallId ?? `${last.id}-${i}`
+      if (pointedToolIdsRef.current.has(toolCallId)) return
+      const focus = cursorFocusForToolPart(part)
+      if (!focus) return
+      pointedToolIdsRef.current.add(toolCallId)
+      void pointCursor(
+        focus.targetKey,
+        focus.activity,
+        'navigating',
+        focus.range,
+      )
+      return
+    }
+  }, [messages, pointCursor])
+
   const handleAccept = useCallback(
     async (toolCallId: string, edits: ProposeEditsInput['edits']) => {
       await onBeforeDocumentMutation?.()
       let appliedAny = false
+      let failed = false
       for (const edit of edits) {
+        // Sequential whole-region edits: move to each block before writing it
+        // so the human can follow which block is changing.
+        await pointCursor(edit.regionKey, 'Applying the edit')
+        updateCursor('Reading the current text', 'reading')
         const result = await applyChatEdit(
           documentId,
           edit.regionKey,
           edit.newHtml,
         )
         if (!result.ok) {
+          failed = true
+          updateCursor('That block changed first', 'error')
           toast.error(`Couldn't apply edit: ${result.error}`)
           continue
         }
+        updateCursor('Applying the edit', 'editing')
         appliedAny = true
         onEditApplied?.(
           edit.regionKey,
@@ -614,6 +714,7 @@ export function ChatPanel({
         )
       }
       if (appliedAny) {
+        updateCursor('Syncing the document', 'syncing')
         setAcceptedToolIds((prev) => {
           const next = new Set(prev)
           next.add(toolCallId)
@@ -621,10 +722,17 @@ export function ChatPanel({
         })
         // Persist so the card stays "Applied" after a page reload.
         void recordEditResolution(documentId, toolCallId, 'accepted')
+        if (!failed) updateCursor('Edit is live', 'complete')
         toast.success('Edit applied.')
       }
     },
-    [documentId, onBeforeDocumentMutation, onEditApplied],
+    [
+      documentId,
+      onBeforeDocumentMutation,
+      onEditApplied,
+      pointCursor,
+      updateCursor,
+    ],
   )
 
   const handleAcceptInsert = useCallback(
@@ -634,15 +742,19 @@ export function ChatPanel({
       // AI's original anchor (at message-send time). Falls back to the
       // AI's anchor if no cursor is active.
       const anchorKey = activeRegionKey || input.afterRegionKey
+      await pointCursor(anchorKey, 'Adding blocks here')
+      updateCursor('Writing new blocks', 'editing')
       const result = await insertChatBlocks(
         documentId,
         anchorKey,
         input.blocks,
       )
       if (!result.ok) {
+        updateCursor('The blocks could not be added', 'error')
         toast.error(`Couldn't insert: ${result.error}`)
         return
       }
+      updateCursor('Syncing the document', 'syncing')
       setAcceptedToolIds((prev) => {
         const next = new Set(prev)
         next.add(toolCallId)
@@ -662,29 +774,46 @@ export function ChatPanel({
         newHtml: result.newHtml,
         newRegions: result.newRegions,
       })
+      updateCursor('New content is live', 'complete')
     },
     [
       documentId,
       onBeforeDocumentMutation,
       onBlocksInserted,
       activeRegionKey,
+      pointCursor,
+      updateCursor,
     ],
   )
 
   const handleAcceptRegionCommands = useCallback(
     async (toolCallId: string, input: RegionProposalInput) => {
       await onBeforeDocumentMutation?.()
+      // An atomic batch: highlight the first affected range, then apply the
+      // whole set in one call rather than stepping the cursor per command.
+      const focus = firstRegionCommandFocus(input.commands)
+      if (focus) {
+        await pointCursor(
+          focus.regionKey,
+          'Applying precise formatting',
+          'navigating',
+          focus.range,
+        )
+      }
+      updateCursor('Applying precise formatting', 'editing')
       const result = await applyDocsmithRegionCommands(
         documentId,
         input.commands,
       )
       if (!result.ok) {
+        updateCursor('The document changed first', 'error')
         toast.error(
           result.conflicts[0]?.message ||
             'The document changed, so the formatting was not applied.',
         )
         return
       }
+      updateCursor('Syncing the document', 'syncing')
       for (const changed of result.changedRegions) {
         onEditApplied?.(changed.regionKey, changed.content)
       }
@@ -699,6 +828,7 @@ export function ChatPanel({
       }
       setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
       void recordEditResolution(documentId, toolCallId, 'accepted')
+      updateCursor('Formatting is live', 'complete')
       toast.success(
         input.commands.length === 1
           ? 'Formatting applied.'
@@ -710,6 +840,8 @@ export function ChatPanel({
       onBeforeDocumentMutation,
       onDocumentRefresh,
       onEditApplied,
+      pointCursor,
+      updateCursor,
     ],
   )
 
@@ -720,6 +852,8 @@ export function ChatPanel({
         next.add(toolCallId)
         return next
       })
+      // Nothing is going to happen in the document, so stop pointing at it.
+      cursor.clear('chat')
       // Persist so the card stays "Dismissed" after a page reload.
       if (editorEngine === 'structured') {
         void rejectStructuredProposal(documentId, toolCallId, structuredInput)
@@ -727,7 +861,7 @@ export function ChatPanel({
         void recordEditResolution(documentId, toolCallId, 'rejected')
       }
     },
-    [documentId, editorEngine],
+    [cursor, documentId, editorEngine],
   )
 
   const handleAcceptStructured = useCallback(
@@ -750,11 +884,24 @@ export function ChatPanel({
         return
       }
 
+      // Structured commands apply as one transaction, so point at the first
+      // affected range and hold there for the whole batch.
+      const focus = firstStructuredCursorFocus(prepared.proposal.commands)
+      if (focus) {
+        await pointCursor(
+          focus.nodeId,
+          'Applying structured changes',
+          'navigating',
+          focus.range,
+        )
+      }
+      updateCursor('Applying structured changes', 'editing')
       const result = await onStructuredProposalAccept({
         commands: prepared.proposal.commands,
         targetChecks: prepared.proposal.targetChecks,
         acceptedCommandIndexes,
       })
+      updateCursor('Syncing the document', 'syncing')
       const intendedCount =
         acceptedCommandIndexes?.length ?? prepared.proposal.commands.length
       const allApplied =
@@ -774,16 +921,21 @@ export function ChatPanel({
 
       if (result.applied) {
         setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
+        updateCursor(
+          allApplied ? 'Structured edit is live' : 'Applied the safe subset',
+          'complete',
+        )
         toast.success(
           allApplied
             ? 'AI proposal applied as one undoable change.'
             : 'Applied the safe subset; conflicting commands were skipped.',
         )
       } else {
+        updateCursor('The document changed first', 'error')
         toast.error('The document changed, so this proposal was not applied.')
       }
     },
-    [documentId, onStructuredProposalAccept],
+    [documentId, onStructuredProposalAccept, pointCursor, updateCursor],
   )
 
   const handleAcceptVisual = useCallback(
@@ -825,13 +977,17 @@ export function ChatPanel({
 
       const anchor = activeRegionKey || input.anchorId
       await onBeforeDocumentMutation?.()
+      await pointCursor(anchor, 'Placing the visual')
+      updateCursor('Composing the visual', 'editing')
       const result = await insertChatBlocks(documentId, anchor, [
         { tag: 'div', html: source },
       ])
       if (!result.ok) {
+        updateCursor('The visual could not be inserted', 'error')
         toast.error(`Couldn't insert visual: ${result.error}`)
         return
       }
+      updateCursor('Syncing the document', 'syncing')
       setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
       void recordEditResolution(documentId, toolCallId, 'accepted')
       onBlocksInserted?.({
@@ -839,6 +995,7 @@ export function ChatPanel({
         newHtml: result.newHtml,
         newRegions: result.newRegions,
       })
+      updateCursor('The visual is live', 'complete')
       toast.success('Polished visual added to the document.')
     },
     [
@@ -848,30 +1005,46 @@ export function ChatPanel({
       handleAcceptStructured,
       onBeforeDocumentMutation,
       onBlocksInserted,
+      pointCursor,
+      updateCursor,
     ],
   )
 
   const handleAcceptDocumentReplacement = useCallback(
     async (toolCallId: string, input: DocumentReplacementInput) => {
       await onBeforeDocumentMutation?.()
+      // Whole-document rebuild: there is no single target, so anchor at the
+      // top of the document and narrate from there.
+      await pointCursor(null, 'Reading every block', 'reading')
+      updateCursor('Rebuilding the document', 'editing')
       const result = await replaceChatDocumentWithBlocks(
         documentId,
         input.blocks,
         input.title,
       )
       if (!result.ok) {
+        updateCursor('The rebuild was stopped', 'error')
         toast.error(`Couldn't replace document: ${result.error}`)
         return
       }
+      updateCursor('Loading the rebuilt document', 'syncing')
       setAcceptedToolIds((previous) => new Set(previous).add(toolCallId))
       void recordEditResolution(documentId, toolCallId, 'accepted')
       await onDocumentReplaced?.({
         newHtml: result.newHtml,
         newRegions: result.newRegions,
       })
+      // The old DOM is gone, so re-resolve rather than reusing stale geometry.
+      await pointCursor(null, 'Rebuilt document is live', 'complete')
       toast.success('Document rebuilt. The previous version is recoverable.')
     },
-    [documentId, onBeforeDocumentMutation, onDocumentReplaced],
+    [
+      documentId,
+      onBeforeDocumentMutation,
+      onDocumentReplaced,
+      pointCursor,
+      updateCursor,
+    ],
   )
 
   return (
@@ -922,6 +1095,12 @@ export function ChatPanel({
                 <BookOpen className="size-4" />
                 Knowledge &amp; instructions
               </DropdownMenuItem>
+              <DropdownMenuCheckboxItem
+                checked={cursor.followEnabled}
+                onCheckedChange={cursor.setFollowEnabled}
+              >
+                Follow Docsmith
+              </DropdownMenuCheckboxItem>
               {messages.length > 0 && (
                 <>
                   <DropdownMenuSeparator />
@@ -1012,6 +1191,8 @@ export function ChatPanel({
                     setAcceptedToolIds((s) => new Set(s).add(toolCallId))
                     onCommentsAdded?.()
                   }}
+                  onPreview={handlePreviewTarget}
+                  onPointBeforeComment={handlePointBeforeComment}
                 />
               )
             })
@@ -1351,6 +1532,8 @@ function MessageView({
   sourcesUsed,
   documentId,
   onApplyComments,
+  onPreview,
+  onPointBeforeComment,
 }: {
   message: AnyMessage
   acceptedToolIds: Set<string>
@@ -1378,6 +1561,9 @@ function MessageView({
   sourcesUsed?: AttachedSource[]
   documentId: string
   onApplyComments?: (toolCallId: string) => void
+  /** Previews a proposal row's target with the collaborator cursor. */
+  onPreview?: (focus: CursorPreview) => void
+  onPointBeforeComment?: (focus: CursorPreview) => Promise<unknown>
 }) {
   const isUser = message.role === 'user'
   const parts = message.parts ?? []
@@ -1463,6 +1649,7 @@ function MessageView({
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAccept(toolCallId, input.edits)}
                 onReject={() => onReject(toolCallId)}
+                onPreview={onPreview}
               />
             )
           }
@@ -1495,6 +1682,7 @@ function MessageView({
                 rejected={rejectedToolIds.has(toolCallId)}
                 onAccept={() => onAcceptRegionCommands(toolCallId, input)}
                 onReject={() => onReject(toolCallId)}
+                onPreview={onPreview}
               />
             )
           }
@@ -1513,7 +1701,25 @@ function MessageView({
                   onAcceptStructured(toolCallId, input, indexes)
                 }
                 onReject={() => onReject(toolCallId, input)}
+                onPreview={onPreview}
               />
+            )
+          }
+          if (part.type === 'tool-pointToRegion') {
+            // Docsmith moving its own cursor is not a proposal — nothing is
+            // applied and there is nothing to accept. The narration reads as
+            // ordinary prose; the cursor move itself happens in ChatPanel.
+            const input = (part as ToolPart).input as
+              | PointToRegionInput
+              | undefined
+            if (!input?.narration) return null
+            return (
+              <p
+                key={i}
+                className="text-sm leading-relaxed whitespace-pre-wrap break-words"
+              >
+                {input.narration}
+              </p>
             )
           }
           if (part.type === 'tool-showVisual') {
@@ -1568,6 +1774,8 @@ function MessageView({
                 documentId={documentId}
                 applied={acceptedToolIds.has(toolCallId)}
                 onApplied={() => onApplyComments?.(toolCallId)}
+                onPreview={onPreview}
+                onPointBeforeComment={onPointBeforeComment}
               />
             )
           }
@@ -1701,12 +1909,46 @@ function KnowledgeSearchCard({
   )
 }
 
+/** What a hovered/focused proposal row asks the cursor to show. */
+type CursorPreview = {
+  targetKey: string
+  activity: string
+  range: { from: number; to: number } | null
+}
+
+/**
+ * Hover and keyboard-focus handlers that preview a proposal row's target with
+ * the collaborator cursor.
+ *
+ * Rows are made focusable so keyboard users get the same affordance as pointer
+ * users. Previewing activates nothing, so the row carries a description rather
+ * than a button role.
+ */
+function previewRowProps(
+  onPreview: ((focus: CursorPreview) => void) | undefined,
+  focus: CursorPreview | null,
+  label: string,
+) {
+  if (!onPreview || !focus) return {}
+  const show = () => onPreview(focus)
+  return {
+    onMouseEnter: show,
+    onFocus: show,
+    tabIndex: 0,
+    'aria-label': label,
+  }
+}
+
+const PREVIEW_ROW_CLASS =
+  'rounded outline-none focus-visible:ring-2 focus-visible:ring-accent/50'
+
 function ProposeEditsCard({
   edits,
   accepted,
   rejected,
   onAccept,
   onReject,
+  onPreview,
 }: {
   toolCallId: string
   edits: ProposeEditsInput['edits']
@@ -1714,6 +1956,7 @@ function ProposeEditsCard({
   rejected: boolean
   onAccept: () => void
   onReject: () => void
+  onPreview?: (focus: CursorPreview) => void
 }) {
   const settled = accepted || rejected
   return (
@@ -1733,7 +1976,19 @@ function ProposeEditsCard({
       </div>
       <div className="space-y-2">
         {edits.map((edit, i) => (
-          <div key={i} className="space-y-1">
+          <div
+            key={i}
+            className={cn('space-y-1', PREVIEW_ROW_CLASS)}
+            {...previewRowProps(
+              onPreview,
+              {
+                targetKey: edit.regionKey,
+                activity: 'Reviewing this edit',
+                range: null,
+              },
+              `Show the block this edit targets in the document`,
+            )}
+          >
             {edit.rationale && (
               <p className="text-xs text-muted-foreground italic">
                 {edit.rationale}
@@ -1998,12 +2253,14 @@ function StructuredProposalCard({
   rejected,
   onAccept,
   onReject,
+  onPreview,
 }: {
   input: StructuredProposalInput
   accepted: boolean
   rejected: boolean
   onAccept: (acceptedCommandIndexes: number[]) => void
   onReject: () => void
+  onPreview?: (focus: CursorPreview) => void
 }) {
   const settled = accepted || rejected
   const [selectedIndexes, setSelectedIndexes] = useState<Set<number>>(
@@ -2031,7 +2288,27 @@ function StructuredProposalCard({
         {input.commands.map((command, index) => (
           <label
             key={index}
-            className="flex cursor-pointer items-start gap-2 rounded border border-border bg-background/70 px-2 py-1.5"
+            className="flex cursor-pointer items-start gap-2 rounded border border-border bg-background/70 px-2 py-1.5 focus-within:ring-2 focus-within:ring-accent/50"
+            onMouseEnter={() => {
+              const focus = firstStructuredCursorFocus([command])
+              if (focus) {
+                onPreview?.({
+                  targetKey: focus.nodeId,
+                  activity: 'Reviewing this change',
+                  range: focus.range,
+                })
+              }
+            }}
+            onFocus={() => {
+              const focus = firstStructuredCursorFocus([command])
+              if (focus) {
+                onPreview?.({
+                  targetKey: focus.nodeId,
+                  activity: 'Reviewing this change',
+                  range: focus.range,
+                })
+              }
+            }}
           >
             {!settled && (
               <input
@@ -2107,12 +2384,14 @@ function RegionProposalCard({
   rejected,
   onAccept,
   onReject,
+  onPreview,
 }: {
   input: RegionProposalInput
   accepted: boolean
   rejected: boolean
   onAccept: () => void
   onReject: () => void
+  onPreview?: (focus: CursorPreview) => void
 }) {
   const settled = accepted || rejected
   return (
@@ -2137,7 +2416,21 @@ function RegionProposalCard({
         {input.commands.map((command, index) => (
           <div
             key={index}
-            className="rounded border border-border bg-background/70 px-2 py-1.5"
+            className={cn(
+              'border border-border bg-background/70 px-2 py-1.5',
+              PREVIEW_ROW_CLASS,
+            )}
+            {...previewRowProps(
+              onPreview,
+              firstRegionCommandFocus([command])
+                ? {
+                    targetKey: command.regionKey,
+                    activity: 'Reviewing this change',
+                    range: firstRegionCommandFocus([command])!.range,
+                  }
+                : null,
+              `Show the passage this ${command.type} change targets`,
+            )}
           >
             <div className="font-mono text-[10px] font-medium">
               {command.type}
@@ -2191,12 +2484,16 @@ function AddCommentsCard({
   documentId,
   applied,
   onApplied,
+  onPreview,
+  onPointBeforeComment,
 }: {
   toolCallId: string
   input: AddCommentsInput
   documentId: string
   applied: boolean
   onApplied: () => void
+  onPreview?: (focus: CursorPreview) => void
+  onPointBeforeComment?: (focus: CursorPreview) => Promise<unknown>
 }) {
   const [applying, setApplying] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -2208,6 +2505,16 @@ function AddCommentsCard({
     let successCount = 0
     for (const c of input.comments) {
       try {
+        // Comments are written one at a time, so walk the cursor to each
+        // passage before its comment lands.
+        await onPointBeforeComment?.({
+          targetKey: c.regionKey,
+          activity: 'Leaving a comment',
+          range:
+            typeof c.from === 'number' && typeof c.to === 'number'
+              ? { from: c.from, to: c.to }
+              : null,
+        })
         const result = await createComment(
           documentId,
           c.regionKey,
@@ -2236,7 +2543,7 @@ function AddCommentsCard({
     }
     setApplying(false)
     onApplied()
-  }, [input, documentId, onApplied])
+  }, [input, documentId, onApplied, onPointBeforeComment])
 
   return (
     <div className="rounded-lg border border-border bg-card p-3 space-y-2">
@@ -2252,7 +2559,25 @@ function AddCommentsCard({
       {/* Preview of comments */}
       <div className="space-y-1.5 max-h-40 overflow-y-auto">
         {input.comments.map((c, i) => (
-          <div key={i} className="text-[11px] rounded bg-muted/50 px-2 py-1.5 space-y-0.5">
+          <div
+            key={i}
+            className={cn(
+              'text-[11px] bg-muted/50 px-2 py-1.5 space-y-0.5',
+              PREVIEW_ROW_CLASS,
+            )}
+            {...previewRowProps(
+              onPreview,
+              {
+                targetKey: c.regionKey,
+                activity: 'Reviewing this passage',
+                range:
+                  typeof c.from === 'number' && typeof c.to === 'number'
+                    ? { from: c.from, to: c.to }
+                    : null,
+              },
+              'Show the passage this comment refers to',
+            )}
+          >
             {c.selectedText && (
               <p className="text-muted-foreground italic truncate">
                 &ldquo;{c.selectedText.length > 60 ? c.selectedText.slice(0, 57) + '…' : c.selectedText}&rdquo;
@@ -2324,4 +2649,163 @@ function rowsToMessages(rows: ChatMessageRow[]): AnyMessage[] {
       parts,
     }
   })
+}
+
+/**
+ * The range a region-command batch is centred on, so the cursor can highlight
+ * the exact characters about to change rather than the whole block.
+ */
+function firstRegionCommandFocus(commands: RegionCommand[]): {
+  regionKey: string
+  range: { from: number; to: number } | null
+} | null {
+  for (const command of commands) {
+    if (
+      'from' in command &&
+      'to' in command &&
+      typeof command.from === 'number' &&
+      typeof command.to === 'number'
+    ) {
+      return {
+        regionKey: command.regionKey,
+        range: { from: command.from, to: command.to },
+      }
+    }
+  }
+  const first = commands[0]
+  return first ? { regionKey: first.regionKey, range: null } : null
+}
+
+/** Structured equivalent of {@link firstRegionCommandFocus}. */
+function firstStructuredCursorFocus(commands: StructuredCommand[]): {
+  nodeId: string
+  range: { from: number; to: number } | null
+} | null {
+  for (const command of commands) {
+    if (
+      (command.type === 'set_marks' || command.type === 'replace_text') &&
+      typeof command.from === 'number' &&
+      typeof command.to === 'number'
+    ) {
+      return {
+        nodeId: command.nodeId,
+        range: { from: command.from, to: command.to },
+      }
+    }
+  }
+  for (const command of commands) {
+    const nodeId = firstStructuredTarget(command)
+    if (nodeId) return { nodeId, range: null }
+  }
+  return null
+}
+
+function firstStructuredTarget(command: StructuredCommand): string | null {
+  switch (command.type) {
+    case 'replace_text':
+    case 'set_node_type':
+    case 'set_marks':
+    case 'set_node_attributes':
+      return command.nodeId
+    case 'insert_nodes':
+      return command.anchorNodeId
+    case 'delete_nodes':
+      return command.nodeIds[0] || null
+    case 'move_node':
+      return command.nodeId
+    default:
+      return null
+  }
+}
+
+/**
+ * What the cursor should point at when a tool call first streams in, so the
+ * human sees the subject of the message while they read it.
+ *
+ * Returns null for tools with no single target (whole-document rebuilds,
+ * chat-only visuals, retrieval), which are left to the accept handlers.
+ */
+function cursorFocusForToolPart(part: ToolPart): {
+  targetKey: string
+  activity: string
+  range: { from: number; to: number } | null
+} | null {
+  const input = part.input as Record<string, unknown> | undefined
+  if (!input) return null
+
+  switch (part.type) {
+    case 'tool-pointToRegion': {
+      const pointer = input as PointToRegionInput
+      if (typeof pointer.regionKey !== 'string') return null
+      const range =
+        typeof pointer.from === 'number' && typeof pointer.to === 'number'
+          ? { from: pointer.from, to: pointer.to }
+          : null
+      return {
+        targetKey: pointer.regionKey,
+        activity: pointer.activity || 'Looking at this block',
+        range,
+      }
+    }
+    case 'tool-proposeEdits': {
+      const first = (input as ProposeEditsInput).edits?.[0]
+      return first?.regionKey
+        ? {
+            targetKey: first.regionKey,
+            activity: 'Suggesting an edit',
+            range: null,
+          }
+        : null
+    }
+    case 'tool-insertBlocks': {
+      const anchor = (input as InsertBlocksInput).afterRegionKey
+      return typeof anchor === 'string'
+        ? { targetKey: anchor, activity: 'Suggesting new blocks', range: null }
+        : null
+    }
+    case 'tool-proposeVisual': {
+      const anchor = (input as VisualProposalInput).anchorId
+      return typeof anchor === 'string'
+        ? { targetKey: anchor, activity: 'Suggesting a visual', range: null }
+        : null
+    }
+    case 'tool-addComments': {
+      const first = (input as AddCommentsInput).comments?.[0]
+      if (!first?.regionKey) return null
+      return {
+        targetKey: first.regionKey,
+        activity: 'Reviewing this passage',
+        range:
+          typeof first.from === 'number' && typeof first.to === 'number'
+            ? { from: first.from, to: first.to }
+            : null,
+      }
+    }
+    case 'tool-proposeRegionCommands': {
+      const focus = firstRegionCommandFocus(
+        (input as RegionProposalInput).commands || [],
+      )
+      return focus
+        ? {
+            targetKey: focus.regionKey,
+            activity: 'Suggesting precise formatting',
+            range: focus.range,
+          }
+        : null
+    }
+    case 'tool-proposeStructuredCommands': {
+      const focus = firstStructuredCursorFocus(
+        (input as StructuredProposalInput).commands || [],
+      )
+      return focus
+        ? {
+            targetKey: focus.nodeId,
+            activity: 'Suggesting a change',
+            range: focus.range,
+          }
+        : null
+    }
+    default:
+      return null
+  }
 }

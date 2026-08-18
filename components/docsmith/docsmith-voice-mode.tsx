@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ChevronDown,
   CircleStop,
@@ -51,6 +43,8 @@ import {
   renderDocsmithVisual,
   type DocsmithVisualSpec,
 } from '@/lib/docsmith-visuals'
+import type { DocsmithCursorPhase } from '@/lib/docsmith-cursor'
+import type { DocsmithCursorController } from '@/hooks/use-docsmith-cursor'
 import {
   DocsmithCharacter,
   DocsmithPaperclipMark,
@@ -58,50 +52,7 @@ import {
 } from './docsmith-character'
 import type { AttachedSource } from '@/components/chat/source-picker'
 
-type CursorPosition = {
-  x: number
-  y: number
-  broadcastX: number
-  broadcastY: number
-  activity: string
-  pulse: number
-  phase: CursorPhase
-  target: {
-    x: number
-    y: number
-    width: number
-    height: number
-  }
-  broadcastTarget: {
-    x: number
-    y: number
-    width: number
-    height: number
-  }
-  selectionRects: CursorBox[]
-  broadcastSelectionRects: CursorBox[]
-}
-
-type CursorBox = {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-type CursorPhase =
-  | 'navigating'
-  | 'reading'
-  | 'editing'
-  | 'syncing'
-  | 'complete'
-  | 'error'
-
-type CursorTarget = {
-  element: HTMLElement
-  container: HTMLElement
-  rects?: DOMRect[]
-}
+type CursorPhase = DocsmithCursorPhase
 
 type VoiceModeProps = {
   open: boolean
@@ -120,8 +71,11 @@ type VoiceModeProps = {
     to?: number
   } | null
   activeRegionKey?: string | null
-  shadowRoot: ShadowRoot | null
-  scrollRef: RefObject<HTMLDivElement | null>
+  /**
+   * The shared Docsmith collaborator cursor. Owned by the document viewer so
+   * voice mode and typed chat drive one cursor instead of two.
+   */
+  cursor: DocsmithCursorController
   getRegionContent?: (regionKey: string) => string | undefined
   onBeforeDocumentMutation?: () => Promise<void>
   onRegionPatched?: (
@@ -151,22 +105,6 @@ type VoiceModeProps = {
     conflicts: unknown[]
     theme: StructuredDocumentTheme
   }>
-  resolveStructuredCursorTarget?: (
-    nodeId: string | null,
-    range?: { from: number; to: number },
-  ) => CursorTarget | null
-  presenceEnabled: boolean
-  presenceSelfId: string
-  broadcastAgentCursor?: (
-    agentId: string,
-    cursor: {
-      x: number
-      y: number
-      activity: string
-      phase: CursorPhase
-      selectionRects?: CursorBox[]
-    } | null,
-  ) => void
 }
 
 const INSERT_TAGS = new Set([
@@ -210,8 +148,7 @@ export function DocsmithVoiceMode({
   contextSources = [],
   currentSelection,
   activeRegionKey,
-  shadowRoot,
-  scrollRef,
+  cursor,
   getRegionContent,
   onBeforeDocumentMutation,
   onRegionPatched,
@@ -220,10 +157,6 @@ export function DocsmithVoiceMode({
   onDocumentRefresh,
   onCommentsAdded,
   onStructuredProposalAccept,
-  resolveStructuredCursorTarget,
-  presenceEnabled,
-  presenceSelfId,
-  broadcastAgentCursor,
 }: VoiceModeProps) {
   const [status, setStatus] = useState<DocsmithVoiceStatus>('idle')
   const [running, setRunning] = useState(false)
@@ -234,38 +167,19 @@ export function DocsmithVoiceMode({
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [showTranscript, setShowTranscript] = useState(false)
-  const [agentCursor, setAgentCursor] = useState<CursorPosition | null>(null)
-  const [cursorPortalTarget, setCursorPortalTarget] =
-    useState<HTMLElement | null>(null)
   const sessionRef = useRef<DocsmithRealtimeSession | null>(null)
   const handledStartRequestRef = useRef(startRequest)
   const transcriptEndRef = useRef<HTMLDivElement | null>(null)
   const currentSelectionRef = useRef(currentSelection)
   const activeRegionRef = useRef(activeRegionKey)
-  const shadowRootRef = useRef(shadowRoot)
   const getRegionContentRef = useRef(getRegionContent)
   const voiceReadContextRef = useRef<string | null>(null)
 
   useEffect(() => {
     currentSelectionRef.current = currentSelection
     activeRegionRef.current = activeRegionKey
-    shadowRootRef.current = shadowRoot
     getRegionContentRef.current = getRegionContent
-  }, [activeRegionKey, currentSelection, getRegionContent, shadowRoot])
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      if (editorEngine === 'regions') {
-        setCursorPortalTarget(scrollRef.current)
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [editorEngine, running, scrollRef])
-
-  const agentId = useMemo(
-    () => `docsmith:${presenceSelfId}`,
-    [presenceSelfId],
-  )
+  }, [activeRegionKey, currentSelection, getRegionContent])
 
   // Voice transcripts are useful working memory even when the dock is
   // collapsed. Keep a bounded device-local copy; raw audio is never stored.
@@ -300,34 +214,6 @@ export function DocsmithVoiceMode({
       transcriptEndRef.current?.scrollIntoView({ block: 'nearest' })
     }
   }, [assistantCaption, showTranscript, transcript])
-
-  useEffect(() => {
-    if (!presenceEnabled || !broadcastAgentCursor) return
-    broadcastAgentCursor(
-      agentId,
-      agentCursor
-        ? {
-            x: agentCursor.broadcastX,
-            y: agentCursor.broadcastY,
-            activity: agentCursor.activity,
-            phase: agentCursor.phase,
-            selectionRects: agentCursor.broadcastSelectionRects,
-          }
-        : null,
-    )
-  }, [
-    agentCursor,
-    agentId,
-    broadcastAgentCursor,
-    presenceEnabled,
-  ])
-
-  useEffect(
-    () => () => {
-      broadcastAgentCursor?.(agentId, null)
-    },
-    [agentId, broadcastAgentCursor],
-  )
 
   useEffect(
     () => () => {
@@ -374,158 +260,32 @@ export function DocsmithVoiceMode({
     editorEngine,
   ])
 
-  const resolveCursorTarget = useCallback(
-    (
-      regionKey: string | null,
-      range?: { from: number; to: number },
-    ): CursorTarget | null => {
-      if (editorEngine === 'structured') {
-        const resolved = resolveStructuredCursorTarget?.(regionKey, range)
-        if (resolved) return resolved
-      }
-
-      const container = scrollRef.current
-      if (!container) return null
-      const escaped = regionKey ? CSS.escape(regionKey) : null
-      if (editorEngine === 'regions') {
-        const element = escaped
-          ? shadowRootRef.current?.querySelector<HTMLElement>(
-              `[data-editable-region="${escaped}"]`,
-            )
-          : shadowRootRef.current?.querySelector<HTMLElement>(
-              '[data-editable-region]',
-            )
-        return element
-          ? {
-              element,
-              container,
-              rects: range
-                ? visibleRangeRects(element, range.from, range.to)
-                : undefined,
-            }
-          : null
-      }
-      const element = escaped
-        ? container.querySelector<HTMLElement>(
-            `[data-id="${escaped}"], [data-node-id="${escaped}"], [data-structured-node-id="${escaped}"]`,
-          )
-        : container.querySelector<HTMLElement>(
-            '[data-id], [data-node-id], [data-structured-node-id]',
-          )
-      return element ? { element, container } : null
-    },
-    [
-      editorEngine,
-      resolveStructuredCursorTarget,
-      scrollRef,
-    ],
-  )
-
+  // Voice drives the shared collaborator cursor. It outranks typed chat while
+  // a tool is mid-flight, so an in-flight chat request cannot yank the cursor
+  // away from the block Docsmith is talking about.
   const moveAgentCursor = useCallback(
-    async (
+    (
       regionKey: string | null,
       activity: string,
       scrollIntoView = true,
       phase: CursorPhase = 'navigating',
       range?: { from: number; to: number },
-    ): Promise<boolean> => {
-      let resolved = resolveCursorTarget(regionKey, range)
-      if (!resolved) return false
-      if (scrollIntoView) {
-        resolved.element.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-          inline: 'nearest',
-        })
-        await new Promise((resolve) => window.setTimeout(resolve, 180))
-        resolved = resolveCursorTarget(regionKey, range)
-        if (!resolved) return false
-      }
-      const { element, container } = resolved
-      const selectionClientRects = (resolved.rects || []).filter(
-        (rect) => rect.width > 0 && rect.height > 0,
-      )
-      const target =
-        unionClientRects(selectionClientRects) || element.getBoundingClientRect()
-      const containerBounds = container.getBoundingClientRect()
-      const targetBox = {
-        x: target.left - containerBounds.left + container.scrollLeft,
-        y: target.top - containerBounds.top + container.scrollTop,
-        width: Math.max(target.width, 1),
-        height: Math.max(target.height, 1),
-      }
-      const broadcastContainer = scrollRef.current || container
-      const broadcastBounds = broadcastContainer.getBoundingClientRect()
-      const broadcastTarget = {
-        x:
-          target.left -
-          broadcastBounds.left +
-          broadcastContainer.scrollLeft,
-        y:
-          target.top -
-          broadcastBounds.top +
-          broadcastContainer.scrollTop,
-        width: Math.max(target.width, 1),
-        height: Math.max(target.height, 1),
-      }
-      const broadcastPoint = cursorPointForPhase(broadcastTarget, phase)
-      const selectionRects = selectionClientRects.map((rect) => ({
-        x: rect.left - containerBounds.left + container.scrollLeft,
-        y: rect.top - containerBounds.top + container.scrollTop,
-        width: rect.width,
-        height: rect.height,
-      }))
-      const broadcastSelectionRects = selectionClientRects.map((rect) => ({
-        x:
-          rect.left -
-          broadcastBounds.left +
-          broadcastContainer.scrollLeft,
-        y:
-          rect.top -
-          broadcastBounds.top +
-          broadcastContainer.scrollTop,
-        width: rect.width,
-        height: rect.height,
-      }))
-      const next = {
-        ...cursorPointForPhase(targetBox, phase),
-        broadcastX: broadcastPoint.x,
-        broadcastY: broadcastPoint.y,
+    ): Promise<boolean> =>
+      cursor.point('voice', {
+        targetKey: regionKey,
         activity,
-        pulse: Date.now(),
         phase,
-        target: targetBox,
-        broadcastTarget,
-        selectionRects,
-        broadcastSelectionRects,
-      }
-      setCursorPortalTarget(container)
-      setAgentCursor(next)
-      return true
-    },
-    [resolveCursorTarget, scrollRef],
+        range,
+        scrollIntoView: scrollIntoView ? undefined : false,
+      }),
+    [cursor],
   )
 
   const updateAgentCursor = useCallback(
     (activity: string, phase: CursorPhase) => {
-      setAgentCursor((current) => {
-        if (!current) return current
-        const broadcastPoint = cursorPointForPhase(
-          current.broadcastTarget,
-          phase,
-        )
-        return {
-          ...current,
-          ...cursorPointForPhase(current.target, phase),
-          broadcastX: broadcastPoint.x,
-          broadcastY: broadcastPoint.y,
-          activity,
-          phase,
-          pulse: Date.now(),
-        }
-      })
+      cursor.update('voice', activity, phase)
     },
-    [],
+    [cursor],
   )
 
   const applyStructuredCommands = useCallback(
@@ -1159,11 +919,11 @@ export function DocsmithVoiceMode({
     if (session) await session.stop()
     setRunning(false)
     setMuted(false)
-    setAgentCursor(null)
+    cursor.clear('voice')
     setAssistantCaption('')
     setAudioLevel(0)
     setStatus('idle')
-  }, [])
+  }, [cursor])
 
   useEffect(() => {
     if (
@@ -1200,20 +960,14 @@ export function DocsmithVoiceMode({
     }
   }, [draft])
 
-  const cursorPortal =
-    running &&
-    agentCursor &&
-    cursorPortalTarget
-      ? createPortal(
-          <AgentCursorOverlay cursor={agentCursor} />,
-          cursorPortalTarget,
-        )
-      : null
+  // The cursor overlay itself is rendered once by the document viewer, which
+  // owns the controller — voice mode only reports what it is doing.
+  const voiceCursor =
+    running && cursor.cursor?.source === 'voice' ? cursor.cursor : null
 
   if (!open) {
     return (
       <>
-        {cursorPortal}
         {running && (
           <button
             type="button"
@@ -1242,7 +996,6 @@ export function DocsmithVoiceMode({
 
   return (
     <>
-      {cursorPortal}
       <section
         className="fixed bottom-4 right-4 z-[70] flex max-h-[calc(100vh-2rem)] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[26px] border border-blue-200/70 bg-white/95 shadow-[0_24px_80px_rgba(24,60,98,0.3)] backdrop-blur-xl dark:border-blue-900/70 dark:bg-slate-950/95"
         aria-label="Docsmith voice mode"
@@ -1306,7 +1059,7 @@ export function DocsmithVoiceMode({
             )}
           </div>
 
-          {running && agentCursor && (
+          {voiceCursor && (
             <div
               className="mt-2 flex items-center gap-2 rounded-xl border border-blue-100 bg-white/80 px-3 py-2 text-[11px] text-slate-700 shadow-sm dark:border-blue-950 dark:bg-slate-900/80 dark:text-slate-200"
               aria-live="polite"
@@ -1314,15 +1067,15 @@ export function DocsmithVoiceMode({
               <span
                 className={cn(
                   'size-2 shrink-0 rounded-full',
-                  agentCursor.phase === 'complete'
+                  voiceCursor.phase === 'complete'
                     ? 'bg-emerald-500'
-                    : agentCursor.phase === 'error'
+                    : voiceCursor.phase === 'error'
                       ? 'bg-red-500'
                       : 'animate-pulse bg-blue-500',
                 )}
               />
               <span className="font-medium">
-                Live in document: {agentCursor.activity}
+                Live in document: {voiceCursor.activity}
               </span>
             </div>
           )}
@@ -1468,240 +1221,10 @@ export function DocsmithVoiceMode({
   )
 }
 
-function AgentCursorOverlay({ cursor }: { cursor: CursorPosition }) {
-  const isBusy = !['complete', 'error'].includes(cursor.phase)
-  return (
-    <>
-      {cursor.selectionRects.map((rect, index) => (
-        <span
-          key={`${cursor.pulse}-${index}`}
-          className="pointer-events-none absolute z-[28] rounded-[3px] bg-blue-400/30 ring-1 ring-blue-500/45 transition-all duration-500"
-          style={{
-            left: rect.x,
-            top: rect.y,
-            width: rect.width,
-            height: rect.height,
-          }}
-          data-docsmith-selection
-          aria-hidden
-        />
-      ))}
-      <div
-        className={cn(
-          'pointer-events-none absolute z-[29] rounded-lg border-2 transition-all duration-500',
-          cursor.phase === 'complete'
-            ? 'border-emerald-400/90 bg-emerald-400/10 shadow-[0_0_0_4px_rgba(52,211,153,0.12)]'
-            : cursor.phase === 'error'
-              ? 'border-red-400/90 bg-red-400/10 shadow-[0_0_0_4px_rgba(248,113,113,0.12)]'
-              : 'border-blue-400/90 bg-blue-400/[0.06] shadow-[0_0_0_4px_rgba(96,165,250,0.12)]',
-        )}
-        style={{
-          left: cursor.target.x - 5,
-          top: cursor.target.y - 5,
-          width: cursor.target.width + 10,
-          height: cursor.target.height + 10,
-        }}
-        aria-hidden
-      >
-        {isBusy && (
-          <span className="absolute inset-0 animate-pulse rounded-[inherit] bg-blue-400/[0.08]" />
-        )}
-      </div>
-      <div
-        className="pointer-events-none absolute left-0 top-0 z-30 will-change-transform"
-        style={{
-          transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
-          transition: 'transform 520ms cubic-bezier(.22,1,.36,1)',
-        }}
-        data-docsmith-cursor
-        data-phase={cursor.phase}
-        aria-hidden
-      >
-        <span
-          key={cursor.pulse}
-          className={cn(
-            'absolute -left-3 -top-3 size-9 rounded-full border-2',
-            cursor.phase === 'complete'
-              ? 'animate-ping border-emerald-500/60'
-              : cursor.phase === 'error'
-                ? 'border-red-500/60'
-                : 'animate-ping border-blue-500/50',
-          )}
-        />
-        <svg
-          className={cn(
-            isBusy &&
-              'motion-safe:animate-[pulse_1.15s_ease-in-out_infinite]',
-          )}
-          width="34"
-          height="46"
-          viewBox="0 0 27 39"
-          fill="none"
-        >
-          <path
-            d="M2 2v23.8l6.7-6.1 4.7 10.7 5.1-2.4-4.5-10.1h9.2L2 2Z"
-            fill={
-              cursor.phase === 'complete'
-                ? '#059669'
-                : cursor.phase === 'error'
-                  ? '#dc2626'
-                  : '#2876d2'
-            }
-            stroke="white"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <div
-          className={cn(
-            'absolute top-7 flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-[0_8px_24px_rgba(15,23,42,0.28)] ring-2 ring-white/90',
-            cursor.phase === 'syncing' || cursor.phase === 'complete'
-              ? 'right-3'
-              : 'left-7',
-            cursor.phase === 'complete'
-              ? 'bg-emerald-600'
-              : cursor.phase === 'error'
-                ? 'bg-red-600'
-                : 'bg-blue-600',
-          )}
-        >
-          <DocsmithPaperclipMark className="h-5 w-4" />
-          <span>Docsmith · {cursor.activity}</span>
-          {isBusy && (
-            <span className="ml-0.5 inline-flex gap-0.5" aria-hidden>
-              <span className="size-1 animate-bounce rounded-full bg-white [animation-delay:-.2s]" />
-              <span className="size-1 animate-bounce rounded-full bg-white [animation-delay:-.1s]" />
-              <span className="size-1 animate-bounce rounded-full bg-white" />
-            </span>
-          )}
-        </div>
-      </div>
-    </>
-  )
-}
-
-function cursorPointForPhase(
-  target: CursorPosition['target'],
-  phase: CursorPhase,
-) {
-  const progress: Record<CursorPhase, number> = {
-    navigating: 0.12,
-    reading: 0.34,
-    editing: 0.62,
-    syncing: 0.82,
-    complete: 0.92,
-    error: 0.5,
-  }
-  const horizontalPadding = Math.min(24, target.width * 0.12)
-  const usableWidth = Math.max(target.width - horizontalPadding * 2, 1)
-  return {
-    x: target.x + horizontalPadding + usableWidth * progress[phase],
-    y:
-      target.y +
-      Math.max(
-        4,
-        Math.min(Math.max(target.height * 0.4, 18), target.height - 6),
-      ),
-  }
-}
-
 function afterNextPaint() {
   return new Promise<void>((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   })
-}
-
-function visibleRangeRects(
-  element: HTMLElement,
-  from: number,
-  to: number,
-): DOMRect[] {
-  if (to <= from) return []
-  type Boundary = { node: Node; offset: number }
-  type VisibleSegment =
-    | { kind: 'text'; node: Text; start: number; end: number }
-    | {
-        kind: 'break'
-        parent: Node
-        index: number
-        start: number
-        end: number
-      }
-  const walker = document.createTreeWalker(
-    element,
-    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-    {
-      acceptNode(node) {
-        if (
-          node instanceof Element &&
-          node.matches('script, style, template')
-        ) {
-          return NodeFilter.FILTER_REJECT
-        }
-        return node instanceof Text || node instanceof HTMLBRElement
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_SKIP
-      },
-    },
-  )
-  const segments: VisibleSegment[] = []
-  let textLength = 0
-  while (walker.nextNode()) {
-    const node = walker.currentNode
-    if (node instanceof Text) {
-      segments.push({
-        kind: 'text',
-        node,
-        start: textLength,
-        end: textLength + node.data.length,
-      })
-      textLength += node.data.length
-    } else if (node instanceof HTMLBRElement && node.parentNode) {
-      segments.push({
-        kind: 'break',
-        parent: node.parentNode,
-        index: Array.prototype.indexOf.call(node.parentNode.childNodes, node),
-        start: textLength,
-        end: textLength + 1,
-      })
-      textLength += 1
-    }
-  }
-  const start = Math.max(0, Math.min(textLength, from))
-  const end = Math.max(start, Math.min(textLength, to))
-  const boundaryAt = (offset: number): Boundary | null => {
-    for (const segment of segments) {
-      if (offset < segment.start || offset > segment.end) continue
-      if (segment.kind === 'text') {
-        return { node: segment.node, offset: offset - segment.start }
-      }
-      return {
-        node: segment.parent,
-        offset: segment.index + (offset === segment.end ? 1 : 0),
-      }
-    }
-    return offset === 0 ? { node: element, offset: 0 } : null
-  }
-  const startBoundary = boundaryAt(start)
-  const endBoundary = boundaryAt(end)
-  if (!startBoundary || !endBoundary) return []
-  try {
-    const range = document.createRange()
-    range.setStart(startBoundary.node, startBoundary.offset)
-    range.setEnd(endBoundary.node, endBoundary.offset)
-    return Array.from(range.getClientRects())
-  } catch {
-    return []
-  }
-}
-
-function unionClientRects(rects: DOMRect[]): DOMRect | null {
-  if (!rects.length) return null
-  const left = Math.min(...rects.map((rect) => rect.left))
-  const top = Math.min(...rects.map((rect) => rect.top))
-  const right = Math.max(...rects.map((rect) => rect.right))
-  const bottom = Math.max(...rects.map((rect) => rect.bottom))
-  return new DOMRect(left, top, right - left, bottom - top)
 }
 
 function StatusDot({ status }: { status: DocsmithVoiceStatus }) {

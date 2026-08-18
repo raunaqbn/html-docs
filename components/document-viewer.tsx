@@ -33,6 +33,8 @@ import { CommentPanel } from '@/components/comments/comment-panel'
 import { ChatPanel } from '@/components/chat/chat-panel'
 import type { AttachedSource } from '@/components/chat/source-picker'
 import { DocsmithVoiceMode } from '@/components/docsmith/docsmith-voice-mode'
+import { DocsmithCursorLayer } from '@/components/docsmith/agent-cursor-overlay'
+import { useDocsmithCursor } from '@/hooks/use-docsmith-cursor'
 import { DocsmithPaperclipMark } from '@/components/docsmith/docsmith-character'
 import { SidePanelResizer } from '@/components/side-panel-resizer'
 import { LoadingFallback } from '@/components/collaboration/room'
@@ -3979,6 +3981,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     enabled: presenceEnabled,
   })
 
+  // One Docsmith collaborator cursor for the whole document. Voice mode and
+  // typed chat both drive it through this controller, so they contend for a
+  // single pointer instead of drawing one each.
+  const docsmithCursor = useDocsmithCursor({
+    editorEngine: isStructured ? 'structured' : 'regions',
+    shadowRoot,
+    scrollRef: scrollContainerRef,
+    resolveStructuredTarget: isStructured
+      ? resolveStructuredDocsmithCursorTarget
+      : undefined,
+    presenceEnabled,
+    presenceSelfId,
+    broadcastAgentCursor: presenceSendAgentCursor,
+  })
+
   // Whether the currently-surfaced block can move up/down (i.e. has a
   // section sibling in that direction) — gates the arrow buttons.
   const activeControlKey = hoveredRegion || activeRegion
@@ -6595,6 +6612,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               enabled={presenceEnabled}
             />
           )}
+          {/* Portals itself into whichever container currently holds the
+              cursor target, so it works for both editor engines. */}
+          <DocsmithCursorLayer controller={docsmithCursor} />
         </div>
 
         <DocsmithVoiceMode
@@ -6609,8 +6629,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           contextSources={docsmithContextSources}
           currentSelection={currentSelection}
           activeRegionKey={activeRegion}
-          shadowRoot={shadowRoot}
-          scrollRef={scrollContainerRef}
+          cursor={docsmithCursor}
           getRegionContent={(regionKey) => regionsMap[regionKey]}
           onBeforeDocumentMutation={flushPendingRegionSaves}
           onRegionPatched={applyDocsmithRegionEdit}
@@ -6625,12 +6644,6 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           onStructuredProposalAccept={
             isStructured ? applyStructuredDocsmithProposal : undefined
           }
-          resolveStructuredCursorTarget={
-            isStructured ? resolveStructuredDocsmithCursorTarget : undefined
-          }
-          presenceEnabled={presenceEnabled}
-          presenceSelfId={presenceSelfId}
-          broadcastAgentCursor={presenceSendAgentCursor}
         />
 
         {/* Side panels - full screen on mobile */}
@@ -6698,6 +6711,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               editorEngine={isStructured ? 'structured' : 'regions'}
               currentSelection={currentSelection}
               activeRegionKey={activeRegion}
+              cursor={docsmithCursor}
               onClose={() => setActivePanel('none')}
               onBeforeDocumentMutation={flushPendingRegionSaves}
               onStructuredProposalAccept={
