@@ -348,3 +348,122 @@ test('defers muted state until the current spoken audio finishes', async () => {
   assert.equal(statuses.at(-1), 'muted')
   await session.stop()
 })
+
+test('asking Docsmith to point or walk through a section stays a conversation', () => {
+  // Both of these previously classified as edits purely because they contain
+  // "move", which routed a read-only request into the edit pipeline: the read
+  // phase tells the model not to speak (so the host hears silence) and the
+  // mutate phase forces a mutation tool on a request that never asked for one.
+  for (const utterance of [
+    'Focus on the concurrency section and walk me through that. Feel free to move the arrow pointer around the area you are reading.',
+    'I have selected the block where it is. Move there.',
+    'Point at the concurrency section.',
+    'Show me where the mutex part is.',
+    'Scroll to the threading section and explain it.',
+    'Keep the cursor on that paragraph while you talk.',
+  ]) {
+    assert.equal(
+      classifyDocsmithVoiceIntent(utterance).kind,
+      'conversation',
+      `expected a conversation for: ${utterance}`,
+    )
+  }
+
+  // Relocating a block is still a real edit.
+  for (const utterance of [
+    'Move the conclusion above the summary.',
+    'Move this section down.',
+    'Move the pricing paragraph to the end.',
+  ]) {
+    assert.equal(
+      classifyDocsmithVoiceIntent(utterance).kind,
+      'edit',
+      `expected an edit for: ${utterance}`,
+    )
+  }
+
+  // Verbs that were missing from the action list entirely.
+  assert.equal(classifyDocsmithVoiceIntent('Bold the first sentence.').kind, 'format')
+  assert.equal(
+    classifyDocsmithVoiceIntent('Leave a comment on the intro.').kind,
+    'comment',
+  )
+})
+
+test('a host turn during an in-flight response is queued instead of colliding', async () => {
+  const sent: Array<Record<string, unknown>> = []
+  const errors: Error[] = []
+  const dependencies: DocsmithRealtimeDependencies = {
+    documentId: 'document-test',
+    documentTitle: 'Realtime queue test',
+    editorEngine: 'regions',
+    canEdit: true,
+    getDocumentContext: async () => '',
+    executeTool: async () => ({ ok: true }),
+    onStatus: () => {},
+    onTranscript: () => {},
+    onAssistantCaption: () => {},
+    onAudioLevel: () => {},
+    onToolActivity: () => {},
+    onError: (error) => errors.push(error),
+  }
+  const session = new DocsmithRealtimeSession(dependencies)
+  const internals = session as unknown as {
+    dataChannel: { readyState: string; send: (payload: string) => void }
+    connectedCanEdit: boolean
+    handleServerEvent: (event: unknown) => void
+  }
+  internals.dataChannel = {
+    readyState: 'open',
+    send: (payload) => sent.push(JSON.parse(payload)),
+  }
+  internals.connectedCanEdit = true
+
+  const responseCreates = () =>
+    sent.filter((event) => event.type === 'response.create').length
+
+  internals.handleServerEvent({
+    type: 'conversation.item.input_audio_transcription.completed',
+    item_id: 'user-1',
+    transcript: 'Walk me through the concurrency section.',
+  })
+  assert.equal(responseCreates(), 1)
+
+  // The host speaks again before the first response has finished. Sending a
+  // second response.create here is what the API rejects with "Conversation
+  // already has an active response in progress".
+  internals.handleServerEvent({
+    type: 'conversation.item.input_audio_transcription.completed',
+    item_id: 'user-2',
+    transcript: 'Actually explain the mutex part instead.',
+  })
+  assert.equal(responseCreates(), 1, 'the second turn must be queued, not sent')
+
+  // Once the in-flight response ends, the queued turn goes out.
+  internals.handleServerEvent({ type: 'response.done', response: { output: [] } })
+  await wait(10)
+  assert.equal(responseCreates(), 2, 'the queued turn should flush on done')
+  assert.equal(errors.length, 0)
+})
+
+test('a rejected duplicate response does not surface as a session error', () => {
+  const harness = createHarness()
+  const errors: Error[] = []
+  ;(harness.session as unknown as { deps: { onError: (e: Error) => void } }).deps.onError =
+    (error) => errors.push(error)
+
+  harness.send({
+    type: 'error',
+    error: {
+      message:
+        'Conversation already has an active response in progress: resp_ABC. Wait until the response is finished before creating a new one.',
+    },
+  })
+  assert.equal(errors.length, 0, 'recoverable protocol noise must stay internal')
+  assert.ok(!harness.statuses.includes('error'))
+
+  // A genuine failure still surfaces.
+  harness.send({ type: 'error', error: { message: 'Session credential expired.' } })
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0]?.message), /credential expired/)
+})

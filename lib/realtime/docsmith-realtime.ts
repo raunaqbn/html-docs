@@ -939,7 +939,21 @@ export function classifyDocsmithVoiceIntent(
       text,
     ) ||
     /\b(?:what|how)\s+(?:would|could|should)\s+(?:you|we)\b/.test(text)
-  if (!text || noEdit) {
+
+  // Asking Docsmith to point, scroll, or narrate is a conversation, not an
+  // edit. Routing it into the edit pipeline is doubly wrong: the read phase
+  // instructs the model not to speak (so the host hears silence while pages
+  // load) and the mutate phase forces a mutation tool on a request that never
+  // asked for one.
+  const pointingRequest =
+    /\b(?:walk|talk|take)\s+me\s+through\b/.test(text) ||
+    /\b(?:point|move|hover|park|keep)\b[\s\S]{0,40}\b(?:cursor|pointer|arrow|mouse)\b/.test(
+      text,
+    ) ||
+    /\b(?:point|scroll|jump|navigate|zoom)\s+(?:to|at|in on|over)\b/.test(text) ||
+    /\bshow me where\b/.test(text)
+
+  if (!text || noEdit || pointingRequest) {
     return { kind: 'conversation', addVisualAfter: false }
   }
 
@@ -960,19 +974,32 @@ export function classifyDocsmithVoiceIntent(
     return { kind: 'replace-document', addVisualAfter: visual }
   }
 
-  const action =
-    /\b(?:add|apply|build|change|clean up|convert|create|delete|draft|edit|expand|fix|format|generate|highlight|indent|insert|italicize|make|move|polish|put|remove|rename|reorganize|replace|revise|rewrite|shorten|style|transform|turn|underline|update|write)\b/.test(
-      text,
-    )
-  if (!action) {
-    return { kind: 'conversation', addVisualAfter: false }
-  }
+  // Leaving a comment is an edit even though "leave" is too ambiguous to live
+  // in the general action list ("leave the intro as is"), so it is matched
+  // here where the comment noun disambiguates it.
   if (
     /\b(?:add|attach|insert|leave|post|write)\b[\s\S]{0,60}\b(?:comment|review note|feedback note)\b/.test(
       text,
     )
   ) {
     return { kind: 'comment', addVisualAfter: false }
+  }
+
+  const action =
+    /\b(?:add|apply|bold|build|change|clean up|convert|create|delete|draft|edit|expand|fix|format|generate|highlight|indent|insert|italicize|make|polish|put|remove|rename|reorganize|replace|revise|rewrite|shorten|style|transform|turn|underline|update|write)\b/.test(
+      text,
+    ) ||
+    // "move" only means an edit when it relocates a block. On its own it is
+    // almost always about the collaborator cursor ("move there", "move the
+    // pointer over here"), which must stay a conversation.
+    /\bmove\b[\s\S]{0,40}\b(?:up|down|above|below|before|after|earlier|later|to the (?:top|bottom|start|end|beginning))\b/.test(
+      text,
+    ) ||
+    /\bmove\s+(?:the\s+|this\s+|that\s+)?(?:block|section|paragraph|heading|list|table|row|column|item|bullet|callout|quote)\b/.test(
+      text,
+    )
+  if (!action) {
+    return { kind: 'conversation', addVisualAfter: false }
   }
   if (visual) {
     return { kind: 'visual', addVisualAfter: false }
@@ -1119,6 +1146,21 @@ export class DocsmithRealtimeSession {
   private connectedCanEdit = false
   private currentStatus: DocsmithVoiceStatus = 'idle'
   private pendingEditTurn: PendingVoiceEditTurn | null = null
+  /**
+   * The Realtime API allows exactly one in-flight response per conversation.
+   * Because `create_response` is false, every response here is client-created,
+   * from several places that can interleave: a user turn, each phase of an
+   * edit plan, and the post-tool report. Tool execution is awaited, so a host
+   * who speaks while Docsmith is working produces a second `response.create`
+   * before the first has finished — which the server rejects with
+   * "Conversation already has an active response in progress".
+   *
+   * Track the in-flight response and queue anything raised meanwhile. Set at
+   * send time rather than on `response.created`, because two sends can happen
+   * inside that round-trip window.
+   */
+  private responseInFlight = false
+  private queuedResponse: Record<string, unknown> | null = null
 
   constructor(private readonly deps: DocsmithRealtimeDependencies) {}
 
@@ -1156,6 +1198,8 @@ export class DocsmithRealtimeSession {
     this.activeOutputAudio.clear()
     this.statusAfterPlayback = null
     this.pendingEditTurn = null
+    this.responseInFlight = false
+    this.queuedResponse = null
     this.closeConnection()
     this.microphone?.getTracks().forEach((track) => track.stop())
     this.microphone = null
@@ -1189,6 +1233,10 @@ export class DocsmithRealtimeSession {
 
   interrupt() {
     if (!this.dataChannel || this.dataChannel.readyState !== 'open') return
+    // The host is barging in, so a phase response queued behind the cancelled
+    // one is stale by definition. The cancellation's `response.done` releases
+    // the slot for whatever they say next.
+    this.queuedResponse = null
     this.sendEvent({ type: 'response.cancel' })
     this.setStatus('interrupted')
     window.setTimeout(
@@ -1223,6 +1271,10 @@ export class DocsmithRealtimeSession {
     prefetchedCredential?: RealtimeSessionCredential,
   ) {
     this.setStatus(isRollover ? 'reconnecting' : 'connecting')
+    // A rollover is a brand-new conversation on the server, so any response we
+    // believed was in flight on the old one is gone.
+    this.responseInFlight = false
+    this.queuedResponse = null
     const credential = prefetchedCredential ?? (await this.createCredential())
     if (credential.editorEngine !== this.deps.editorEngine) {
       throw new Error('The document editor changed. Reload before starting voice mode.')
@@ -1467,14 +1519,23 @@ export class DocsmithRealtimeSession {
         this.handleUserTranscript(event)
         break
       case 'response.done':
+        // Free the slot before running tools: handleResponseDone awaits tool
+        // execution and then raises the next response itself, so holding the
+        // slot across that await would queue its own follow-up behind nothing.
+        this.releaseResponse()
         void this.handleResponseDone(event)
         break
       case 'error': {
-        const error = new Error(
-          event.error?.message || 'The Realtime API reported an error.',
-        )
+        const message =
+          event.error?.message || 'The Realtime API reported an error.'
+        // A rejected duplicate response is recoverable protocol noise, not a
+        // session failure — surfacing it would put a red error box in front of
+        // the host while Docsmith is still perfectly usable. The slot is
+        // deliberately left marked in-flight: the server's own response is
+        // still running, and its `response.done` is what releases us.
+        if (/active response in progress/i.test(message)) break
         this.setStatus('error')
-        this.deps.onError(error)
+        this.deps.onError(new Error(message))
         break
       }
     }
@@ -1540,7 +1601,7 @@ export class DocsmithRealtimeSession {
           return
         }
         this.pendingEditTurn = null
-        this.sendEvent(
+        this.sendResponse(
           buildDocsmithVoiceResponse(
             'conversation',
             this.deps.editorEngine,
@@ -1607,7 +1668,7 @@ export class DocsmithRealtimeSession {
     if (this.pendingEditTurn?.phase === 'read') {
       if (!readSucceeded) {
         this.pendingEditTurn = null
-        this.sendEvent(
+        this.sendResponse(
           buildDocsmithVoiceResponse(
             'conversation',
             this.deps.editorEngine,
@@ -1648,7 +1709,7 @@ export class DocsmithRealtimeSession {
         return
       }
       this.pendingEditTurn = null
-      this.sendEvent(
+      this.sendResponse(
         buildDocsmithVoiceResponse(
           'conversation',
           this.deps.editorEngine,
@@ -1659,7 +1720,7 @@ export class DocsmithRealtimeSession {
       return
     }
 
-    this.sendEvent(
+    this.sendResponse(
       buildDocsmithVoiceResponse(
         'conversation',
         this.deps.editorEngine,
@@ -1673,7 +1734,7 @@ export class DocsmithRealtimeSession {
     const intent = classifyDocsmithVoiceIntent(text)
     if (!this.connectedCanEdit || intent.kind === 'conversation') {
       this.pendingEditTurn = null
-      this.sendEvent(
+      this.sendResponse(
         buildDocsmithVoiceResponse(
           'conversation',
           this.deps.editorEngine,
@@ -1697,7 +1758,7 @@ export class DocsmithRealtimeSession {
   private sendPendingEditResponse() {
     const pending = this.pendingEditTurn
     if (!pending) return
-    this.sendEvent(
+    this.sendResponse(
       buildDocsmithVoiceResponse(
         pending.intent.kind,
         this.deps.editorEngine,
@@ -1826,6 +1887,38 @@ export class DocsmithRealtimeSession {
   private sendEvent(event: Record<string, unknown>) {
     this.ensureConnected()
     this.dataChannel!.send(JSON.stringify(event))
+  }
+
+  /**
+   * Create a response, or queue it if one is already running.
+   *
+   * Only the newest queued response survives: if the host interrupts an edit
+   * plan with a fresh instruction, the stale phase response is exactly what we
+   * want to drop.
+   */
+  private sendResponse(event: Record<string, unknown>) {
+    if (this.responseInFlight) {
+      this.queuedResponse = event
+      return
+    }
+    this.responseInFlight = true
+    this.sendEvent(event)
+  }
+
+  /** Called when the server reports the in-flight response has ended. */
+  private releaseResponse() {
+    this.responseInFlight = false
+    const queued = this.queuedResponse
+    this.queuedResponse = null
+    if (!queued || this.stopped) return
+    this.responseInFlight = true
+    try {
+      this.sendEvent(queued)
+    } catch {
+      // The channel closed between queueing and flushing; stop/rollover owns
+      // recovery from here.
+      this.responseInFlight = false
+    }
   }
 
   private ensureConnected() {
