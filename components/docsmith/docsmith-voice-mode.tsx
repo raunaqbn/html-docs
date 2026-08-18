@@ -76,6 +76,12 @@ type VoiceModeProps = {
    * voice mode and typed chat drive one cursor instead of two.
    */
   cursor: DocsmithCursorController
+  /**
+   * Reports whether a voice session is live. A session keeps running while the
+   * dock is collapsed, so `open` alone cannot tell the host whether Docsmith is
+   * still working in the document.
+   */
+  onRunningChange?: (running: boolean) => void
   getRegionContent?: (regionKey: string) => string | undefined
   onBeforeDocumentMutation?: () => Promise<void>
   onRegionPatched?: (
@@ -149,6 +155,7 @@ export function DocsmithVoiceMode({
   currentSelection,
   activeRegionKey,
   cursor,
+  onRunningChange,
   getRegionContent,
   onBeforeDocumentMutation,
   onRegionPatched,
@@ -174,6 +181,10 @@ export function DocsmithVoiceMode({
   const activeRegionRef = useRef(activeRegionKey)
   const getRegionContentRef = useRef(getRegionContent)
   const voiceReadContextRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    onRunningChange?.(running)
+  }, [onRunningChange, running])
 
   useEffect(() => {
     currentSelectionRef.current = currentSelection

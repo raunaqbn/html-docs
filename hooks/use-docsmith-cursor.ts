@@ -80,6 +80,12 @@ export type DocsmithCursorController = {
 }
 
 type Options = {
+  /**
+   * Whether Docsmith is doing anything at all — chat panel open, or a voice
+   * session running. The cursor is Docsmith's presence in the document, so it
+   * has no business being drawn over the text when Docsmith is closed.
+   */
+  active: boolean
   editorEngine: 'regions' | 'structured'
   shadowRoot: ShadowRoot | null
   scrollRef: RefObject<HTMLDivElement | null>
@@ -104,8 +110,16 @@ type Options = {
 const FOLLOW_STORAGE_KEY = 'html-docs:docsmith-follow'
 /** Smooth scrolling has no completion event; this is the settle window. */
 const SCROLL_SETTLE_MS = 180
+/**
+ * How long a finished cursor stays before it dismisses itself.
+ *
+ * Long enough to see where Docsmith landed, short enough that it is not still
+ * sitting on top of a paragraph minutes later while the host writes.
+ */
+const TERMINAL_DISMISS_MS = 4_000
 
 export function useDocsmithCursor({
+  active,
   editorEngine,
   shadowRoot,
   scrollRef,
@@ -383,15 +397,49 @@ export function useDocsmithCursor({
     [],
   )
 
-  const clear = useCallback((source: DocsmithCursorSource) => {
-    const owner = ownerRef.current
-    // Never let one surface erase another's live cursor.
-    if (owner && owner.source !== source && isBusyPhase(owner.phase)) return
+  /** Take the cursor down regardless of who owns it. */
+  const dismiss = useCallback(() => {
     sequenceRef.current.cancel()
     ownerRef.current = null
     lastPointRef.current = null
     setCursor(null)
   }, [])
+
+  const clear = useCallback(
+    (source: DocsmithCursorSource) => {
+      const owner = ownerRef.current
+      // Never let one surface erase another's live cursor.
+      if (owner && owner.source !== source && isBusyPhase(owner.phase)) return
+      dismiss()
+    },
+    [dismiss],
+  )
+
+  // Closing the chat panel or ending a voice session takes the cursor with it.
+  // Adjusted during render rather than in an effect so the overlay never paints
+  // a frame of a cursor belonging to a Docsmith that is no longer there.
+  const [wasActive, setWasActive] = useState(active)
+  if (wasActive !== active) {
+    setWasActive(active)
+    if (!active && cursor) setCursor(null)
+  }
+
+  // Whenever the cursor is down — dismissed, cleared, or deactivated above —
+  // release the bookkeeping that would otherwise resurrect or block it.
+  useEffect(() => {
+    if (cursor) return
+    sequenceRef.current.cancel()
+    ownerRef.current = null
+    lastPointRef.current = null
+  }, [cursor])
+
+  // A finished cursor is an annotation nobody asked to keep. Leaving it pinned
+  // means a badge parked over a paragraph while the host is writing elsewhere.
+  useEffect(() => {
+    if (!cursor || isBusyPhase(cursor.phase)) return
+    const timer = setTimeout(dismiss, TERMINAL_DISMISS_MS)
+    return () => clearTimeout(timer)
+  }, [cursor, dismiss])
 
   /**
    * Re-measure the current target after the document reflows.

@@ -819,6 +819,8 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
 
   const [activePanel, setActivePanel] = useState<PanelType>('none')
   const [voiceModeOpen, setVoiceModeOpen] = useState(false)
+  /** A voice session keeps running while the dock is collapsed. */
+  const [voiceRunning, setVoiceRunning] = useState(false)
   const [voiceStartRequest, setVoiceStartRequest] = useState(0)
   const [docsmithContextSources, setDocsmithContextSources] = useState<
     AttachedSource[]
@@ -1702,7 +1704,21 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       // The optimistic rebuild already painted matching content. Rebuild a
       // second time only when the server normalized it differently.
       if (!snapshotMatchesOptimistic) {
+        // Remounting the viewer throws the scroll container back to the top,
+        // so accepting an edit halfway down a long document dumps the reader
+        // at the title. Restore their place once the new tree has painted.
+        const container = scrollContainerRef.current
+        const scrollTop = container?.scrollTop ?? 0
+        const scrollLeft = container?.scrollLeft ?? 0
         setDocumentRefreshKey((key) => key + 1)
+        if (container && (scrollTop > 0 || scrollLeft > 0)) {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              container.scrollTop = scrollTop
+              container.scrollLeft = scrollLeft
+            })
+          })
+        }
       }
       return true
     } catch (error) {
@@ -3985,6 +4001,10 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // typed chat both drive it through this controller, so they contend for a
   // single pointer instead of drawing one each.
   const docsmithCursor = useDocsmithCursor({
+    // The cursor is Docsmith's presence in the document, so it only exists
+    // while Docsmith does: chat panel open, or a live voice session (which
+    // keeps running with the dock collapsed).
+    active: activePanel === 'chat' || voiceRunning,
     editorEngine: isStructured ? 'structured' : 'regions',
     shadowRoot,
     scrollRef: scrollContainerRef,
@@ -6630,6 +6650,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           currentSelection={currentSelection}
           activeRegionKey={activeRegion}
           cursor={docsmithCursor}
+          onRunningChange={setVoiceRunning}
           getRegionContent={(regionKey) => regionsMap[regionKey]}
           onBeforeDocumentMutation={flushPendingRegionSaves}
           onRegionPatched={applyDocsmithRegionEdit}
