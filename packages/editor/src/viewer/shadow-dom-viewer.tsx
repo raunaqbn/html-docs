@@ -691,10 +691,16 @@ export function ShadowDomViewer({
            stronger tint when focused. The big saturated blue outline
            was visually overwhelming and made the editor feel like a
            form, not a doc. */
+        /* Hover/focus/active tints are painted as a background-IMAGE layer
+           (a flat two-stop gradient), never background-color. background-color
+           would replace whatever the imported doc painted — a dark code block
+           or colored callout would flash to the tint colour on hover, which
+           reads as a white wash over dark syntax highlighting. A background
+           image composites on top of the doc's own colour instead. */
         [data-editable-region] {
           outline: 2px solid transparent;
           outline-offset: 2px;
-          transition: outline-color 0.15s ease, background-color 0.15s ease;
+          transition: outline-color 0.15s ease;
           border-radius: 4px;
           min-height: 1em;
           cursor: text;
@@ -709,7 +715,10 @@ export function ShadowDomViewer({
           caret-color: transparent;
         }
         [data-editable-region][data-html-block="true"]:hover {
-          background-color: hsl(217 91% 60% / 0.035);
+          background-image: linear-gradient(
+            hsl(217 91% 60% / 0.035),
+            hsl(217 91% 60% / 0.035)
+          );
         }
 
         /* Comment highlight marks */
@@ -765,7 +774,10 @@ export function ShadowDomViewer({
 
         /* Hover — barely-there warm tint instead of a blue outline. */
         [data-editable-region]:hover {
-          background-color: rgba(55, 53, 47, 0.04);
+          background-image: linear-gradient(
+            rgba(55, 53, 47, 0.04),
+            rgba(55, 53, 47, 0.04)
+          );
         }
 
         /* Focused / actively editing — blue ring matching the active
@@ -773,7 +785,10 @@ export function ShadowDomViewer({
         [data-editable-region]:focus {
           outline: 2px solid hsl(217 91% 60%);
           outline-offset: 2px;
-          background-color: hsl(217 91% 60% / 0.06);
+          background-image: linear-gradient(
+            hsl(217 91% 60% / 0.06),
+            hsl(217 91% 60% / 0.06)
+          );
           border-radius: 4px;
         }
 
@@ -782,7 +797,10 @@ export function ShadowDomViewer({
         [data-editable-region].active {
           outline: 2px solid hsl(217 91% 60%);
           outline-offset: 2px;
-          background-color: hsl(217 91% 60% / 0.06);
+          background-image: linear-gradient(
+            hsl(217 91% 60% / 0.06),
+            hsl(217 91% 60% / 0.06)
+          );
           border-radius: 4px;
         }
 
@@ -794,7 +812,7 @@ export function ShadowDomViewer({
         table[data-editable-region]:focus-within,
         table[data-editable-region].active {
           outline-color: transparent;
-          background-color: transparent;
+          background-image: none;
         }
         table[data-editable-region] th:focus,
         table[data-editable-region] td:focus {
@@ -819,13 +837,16 @@ export function ShadowDomViewer({
         }
         [data-editable-region][contenteditable="false"]:hover {
           outline-color: transparent;
-          background-color: transparent;
+          background-image: none;
         }
         [data-editable-region][data-html-block="true"][contenteditable="false"] {
           cursor: default;
         }
         [data-editable-region][data-html-block="true"][contenteditable="false"]:hover {
-          background-color: hsl(217 91% 60% / 0.035);
+          background-image: linear-gradient(
+            hsl(217 91% 60% / 0.035),
+            hsl(217 91% 60% / 0.035)
+          );
         }
         
         /* No placeholder for empty regions: a "Click to edit..." hint
@@ -871,14 +892,10 @@ export function ShadowDomViewer({
           -moz-tab-size: 2;
         }
 
-        /* Keep the code surface while hovering/editing — the generic region
-           tint (higher specificity) would otherwise replace the light code
-           background and expose a dark page behind black text. */
-        pre[data-editable-region]:hover,
-        pre[data-editable-region]:focus,
-        pre[data-editable-region].active {
-          background: hsl(30 12% 95%);
-        }
+        /* No hover/focus background override here. It used to re-assert the
+           editor's light code surface, which repainted a doc's own dark code
+           block near-white on hover. The generic tint is a background-image
+           layer now, so the doc's surface — light or dark — survives. */
 
         /* The <code> inside a code block fills it and inherits the mono font. */
         pre[data-editable-region] code,
