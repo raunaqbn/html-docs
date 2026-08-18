@@ -548,3 +548,118 @@ test('pointing runs while Docsmith is still speaking, and only once', async () =
     'a spoken pointing turn is already complete',
   )
 })
+
+test('pointing without speaking still lets Docsmith carry on talking', async () => {
+  const sent: Array<Record<string, unknown>> = []
+  const dependencies: DocsmithRealtimeDependencies = {
+    documentId: 'document-test',
+    documentTitle: 'Realtime silent-point test',
+    editorEngine: 'regions',
+    canEdit: true,
+    getDocumentContext: async () => '',
+    executeTool: async () => ({ ok: true }),
+    onStatus: () => {},
+    onTranscript: () => {},
+    onAssistantCaption: () => {},
+    onAudioLevel: () => {},
+    onToolActivity: () => {},
+    onError: () => {},
+  }
+  const session = new DocsmithRealtimeSession(dependencies)
+  const internals = session as unknown as {
+    dataChannel: { readyState: string; send: (payload: string) => void }
+    connectedCanEdit: boolean
+    handleServerEvent: (event: unknown) => void
+  }
+  internals.dataChannel = {
+    readyState: 'open',
+    send: (payload) => sent.push(JSON.parse(payload)),
+  }
+  internals.connectedCanEdit = true
+
+  const call = {
+    type: 'function_call',
+    name: 'focus_region',
+    call_id: 'focus-silent',
+    arguments: '{"regionKey":"region-1","reason":"the atomics section title"}',
+  }
+
+  internals.handleServerEvent({
+    type: 'conversation.item.input_audio_transcription.completed',
+    item_id: 'user-1',
+    transcript: 'Walk me through the atomics section.',
+  })
+  internals.handleServerEvent({ type: 'response.output_item.done', item: call })
+  await wait(10)
+  // The model emitted only the tool call this turn and intends to keep going.
+  internals.handleServerEvent({
+    type: 'response.done',
+    response: { output: [call] },
+  })
+  await wait(10)
+
+  assert.equal(
+    sent.filter((event) => event.type === 'response.create').length,
+    2,
+    'a silent pointing turn must be followed by one that speaks',
+  )
+})
+
+test('a response that never completes releases the slot instead of hanging', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const sent: Array<Record<string, unknown>> = []
+  const statuses: DocsmithVoiceStatus[] = []
+  const dependencies: DocsmithRealtimeDependencies = {
+    documentId: 'document-test',
+    documentTitle: 'Realtime watchdog test',
+    editorEngine: 'regions',
+    canEdit: true,
+    getDocumentContext: async () => '',
+    executeTool: async () => ({ ok: true }),
+    onStatus: (status) => statuses.push(status),
+    onTranscript: () => {},
+    onAssistantCaption: () => {},
+    onAudioLevel: () => {},
+    onToolActivity: () => {},
+    onError: () => {},
+  }
+  const session = new DocsmithRealtimeSession(dependencies)
+  const internals = session as unknown as {
+    dataChannel: { readyState: string; send: (payload: string) => void }
+    connectedCanEdit: boolean
+    handleServerEvent: (event: unknown) => void
+  }
+  internals.dataChannel = {
+    readyState: 'open',
+    send: (payload) => sent.push(JSON.parse(payload)),
+  }
+  internals.connectedCanEdit = true
+
+  internals.handleServerEvent({
+    type: 'conversation.item.input_audio_transcription.completed',
+    item_id: 'user-1',
+    transcript: 'Walk me through the atomics section.',
+  })
+  assert.equal(sent.filter((e) => e.type === 'response.create').length, 1)
+
+  // response.done never arrives — a dropped completion, or a create the server
+  // rejected. Every later turn would queue behind it forever.
+  t.mock.timers.tick(46_000)
+  assert.equal(
+    statuses.at(-1),
+    'listening',
+    'the UI must stop claiming work that is not happening',
+  )
+
+  // The next thing the host says still gets through.
+  internals.handleServerEvent({
+    type: 'conversation.item.input_audio_transcription.completed',
+    item_id: 'user-2',
+    transcript: 'Actually, explain the mutex part.',
+  })
+  assert.equal(
+    sent.filter((event) => event.type === 'response.create').length,
+    2,
+    'the session must recover rather than stay wedged',
+  )
+})

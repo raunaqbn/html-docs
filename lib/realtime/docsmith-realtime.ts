@@ -101,6 +101,16 @@ const SESSION_ROLLOVER_MS = 54 * 60 * 1_000
 const INITIAL_CONTEXT_LIMIT = 56_000
 const PLAYBACK_RELEASE_MS = 120
 const READ_PAGE_CHARS = 50_000
+/**
+ * How long to wait for `response.done` before assuming the in-flight response
+ * is never going to complete.
+ *
+ * The response slot is a hard gate: while it is held, every later turn queues
+ * behind it. A lost or never-created completion would otherwise leave Docsmith
+ * silently "thinking" for the rest of the session. Long enough not to fire on
+ * a slow-but-real response, short enough that a wedge is a pause, not a hang.
+ */
+const RESPONSE_WATCHDOG_MS = 45_000
 
 const NON_MUTATING_TOOL_NAMES = new Set([
   'read_document',
@@ -1188,6 +1198,7 @@ export class DocsmithRealtimeSession {
   private queuedResponse: Record<string, unknown> | null = null
   /** Calls already executed mid-turn, so `response.done` does not repeat them. */
   private eagerToolCallIds = new Set<string>()
+  private responseWatchdog: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly deps: DocsmithRealtimeDependencies) {}
 
@@ -1228,6 +1239,7 @@ export class DocsmithRealtimeSession {
     this.responseInFlight = false
     this.queuedResponse = null
     this.eagerToolCallIds.clear()
+    this.clearResponseWatchdog()
     this.closeConnection()
     this.microphone?.getTracks().forEach((track) => track.stop())
     this.microphone = null
@@ -1304,6 +1316,7 @@ export class DocsmithRealtimeSession {
     this.responseInFlight = false
     this.queuedResponse = null
     this.eagerToolCallIds.clear()
+    this.clearResponseWatchdog()
     const credential = prefetchedCredential ?? (await this.createCredential())
     if (credential.editorEngine !== this.deps.editorEngine) {
       throw new Error('The document editor changed. Reload before starting voice mode.')
@@ -1680,16 +1693,24 @@ export class DocsmithRealtimeSession {
     )
     for (const call of everyCall) this.eagerToolCallIds.delete(call.call_id)
 
-    // A turn where Docsmith spoke and only moved its cursor is already
-    // complete. Creating a follow-up response would make it say the same thing
-    // twice, so let the host reply instead.
-    if (
-      everyCall.length > 0 &&
-      calls.length === 0 &&
-      !this.pendingEditTurn &&
-      output.some((item) => item.type === 'message')
-    ) {
-      this.setStatus(this.muted ? 'muted' : 'listening')
+    // Everything this turn asked for already ran mid-response.
+    if (everyCall.length > 0 && calls.length === 0 && !this.pendingEditTurn) {
+      if (output.some((item) => item.type === 'message')) {
+        // It pointed and said its piece; a follow-up would repeat it.
+        this.setStatus(this.muted ? 'muted' : 'listening')
+        return
+      }
+      // It pointed without speaking — the usual shape when the model emits the
+      // tool call first and expects to carry on afterwards. Without this the
+      // cursor moves and Docsmith goes mute until the host prods it.
+      this.sendResponse(
+        buildDocsmithVoiceResponse(
+          'conversation',
+          this.deps.editorEngine,
+          'conversation',
+        ),
+      )
+      this.setStatus('thinking')
       return
     }
 
@@ -2002,23 +2023,54 @@ export class DocsmithRealtimeSession {
       return
     }
     this.responseInFlight = true
+    this.armResponseWatchdog()
     this.sendEvent(event)
   }
 
   /** Called when the server reports the in-flight response has ended. */
   private releaseResponse() {
+    this.clearResponseWatchdog()
     this.responseInFlight = false
     const queued = this.queuedResponse
     this.queuedResponse = null
     if (!queued || this.stopped) return
     this.responseInFlight = true
+    this.armResponseWatchdog()
     try {
       this.sendEvent(queued)
     } catch {
       // The channel closed between queueing and flushing; stop/rollover owns
       // recovery from here.
+      this.clearResponseWatchdog()
       this.responseInFlight = false
     }
+  }
+
+  /**
+   * Guard against holding the response slot forever.
+   *
+   * A completion we never see — a dropped event, or a `response.create` the
+   * server rejected for a reason we treat as recoverable — would otherwise
+   * queue every later turn behind a response that already ended, leaving
+   * Docsmith stuck on "thinking" indefinitely.
+   */
+  private armResponseWatchdog() {
+    this.clearResponseWatchdog()
+    this.responseWatchdog = setTimeout(() => {
+      this.responseWatchdog = null
+      if (!this.responseInFlight || this.stopped) return
+      this.releaseResponse()
+      // Nothing was waiting, so the UI is claiming work that is not happening.
+      if (!this.responseInFlight && this.currentStatus === 'thinking') {
+        this.setStatus(this.muted ? 'muted' : 'listening')
+      }
+    }, RESPONSE_WATCHDOG_MS)
+  }
+
+  private clearResponseWatchdog() {
+    if (this.responseWatchdog === null) return
+    clearTimeout(this.responseWatchdog)
+    this.responseWatchdog = null
   }
 
   private ensureConnected() {
