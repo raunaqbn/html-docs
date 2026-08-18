@@ -20,6 +20,7 @@ import {
   type UIMessage,
 } from 'ai'
 import { z } from 'zod'
+import { backfillToolParts } from '@/lib/chat/tool-parts'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { checkAndDebitCredits } from '@/lib/billing-ops'
@@ -192,7 +193,7 @@ export async function POST(req: Request) {
   const model = process.env.OPENAI_MODEL?.trim() || 'gpt-5.5'
 
   // Backfill tool results for client tools (same pattern as editing route).
-  const sanitizedMessages = backfillToolResults(messages)
+  const sanitizedMessages = backfillToolParts(messages)
 
   const result = streamText({
     model: openai(model),
@@ -316,28 +317,3 @@ function extractText(msg: UIMessage): string {
     .slice(0, 8_000)
 }
 
-function backfillToolResults(messages: UIMessage[]): UIMessage[] {
-  return messages.map((m) => {
-    if (m.role !== 'assistant' || !Array.isArray(m.parts)) return m
-    let touched = false
-    const newParts = m.parts.map((p) => {
-      const part = p as { type?: string; state?: string; output?: unknown }
-      if (
-        typeof part.type === 'string' &&
-        part.type.startsWith('tool-') &&
-        part.state !== 'output-available' &&
-        part.state !== 'output-error' &&
-        part.output === undefined
-      ) {
-        touched = true
-        return {
-          ...part,
-          state: 'output-available',
-          output: { delivered: true },
-        }
-      }
-      return p
-    })
-    return touched ? ({ ...m, parts: newParts } as UIMessage) : m
-  })
-}

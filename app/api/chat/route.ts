@@ -51,6 +51,7 @@ import {
 } from '@/lib/actions/knowledge'
 import { DESIGN_SYSTEM } from '@/lib/design-system'
 import { sanitizeDocsmithSvg } from '@/lib/docsmith-svg'
+import { backfillToolParts } from '@/lib/chat/tool-parts'
 import { persistStructuredProposal } from '@/lib/structured-proposal-ops'
 import {
   DEFAULT_DOCSMITH_MODEL,
@@ -722,7 +723,7 @@ export async function POST(req: Request) {
   // the conversation can continue indefinitely. The model only needs
   // to know its proposal reached the user; whether the user accepted
   // is UI state, not model state.
-  const sanitizedMessages = backfillToolResults(messages)
+  const sanitizedMessages = backfillToolParts(messages)
 
   // Log when the model's chosen anchor differs from the user's
   // selection — exposes prompt-following bugs.
@@ -762,7 +763,7 @@ export async function POST(req: Request) {
       // Provider-defined tool: OpenAI runs the search server-side via
       // the Responses API (which `openai(model)` uses by default in
       // @ai-sdk/openai v2). Unlike proposeEdits/insertBlocks this one
-      // executes and returns a real result, so backfillToolResults
+      // executes and returns a real result, so backfillToolParts
       // never has to synthesize an output for it. This OpenAI-native tool is
       // omitted for Meta and OpenInfer; the Docsmith proposal tools below
       // remain available on every provider.
@@ -1278,28 +1279,3 @@ function extractText(msg: UIMessage): string {
  * accept/reject is a separate UI action and the model would otherwise
  * try to react to it).
  */
-function backfillToolResults(messages: UIMessage[]): UIMessage[] {
-  return messages.map((m) => {
-    if (m.role !== 'assistant' || !Array.isArray(m.parts)) return m
-    let touched = false
-    const newParts = m.parts.map((p) => {
-      const part = p as { type?: string; state?: string; output?: unknown }
-      if (
-        typeof part.type === 'string' &&
-        part.type.startsWith('tool-') &&
-        part.state !== 'output-available' &&
-        part.state !== 'output-error' &&
-        part.output === undefined
-      ) {
-        touched = true
-        return {
-          ...part,
-          state: 'output-available',
-          output: { delivered: true },
-        }
-      }
-      return p
-    })
-    return touched ? ({ ...m, parts: newParts } as UIMessage) : m
-  })
-}

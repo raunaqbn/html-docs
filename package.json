@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "test:structured": "node --import tsx --test lib/access/document-access-policy.test.ts lib/docsmith-cursor.test.ts lib/docsmith-svg.test.ts lib/docsmith-visuals.test.ts lib/editor-undo.test.ts lib/realtime/docsmith-realtime.test.ts lib/region-yjs-model.test.ts lib/structured-yjs.test.ts && pnpm --filter @html-docs/editor test",
     "test:integrations": "node --import tsx --test lib/integrations/integrations.test.ts",
-    "test:knowledge": "node --import tsx --test lib/chat/session-display.test.ts lib/security/public-http-url.test.ts lib/search/answer-core.test.ts lib/search/authorization.test.ts lib/search/docsmith-knowledge.test.ts lib/search/indexing.test.ts lib/search/ui-contract.test.ts lib/mcp/knowledge-tools.test.ts",
+    "test:knowledge": "node --import tsx --test lib/chat/session-display.test.ts lib/chat/tool-parts.test.ts lib/security/public-http-url.test.ts lib/search/answer-core.test.ts lib/search/authorization.test.ts lib/search/docsmith-knowledge.test.ts lib/search/indexing.test.ts lib/search/ui-contract.test.ts lib/mcp/knowledge-tools.test.ts",
     "security:verify": "node scripts/verify-supabase-security.mjs",
     "sync:agent-skill": "node scripts/sync-agent-skill.mjs"
   },
