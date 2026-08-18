@@ -7,6 +7,7 @@ import {
   cursorPhaseAccent,
   cursorPointForPhase,
   isBusyPhase,
+  mapCollapsedRange,
   normalizeCursorRange,
   targetBoxFromRect,
   unionRects,
@@ -176,4 +177,45 @@ test('a newer move invalidates the token held by an in-flight move', () => {
   // Teardown invalidates everything so a late resume writes nothing.
   sequence.cancel()
   assert.equal(sequence.isCurrent(second), false)
+})
+
+test('collapsed offsets map back onto the raw text they came from', () => {
+  // The DOM keeps the source whitespace; Docsmith counts it collapsed and
+  // trimmed. "\n  Hello   world\n" is 10 raw chars before "world", but 6
+  // collapsed chars.
+  const chunks = ['\n  Hello   world\n']
+  const mapped = mapCollapsedRange(chunks, 6, 11) // "world"
+  assert.ok(mapped)
+  assert.deepEqual(mapped, {
+    start: { chunk: 0, offset: 11 },
+    end: { chunk: 0, offset: 16 },
+  })
+  assert.equal(chunks[0].slice(11, 16), 'world')
+})
+
+test('a range spanning several text nodes resolves across them', () => {
+  // <p>\n  The <strong>heap</strong> grows up.\n</p>
+  const chunks = ['\n  The ', 'heap', ' grows up.\n']
+  // Collapsed: "The heap grows up." — "heap grows" is 4..14.
+  const mapped = mapCollapsedRange(chunks, 4, 14)
+  assert.ok(mapped)
+  assert.equal(mapped.start.chunk, 1)
+  assert.equal(chunks[1].slice(mapped.start.offset), 'heap')
+  assert.equal(mapped.end.chunk, 2)
+  assert.equal(chunks[2].slice(0, mapped.end.offset), ' grows')
+})
+
+test('unusable and overshooting ranges degrade rather than mislead', () => {
+  const chunks = ['Short text']
+  // Past the end entirely — better to outline the block than guess.
+  assert.equal(mapCollapsedRange(chunks, 500, 520), null)
+  assert.equal(mapCollapsedRange(chunks, 3, 3), null)
+  assert.equal(mapCollapsedRange(chunks, -1, 4), null)
+  assert.equal(mapCollapsedRange([], 0, 4), null)
+  // An end past the last character clamps to it.
+  const clamped = mapCollapsedRange(chunks, 6, 9_999)
+  assert.deepEqual(clamped, {
+    start: { chunk: 0, offset: 6 },
+    end: { chunk: 0, offset: 10 },
+  })
 })

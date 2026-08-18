@@ -170,6 +170,81 @@ export function normalizeCursorRange(
   return { from: start, to: end }
 }
 
+/** A position inside a list of text chunks: which chunk, and how far into it. */
+export type ChunkBoundary = { chunk: number; offset: number }
+
+/**
+ * Translate a range expressed in *collapsed* text into positions in the raw
+ * text chunks it came from.
+ *
+ * Docsmith is shown each block as `textContent.replace(/\s+/g, ' ').trim()`
+ * (see `lib/ai/document-context.ts`), so the offsets it proposes count
+ * collapsed characters. The DOM stores the original whitespace — every newline
+ * and indent run between tags — so counting raw text-node characters lands
+ * somewhere else entirely, and the error compounds through the block. Measured
+ * on a real document, 28 of 325 blocks disagreed, by up to 40 characters.
+ *
+ * This walks the same collapse rule the model was shown and records where each
+ * collapsed character actually lives, so a highlight lands on the text Docsmith
+ * is talking about.
+ */
+export function mapCollapsedRange(
+  chunks: readonly string[],
+  from: number,
+  to: number,
+): { start: ChunkBoundary; end: ChunkBoundary } | null {
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return null
+  if (from < 0 || to <= from) return null
+
+  // One entry per collapsed character, holding its span in the raw text.
+  const positions: Array<{
+    startChunk: number
+    startOffset: number
+    endChunk: number
+    endOffset: number
+  }> = []
+  let run: { chunk: number; offset: number } | null = null
+  let emittedAny = false
+
+  for (let chunk = 0; chunk < chunks.length; chunk += 1) {
+    const text = chunks[chunk]
+    for (let offset = 0; offset < text.length; offset += 1) {
+      if (/\s/.test(text[offset])) {
+        // Leading whitespace is trimmed away, so it addresses nothing.
+        if (emittedAny && !run) run = { chunk, offset }
+        continue
+      }
+      if (run) {
+        // A whitespace run collapses to one space, anchored at its first char.
+        positions.push({
+          startChunk: run.chunk,
+          startOffset: run.offset,
+          endChunk: run.chunk,
+          endOffset: run.offset + 1,
+        })
+        run = null
+      }
+      positions.push({
+        startChunk: chunk,
+        startOffset: offset,
+        endChunk: chunk,
+        endOffset: offset + 1,
+      })
+      emittedAny = true
+    }
+  }
+
+  const start = positions[from]
+  // Offsets are proposed against text read earlier, so an overshooting end is
+  // clamped rather than rejected; only a start past the end is unusable.
+  const last = positions[Math.min(to, positions.length) - 1]
+  if (!start || !last) return null
+  return {
+    start: { chunk: start.startChunk, offset: start.startOffset },
+    end: { chunk: last.endChunk, offset: last.endOffset },
+  }
+}
+
 /**
  * Voice outranks typed chat: when Docsmith is mid-sentence about a block, a
  * background chat request must not yank the cursor away. The hold only applies

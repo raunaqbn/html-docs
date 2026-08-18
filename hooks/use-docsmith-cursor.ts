@@ -6,7 +6,7 @@ import {
   createCursorSequence,
   cursorPointForPhase,
   isBusyPhase,
-  normalizeCursorRange,
+  mapCollapsedRange,
   targetBoxFromRect,
   unionRects,
   visibleRects,
@@ -513,86 +513,44 @@ function isElementInView(element: HTMLElement, container: HTMLElement) {
 }
 
 /**
- * Client rects for a visible-character range inside a region element.
+ * Client rects for a character range inside a region element.
  *
- * Region offsets count rendered characters (text nodes plus one per `<br>`),
- * not HTML source offsets, so this walks the DOM to map an offset pair back
- * onto a live DOM range.
+ * The offsets arrive in the same collapsed-whitespace space Docsmith was shown
+ * the block in, so the DOM's original whitespace is skipped when locating them.
+ * `<br>` contributes nothing, matching `textContent`.
  */
 export function visibleRangeRects(
   element: HTMLElement,
   from: number,
   to: number,
 ): DOMRect[] {
-  type Boundary = { node: Node; offset: number }
-  type VisibleSegment =
-    | { kind: 'text'; node: Text; start: number; end: number }
-    | { kind: 'break'; parent: Node; index: number; start: number; end: number }
-
-  const walker = document.createTreeWalker(
-    element,
-    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
-    {
-      acceptNode(node) {
-        if (node instanceof Element && node.matches('script, style, template')) {
-          return NodeFilter.FILTER_REJECT
-        }
-        return node instanceof Text || node instanceof HTMLBRElement
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_SKIP
-      },
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement
+      return parent?.closest('script, style, template')
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT
     },
-  )
+  })
 
-  const segments: VisibleSegment[] = []
-  let textLength = 0
+  const nodes: Text[] = []
   while (walker.nextNode()) {
     const node = walker.currentNode
-    if (node instanceof Text) {
-      segments.push({
-        kind: 'text',
-        node,
-        start: textLength,
-        end: textLength + node.data.length,
-      })
-      textLength += node.data.length
-    } else if (node instanceof HTMLBRElement && node.parentNode) {
-      segments.push({
-        kind: 'break',
-        parent: node.parentNode,
-        index: Array.prototype.indexOf.call(node.parentNode.childNodes, node),
-        start: textLength,
-        end: textLength + 1,
-      })
-      textLength += 1
-    }
+    if (node instanceof Text) nodes.push(node)
   }
+  if (!nodes.length) return []
 
-  const normalized = normalizeCursorRange({ from, to }, textLength)
-  if (!normalized) return []
-
-  const boundaryAt = (offset: number): Boundary | null => {
-    for (const segment of segments) {
-      if (offset < segment.start || offset > segment.end) continue
-      if (segment.kind === 'text') {
-        return { node: segment.node, offset: offset - segment.start }
-      }
-      return {
-        node: segment.parent,
-        offset: segment.index + (offset === segment.end ? 1 : 0),
-      }
-    }
-    return offset === 0 ? { node: element, offset: 0 } : null
-  }
-
-  const startBoundary = boundaryAt(normalized.from)
-  const endBoundary = boundaryAt(normalized.to)
-  if (!startBoundary || !endBoundary) return []
+  const mapped = mapCollapsedRange(
+    nodes.map((node) => node.data),
+    from,
+    to,
+  )
+  if (!mapped) return []
 
   try {
     const range = document.createRange()
-    range.setStart(startBoundary.node, startBoundary.offset)
-    range.setEnd(endBoundary.node, endBoundary.offset)
+    range.setStart(nodes[mapped.start.chunk], mapped.start.offset)
+    range.setEnd(nodes[mapped.end.chunk], mapped.end.offset)
     return Array.from(range.getClientRects())
   } catch {
     return []
