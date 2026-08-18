@@ -1722,6 +1722,37 @@ function MessageView({
               </p>
             )
           }
+          if (part.type === 'tool-showDiagram') {
+            // The markup was sanitized server-side inside the tool's execute,
+            // so this reads `output` and never the model's raw `input`.
+            const output = (part as ToolPart).output as
+              | { ok?: boolean; svg?: string; caption?: string; error?: string }
+              | undefined
+            if (!output) return null
+            if (!output.ok || !output.svg) {
+              return (
+                <p key={i} className="text-xs italic text-muted-foreground">
+                  {output.error || 'That diagram could not be rendered.'}
+                </p>
+              )
+            }
+            return (
+              <figure
+                key={i}
+                className="rounded-lg border border-border bg-card p-2"
+              >
+                <div
+                  className="overflow-x-auto"
+                  dangerouslySetInnerHTML={{ __html: output.svg }}
+                />
+                {output.caption && (
+                  <figcaption className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+                    {output.caption}
+                  </figcaption>
+                )}
+              </figure>
+            )
+          }
           if (part.type === 'tool-showVisual') {
             const input = (part as ToolPart).input as ChatVisualInput | undefined
             if (!input?.spec) return null

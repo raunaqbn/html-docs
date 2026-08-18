@@ -141,6 +141,19 @@ export function useDocsmithCursor({
     phase: DocsmithCursorPhase
   } | null>(null)
   const sequenceRef = useRef(createCursorSequence())
+  /**
+   * The target currently being pointed at, kept so the overlay can be
+   * re-measured when the document reflows underneath it.
+   */
+  const lastPointRef = useRef<{
+    source: DocsmithCursorSource
+    targetKey: string | null
+    activity: string
+    phase: DocsmithCursorPhase
+    range: { from?: number | null; to?: number | null } | null
+    /** Reused on re-measure so a drag does not restart the badge animation. */
+    pulse: number
+  } | null>(null)
 
   useEffect(() => {
     shadowRootRef.current = shadowRoot
@@ -208,6 +221,70 @@ export function useDocsmithCursor({
     [editorEngine, scrollRef],
   )
 
+  /**
+   * Measure a resolved target and write the cursor state.
+   *
+   * Split out of `point` so a reflow can replay the measurement without
+   * re-running the scroll or restarting the badge animation.
+   */
+  const commitTarget = useCallback(
+    (
+      resolved: DocsmithCursorTarget,
+      source: DocsmithCursorSource,
+      activity: string,
+      phase: DocsmithCursorPhase,
+      pulse: number,
+    ) => {
+      const { element, container } = resolved
+      const selectionClientRects = visibleRects(resolved.rects ?? [])
+      const anchor =
+        unionRects(selectionClientRects) ?? element.getBoundingClientRect()
+
+      const containerBounds = container.getBoundingClientRect()
+      const containerScroll = {
+        left: container.scrollLeft,
+        top: container.scrollTop,
+      }
+      // Peers position cursors against the shared scroll container, which is
+      // not always the container the local overlay portals into (the structured
+      // editor reports its own canvas). Compute both coordinate spaces.
+      const broadcastContainer = scrollRef.current ?? container
+      const broadcastBounds = broadcastContainer.getBoundingClientRect()
+      const broadcastScroll = {
+        left: broadcastContainer.scrollLeft,
+        top: broadcastContainer.scrollTop,
+      }
+
+      const target = targetBoxFromRect(anchor, containerBounds, containerScroll)
+      const broadcastTarget = targetBoxFromRect(
+        anchor,
+        broadcastBounds,
+        broadcastScroll,
+      )
+      const broadcastPoint = cursorPointForPhase(broadcastTarget, phase)
+
+      setPortalTarget(container)
+      setCursor({
+        ...cursorPointForPhase(target, phase),
+        broadcastX: broadcastPoint.x,
+        broadcastY: broadcastPoint.y,
+        activity,
+        phase,
+        source,
+        pulse,
+        target,
+        broadcastTarget,
+        selectionRects: selectionClientRects.map((rect) =>
+          targetBoxFromRect(rect, containerBounds, containerScroll),
+        ),
+        broadcastSelectionRects: selectionClientRects.map((rect) =>
+          targetBoxFromRect(rect, broadcastBounds, broadcastScroll),
+        ),
+      })
+    },
+    [scrollRef],
+  )
+
   const point = useCallback(
     async (
       source: DocsmithCursorSource,
@@ -254,55 +331,20 @@ export function useDocsmithCursor({
 
       if (!sequenceRef.current.isCurrent(token)) return false
 
-      const { element, container } = resolved
-      const selectionClientRects = visibleRects(resolved.rects ?? [])
-      const anchor =
-        unionRects(selectionClientRects) ?? element.getBoundingClientRect()
-
-      const containerBounds = container.getBoundingClientRect()
-      const containerScroll = {
-        left: container.scrollLeft,
-        top: container.scrollTop,
-      }
-      // Peers position cursors against the shared scroll container, which is
-      // not always the container the local overlay portals into (the structured
-      // editor reports its own canvas). Compute both coordinate spaces.
-      const broadcastContainer = scrollRef.current ?? container
-      const broadcastBounds = broadcastContainer.getBoundingClientRect()
-      const broadcastScroll = {
-        left: broadcastContainer.scrollLeft,
-        top: broadcastContainer.scrollTop,
-      }
-
-      const target = targetBoxFromRect(anchor, containerBounds, containerScroll)
-      const broadcastTarget = targetBoxFromRect(
-        anchor,
-        broadcastBounds,
-        broadcastScroll,
-      )
-      const broadcastPoint = cursorPointForPhase(broadcastTarget, phase)
-
-      setPortalTarget(container)
-      setCursor({
-        ...cursorPointForPhase(target, phase),
-        broadcastX: broadcastPoint.x,
-        broadcastY: broadcastPoint.y,
+      // Remembered so a resize or reflow can re-measure the same target.
+      const pulse = Date.now()
+      lastPointRef.current = {
+        source,
+        targetKey,
         activity,
         phase,
-        source,
-        pulse: Date.now(),
-        target,
-        broadcastTarget,
-        selectionRects: selectionClientRects.map((rect) =>
-          targetBoxFromRect(rect, containerBounds, containerScroll),
-        ),
-        broadcastSelectionRects: selectionClientRects.map((rect) =>
-          targetBoxFromRect(rect, broadcastBounds, broadcastScroll),
-        ),
-      })
+        range: requested,
+        pulse,
+      }
+      commitTarget(resolved, source, activity, phase, pulse)
       return true
     },
-    [resolveTarget, scrollRef],
+    [commitTarget, resolveTarget],
   )
 
   const update = useCallback(
@@ -313,6 +355,16 @@ export function useDocsmithCursor({
     ) => {
       if (!canCursorSourceTakeOver(ownerRef.current, source)) return
       ownerRef.current = { source, phase }
+      const pulse = Date.now()
+      if (lastPointRef.current) {
+        lastPointRef.current = {
+          ...lastPointRef.current,
+          source,
+          activity,
+          phase,
+          pulse,
+        }
+      }
       setCursor((current) => {
         if (!current) return current
         const broadcastPoint = cursorPointForPhase(current.broadcastTarget, phase)
@@ -324,7 +376,7 @@ export function useDocsmithCursor({
           activity,
           phase,
           source,
-          pulse: Date.now(),
+          pulse,
         }
       })
     },
@@ -337,8 +389,61 @@ export function useDocsmithCursor({
     if (owner && owner.source !== source && isBusyPhase(owner.phase)) return
     sequenceRef.current.cancel()
     ownerRef.current = null
+    lastPointRef.current = null
     setCursor(null)
   }, [])
+
+  /**
+   * Re-measure the current target after the document reflows.
+   *
+   * The overlay is positioned in the scroll container's content space, computed
+   * once when the cursor lands. Dragging the chat panel divider resizes the
+   * canvas and re-wraps the text underneath it, so those coordinates silently
+   * stop describing where the block actually is. Replay the measurement
+   * against the new layout, reusing the existing pulse so the badge does not
+   * re-animate on every frame of a drag.
+   */
+  useEffect(() => {
+    const container = scrollRef.current
+    if (typeof ResizeObserver === 'undefined') return
+
+    let frame = 0
+    const remeasure = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const request = lastPointRef.current
+        if (!request) return
+        const resolved = resolveTarget(
+          request.targetKey,
+          toResolvedRange(request.range),
+        )
+        // The block went away (a rebuild, or the reader navigated). Leaving a
+        // stale outline behind would be worse than dropping the cursor.
+        if (!resolved) {
+          lastPointRef.current = null
+          ownerRef.current = null
+          setCursor(null)
+          return
+        }
+        commitTarget(
+          resolved,
+          request.source,
+          request.activity,
+          request.phase,
+          request.pulse,
+        )
+      })
+    }
+
+    const observer = new ResizeObserver(remeasure)
+    if (container) observer.observe(container)
+    window.addEventListener('resize', remeasure)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener('resize', remeasure)
+    }
+  }, [commitTarget, resolveTarget, scrollRef])
 
   useEffect(() => {
     if (!presenceEnabled || !broadcastAgentCursor) return
