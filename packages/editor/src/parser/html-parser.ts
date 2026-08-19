@@ -375,8 +375,30 @@ export function parseHtml(
 
   // cheerio wraps fragments in <html><head/><body/></html>. Return the
   // full doc when one was passed in; otherwise return the body content.
+  //
+  // Fragments need care: a document authored without <!doctype>/<html> but
+  // starting with <meta>/<title>/<style> has all of those hoisted into the
+  // synthesized <head> by the parser. Returning only $('body').html() would
+  // silently drop the document's entire stylesheet — every class name
+  // survives and no CSS does, so the doc renders completely unstyled with
+  // no error. Carry the head's style/link assets over into the shell.
   const looksLikeFullDoc = /<html[\s>]/i.test(cleanHtml) || /<!doctype/i.test(cleanHtml)
-  const shellHtml = looksLikeFullDoc ? $.html() : ($('body').html() ?? $.html())
+  let shellHtml: string
+  if (looksLikeFullDoc) {
+    shellHtml = $.html()
+  } else {
+    const bodyHtml = $('body').html()
+    if (bodyHtml === null) {
+      shellHtml = $.html()
+    } else {
+      const headAssets = $('head')
+        .children('style, link[rel="stylesheet"]')
+        .toArray()
+        .map((node) => $.html(node))
+        .join('\n')
+      shellHtml = headAssets ? `${headAssets}\n${bodyHtml}` : bodyHtml
+    }
+  }
 
   return {
     shellHtml,

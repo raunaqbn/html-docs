@@ -175,6 +175,7 @@ interface ShadowDomViewerProps {
       flush: () => Promise<void>
       retry: () => void
       discard: (regionKeys: string[]) => void
+      restore: (entries: Record<string, string>) => void
       getPending: () => Record<string, string>
     } | null,
   ) => void
@@ -383,6 +384,28 @@ export function ShadowDomViewer({
           if (typeof window !== 'undefined') {
             removeRegionDraft(window.localStorage, documentId, regionKey)
           }
+        }
+      },
+      // Undo a `discard`. `discard` drops a region's queued content and its
+      // crash-recovery draft on the promise that a higher-level atomic
+      // mutation is about to persist that content. When the mutation instead
+      // fails, nothing used to repay that promise and the text was gone from
+      // every copy at once. Callers on a structural-failure path use this to
+      // put it back under the queue's normal retry protection.
+      restore: (entries) => {
+        for (const [regionKey, content] of Object.entries(entries)) {
+          pendingEditsRef.current[regionKey] = content
+          if (typeof window !== 'undefined') {
+            storeRegionDraft(window.localStorage, documentId, regionKey, {
+              content,
+              baseContent:
+                lastSavedContentRef.current[regionKey] ??
+                regions[regionKey] ??
+                '',
+              updatedAt: Date.now(),
+            })
+          }
+          queue.enqueue(regionKey, content)
         }
       },
       getPending: () => ({ ...pendingEditsRef.current }),

@@ -24,6 +24,10 @@ import type {
   TableContext,
 } from '@html-docs/editor/runtime/table-operations'
 import { resolveSplitBlockTags } from '@html-docs/editor/runtime/split-block'
+import {
+  normalizeShellHtml,
+  shellHtmlEquivalent,
+} from '@html-docs/editor/runtime/shell-html'
 import { useBlockHover } from '@/hooks/use-block-hover'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Room } from '@/components/collaboration/room'
@@ -63,8 +67,11 @@ import { LeftPane } from '@/components/left-pane'
 import { ViewStats } from '@/components/view-stats'
 import { FeedbackButton } from '@/components/feedback-button'
 import { recordDocumentView } from '@/lib/actions/document-views'
+// Structural mutations come from '@/lib/actions/structural', which is the same
+// set of server actions wrapped so only one is ever in flight per document.
+// Overlapping structural writes were making the server reject one of them,
+// after the client had already discarded the affected regions' queued text.
 import {
-  beautifyDocument,
   commitSlashInsertAfter,
   commitSplitRegion,
   commitMergeRegionWithPrevious,
@@ -73,26 +80,29 @@ import {
   commitMultiRegionDelete,
   convertRegionType,
   setRegionStyle,
-  updateNotionPageSettings,
-  deleteDocumentAuthorized,
   deleteRegion,
   duplicateRegion,
-  getDocument,
-  getRenderedHtml,
-  getRenderedStructuredMarkdown,
   insertBlockAfter,
   insertEmptyRegion,
   moveRegionToSibling,
+  setRegionIndentLevel,
+  splitRegion,
+  updateHtmlBlock,
+  upgradeRegionToDivWrapper,
+} from '@/lib/actions/structural'
+import {
+  beautifyDocument,
+  updateNotionPageSettings,
+  deleteDocumentAuthorized,
+  getDocument,
+  getRenderedHtml,
+  getRenderedStructuredMarkdown,
   recordSharedDocument,
   redetectRegions,
   restoreDocumentSnapshot,
-  setRegionIndentLevel,
-  splitRegion,
   touchDocumentTimestamp,
   updateDocumentTitle,
-  updateHtmlBlock,
   updateRegion,
-  upgradeRegionToDivWrapper,
 } from '@/lib/actions/documents'
 import type { RegionMutationResult } from '@/lib/actions/documents'
 import { createVersion } from '@/lib/actions/versions'
@@ -601,6 +611,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     flush: () => Promise<void>
     retry: () => void
     discard: (regionKeys: string[]) => void
+    restore: (entries: Record<string, string>) => void
     getPending: () => Record<string, string>
   } | null>(null)
   const [regionSaveStatus, setRegionSaveStatus] = useState<RegionSaveStatus>({
@@ -1363,6 +1374,30 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     })
   }, [])
 
+  // Refetch the document and adopt it WITHOUT discarding local work.
+  //
+  // Every queued or failed local edit has to survive a refetch: a user can
+  // type, click elsewhere, and have a refresh land before the debounce is
+  // acknowledged. Replacing those rows with the fetched values is what makes
+  // whole sentences appear to disappear. The realtime path always did this
+  // merge; the structural-failure paths did a bare setDocument(fresh) and did
+  // not, which is precisely where text was being lost.
+  const refetchPreservingLocalEdits = useCallback(async () => {
+    const fresh = await getDocument(document.id)
+    if (!fresh) return
+    setDocument(() => {
+      const pending = regionSaveControllerRef.current?.getPending() ?? {}
+      return {
+        ...fresh,
+        regions: fresh.regions.map((region) =>
+          Object.prototype.hasOwnProperty.call(pending, region.region_key)
+            ? { ...region, content: pending[region.region_key] }
+            : region,
+        ),
+      }
+    })
+  }, [document.id])
+
   const remoteStructureRequestRef = useRef(0)
   const handleRemoteStructureChange = useCallback(async () => {
     const requestId = ++remoteStructureRequestRef.current
@@ -1393,6 +1428,29 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     }
   }, [document.id])
 
+  // Adopt the server's canonical shell after a structural commit — but only
+  // when it genuinely differs from what we already render.
+  //
+  // The two sides serialize the shell differently and can never agree
+  // byte-for-byte: the server uses cheerio, whose $.html() always re-emits
+  // <!DOCTYPE html>, while the client's optimistic edits use DOMParser and
+  // serialize via documentElement.outerHTML, which structurally cannot emit a
+  // doctype. Assigning the reply straight into state therefore looked like a
+  // change on EVERY structural edit of EVERY doctype-bearing document, which
+  // changed the `html` prop and tore down and rebuilt the entire shadow tree —
+  // destroying every contenteditable element, the native undo stack, and all
+  // wired listeners, for a document that was already correct. That is the
+  // "content jumps down, snaps back, settles" flicker.
+  //
+  // Comparing through one serializer keeps real structural corrections (which
+  // must still win) and drops the incidental ones.
+  const applyServerShell = useCallback((newHtml: string) => {
+    setDocument((prev) => {
+      if (shellHtmlEquivalent(prev.html_content, newHtml)) return prev
+      return { ...prev, html_content: normalizeShellHtml(newHtml) }
+    })
+  }, [])
+
   const saveLegacyRegion = useCallback(
     async (regionKey: string, content: string) => {
       await updateRegion(document.id, regionKey, content)
@@ -1405,6 +1463,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
   // plain-text regions may additionally use the additive Yjs transport.
   const {
     broadcastChange,
+    noteLocalStructuralChange,
     saveRegion: saveCollaborativeRegion,
   } = useCollaborativeRegions({
     documentId: document.id,
@@ -2481,6 +2540,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           : null
 
         if (optimistic) {
+          // Stamp every key this mutation touches BEFORE the server write goes
+          // out, so the INSERT/DELETE WAL events it produces are recognised as
+          // our own echo instead of triggering a self-inflicted full-document
+          // refetch. This is the single choke point for structural mutations,
+          // so every caller gets the suppression for free.
+          noteLocalStructuralChange([
+            ...(optimistic.newRegions ?? []).map((r) => r.region_key),
+            ...(optimistic.removedRegionKeys ?? []),
+          ])
+
           // Apply the action's returned shell + region patches directly.
           // The viewer treats html_content + regions as its source of
           // truth; updating both together keeps them consistent without
@@ -2569,7 +2638,13 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
     // fetchCommentData accessed via fetchCommentDataRef so it doesn't
     // affect reloadDoc's identity (and therefore doesn't churn every
     // downstream useCallback that depends on reloadDoc).
-    [document.id, getRegionSnapshot, resetCharacterUndoTracking, router],
+    [
+      document.id,
+      getRegionSnapshot,
+      noteLocalStructuralChange,
+      resetCharacterUndoTracking,
+      router,
+    ],
   )
 
   // Deferred focus — runs after document.html_content updates AND
@@ -3170,7 +3245,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               const fresh = await getDocument(document.id)
               if (fresh) setDocument(fresh)
             } else {
-              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+              applyServerShell(result.newHtml)
             }
           } catch (e) {
             console.error('[document-viewer] background turn-into threw:', e)
@@ -3217,7 +3292,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         uploadImageInBackground(regionKey, pendingImageFile)
       }
     },
-    [blockMenu, currentSelection, document.id, reloadDoc, uploadImageInBackground],
+    [applyServerShell, blockMenu, currentSelection, document.id, reloadDoc, uploadImageInBackground],
   )
 
   // Region-preserving block-type change for the TOOLBAR ("Normal text /
@@ -3294,7 +3369,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
               const fresh = await getDocument(document.id)
               if (fresh) setDocument(fresh)
             } else {
-              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+              applyServerShell(result.newHtml)
             }
           } catch (e) {
             console.error('[document-viewer] toolbar block-type convert failed:', e)
@@ -3320,7 +3395,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         }
       })()
     },
-    [document.id, document.html_content, regionsMap, reloadDoc],
+    [applyServerShell, document.html_content, document.id, regionsMap, reloadDoc],
   )
 
   // Persist block-level styles (align, indent) on a region's shell wrapper.
@@ -3680,22 +3755,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         .then((result) => {
           if (!result.ok) {
             toast.error(`Couldn't delete block: ${result.error}`)
-            void getDocument(document.id).then((fresh) => {
-              if (fresh) setDocument(fresh)
-            })
+            void refetchPreservingLocalEdits().catch((err) =>
+              console.error('[document-viewer] repair refetch failed:', err),
+            )
           } else {
-            setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+            applyServerShell(result.newHtml)
           }
         })
         .catch((e) => {
           console.error('[document-viewer] background delete failed:', e)
           toast.error('Block delete failed — refreshing')
-          void getDocument(document.id).then((fresh) => {
-            if (fresh) setDocument(fresh)
-          })
+          void refetchPreservingLocalEdits().catch((err) =>
+              console.error('[document-viewer] repair refetch failed:', err),
+            )
         })
     },
-    [captureUndoEntry, document.id, document.html_content, reloadDoc],
+    [applyServerShell, captureUndoEntry, document.html_content, document.id, refetchPreservingLocalEdits, reloadDoc],
   )
 
   const handleDeleteBlock = useCallback(() => {
@@ -3784,22 +3859,22 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         .then((result) => {
           if (!result.ok) {
             toast.error(`Couldn't delete selection: ${result.error}`)
-            void getDocument(document.id).then((fresh) => {
-              if (fresh) setDocument(fresh)
-            })
+            void refetchPreservingLocalEdits().catch((err) =>
+              console.error('[document-viewer] repair refetch failed:', err),
+            )
             return
           }
-          setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+          applyServerShell(result.newHtml)
         })
         .catch((error) => {
           console.error('[document-viewer] multi-block delete failed:', error)
           toast.error('Selection delete failed — refreshing')
-          void getDocument(document.id).then((fresh) => {
-            if (fresh) setDocument(fresh)
-          })
+          void refetchPreservingLocalEdits().catch((err) =>
+              console.error('[document-viewer] repair refetch failed:', err),
+            )
         })
     },
-    [captureUndoEntry, document.id, document.html_content, reloadDoc],
+    [applyServerShell, captureUndoEntry, document.html_content, document.id, refetchPreservingLocalEdits, reloadDoc],
   )
 
   // Rewrite the shell client-side so a reorder lands instantly; the server
@@ -4120,7 +4195,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
                 const fresh = await getDocument(document.id)
                 if (fresh) setDocument(fresh)
               } else {
-                setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+                applyServerShell(result.newHtml)
               }
             } catch (e) {
               console.error('[document-viewer] background convert threw:', e)
@@ -4214,7 +4289,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         uploadImageInBackground(regionKey, pendingImageFile)
       }
     },
-    [document.id, reloadDoc, uploadImageInBackground],
+    [applyServerShell, document.id, reloadDoc, uploadImageInBackground],
   )
 
   // Slash-command trigger. Opens a popover when the user types "/" at
@@ -4397,8 +4472,26 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         )
         perf.mark('enter', 'optimistic-applied')
 
-        // Background persist via commitSplitRegion (uses our newKey).
-        // On failure: toast + refetch to repair.
+        // Background persist via commitSplitRegion (uses our newKey). The call
+        // is serialized per document by '@/lib/actions/structural', so a second
+        // Enter pressed inside this round-trip no longer races it — its commit
+        // waits and therefore sees this block committed.
+        //
+        // If it still fails we have to repay the `discard` below: it dropped
+        // the source region's queued content AND its localStorage draft on the
+        // promise that this commit would persist them. Restoring puts the text
+        // back under the queue's retry protection instead of leaving it only in
+        // a DOM we are about to rebuild.
+        const repairSplitFailure = () => {
+          regionSaveControllerRef.current?.restore({
+            [regionKey]: parts.headHtml,
+            [newKey]: tailContent,
+          })
+          void refetchPreservingLocalEdits().catch((err) =>
+            console.error('[document-viewer] split repair refetch failed:', err),
+          )
+        }
+
         void (async () => {
           await regionSaveControllerRef.current?.flush()
           regionSaveControllerRef.current?.discard([regionKey])
@@ -4415,20 +4508,16 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             if (!result.ok) {
               console.error('[document-viewer] commitSplitRegion failed:', result.error)
               toast.error(`Couldn't save split: ${result.error}`)
-              void getDocument(document.id).then((fresh) => {
-                if (fresh) setDocument(fresh)
-              })
+              repairSplitFailure()
             } else {
-              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+              applyServerShell(result.newHtml)
             }
             perf.mark('enter', 'server-confirmed')
           })
           .catch((e) => {
             console.error('[document-viewer] commitSplitRegion threw:', e)
             toast.error('Block split failed — refreshing')
-            void getDocument(document.id).then((fresh) => {
-              if (fresh) setDocument(fresh)
-            })
+            repairSplitFailure()
           })
         return
       }
@@ -4461,7 +4550,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
       })
       perf.mark('enter', 'reload-dispatched')
     },
-    [captureUndoEntry, document.id, document.html_content, document.regions, reloadDoc],
+    [applyServerShell, captureUndoEntry, document.html_content, document.id, document.regions, refetchPreservingLocalEdits, reloadDoc],
   )
 
   // Backspace on an empty block deletes it AND moves cursor to the
@@ -4553,9 +4642,9 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         if (fresh) setDocument(fresh)
         return
       }
-      setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+      applyServerShell(result.newHtml)
     },
-    [document.id, document.html_content, reloadDoc],
+    [applyServerShell, document.html_content, document.id, reloadDoc],
   )
 
   // Empty-bullet/todo/quote + Enter → convert to paragraph (Notion
@@ -4638,19 +4727,19 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
             if (!result.ok) {
               console.error('[document-viewer] exit-list convert failed:', result.error)
               toast.error(`Couldn't exit list: ${result.error}`)
-              void getDocument(document.id).then((fresh) => {
-                if (fresh) setDocument(fresh)
-              })
+              void refetchPreservingLocalEdits().catch((err) =>
+              console.error('[document-viewer] repair refetch failed:', err),
+            )
             } else {
-              setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+              applyServerShell(result.newHtml)
             }
           })
           .catch((e) => {
             console.error('[document-viewer] exit-list convert threw:', e)
             toast.error('Exit list failed — refreshing')
-            void getDocument(document.id).then((fresh) => {
-              if (fresh) setDocument(fresh)
-            })
+            void refetchPreservingLocalEdits().catch((err) =>
+              console.error('[document-viewer] repair refetch failed:', err),
+            )
           })
         return
       }
@@ -4671,7 +4760,7 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
         })
       })()
     },
-    [document.id, document.html_content, reloadDoc],
+    [applyServerShell, document.html_content, document.id, refetchPreservingLocalEdits, reloadDoc],
   )
 
   // Tab / Shift+Tab → bump the region's indent level.
@@ -4734,11 +4823,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           // optimistic rewrites and the server uses compare-and-swap, so
           // leaving the old shell here would turn the next action into a
           // false conflict even though the visible DOM looked correct.
-          setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+          applyServerShell(result.newHtml)
         })
       }, 300)
     },
-    [document.id, pushUndo],
+    [applyServerShell, document.id, pushUndo],
   )
 
   // Exit a code block on a blank trailing Enter: persist the code minus the
@@ -4792,11 +4881,11 @@ function DocumentViewerContent({ document: initialDocument, isShared = false, co
           const fresh = await getDocument(document.id)
           if (fresh) setDocument(fresh)
         } else {
-          setDocument((prev) => ({ ...prev, html_content: result.newHtml }))
+          applyServerShell(result.newHtml)
         }
       })()
     },
-    [captureUndoEntry, document.id, document.html_content, reloadDoc],
+    [applyServerShell, captureUndoEntry, document.html_content, document.id, reloadDoc],
   )
 
   const handleMarkdownTransform = useCallback(

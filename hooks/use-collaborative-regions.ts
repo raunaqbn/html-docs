@@ -45,13 +45,20 @@ function useSupabaseOrYjsRegions(props: UseCollaborativeRegionsProps) {
       supabase.broadcastChange(regionKey, content)
       yjs.broadcastChange(regionKey, content)
     },
+    noteLocalStructuralChange: supabase.noteLocalStructuralChange,
     saveRegion: yjs.saveRegion,
   }
 }
 
 function useLiveblocksWithLegacySave(props: UseCollaborativeRegionsProps) {
   const liveblocks = useLiveblocksRegions(props)
-  return { ...liveblocks, saveRegion: props.saveRegion }
+  return {
+    ...liveblocks,
+    // Liveblocks fans structural changes out through its own storage rather
+    // than Postgres WAL, so there is no row-level self-echo to suppress here.
+    noteLocalStructuralChange: (_regionKeys: Iterable<string>) => {},
+    saveRegion: props.saveRegion,
+  }
 }
 
 export const useCollaborativeRegions =

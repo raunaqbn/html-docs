@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { shellHtmlEquivalent } from "@html-docs/editor/runtime/shell-html"
 
 interface UseSupabaseRegionsProps {
   documentId: string
@@ -96,7 +97,23 @@ export function useSupabaseRegions({
         },
         (payload: PostgresChangePayload) => {
           if (payload.eventType === "INSERT" || payload.eventType === "DELETE") {
-            scheduleStructureRefresh()
+            // Suppress the echo of our OWN structural write. The guard below
+            // only ever covered UPDATE, so every Enter (which inserts a region
+            // row) and every block delete fanned its own WAL event back to the
+            // tab that made it and triggered a full-document refetch — a wasted
+            // render plus shadow-tree rebuild that can also clobber newer local
+            // state. The write is executed by the server's admin client, so the
+            // browser has no connection identity to filter on; suppression has
+            // to be explicit. `noteLocalStructuralChange` stamps the keys.
+            const source = (
+              payload.eventType === "DELETE" ? payload.old : payload.new
+            ) as { region_key?: string } | undefined
+            const key = source?.region_key
+            const lastLocal = key ? lastLocalUpdate.current[key] || 0 : 0
+            // No key (DELETE without REPLICA IDENTITY FULL) → refresh, as before.
+            if (!key || Date.now() - lastLocal >= SELF_ECHO_WINDOW_MS) {
+              scheduleStructureRefresh()
+            }
           }
           if (payload.eventType !== "UPDATE") return
           const row = payload.new as { region_key?: string; content?: string }
@@ -119,9 +136,14 @@ export function useSupabaseRegions({
         },
         (payload: PostgresChangePayload) => {
           const row = payload.new as { html_content?: string }
+          // Compare through one serializer. The server writes cheerio output
+          // (which emits a doctype) while our local shell is DOMParser output
+          // (which cannot), so a raw !== was true by construction after every
+          // structural edit and self-triggered a full refetch on top of the
+          // INSERT channel above.
           if (
             typeof row.html_content === "string" &&
-            row.html_content !== shellHtmlRef.current
+            !shellHtmlEquivalent(row.html_content, shellHtmlRef.current)
           ) {
             scheduleStructureRefresh()
           }
@@ -151,5 +173,15 @@ export function useSupabaseRegions({
     lastLocalUpdate.current[regionKey] = Date.now()
   }, [])
 
-  return { broadcastChange }
+  // Local structural edit (split / insert / delete block). Stamps the affected
+  // keys so the INSERT/DELETE WAL events they produce are recognised as our
+  // own and don't trigger a self-inflicted full-document refetch.
+  const noteLocalStructuralChange = useCallback((regionKeys: Iterable<string>) => {
+    const now = Date.now()
+    for (const regionKey of regionKeys) {
+      lastLocalUpdate.current[regionKey] = now
+    }
+  }, [])
+
+  return { broadcastChange, noteLocalStructuralChange }
 }

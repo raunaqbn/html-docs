@@ -16,6 +16,7 @@
     "./runtime/table-operations": "./src/runtime/table-operations.ts",
     "./runtime/clipboard-sanitize": "./src/runtime/clipboard-sanitize.ts",
     "./runtime/region-save-queue": "./src/runtime/region-save-queue.ts",
+    "./runtime/shell-html": "./src/runtime/shell-html.ts",
     "./runtime/markdown-shortcuts": "./src/runtime/markdown-shortcuts.ts",
     "./runtime/split-block": "./src/runtime/split-block.ts",
     "./export/markdown": "./src/export/markdown.ts",
