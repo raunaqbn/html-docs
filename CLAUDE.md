@@ -65,7 +65,13 @@ Core tables: `documents`, `editable_regions`, `document_comments`, `document_col
 **Important column names to verify before using:**
 - `document_comments` uses `user_id` and `user_name` (NOT `author_id`)
 - `users` uses `display_name` (NOT `name`)
-- RLS is currently **disabled** on all tables
+- RLS is **enabled per deployment**, not globally off. `scripts/sql/soc2_security_hardening.sql`
+  turns RLS on for *every* table in `public` and writes policies for only a
+  named subset — any table it doesn't name is server-only and rejects browser
+  -role writes. Check the target database before assuming either way, and note
+  that a table with no policy is still reachable from a **trigger** fired by a
+  browser-role write: such trigger functions must be `security definer` or the
+  write that fired them rolls back (see `scripts/sql/document_events.sql`).
 
 ### Pagination Requirement
 

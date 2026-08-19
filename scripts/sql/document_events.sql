@@ -51,10 +51,26 @@ comment on table document_events is
 -- the functions read them via `to_jsonb(NEW)->>'col'` so they keep working
 -- even on a database where those migrations haven't been applied. A direct
 -- `NEW.name` would raise there and roll back the write that fired it.
+--
+-- All three are SECURITY DEFINER. soc2_security_hardening.sql enables RLS
+-- on every table in `public`, and this one deliberately has no policy — it
+-- is server-only, and letting a browser role INSERT here would let it forge
+-- audit events. But the writer IS the browser role: these triggers fire
+-- inside the transaction of whatever wrote document_comments / documents /
+-- document_versions, and a plain (INVOKER) trigger function runs with the
+-- caller's privileges. Under RLS that made the trigger's INSERT fail with
+--   new row violates row-level security policy for table "document_events"
+-- which rolled back the write that fired it — most visibly, posting a
+-- comment. Running as the owner keeps the log complete without opening the
+-- table to anon/authenticated. search_path is pinned and every object is
+-- schema-qualified so a definer function can't be object-shadowed.
 -- ----------------------------------------------------------------------
 
 create or replace function document_events_on_comment()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
   ev_type text;
   a_type  text;
@@ -81,7 +97,7 @@ begin
   a_type := coalesce(to_jsonb(rec)->>'author_type', 'human');
   a_name := coalesce(to_jsonb(rec)->>'agent_name', rec.user_name, 'Someone');
 
-  insert into document_events
+  insert into public.document_events
     (document_id, type, actor_type, actor_name, target_id, summary, payload)
   values (
     rec.document_id, ev_type, a_type, a_name, rec.id,
@@ -104,12 +120,15 @@ end;
 $$;
 
 create or replace function document_events_on_version()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
   a_name text;
 begin
   a_name := nullif(coalesce(to_jsonb(new)->>'agent_name', ''), '');
-  insert into document_events
+  insert into public.document_events
     (document_id, type, actor_type, actor_name, target_id, summary, payload)
   values (
     new.document_id, 'version.created',
@@ -129,12 +148,15 @@ end;
 $$;
 
 create or replace function document_events_on_document()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+security definer
+set search_path = ''
+as $$
 begin
   -- Region edits and full replaces both bump documents.updated_at, so this
   -- one trigger catches every content change. Fire only when it moved.
   if new.updated_at is distinct from old.updated_at then
-    insert into document_events
+    insert into public.document_events
       (document_id, type, actor_type, actor_name, target_id, summary, payload)
     values (
       new.id, 'document.updated', null, null, null,
