@@ -30,6 +30,18 @@ import {
   type ClipboardSource,
 } from '@/lib/clipboard-import'
 import { isOfficeFile, parseOfficeFile } from '@/lib/office-parser'
+import { BulkImportPanel } from '@/components/bulk-import-panel'
+import {
+  MAX_HTML_IMPORT_BYTES,
+  formatBytes,
+  readBulkImportFiles,
+  runBulkImport,
+  type BulkImportFile,
+  type BulkImportMode,
+  type BulkImportProgress,
+  type BulkImportResult,
+  type ReadBulkFilesResult,
+} from '@/lib/bulk-import'
 
 interface ArtifactImportDialogProps {
   open: boolean
@@ -112,7 +124,26 @@ export function ArtifactImportDialog({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [richSource, setRichSource] = useState<ClipboardSource | null>(null)
+  // Multi-file selections take the bulk branch (lib/bulk-import.ts) instead of
+  // the single-artifact state above.
+  const [bulkFiles, setBulkFiles] = useState<BulkImportFile[]>([])
+  const [bulkSkipped, setBulkSkipped] = useState<ReadBulkFilesResult['skipped']>([])
+  const [bulkMode, setBulkMode] = useState<BulkImportMode | null>(null)
+  const [folderName, setFolderName] = useState('')
+  const [bulkProgress, setBulkProgress] = useState<BulkImportProgress | null>(null)
+  const [bulkResult, setBulkResult] = useState<BulkImportResult | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const isBulk = bulkFiles.length > 1
+
+  const resetBulk = useCallback(() => {
+    setBulkFiles([])
+    setBulkSkipped([])
+    setBulkMode(null)
+    setFolderName('')
+    setBulkProgress(null)
+    setBulkResult(null)
+  }, [])
 
   const handleClose = () => {
     onOpenChange(false)
@@ -127,6 +158,7 @@ export function ArtifactImportDialog({
     setMode('paste')
     setIsDragging(false)
     setRichSource(null)
+    resetBulk()
   }
 
   const clearSource = useCallback(() => {
@@ -136,8 +168,9 @@ export function ArtifactImportDialog({
     setFileName('')
     setError('')
     setRichSource(null)
+    resetBulk()
     if (fileInputRef.current) fileInputRef.current.value = ''
-  }, [])
+  }, [resetBulk])
 
   const handleFileSelected = useCallback(async (file: File) => {
     clearSource()
@@ -171,6 +204,14 @@ export function ArtifactImportDialog({
       if (!isTextFile) {
         throw new Error('This file type is not supported yet. Try HTML, Markdown, text, PDF, Word, Excel, PowerPoint, or an image.')
       }
+      // The content travels to importDocument as a server-action argument, so
+      // it has to fit the request body budget. Catch it here with a readable
+      // message rather than at the edge.
+      if (file.size > MAX_HTML_IMPORT_BYTES) {
+        throw new Error(
+          `${file.name} is ${formatBytes(file.size)} — the limit for a single document is ${formatBytes(MAX_HTML_IMPORT_BYTES)}.`,
+        )
+      }
 
       const content = await file.text()
       setHtmlContent(content)
@@ -183,17 +224,56 @@ export function ArtifactImportDialog({
     }
   }, [clearSource, title])
 
+  /**
+   * Route a selection: one file keeps the single-artifact flow (which handles
+   * PDFs, Office files, and images); two or more switch to the bulk branch,
+   * where the user chooses tabs or a folder.
+   */
+  const handleFilesSelected = useCallback(async (files: File[]) => {
+    if (files.length === 0) return
+    if (files.length === 1) {
+      await handleFileSelected(files[0])
+      return
+    }
+
+    clearSource()
+    setIsParsing(true)
+    try {
+      const result = await readBulkImportFiles(files)
+      if (result.files.length === 0) {
+        setBulkSkipped(result.skipped)
+        setError('None of those files can be imported together. Try HTML or Markdown files.')
+        return
+      }
+      // Everything but one file was skipped — fall back to the single-artifact
+      // flow so PDF/Office/image handling still applies.
+      if (result.files.length === 1 && result.skipped.length > 0) {
+        const only = files.find((file) => file.name === result.files[0].fileName)
+        if (only) {
+          await handleFileSelected(only)
+          setBulkSkipped(result.skipped)
+          return
+        }
+      }
+      setBulkFiles(result.files)
+      setBulkSkipped(result.skipped)
+      setBulkMode('tabs')
+      setFolderName('')
+      if (!title) setTitle(fileStem(result.files[0].fileName))
+    } finally {
+      setIsParsing(false)
+    }
+  }, [clearSource, handleFileSelected, title])
+
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    const file = e.dataTransfer.files[0]
-    if (file) void handleFileSelected(file)
-  }, [handleFileSelected])
+    void handleFilesSelected(Array.from(e.dataTransfer.files))
+  }, [handleFilesSelected])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) void handleFileSelected(file)
-  }, [handleFileSelected])
+    void handleFilesSelected(Array.from(e.target.files ?? []))
+  }, [handleFilesSelected])
 
   const handlePaste = async () => {
     try {
@@ -242,7 +322,68 @@ export function ArtifactImportDialog({
     }
   }
 
+  /** Leave the dialog and open whatever the bulk run produced. */
+  const openBulkResult = (result: BulkImportResult) => {
+    if (result.documentId) localStorage.setItem('pendingClaimDocId', result.documentId)
+    handleClose()
+    onImport()
+    setTimeout(() => {
+      openDocumentAfterAsync(router, result.href, openInNewTab)
+    }, 300)
+  }
+
+  const handleBulkSubmit = async () => {
+    if (!bulkMode) {
+      setError('Choose whether these files become tabs or separate documents.')
+      return
+    }
+    if (bulkMode === 'folder' && !folderName.trim()) {
+      setError('Name the folder these documents will go in.')
+      return
+    }
+
+    setIsLoading(true)
+    setError('')
+    setBulkResult(null)
+    try {
+      const result = await runBulkImport({
+        files: bulkFiles,
+        mode: bulkMode,
+        folderName,
+        documentTitle: title,
+        folderId,
+        workspaceId,
+        onProgress: setBulkProgress,
+      })
+      setBulkProgress(null)
+      // A partial run still produced documents — hold the dialog open, name
+      // what failed, and let the user open what landed.
+      if (result.failed.length > 0) {
+        setBulkResult(result)
+        setError(
+          `Imported ${result.imported} of ${bulkFiles.length}. Failed: ${result.failed.join(', ')}.`,
+        )
+        setIsLoading(false)
+        return
+      }
+      openBulkResult(result)
+    } catch (err) {
+      console.error('Failed to bulk import:', err)
+      setBulkProgress(null)
+      setError(err instanceof Error ? err.message : 'Failed to import those files.')
+      setIsLoading(false)
+    }
+  }
+
   const handleSubmit = async () => {
+    if (bulkResult) {
+      openBulkResult(bulkResult)
+      return
+    }
+    if (isBulk) {
+      await handleBulkSubmit()
+      return
+    }
     if (!htmlContent && !pdfFile) return
     setIsLoading(true)
     setError('')
@@ -333,18 +474,23 @@ export function ArtifactImportDialog({
             </button>
           </div>
 
-          {/* Title */}
-          <div className="space-y-1.5">
-            <label htmlFor="artifact-title" className="text-sm font-medium">
-              Page Title <span className="text-muted-foreground font-normal">(optional)</span>
-            </label>
-            <Input
-              id="artifact-title"
-              placeholder="Artifact title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
+          {/* Title — in folder mode the folder name titles the group instead,
+              and each document takes its own file name. */}
+          {!(isBulk && bulkMode === 'folder') && (
+            <div className="space-y-1.5">
+              <label htmlFor="artifact-title" className="text-sm font-medium">
+                {isBulk ? 'Document title' : 'Page Title'}{' '}
+                <span className="text-muted-foreground font-normal">(optional)</span>
+              </label>
+              <Input
+                id="artifact-title"
+                placeholder={isBulk ? 'Title for the tabbed document' : 'Artifact title'}
+                value={title}
+                disabled={isLoading}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+          )}
 
           {/* Paste mode */}
           {mode === 'paste' && (
@@ -405,8 +551,22 @@ export function ArtifactImportDialog({
           {/* Upload mode */}
           {mode === 'upload' && (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Artifact file</label>
-              {fileName ? (
+              <label className="text-sm font-medium">
+                {isBulk ? 'Artifact files' : 'Artifact file'}
+              </label>
+              {isBulk ? (
+                <BulkImportPanel
+                  files={bulkFiles}
+                  skipped={bulkSkipped}
+                  mode={bulkMode}
+                  onModeChange={setBulkMode}
+                  folderName={folderName}
+                  onFolderNameChange={setFolderName}
+                  progress={bulkProgress}
+                  onClear={clearSource}
+                  disabled={isLoading}
+                />
+              ) : fileName ? (
                 <div className="flex items-center gap-3 rounded-lg border bg-muted/50 px-4 py-3">
                   {detectedFormat === 'image' ? (
                     <ImageIcon className="size-5 shrink-0 text-accent" />
@@ -444,14 +604,18 @@ export function ArtifactImportDialog({
                 >
                   <Upload className="size-6 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    Drop an artifact here or click to browse
+                    Drop artifacts here or click to browse
                   </p>
                   <p className="text-center text-xs text-muted-foreground">
                     HTML, Markdown, text, PDF, Word, Excel, PowerPoint, or image
                   </p>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Drop several HTML files to import them as tabs or a folder
+                  </p>
                   <input
                     ref={fileInputRef}
                     type="file"
+                    multiple
                     accept=".html,.htm,.md,.markdown,.txt,.csv,.tsv,.json,.yaml,.yml,.xml,.svg,.css,.js,.jsx,.ts,.tsx,.pdf,.docx,.xlsx,.pptx,image/*"
                     onChange={handleFileInput}
                     className="hidden"
@@ -472,14 +636,30 @@ export function ArtifactImportDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={(!htmlContent && !pdfFile) || isLoading || isParsing}
+            disabled={
+              bulkResult
+                ? false
+                : isBulk
+                  ? !bulkMode || isLoading || isParsing
+                  : (!htmlContent && !pdfFile) || isLoading || isParsing
+            }
             className="gap-2"
           >
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                {detectedFormat === 'pdf' ? 'Converting PDF…' : 'Importing…'}
+                {isBulk
+                  ? `Importing ${bulkProgress ? `${Math.min(bulkProgress.completed + 1, bulkProgress.total)}/${bulkProgress.total}` : ''}…`
+                  : detectedFormat === 'pdf'
+                    ? 'Converting PDF…'
+                    : 'Importing…'}
               </>
+            ) : bulkResult ? (
+              bulkResult.documentId ? 'Open document' : 'Open folder'
+            ) : isBulk ? (
+              bulkMode === 'folder'
+                ? `Import ${bulkFiles.length} documents`
+                : `Import ${bulkFiles.length} tabs`
             ) : (
               'Import artifact'
             )}

@@ -31,6 +31,19 @@ import {
   readClipboardImportHtml,
 } from '@/lib/clipboard-import'
 import { openDocumentAfterAsync } from '@/lib/open-document'
+import { BulkImportPanel } from '@/components/bulk-import-panel'
+import {
+  MAX_HTML_IMPORT_BYTES,
+  bulkFileStem,
+  formatBytes,
+  readBulkImportFiles,
+  runBulkImport,
+  type BulkImportFile,
+  type BulkImportMode,
+  type BulkImportProgress,
+  type BulkImportResult,
+  type ReadBulkFilesResult,
+} from '@/lib/bulk-import'
 
 interface ImportDialogProps {
   onImport: () => void
@@ -179,7 +192,26 @@ export function ImportDialog({
   const [titleTouched, setTitleTouched] = useState(false)
   const [googleProgressStep, setGoogleProgressStep] = useState(0)
   const [showLoadingScreen, setShowLoadingScreen] = useState(false)
+  // Multi-file selections take the bulk branch (lib/bulk-import.ts): the files
+  // become tabs of one document, or documents in a new folder.
+  const [bulkFiles, setBulkFiles] = useState<BulkImportFile[]>([])
+  const [bulkSkipped, setBulkSkipped] = useState<ReadBulkFilesResult['skipped']>([])
+  const [bulkMode, setBulkMode] = useState<BulkImportMode | null>(null)
+  const [folderName, setFolderName] = useState('')
+  const [bulkProgress, setBulkProgress] = useState<BulkImportProgress | null>(null)
+  const [bulkResult, setBulkResult] = useState<BulkImportResult | null>(null)
   const detectedLinkType = mode === 'link' ? detectLinkType(url) : null
+
+  const isBulk = bulkFiles.length > 1
+
+  const resetBulk = useCallback(() => {
+    setBulkFiles([])
+    setBulkSkipped([])
+    setBulkMode(null)
+    setFolderName('')
+    setBulkProgress(null)
+    setBulkResult(null)
+  }, [])
 
   // Use controlled or internal state
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
@@ -257,6 +289,15 @@ export function ImportDialog({
       }
       return
     }
+    // Non-PDF files travel to importDocument as a server-action argument, so
+    // they have to fit the request body budget. Catching it here gives a
+    // readable message instead of an opaque failure at the edge.
+    if (file.size > MAX_HTML_IMPORT_BYTES) {
+      setSubmitError(
+        `${file.name} is ${formatBytes(file.size)} — the limit for a single document is ${formatBytes(MAX_HTML_IMPORT_BYTES)}.`,
+      )
+      return
+    }
     const reader = new FileReader()
     reader.onload = (e) => {
       const content = e.target?.result as string
@@ -272,31 +313,124 @@ export function ImportDialog({
     reader.readAsText(file)
   }, [title])
 
+  const isSupportedImportFile = (file: File) =>
+    file.type === 'text/html' ||
+    file.type === 'text/markdown' ||
+    file.type === 'text/x-markdown' ||
+    file.type === 'application/pdf' ||
+    /\.(html?|md|markdown|pdf)$/i.test(file.name)
+
+  /**
+   * Route a selection: one file keeps the single-document flow (which also
+   * handles PDFs); two or more switch to the bulk branch, where the user
+   * picks tabs or a folder.
+   */
+  const handleFilesSelected = useCallback(async (files: File[]) => {
+    const supported = files.filter(isSupportedImportFile)
+    if (supported.length === 0) return
+    if (supported.length === 1) {
+      handleFileSelected(supported[0])
+      return
+    }
+
+    handleReset()
+    const result = await readBulkImportFiles(supported)
+    if (result.files.length === 0) {
+      setBulkSkipped(result.skipped)
+      setSubmitError('None of those files can be imported together. Try HTML or Markdown files.')
+      return
+    }
+    // Everything but one file was skipped — fall back to the single-document
+    // flow so PDF handling still applies.
+    if (result.files.length === 1 && result.skipped.length > 0) {
+      const only = supported.find((file) => file.name === result.files[0].fileName)
+      if (only) {
+        handleFileSelected(only)
+        setBulkSkipped(result.skipped)
+        return
+      }
+    }
+    setBulkFiles(result.files)
+    setBulkSkipped(result.skipped)
+    setBulkMode('tabs')
+    setFolderName('')
+    setTitle((current) => current || bulkFileStem(result.files[0].fileName))
+  }, [handleFileSelected])
+
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-
-    const file = e.dataTransfer.files[0]
-    if (
-      file &&
-      (file.type === 'text/html' ||
-        file.type === 'text/markdown' ||
-        file.type === 'text/x-markdown' ||
-        file.type === 'application/pdf' ||
-        /\.(html?|md|markdown|pdf)$/i.test(file.name))
-    ) {
-      handleFileSelected(file)
-    }
-  }, [handleFileSelected])
+    void handleFilesSelected(Array.from(e.dataTransfer.files))
+  }, [handleFilesSelected])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      handleFileSelected(file)
+    void handleFilesSelected(Array.from(e.target.files ?? []))
+  }, [handleFilesSelected])
+
+  /** Leave the dialog and open whatever the bulk run produced. */
+  const openBulkResult = (result: BulkImportResult) => {
+    if (result.documentId) localStorage.setItem('pendingClaimDocId', result.documentId)
+    setShowLoadingScreen(true)
+    handleClose()
+    onImport()
+    setTimeout(() => {
+      const opened = openDocumentAfterAsync(router, result.href, openInNewTab)
+      if (opened === 'new-tab') setShowLoadingScreen(false)
+    }, 1200)
+  }
+
+  const handleBulkSubmit = async () => {
+    if (!bulkMode) {
+      setSubmitError('Choose whether these files become tabs or separate documents.')
+      return
     }
-  }, [handleFileSelected])
+    if (bulkMode === 'folder' && !folderName.trim()) {
+      setSubmitError('Name the folder these documents will go in.')
+      return
+    }
+
+    setIsLoading(true)
+    setSubmitError('')
+    setBulkResult(null)
+    try {
+      const result = await runBulkImport({
+        files: bulkFiles,
+        mode: bulkMode,
+        folderName,
+        documentTitle: title,
+        folderId,
+        workspaceId,
+        onProgress: setBulkProgress,
+      })
+      setBulkProgress(null)
+      // A partial run still produced documents — hold the dialog open, name
+      // what failed, and let the user open what landed.
+      if (result.failed.length > 0) {
+        setBulkResult(result)
+        setSubmitError(
+          `Imported ${result.imported} of ${bulkFiles.length}. Failed: ${result.failed.join(', ')}.`,
+        )
+        setIsLoading(false)
+        return
+      }
+      openBulkResult(result)
+    } catch (error) {
+      console.error('Failed to bulk import:', error)
+      setBulkProgress(null)
+      setSubmitError(error instanceof Error ? error.message : 'Failed to import those files.')
+      setIsLoading(false)
+    }
+  }
 
   const handleSubmit = async () => {
+    if (bulkResult) {
+      openBulkResult(bulkResult)
+      return
+    }
+    if (isBulk) {
+      await handleBulkSubmit()
+      return
+    }
     if (mode === 'link' && !detectedLinkType) {
       setSubmitError('Paste a Google Doc, Google Slides, or web page link.')
       return
@@ -390,6 +524,7 @@ export function ImportDialog({
     setIsFetchingGoogleTitle(false)
     setGoogleProgressStep(0)
     setTitle('')
+    resetBulk()
   }
 
   const handleStartOver = () => {
@@ -417,6 +552,7 @@ export function ImportDialog({
     setIsFetchingGoogleTitle(false)
     setGoogleProgressStep(0)
     setMode(initialMode)
+    resetBulk()
   }
 
   const handlePaste = async () => {
@@ -516,14 +652,16 @@ export function ImportDialog({
             </button>
           </div>
 
-          {/* Title input */}
+          {/* Title input — in folder mode the folder name titles the group
+              instead, and each document takes its own file name. */}
+          {!(isBulk && bulkMode === 'folder') && (
           <div className="space-y-2">
             <label htmlFor="title" className="text-sm font-medium">
-              Page Title
+              {isBulk ? 'Document Title' : 'Page Title'}
             </label>
             <Input
               id="title"
-              placeholder="Enter a title for your page"
+              placeholder={isBulk ? 'Title for the tabbed document' : 'Enter a title for your page'}
               value={title}
               onChange={(e) => {
                 setTitleTouched(true)
@@ -537,6 +675,7 @@ export function ImportDialog({
               </p>
             )}
           </div>
+          )}
           
           {/* Upload Mode */}
           {mode === 'upload' && (
@@ -571,7 +710,19 @@ export function ImportDialog({
                   </div>
                 </div>
               )}
-              {!htmlContent && !pdfFile ? (
+              {isBulk ? (
+                <BulkImportPanel
+                  files={bulkFiles}
+                  skipped={bulkSkipped}
+                  mode={bulkMode}
+                  onModeChange={setBulkMode}
+                  folderName={folderName}
+                  onFolderNameChange={setFolderName}
+                  progress={bulkProgress}
+                  onClear={handleReset}
+                  disabled={isLoading}
+                />
+              ) : !htmlContent && !pdfFile ? (
                 <div
                   className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
                     isDragging
@@ -589,6 +740,7 @@ export function ImportDialog({
                   <input
                     id="file-upload"
                     type="file"
+                    multiple
                     accept=".html,.htm,.md,.markdown,.pdf,text/html,text/markdown,application/pdf"
                     className="hidden"
                     onChange={handleFileInput}
@@ -597,10 +749,13 @@ export function ImportDialog({
                     <FileCode2 className="size-7 text-muted-foreground" />
                   </div>
                   <p className="text-sm font-medium mb-1">
-                    Drop your HTML, Markdown, or PDF file here
+                    Drop your HTML, Markdown, or PDF files here
                   </p>
                   <p className="text-xs text-muted-foreground">
                     or click to browse your files
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Pick several HTML files to import them as tabs or a folder
                   </p>
                 </div>
               ) : (
@@ -832,14 +987,30 @@ Or paste screenshots and full HTML markup."
           </Button>
           <button
             onClick={handleSubmit}
-            disabled={mode === 'link' ? !url || isLoading : pdfFile ? (!pdfImportMode || isLoading) : (!htmlContent || isLoading)}
+            disabled={
+              bulkResult
+                ? false
+                : isBulk
+                  ? !bulkMode || isLoading
+                  : mode === 'link'
+                    ? !url || isLoading
+                    : pdfFile
+                      ? (!pdfImportMode || isLoading)
+                      : (!htmlContent || isLoading)
+            }
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                {mode === 'link' ? 'Processing...' : 'Importing...'}
+                {isBulk
+                  ? `Importing ${bulkProgress ? `${Math.min(bulkProgress.completed + 1, bulkProgress.total)}/${bulkProgress.total}` : ''}...`
+                  : mode === 'link'
+                    ? 'Processing...'
+                    : 'Importing...'}
               </>
+            ) : bulkResult ? (
+              bulkResult.documentId ? 'Open document' : 'Open folder'
             ) : (
               'Go'
             )}

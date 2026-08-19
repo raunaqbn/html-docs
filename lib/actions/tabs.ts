@@ -263,6 +263,83 @@ export async function createTab(
   return { id: created.id }
 }
 
+/**
+ * Move an existing document into `rootId`'s tab group, appended last.
+ *
+ * Bulk import (lib/bulk-import.ts) uses this: each file is imported as a
+ * normal document through the usual pipeline, then joined to the group. The
+ * child inherits the root's sharing and filing so the group reads as one
+ * document everywhere it's listed.
+ */
+export async function attachDocumentAsTab(
+  childId: string,
+  rootId: string,
+  tabTitle?: string,
+): Promise<boolean> {
+  if (childId === rootId) return false
+
+  // Edit access to both ends: the group being joined and the document moving.
+  const rootAccess = await getEditAccess(rootId)
+  if (!rootAccess.ok) {
+    console.error('[tabs] attachDocumentAsTab root access error:', rootAccess.error)
+    return false
+  }
+  const childAccess = await getEditAccess(childId)
+  if (!childAccess.ok) {
+    console.error('[tabs] attachDocumentAsTab child access error:', childAccess.error)
+    return false
+  }
+  const { admin } = childAccess
+
+  // Tab groups are one level deep: only a real root can host tabs, and a
+  // document that already hosts tabs of its own can't become one.
+  if (rootAccess.doc.parent_document_id) {
+    console.error('[tabs] attachDocumentAsTab: target is itself a tab')
+    return false
+  }
+  if (childAccess.doc.parent_document_id) {
+    console.error('[tabs] attachDocumentAsTab: document is already a tab')
+    return false
+  }
+  const { count: childTabs } = await admin
+    .from('documents')
+    .select('id', { count: 'exact', head: true })
+    .eq('parent_document_id', childId)
+  if (childTabs) {
+    console.error('[tabs] attachDocumentAsTab: document has tabs of its own')
+    return false
+  }
+
+  const { data: root } = await admin
+    .from('documents')
+    .select('visibility, share_can_edit, folder_id, workspace_id')
+    .eq('id', rootId)
+    .single()
+  if (!root) return false
+
+  const position = await nextTabPosition(admin, rootId)
+  const { error } = await admin
+    .from('documents')
+    .update({
+      parent_document_id: rootId,
+      tab_position: position,
+      tab_title: tabTitle?.trim() || null,
+      visibility: root.visibility,
+      share_can_edit: root.share_can_edit,
+      folder_id: root.folder_id,
+      workspace_id: root.workspace_id,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', childId)
+
+  if (error) {
+    console.error('[tabs] attachDocumentAsTab error:', error)
+    return false
+  }
+  revalidatePath(`/documents/${rootId}`)
+  return true
+}
+
 /** Rename a tab (updates `tab_title`). */
 export async function renameTab(tabId: string, title: string): Promise<boolean> {
   const access = await getEditAccess(tabId)

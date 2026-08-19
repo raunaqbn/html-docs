@@ -55,10 +55,14 @@ const nextConfig = {
     '/api/thumbnail/[id]': ['./node_modules/@sparticuz/chromium/bin/**'],
   },
   experimental: {
-    // PDF imports POST the raw file to the importPdfDocument server action.
-    // The default body limit is 1MB — far too small for a PDF.
+    // Imported HTML travels to importDocument as a server-action argument, so
+    // this is the effective ceiling on a single document. Keep it in sync with
+    // MAX_HTML_IMPORT_BYTES in lib/bulk-import.ts, which rejects oversized
+    // files in the browser with a readable message instead of letting the
+    // request die at the edge. Bulk import issues one call per file, so each
+    // document gets the full budget rather than sharing it.
     serverActions: {
-      bodySizeLimit: '25mb',
+      bodySizeLimit: '35mb',
     },
   },
   // Tailwind v4's PostCSS plugin pulls in `@tailwindcss/oxide` and
