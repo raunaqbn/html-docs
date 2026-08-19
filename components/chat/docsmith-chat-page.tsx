@@ -69,6 +69,7 @@ import { DocPreviewPane } from '@/components/chat/doc-preview-pane'
 import { ImportDialog } from '@/components/import-dialog'
 import { ArtifactImportDialog } from '@/components/artifact-import-dialog'
 import { precompileHtml } from '@/lib/actions/precompile'
+import { usePromptHistory } from '@/hooks/use-prompt-history'
 import type { WorkspaceSearchStatus } from '@/lib/workspace-types'
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -174,6 +175,7 @@ export function DocsmithChatPage({
   const [mobilePreviewDoc, setMobilePreviewDoc] = useState<{ title: string; html: string } | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const promptHistory = usePromptHistory({ scope: 'chat-page', textareaRef, setInput })
   const scrollRef = useRef<HTMLDivElement>(null)
   const historyLoadVersion = useRef(0)
   const locallyCreatedSessionId = useRef<string | null>(null)
@@ -324,6 +326,10 @@ export function DocsmithChatPage({
       sessionLoading
     ) return
 
+    // Recall the prompt before anything that can fail, so a send that errors
+    // out still leaves the text one Up-arrow away.
+    promptHistory.record(trimmed)
+
     // Create a session on first message if we don't have one
     let activeSessionId = sessionId
     if (!activeSessionId) {
@@ -383,7 +389,7 @@ export function DocsmithChatPage({
       console.error('[docsmith-chat] send failed:', e)
       toast.error('Could not send message — please try again.')
     }
-  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles, router, sessionLoading])
+  }, [input, isStreaming, sendMessage, sessionId, attachedSources, messages.length, pendingImages, pendingFiles, promptHistory, router, sessionLoading])
 
   const handleNewChat = useCallback(() => {
     setMessages([])
@@ -602,6 +608,7 @@ export function DocsmithChatPage({
             }}
             onChange={(e) => {
               const val = e.target.value
+              promptHistory.noteInputChanged()
               setInput(val)
               if (
                 val.endsWith('@') &&
@@ -613,6 +620,7 @@ export function DocsmithChatPage({
               }
             }}
             onKeyDown={(e) => {
+              if (promptHistory.handleKeyDown(e)) return
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
                 handleSend()

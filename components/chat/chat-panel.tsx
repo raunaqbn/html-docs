@@ -97,6 +97,7 @@ import {
   renderDocsmithVisual,
   type DocsmithVisualSpec,
 } from '@/lib/docsmith-visuals'
+import { usePromptHistory } from '@/hooks/use-prompt-history'
 import type { DocsmithCursorController } from '@/hooks/use-docsmith-cursor'
 import type { DocsmithCursorPhase } from '@/lib/docsmith-cursor'
 
@@ -381,6 +382,7 @@ export function ChatPanel({
   }, [onContextSourcesChange])
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const promptHistory = usePromptHistory({ scope: `doc:${documentId}`, textareaRef, setInput })
 
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -531,6 +533,7 @@ export function ChatPanel({
     // Snapshot and clear sources at send time
     const sourcesForSend = attachedSources.length > 0 ? [...attachedSources] : undefined
     if (sourcesForSend) onContextSourcesChange?.(sourcesForSend)
+    promptHistory.record(trimmed)
     setInput('')
     setAttachedSources([])
 
@@ -604,6 +607,7 @@ export function ChatPanel({
     onContextSourcesChange,
     pendingFiles,
     pendingImages,
+    promptHistory,
     selectedModel,
     sendMessage,
   ])
@@ -1394,6 +1398,7 @@ export function ChatPanel({
               }}
               onChange={(e) => {
                 const val = e.target.value
+                promptHistory.noteInputChanged()
                 setInput(val)
                 // Detect @ at end of input (or after a space) to trigger picker
                 if (val.endsWith('@') && (val.length === 1 || val.charAt(val.length - 2) === ' ')) {
@@ -1402,6 +1407,7 @@ export function ChatPanel({
                 }
               }}
               onKeyDown={(e) => {
+                if (promptHistory.handleKeyDown(e)) return
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()
                   handleSend()
