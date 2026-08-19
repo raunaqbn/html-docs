@@ -8,13 +8,21 @@
  * fenced code, ordered + unordered lists, links, hr, paragraphs —
  * so a focused renderer in ~150 LOC covers 100% of the surface.
  *
- * Limitations: no nested lists, no tables, no images, no blockquote
- * (the model is told not to produce these in the chat panel anyway).
- * If we hit a case the renderer can't handle, the raw markdown text
- * still renders readably as a plain paragraph — never a hard error.
+ * Limitations: no nested lists, no images, no blockquote. If we hit a
+ * case the renderer can't handle, the raw markdown text still renders
+ * readably as a plain paragraph — never a hard error.
+ *
+ * GFM pipe tables ARE supported. They were originally left out on the
+ * theory that the chat prompt discouraged them, but it only discourages
+ * headers and bullets "unless the user asks for a structured comparison
+ * or plan" — which is exactly when the model reaches for a table. An
+ * unsupported table degrades badly (every pipe and dash renders
+ * literally in one pre-wrapped paragraph), so it earns its ~60 LOC.
  */
 
 import { Fragment, type ReactNode } from 'react'
+
+type CellAlign = 'left' | 'center' | 'right' | null
 
 type Block =
   | { type: 'h'; level: 1 | 2 | 3; text: string }
@@ -22,6 +30,7 @@ type Block =
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[]; start?: number }
   | { type: 'code'; lang: string; body: string }
+  | { type: 'table'; head: string[]; rows: string[][]; align: CellAlign[] }
   | { type: 'hr' }
 
 export function renderChatMarkdown(src: string): ReactNode {
@@ -69,9 +78,105 @@ function RenderBlock({ block }: { block: Block }) {
           <code className="font-mono whitespace-pre">{block.body}</code>
         </pre>
       )
+    case 'table': {
+      // The chat panel is narrow and a model-authored table can be wide,
+      // so the table scrolls inside its own box rather than forcing the
+      // whole message column to scroll.
+      const alignCls = (a: CellAlign) =>
+        a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : 'text-left'
+      return (
+        <div className="my-1.5 overflow-x-auto">
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr>
+                {block.head.map((cell, i) => (
+                  <th
+                    key={i}
+                    className={`border border-border bg-muted/50 px-2 py-1 font-semibold align-top ${alignCls(block.align[i] ?? null)}`}
+                  >
+                    {renderInline(cell)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, c) => (
+                    <td
+                      key={c}
+                      className={`border border-border px-2 py-1 align-top ${alignCls(block.align[c] ?? null)}`}
+                    >
+                      {renderInline(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
     case 'hr':
       return <hr className="border-border my-2" />
   }
+}
+
+/**
+ * Split one table row into cells on unescaped pipes, dropping the
+ * optional leading/trailing pipe. Hand-rolled rather than a lookbehind
+ * regex: a lookbehind is a *parse*-time SyntaxError on older Safari,
+ * which would take the whole chat renderer down at module load.
+ */
+function splitRow(line: string): string[] {
+  let s = line.trim()
+  if (s.startsWith('|')) s = s.slice(1)
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1)
+
+  const cells: string[] = []
+  let cur = ''
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && s[i + 1] === '|') {
+      cur += '|'
+      i++
+    } else if (s[i] === '|') {
+      cells.push(cur.trim())
+      cur = ''
+    } else {
+      cur += s[i]
+    }
+  }
+  cells.push(cur.trim())
+  return cells
+}
+
+/**
+ * The `|---|:--:|` row under a table header. Requiring a pipe is what
+ * keeps a bare `---` reading as a horizontal rule instead.
+ */
+function isTableDelimiter(line: string): boolean {
+  if (!line.includes('|')) return false
+  const cells = splitRow(line)
+  return cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c))
+}
+
+/** A table starts where a pipe row is followed by a delimiter row. */
+function startsTable(lines: string[], i: number): boolean {
+  return (
+    i + 1 < lines.length &&
+    lines[i].includes('|') &&
+    isTableDelimiter(lines[i + 1]) &&
+    !isTableDelimiter(lines[i])
+  )
+}
+
+function alignOf(cell: string): CellAlign {
+  const left = cell.startsWith(':')
+  const right = cell.endsWith(':')
+  if (left && right) return 'center'
+  if (right) return 'right'
+  if (left) return 'left'
+  return null
 }
 
 function parseBlocks(src: string): Block[] {
@@ -93,6 +198,31 @@ function parseBlocks(src: string): Block[] {
       // Skip closing fence (or EOF if missing)
       if (i < lines.length) i++
       blocks.push({ type: 'code', lang, body: body.join('\n') })
+      continue
+    }
+
+    // GFM pipe table. Checked before the hr/list branches because a
+    // delimiter row is dashes too, and before the paragraph fallback
+    // because otherwise the whole table is swallowed as one <p>.
+    if (startsTable(lines, i)) {
+      const head = splitRow(line)
+      const align = splitRow(lines[i + 1]).map(alignOf)
+      const rows: string[][] = []
+      i += 2
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        lines[i].includes('|') &&
+        !isTableDelimiter(lines[i])
+      ) {
+        const cells = splitRow(lines[i])
+        // Ragged rows are common in model output; pad or trim to the
+        // header width so every row lines up under its column.
+        while (cells.length < head.length) cells.push('')
+        rows.push(cells.slice(0, head.length))
+        i++
+      }
+      blocks.push({ type: 'table', head, rows, align })
       continue
     }
 
@@ -150,7 +280,10 @@ function parseBlocks(src: string): Block[] {
       !/^```/.test(lines[i]) &&
       !/^\s*[-*+]\s+/.test(lines[i]) &&
       !/^\s*\d+[.)]\s+/.test(lines[i]) &&
-      !/^\s*(?:---|\*\*\*|___)\s*$/.test(lines[i])
+      !/^\s*(?:---|\*\*\*|___)\s*$/.test(lines[i]) &&
+      // A table introduced by a lead-in sentence with no blank line
+      // between them must break the paragraph, not join it.
+      !startsTable(lines, i)
     ) {
       para.push(lines[i])
       i++
