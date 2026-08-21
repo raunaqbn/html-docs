@@ -1,25 +1,25 @@
 {
   "name": "HTML Artifact Collaboration Checklist 2026",
-  "version": "1.6",
+  "version": "1.7",
   "canonical_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
   "author": "Raunaq Naidu",
   "publisher": "HTML Docs",
   "date_published": "2026-08-04",
-  "date_modified": "2026-08-15",
+  "date_modified": "2026-08-21",
   "audit_template_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-template-2026.md",
   "audit_schema_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json",
   "audit_example_url": "https://www.html-docs.com/research/html-artifact-collaboration-audit-example-2026.json",
   "score": {
-    "maximum": 26,
+    "maximum": 28,
     "per_criterion": {
       "2": "Reproducible pass",
       "1": "Documented workaround",
       "0": "Missing or unverified"
     },
     "interpretation": [
-      { "range": "22-26", "label": "Collaboration-ready" },
-      { "range": "15-21", "label": "Shareable with gaps" },
-      { "range": "0-14", "label": "Fragile handoff" }
+      { "range": "24-28", "label": "Collaboration-ready" },
+      { "range": "16-23", "label": "Shareable with gaps" },
+      { "range": "0-15", "label": "Fragile handoff" }
     ]
   },
   "methodology": [
@@ -109,6 +109,15 @@
       "evidence_test": "Compare identifiers before and after an update and record any remapping.",
       "score_max": 2,
       "source_url": null
+    },
+    {
+      "id": "P1",
+      "category": "Provenance",
+      "criterion": "Authorship and revision provenance",
+      "pass_signal": "Each tested revision records a stable identifier, generation time, and responsible human or software agent.",
+      "evidence_test": "Publish one change, then save the revision identifier, timestamp, and attributable actor or agent from the UI or machine-readable history.",
+      "score_max": 2,
+      "source_url": "https://www.w3.org/TR/prov-o/"
     },
     {
       "id": "T1",

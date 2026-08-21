@@ -386,8 +386,8 @@
       "target": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
       "published_at": "2026-08-04",
       "verified_at": "2026-08-05",
-      "updated_at": "2026-08-15",
-      "version": "1.6",
+      "updated_at": "2026-08-21",
+      "version": "1.7",
       "data_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.csv",
       "json_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.json",
       "bibtex_url": "https://www.html-docs.com/research/html-artifact-collaboration-checklist-2026.bib",
@@ -397,7 +397,7 @@
       "follow_up_on": null,
       "blocker": "none",
       "next_action": "Use the checklist, audit template, JSON Schema, valid example, CSV, JSON, BibTeX record, and citation text only when they directly answer an editor or curator's methodology needs; do not reuse them for indiscriminate outreach.",
-      "notes": "A standards-linked, reproducible 13-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.6 strengthens the draft 2020-12 JSON Schema so every score has the matching status and both passes and workarounds require saved evidence. The public guide and Markdown worksheet now include a pinned AJV CLI validation command; the valid zero-state example, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized."
+      "notes": "A standards-linked, reproducible 14-point evaluation framework with visible author and date, methodology, primary source links, downloadable CSV, JSON, BibTeX, citation text, and ready-to-copy Markdown and HTML attribution snippets. Version 1.7 adds authorship and revision provenance as a scored criterion grounded in the W3C PROV-O Recommendation: each tested revision must expose a stable identifier, generation time, and responsible human or software agent. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata are synchronized. The pinned AJV CLI plus ajv-formats validation command enforces every criterion exactly once, validates URI and date formats, and requires consistent score, status, and evidence states."
     },
     {
       "name": "HTML Capsule F22 research update",
@@ -569,16 +569,18 @@
       "url": "https://designrevision.com/blog/best-claude-code-skills",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "sent",
+      "status": "follow-up-sent",
       "target": "https://www.html-docs.com/agents",
       "sent_at": "2026-08-14",
-      "follow_up_on": "2026-08-21",
+      "checked_at": "2026-08-21",
+      "followed_up_at": "2026-08-21",
+      "follow_up_on": null,
       "contact_email": "contact@designrevision.com",
       "outreach_subject": "A missing publishing workflow in your Claude Code skills guide",
       "contact_source": "https://designrevision.com/privacy-policy/",
       "blocker": "none",
-      "next_action": "Check the existing email thread and live article once on 2026-08-21; send at most one concise follow-up only if no reply or placement exists, then close further outreach unless the editor responds.",
-      "notes": "The July 7, 2026 guide ranks 15 tested Claude Code skills, explicitly distinguishes skills from plugins, and uses breadth of use case as a selection signal. The pitch identified the unrepresented source-to-finished-artifact workflow, described HTML Docs without ranking claims, supplied a pinned installation command plus the canonical MIT repository and public agent guide, offered a fact-checked entry or matched test scenario, and stated that no paid placement or affiliate arrangement was requested. The article, source repository, agent guide, and published contact page returned HTTP 200; ledger and sent-mail checks found no prior DesignRevision outreach."
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless the DesignRevision editorial team responds.",
+      "notes": "The July 7, 2026 guide ranks 15 tested Claude Code skills, explicitly distinguishes skills from plugins, and uses breadth of use case as a selection signal. The pitch identified the unrepresented source-to-finished-artifact workflow, described HTML Docs without ranking claims, supplied a pinned installation command plus the canonical MIT repository and public agent guide, offered a fact-checked entry or matched test scenario, and stated that no paid placement or affiliate arrangement was requested. The article, source repository, agent guide, and published contact page returned HTTP 200; ledger and sent-mail checks found no prior DesignRevision outreach. The 2026-08-21 due check found no reply or placement. One final reply in the existing thread supplied a concrete private, source-grounded onboarding-document plus narrated-explainer test prompt and closed further follow-up unless useful."
     },
     {
       "name": "Nimbalyst Claude Code skills guide",
@@ -913,8 +915,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-21T09:06:08-07:00",
-    "summary": "Sent the one allowed final DesignRevision follow-up to contact@designrevision.com in the existing Gmail thread with subject Re: A missing publishing workflow in your Claude Code skills guide. The reply supplied a concrete private, source-grounded onboarding-document plus narrated-explainer test prompt, repeated the pinned skills@1.5.7 install command, linked https://github.com/raunaqbn/html-docs-skill and https://www.html-docs.com/agents, requested no paid placement or affiliate arrangement, and closed further follow-up unless the editorial team responds. Before sending, Gmail contained no campaign approval, rejection, maintainer, or editorial reply after the prior run, and the live DesignRevision guide still listed the same 15 skills without HTML Docs. MCP.Directory also had no approval email or indexed profile; https://mcp.directory/skills/html-docs returned HTTP 404 after its advertised 24-hour review window, so no duplicate submission was made and one verification is scheduled for 2026-08-22. Pull requests 11189, 384, 119, and 566 remain open and mergeable with no new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Exact current brand, domain, and repository searches found no newly live external backlink. Newly live this run: none. Pending submissions and list contributions remain MCP.Directory, ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests; OpenAIToolsHub and Nimbalyst editorial pitches await replies, while DesignRevision now awaits a reply after its final follow-up. The next best action is to respond immediately to any maintainer or editor reply; otherwise recheck MCP.Directory, DeepYard, and Nimbalyst on 2026-08-22, then OpenAIToolsHub, AllThingsAI.work, and issue 17 on 2026-08-24."
+    "at": "2026-08-21T16:01:57-07:00",
+    "summary": "Improved the existing linkable asset at https://www.html-docs.com/guides/html-artifact-collaboration-checklist from version 1.6 to 1.7. The framework now contains 14 reproducible checks and adds authorship and revision provenance: each tested revision must expose a stable identifier, generation time, and responsible human or software agent. The new criterion is grounded in the W3C PROV-O Recommendation at https://www.w3.org/TR/prov-o/. The score ceiling and interpretation bands, guide copy, draft 2020-12 JSON Schema, valid zero-state example, Markdown audit worksheet, CSV, JSON metadata, BibTeX record, Article metadata, and Dataset metadata were synchronized. The published validation command now pins both ajv-cli@5.0.0 and ajv-formats@3.0.1 so URI and date formats are checked; the synchronized example passed that exact command. Before acting, Gmail contained no new campaign approval, rejection, maintainer, or editorial reply after the morning run; the only matching message was the successful Vercel notice for commit dd2bb5d. Pull requests 11189, 384, 119, and 566 remain open and mergeable with no new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Exact current brand, domain, repository, and MCP.Directory searches found no newly live external backlink, and MCP.Directory still has no indexed HTML Docs skill profile. Newly live this run: none. Pending submissions and list contributions remain MCP.Directory, ListAi.cc, DeepYard, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests; OpenAIToolsHub and Nimbalyst editorial pitches await replies, while DesignRevision awaits a reply after its final follow-up. The next best action is to respond immediately to any maintainer or editor reply; otherwise recheck MCP.Directory, DeepYard, and Nimbalyst on 2026-08-22, then OpenAIToolsHub, AllThingsAI.work, and issue 17 on 2026-08-24."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",

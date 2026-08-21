@@ -15,7 +15,7 @@ import { SITE_URL, createPageMetadata } from '@/lib/seo'
 
 const title = 'HTML Artifact Collaboration Checklist 2026 | HTML Docs'
 const description =
-  'A reproducible 13-point checklist for evaluating HTML artifact sharing, review, versioning, agent access, search controls, accessibility, and security.'
+  'A reproducible 14-point checklist for evaluating HTML artifact sharing, review, versioning, provenance, agent access, search controls, accessibility, and security.'
 const path = '/guides/html-artifact-collaboration-checklist'
 
 export const metadata: Metadata = createPageMetadata({
@@ -97,6 +97,17 @@ const checklist = [
     evidence: 'Compare identifiers before and after an update and record any remapping.',
   },
   {
+    id: 'P1',
+    category: 'Provenance',
+    criterion: 'Authorship and revision provenance',
+    passSignal: 'Each tested revision records a stable identifier, generation time, and responsible human or software agent.',
+    evidence: 'Publish one change, then save the revision identifier, timestamp, and attributable actor or agent from the UI or machine-readable history.',
+    source: {
+      label: 'W3C PROV-O',
+      url: 'https://www.w3.org/TR/prov-o/',
+    },
+  },
+  {
     id: 'T1',
     category: 'Trust and discovery',
     criterion: 'Indexing intent',
@@ -158,6 +169,11 @@ const sourceLinks = [
     use: 'Accessibility success criteria and conformance.',
   },
   {
+    label: 'W3C PROV-O: The PROV Ontology',
+    url: 'https://www.w3.org/TR/prov-o/',
+    use: 'Interoperable attribution of entities and revisions to human or software agents.',
+  },
+  {
     label: 'OWASP Content Security Policy Cheat Sheet',
     url: 'https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html',
     use: 'Security boundaries for active HTML content.',
@@ -185,7 +201,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             author: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-15',
+            dateModified: '2026-08-21',
             inLanguage: 'en-US',
             citation,
           },
@@ -212,7 +228,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
             creator: { '@type': 'Person', name: 'Raunaq Naidu' },
             publisher: { '@type': 'Organization', name: 'HTML Docs', url: SITE_URL },
             datePublished: '2026-08-04',
-            dateModified: '2026-08-15',
+            dateModified: '2026-08-21',
             distribution: [
               {
                 '@type': 'DataDownload',
@@ -265,7 +281,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               HTML Artifact Collaboration Checklist
             </h1>
             <p className="mt-6 max-w-3xl text-lg leading-8 text-white/65">
-              Thirteen reproducible checks for deciding whether a live HTML artifact is merely
+              Fourteen reproducible checks for deciding whether a live HTML artifact is merely
               shareable—or ready for review, revision, automation, and responsible discovery.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-white/55">
@@ -273,7 +289,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <span aria-hidden="true">·</span>
               <time dateTime="2026-08-04">August 4, 2026</time>
               <span aria-hidden="true">·</span>
-              <span>Version 1.6 · updated August 15</span>
+              <span>Version 1.7 · updated August 21</span>
             </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -332,9 +348,9 @@ export default function HtmlArtifactCollaborationChecklistPage() {
               <FileCheck2 className="size-5 text-accent" aria-hidden="true" />
               <h2 className="mt-4 font-serif text-2xl font-semibold">Score interpretation</h2>
               <dl className="mt-5 space-y-4 text-sm">
-                <div><dt className="font-semibold">22–26 · Collaboration-ready</dt><dd className="mt-1 text-muted-foreground">The workflow survives review and revision with little manual handoff.</dd></div>
-                <div><dt className="font-semibold">15–21 · Shareable with gaps</dt><dd className="mt-1 text-muted-foreground">The artifact works, but feedback or automation still depends on side channels.</dd></div>
-                <div><dt className="font-semibold">0–14 · Fragile handoff</dt><dd className="mt-1 text-muted-foreground">Treat the link as a preview, not a durable collaboration record.</dd></div>
+                <div><dt className="font-semibold">24–28 · Collaboration-ready</dt><dd className="mt-1 text-muted-foreground">The workflow survives review and revision with little manual handoff.</dd></div>
+                <div><dt className="font-semibold">16–23 · Shareable with gaps</dt><dd className="mt-1 text-muted-foreground">The artifact works, but feedback or automation still depends on side channels.</dd></div>
+                <div><dt className="font-semibold">0–15 · Fragile handoff</dt><dd className="mt-1 text-muted-foreground">Treat the link as a preview, not a durable collaboration record.</dd></div>
               </dl>
               <a
                 href="/research/html-artifact-collaboration-audit-example-2026.json"
@@ -348,8 +364,11 @@ export default function HtmlArtifactCollaborationChecklistPage() {
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">
                   The schema enforces every criterion ID plus consistent score, status, and evidence states.
                 </p>
-                <pre className="mt-3 overflow-x-auto rounded-lg bg-[#11130f] p-3 text-[11px] leading-5 text-[#d8ff45]"><code>{`npx --yes ajv-cli@5.0.0 validate \\
-  --spec=draft2020 \\
+                <pre className="mt-3 overflow-x-auto rounded-lg bg-[#11130f] p-3 text-[11px] leading-5 text-[#d8ff45]"><code>{`npx --yes \\
+  --package=ajv-cli@5.0.0 \\
+  --package=ajv-formats@3.0.1 \\
+  ajv validate --spec=draft2020 \\
+  -c ajv-formats \\
   -s html-artifact-collaboration-audit-schema-2026.json \\
   -d your-audit.json`}</code></pre>
               </div>
@@ -361,7 +380,7 @@ export default function HtmlArtifactCollaborationChecklistPage() {
           <div className="mx-auto max-w-6xl px-6 py-14 sm:px-8 md:py-20">
             <div className="max-w-3xl">
               <p className="text-xs font-bold uppercase tracking-[.16em] text-accent">The checklist</p>
-              <h2 className="mt-3 font-serif text-3xl font-semibold">Thirteen checks. Twenty-six possible points.</h2>
+              <h2 className="mt-3 font-serif text-3xl font-semibold">Fourteen checks. Twenty-eight possible points.</h2>
               <p className="mt-4 leading-7 text-muted-foreground">Apply the same evidence threshold to every platform. A polished demo is not a pass unless the behavior can be reproduced.</p>
             </div>
             <div className="mt-9 grid gap-4 md:grid-cols-2">

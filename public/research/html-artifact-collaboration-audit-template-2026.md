@@ -8,12 +8,13 @@ Validate a completed JSON audit with the pinned AJV CLI:
 
 ```bash
 curl -fsSLO https://www.html-docs.com/research/html-artifact-collaboration-audit-schema-2026.json
-npx --yes ajv-cli@5.0.0 validate --spec=draft2020 \
+npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 \
+  ajv validate --spec=draft2020 -c ajv-formats \
   -s html-artifact-collaboration-audit-schema-2026.json \
   -d your-audit.json
 ```
 
-The schema requires all 13 result IDs exactly once. A score of 2 must use `pass` and include evidence; a score of 1 must use `workaround` and include evidence; a score of 0 must use `unverified`.
+The schema requires all 14 result IDs exactly once. A score of 2 must use `pass` and include evidence; a score of 1 must use `workaround` and include evidence; a score of 0 must use `unverified`.
 
 ## Audit metadata
 
@@ -45,17 +46,18 @@ The schema requires all 13 result IDs exactly once. A score of 2 must use `pass`
 | G1 | Machine-readable state |  |  |  |
 | G2 | Scoped updates |  |  |  |
 | G3 | Durable identifiers |  |  |  |
+| P1 | Authorship and revision provenance |  |  |  |
 | T1 | Indexing intent |  |  |  |
 | T2 | Share preview metadata |  |  |  |
 | T3 | Accessible reading path |  |  |  |
 | T4 | Active content boundary |  |  |  |
-|  | **Total** | **/ 26** |  |  |
+|  | **Total** | **/ 28** |  |  |
 
 ## Interpretation
 
-- **22–26 — Collaboration-ready:** the workflow survives review and revision with little manual handoff.
-- **15–21 — Shareable with gaps:** the artifact works, but feedback or automation still depends on side channels.
-- **0–14 — Fragile handoff:** treat the link as a preview, not a durable collaboration record.
+- **24–28 — Collaboration-ready:** the workflow survives review and revision with little manual handoff.
+- **16–23 — Shareable with gaps:** the artifact works, but feedback or automation still depends on side channels.
+- **0–15 — Fragile handoff:** treat the link as a preview, not a durable collaboration record.
 
 ## Reproduction notes
 
@@ -75,4 +77,4 @@ Record the exact steps another evaluator should follow, including any account st
 
 ## Attribution
 
-Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.6, updated 2026-08-15.
+Based on [HTML Artifact Collaboration Checklist 2026](https://www.html-docs.com/guides/html-artifact-collaboration-checklist) by Raunaq Naidu, HTML Docs. Version 1.7, updated 2026-08-21.

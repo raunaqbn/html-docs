@@ -1,5 +1,5 @@
 {
-  "checklist_version": "1.6",
+  "checklist_version": "1.7",
   "canonical_checklist_url": "https://www.html-docs.com/guides/html-artifact-collaboration-checklist",
   "platform": "Example artifact workspace",
   "artifact": {
@@ -9,7 +9,7 @@
   },
   "audit": {
     "auditor": "Replace with the auditor name",
-    "tested_at": "2026-08-15",
+    "tested_at": "2026-08-21",
     "browser": "Replace with browser and version",
     "agent_client": "Replace with API, CLI, or MCP client and version"
   },
@@ -23,6 +23,7 @@
     { "id": "G1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
     { "id": "G2", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
     { "id": "G3", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
+    { "id": "P1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
     { "id": "T1", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
     { "id": "T2", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
     { "id": "T3", "score": 0, "status": "unverified", "evidence": [], "finding": "Not yet tested." },
