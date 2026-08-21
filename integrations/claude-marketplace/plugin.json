@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "html-docs",
+  "version": "1.0.0",
+  "description": "Search company knowledge and publish lasting AI artifacts as collaborative HTML Docs.",
+  "author": {
+    "name": "HTML Docs",
+    "email": "support@html-docs.com",
+    "url": "https://www.html-docs.com"
+  },
+  "homepage": "https://www.html-docs.com/plugins",
+  "repository": "https://github.com/raunaqbn/html-docs-claude-plugin",
+  "license": "MIT",
+  "keywords": [
+    "artifacts",
+    "documents",
+    "knowledge",
+    "mcp",
+    "collaboration"
+  ]
+}
