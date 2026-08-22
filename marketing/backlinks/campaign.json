@@ -589,17 +589,18 @@
       "url": "https://nimbalyst.com/blog/best-claude-code-skills-2026/",
       "channel": "editorial-outreach",
       "priority": 1,
-      "status": "sent",
+      "status": "follow-up-sent",
       "target": "https://www.html-docs.com/agents",
       "sent_at": "2026-08-15",
       "checked_at": "2026-08-22",
-      "follow_up_on": "2026-08-22",
+      "followed_up_at": "2026-08-22",
+      "follow_up_on": null,
       "contact_email": "support@nimbalyst.com",
       "outreach_subject": "A concrete skill + MCP example for your Claude Code guide",
       "contact_source": "https://nimbalyst.com/terms-of-service/",
       "blocker": "none",
-      "next_action": "At the next run, send at most one final concise reply in the existing Gmail thread if no reply or placement has appeared, then close further outreach unless Karl or the Nimbalyst team responds.",
-      "notes": "Karl Wirth's May 30 guide was updated June 1 and ranks 12 repeatable Claude Code workflows. It explicitly defines three skill quality filters, distinguishes skill instructions from MCP tools, and highlights visual artifact workflows, but gives no public example that combines a narrowly scoped production skill with operational MCP publishing and review. The personalized pitch offered HTML Docs as that concrete example, used the pinned skills@1.5.7 install command, linked the canonical MIT repository and public agent guide, made no ranking or adoption claim, and requested no paid placement or affiliate arrangement. Article, source, guide, and Nimbalyst's published contact page returned HTTP 200; exact ledger, sent-mail, site, brand, domain, and repository searches found no prior outreach, entry, or backlink. The 2026-08-22 due check found no reply and the live guide still contains no HTML Docs or html-docs entry. The final follow-up was deferred because verifying the newly live DeepYard profile was the run's higher-value single action."
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless Karl or the Nimbalyst team responds.",
+      "notes": "Karl Wirth's May 30 guide was updated June 1 and ranks 12 repeatable Claude Code workflows. It explicitly defines three skill quality filters, distinguishes skill instructions from MCP tools, and highlights visual artifact workflows, but gives no public example that combines a narrowly scoped production skill with operational MCP publishing and review. The personalized pitch offered HTML Docs as that concrete example, used the pinned skills@1.5.7 install command, linked the canonical MIT repository and public agent guide, made no ranking or adoption claim, and requested no paid placement or affiliate arrangement. Article, source, guide, and Nimbalyst's published contact page returned HTTP 200; exact ledger, sent-mail, site, brand, domain, and repository searches found no prior outreach, entry, or backlink. The morning 2026-08-22 due check found no reply or placement and deferred follow-up while the higher-value DeepYard approval was verified. The afternoon check again found no reply and no HTML Docs or html-docs entry in the live guide. One final reply in the existing thread supplied a matched private, source-grounded repository-onboarding document plus narrated-explainer test prompt, repeated the pinned install command, explained the skill-versus-MCP split, restated the no-paid-placement boundary, and closed further follow-up unless useful."
     },
     {
       "name": "OpenAIToolsHub Claude Code skills guide",
@@ -893,17 +894,19 @@
       "organization": "Nimbalyst",
       "channel": "email",
       "subject": "A concrete skill + MCP example for your Claude Code guide",
-      "status": "sent",
+      "status": "followed-up",
       "sent_at": "2026-08-15",
       "checked_at": "2026-08-22",
-      "follow_up_on": "2026-08-22",
+      "followed_up_at": "2026-08-22",
+      "follow_up_on": null,
       "target": "https://www.html-docs.com/agents",
       "article_url": "https://nimbalyst.com/blog/best-claude-code-skills-2026/",
       "contact_source": "https://nimbalyst.com/terms-of-service/",
       "gmail_thread_id": "1a00661b9f825d7a",
+      "follow_up_message_id": "1a02bb66c9805834",
       "blocker": "none",
-      "next_action": "At the next run, send at most one final concise reply in the existing Gmail thread if no reply or placement has appeared, then close further outreach unless Karl or the Nimbalyst team responds.",
-      "notes": "The 2026-08-22 due check found no reply in Gmail thread 1a00661b9f825d7a and no HTML Docs or html-docs entry in the live guide. The final follow-up was deferred because verifying the newly live DeepYard profile was the run's higher-value single action."
+      "next_action": "Await an editorial reply or placement; do not send another follow-up unless Karl or the Nimbalyst team responds.",
+      "notes": "The morning 2026-08-22 due check found no reply in Gmail thread 1a00661b9f825d7a and no HTML Docs or html-docs entry in the live guide, so the final follow-up was deferred while the higher-value DeepYard approval was verified. The afternoon check again found no reply or placement. One final reply in the existing thread supplied a concrete private, source-grounded repository-onboarding document plus narrated-explainer test prompt, repeated the pinned skills@1.5.7 install command, explained that the skill defines production and safety while MCP provides publishing and review operations, restated the no-paid-placement boundary, and promised no further follow-up unless useful."
     },
     {
       "recipient": "contact@openaitoolshub.org",
@@ -921,8 +924,8 @@
     }
   ],
   "last_run": {
-    "at": "2026-08-22T09:02:59-07:00",
-    "summary": "Verified the approved DeepYard listing and replaced the submission URL with the canonical public profile https://deepyard.dev/mcp-servers/html-docs-mcp. The profile returned HTTP 200, the current directory data marks it humanReviewed with lastUpdated 2026-08-22, and the page exposes direct followed links to https://www.html-docs.com/agents, https://www.html-docs.com/developers, and https://github.com/raunaqbn/html-docs-skill with rel=\"noopener noreferrer\" and no nofollow attribute. Gmail contained no DeepYard approval message, so the live public profile is the approval evidence. Gmail also contained no new campaign approval, rejection, maintainer, or editorial reply; the only campaign-adjacent message was a no-action-required post-merge thank-you for the already-live Agent Skill Exchange listing. Pull requests 11189, 384, 119, and 566 remain open and mergeable with no new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. MCP.Directory remains a non-duplicate pending submission: no email or indexed profile was found and https://mcp.directory/skills/html-docs still returns HTTP 404, so it was not resubmitted. The Nimbalyst thread has no reply and its live guide still has no HTML Docs entry; its final follow-up was deferred because the DeepYard approval was the higher-value single action. Current exact brand, domain, repository, source-URL, and site checks found the newly live DeepYard backlink and no other new external placement. Newly live this run: DeepYard. Pending submissions and contributions remain MCP.Directory, ListAi.cc, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests. The next best action is to respond immediately to any maintainer or editor reply; otherwise send Nimbalyst's one final concise thread reply during the next run, then close further outreach unless Karl or the team responds."
+    "at": "2026-08-22T16:01:22-07:00",
+    "summary": "Sent one final personalized follow-up to Karl Wirth and the Nimbalyst editorial team at support@nimbalyst.com in the existing Gmail thread for subject Re: A concrete skill + MCP example for your Claude Code guide. Before acting, Gmail contained no new campaign approval, rejection, maintainer, or editorial reply after the morning run; the only new matching message was the successful Vercel deployment notice for commit dec6fc1. Nimbalyst's live Best Claude Code Skills in 2026 guide still contained no HTML Docs or html-docs entry. The final reply supplied a concrete private, source-grounded repository-onboarding document plus narrated-explainer test prompt, repeated the pinned skills@1.5.7 install command, explained the skill-versus-MCP production and review split, restated that no paid placement or affiliate arrangement is requested, and closed further follow-up unless useful. Gmail message 1a02bb66c9805834 was sent in thread 1a00661b9f825d7a. Pull requests 11189, 384, 119, and 566 remain open and mergeable without a new maintainer request; pull request 67 remains open and conflicting; issue 17 remains open without comments. Current exact brand, domain, repository, source-URL, MCP.Directory, and Nimbalyst searches found no additional external placement or duplicate; MCP.Directory remains pending without resubmission. Newly live this run: none; the morning run's DeepYard profile remains live. Pending submissions and contributions remain MCP.Directory, ListAi.cc, AllThingsAI.work, issue 17, pull request 566, and the four earlier pull requests. No actionable outreach reply arrived. The next best action is to respond immediately to any maintainer or editor reply; otherwise recheck OpenAIToolsHub, AllThingsAI.work, and issue 17 on 2026-08-24, then MCP.Directory on 2026-08-25."
   },
   "automation": {
     "id": "html-docs-backlink-campaign",
