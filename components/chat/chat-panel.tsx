@@ -1096,16 +1096,26 @@ export function ChatPanel({
                 <MoreVertical className="size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuItem onClick={() => setShowKnowledge((v) => !v)} className="gap-2">
                 <BookOpen className="size-4" />
                 Knowledge &amp; instructions
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                checked={cursor.cursorEnabled}
+                onCheckedChange={cursor.setCursorEnabled}
+                title="Show Docsmith's pointer and let it navigate to referenced passages"
+              >
+                Pointer &amp; movement
+              </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={cursor.followEnabled}
                 onCheckedChange={cursor.setFollowEnabled}
+                disabled={!cursor.cursorEnabled}
+                title="Keep Docsmith's pointer in view when it moves"
               >
-                Follow Docsmith
+                Keep pointer in view
               </DropdownMenuCheckboxItem>
               {messages.length > 0 && (
                 <>

@@ -75,6 +75,8 @@ export type DocsmithCursorController = {
   ) => void
   /** Hide the cursor, but only if `source` currently owns it. */
   clear: (source: DocsmithCursorSource) => void
+  cursorEnabled: boolean
+  setCursorEnabled: (enabled: boolean) => void
   followEnabled: boolean
   setFollowEnabled: (enabled: boolean) => void
 }
@@ -108,6 +110,7 @@ type Options = {
 }
 
 const FOLLOW_STORAGE_KEY = 'html-docs:docsmith-follow'
+const CURSOR_STORAGE_KEY = 'html-docs:docsmith-cursor'
 /** Smooth scrolling has no completion event; this is the settle window. */
 const SCROLL_SETTLE_MS = 180
 /**
@@ -130,6 +133,17 @@ export function useDocsmithCursor({
 }: Options): DocsmithCursorController {
   const [cursor, setCursor] = useState<DocsmithCursorState | null>(null)
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
+  // The pointer and its document navigation can be disabled together. Like
+  // auto-follow, this is a browser comfort preference rather than document
+  // state, so remember it across documents and sessions.
+  const [cursorEnabled, setCursorEnabledState] = useState(() => {
+    if (typeof window === 'undefined') return true
+    try {
+      return window.localStorage.getItem(CURSOR_STORAGE_KEY) !== '0'
+    } catch {
+      return true
+    }
+  })
   // Auto-follow is a comfort setting, so it is remembered per browser rather
   // than per document. It is read during the first client render instead of in
   // an effect: the only thing rendered from it is the settings checkbox, which
@@ -149,6 +163,7 @@ export function useDocsmithCursor({
   // effects and event handlers all over the chat panel and voice dock.
   const shadowRootRef = useRef(shadowRoot)
   const resolveStructuredRef = useRef(resolveStructuredTarget)
+  const cursorEnabledRef = useRef(cursorEnabled)
   const followRef = useRef(followEnabled)
   const ownerRef = useRef<{
     source: DocsmithCursorSource
@@ -173,6 +188,10 @@ export function useDocsmithCursor({
     shadowRootRef.current = shadowRoot
     resolveStructuredRef.current = resolveStructuredTarget
   }, [resolveStructuredTarget, shadowRoot])
+
+  useEffect(() => {
+    cursorEnabledRef.current = cursorEnabled
+  }, [cursorEnabled])
 
   useEffect(() => {
     followRef.current = followEnabled
@@ -310,6 +329,7 @@ export function useDocsmithCursor({
         scrollIntoView,
       }: PointRequest,
     ): Promise<boolean> => {
+      if (!cursorEnabledRef.current) return false
       if (!canCursorSourceTakeOver(ownerRef.current, source)) return false
 
       const token = sequenceRef.current.claim()
@@ -367,6 +387,7 @@ export function useDocsmithCursor({
       activity: string,
       phase: DocsmithCursorPhase,
     ) => {
+      if (!cursorEnabledRef.current) return
       if (!canCursorSourceTakeOver(ownerRef.current, source)) return
       ownerRef.current = { source, phase }
       const pulse = Date.now()
@@ -404,6 +425,22 @@ export function useDocsmithCursor({
     lastPointRef.current = null
     setCursor(null)
   }, [])
+
+  const setCursorEnabled = useCallback(
+    (enabled: boolean) => {
+      // Update the ref synchronously so an in-flight chat or voice callback
+      // cannot move the pointer again before React commits the preference.
+      cursorEnabledRef.current = enabled
+      setCursorEnabledState(enabled)
+      if (!enabled) dismiss()
+      try {
+        window.localStorage.setItem(CURSOR_STORAGE_KEY, enabled ? '1' : '0')
+      } catch {
+        // Non-fatal: the preference simply will not survive a reload.
+      }
+    },
+    [dismiss],
+  )
 
   const clear = useCallback(
     (source: DocsmithCursorSource) => {
@@ -523,6 +560,8 @@ export function useDocsmithCursor({
     point,
     update,
     clear,
+    cursorEnabled,
+    setCursorEnabled,
     followEnabled,
     setFollowEnabled,
   }
